@@ -757,6 +757,7 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
 })
 
 describe('the hover band behind the labels of the cell the mouse is over (#513)', () => {
+  // The insets desk.css gives the band: 2px off each end along the axis, 3px off each side across it.
   const BAND_INSET_ALONG_PX = 4
   const BAND_INSET_ACROSS_PX = 6
 
@@ -794,11 +795,12 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     const pitch = labels.find((l) => l.axis === 'column' && l.text === '6').cx - labels.find((l) => l.axis === 'column' && l.text === '5').cx
     const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft))
-    const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
+    const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, zIndex: getComputedStyle(n, '::before').zIndex, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
     assert.equal(Object.keys(sizes).length, 4)
     for (const [name, size] of Object.entries(sizes)) {
       const isColumn = name.startsWith('column')
       assert.equal(size.radius, '4px', `${name} band is rounded`)
+      assert.equal(size.zIndex, '-1', `${name} band is painted behind its label's text`)
       assert.ok(Math.abs(size.width - (isColumn ? pitch - BAND_INSET_ALONG_PX : gutter - BAND_INSET_ACROSS_PX)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
       assert.ok(Math.abs(size.height - (isColumn ? gutter - BAND_INSET_ACROSS_PX : pitch - BAND_INSET_ALONG_PX)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
     }
@@ -828,12 +830,27 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await context.close()
   })
 
-  it('does not follow the keyboard selection', async () => {
+  it('does not follow the keyboard selection, and does not follow a touch pointer', async () => {
     const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0] })
     await page.mouse.move(2, 2)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the mouse is off the board')
+    const cursor = () => page.evaluate(() => JSON.stringify(engine.getFocusRect()?.cell))
+    const before = await cursor()
     await page.keyboard.press('ArrowRight')
-    await page.keyboard.press('ArrowDown')
-    assert.deepEqual(await page.evaluate(bandedInPage), [])
+    assert.notEqual(await cursor(), before, 'the arrow key moved the selection')
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the selection moved, and no band follows it')
+    await page.evaluate(({ x, y }) => document.querySelector('.ui-card-board .ui-body > *').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: x, clientY: y, bubbles: true })), { x, y })
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'a touch pointer draws no band')
+    await context.close()
+  })
+
+  it('bands a one-cell grid', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 1, rows: 1 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await hover(page, 1, 1)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(1, 1))
     await context.close()
   })
 
@@ -871,10 +888,10 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     const y = view.top + 120
     await page.mouse.move(x, y)
     await scrollThird(page)
-    const { columnAt, rowAt } = await page.evaluate(({ x, y }) => {
-      const near = (axis, at) => [...document.querySelectorAll(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`)].map((n) => { const r = n.getBoundingClientRect(); return { text: n.textContent, at: axis === 'column' ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2 } }).sort((p, q) => Math.abs(p.at - at) - Math.abs(q.at - at))[0]
-      return { columnAt: near('column', x).text, rowAt: near('row', y).text }
-    }, { x, y })
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+    const nearest = (axis, at) => labels.filter((l) => l.axis === axis).sort((p, q) => Math.abs((axis === 'column' ? p.cx : p.cy) - at) - Math.abs((axis === 'column' ? q.cx : q.cy) - at))[0].text
+    const columnAt = nearest('column', x)
+    const rowAt = nearest('row', y)
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(columnAt, rowAt), 'the band is on the labels of the cell now under the mouse')
     await context.close()
   })
