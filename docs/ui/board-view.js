@@ -34,7 +34,7 @@
   // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
-  // How far in from the canvas edge each side's labels sit, as `engine.getGridAxes` gives it: the sticking subtracts it so a label still reaches the card's edge.
+  // How far in from the canvas edge each side's labels sit, the same on all four sides: the sticking subtracts it so a label still reaches the card's edge.
   const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 }
   let coordinatesInset = NO_INSET
 
@@ -92,7 +92,7 @@
     const rows = axes ? null : engine.getGridRows()
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
-    // One inset for all four sides, the smallest of them: a side held out by an outside clue or a given in the ring keeps every side out, so the four gaps match (#502).
+    // One inset for all four sides, the smallest of them: a side held out by an outside clue or a given in the ring keeps every side out, so the four gaps match.
     const commonInset = axes ? Math.min(...Object.values(axes.inset)) : 0
     coordinatesInset = { left: commonInset, top: commonInset, right: commonInset, bottom: commonInset }
     const box = boardBox.getBoundingClientRect()
