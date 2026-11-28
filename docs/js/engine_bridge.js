@@ -1343,6 +1343,11 @@
       }
       // While still in Sudoku, the only mode whose key-up Penpa+ resets its hold counters in.
       endHolds()
+      // A polygon stays open between clicks, so `drawing` outlives the click that set it; the new tool would read it (#492).
+      if (pu.drawing && (pu.mode[pu.mode.qa].edit_mode !== mode || pu.mode[pu.mode.qa][mode]?.[0] !== submode)) {
+        pu.drawing = false
+        pu.last = -1
+      }
       if (pu.mode[pu.mode.qa].edit_mode !== mode) {
         pu.mode_set(mode)
       }
