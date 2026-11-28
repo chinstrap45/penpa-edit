@@ -755,3 +755,145 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 })
+
+describe('the hover band behind the labels of the cell the mouse is over (#513)', () => {
+  const BAND_INSET_ALONG_PX = 4
+  const BAND_INSET_ACROSS_PX = 6
+
+  const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
+  const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [`column ${columns} ${side}`, `row ${rows} ${side}`]).sort()
+  // Viewport point at the centre of the cell in column `column` and row `row` (1-based), from the labels' own centres.
+  async function cellPoint (page, column, row) {
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+    return { x: labels.find((l) => l.axis === 'column' && l.text === String(column)).cx, y: labels.find((l) => l.axis === 'row' && l.text === String(row)).cy }
+  }
+  async function hover (page, column, row) {
+    const { x, y } = await cellPoint(page, column, row)
+    await page.mouse.move(x, y)
+    return { x, y }
+  }
+  const openNineByNine = async () => {
+    const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(opened.page, SWITCH)
+    return opened
+  }
+
+  it('bands the hovered cell\'s column and row labels on all four sides, and moves with the mouse', async () => {
+    const { context, page } = await openNineByNine()
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before the mouse is on the board')
+    await hover(page, 5, 3)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3))
+    await hover(page, 2, 8)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(2, 8))
+    await context.close()
+  })
+
+  it('sizes a band to its label\'s cell along the axis and to the gutter across it', async () => {
+    const { context, page } = await openNineByNine()
+    await hover(page, 5, 3)
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+    const pitch = labels.find((l) => l.axis === 'column' && l.text === '6').cx - labels.find((l) => l.axis === 'column' && l.text === '5').cx
+    const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft))
+    const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
+    assert.equal(Object.keys(sizes).length, 4)
+    for (const [name, size] of Object.entries(sizes)) {
+      const isColumn = name.startsWith('column')
+      assert.equal(size.radius, '4px', `${name} band is rounded`)
+      assert.ok(Math.abs(size.width - (isColumn ? pitch - BAND_INSET_ALONG_PX : gutter - BAND_INSET_ACROSS_PX)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
+      assert.ok(Math.abs(size.height - (isColumn ? gutter - BAND_INSET_ACROSS_PX : pitch - BAND_INSET_ALONG_PX)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
+    }
+    await context.close()
+  })
+
+  it('leaves no band once the mouse leaves the board, or rests in the gutter', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    assert.equal((await page.evaluate(bandedInPage)).length, 4)
+    const { canvas } = await readCells(page)
+    await page.mouse.move(x, canvas.top - 12)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'in the gutter above the board')
+    await hover(page, 5, 3)
+    await page.mouse.move(5, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'off the board')
+    await context.close()
+  })
+
+  it('leaves no band when the coordinates are turned off', async () => {
+    const { context, page } = await openNineByNine()
+    await hover(page, 5, 3)
+    assert.equal((await page.evaluate(bandedInPage)).length, 4)
+    await flipSettingsSwitch(page, SWITCH)
+    assert.deepEqual(await page.evaluate(bandedInPage), [])
+    assert.deepEqual(await page.evaluate(labelsInPage), [])
+    await context.close()
+  })
+
+  it('does not follow the keyboard selection', async () => {
+    const { context, page } = await openNineByNine()
+    await page.mouse.move(2, 2)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
+    assert.deepEqual(await page.evaluate(bandedInPage), [])
+    await context.close()
+  })
+
+  it('bands a framed cell, and nothing on a clue-margin cell under "Number the grid only"', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await hover(page, 4, 6)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 6))
+    const { x, y } = await cellPoint(page, 1, 1)
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+    const pitch = labels.find((l) => l.axis === 'column' && l.text === '2').cx - x
+    await page.mouse.move(x - pitch, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the clue margin left of the grid')
+    await page.mouse.move(x, y - pitch)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the clue margin above the grid')
+    await context.close()
+  })
+
+  it('draws no band on a grid that is not square', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const labels = await page.evaluate(labelsInPage)
+    const first = labels.find((l) => l.axis === 'row')
+    const second = labels.find((l) => l.axis === 'column')
+    await page.mouse.move(second.cx, first.cy)
+    assert.deepEqual(await page.evaluate(bandedInPage), [])
+    await context.close()
+  })
+
+  it('stays on the cell under the mouse when the board scrolls, labels slid or not', async () => {
+    const { context, page } = await openNineByNine()
+    await zoomIn(page)
+    const view = await page.evaluate(bodyViewInPage)
+    const x = view.left + 120
+    const y = view.top + 120
+    await page.mouse.move(x, y)
+    await scrollThird(page)
+    const { columnAt, rowAt } = await page.evaluate(({ x, y }) => {
+      const near = (axis, at) => [...document.querySelectorAll(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`)].map((n) => { const r = n.getBoundingClientRect(); return { text: n.textContent, at: axis === 'column' ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2 } }).sort((p, q) => Math.abs(p.at - at) - Math.abs(q.at - at))[0]
+      return { columnAt: near('column', x).text, rowAt: near('row', y).text }
+    }, { x, y })
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(columnAt, rowAt), 'the band is on the labels of the cell now under the mouse')
+    await context.close()
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`keeps the banded labels readable at WCAG AA in the ${theme} theme, and paints the band over the gutter`, async () => {
+      const { context, page } = await openNineByNine()
+      await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
+      await showTheme(page, theme)
+      await hover(page, 5, 3)
+      const banded = new Set(await page.evaluate(bandedInPage))
+      assert.equal(banded.size, 4)
+      const contrasts = (await drawnContrasts(page)).filter((c) => banded.has(c.label.replace(/^(\w+) (\d+) on the (\w+) side$/, '$1 $2 $3')))
+      assert.equal(contrasts.length, 4)
+      for (const { label, ratio, ground } of contrasts) {
+        assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: banded ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)
+        assert.notDeepEqual(ground, theme === 'light' ? GUTTER_TINT : [0, 0, 0], `${theme}: banded ${label} sits on the band, not the bare gutter`)
+      }
+      await context.close()
+    })
+  }
+})

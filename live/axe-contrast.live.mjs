@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { animationsDone, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT } from './page.mjs'
+import { animationsDone, contrastHelpersInPage, flipSettingsSwitch, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -71,6 +71,19 @@ for (const theme of ['light', 'dark']) {
     it('holds with a puzzle loaded', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
+      assert.deepEqual(await contrastViolations(page), [])
+    })
+
+    it('holds with the board coordinates on and a hover band behind two of them (#513)', async (t) => {
+      const { context, page } = await openIn(theme)
+      t.after(() => context.close())
+      await flipSettingsSwitch(page, 'Show board coordinates')
+      const point = await page.evaluate(() => {
+        const at = (axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`).getBoundingClientRect()
+        return { x: (at('column').left + at('column').right) / 2, y: (at('row').top + at('row').bottom) / 2 }
+      })
+      await page.mouse.move(point.x, point.y)
+      assert.equal(await page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-hover').length), 4, 'a band is shown')
       assert.deepEqual(await contrastViolations(page), [])
     })
 
