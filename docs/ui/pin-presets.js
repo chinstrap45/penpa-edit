@@ -307,6 +307,7 @@
     cards.pins.body.append(el('div', { class: 'ui-preset-row' }, [picker.node, save]), nameForm, undoRow)
 
     window.pinPresets = {
+      offerUndo: showUndo,
       savedNames: () => savedPresets().map((p) => p.name),
       remove: removeSaved
     }

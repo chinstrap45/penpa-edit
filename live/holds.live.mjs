@@ -222,7 +222,7 @@ describe('after a hold', () => {
     await setTool(page, NORMAL)
     await waitForHeadline(page, 'Sudoku > Normal')
     const before = await storedEntries(page)
-    const chips = () => cardBodyButtons(page, 'Pinned', { name: /^(?!Unpin)/ }).allInnerTexts()
+    const chips = () => cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin)/ }).allInnerTexts()
     const chipsBefore = await chips()
     await page.keyboard.down('Shift')
     await waitForTool(page, CORNER)
