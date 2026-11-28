@@ -11,6 +11,7 @@ import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 
 const browser = useBrowser()
 const SWITCH = 'Show board coordinates'
+const FAR_SWITCH = 'Labels on all four sides'
 // Cell centres and labels may differ by rounding.
 const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
@@ -51,6 +52,8 @@ function labelsInPage () {
     return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
   })
 }
+
+const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))]
 
 async function assertAligned (page, columns, rows) {
   const { canvas, cells } = await readCells(page)
@@ -459,13 +462,61 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await context.close()
   })
 
-  it('numbers the whole canvas on the top and left only when the option is off', async () => {
+  it('numbers the whole canvas on all four sides when the option is off, the far labels outside the clue margin', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await flipSettingsSwitch(page, 'Number the grid only')
-    const labels = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => ({ text: n.textContent, axis: n.dataset.axis, side: n.dataset.side })))
-    assert.equal(labels.length, 24, 'twelve columns and twelve rows, one side each')
-    assert.ok(labels.every((l) => l.side === 'start'), 'top and left only')
+    const labels = await page.evaluate(labelsInPage)
+    assert.equal(labels.length, 48, 'twelve columns and twelve rows, two sides each')
+    const { canvas } = await readCells(page)
+    for (const l of labels.filter((x) => x.side === 'end')) {
+      if (l.axis === 'column') assert.ok(l.top >= canvas.bottom - SLACK_PX, `column ${l.text} is below the canvas`)
+      else assert.ok(l.left >= canvas.right - SLACK_PX, `row ${l.text} is right of the canvas`)
+    }
+    await context.close()
+  })
+
+  it('leaves the far labels off when "Labels on all four sides" is off, whichever way "Number the grid only" is set', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    assert.deepEqual(await drawnSides(page), ['start'], 'the grid numbered only: top and left')
+    await flipSettingsSwitch(page, 'Number the grid only')
+    assert.deepEqual(await drawnSides(page), ['start'], 'the whole canvas numbered: top and left')
+    await context.close()
+  })
+
+  it('disables "Labels on all four sides" while the coordinates are off and enables it when they are on', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const disabled = async () => {
+      await openSettings(page)
+      const isDisabled = await page.getByRole('switch', { name: FAR_SWITCH }).isDisabled()
+      await closeSettings(page)
+      return isDisabled
+    }
+    assert.equal(await disabled(), true, 'disabled while the coordinates are off')
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal(await disabled(), false, 'enabled once they are on')
+    await context.close()
+  })
+
+  it('keeps the setting across a reload and refits the board when it is flipped', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const gutters = () => page.evaluate(() => { const box = document.querySelector('.ui-card-board .ui-body > *.ui-coordinates-on'); const s = getComputedStyle(box); return { right: parseFloat(s.paddingRight), bottom: parseFloat(s.paddingBottom), four: box.classList.contains('ui-coordinates-four-sides') } })
+    const before = await gutters()
+    assert.ok(before.four && before.right > 0 && before.bottom > 0, `the far gutters are there by default: ${JSON.stringify(before)}`)
+    const sizeBefore = await cellSize(page)
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    const after = await gutters()
+    assert.deepEqual([after.four, after.right, after.bottom], [false, 0, 0], 'the far gutters go')
+    assert.ok(await cellSize(page) > sizeBefore, 'the board refits larger into the room the far gutters gave back')
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal((await gutters()).four, false, 'the switch off survives a reload')
+    assert.deepEqual(await drawnSides(page), ['start'], 'and still draws top and left only')
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    assert.equal((await gutters()).four, true, 'flipped on again, the far gutters return')
     await context.close()
   })
 
@@ -616,10 +667,10 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
-  it('numbers a cropped board 1 to 9 on the top and left when "Number the grid only" is off (#502)', async () => {
+  it('numbers a cropped board 1 to 9 when "Number the grid only" is off (#502)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     await flipSettingsSwitch(page, 'Number the grid only')
-    const labels = await page.evaluate(labelsInPage)
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     const { shown } = await page.evaluate(boardBoxesInPage)
     const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
     assert.deepEqual(labels.filter((l) => l.axis === 'column').map((l) => l.text), oneToNine, 'column labels')
