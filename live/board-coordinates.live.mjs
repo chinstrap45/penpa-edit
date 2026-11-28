@@ -408,3 +408,103 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await context.close()
   })
 })
+
+describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362)', () => {
+  // A columns x rows grid whose thick frame runs round the cells `ring` in from each side; `clue` puts a given in the ring's top-left cell.
+  function insetFrameBoardInPage ({ columns, rows, ring, clue = false }) {
+    document.getElementById('gridtype').value = 'square'
+    UserSettings.gridtype = 'square'
+    document.getElementById('nb_size1').value = columns
+    document.getElementById('nb_size2').value = rows
+    for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
+    create_newboard()
+    const cellId = (r, c) => (r + 2) * pu.nx0 + c + 2
+    const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
+    for (const edge of Object.keys(pu.frame)) delete pu.frame[edge]
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < columns; c++) {
+        const corners = pu.point[cellId(r, c)].surround
+        const own = [[-1, 0], [0, 1], [1, 0], [0, -1]]
+        own.forEach(([dr, dc], i) => {
+          const [a, b] = [corners[i], corners[(i + 1) % 4]]
+          if (isFramed(r, c) && !isFramed(r + dr, c + dc)) pu.frame[a < b ? `${a},${b}` : `${b},${a}`] = 2
+        })
+      }
+    }
+    if (clue) pu.pu_q.number[cellId(0, 0)] = ['7', 1, '1']
+    const url = pu.maketext_solve()
+    return url.slice(url.indexOf('#'))
+  }
+
+  // Runs in the page, given the board canvas: the box (viewport px) round the thick frame's edges, read from `pu.frame` itself.
+  function frameBoxInPage (canvas) {
+    const origin = canvas.getBoundingClientRect()
+    const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
+    return {
+      left: origin.left + Math.min(...ends.map((p) => p.x)), right: origin.left + Math.max(...ends.map((p) => p.x)),
+      top: origin.top + Math.min(...ends.map((p) => p.y)), bottom: origin.top + Math.max(...ends.map((p) => p.y))
+    }
+  }
+
+  // The gap, in px, between the thick frame and the nearest label box on each side.
+  async function gapsToFrame (page) {
+    const handle = await page.evaluateHandle(boardCanvasInPage)
+    let frame
+    try { frame = await page.evaluate(frameBoxInPage, handle) } finally { await handle.dispose() }
+    const labels = await page.evaluate(labelsInPage)
+    const nearest = (axis, side, gap) => Math.min(...labels.filter((l) => l.axis === axis && l.side === side).map(gap))
+    return {
+      top: nearest('column', 'start', (l) => frame.top - l.bottom),
+      bottom: nearest('column', 'end', (l) => l.top - frame.bottom),
+      left: nearest('row', 'start', (l) => frame.left - l.right),
+      right: nearest('row', 'end', (l) => l.left - frame.right)
+    }
+  }
+
+  const openBoard = async (options) => {
+    const { context, page } = await openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, options), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    return { context, page }
+  }
+
+  it('puts the labels at the framed grid\'s edge on all four sides, the gap a grid with no ring has', async () => {
+    const plain = await openBoard({ columns: 9, rows: 9, ring: 0 })
+    const usual = await gapsToFrame(plain.page)
+    await plain.context.close()
+    assert.ok(Object.values(usual).every((gap) => gap >= MIN_CLEARANCE_PX), `a grid with no ring leaves a gap: ${JSON.stringify(usual)}`)
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
+    const gaps = await gapsToFrame(page)
+    for (const side of Object.keys(usual)) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `${side} labels are ${gaps[side]} px from the frame, a grid with no ring has ${usual[side]}`)
+    await context.close()
+  })
+
+  it('keeps a label off a given in the ring, and still hugs the frame on the sides without one', async () => {
+    const plain = await openBoard({ columns: 9, rows: 9, ring: 0 })
+    const usual = await gapsToFrame(plain.page)
+    await plain.context.close()
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, clue: true })
+    const { cells } = await readCells(page)
+    const given = cells['2,2']
+    const labels = await page.evaluate(labelsInPage)
+    const gaps = await gapsToFrame(page)
+    for (const l of labels) {
+      const overlaps = l.left < given.right && l.right > given.left && l.top < given.bottom && l.bottom > given.top
+      assert.equal(overlaps, false, `${l.axis} ${l.text} on the ${l.side} side is over the given`)
+    }
+    assert.ok(Math.abs(gaps.bottom - usual.bottom) <= SLACK_PX && Math.abs(gaps.right - usual.right) <= SLACK_PX, `the far sides still hug the frame: ${JSON.stringify(gaps)}`)
+    await context.close()
+  })
+
+  it('keeps the labels at the card\'s edges when the board is zoomed past its card and scrolled', async () => {
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
+    await zoomIn(page)
+    await scrollThird(page)
+    const view = await page.evaluate(bodyViewInPage)
+    const labels = await page.evaluate(labelsInPage)
+    const column = labels.find((l) => l.axis === 'column' && l.side === 'start' && l.cx > view.left + GUTTER_PX && l.cx < view.right)
+    const row = labels.find((l) => l.axis === 'row' && l.side === 'start' && l.cy > view.top + GUTTER_PX && l.cy < view.bottom)
+    assert.ok(column.top >= view.top - SLACK_PX && column.top <= view.top + GUTTER_PX + SLACK_PX, `column ${column.text} sits at the card's top edge: ${column.top} vs ${view.top}`)
+    assert.ok(row.left >= view.left - SLACK_PX && row.left <= view.left + GUTTER_PX + SLACK_PX, `row ${row.text} sits at the card's left edge: ${row.left} vs ${view.left}`)
+    await context.close()
+  })
+})
