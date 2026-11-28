@@ -23,6 +23,8 @@
   const ROW_TOLERANCE_PX = 0.5
 
   const FIT_TOLERANCE_PX = 0.5
+  // A ring's depth in cells is measured in px, so a fraction this small is rounding, not part of a cell.
+  const CROP_CELL_SLACK = 0.01
 
   // What index.html reads back is a puzzle link, the progress store and the `displaysize` cookie. Each is written as Penpa+
   // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
@@ -979,16 +981,17 @@
 
   const pointBox = (id) => ({ left: pu.point[id].x, right: pu.point[id].x, top: pu.point[id].y, bottom: pu.point[id].y })
 
-  // How far in from the cells' outer edge, in canvas px, each side's labels may sit: the thick frame's own distance, unless the side
-  // has an outside-clue margin (`pu.space`) or a given lies beyond the frame, which keep the labels outside it. The canvas's blank
-  // margin is not counted, so a frame at the grid's edge gives 0 on every side. The solver's entries are not read: a mark in the
-  // ring would move the labels mid-solve. Hidden grid lines (`deletelineE`) are not content: a setter hides a blank ring's lines.
-  function frameInset (frame) {
+  // How far in from the cells' outer edge, in canvas px, the blank ring on each side reaches: the thick frame's own distance, unless
+  // the side has an outside-clue margin (`pu.space`) or a given or a solver's entry lies beyond the frame, which stop the ring there.
+  // The canvas's blank margin is not counted, so a frame at the grid's edge gives 0 on every side. Hidden grid lines (`deletelineE`)
+  // are not content: a setter hides a blank ring's lines.
+  function blankRingInset (frame) {
     const [spaceTop, spaceBottom, spaceLeft, spaceRight] = pu.space
     const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
     const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
     const { deletelineE, ...givens } = pu.pu_q
-    const held = pointsUsed(givens).map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
+    const { deletelineE: erasedLines, ...entries } = pu.pu_a
+    const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
     const outer = {
       left: Math.min(frame.left, ...held.map((b) => b.left)),
       top: Math.min(frame.top, ...held.map((b) => b.top)),
@@ -1001,6 +1004,53 @@
       right: spaceRight > 0 ? 0 : Math.max(0, last.right - outer.right),
       bottom: spaceBottom > 0 ? 0 : Math.max(0, last.bottom - outer.bottom)
     }
+  }
+
+  // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
+  // square or has no thick frame.
+  function blankRingDepth () {
+    const frame = pu.grid_is_square() ? thickFrameBox() : null
+    if (!frame) {
+      return 0
+    }
+    const inset = blankRingInset(frame)
+    const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
+    return Math.floor(Math.min(inset.left, inset.top, inset.right, inset.bottom) / (cell.right - cell.left) + CROP_CELL_SLACK)
+  }
+
+  // The width of the ring `depth` cells deep, in canvas px: what is cut from each side of the canvas.
+  const cropPx = (depth) => {
+    const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
+    return depth * (cell.right - cell.left)
+  }
+
+  // What the canvas has been cut by on each side, in px (see `cropBlankRing`).
+  let croppedPx = 0
+
+  // Hides the blank ring round the board: the board's box is made as big as what is left, and the canvas is moved and clipped inside
+  // it. The canvas keeps its size, its points and its place in the page, so a click still finds its cell.
+  function cropCanvas (depth) {
+    const canvas = boardCanvas()
+    const box = document.getElementById('dvique')
+    croppedPx = depth ? cropPx(depth) : 0
+    const crop = `${croppedPx}px`
+    canvas.style.margin = croppedPx ? `-${crop} 0 0 -${crop}` : ''
+    canvas.style.clipPath = croppedPx ? `inset(${crop})` : ''
+    box.style.overflow = croppedPx ? 'hidden' : ''
+    box.style.width = `${canvas.getBoundingClientRect().width - 2 * croppedPx}px`
+    box.style.height = `${canvas.getBoundingClientRect().height - 2 * croppedPx}px`
+  }
+
+  function cropBlankRing () {
+    const depth = blankRingDepth()
+    cropCanvas(depth)
+    return depth
+  }
+
+  // The size of the board the solver sees, in px: the canvas less what is cropped from it.
+  function visibleBoardSize (canvas) {
+    const r = canvas.getBoundingClientRect()
+    return { width: r.width - 2 * croppedPx, height: r.height - 2 * croppedPx }
   }
 
   function isOnOutermostLine (id, side, drawn) {
@@ -1429,6 +1479,14 @@
         UserSettings._displaysize = px
         redraw_grid()
       }
+      cropBlankRing()
+    },
+
+    // Crops the blank ring (see `cropCanvas`) to the depth the board has now, and says how many cells deep it is. Penpa+ resets the
+    // board's box whenever it resizes the canvas, so the cropping is made again by every call of this and of `setCellSize`.
+    cropBlankRing () {
+      boardCanvas()
+      return cropBlankRing()
     },
 
     // The cursor's cell: its number as `cell`, and where it lies on the page as `{ left, top, right, bottom }` in viewport px.
@@ -1455,7 +1513,7 @@
     // the y of each row's, top to bottom. The outside-clue margins are not rows or columns, and a cell taken out of the grid
     // leaves its row and column in place. With `framedOnly`, only the rows and columns inside the thick frame: the cells a
     // puzzle keeps outside it for its clues are left out, and the whole canvas's axes come back when no thick frame is drawn.
-    // `inset` is `frameInset`'s answer in canvas px, 0 on every side without `framedOnly`.
+    // The rows and columns of a blank ring that `cropBlankRing` has hidden are left out.
     // Null for any other grid type (`getGridArea` serves those).
     // MVP gap: the grid's cells are `pu.point` ids `row * pu.nx0 + column`, the grid proper being inside PENPA_MARGIN_CELLS and
     // `pu.space` on each side; `pu.centerlist` is not read, since Box mode reorders and thins it. The thick frame is the
@@ -1471,12 +1529,12 @@
       const span = (count, at) => Array.from({ length: count }, (_, k) => at(k))
       const frame = framedOnly ? thickFrameBox() : null
       const inside = (v, from, to) => !frame || (v > from && v < to)
+      const shown = (v, extent) => v > croppedPx && v < extent - croppedPx
       return {
-        inset: frame ? frameInset(frame) : { left: 0, top: 0, right: 0, bottom: 0 },
         columns: span(pu.nx0 - 2 * PENPA_MARGIN_CELLS - left - right, (k) => pu.point[firstRow * pu.nx0 + firstColumn + k].x)
-          .filter((x) => inside(x, frame?.left, frame?.right)).map((x) => origin.left + x),
+          .filter((x) => inside(x, frame?.left, frame?.right) && shown(x, origin.width)).map((x) => origin.left + x),
         rows: span(pu.ny0 - 2 * PENPA_MARGIN_CELLS - top - bottom, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y)
-          .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
+          .filter((y) => inside(y, frame?.top, frame?.bottom) && shown(y, origin.height)).map((y) => origin.top + y)
       }
     },
 
@@ -1527,10 +1585,11 @@
       requirePositiveNumber('fitBoard', 'h', h)
       const canvas = boardCanvas()
       const fits = () => {
-        const r = canvas.getBoundingClientRect()
+        const r = visibleBoardSize(canvas)
         return r.width <= w + FIT_TOLERANCE_PX && r.height <= h + FIT_TOLERANCE_PX
       }
-      const drawn = canvas.getBoundingClientRect()
+      cropBlankRing()
+      const drawn = visibleBoardSize(canvas)
       if (!drawn.width || !drawn.height) {
         throw new Error('engine.fitBoard: the board is not drawn')
       }

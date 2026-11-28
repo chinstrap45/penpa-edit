@@ -34,9 +34,8 @@
   // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
-  // How far in from the canvas edge each side's labels sit, the same on all four sides: the sticking subtracts it so a label still reaches the card's edge.
-  const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 }
-  let coordinatesInset = NO_INSET
+  // How many cells of blank ring the engine has cropped from every side of the board (see `engine.cropBlankRing`).
+  let croppedCells = 0
 
   const areCoordinatesWanted = () => localStorage.getItem(COORDINATES_KEY) === COORDINATES_SHOWN
 
@@ -79,7 +78,7 @@
     return { columns: numbered(axes.columns), rows: numbered(axes.rows) }
   }
 
-  // Puts one label per column and row in the gutter outside the canvas, or against a thick frame inset in it (the smallest side's `inset`, for all four sides), outside any outside clue (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
+  // Puts one label per column and row in the gutter outside the board, which is the cropped board when a blank ring has been cropped (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
     const wanted = areCoordinatesWanted()
     boardBox.classList.toggle('ui-coordinates-on', wanted)
@@ -92,9 +91,6 @@
     const rows = axes ? null : engine.getGridRows()
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
-    // One inset for all four sides, the smallest of them: a side held out by an outside clue or a given in the ring keeps every side out, so the four gaps match.
-    const commonInset = axes ? Math.min(...Object.values(axes.inset)) : 0
-    coordinatesInset = { left: commonInset, top: commonInset, right: commonInset, bottom: commonInset }
     const box = boardBox.getBoundingClientRect()
     const gutter = coordinatesGutter()
     const label = (axis, side, { text, band }, left, top) => el('span', {
@@ -106,8 +102,8 @@
       sides.push(['end', 1])
     }
     coordinatesLayer.append(
-      ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 - coordinatesInset.bottom : gutter / 2 + coordinatesInset.top))),
-      ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 - coordinatesInset.right : gutter / 2 + coordinatesInset.left, r.at - box.top))))
+      ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
+      ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
     stickCoordinates()
   }
 
@@ -116,11 +112,11 @@
   function stickCoordinates () {
     const view = visibleBox(boardBox.parentElement)
     const box = boardBox.getBoundingClientRect()
-    coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left - coordinatesInset.left)}px`)
-    coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top - coordinatesInset.top)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top)}px`)
     // The far labels slide the other way, up and left, when the board's right and bottom edges are past the card's.
-    coordinatesLayer.style.setProperty('--ui-stick-end-x', `${Math.min(0, view.right - box.right + coordinatesInset.right)}px`)
-    coordinatesLayer.style.setProperty('--ui-stick-end-y', `${Math.min(0, view.bottom - box.bottom + coordinatesInset.bottom)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-end-x', `${Math.min(0, view.right - box.right)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-end-y', `${Math.min(0, view.bottom - box.bottom)}px`)
   }
 
   function storeAndRefit (key, value, on) {
@@ -153,6 +149,7 @@
   // the room it was made for is the room that is left, at most FIT_PASSES times.
   function fitBoard () {
     isZoomed = false
+    croppedCells = engine.cropBlankRing()
     drawCoordinates()
     for (let pass = 0; pass < FIT_PASSES; pass++) {
       const room = bodyRoom()
@@ -233,9 +230,17 @@
     zoom.in.addEventListener('click', () => zoomBoard(1))
     zoom.fit.addEventListener('click', fitBoard)
     cursorCell = engine.getFocusRect()?.cell ?? null
+    // A change can make a ring blank or not (a solver's entry in it, an undo), which crops the board or grows it back: a refit, unless the solver zoomed.
     engine.on('change', () => {
       followCursor()
-      drawCoordinates()
+      const depth = engine.cropBlankRing()
+      const isChanged = depth !== croppedCells
+      croppedCells = depth
+      if (isChanged && !isZoomed) {
+        fitBoard()
+      } else {
+        drawCoordinates()
+      }
     })
     // Fires once on observe, which is the first fit, and again whenever the card changes size: a refit, unless the solver
     // zoomed, which only Fit or a layout reset drops. The card is watched, not its body, since a scrollbar appearing
