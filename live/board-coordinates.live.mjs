@@ -851,6 +851,9 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await flipSettingsSwitch(page, SWITCH)
     await hover(page, 1, 1)
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(1, 1))
+    const [cell] = Object.values((await readCells(page)).cells)
+    const width = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate-hover[data-axis="column"][data-side="start"]'), '::before').width))
+    assert.ok(Math.abs(width - (cell.right - cell.left - BAND_INSET_ALONG_PX)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
     await context.close()
   })
 
