@@ -1034,7 +1034,8 @@
     const canvas = boardCanvas()
     const box = document.getElementById('dvique')
     croppedCells = blankRingDepth()
-    croppedPx = croppedCells * cellWidth()
+    // A grid that is not square has no cell to measure, and is never cropped.
+    croppedPx = croppedCells ? croppedCells * cellWidth() : 0
     const crop = `${croppedPx}px`
     canvas.style.margin = croppedPx ? `-${crop} 0 0 -${crop}` : ''
     canvas.style.clipPath = croppedPx ? `inset(${crop})` : ''
