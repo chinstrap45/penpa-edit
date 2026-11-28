@@ -410,7 +410,7 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
 })
 
 describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362)', () => {
-  // A columns x rows grid whose thick frame runs round the cells `ring` in from each side; `clue` puts a given in the ring's top-left cell.
+  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top-left cell.
   function insetFrameBoardInPage ({ columns, rows, ring, clue = false }) {
     document.getElementById('gridtype').value = 'square'
     UserSettings.gridtype = 'square'
@@ -420,17 +420,8 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     create_newboard()
     const cellId = (r, c) => (r + 2) * pu.nx0 + c + 2
     const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
-    for (const edge of Object.keys(pu.frame)) delete pu.frame[edge]
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < columns; c++) {
-        const corners = pu.point[cellId(r, c)].surround
-        const own = [[-1, 0], [0, 1], [1, 0], [0, -1]]
-        own.forEach(([dr, dc], i) => {
-          const [a, b] = [corners[i], corners[(i + 1) % 4]]
-          if (isFramed(r, c) && !isFramed(r + dr, c + dc)) pu.frame[a < b ? `${a},${b}` : `${b},${a}`] = 2
-        })
-      }
-    }
+    pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - 2, (id % pu.nx0) - 2))
+    pu.make_frameline()
     if (clue) pu.pu_q.number[cellId(0, 0)] = ['7', 1, '1']
     const url = pu.maketext_solve()
     return url.slice(url.indexOf('#'))
