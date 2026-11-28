@@ -135,7 +135,7 @@
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
     const coordinatesSwitch = el('wa-switch', {}, ['Show board coordinates'])
-    // A sub-option of the coordinates: it stays visible but is disabled while they are off.
+    // The two sub-options of the coordinates (this and `farLabelsSwitch`) stay visible but are disabled while they are off.
     const gridOnlySwitch = el('wa-switch', {}, ['Number the grid only'])
     gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
     const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])

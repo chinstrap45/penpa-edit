@@ -53,6 +53,8 @@ function labelsInPage () {
   })
 }
 
+const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))]
+
 async function assertAligned (page, columns, rows) {
   const { canvas, cells } = await readCells(page)
   const labels = await page.evaluate(labelsInPage)
@@ -478,10 +480,23 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await flipSettingsSwitch(page, FAR_SWITCH)
-    const sides = async () => new Set((await page.evaluate(labelsInPage)).map((l) => l.side))
-    assert.deepEqual([...await sides()], ['start'], 'the grid numbered only: top and left')
+    assert.deepEqual(await drawnSides(page), ['start'], 'the grid numbered only: top and left')
     await flipSettingsSwitch(page, 'Number the grid only')
-    assert.deepEqual([...await sides()], ['start'], 'the whole canvas numbered: top and left')
+    assert.deepEqual(await drawnSides(page), ['start'], 'the whole canvas numbered: top and left')
+    await context.close()
+  })
+
+  it('disables "Labels on all four sides" while the coordinates are off and enables it when they are on', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const disabled = async () => {
+      await openSettings(page)
+      const isDisabled = await page.getByRole('switch', { name: FAR_SWITCH }).isDisabled()
+      await closeSettings(page)
+      return isDisabled
+    }
+    assert.equal(await disabled(), true, 'disabled while the coordinates are off')
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal(await disabled(), false, 'enabled once they are on')
     await context.close()
   })
 
@@ -499,7 +514,7 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await page.reload()
     await waitForDesk(page)
     assert.equal((await gutters()).four, false, 'the switch off survives a reload')
-    assert.deepEqual([...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))], ['start'], 'and still draws top and left only')
+    assert.deepEqual(await drawnSides(page), ['start'], 'and still draws top and left only')
     await flipSettingsSwitch(page, FAR_SWITCH)
     assert.equal((await gutters()).four, true, 'flipped on again, the far gutters return')
     await context.close()
