@@ -1,7 +1,7 @@
 // Each action is one step that leaves the mouse up, no key held and no list or dialog open, so a shrunk list reads as plain
 // steps and replays from its numbers. A list names its puzzle first, so its path replays on the same one.
 import fc from 'fast-check'
-import { CARDS } from '../desk-layout.mjs'
+import { CARDS, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, openCardsMenu, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
@@ -230,7 +230,7 @@ export const KINDS = [
     label: (i) => `resize to ${WINDOW_SIZES[i].width}x${WINDOW_SIZES[i].height}`,
     run: async (page, i) => {
       await page.setViewportSize(WINDOW_SIZES[i])
-      await deskRefitted(page)
+      await waitForDeskRefit(page)
     }
   },
   {
@@ -416,6 +416,7 @@ export const KINDS = [
         blur: () => page.evaluate(() => window.dispatchEvent(new Event('blur')))
       }[how]
       await mouseDrag(page, from, MOVES[MOVES.length - 2], MOVES[MOVES.length - 2], midway)
+      if (how === 'resize') await waitForDeskRefit(page)
     }
   },
   {
@@ -511,11 +512,7 @@ export const KINDS = [
 // The desk refits a fitted layout on a timer once the window stops changing (`REFIT_DELAY_MS`, desk.js), after
 // `setViewportSize` has returned, so the step waits until the cards' rectangles stop moving: a snapshot taken before
 // would be a layout still on its way, and a reload compared against it would look like a move.
-const deskRefitted = (page) => settle(() => page.evaluate(() =>
-  [...document.querySelectorAll('section.ui-card')].map((card) => {
-    const { x, y, width, height } = card.getBoundingClientRect()
-    return [x, y, width, height]
-  })))
+const waitForDeskRefit = (page) => settle(() => page.evaluate(readDeskInPage, CARDS))
 
 // `kind` and `arg` are what `rules.mjs` reads of the step.
 function commandOf (k, arg) {
