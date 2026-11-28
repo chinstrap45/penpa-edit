@@ -135,8 +135,10 @@
   const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
   const setCropWanted = (wanted) => {
     engine.setCropWanted(wanted)
-    // A zoomed board is not refitted, but it is cropped or grown back at its size.
-    croppedCells = engine.cropBlankRing()
+    // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
+    if (isZoomed) {
+      croppedCells = engine.cropBlankRing()
+    }
     storeAndRefit(CROP_OFF_KEY, CROP_OFF, !wanted)
   }
   const setCoordinatesWanted = (shown) => storeAndRefit(COORDINATES_KEY, COORDINATES_SHOWN, shown)
