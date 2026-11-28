@@ -14,7 +14,7 @@
 //   toolName          the name the solve page gives the engine's current tool
 //   boardScroll       the Board card body's { width, clientWidth, height, clientHeight }: scroll sizes and visible sizes
 //   pins, recent      the Pinned and Recent chips in order, each { shortcut, label, current }, `shortcut` null with no key
-//   presetUndo        whether the Pinned card shows the line that offers to undo a preset load, save or delete
+//   undoLine          whether the Pinned card shows the line that offers to undo a preset load, save or delete, or an unpin
 //   tool              the engine's { mode, submode, style }
 //   shortcutsEnabled  whether the pin keys are on (the engine's `shortcuts_enabled` setting)
 //   theme             'light' or 'dark'
@@ -161,9 +161,9 @@ export const RULES = [
       if (action?.kind !== 'reload') return []
       // A card whose content lasts the visit only may change height on a reload, and each card stacked under it in its
       // column must move by exactly as much: Recent's chips go (its bottom stays where it was), and so does Pinned's undo line
-      // (`presetUndo`). A reload can bring back another tool than the one in use, and the Mode card's height follows the tool.
+      // (`undoLine`). A reload can bring back another tool than the one in use, and the Mode card's height follows the tool.
       const toolChanged = before.tool.mode !== now.tool.mode || before.tool.submode !== now.tool.submode
-      const mayChange = { [RECENT_CARD]: true, [PINNED_CARD]: before.presetUndo, [MODE_CARD]: toolChanged }
+      const mayChange = { [RECENT_CARD]: true, [PINNED_CARD]: before.undoLine, [MODE_CARD]: toolChanged }
       const grew = (name) => {
         const [was, is] = [before, now].map((page) => page.cards.find((c) => c.name === name))
         return mayChange[name] && was?.shown && is?.shown ? is.rect.height - was.rect.height : 0

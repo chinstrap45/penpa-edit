@@ -71,6 +71,16 @@ describe('the picker pin toggles', () => {
     assert.equal(await pinnedCard(page()).getByRole('button', { name: /^Unpin Wall/ }).count(), 0)
   })
 
+  it('offers an Undo for a Shift+Enter unpin, which puts the pin back in its slot', async () => {
+    const undoLine = pinnedCard(page()).locator('.ui-preset-undo')
+    await undoLine.getByText('Unpinned Wall.').waitFor()
+    await undoLine.getByRole('button', { name: /^Undo/ }).click()
+    assert.deepEqual(await settle(pinned, ['Wall', 'Line > Normal']), ['Wall', 'Line > Normal'])
+    await row(WALL).focus()
+    await page().keyboard.press('Shift+Enter')
+    assert.deepEqual(await settle(pinned, ['Line > Normal']), ['Line > Normal'])
+  })
+
   it('searches on a typed p from a focused row and pins nothing', async () => {
     await row(WALL).focus()
     await page().keyboard.press('p')
