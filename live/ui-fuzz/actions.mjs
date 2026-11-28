@@ -6,6 +6,7 @@ import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, openCardsMenu, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
+import { settle } from '../settle.mjs'
 import { PIN_KEYS } from './rules.mjs'
 
 export const WINDOW_SIZES = [
@@ -227,7 +228,10 @@ export const KINDS = [
     weight: 1,
     arg: fc.nat({ max: WINDOW_SIZES.length - 1 }),
     label: (i) => `resize to ${WINDOW_SIZES[i].width}x${WINDOW_SIZES[i].height}`,
-    run: (page, i) => page.setViewportSize(WINDOW_SIZES[i])
+    run: async (page, i) => {
+      await page.setViewportSize(WINDOW_SIZES[i])
+      await deskRefitted(page)
+    }
   },
   {
     kind: 'mode search',
@@ -503,6 +507,15 @@ export const KINDS = [
     }
   }
 ]
+
+// The desk refits a fitted layout on a timer once the window stops changing (`REFIT_DELAY_MS`, desk.js), after
+// `setViewportSize` has returned, so the step waits until the cards' rectangles stop moving: a snapshot taken before
+// would be a layout still on its way, and a reload compared against it would look like a move.
+const deskRefitted = (page) => settle(() => page.evaluate(() =>
+  [...document.querySelectorAll('section.ui-card')].map((card) => {
+    const { x, y, width, height } = card.getBoundingClientRect()
+    return [x, y, width, height]
+  })))
 
 // `kind` and `arg` are what `rules.mjs` reads of the step.
 function commandOf (k, arg) {
