@@ -408,3 +408,135 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await context.close()
   })
 })
+
+describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362)', () => {
+  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column, and `hideLines` hides the grid lines of that row.
+  function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false }) {
+    document.getElementById('gridtype').value = 'square'
+    UserSettings.gridtype = 'square'
+    document.getElementById('nb_size1').value = columns
+    document.getElementById('nb_size2').value = rows
+    for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
+    create_newboard()
+    // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
+    const margin = 2
+    const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
+    const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
+    pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - margin, (id % pu.nx0) - margin))
+    pu.make_frameline()
+    if (hideLines) {
+      for (let c = 0; c < columns; c++) {
+        const corners = pu.point[cellId(0, c)].surround
+        pu.pu_q.deletelineE[corners[0] < corners[1] ? `${corners[0]},${corners[1]}` : `${corners[1]},${corners[0]}`] = 1
+      }
+    }
+    if (clue) pu.pu_q.number[cellId(0, 1)] = ['7', 1, '1']
+    const url = pu.maketext_solve()
+    return url.slice(url.indexOf('#'))
+  }
+
+  // Runs in the page, given the board canvas: the box (viewport px) round the thick frame's edges, read from `pu.frame` itself.
+  function frameBoxInPage (canvas) {
+    const origin = canvas.getBoundingClientRect()
+    const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
+    return {
+      left: origin.left + Math.min(...ends.map((p) => p.x)),
+      right: origin.left + Math.max(...ends.map((p) => p.x)),
+      top: origin.top + Math.min(...ends.map((p) => p.y)),
+      bottom: origin.top + Math.max(...ends.map((p) => p.y))
+    }
+  }
+
+  // The gap, in px, between the thick frame and the nearest label box on each side.
+  async function gapsToFrame (page) {
+    const handle = await page.evaluateHandle(boardCanvasInPage)
+    let frame
+    try { frame = await page.evaluate(frameBoxInPage, handle) } finally { await handle.dispose() }
+    const labels = await page.evaluate(labelsInPage)
+    const nearest = (axis, side, gap) => Math.min(...labels.filter((l) => l.axis === axis && l.side === side).map(gap))
+    return {
+      top: nearest('column', 'start', (l) => frame.top - l.bottom),
+      bottom: nearest('column', 'end', (l) => l.top - frame.bottom),
+      left: nearest('row', 'start', (l) => frame.left - l.right),
+      right: nearest('row', 'end', (l) => l.left - frame.right)
+    }
+  }
+
+  const openBoard = async (options) => {
+    const { context, page } = await openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, options), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    return { context, page }
+  }
+
+  // The gaps of a 9 x 9 grid with no ring, which every inset board of that size is held to.
+  let ringlessGaps = null
+  const usualGaps = () => {
+    ringlessGaps ??= (async () => {
+      const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
+      try { return await gapsToFrame(page) } finally { await context.close() }
+    })()
+    return ringlessGaps
+  }
+
+  it('puts the labels at the framed grid\'s edge on all four sides, the gap a grid with no ring has', async () => {
+    const usual = await usualGaps()
+    assert.ok(Object.values(usual).every((gap) => gap >= MIN_CLEARANCE_PX), `a grid with no ring leaves a gap: ${JSON.stringify(usual)}`)
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
+    const gaps = await gapsToFrame(page)
+    for (const side of Object.keys(usual)) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `${side} labels are ${gaps[side]} px from the frame, a grid with no ring has ${usual[side]}`)
+    await context.close()
+  })
+
+  it('keeps a label off a given in the ring, and still hugs the frame on the sides without one', async () => {
+    const usual = await usualGaps()
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, clue: true })
+    const { cells } = await readCells(page)
+    // The ring's cells are not in Penpa+'s cell list, so the given's cell is the first framed cell moved one cell up.
+    const next = cells['3,3']
+    const h = next.bottom - next.top
+    const given = { left: next.left, right: next.right, top: next.top - h, bottom: next.bottom - h }
+    const labels = await page.evaluate(labelsInPage)
+    const gaps = await gapsToFrame(page)
+    for (const l of labels) {
+      const overlaps = l.left < given.right && l.right > given.left && l.top < given.bottom && l.bottom > given.top
+      assert.equal(overlaps, false, `${l.axis} ${l.text} on the ${l.side} side is over the given`)
+    }
+    assert.ok(gaps.top >= usual.top + h, `the top labels stay outside the ring's given: ${gaps.top} px from the frame, a ring-less grid has ${usual.top} and the ring is ${h} px`)
+    for (const side of ['left', 'bottom', 'right']) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `the ${side} labels still hug the frame: ${JSON.stringify(gaps)}`)
+    await context.close()
+  })
+
+  it('hugs the frame when the ring\'s grid lines are hidden, and when the solver marks a ring cell', async () => {
+    const usual = await usualGaps()
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, hideLines: true })
+    const hugging = async (what) => {
+      const gaps = await gapsToFrame(page)
+      for (const side of Object.keys(usual)) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `${what}: ${side} labels are ${gaps[side]} px from the frame, a grid with no ring has ${usual[side]}`)
+    }
+    await hugging('hidden grid lines')
+    await page.evaluate(() => { pu.pu_a.number[(2 + 0) * pu.nx0 + 2 + 1] = ['5', 2, '1'] })
+    // The labels are drawn again when the board is fitted.
+    await page.getByRole('button', { name: 'Fit', exact: true }).click()
+    await hugging('a solver mark in the ring')
+    await context.close()
+  })
+
+  it('keeps the labels at the card\'s edges when the board is zoomed past its card and scrolled', async () => {
+    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
+    await zoomIn(page)
+    await scrollThird(page)
+    const view = await page.evaluate(bodyViewInPage)
+    const labels = await page.evaluate(labelsInPage)
+    const column = labels.find((l) => l.axis === 'column' && l.side === 'start' && l.cx > view.left + GUTTER_PX && l.cx < view.right)
+    const row = labels.find((l) => l.axis === 'row' && l.side === 'start' && l.cy > view.top + GUTTER_PX && l.cy < view.bottom)
+    assert.ok(column && row, 'a column label and a row label are in view')
+    assert.ok(column.top >= view.top - SLACK_PX && column.top <= view.top + GUTTER_PX + SLACK_PX, `column ${column.text} sits at the card's top edge: ${column.top} vs ${view.top}`)
+    assert.ok(row.left >= view.left - SLACK_PX && row.left <= view.left + GUTTER_PX + SLACK_PX, `row ${row.text} sits at the card's left edge: ${row.left} vs ${view.left}`)
+    const farColumn = labels.find((l) => l.axis === 'column' && l.side === 'end' && l.cx > view.left + GUTTER_PX && l.cx < view.right)
+    const farRow = labels.find((l) => l.axis === 'row' && l.side === 'end' && l.cy > view.top + GUTTER_PX && l.cy < view.bottom)
+    assert.ok(farColumn && farRow, 'a far column label and a far row label are in view')
+    assert.ok(farColumn.bottom <= view.bottom + SLACK_PX && farColumn.bottom >= view.bottom - GUTTER_PX - SLACK_PX, `column ${farColumn.text} sits at the card's bottom edge: ${farColumn.bottom} vs ${view.bottom}`)
+    assert.ok(farRow.right <= view.right + SLACK_PX && farRow.right >= view.right - GUTTER_PX - SLACK_PX, `row ${farRow.text} sits at the card's right edge: ${farRow.right} vs ${view.right}`)
+    await context.close()
+  })
+})

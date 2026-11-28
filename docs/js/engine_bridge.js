@@ -958,6 +958,32 @@
     })
   }
 
+  const pointBox = (id) => ({ left: pu.point[id].x, right: pu.point[id].x, top: pu.point[id].y, bottom: pu.point[id].y })
+
+  // How far in from the cells' outer edge, in canvas px, each side's labels may sit: the thick frame's own distance, unless the side
+  // has an outside-clue margin (`pu.space`) or a given lies beyond the frame, which keep the labels outside it. The canvas's blank
+  // margin is not counted, so a frame at the grid's edge gives 0 on every side. The solver's entries are not read: a mark in the
+  // ring would move the labels mid-solve. Hidden grid lines (`deletelineE`) are not content: a setter hides a blank ring's lines.
+  function frameInset (frame) {
+    const [spaceTop, spaceBottom, spaceLeft, spaceRight] = pu.space
+    const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
+    const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
+    const { deletelineE, ...givens } = pu.pu_q
+    const held = pointsUsed(givens).map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
+    const outer = {
+      left: Math.min(frame.left, ...held.map((b) => b.left)),
+      top: Math.min(frame.top, ...held.map((b) => b.top)),
+      right: Math.max(frame.right, ...held.map((b) => b.right)),
+      bottom: Math.max(frame.bottom, ...held.map((b) => b.bottom))
+    }
+    return {
+      left: spaceLeft > 0 ? 0 : Math.max(0, outer.left - first.left),
+      top: spaceTop > 0 ? 0 : Math.max(0, outer.top - first.top),
+      right: spaceRight > 0 ? 0 : Math.max(0, last.right - outer.right),
+      bottom: spaceBottom > 0 ? 0 : Math.max(0, last.bottom - outer.bottom)
+    }
+  }
+
   function isOnOutermostLine (id, side, drawn) {
     const { axis, outward } = SIZE_SIDES[side]
     const lines = axis === 'x' ? drawn.xs : drawn.ys
@@ -1403,6 +1429,7 @@
     // the y of each row's, top to bottom. The outside-clue margins are not rows or columns, and a cell taken out of the grid
     // leaves its row and column in place. With `framedOnly`, only the rows and columns inside the thick frame: the cells a
     // puzzle keeps outside it for its clues are left out, and the whole canvas's axes come back when no thick frame is drawn.
+    // `inset` is `frameInset`'s answer in canvas px, 0 on every side without `framedOnly`.
     // Null for any other grid type (`getGridArea` serves those).
     // MVP gap: the grid's cells are `pu.point` ids `row * pu.nx0 + column`, the grid proper being inside PENPA_MARGIN_CELLS and
     // `pu.space` on each side; `pu.centerlist` is not read, since Box mode reorders and thins it. The thick frame is the
@@ -1419,6 +1446,7 @@
       const frame = framedOnly ? thickFrameBox() : null
       const inside = (v, from, to) => !frame || (v > from && v < to)
       return {
+        inset: frame ? frameInset(frame) : { left: 0, top: 0, right: 0, bottom: 0 },
         columns: span(pu.nx0 - 2 * PENPA_MARGIN_CELLS - left - right, (k) => pu.point[firstRow * pu.nx0 + firstColumn + k].x)
           .filter((x) => inside(x, frame?.left, frame?.right)).map((x) => origin.left + x),
         rows: span(pu.ny0 - 2 * PENPA_MARGIN_CELLS - top - bottom, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y)

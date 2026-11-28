@@ -34,6 +34,9 @@
   // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
+  // How far in from the canvas edge each side's labels sit, as `engine.getGridAxes` gives it: the sticking subtracts it so a label still reaches the card's edge.
+  const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 }
+  let coordinatesInset = NO_INSET
 
   const areCoordinatesWanted = () => localStorage.getItem(COORDINATES_KEY) === COORDINATES_SHOWN
 
@@ -76,7 +79,7 @@
     return { columns: numbered(axes.columns), rows: numbered(axes.rows) }
   }
 
-  // Puts one label per column and row in the gutter outside the canvas, outside any outside clue (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
+  // Puts one label per column and row in the gutter outside the canvas, or against a thick frame inset in it (`inset`), outside any outside clue (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
     const wanted = areCoordinatesWanted()
     boardBox.classList.toggle('ui-coordinates-on', wanted)
@@ -89,6 +92,7 @@
     const rows = axes ? null : engine.getGridRows()
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
+    coordinatesInset = axes ? axes.inset : NO_INSET
     const box = boardBox.getBoundingClientRect()
     const gutter = coordinatesGutter()
     const label = (axis, side, { text, band }, left, top) => el('span', {
@@ -100,8 +104,8 @@
       sides.push(['end', 1])
     }
     coordinatesLayer.append(
-      ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, gutter / 2 + far * (box.height - gutter)))),
-      ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, gutter / 2 + far * (box.width - gutter), r.at - box.top))))
+      ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 - coordinatesInset.bottom : gutter / 2 + coordinatesInset.top))),
+      ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 - coordinatesInset.right : gutter / 2 + coordinatesInset.left, r.at - box.top))))
     stickCoordinates()
   }
 
@@ -110,11 +114,11 @@
   function stickCoordinates () {
     const view = visibleBox(boardBox.parentElement)
     const box = boardBox.getBoundingClientRect()
-    coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left)}px`)
-    coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left - coordinatesInset.left)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top - coordinatesInset.top)}px`)
     // The far labels slide the other way, up and left, when the board's right and bottom edges are past the card's.
-    coordinatesLayer.style.setProperty('--ui-stick-end-x', `${Math.min(0, view.right - box.right)}px`)
-    coordinatesLayer.style.setProperty('--ui-stick-end-y', `${Math.min(0, view.bottom - box.bottom)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-end-x', `${Math.min(0, view.right - box.right + coordinatesInset.right)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-end-y', `${Math.min(0, view.bottom - box.bottom + coordinatesInset.bottom)}px`)
   }
 
   function storeAndRefit (key, value, on) {
