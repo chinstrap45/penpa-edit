@@ -1014,9 +1014,15 @@
     return cell.right - cell.left
   }
 
+  // False while the solver has turned cropping off (`engine.setCropWanted`): no ring is then cropped.
+  let isCropWanted = true
+
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
   // square or has no thick frame.
   function blankRingDepth () {
+    if (!isCropWanted) {
+      return 0
+    }
     const frame = pu.grid_is_square() ? thickFrameBox() : null
     if (!frame) {
       return 0
@@ -1481,6 +1487,11 @@
         redraw_grid()
       }
       cropBlankRing()
+    },
+
+    // Turns the cropping of a blank ring on or off (on at first). The next `cropBlankRing` or `fitBoard` applies it.
+    setCropWanted (wanted) {
+      isCropWanted = Boolean(wanted)
     },
 
     // Crops the blank ring round the board (see the function of that name), and says how many cells deep it is.

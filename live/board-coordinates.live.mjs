@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -635,6 +635,62 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await assertLabelsOffTheBoard(page, 'uncropped board')
     const labels = await page.evaluate(labelsInPage)
     for (const side of ['start', 'end']) for (const axis of ['column', 'row']) assert.ok(labels.some((l) => l.axis === axis && l.side === side), `${axis} labels on the ${side} side`)
+    await context.close()
+  })
+
+  const CROP_SWITCH = 'Crop a blank border'
+  const isCropSwitchChecked = (page) => page.getByRole('switch', { name: CROP_SWITCH }).isChecked()
+
+  it('"Crop a blank border" is on at first, and turning it off shows the whole canvas with its ring and refits at once (#508)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    const cropped = await page.evaluate(boardBoxesInPage)
+    assert.ok(isCropped(cropped), 'the empty ring is cropped by default')
+    await openSettings(page)
+    assert.equal(await isCropSwitchChecked(page), true, 'the switch is on by default')
+    await flipSwitch(page, CROP_SWITCH)
+    await closeSettings(page)
+    const whole = await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false)
+    assert.equal(whole, false, 'the ring is shown with the switch off, with no reload')
+    const boxes = await page.evaluate(boardBoxesInPage)
+    assert.ok(boxes.cellPx < cropped.cellPx, `the board is refitted: cells are ${boxes.cellPx} px, they were ${cropped.cellPx}`)
+    await assertLabelsOffTheBoard(page, 'switch off')
+    await context.close()
+  })
+
+  it('keeps "Crop a blank border" off across a reload, and turning it on crops again (#508)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await flipSettingsSwitch(page, CROP_SWITCH)
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is still shown after a reload')
+    await openSettings(page)
+    assert.equal(await isCropSwitchChecked(page), false, 'the switch is still off after a reload')
+    await flipSwitch(page, CROP_SWITCH)
+    await closeSettings(page)
+    assert.equal(await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), true), true, 'the ring is cropped again')
+    await context.close()
+  })
+
+  it('uncrops a zoomed board at its size, and does not refit it, when "Crop a blank border" goes off (#508)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await page.getByRole('button', { name: 'Zoom in' }).click()
+    const zoomed = await page.evaluate(boardBoxesInPage)
+    assert.ok(isCropped(zoomed), 'the ring is cropped while zoomed')
+    await flipSettingsSwitch(page, CROP_SWITCH)
+    assert.equal(await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false), false, 'the ring is shown')
+    assert.equal((await page.evaluate(boardBoxesInPage)).cellPx, zoomed.cellPx, 'the zoom is kept')
+    await context.close()
+  })
+
+  it('looks the same with "Crop a blank border" on or off when nothing can be cropped (#508)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
+    const on = await page.evaluate(boardBoxesInPage)
+    await flipSettingsSwitch(page, CROP_SWITCH)
+    // The switch is read back, so the flip has been applied before the board is compared.
+    await openSettings(page)
+    assert.equal(await isCropSwitchChecked(page), false, 'the switch is off')
+    await closeSettings(page)
+    assert.deepEqual(await page.evaluate(boardBoxesInPage), on, 'the board is where it was')
     await context.close()
   })
 
