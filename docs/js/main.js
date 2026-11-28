@@ -2352,4 +2352,4 @@ function clear_storage_all() {
         html: '<h2 class="info">' + PenpaText.get('local_storage_cleared') + '</h2>',
         icon: 'info'
     });
-}
+}
