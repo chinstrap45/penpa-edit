@@ -126,6 +126,42 @@ describe('unpin undo', () => {
     assert.deepEqual(await settle(() => chipTexts(page), names), names)
   }))
 
+  it('Undo restores the pin\'s style', inPinnedPage(async (page) => {
+    await page.evaluate(() => {
+      const [first, second, third] = window.pinBoard.snapshot()
+      window.pinBoard.replace([first, { ...second, style: 7 }, third])
+    })
+    const names = await chipTexts(page)
+    const styles = () => page.evaluate(() => window.pinBoard.snapshot().map((p) => p.style))
+    const before = await styles()
+    assert.equal(before[1], 7)
+    await pinned(page).getByRole('button', { name: `Unpin ${names[1]}` }).click()
+    await undoButton(page).click()
+    assert.deepEqual(await settle(styles, before), before)
+  }))
+
+  it('Undo does not pin a tool twice when it was pinned again meanwhile', inPinnedPage(async (page) => {
+    const names = await chipTexts(page)
+    await pinned(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
+    await unpinLine(page, names[0]).waitFor()
+    await setTool(page, await toolNamed(page, names[0]))
+    await modeCard(page).getByRole('button', { name: `Pin ${names[0]}`, exact: true }).click()
+    await undoButton(page).click()
+    const after = await settle(() => chipTexts(page), [...names.slice(1), names[0]])
+    assert.equal(after.length, 3)
+  }))
+
+  it('a chip drawn before a preset replaced the pins unpins its own tool and Undo restores it', inPinnedPage(async (page) => {
+    const names = await chipTexts(page)
+    await loadPreset(page, 'Puzzle defaults')
+    await undoLine(page).getByText(/Loaded/).waitFor()
+    await pinned(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
+    await unpinLine(page, names[0]).waitFor()
+    assert.deepEqual(await settle(() => chipTexts(page), names.slice(1)), names.slice(1))
+    await undoButton(page).click()
+    assert.deepEqual(await settle(() => chipTexts(page), names), names)
+  }))
+
   it('a click on the end edge of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
     const main = chips(page).nth(2).locator('.ui-chip-main')
     const { width, height } = await main.boundingBox()

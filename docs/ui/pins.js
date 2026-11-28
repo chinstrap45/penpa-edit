@@ -287,16 +287,19 @@
       return node
     }
 
-    // The undo puts the pin back in its slot; its colour waits in `validColours` under the tool's key. A tool pinned again
-    // meanwhile is not pinned twice.
+    // A chip keeps the pin object it was drawn with, and `pinBoard.replace` makes new ones the strip may not redraw, so the pin is found by its tool.
+    // The pin's colour survives the unpin in `validColours`, under the tool's key; Undo skips a tool that was pinned again meanwhile.
     function removePin (pin) {
-      const index = pins.indexOf(pin)
-      const label = chipLabel(toolOf(pin))
-      pins.splice(index, 1)
+      const index = pinIndexOf(pin)
+      if (index < 0) {
+        return
+      }
+      const [removed] = pins.splice(index, 1)
+      const label = chipLabel(toolOf(removed))
       commit()
       window.pinPresets.offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, () => {
-        if (pinIndexOf(pin) < 0) {
-          pins.splice(Math.min(index, pins.length), 0, pin)
+        if (pinIndexOf(removed) < 0) {
+          pins.splice(Math.min(index, pins.length), 0, removed)
           commit()
         }
       })
