@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, storeFlag } = window.uiKit
-  const { areCoordinatesWanted, setCoordinatesWanted, isGridNumberedOnly, setGridNumberedOnly } = window.boardView
+  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -145,6 +145,10 @@
     const coordinatesRow = el('div', { class: 'ui-setting' }, [coordinatesSwitch,
       el('div', { class: 'ui-sub-setting' }, [gridOnlySwitch])])
 
+    const cropSwitch = el('wa-switch', {}, ['Crop a blank border'])
+    cropSwitch.addEventListener('change', () => setCropWanted(cropSwitch.checked))
+    const cropRow = el('div', { class: 'ui-setting' }, [cropSwitch])
+
     const resetLayoutButton = el('wa-button', { size: 's' }, ['Reset layout'])
     resetLayoutButton.addEventListener('click', () => {
       dialog.open = false
@@ -173,6 +177,7 @@
     const pageGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Page']),
       el('div', { class: 'ui-setting' }, [theme]),
       coordinatesRow,
+      cropRow,
       el('div', { class: 'ui-setting' }, [resetLayoutButton, welcomeButton])])
     const pinsGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Pins']),
       el('div', { class: 'ui-setting' }, [presets, deletePreset])])
@@ -200,6 +205,7 @@
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
       coordinatesSwitch.checked = areCoordinatesWanted()
       gridOnlySwitch.checked = isGridNumberedOnly()
+      cropSwitch.checked = isCropWanted()
       gridOnlySwitch.disabled = !coordinatesSwitch.checked
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
