@@ -4,13 +4,14 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, THEME_KEY } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 
 const browser = useBrowser()
 const SWITCH = 'Show board coordinates'
+const FAR_SWITCH = 'Labels on all four sides'
 // Cell centres and labels may differ by rounding.
 const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
@@ -51,6 +52,8 @@ function labelsInPage () {
     return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
   })
 }
+
+const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))]
 
 async function assertAligned (page, columns, rows) {
   const { canvas, cells } = await readCells(page)
@@ -459,13 +462,61 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await context.close()
   })
 
-  it('numbers the whole canvas on the top and left only when the option is off', async () => {
+  it('numbers the whole canvas on all four sides when the option is off, the far labels outside the clue margin', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await flipSettingsSwitch(page, 'Number the grid only')
-    const labels = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => ({ text: n.textContent, axis: n.dataset.axis, side: n.dataset.side })))
-    assert.equal(labels.length, 24, 'twelve columns and twelve rows, one side each')
-    assert.ok(labels.every((l) => l.side === 'start'), 'top and left only')
+    const labels = await page.evaluate(labelsInPage)
+    assert.equal(labels.length, 48, 'twelve columns and twelve rows, two sides each')
+    const { canvas } = await readCells(page)
+    for (const l of labels.filter((x) => x.side === 'end')) {
+      if (l.axis === 'column') assert.ok(l.top >= canvas.bottom - SLACK_PX, `column ${l.text} is below the canvas`)
+      else assert.ok(l.left >= canvas.right - SLACK_PX, `row ${l.text} is right of the canvas`)
+    }
+    await context.close()
+  })
+
+  it('leaves the far labels off when "Labels on all four sides" is off, whichever way "Number the grid only" is set', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    assert.deepEqual(await drawnSides(page), ['start'], 'the grid numbered only: top and left')
+    await flipSettingsSwitch(page, 'Number the grid only')
+    assert.deepEqual(await drawnSides(page), ['start'], 'the whole canvas numbered: top and left')
+    await context.close()
+  })
+
+  it('disables "Labels on all four sides" while the coordinates are off and enables it when they are on', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const disabled = async () => {
+      await openSettings(page)
+      const isDisabled = await page.getByRole('switch', { name: FAR_SWITCH }).isDisabled()
+      await closeSettings(page)
+      return isDisabled
+    }
+    assert.equal(await disabled(), true, 'disabled while the coordinates are off')
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal(await disabled(), false, 'enabled once they are on')
+    await context.close()
+  })
+
+  it('keeps the setting across a reload and refits the board when it is flipped', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const gutters = () => page.evaluate(() => { const box = document.querySelector('.ui-card-board .ui-body > *.ui-coordinates-on'); const s = getComputedStyle(box); return { right: parseFloat(s.paddingRight), bottom: parseFloat(s.paddingBottom), four: box.classList.contains('ui-coordinates-four-sides') } })
+    const before = await gutters()
+    assert.ok(before.four && before.right > 0 && before.bottom > 0, `the far gutters are there by default: ${JSON.stringify(before)}`)
+    const sizeBefore = await cellSize(page)
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    const after = await gutters()
+    assert.deepEqual([after.four, after.right, after.bottom], [false, 0, 0], 'the far gutters go')
+    assert.ok(await cellSize(page) > sizeBefore, 'the board refits larger into the room the far gutters gave back')
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal((await gutters()).four, false, 'the switch off survives a reload')
+    assert.deepEqual(await drawnSides(page), ['start'], 'and still draws top and left only')
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    assert.equal((await gutters()).four, true, 'flipped on again, the far gutters return')
     await context.close()
   })
 
@@ -616,10 +667,10 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
-  it('numbers a cropped board 1 to 9 on the top and left when "Number the grid only" is off (#502)', async () => {
+  it('numbers a cropped board 1 to 9 when "Number the grid only" is off (#502)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     await flipSettingsSwitch(page, 'Number the grid only')
-    const labels = await page.evaluate(labelsInPage)
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     const { shown } = await page.evaluate(boardBoxesInPage)
     const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
     assert.deepEqual(labels.filter((l) => l.axis === 'column').map((l) => l.text), oneToNine, 'column labels')
@@ -735,6 +786,103 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
+  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored (#507). A ring cell's inner half is
+  // what shows of it: a click there reaches the canvas, and its nearest point is the hidden cell.
+  // A canvas spot as a page pixel, in cells from the canvas's left and top edge (a negative number counts from its right or bottom edge).
+  async function canvasSpot (page, [across, down]) {
+    const cell = await cellSize(page)
+    const canvas = await page.evaluateHandle(boardCanvasInPage)
+    try {
+      return await canvas.evaluate((node, [x, y]) => {
+        const r = node.getBoundingClientRect()
+        return { x: r.left + (x < 0 ? r.width + x : x), y: r.top + (y < 0 ? r.height + y : y) }
+      }, [across * cell, down * cell])
+    } finally { await canvas.dispose() }
+  }
+  // Point-grid indexes (`row * NX0 + column`): a cell's centre lies `index - 1` cells from the canvas's edge, as the ring cell's lies one.
+  const centreOf = ({ row, column }) => [column - 1, row - 1]
+  // The framed cell beside the margin on each side, and the spot in the inner half of the ring cell beyond it.
+  const SIDES = {
+    left: { framed: { row: 4, column: 3 }, margin: [1.25, 3] },
+    top: { framed: { row: 3, column: 4 }, margin: [3, 1.25] },
+    right: { framed: { row: 4, column: 11 }, margin: [-1.25, 3] },
+    bottom: { framed: { row: 11, column: 4 }, margin: [3, -1.25] }
+  }
+  const entered = (page) => page.evaluate(() => Object.fromEntries(['surface', 'number', 'line'].map((kind) => [kind, Object.keys(pu.pu_a[kind])])))
+  const NOTHING = { surface: [], number: [], line: [] }
+
+  for (const [name, tool, key] of [['Surface', { mode: 'surface' }, null], ['Number', { mode: 'number', submode: '1' }, '5']]) {
+    it(`ignores a ${name} click on a cropped ring cell on every side: nothing is entered and the board keeps its size (#507)`, async () => {
+      const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+      assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
+      await setTool(page, tool)
+      const before = await page.evaluate(boardBoxesInPage)
+      for (const [side, { margin }] of Object.entries(SIDES)) {
+        const spot = await canvasSpot(page, margin)
+        await page.mouse.click(spot.x, spot.y)
+        if (key) await page.keyboard.press(key)
+        await afterChange(page)
+        assert.deepEqual(await entered(page), NOTHING, `nothing is entered by a click on the ${side} side`)
+      }
+      assert.deepEqual(await page.evaluate(boardBoxesInPage), before, 'the board keeps its size')
+      await context.close()
+    })
+  }
+
+  it('draws no Line segment when a drag from the grid ends in a cropped ring cell, on every side (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await setTool(page, { mode: 'line', submode: '1' })
+    for (const [side, { framed, margin }] of Object.entries(SIDES)) {
+      const from = await canvasSpot(page, centreOf(framed))
+      const into = await canvasSpot(page, margin)
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      await page.mouse.move(into.x, into.y, { steps: 6 })
+      await page.mouse.up()
+      assert.deepEqual(await entered(page), NOTHING, `no segment is drawn into the ${side} side`)
+    }
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the board is still cropped')
+    await context.close()
+  })
+
+  it('reads a ring cell and its corner on the cropped side as cropped, and the frame line and the framed cell as not (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    const ids = await page.evaluate((nx0) => {
+      const ring = 4 * nx0 + 2
+      const framed = 4 * nx0 + 3
+      return {
+        ring: engine.isPointCropped(ring),
+        ringCorner: engine.isPointCropped(pu.point[ring].surround[0]),
+        framed: engine.isPointCropped(framed),
+        frameLine: engine.isPointCropped(pu.point[framed].surround[0])
+      }
+    }, NX0)
+    assert.deepEqual(ids, { ring: true, ringCorner: true, framed: false, frameLine: false })
+    await context.close()
+  })
+
+  it('still enters a Surface click on the framed cell next to the margin, on every side (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await setTool(page, { mode: 'surface' })
+    for (const [side, { framed }] of Object.entries(SIDES)) {
+      const spot = await canvasSpot(page, centreOf(framed))
+      await page.mouse.click(spot.x, spot.y)
+      const id = String(framed.row * NX0 + framed.column)
+      assert.deepEqual(await settle(() => page.evaluate((want) => Object.keys(pu.pu_a.surface).includes(want), id), true), true, `the framed cell on the ${side} side is shaded`)
+    }
+    await context.close()
+  })
+
+  it('still enters a click on a ring cell when the ring holds a given and nothing is cropped (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'nothing is cropped')
+    await setTool(page, { mode: 'surface' })
+    const spot = await canvasSpot(page, centreOf({ row: 4, column: 2 }))
+    await page.mouse.click(spot.x, spot.y)
+    assert.deepEqual(await settle(() => page.evaluate(() => Object.keys(pu.pu_a.surface)), [String(4 * NX0 + 2)]), [String(4 * NX0 + 2)], 'the ring cell is shaded')
+    await context.close()
+  })
+
   it('keeps the labels at the card\'s edges when the cropped board is zoomed past its card and scrolled', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
@@ -843,6 +991,14 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'the selection moved, and no band follows it')
     await page.evaluate(({ x, y }) => document.querySelector('.ui-card-board .ui-body > *').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: x, clientY: y, bubbles: true })), { x, y })
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'a touch pointer draws no band')
+    await context.close()
+  })
+
+  it('bands only the sides that are drawn when "Labels on all four sides" is off (#509)', async () => {
+    const { context, page } = await openNineByNine()
+    await flipSettingsSwitch(page, FAR_SWITCH)
+    await hover(page, 5, 3)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3, ['start']))
     await context.close()
   })
 

@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, storeFlag } = window.uiKit
-  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly } = window.boardView
+  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly, areFarLabelsWanted, setFarLabelsWanted } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -135,15 +135,19 @@
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
     const coordinatesSwitch = el('wa-switch', {}, ['Show board coordinates'])
-    // A sub-option of the coordinates: it stays visible but is disabled while they are off.
+    // The two sub-options of the coordinates (this and `farLabelsSwitch`) stay visible but are disabled while they are off.
     const gridOnlySwitch = el('wa-switch', {}, ['Number the grid only'])
     gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
+    const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])
+    farLabelsSwitch.addEventListener('change', () => setFarLabelsWanted(farLabelsSwitch.checked))
     coordinatesSwitch.addEventListener('change', () => {
       setCoordinatesWanted(coordinatesSwitch.checked)
       gridOnlySwitch.disabled = !coordinatesSwitch.checked
+      farLabelsSwitch.disabled = !coordinatesSwitch.checked
     })
     const coordinatesRow = el('div', { class: 'ui-setting' }, [coordinatesSwitch,
-      el('div', { class: 'ui-sub-setting' }, [gridOnlySwitch])])
+      el('div', { class: 'ui-sub-setting' }, [gridOnlySwitch]),
+      el('div', { class: 'ui-sub-setting' }, [farLabelsSwitch])])
 
     const cropSwitch = el('wa-switch', {}, ['Crop a blank border'])
     cropSwitch.addEventListener('change', () => setCropWanted(cropSwitch.checked))
@@ -207,6 +211,8 @@
       gridOnlySwitch.checked = isGridNumberedOnly()
       cropSwitch.checked = isCropWanted()
       gridOnlySwitch.disabled = !coordinatesSwitch.checked
+      farLabelsSwitch.checked = areFarLabelsWanted()
+      farLabelsSwitch.disabled = !coordinatesSwitch.checked
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = current.theme
