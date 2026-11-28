@@ -1,8 +1,8 @@
 // The Mode card's "Draw on edges" control (#487): it sets Penpa+'s Draw on Edges option, shows only for the tools the option
-// changes, opens with the link's value, and keeps a flip for the visit only.
+// changes, opens with the link's value, and keeps a flip for the visit only, whatever index.html saved (#490).
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
-import { afterChange, board, newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { afterChange, board, DIGIT_CELL, newBoardSolveLink, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser } from './page.mjs'
 import { cellPixel, numberPlaces } from './replay.mjs'
 import { settle } from './settle.mjs'
 
@@ -96,5 +96,59 @@ describe('the Draw on edges control', () => {
       return group !== null && group.y + group.height <= body.y + body.height + 1 && await card.locator('.ui-body').evaluate((b) => b.scrollHeight <= b.clientHeight)
     }
     assert.equal(await settle(inside, true), true, 'the control and the whole card body show')
+  })
+})
+
+// Runs in the page: the link with the header's field 19 (Draw on Edges) cut off, as links from before the field are.
+function withoutDrawEdgesField (hash) {
+  const p = /(?:^|&)p=([^&]*)/.exec(hash.slice(1))[1]
+  let text = decrypt_data(p)
+  for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+  const lines = text.split('\n')
+  lines[0] = lines[0].split(',').slice(0, 19).join(',')
+  text = lines.join('\n')
+  for (let i = 0; i < COMPRESS_SUB.length; i++) text = text.split(COMPRESS_SUB[i][0]).join(COMPRESS_SUB[i][1])
+  return '#m=solve&p=' + encrypt_data(text)
+}
+
+describe('the Draw on edges value index.html saved', () => {
+  const contexts = []
+  after(async () => { await Promise.all(contexts.map((context) => context.close())) })
+
+  // Opens `link` on index.html, flips Draw on Edges with its button, makes a move so the autosave writes, then opens the link on solve.html.
+  async function solveAfterIndexFlip (link) {
+    const { context, page } = await openPenpa(browser(), link, { served: true })
+    contexts.push(context)
+    await page.evaluate(() => sw_timer.pause())
+    const want = await page.evaluate(() => !UserSettings.draw_edges)
+    await page.evaluate(() => document.getElementById('edge_button').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })))
+    await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
+    const savedValue = () => page.evaluate(async () => {
+      const text = await localforage.getItem(PenpaProgress.getHash(pu.url))
+      const p = /[#&]p=([^&]*)/.exec(text ?? '')
+      const field = p && decrypt_data(p[1]).split('\n')[0].split(',')[19]
+      return field === undefined || field === null ? null : field === 'ON' || field === '1'
+    })
+    assert.equal(await settle(savedValue, want), want, 'index.html saved the flipped value')
+    await page.goto(PENPA_ORIGIN + '/solve.html' + link)
+    await page.evaluate(() => engine.ready)
+    return page
+  }
+
+  it('opens off when the link is off and index.html flipped it on', async () => {
+    const page = await solveAfterIndexFlip(await newBoardSolveLink(browser()))
+    assert.equal(await edgesState(page), false)
+  })
+
+  it('opens on when the link is on and index.html flipped it off', async () => {
+    const page = await solveAfterIndexFlip(await newBoardSolveLink(browser(), undefined, undefined, true))
+    assert.equal(await edgesState(page), true)
+  })
+
+  it('opens off when the link has no Draw on Edges field, whatever index.html saved', async () => {
+    const link = await newBoardSolveLink(browser())
+    const old = await (await openPenpa(browser(), '', {})).page.evaluate(withoutDrawEdgesField, link)
+    const page = await solveAfterIndexFlip(old)
+    assert.equal(await edgesState(page), false)
   })
 })

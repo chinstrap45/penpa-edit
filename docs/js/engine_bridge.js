@@ -106,10 +106,25 @@
     shortcuts_enabled: (on) => setCookie(SHORTCUTS_COOKIE, on ? '1' : '0', UserSettings._expDate),
     outline_text: (on) => setCookie(OUTLINE_COOKIE, on ? '1' : '0', UserSettings._expDate)
   }
-  // A flip of Draw on Edges lasts for the visit: a link's own value comes back on a reload. Penpa+ writes the option into the
-  // saved progress text, which boot() loads in place of the link, so every save writes the value the link opened with. That is
-  // the value at the first flip: nothing else on the page changes the option once the puzzle has loaded.
+  // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. Penpa+ writes the option into the
+  // saved progress text, which boot() loads in place of the link and which index.html shares, so a flip made there comes back
+  // with it: boot() puts the link's value back after the load, and every save writes that value, not the flipped one.
   let linkDrawEdges = null
+  // Field 19 of the link's header, decoded as general.js's load() does; a link without the field (older links) is off.
+  const drawEdgesOfLink = () => {
+    const query = location.search.substring(1)
+    const data = /(^|&)p=/.test(query) ? query : location.hash.substring(1)
+    const p = data.split('&').map((item) => item.split('=')).find(([name]) => name === 'p')?.[1]
+    if (p === undefined || p.startsWith('http')) {
+      return false
+    }
+    let text = decrypt_data(p)
+    for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
+      text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+    }
+    const field = text.split('\n')[0].split(',')[19]
+    return field === 'ON' || field === '1'
+  }
   const penpaMakeTextDuplicate = Puzzle.prototype.maketext_duplicate
   Puzzle.prototype.maketext_duplicate = function () {
     const flipped = UserSettings._draw_edges
@@ -316,6 +331,10 @@
         return reopenInSolveMode()
       }
       applyTheme(savedTheme())
+      linkDrawEdges = drawEdgesOfLink()
+      if (UserSettings.draw_edges !== linkDrawEdges) {
+        UserSettings.draw_edges = linkDrawEdges
+      }
       bootDone = true
       // The clock was started by the restore of the saved progress, with a time that is the solve time.
       if (solvedWhileBooting || localStorage.getItem(solvedKey())) {
@@ -1269,9 +1288,6 @@
       }
       if (allowed !== BOOLEAN && !allowed.includes(value)) {
         throw new RangeError(`engine.setSetting: ${name} takes one of ${allowed.join(', ')}, got ${JSON.stringify(value)}`)
-      }
-      if (name === 'draw_edges') {
-        linkDrawEdges ??= UserSettings.draw_edges
       }
       UserSettings[name] = value
       SETTING_SAVERS[name]?.(value)
