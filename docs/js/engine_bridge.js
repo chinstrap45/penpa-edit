@@ -1348,7 +1348,7 @@
       const now = pu.mode[pu.mode.qa]
       if (pu.drawing && (now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode)) {
         if (now.edit_mode === 'special' && now.special[0] === 'polygon') {
-          pu[pu.mode.qa].polygon.slice(-1)[0].pop()
+          pu[pu.mode.qa].polygon.slice(-1)[0]?.pop()
         }
         pu.drawing = false
         pu.last = -1
