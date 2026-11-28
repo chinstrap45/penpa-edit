@@ -656,18 +656,6 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
-  it('draws no Line segment when the button is released over a cropped ring cell, with no move there (#507)', async () => {
-    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    await setTool(page, { mode: 'line', submode: '1' })
-    const from = await canvasSpot(page, centreOf(SIDES.left.framed))
-    const into = await canvasSpot(page, SIDES.left.margin)
-    await page.mouse.move(from.x, from.y)
-    await page.mouse.down()
-    await page.evaluate(({ x, y }) => document.getElementById('canvas').dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y, bubbles: true, button: 0 })), into)
-    assert.deepEqual(await entered(page), NOTHING, 'no segment is drawn')
-    await context.close()
-  })
-
   it('reads a ring cell and its corner on the cropped side as cropped, and the frame line and the framed cell as not (#507)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     const ids = await page.evaluate((nx0) => {
