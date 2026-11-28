@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -175,15 +175,17 @@ describe('board coordinates on a square-cell grid', () => {
     assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 14 px at text scale 1')
     const assertClear = async (what) => {
       const { canvas } = await readCells(page)
-      for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
+      const view = await page.evaluate(bodyViewInPage)
+      const labels = await page.evaluate(labelsInPage)
+      for (const l of labels.filter((n) => n.side === 'start')) {
         const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
         assert.ok(clearance >= MIN_CLEARANCE_PX, `${what}: ${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
-        assert.ok(l.top >= 0 && l.left >= 0, `${what}: ${l.axis} ${l.text} is clipped by the card`)
       }
+      for (const l of labels) assert.ok(l.left >= view.left - SLACK_PX && l.right <= view.right + SLACK_PX && l.top >= view.top - SLACK_PX && l.bottom <= view.bottom + SLACK_PX, `${what}: ${l.axis} ${l.text} on the ${l.side} side is clipped by the Board card`)
     }
     await assertClear('text scale 1')
     await page.setViewportSize({ width: 2400, height: 1500 })
-    assert.equal(await settle(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize), '21px'), '21px', 'the largest text scale is 1.5')
+    assert.equal(await settle(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize), `${LABEL_PX * 1.5}px`), `${LABEL_PX * 1.5}px`, 'the largest text scale is 1.5')
     await page.getByRole('button', { name: 'Fit', exact: true }).click()
     await assertClear('text scale 1.5')
     await context.close()
@@ -315,10 +317,10 @@ const GUTTER_PX = 30
 const LABEL_PX = 14
 const MIN_CLEARANCE_PX = 2
 
-const AA_TEXT = 4.5
-
-// Runs in the page, given a PNG as base64: the pixels of a label's box, read back through a canvas.
-async function pixelsOfPngInPage (base64) {
+// Runs in the page, given a label's screenshot as base64 and its corner radius in px, and `window.__helpers` from `contrastHelpersInPage`.
+// The tab's colour is the one most pixels have; the digit's is the pixel furthest from it among those inside the rounded corners, because a
+// corner shows what lies behind the chip (the white canvas, a grid line), which would stand in for a digit nobody can read.
+async function contrastOfPngInPage ([base64, radius]) {
   const image = new Image()
   image.src = `data:image/png;base64,${base64}`
   await image.decode()
@@ -327,38 +329,46 @@ async function pixelsOfPngInPage (base64) {
   canvas.height = image.height
   const context = canvas.getContext('2d')
   context.drawImage(image, 0, 0)
-  return [...context.getImageData(0, 0, canvas.width, canvas.height).data]
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+  const inChip = (x, y) => {
+    const dx = Math.max(radius - (x + 0.5), x + 0.5 - (canvas.width - radius), 0)
+    const dy = Math.max(radius - (y + 0.5), y + 0.5 - (canvas.height - radius), 0)
+    return dx * dx + dy * dy <= (radius - 1) ** 2
+  }
+  const pixels = []
+  for (let i = 0; i < data.length; i += 4) {
+    const at = i / 4
+    if (inChip(at % canvas.width, Math.floor(at / canvas.width))) pixels.push([data[i], data[i + 1], data[i + 2]])
+  }
+  const counts = new Map()
+  for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1)
+  const tab = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
+  const { ratio } = window.__helpers()
+  return Math.max(...pixels.map((pixel) => ratio(tab, pixel)))
 }
 
-const luminance = ([r, g, b]) => [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
-const contrastOf = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
-
-// The contrast of each label as drawn: a screenshot of its box, the tab's colour the one most pixels have and the digit's the pixel furthest from it.
+// The contrast of each label as drawn: a screenshot of its box.
 async function drawnContrasts (page) {
   const boxes = (await page.evaluate(labelsInPage)).map((l) => ({ text: l.text, axis: l.axis, side: l.side, x: l.left, y: l.top, width: l.right - l.left, height: l.bottom - l.top }))
+  const radius = parseFloat(await page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).borderTopLeftRadius))
   const contrasts = []
   for (const { text, axis, side, ...clip } of boxes) {
     const png = await page.screenshot({ clip })
-    const data = await page.evaluate(pixelsOfPngInPage, png.toString('base64'))
-    const counts = new Map()
-    for (let i = 0; i < data.length; i += 4) counts.set(`${data[i]},${data[i + 1]},${data[i + 2]}`, (counts.get(`${data[i]},${data[i + 1]},${data[i + 2]}`) ?? 0) + 1)
-    const tab = [...counts].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number)
-    let digit = tab
-    for (let i = 0; i < data.length; i += 4) if (contrastOf(tab, [data[i], data[i + 1], data[i + 2]]) > contrastOf(tab, digit)) digit = [data[i], data[i + 1], data[i + 2]]
-    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ratio: contrastOf(tab, digit) })
+    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ratio: await page.evaluate(contrastOfPngInPage, [png.toString('base64'), radius]) })
   }
   return contrasts
 }
 
 // Every label drawn on the open page reads at WCAG AA against its own tab, in both themes.
 async function assertLabelsReadable (page) {
+  await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => engine.setTheme(t), theme)
-    await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+    assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark', `the ${theme} theme is on`)
     await animationsDone(page)
     const contrasts = await drawnContrasts(page)
     assert.ok(contrasts.length > 0, 'labels are drawn')
-    for (const { label, ratio } of contrasts) assert.ok(ratio >= AA_TEXT, `${theme}: ${label} has contrast ${ratio.toFixed(2)}, wanted ${AA_TEXT}`)
+    for (const { label, ratio } of contrasts) assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)
   }
 }
 

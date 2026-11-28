@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { animationsDone, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings } from './page.mjs'
+import { animationsDone, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -24,7 +24,6 @@ async function openIn (theme, { welcome = false } = {}) {
 }
 
 // WCAG AA: 4.5:1, or 3:1 for large text (24px, or 18.66px and bold).
-const AA_TEXT = 4.5
 const AA_LARGE_TEXT = 3
 
 // Runs in the page: axe's colour-contrast violations as one line each, plus the text it could not judge and this measures
@@ -54,7 +53,7 @@ async function violationsInPage ({ aaText, aaLargeText, scope }) {
 
 // Axe's first run after a dialog opens judges only some of its text; the second judges all, so the first is a warm-up.
 const contrastViolations = async (page, scope) => {
-  const run = () => page.evaluate(violationsInPage, { aaText: AA_TEXT, aaLargeText: AA_LARGE_TEXT, scope })
+  const run = () => page.evaluate(violationsInPage, { aaText: WCAG_AA_TEXT, aaLargeText: AA_LARGE_TEXT, scope })
   await run()
   return (await run()).lines
 }
