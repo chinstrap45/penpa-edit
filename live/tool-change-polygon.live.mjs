@@ -8,20 +8,29 @@ import { pointPixel } from './replay.mjs'
 
 const browser = useBrowser()
 
-const polygons = (page) => page.evaluate(() => pu.pu_a.polygon.map((p) => [...p]))
-const drawing = (page) => page.evaluate(() => pu.drawing)
+const polygons = (page) => page.evaluate(() => readEngineState().pu_a.polygon.map((p) => [...p]))
+
+// Corner points of the new board (type 1, in use), two in a row and one beside them.
+const CORNERS = [111, 112, 124]
+
+// Whether a polygon is still open: one more click on a new corner extends it, and starts a polygon of its own when none is.
+async function isOpen (page) {
+  const before = (await polygons(page)).length
+  const at = await pointPixel(page, 125)
+  await page.mouse.click(at.x, at.y)
+  return (await polygons(page)).length === before
+}
 
 // A polygon with two clicked corners and the pointer resting on a third, which Penpa+ keeps as the last vertex.
 async function openPolygon (page) {
   await setTool(page, { mode: 'special', submode: 'polygon' })
-  const corners = await page.evaluate(() => pu.point.flatMap((p, i) => (p.type === 1 && p.use === 1 ? [i] : [])).slice(20, 23))
+  const corners = CORNERS
   for (const corner of corners.slice(0, 2)) {
     const at = await pointPixel(page, corner)
     await page.mouse.click(at.x, at.y)
   }
   const hover = await pointPixel(page, corners[2])
   await page.mouse.move(hover.x, hover.y)
-  assert.equal(await drawing(page), true, 'the polygon is open')
   assert.deepEqual(await polygons(page), [corners], 'its last vertex follows the pointer')
   return corners
 }
@@ -35,7 +44,6 @@ describe('switching tools in the middle of a polygon', () => {
       const corners = await openPolygon(page)
       await setTool(page, { mode: 'wall', submode: null })
       assert.equal(await page.evaluate(() => engine.getTool().mode), 'wall')
-      assert.equal(await drawing(page), false)
       assert.deepEqual(await polygons(page), [corners.slice(0, 2)])
     } finally {
       await context.close()
@@ -47,7 +55,8 @@ describe('switching tools in the middle of a polygon', () => {
     try {
       await openPolygon(page)
       await setTool(page, { mode: 'special', submode: 'thermo' })
-      assert.equal(await drawing(page), false)
+      await setTool(page, { mode: 'special', submode: 'polygon' })
+      assert.equal(await isOpen(page), false, 'a click now starts a polygon of its own')
     } finally {
       await context.close()
     }
@@ -58,8 +67,8 @@ describe('switching tools in the middle of a polygon', () => {
     try {
       const corners = await openPolygon(page)
       await setTool(page, { mode: 'special', submode: 'polygon' })
-      assert.equal(await drawing(page), true)
       assert.deepEqual(await polygons(page), [corners])
+      assert.equal(await isOpen(page), true, 'a click now extends it')
     } finally {
       await context.close()
     }
