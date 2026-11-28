@@ -164,6 +164,11 @@ describe('the solve page\'s UI fuzz', () => {
     })
   }
 
+  it('reads the layout after a window resize only once the desk has refitted (#493)', async () => {
+    const sudoku = puzzles.find((p) => p.name === 'sudoku-9x9')
+    await runScript({ openTarget: openTarget(browser()), puzzle: sudoku, actions: scriptedList([['resize', 0], ['resize', 1], ['reload', null]]) })
+  })
+
   it('finds a crash on a seeded run and prints a replay command that fails again on the same step', async () => {
     await findsAndReplays(initScript(throwOnToolPickInPage), /planted tool pick/)
     takePageErrors()
