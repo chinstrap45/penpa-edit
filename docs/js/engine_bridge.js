@@ -25,6 +25,8 @@
   const FIT_TOLERANCE_PX = 0.5
   // A ring's depth in cells is measured in px, so a fraction this small is rounding, not part of a cell.
   const CROP_CELL_SLACK = 0.01
+  // A point on the frame line sits exactly half a cell past a ring cell's centre; this keeps it clickable against rounding.
+  const FRAME_LINE_SLACK_PX = 1
 
   // What index.html reads back is a puzzle link, the progress store and the `displaysize` cookie. Each is written as Penpa+
   // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
@@ -1496,6 +1498,18 @@
     cropBlankRing () {
       boardCanvas()
       return cropBlankRing()
+    },
+
+    // Whether a point lies in a cropped ring cell, or in the half-cell the crop leaves visible of one: a click there is the board's
+    // white margin, which Penpa+'s nearest-point search would otherwise send to the hidden cell. The canvas is drawn 1 CSS px per canvas px.
+    isPointCropped (id) {
+      if (!croppedPx) {
+        return false
+      }
+      const reach = croppedPx + cellWidth() / 2 - FRAME_LINE_SLACK_PX
+      const { x, y } = pu.point[id]
+      const { width, height } = boardCanvas().getBoundingClientRect()
+      return x < reach || y < reach || x > width - reach || y > height - reach
     },
 
     // The cursor's cell: its number as `cell`, and where it lies on the page as `{ left, top, right, bottom }` in viewport px.

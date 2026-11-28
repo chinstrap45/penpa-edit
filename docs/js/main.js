@@ -88,6 +88,9 @@ onload = function() {
     let restrict_modes = ["line", "linex", "linedir", "lineox", "yajilin", "rassisillai"];
 
     function restrict_mouse(num) {
+        if (window.engine && engine.isPointCropped(num)) { // caneff: a cropped ring cell takes no click or drag (#507)
+            return true;
+        }
         let current_mode = pu.mode[pu.mode.qa].edit_mode;
         if (current_mode == "combi") {
             current_mode = pu.mode[pu.mode.qa][current_mode][0];
