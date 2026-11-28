@@ -171,13 +171,15 @@ describe('board coordinates on a square-cell grid', () => {
   it('tint the gutter only while they are on, and only in the light theme', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     const gutterColour = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).backgroundColor)
-    const off = await gutterColour()
+    const lightOff = await gutterColour()
+    await showTheme(page, 'dark')
+    const darkOff = await gutterColour()
+    await showTheme(page, 'light')
     await flipSettingsSwitch(page, SWITCH)
-    assert.notEqual(await gutterColour(), off, 'turning them on tints the gutter')
-    await page.evaluate(() => engine.setTheme('dark'))
-    await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), true)
-    await animationsDone(page)
-    assert.notEqual(await gutterColour(), `rgb(${GUTTER_TINT.join(', ')})`, 'the dark theme keeps its own gutter')
+    assert.equal(await gutterColour(), `rgb(${GUTTER_TINT.join(', ')})`, 'turning them on tints the light gutter')
+    assert.notEqual(lightOff, `rgb(${GUTTER_TINT.join(', ')})`, 'the light gutter has no tint while they are off')
+    await showTheme(page, 'dark')
+    assert.equal(await gutterColour(), darkOff, 'the dark gutter is the one it has with them off')
     await context.close()
   })
 
@@ -346,22 +348,27 @@ async function contrastOfPngInPage (base64) {
 
 // The contrast of each label as drawn: a screenshot of its box.
 async function drawnContrasts (page) {
-  const boxes = (await page.evaluate(labelsInPage)).map((l) => ({ text: l.text, axis: l.axis, side: l.side, x: l.left, y: l.top, width: l.right - l.left, height: l.bottom - l.top }))
+  const labels = await page.evaluate(labelsInPage)
   const contrasts = []
-  for (const { text, axis, side, ...clip } of boxes) {
-    const png = await page.screenshot({ clip })
+  for (const { text, axis, side, left, top, right, bottom } of labels) {
+    const png = await page.screenshot({ clip: { x: left, y: top, width: right - left, height: bottom - top } })
     contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...await page.evaluate(contrastOfPngInPage, png.toString('base64')) })
   }
   return contrasts
+}
+
+// Turns the page to `theme` and waits until the desk shows it, and its colours have settled.
+async function showTheme (page, theme) {
+  await page.evaluate((t) => engine.setTheme(t), theme)
+  assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark', `the ${theme} theme is on`)
+  await animationsDone(page)
 }
 
 // Every label drawn on the open page reads at WCAG AA against what is drawn behind it, in both themes.
 async function assertLabelsReadable (page) {
   await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
   for (const theme of ['light', 'dark']) {
-    await page.evaluate((t) => engine.setTheme(t), theme)
-    assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark', `the ${theme} theme is on`)
-    await animationsDone(page)
+    await showTheme(page, theme)
     const contrasts = await drawnContrasts(page)
     assert.ok(contrasts.length > 0, 'labels are drawn')
     if (theme === 'light') for (const { label, ground } of contrasts) assert.deepEqual(ground, GUTTER_TINT, `light: ${label} sits on the gutter tint`)
