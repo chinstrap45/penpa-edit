@@ -30,6 +30,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Board coordinates**: the Settings switch that labels the board's columns and rows in a gutter outside the canvas, so a solver can name a place
   in chat. When the board is scrolled in its card the labels stay at the card's top and left edges, over the cells. A square-cell grid gets its own row and column numbers. A hex, triangle, pyramid or truncated-square grid gets one number per row of cells and letters across as bands (#350), repeated on the far sides like a square grid's numbers; every other shape gets reference bands.
   "Number the grid only" (on by default, a sub-option of the switch) numbers only the grid inside the thick frame from 1, leaves the clue margin around it unlabelled, and repeats the numbers on the right and bottom edges; off, the whole canvas is numbered on the top and left only.
+- **Draw on edges**: Penpa+'s option that lets a click land on a cell's edges and corners as well as its centre; a link carries
+  its value. The solve page opens every load with the link's value, whatever either page saved, and a change lasts the visit (#487, #490);
+  Penpa+'s page keeps its own change in the saved progress. Not "edge mode" or "border button".
 - **Reference band**: one of the equal strips, about 1.5 cells wide, that the board coordinates cut a non-square grid's bounding box into: letters
   A, B, C... across the top, and, on a grid not built of horizontal rows (#350), numbers 1, 2, 3... down the left. Independent of the puzzle's geometry, so "the cell at C4" is a place, not a cell id.
 - **Mode family**: one of six groups of modes by what they place and how (Value, Paint, Path, Stamp, Genre tool, Move), from `research/penpa-mode-key-map.md`.
