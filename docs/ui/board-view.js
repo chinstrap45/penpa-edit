@@ -15,6 +15,8 @@
   const COORDINATES_SHOWN = '1'
   const GRID_NUMBERING_KEY = 'chinstrap-solve-number-grid-only-v1'
   const GRID_NUMBERING_ALL = 'all'
+  const FAR_LABELS_KEY = 'chinstrap-solve-labels-all-sides-v1'
+  const FAR_LABELS_OFF = 'off'
 
   // The Board card's body, which holds the board and scrolls it.
   let body = null
@@ -41,11 +43,13 @@
 
   const isGridNumberedOnly = () => localStorage.getItem(GRID_NUMBERING_KEY) !== GRID_NUMBERING_ALL
 
+  const areFarLabelsWanted = () => localStorage.getItem(FAR_LABELS_KEY) !== FAR_LABELS_OFF
+
   // The width of one gutter the coordinates sit in.
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
-  // The room the coordinates take on one axis, which the fit leaves out: a gutter on each side when the grid alone is numbered
-  // (it is labelled on all four sides then), else one.
-  const coordinatesRoom = () => coordinatesGutter() * (isGridNumberedOnly() ? 2 : 1)
+  // The room the coordinates take on one axis, which the fit leaves out: a gutter on each side when the labels are on all four
+  // sides, else one.
+  const coordinatesRoom = () => coordinatesGutter() * (areFarLabelsWanted() ? 2 : 1)
 
   // So a band is one to two cells wide whatever the grid's shape.
   const BAND_CELLS = 1.5
@@ -82,7 +86,7 @@
   function drawCoordinates () {
     const wanted = areCoordinatesWanted()
     boardBox.classList.toggle('ui-coordinates-on', wanted)
-    boardBox.classList.toggle('ui-coordinates-four-sides', wanted && isGridNumberedOnly())
+    boardBox.classList.toggle('ui-coordinates-four-sides', wanted && areFarLabelsWanted())
     coordinatesLayer.replaceChildren()
     if (!wanted) {
       return
@@ -97,8 +101,8 @@
       class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
     }, [String(text)])
     const sides = [['start', 0]]
-    // The far sides repeat the labels of a grid that is numbered alone, on a square-cell grid or a grid of rows; the bands of any other grid are not repeated.
-    if (isNumbered && isGridNumberedOnly()) {
+    // The far sides repeat the labels of a square-cell grid or a grid of rows; the bands of any other grid are not repeated.
+    if (isNumbered && areFarLabelsWanted()) {
       sides.push(['end', 1])
     }
     coordinatesLayer.append(
@@ -128,6 +132,7 @@
   }
 
   const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
+  const setFarLabelsWanted = (wanted) => storeAndRefit(FAR_LABELS_KEY, FAR_LABELS_OFF, !wanted)
   const setCoordinatesWanted = (shown) => storeAndRefit(COORDINATES_KEY, COORDINATES_SHOWN, shown)
 
   // The box inside the body's padding (desk.css), which is the room the board has.
@@ -266,6 +271,8 @@
     areCoordinatesWanted,
     setCoordinatesWanted,
     isGridNumberedOnly,
-    setGridNumberedOnly
+    setGridNumberedOnly,
+    areFarLabelsWanted,
+    setFarLabelsWanted
   }
 })()

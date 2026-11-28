@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, storeFlag } = window.uiKit
-  const { areCoordinatesWanted, setCoordinatesWanted, isGridNumberedOnly, setGridNumberedOnly } = window.boardView
+  const { areCoordinatesWanted, setCoordinatesWanted, isGridNumberedOnly, setGridNumberedOnly, areFarLabelsWanted, setFarLabelsWanted } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -138,12 +138,16 @@
     // A sub-option of the coordinates: it stays visible but is disabled while they are off.
     const gridOnlySwitch = el('wa-switch', {}, ['Number the grid only'])
     gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
+    const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])
+    farLabelsSwitch.addEventListener('change', () => setFarLabelsWanted(farLabelsSwitch.checked))
     coordinatesSwitch.addEventListener('change', () => {
       setCoordinatesWanted(coordinatesSwitch.checked)
       gridOnlySwitch.disabled = !coordinatesSwitch.checked
+      farLabelsSwitch.disabled = !coordinatesSwitch.checked
     })
     const coordinatesRow = el('div', { class: 'ui-setting' }, [coordinatesSwitch,
-      el('div', { class: 'ui-sub-setting' }, [gridOnlySwitch])])
+      el('div', { class: 'ui-sub-setting' }, [gridOnlySwitch]),
+      el('div', { class: 'ui-sub-setting' }, [farLabelsSwitch])])
 
     const resetLayoutButton = el('wa-button', { size: 's' }, ['Reset layout'])
     resetLayoutButton.addEventListener('click', () => {
@@ -201,6 +205,8 @@
       coordinatesSwitch.checked = areCoordinatesWanted()
       gridOnlySwitch.checked = isGridNumberedOnly()
       gridOnlySwitch.disabled = !coordinatesSwitch.checked
+      farLabelsSwitch.checked = areFarLabelsWanted()
+      farLabelsSwitch.disabled = !coordinatesSwitch.checked
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = current.theme
