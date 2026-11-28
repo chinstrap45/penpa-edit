@@ -15,7 +15,7 @@ const CELL = 12
 
 const openSolve = async (tabSet) => openSolvePage(browser(), await newBoardSolveLink(browser(), tabSet))
 
-const pinnedChips = (page) => cardBodyButtons(page, 'Pinned', { name: /^(?!Unpin|Save pins)/ })
+const pinnedChips = (page) => cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Save pins)/ })
 const chipNames = async (page) => (await pinnedChips(page).allInnerTexts()).map(chipName)
 
 const frameColour = (page) => page.getByRole('region', { name: 'Board' }).evaluate((card) => getComputedStyle(card).outlineColor)

@@ -282,7 +282,7 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     const { width, height } = await rules(page).boundingBox()
     return { width: Math.round(width), height: Math.round(height) }
   }
-  const pinned = async (page) => (await cardBodyButtons(page, 'Pinned', { name: /^(?!Unpin|Save pins)/ }).allInnerTexts()).map(chipName)
+  const pinned = async (page) => (await cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Save pins)/ }).allInnerTexts()).map(chipName)
 
   async function setThings (page) {
     await page.getByRole('button', { name: 'Unpin Line > Normal' }).click()
