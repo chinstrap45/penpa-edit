@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize, THEME_KEY } from './page.mjs'
+import { boardCanvasInPage, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -597,51 +597,112 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
-  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored (#507). The ring cell's inner half
-  // is what shows; its centre is half a cell past the crop, so points in canvas px just inside the visible edge reach it.
-  const entriesOnBoard = (page) => page.evaluate(() => JSON.stringify(Object.entries(pu.pu_a).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length).filter(([k]) => !k.startsWith('command_'))))
-  const canvasPixel = (page, [x, y]) => page.evaluate(([px, py]) => { const r = document.getElementById('canvas').getBoundingClientRect(); return { x: r.left + px, y: r.top + py } }, [x, y])
-  const CELL_PX = 68
-  // Canvas px: the inner half of the ring's left cell beside the second framed row, and the first framed column's centre in that row.
-  const MARGIN_SPOT = [CELL_PX + 12, 3 * CELL_PX]
-  const FRAMED_SPOT = [2 * CELL_PX, 3 * CELL_PX]
+  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored (#507). A ring cell's inner half is
+  // what shows of it: a click there reaches the canvas, and its nearest point is the hidden cell.
+  // A canvas spot as a page pixel, in cells from the canvas's left and top edge (a negative number counts from its right or bottom edge).
+  async function canvasSpot (page, [across, down]) {
+    const cell = await cellSize(page)
+    const canvas = await page.evaluateHandle(boardCanvasInPage)
+    try {
+      return await canvas.evaluate((node, [x, y]) => {
+        const r = node.getBoundingClientRect()
+        return { x: r.left + (x < 0 ? r.width + x : x), y: r.top + (y < 0 ? r.height + y : y) }
+      }, [across * cell, down * cell])
+    } finally { await canvas.dispose() }
+  }
+  // Point-grid indexes (`row * NX0 + column`): a cell's centre lies `index - 1` cells from the canvas's edge, as the ring cell's lies one.
+  const centreOf = ({ row, column }) => [column - 1, row - 1]
+  // The framed cell beside the margin on each side, and the spot in the inner half of the ring cell beyond it.
+  const SIDES = {
+    left: { framed: { row: 4, column: 3 }, margin: [1.25, 3] },
+    top: { framed: { row: 3, column: 4 }, margin: [3, 1.25] },
+    right: { framed: { row: 4, column: 11 }, margin: [-1.25, 3] },
+    bottom: { framed: { row: 11, column: 4 }, margin: [3, -1.25] }
+  }
+  const entered = (page) => page.evaluate(() => Object.fromEntries(['surface', 'number', 'line'].map((kind) => [kind, Object.keys(pu.pu_a[kind])])))
+  const NOTHING = { surface: [], number: [], line: [] }
 
-  for (const [name, tool, key] of [['Surface', { mode: 'surface' }, null], ['Number', { mode: 'number', submode: '1' }, '5'], ['Line', { mode: 'line', submode: '1' }, null]]) {
-    it(`ignores a ${name} click on a cropped ring cell: nothing is entered and the board keeps its size (#507)`, async () => {
+  for (const [name, tool, key] of [['Surface', { mode: 'surface' }, null], ['Number', { mode: 'number', submode: '1' }, '5']]) {
+    it(`ignores a ${name} click on a cropped ring cell on every side: nothing is entered and the board keeps its size (#507)`, async () => {
       const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
       assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
-      await page.evaluate((t) => engine.setTool(t), tool)
+      await setTool(page, tool)
       const before = await page.evaluate(boardBoxesInPage)
-      const spot = await canvasPixel(page, MARGIN_SPOT)
-      await page.mouse.click(spot.x, spot.y)
-      if (key) await page.keyboard.press(key)
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      assert.equal(await entriesOnBoard(page), '[]', 'nothing is entered')
+      for (const [side, { margin }] of Object.entries(SIDES)) {
+        const spot = await canvasSpot(page, margin)
+        await page.mouse.click(spot.x, spot.y)
+        if (key) await page.keyboard.press(key)
+        await afterChange(page)
+        assert.deepEqual(await entered(page), NOTHING, `nothing is entered by a click on the ${side} side`)
+      }
       assert.deepEqual(await page.evaluate(boardBoxesInPage), before, 'the board keeps its size')
       await context.close()
     })
   }
 
-  it('still enters a Surface click on the framed cell next to the margin (#507)', async () => {
+  it('draws no Line segment when a drag from the grid ends in a cropped ring cell, on every side (#507)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    await page.evaluate(() => engine.setTool({ mode: 'surface' }))
-    const spot = await canvasPixel(page, FRAMED_SPOT)
-    await page.mouse.click(spot.x, spot.y)
-    assert.deepEqual(await settle(() => page.evaluate(() => Object.keys(pu.pu_a.surface)), [String(4 * NX0 + 3)]), [String(4 * NX0 + 3)], 'the framed cell is shaded')
+    await setTool(page, { mode: 'line', submode: '1' })
+    for (const [side, { framed, margin }] of Object.entries(SIDES)) {
+      const from = await canvasSpot(page, centreOf(framed))
+      const into = await canvasSpot(page, margin)
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      await page.mouse.move(into.x, into.y, { steps: 6 })
+      await page.mouse.up()
+      assert.deepEqual(await entered(page), NOTHING, `no segment is drawn into the ${side} side`)
+    }
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the board is still cropped')
     await context.close()
   })
 
-  it('draws no Line segment in a cropped cell when a drag runs from the grid into the margin (#507)', async () => {
+  it('draws no Line segment when the button is released over a cropped ring cell, with no move there (#507)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    await page.evaluate(() => engine.setTool({ mode: 'line', submode: '1' }))
-    const from = await canvasPixel(page, FRAMED_SPOT)
-    const into = await canvasPixel(page, MARGIN_SPOT)
+    await setTool(page, { mode: 'line', submode: '1' })
+    const from = await canvasSpot(page, centreOf(SIDES.left.framed))
+    const into = await canvasSpot(page, SIDES.left.margin)
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
-    await page.mouse.move(into.x, into.y, { steps: 6 })
-    await page.mouse.up()
-    assert.equal(await page.evaluate(() => JSON.stringify(Object.keys(pu.pu_a.line))), '[]', 'no segment is drawn')
-    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the board is still cropped')
+    await page.evaluate(({ x, y }) => document.getElementById('canvas').dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y, bubbles: true, button: 0 })), into)
+    assert.deepEqual(await entered(page), NOTHING, 'no segment is drawn')
+    await context.close()
+  })
+
+  it('reads a ring cell and its corner on the cropped side as cropped, and the frame line and the framed cell as not (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    const ids = await page.evaluate((nx0) => {
+      const ring = 4 * nx0 + 2
+      const framed = 4 * nx0 + 3
+      return {
+        ring: engine.isPointCropped(ring),
+        ringCorner: engine.isPointCropped(pu.point[ring].surround[0]),
+        framed: engine.isPointCropped(framed),
+        frameLine: engine.isPointCropped(pu.point[framed].surround[0])
+      }
+    }, NX0)
+    assert.deepEqual(ids, { ring: true, ringCorner: true, framed: false, frameLine: false })
+    await context.close()
+  })
+
+  it('still enters a Surface click on the framed cell next to the margin, on every side (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await setTool(page, { mode: 'surface' })
+    for (const [side, { framed }] of Object.entries(SIDES)) {
+      const spot = await canvasSpot(page, centreOf(framed))
+      await page.mouse.click(spot.x, spot.y)
+      const id = String(framed.row * NX0 + framed.column)
+      assert.deepEqual(await settle(() => page.evaluate((want) => Object.keys(pu.pu_a.surface).includes(want), id), true), true, `the framed cell on the ${side} side is shaded`)
+    }
+    await context.close()
+  })
+
+  it('still enters a click on a ring cell when the ring holds a given and nothing is cropped (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
+    assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'nothing is cropped')
+    await setTool(page, { mode: 'surface' })
+    const spot = await canvasSpot(page, centreOf({ row: 4, column: 2 }))
+    await page.mouse.click(spot.x, spot.y)
+    assert.deepEqual(await settle(() => page.evaluate(() => Object.keys(pu.pu_a.surface)), [String(4 * NX0 + 2)]), [String(4 * NX0 + 2)], 'the ring cell is shaded')
     await context.close()
   })
 
