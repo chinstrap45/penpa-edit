@@ -34,7 +34,7 @@
   // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
-  // How far in from the canvas edge each side's labels sit, which stickCoordinates reads to keep them at the card's edge.
+  // How far in from the canvas edge each side's labels sit, as `engine.getGridAxes` gives it: the sticking subtracts it so a label still reaches the card's edge.
   const NO_INSET = { left: 0, top: 0, right: 0, bottom: 0 }
   let coordinatesInset = NO_INSET
 
