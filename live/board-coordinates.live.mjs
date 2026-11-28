@@ -440,8 +440,10 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     const origin = canvas.getBoundingClientRect()
     const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
     return {
-      left: origin.left + Math.min(...ends.map((p) => p.x)), right: origin.left + Math.max(...ends.map((p) => p.x)),
-      top: origin.top + Math.min(...ends.map((p) => p.y)), bottom: origin.top + Math.max(...ends.map((p) => p.y))
+      left: origin.left + Math.min(...ends.map((p) => p.x)),
+      right: origin.left + Math.max(...ends.map((p) => p.x)),
+      top: origin.top + Math.min(...ends.map((p) => p.y)),
+      bottom: origin.top + Math.max(...ends.map((p) => p.y))
     }
   }
 
