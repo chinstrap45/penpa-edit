@@ -237,8 +237,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-preset-undo { position: relative; z-index: 5; margin-top: 6px; padding: 2px 6px; border-radius: 6px; background: #f3f0e6; font-size: 12px; }
 .ui-preset-undo:empty { display: none; }
 .ui-preset-undo-btn { margin-left: 6px; border: 0; background: transparent; color: #3b6fd4; text-decoration: underline; cursor: pointer; font: inherit; }
-/* The negative margin grows the click target without growing the chip. */
-.ui-chip-unpin { padding: 4px 8px; margin: -4px 0; opacity: .55; }
+/* The margin keeps the minus off the label's end, where a click aimed at the label would land on it. */
+.ui-chip-unpin { padding: 2px 6px; margin-left: 4px; opacity: .55; }
 .ui-chip-unpin:hover { opacity: 1; }
 .ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 1px; }
 

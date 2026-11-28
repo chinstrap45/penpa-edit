@@ -92,6 +92,58 @@ describe('preset undo', () => {
   })
 })
 
+describe('unpin undo', () => {
+  const unpinLine = (page, name) => undoLine(page).getByText(`Unpinned ${name}.`)
+  const undoButton = (page) => undoLine(page).getByRole('button', { name: /^Undo/ })
+
+  it('the chip\'s minus offers an Undo that puts the pin back in its slot, with its key and colour', inPinnedPage(async (page) => {
+    const names = await chipTexts(page)
+    const colours = await chipColours(page)
+    await pinned(page).getByRole('button', { name: `Unpin ${names[1]}` }).click()
+    await unpinLine(page, names[1]).waitFor()
+    assert.equal((await chipTexts(page)).length, 2)
+    await undoButton(page).click()
+    assert.deepEqual(await settle(() => chipTexts(page), names), names)
+    assert.deepEqual(await chipColours(page), colours)
+    assert.deepEqual(await chips(page).locator('.ui-chip-num').allInnerTexts(), ['Z', 'X', 'C'])
+  }))
+
+  it('Unpin all is one Undo that brings every pin back in order', inPinnedPage(async (page) => {
+    const names = await chipTexts(page)
+    await pinned(page).getByRole('button', { name: 'Unpin all' }).click()
+    await undoLine(page).getByText(/Unpinned all/).waitFor()
+    assert.equal((await chipTexts(page)).length, 0)
+    await undoButton(page).click()
+    assert.deepEqual(await settle(() => chipTexts(page), names), names)
+  }))
+
+  it('the Mode card\'s pin button offers the same Undo', inPinnedPage(async (page) => {
+    const names = await chipTexts(page)
+    await setTool(page, await toolNamed(page, names[0]))
+    await modeCard(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
+    await unpinLine(page, names[0]).waitFor()
+    await undoButton(page).click()
+    assert.deepEqual(await settle(() => chipTexts(page), names), names)
+  }))
+
+  it('a click on the end edge of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
+    const main = chips(page).nth(2).locator('.ui-chip-main')
+    const { width, height } = await main.boundingBox()
+    await main.click({ position: { x: width - 1, y: height / 2 } })
+    assert.equal((await chipTexts(page)).length, 3)
+    assert.equal(await main.getAttribute('aria-pressed'), 'true')
+    assert.equal(await undoLine(page).textContent(), '')
+  }))
+
+  it('the minus sits clear of the label and is still a fair target', inPinnedPage(async (page) => {
+    const chip = chips(page).first()
+    const main = await chip.locator('.ui-chip-main').boundingBox()
+    const minus = await chip.locator('.ui-chip-unpin').boundingBox()
+    assert.ok(minus.x - (main.x + main.width) >= 4, `${minus.x - (main.x + main.width)}px between label and minus`)
+    assert.ok(minus.width >= 22 && minus.height >= 18, `the minus is ${minus.width} x ${minus.height}`)
+  }))
+})
+
 describe('pin colours', () => {
   // Every tool the grid offers, far past any fixed list of colours.
   it('give every pin its own colour, however many there are', inPinnedPage(async (page) => {
@@ -157,12 +209,10 @@ describe('the chips', () => {
     assert.deepEqual(keys, ['Z', 'X', 'C', 'V'])
   }))
 
-  it('say Pin or Unpin in a title, and the × is a bigger target', inPinnedPage(async (page) => {
+  it('say Pin or Unpin in a title', inPinnedPage(async (page) => {
     assert.equal(await pinned(page).getByRole('button', { name: 'Unpin Surface' }).getAttribute('title'), 'Unpin Surface')
     await setTool(page, { mode: 'wall', submode: null })
     assert.equal(await modeCard(page).getByRole('button', { name: 'Pin Wall' }).getAttribute('title'), 'Pin Wall')
-    const box = await pinned(page).getByRole('button', { name: 'Unpin Surface' }).boundingBox()
-    assert.ok(box.width >= 22 && box.height >= 22, `the × is ${box.width} x ${box.height}, at least 22 x 22`)
   }))
 
   it('Recent chips have no tan bar', inPinnedPage(async (page) => {

@@ -217,7 +217,11 @@
       return cards.pins.node.offsetHeight + Math.max(0, 2 - rows) * rowHeight
     }
 
-    const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => window.pinBoard.replace([]))
+    const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
+      const earlier = window.pinBoard.snapshot()
+      window.pinBoard.replace([])
+      window.pinPresets.offerUndo('Unpinned all.', 'Undo unpin all', () => window.pinBoard.replace(earlier))
+    })
     unpinAll.node.classList.add('ui-unpin-all')
     cards.pins.head.append(unpinAll.node)
 
@@ -248,8 +252,7 @@
       }
       main.addEventListener('click', choose)
       unpin.addEventListener('click', () => {
-        pins = pins.filter((p) => p !== pin)
-        commit()
+        removePin(pin)
         unpin.blur()
       })
       const node = el('div', { class: `ui-chip${current ? ' is-current' : ''}`, style: `--ui-pin-colour:${pinColour(pin)}`, draggable: 'true' }, [main, unpin])
@@ -284,13 +287,28 @@
       return node
     }
 
+    // The undo puts the pin back in its slot; its colour waits in `validColours` under the tool's key. A tool pinned again
+    // meanwhile is not pinned twice.
+    function removePin (pin) {
+      const index = pins.indexOf(pin)
+      const label = chipLabel(toolOf(pin))
+      pins.splice(index, 1)
+      commit()
+      window.pinPresets.offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, () => {
+        if (pinIndexOf(pin) < 0) {
+          pins.splice(Math.min(index, pins.length), 0, pin)
+          commit()
+        }
+      })
+    }
+
     function togglePin (tool) {
       const index = pinIndexOf(tool)
       if (index >= 0) {
-        pins.splice(index, 1)
-      } else {
-        pins.push({ mode: tool.mode, submode: tool.submode, style: tool.style ?? null })
+        removePin(pins[index])
+        return
       }
+      pins.push({ mode: tool.mode, submode: tool.submode, style: tool.style ?? null })
       commit()
     }
 
