@@ -410,7 +410,7 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
 })
 
 describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362)', () => {
-  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top-left cell.
+  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column.
   function insetFrameBoardInPage ({ columns, rows, ring, clue = false }) {
     document.getElementById('gridtype').value = 'square'
     UserSettings.gridtype = 'square'
@@ -422,7 +422,7 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
     pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - 2, (id % pu.nx0) - 2))
     pu.make_frameline()
-    if (clue) pu.pu_q.number[cellId(0, 0)] = ['7', 1, '1']
+    if (clue) pu.pu_q.number[cellId(0, 1)] = ['7', 1, '1']
     const url = pu.maketext_solve()
     return url.slice(url.indexOf('#'))
   }
@@ -475,13 +475,17 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await plain.context.close()
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, clue: true })
     const { cells } = await readCells(page)
-    const given = cells['2,2']
+    // The ring's cells are not in Penpa+'s cell list, so the given's cell is the first framed cell moved one cell up.
+    const next = cells['3,3']
+    const h = next.bottom - next.top
+    const given = { left: next.left, right: next.right, top: next.top - h, bottom: next.bottom - h }
     const labels = await page.evaluate(labelsInPage)
     const gaps = await gapsToFrame(page)
     for (const l of labels) {
       const overlaps = l.left < given.right && l.right > given.left && l.top < given.bottom && l.bottom > given.top
       assert.equal(overlaps, false, `${l.axis} ${l.text} on the ${l.side} side is over the given`)
     }
+    assert.ok(gaps.top >= usual.top + h, `the top labels stay outside the ring's given: ${gaps.top} px from the frame, a ring-less grid has ${usual.top} and the ring is ${h} px`)
     assert.ok(Math.abs(gaps.bottom - usual.bottom) <= SLACK_PX && Math.abs(gaps.right - usual.right) <= SLACK_PX, `the far sides still hug the frame: ${JSON.stringify(gaps)}`)
     await context.close()
   })
