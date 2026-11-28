@@ -513,7 +513,8 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     }
     await hugging('hidden grid lines')
     await page.evaluate(() => { pu.pu_a.number[(2 + 0) * pu.nx0 + 2 + 1] = ['5', 2, '1'] })
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    // The labels are drawn again when the board is fitted.
+    await page.getByRole('button', { name: 'Fit', exact: true }).click()
     await hugging('a solver mark in the ring')
     await context.close()
   })
