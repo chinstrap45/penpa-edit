@@ -3,12 +3,11 @@
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
-const WCAG_AA_TEXT = 4.5
 const WCAG_GRAPHIC = 3
 const BUTTON_AGAINST_BAR = 1.25
 const HOVER_AGAINST_REST = 1.15

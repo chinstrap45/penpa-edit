@@ -443,6 +443,9 @@ export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object
 
 export const typedDigits = async (page) => Object.values((await board(page)).entered.number ?? {}).map(([digit]) => digit)
 
+// WCAG AA's least contrast for text under 24 px (18.66 px bold).
+export const WCAG_AA_TEXT = 4.5
+
 export function contrastHelpersInPage () {
   const channel = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
   const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)

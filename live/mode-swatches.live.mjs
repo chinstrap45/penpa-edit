@@ -3,12 +3,11 @@
 // A page that opens in a saved dark theme draws swatches even when the theme's stylesheet arrives after the tools are read.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser } from './page.mjs'
+import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
-const WCAG_AA_TEXT = 4.5
 const LAPTOP = { width: 1366, height: 768 }
 const HUGE = { width: 2560, height: 1440 }
 // The least a swatch must grow from 1366x768 to 2560x1440: well past rounding, short of the desk's full text scale.

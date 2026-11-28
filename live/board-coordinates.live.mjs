@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, THEME_KEY } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -161,6 +161,28 @@ describe('board coordinates on a square-cell grid', () => {
     await context.close()
   })
 
+  it('read at WCAG AA against what is behind them in both themes, on all four sides of a framed grid', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await assertLabelsReadable(page)
+    await context.close()
+  })
+
+  it('tint the gutter only while they are on, and only in the light theme', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const gutterColour = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).backgroundColor)
+    const lightOff = await gutterColour()
+    await showTheme(page, 'dark')
+    const darkOff = await gutterColour()
+    await showTheme(page, 'light')
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal(await gutterColour(), `rgb(${GUTTER_TINT.join(', ')})`, 'turning them on tints the light gutter')
+    assert.notEqual(lightOff, `rgb(${GUTTER_TINT.join(', ')})`, 'the light gutter has no tint while they are off')
+    await showTheme(page, 'dark')
+    assert.equal(await gutterColour(), darkOff, 'the dark gutter is the one it has with them off')
+    await context.close()
+  })
+
   it('draw at 19 px and keep clear of the board by the gutter, not by Penpa+\'s canvas margin', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
@@ -299,6 +321,60 @@ const GUTTER_PX = 30
 // in a 30 px gutter leaves 5.5 px above a column label's box, while a 24 px gutter would leave 2.5 px.
 const LABEL_PX = 19
 const MIN_CLEARANCE_PX = 5
+
+// The light theme's coordinate gutter, #e4e1d8 (desk.css), as the pixels drawn behind a label.
+const GUTTER_TINT = [228, 225, 216]
+
+// Runs in the page, given a label's screenshot as base64 and `window.__helpers` from `contrastHelpersInPage`: the contrast of the digit
+// against what is drawn behind it, the ground being the colour most pixels have and the digit the pixel that differs most from it.
+async function contrastOfPngInPage (base64) {
+  const image = new Image()
+  image.src = `data:image/png;base64,${base64}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.width
+  canvas.height = image.height
+  const context = canvas.getContext('2d')
+  context.drawImage(image, 0, 0)
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+  const pixels = []
+  for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]])
+  const counts = new Map()
+  for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1)
+  const ground = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
+  const { ratio } = window.__helpers()
+  return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
+}
+
+// The contrast of each label as drawn: a screenshot of its box.
+async function drawnContrasts (page) {
+  const labels = await page.evaluate(labelsInPage)
+  const contrasts = []
+  for (const { text, axis, side, left, top, right, bottom } of labels) {
+    const png = await page.screenshot({ clip: { x: left, y: top, width: right - left, height: bottom - top } })
+    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...await page.evaluate(contrastOfPngInPage, png.toString('base64')) })
+  }
+  return contrasts
+}
+
+// Turns the page to `theme` and waits until the desk shows it, and its colours have settled.
+async function showTheme (page, theme) {
+  await page.evaluate((t) => engine.setTheme(t), theme)
+  assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark', `the ${theme} theme is on`)
+  await animationsDone(page)
+}
+
+// Every label drawn on the open page reads at WCAG AA against what is drawn behind it, in both themes.
+async function assertLabelsReadable (page) {
+  await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
+  for (const theme of ['light', 'dark']) {
+    await showTheme(page, theme)
+    const contrasts = await drawnContrasts(page)
+    assert.ok(contrasts.length > 0, 'labels are drawn')
+    if (theme === 'light') for (const { label, ground } of contrasts) assert.deepEqual(ground, GUTTER_TINT, `light: ${label} sits on the gutter tint`)
+    for (const { label, ratio } of contrasts) assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)
+  }
+}
 
 async function zoomIn (page) {
   const button = page.getByRole('button', { name: 'Zoom in' })
@@ -508,6 +584,12 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     for (const axis of ['width', 'height']) assert.ok(Math.abs(size(boxes.shown)[axis] - size(want.boxes.shown)[axis]) <= DRAWN_SLACK_PX, `the board's ${axis} is an ordinary board's: ${JSON.stringify([boxes.shown, want.boxes.shown])}`)
     for (const side of Object.keys(gaps)) assert.ok(Math.abs(gaps[side] - want.gaps[side]) <= SLACK_PX, `${side} labels are ${gaps[side]} px from the frame, an ordinary board has ${want.gaps[side]}`)
     await assertLabelsOffTheBoard(page, 'cropped board')
+    await context.close()
+  })
+
+  it('reads at WCAG AA in both themes on an 11 x 11 grid framed round its inner 9 x 9, once #502 has cropped its empty ring', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await assertLabelsReadable(page)
     await context.close()
   })
 
