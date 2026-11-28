@@ -597,6 +597,11 @@
           saveCard(id, cards[id].node)
         }
       })
+      // A reload would bring back the kept height, which the tools it is sized for no longer fit (#494). Another puzzle's
+      // layout is left as it is, and a desk nobody changed keeps nothing, so it is fitted again on a resize.
+      if (readLayout().puzzle === engine.getOriginalPuzzleId()) {
+        writeLayout()
+      }
     }
 
     function putByHand (id, kept) {
