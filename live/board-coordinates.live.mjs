@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { animationsDone, boardCanvasInPage, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -161,16 +161,31 @@ describe('board coordinates on a square-cell grid', () => {
     await context.close()
   })
 
-  it('draw at 19 px and keep clear of the board by the gutter, not by Penpa+\'s canvas margin', async () => {
+  it('read at WCAG AA against their own tab in both themes, on all four sides of a framed grid', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await assertLabelsReadable(page)
+    await context.close()
+  })
+
+  it('draw at 14 px and fit their chip in the gutter without clipping, at the default text scale and the largest', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => getComputedStyle(n).fontSize))
-    assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 19 px at text scale 1')
-    const { canvas } = await readCells(page)
-    for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
-      const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
-      assert.ok(clearance >= MIN_CLEARANCE_PX, `${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
+    assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 14 px at text scale 1')
+    const assertClear = async (what) => {
+      const { canvas } = await readCells(page)
+      for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
+        const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
+        assert.ok(clearance >= MIN_CLEARANCE_PX, `${what}: ${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
+        assert.ok(l.top >= 0 && l.left >= 0, `${what}: ${l.axis} ${l.text} is clipped by the card`)
+      }
     }
+    await assertClear('text scale 1')
+    await page.setViewportSize({ width: 2400, height: 1500 })
+    assert.equal(await settle(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize), '21px'), '21px', 'the largest text scale is 1.5')
+    await page.getByRole('button', { name: 'Fit', exact: true }).click()
+    await assertClear('text scale 1.5')
     await context.close()
   })
 
@@ -295,10 +310,57 @@ function bodyViewInPage () {
 // The width of the gutter the labels sit in, at text scale 1 (desk.css `--ui-coordinates-gutter`). A label whose centre is nearer the card's edge
 // than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
 const GUTTER_PX = 30
-// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a 19 px label centred
-// in a 30 px gutter leaves 5.5 px above a column label's box, while a 24 px gutter would leave 2.5 px.
-const LABEL_PX = 19
-const MIN_CLEARANCE_PX = 5
+// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a one-digit chip is
+// 25.4 px wide (1.1em min-width, 5 px padding each side) and 20 px high, centred in a 30 px gutter.
+const LABEL_PX = 14
+const MIN_CLEARANCE_PX = 2
+
+const AA_TEXT = 4.5
+
+// Runs in the page, given a PNG as base64: the pixels of a label's box, read back through a canvas.
+async function pixelsOfPngInPage (base64) {
+  const image = new Image()
+  image.src = `data:image/png;base64,${base64}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.width
+  canvas.height = image.height
+  const context = canvas.getContext('2d')
+  context.drawImage(image, 0, 0)
+  return [...context.getImageData(0, 0, canvas.width, canvas.height).data]
+}
+
+const luminance = ([r, g, b]) => [r, g, b].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
+const contrastOf = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) }
+
+// The contrast of each label as drawn: a screenshot of its box, the tab's colour the one most pixels have and the digit's the pixel furthest from it.
+async function drawnContrasts (page) {
+  const boxes = (await page.evaluate(labelsInPage)).map((l) => ({ text: l.text, axis: l.axis, side: l.side, x: l.left, y: l.top, width: l.right - l.left, height: l.bottom - l.top }))
+  const contrasts = []
+  for (const { text, axis, side, ...clip } of boxes) {
+    const png = await page.screenshot({ clip })
+    const data = await page.evaluate(pixelsOfPngInPage, png.toString('base64'))
+    const counts = new Map()
+    for (let i = 0; i < data.length; i += 4) counts.set(`${data[i]},${data[i + 1]},${data[i + 2]}`, (counts.get(`${data[i]},${data[i + 1]},${data[i + 2]}`) ?? 0) + 1)
+    const tab = [...counts].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number)
+    let digit = tab
+    for (let i = 0; i < data.length; i += 4) if (contrastOf(tab, [data[i], data[i + 1], data[i + 2]]) > contrastOf(tab, digit)) digit = [data[i], data[i + 1], data[i + 2]]
+    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ratio: contrastOf(tab, digit) })
+  }
+  return contrasts
+}
+
+// Every label drawn on the open page reads at WCAG AA against its own tab, in both themes.
+async function assertLabelsReadable (page) {
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => engine.setTheme(t), theme)
+    await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+    await animationsDone(page)
+    const contrasts = await drawnContrasts(page)
+    assert.ok(contrasts.length > 0, 'labels are drawn')
+    for (const { label, ratio } of contrasts) assert.ok(ratio >= AA_TEXT, `${theme}: ${label} has contrast ${ratio.toFixed(2)}, wanted ${AA_TEXT}`)
+  }
+}
 
 async function zoomIn (page) {
   const button = page.getByRole('button', { name: 'Zoom in' })
@@ -484,6 +546,12 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
     const gaps = await gapsToFrame(page)
     for (const side of Object.keys(usual)) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `${side} labels are ${gaps[side]} px from the frame, a grid with no ring has ${usual[side]}`)
+    await context.close()
+  })
+
+  it('reads at WCAG AA in both themes on an 11 x 11 grid framed round its inner 9 x 9, with the labels over the canvas', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await assertLabelsReadable(page)
     await context.close()
   })
 
