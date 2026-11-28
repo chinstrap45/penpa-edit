@@ -1343,8 +1343,13 @@
       }
       // While still in Sudoku, the only mode whose key-up Penpa+ resets its hold counters in.
       endHolds()
-      // A polygon stays open between clicks, so `drawing` outlives the click that set it; the new tool would read it (#492).
-      if (pu.drawing && (pu.mode[pu.mode.qa].edit_mode !== mode || pu.mode[pu.mode.qa][mode]?.[0] !== submode)) {
+      // A polygon stays open between clicks, so `drawing` outlives the click that set it and the new tool would read it (#492).
+      // Ending it is what Penpa+'s closing click does: the vertex that follows the pointer goes, then `drawing`.
+      const now = pu.mode[pu.mode.qa]
+      if (pu.drawing && (now.edit_mode !== mode || rememberedSubmode(now[mode]?.[0]) !== submode)) {
+        if (now.edit_mode === 'special' && now.special[0] === 'polygon') {
+          pu[pu.mode.qa].polygon.slice(-1)[0].pop()
+        }
         pu.drawing = false
         pu.last = -1
       }
