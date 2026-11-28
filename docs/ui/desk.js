@@ -597,6 +597,11 @@
           saveCard(id, cards[id].node)
         }
       })
+      // A fitted card's height is kept in memory only; with a layout kept, a reload would bring back the old height, which the
+      // tools it is sized for no longer fit (#494).
+      if (localStorage.getItem(LAYOUT_KEY) !== null) {
+        writeLayout()
+      }
     }
 
     function putByHand (id, kept) {

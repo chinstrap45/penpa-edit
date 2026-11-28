@@ -41,6 +41,12 @@ const LISTS = [
     resize('Rules', 'top', -240, -240),
     ['mode search', [0, 0]],
     ['reload', null]
+  ]],
+  // The Tapa preset's pins make Mode taller (it is sized for the pins), so the reload must open on that height (#494).
+  ['a reload after a Pinned resize and a preset load opens Mode at the height the pins gave it', 'slitherlink', [
+    resize('Pinned', 'top', -240, -240),
+    ['preset load', 596],
+    ['reload', null]
   ]]
 ]
 
