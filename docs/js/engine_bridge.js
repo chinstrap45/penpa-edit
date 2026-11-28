@@ -1456,6 +1456,7 @@
     // leaves its row and column in place. With `framedOnly`, only the rows and columns inside the thick frame: the cells a
     // puzzle keeps outside it for its clues are left out, and the whole canvas's axes come back when no thick frame is drawn.
     // `inset` is `frameInset`'s answer in canvas px, 0 on every side without `framedOnly`.
+    // Each side keeps its own reading; the board view draws every side at the smallest.
     // Null for any other grid type (`getGridArea` serves those).
     // MVP gap: the grid's cells are `pu.point` ids `row * pu.nx0 + column`, the grid proper being inside PENPA_MARGIN_CELLS and
     // `pu.space` on each side; `pu.centerlist` is not read, since Box mode reorders and thins it. The thick frame is the

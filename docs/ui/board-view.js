@@ -79,7 +79,7 @@
     return { columns: numbered(axes.columns), rows: numbered(axes.rows) }
   }
 
-  // Puts one label per column and row in the gutter outside the canvas, or against a thick frame inset in it (`inset`), outside any outside clue (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
+  // Puts one label per column and row in the gutter outside the canvas, or against a thick frame inset in it (the smallest side's `inset`, for all four sides), outside any outside clue (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
     const wanted = areCoordinatesWanted()
     boardBox.classList.toggle('ui-coordinates-on', wanted)
@@ -92,7 +92,9 @@
     const rows = axes ? null : engine.getGridRows()
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
-    coordinatesInset = axes ? axes.inset : NO_INSET
+    // One inset for all four sides, the smallest of them: a side held out by an outside clue or a given in the ring keeps every side out, so the four gaps match (#502).
+    const commonInset = axes ? Math.min(...Object.values(axes.inset)) : 0
+    coordinatesInset = { left: commonInset, top: commonInset, right: commonInset, bottom: commonInset }
     const box = boardBox.getBoundingClientRect()
     const gutter = coordinatesGutter()
     const label = (axis, side, { text, band }, left, top) => el('span', {

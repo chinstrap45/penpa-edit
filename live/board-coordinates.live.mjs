@@ -478,7 +478,7 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     return ringlessGaps
   }
 
-  it('puts the labels at the framed grid\'s edge on all four sides, the gap a grid with no ring has', async () => {
+  it('puts the labels at the framed grid\'s edge on all four sides, the gap a grid with no ring has, when the ring holds no given (#502)', async () => {
     const usual = await usualGaps()
     assert.ok(Object.values(usual).every((gap) => gap >= MIN_CLEARANCE_PX), `a grid with no ring leaves a gap: ${JSON.stringify(usual)}`)
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
@@ -487,9 +487,8 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
-  it('keeps a label off a given in the ring, and still hugs the frame on the sides without one', async () => {
-    const usual = await usualGaps()
-    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, clue: true })
+  it('keeps a label off a given in the ring and spaces all four sides out the same (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
     const { cells } = await readCells(page)
     // The ring's cells are not in Penpa+'s cell list, so the given's cell is the first framed cell moved one cell up.
     const next = cells['3,3']
@@ -501,8 +500,8 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
       const overlaps = l.left < given.right && l.right > given.left && l.top < given.bottom && l.bottom > given.top
       assert.equal(overlaps, false, `${l.axis} ${l.text} on the ${l.side} side is over the given`)
     }
-    assert.ok(gaps.top >= usual.top + h, `the top labels stay outside the ring's given: ${gaps.top} px from the frame, a ring-less grid has ${usual.top} and the ring is ${h} px`)
-    for (const side of ['left', 'bottom', 'right']) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `the ${side} labels still hug the frame: ${JSON.stringify(gaps)}`)
+    // A label box is wider than it is tall, so a row's gap differs from a column's by a few px even on a board with no ring.
+    for (const side of ['left', 'bottom', 'right']) assert.ok(Math.abs(gaps[side] - gaps.top) <= DRAWN_SLACK_PX, `the ${side} labels are as far from the frame as the top's: ${JSON.stringify(gaps)}`)
     await context.close()
   })
 
