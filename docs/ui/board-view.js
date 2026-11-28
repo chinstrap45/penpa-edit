@@ -13,6 +13,9 @@
   // The key keeps its first name, so a setting made then holds.
   const COORDINATES_KEY = 'chinstrap-solve-grid-numbers-v1'
   const COORDINATES_SHOWN = '1'
+  // Cropping is on unless this key is set, so a setting made before there was one holds.
+  const CROP_OFF_KEY = 'chinstrap-solve-crop-blank-border-off-v1'
+  const CROP_OFF = '1'
   const GRID_NUMBERING_KEY = 'chinstrap-solve-number-grid-only-v1'
   const GRID_NUMBERING_ALL = 'all'
   const FAR_LABELS_KEY = 'chinstrap-solve-labels-all-sides-v1'
@@ -40,6 +43,8 @@
   let croppedCells = 0
 
   const areCoordinatesWanted = () => localStorage.getItem(COORDINATES_KEY) === COORDINATES_SHOWN
+
+  const isCropWanted = () => localStorage.getItem(CROP_OFF_KEY) !== CROP_OFF
 
   const isGridNumberedOnly = () => localStorage.getItem(GRID_NUMBERING_KEY) !== GRID_NUMBERING_ALL
 
@@ -133,6 +138,14 @@
 
   const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
   const setFarLabelsWanted = (wanted) => storeAndRefit(FAR_LABELS_KEY, FAR_LABELS_OFF, !wanted)
+  const setCropWanted = (wanted) => {
+    engine.setCropWanted(wanted)
+    // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
+    if (isZoomed) {
+      croppedCells = engine.cropBlankRing()
+    }
+    storeAndRefit(CROP_OFF_KEY, CROP_OFF, !wanted)
+  }
   const setCoordinatesWanted = (shown) => storeAndRefit(COORDINATES_KEY, COORDINATES_SHOWN, shown)
 
   // The box inside the body's padding (desk.css), which is the room the board has.
@@ -223,6 +236,7 @@
   function mount (boardBody) {
     body = boardBody
     engine.mount(body)
+    engine.setCropWanted(isCropWanted())
     boardBox = body.firstElementChild
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
@@ -270,6 +284,8 @@
     forgetZoom: () => { isZoomed = false },
     areCoordinatesWanted,
     setCoordinatesWanted,
+    isCropWanted,
+    setCropWanted,
     isGridNumberedOnly,
     setGridNumberedOnly,
     areFarLabelsWanted,
