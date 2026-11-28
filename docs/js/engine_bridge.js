@@ -1006,6 +1006,12 @@
     }
   }
 
+  // The width of one cell of the grid, in canvas px.
+  const cellWidth = () => {
+    const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
+    return cell.right - cell.left
+  }
+
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
   // square or has no thick frame.
   function blankRingDepth () {
@@ -1014,37 +1020,29 @@
       return 0
     }
     const inset = blankRingInset(frame)
-    const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
-    return Math.floor(Math.min(inset.left, inset.top, inset.right, inset.bottom) / (cell.right - cell.left) + CROP_CELL_SLACK)
+    return Math.floor(Math.min(inset.left, inset.top, inset.right, inset.bottom) / cellWidth() + CROP_CELL_SLACK)
   }
 
-  // The width of the ring `depth` cells deep, in canvas px: what is cut from each side of the canvas.
-  const cropPx = (depth) => {
-    const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
-    return depth * (cell.right - cell.left)
-  }
-
-  // What the canvas has been cut by on each side, in px (see `cropBlankRing`).
+  // How many cells deep, and how many px, the board is cropped on each side now.
+  let croppedCells = 0
   let croppedPx = 0
 
   // Hides the blank ring round the board: the board's box is made as big as what is left, and the canvas is moved and clipped inside
-  // it. The canvas keeps its size, its points and its place in the page, so a click still finds its cell.
-  function cropCanvas (depth) {
+  // it. The canvas keeps its size, its points and its place in the page, so a click still finds its cell. Penpa+ resets the box
+  // whenever it resizes the canvas, so this is made again after each resize. Says how many cells deep the crop is.
+  function cropBlankRing () {
     const canvas = boardCanvas()
     const box = document.getElementById('dvique')
-    croppedPx = depth ? cropPx(depth) : 0
+    croppedCells = blankRingDepth()
+    croppedPx = croppedCells * cellWidth()
     const crop = `${croppedPx}px`
     canvas.style.margin = croppedPx ? `-${crop} 0 0 -${crop}` : ''
     canvas.style.clipPath = croppedPx ? `inset(${crop})` : ''
     box.style.overflow = croppedPx ? 'hidden' : ''
-    box.style.width = `${canvas.getBoundingClientRect().width - 2 * croppedPx}px`
-    box.style.height = `${canvas.getBoundingClientRect().height - 2 * croppedPx}px`
-  }
-
-  function cropBlankRing () {
-    const depth = blankRingDepth()
-    cropCanvas(depth)
-    return depth
+    const visible = visibleBoardSize(canvas)
+    box.style.width = `${visible.width}px`
+    box.style.height = `${visible.height}px`
+    return croppedCells
   }
 
   // The size of the board the solver sees, in px: the canvas less what is cropped from it.
@@ -1482,8 +1480,7 @@
       cropBlankRing()
     },
 
-    // Crops the blank ring (see `cropCanvas`) to the depth the board has now, and says how many cells deep it is. Penpa+ resets the
-    // board's box whenever it resizes the canvas, so the cropping is made again by every call of this and of `setCellSize`.
+    // Crops the blank ring round the board (see the function of that name), and says how many cells deep it is.
     cropBlankRing () {
       boardCanvas()
       return cropBlankRing()
@@ -1529,12 +1526,14 @@
       const span = (count, at) => Array.from({ length: count }, (_, k) => at(k))
       const frame = framedOnly ? thickFrameBox() : null
       const inside = (v, from, to) => !frame || (v > from && v < to)
-      const shown = (v, extent) => v > croppedPx && v < extent - croppedPx
+      const columnCount = pu.nx0 - 2 * PENPA_MARGIN_CELLS - left - right
+      const rowCount = pu.ny0 - 2 * PENPA_MARGIN_CELLS - top - bottom
+      const kept = (list, count) => list.slice(croppedCells, count - croppedCells)
       return {
-        columns: span(pu.nx0 - 2 * PENPA_MARGIN_CELLS - left - right, (k) => pu.point[firstRow * pu.nx0 + firstColumn + k].x)
-          .filter((x) => inside(x, frame?.left, frame?.right) && shown(x, origin.width)).map((x) => origin.left + x),
-        rows: span(pu.ny0 - 2 * PENPA_MARGIN_CELLS - top - bottom, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y)
-          .filter((y) => inside(y, frame?.top, frame?.bottom) && shown(y, origin.height)).map((y) => origin.top + y)
+        columns: kept(span(columnCount, (k) => pu.point[firstRow * pu.nx0 + firstColumn + k].x), columnCount)
+          .filter((x) => inside(x, frame?.left, frame?.right)).map((x) => origin.left + x),
+        rows: kept(span(rowCount, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y), rowCount)
+          .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
       }
     },
 
