@@ -2,7 +2,7 @@
 // the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForTool } from './page.mjs'
+import { afterChange, animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForTool, WCAG_AA_TEXT } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -293,7 +293,6 @@ describe('the style mark beside the tool name', () => {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
     return (hi + 0.05) / (lo + 0.05)
   }
-  const MIN_INK_CONTRAST = 4.5
 
   it('inks every disc-less text sample clearly against the Board chip\'s pill', async () => {
     const { page } = opened
@@ -307,7 +306,7 @@ describe('the style mark beside the tool name', () => {
         // A clear fill leaves the stroke as the glyph's ink.
         return { pill: getComputedStyle(label).backgroundColor, ink: /, 0\)$/.test(glyph.fill) ? glyph.stroke : glyph.fill }
       })
-      assert.ok(contrast(ink, pill) >= MIN_INK_CONTRAST, `${name}: ink ${ink} on pill ${pill} is ${contrast(ink, pill).toFixed(2)}:1`)
+      assert.ok(contrast(ink, pill) >= WCAG_AA_TEXT, `${name}: ink ${ink} on pill ${pill} is ${contrast(ink, pill).toFixed(2)}:1`)
     }
   })
 
