@@ -542,7 +542,7 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
     assert.deepEqual(labels.filter((l) => l.axis === 'column').map((l) => l.text), oneToNine, 'column labels')
     assert.deepEqual(labels.filter((l) => l.axis === 'row').map((l) => l.text), oneToNine, 'row labels')
-    for (const l of labels) assert.ok(l.cx > shown.left && l.cx < shown.right || l.cy > shown.top && l.cy < shown.bottom, `${l.axis} ${l.text} is over a column or row the board shows`)
+    for (const l of labels) assert.ok((l.cx > shown.left && l.cx < shown.right) || (l.cy > shown.top && l.cy < shown.bottom), `${l.axis} ${l.text} is over a column or row the board shows`)
     await context.close()
   })
 
