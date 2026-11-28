@@ -1487,6 +1487,18 @@
       return cropBlankRing()
     },
 
+    // Whether a point lies in a cropped ring cell, or in the half-cell the crop leaves visible of one: a click there is the board's
+    // white margin, which Penpa+'s nearest-point search would otherwise send to the hidden cell.
+    isPointCropped (id) {
+      if (!croppedPx) {
+        return false
+      }
+      const reach = croppedPx + cellWidth() / 2 - 1
+      const { x, y } = pu.point[id]
+      const { width, height } = boardCanvas().getBoundingClientRect()
+      return x < reach || y < reach || x > width - reach || y > height - reach
+    },
+
     // The cursor's cell: its number as `cell`, and where it lies on the page as `{ left, top, right, bottom }` in viewport px.
     // Null when the cursor is not on a cell: it is on an edge or a corner, or names no point (a board with no cells).
     // MVP gap: the cursor is `pu.cursol`, a point id, and the canvas is drawn 1 CSS px per canvas px (see fixPointerOffset).

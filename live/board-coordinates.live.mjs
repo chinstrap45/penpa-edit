@@ -597,6 +597,54 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
+  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored (#507). The ring cell's inner half
+  // is what shows; its centre is half a cell past the crop, so points in canvas px just inside the visible edge reach it.
+  const entriesOnBoard = (page) => page.evaluate(() => JSON.stringify(Object.entries(pu.pu_a).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length).filter(([k]) => !k.startsWith('command_'))))
+  const canvasPixel = (page, [x, y]) => page.evaluate(([px, py]) => { const r = document.getElementById('canvas').getBoundingClientRect(); return { x: r.left + px, y: r.top + py } }, [x, y])
+  const CELL_PX = 68
+  // Canvas px: the inner half of the ring's left cell beside the second framed row, and the first framed column's centre in that row.
+  const MARGIN_SPOT = [CELL_PX + 12, 3 * CELL_PX]
+  const FRAMED_SPOT = [2 * CELL_PX, 3 * CELL_PX]
+
+  for (const [name, tool, key] of [['Surface', { mode: 'surface' }, null], ['Number', { mode: 'number', submode: '1' }, '5'], ['Line', { mode: 'line', submode: '1' }, null]]) {
+    it(`ignores a ${name} click on a cropped ring cell: nothing is entered and the board keeps its size (#507)`, async () => {
+      const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+      assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
+      await page.evaluate((t) => engine.setTool(t), tool)
+      const before = await page.evaluate(boardBoxesInPage)
+      const spot = await canvasPixel(page, MARGIN_SPOT)
+      await page.mouse.click(spot.x, spot.y)
+      if (key) await page.keyboard.press(key)
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      assert.equal(await entriesOnBoard(page), '[]', 'nothing is entered')
+      assert.deepEqual(await page.evaluate(boardBoxesInPage), before, 'the board keeps its size')
+      await context.close()
+    })
+  }
+
+  it('still enters a Surface click on the framed cell next to the margin (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await page.evaluate(() => engine.setTool({ mode: 'surface' }))
+    const spot = await canvasPixel(page, FRAMED_SPOT)
+    await page.mouse.click(spot.x, spot.y)
+    assert.deepEqual(await settle(() => page.evaluate(() => Object.keys(pu.pu_a.surface)), [String(4 * NX0 + 3)]), [String(4 * NX0 + 3)], 'the framed cell is shaded')
+    await context.close()
+  })
+
+  it('draws no Line segment in a cropped cell when a drag runs from the grid into the margin (#507)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await page.evaluate(() => engine.setTool({ mode: 'line', submode: '1' }))
+    const from = await canvasPixel(page, FRAMED_SPOT)
+    const into = await canvasPixel(page, MARGIN_SPOT)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(into.x, into.y, { steps: 6 })
+    await page.mouse.up()
+    assert.equal(await page.evaluate(() => JSON.stringify(Object.keys(pu.pu_a.line))), '[]', 'no segment is drawn')
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the board is still cropped')
+    await context.close()
+  })
+
   it('keeps the labels at the card\'s edges when the cropped board is zoomed past its card and scrolled', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
