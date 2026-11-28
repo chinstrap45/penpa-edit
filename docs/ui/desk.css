@@ -118,13 +118,15 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-board canvas { background: #fff; }
 .ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
+.ui-card-board .ui-body > .ui-coordinates-on { background: #e4e1d8; }
+.ui-dark .ui-card-board .ui-body > .ui-coordinates-on { background: none; }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
-.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(14px * var(--ui-text-scale, 1)); line-height: 1; color: #3f4c60; background: #e6ebf2; font-weight: 600; border-radius: 6px; padding: 3px 5px; min-width: 1.1em; text-align: center; font-variant-numeric: tabular-nums; user-select: none; }
+.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale, 1)); line-height: 1; color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
 .ui-grid-coordinate[data-axis="column"] { transform: translate(-50%, calc(-50% + var(--ui-stick-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"] { transform: translate(calc(-50% + var(--ui-stick-x, 0px)), -50%); }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
-.ui-dark .ui-grid-coordinate { color: #dbe3ee; background: #334155; }
+.ui-dark .ui-grid-coordinate { color: #f3f4f6; }
 .ui-card-rules .ui-body { --ui-rules-text: 14px; max-height: 520px; font-size: calc(var(--ui-rules-text) * var(--ui-text-scale, 1)); color: #3b3e45; white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }
@@ -237,8 +239,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-preset-undo { position: relative; z-index: 5; margin-top: 6px; padding: 2px 6px; border-radius: 6px; background: #f3f0e6; font-size: 12px; }
 .ui-preset-undo:empty { display: none; }
 .ui-preset-undo-btn { margin-left: 6px; border: 0; background: transparent; color: #3b6fd4; text-decoration: underline; cursor: pointer; font: inherit; }
-/* The negative margin grows the click target without growing the chip. */
-.ui-chip-unpin { padding: 4px 8px; margin: -4px 0; opacity: .55; }
+/* The margin keeps the minus off the label's end, where a click aimed at the label would land on it. */
+.ui-chip-unpin { padding: 2px 6px; margin-left: 4px; opacity: .55; }
 .ui-chip-unpin:hover { opacity: 1; }
 .ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 1px; }
 

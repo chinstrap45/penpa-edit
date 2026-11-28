@@ -217,7 +217,11 @@
       return cards.pins.node.offsetHeight + Math.max(0, 2 - rows) * rowHeight
     }
 
-    const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => window.pinBoard.replace([]))
+    const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
+      const earlier = window.pinBoard.snapshot()
+      window.pinBoard.replace([])
+      window.pinPresets.offerUndo('Unpinned all.', 'Undo unpin all', () => window.pinBoard.replace(earlier))
+    })
     unpinAll.node.classList.add('ui-unpin-all')
     cards.pins.head.append(unpinAll.node)
 
@@ -248,8 +252,7 @@
       }
       main.addEventListener('click', choose)
       unpin.addEventListener('click', () => {
-        pins = pins.filter((p) => p !== pin)
-        commit()
+        removePin(pin)
         unpin.blur()
       })
       const node = el('div', { class: `ui-chip${current ? ' is-current' : ''}`, style: `--ui-pin-colour:${pinColour(pin)}`, draggable: 'true' }, [main, unpin])
@@ -284,13 +287,31 @@
       return node
     }
 
+    // A chip keeps the pin object it was drawn with, and `pinBoard.replace` makes new ones the strip may not redraw, so the pin is found by its tool.
+    // The pin's colour survives the unpin in `validColours`, under the tool's key; Undo skips a tool that was pinned again meanwhile.
+    function removePin (pin) {
+      const index = pinIndexOf(pin)
+      if (index < 0) {
+        return
+      }
+      const [removed] = pins.splice(index, 1)
+      const label = chipLabel(toolOf(removed))
+      commit()
+      window.pinPresets.offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, () => {
+        if (pinIndexOf(removed) < 0) {
+          pins.splice(Math.min(index, pins.length), 0, removed)
+          commit()
+        }
+      })
+    }
+
     function togglePin (tool) {
       const index = pinIndexOf(tool)
       if (index >= 0) {
-        pins.splice(index, 1)
-      } else {
-        pins.push({ mode: tool.mode, submode: tool.submode, style: tool.style ?? null })
+        removePin(pins[index])
+        return
       }
+      pins.push({ mode: tool.mode, submode: tool.submode, style: tool.style ?? null })
       commit()
     }
 

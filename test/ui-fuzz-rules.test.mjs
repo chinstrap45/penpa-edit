@@ -21,7 +21,7 @@ function quietPage (overrides = {}) {
     boardScroll: { width: 698, clientWidth: 698, height: 786, clientHeight: 786 },
     pins: [pin('Z', 'Surface'), pin('X', 'Sudoku > Normal', true)],
     recent: [],
-    presetUndo: false,
+    undoLine: false,
     tool: { mode: 'sudoku', submode: '1', style: 9 },
     shortcutsEnabled: true,
     theme: 'light',
@@ -214,7 +214,7 @@ describe('the UI fuzz rules', () => {
     })
     describe('when Pinned shrinks and Recent shrinks with its bottom on the desk\'s bottom (#392)', () => {
       const column = (pinnedHeight, recentY, recentHeight) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Recent', 1006, recentY, 380, recentHeight)]
-      const before = { presetUndo: true, cards: column(124.375, 808, 80), recent: [pin(null, 'Line > Normal')] }
+      const before = { undoLine: true, cards: column(124.375, 808, 80), recent: [pin(null, 'Line > Normal')] }
       it('holds when Recent\'s bottom stays put while Pinned gets shorter', () => {
         assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 832, 56) }, { action: action('reload'), before }), [])
       })
@@ -226,13 +226,13 @@ describe('the UI fuzz rules', () => {
     describe('when Pinned showed a preset\'s undo line, which a reload drops', () => {
       const column = (pinnedHeight, modeY) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Mode', 1006, modeY, 380, 98)]
       it('holds when Pinned gets shorter and the cards under it move up by as much', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 178) }, { action: action('reload'), before: { presetUndo: true, cards: column(124.375, 206) } }), [])
+        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 178) }, { action: action('reload'), before: { undoLine: true, cards: column(124.375, 206) } }), [])
       })
       it('holds when a card under Pinned has the same rectangle after the reload as before', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 206) }, { action: action('reload'), before: { presetUndo: true, cards: column(124.375, 206) } }), [])
+        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 206) }, { action: action('reload'), before: { undoLine: true, cards: column(124.375, 206) } }), [])
       })
       it('fails when a card under Pinned moves by another amount', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 190) }, { action: action('reload'), before: { presetUndo: true, cards: column(124.375, 206) } }),
+        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 190) }, { action: action('reload'), before: { undoLine: true, cards: column(124.375, 206) } }),
           ['the reload moved Mode from 1006,206 380x98 to 1006,190 380x98'])
       })
       it('fails when Pinned changes height with no undo line shown', () => {

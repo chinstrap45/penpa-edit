@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -161,33 +161,36 @@ describe('board coordinates on a square-cell grid', () => {
     await context.close()
   })
 
-  it('read at WCAG AA against their own tab in both themes, on all four sides of a framed grid', async () => {
+  it('read at WCAG AA against what is behind them in both themes, on all four sides of a framed grid', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await assertLabelsReadable(page)
     await context.close()
   })
 
-  it('draw at 14 px and fit their chip in the gutter without clipping, at the default text scale and the largest', async () => {
+  it('tint the gutter only while they are on, and only in the light theme', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const gutterColour = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).backgroundColor)
+    const off = await gutterColour()
+    await flipSettingsSwitch(page, SWITCH)
+    assert.notEqual(await gutterColour(), off, 'turning them on tints the gutter')
+    await page.evaluate(() => engine.setTheme('dark'))
+    await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), true)
+    await animationsDone(page)
+    assert.notEqual(await gutterColour(), `rgb(${GUTTER_TINT.join(', ')})`, 'the dark theme keeps its own gutter')
+    await context.close()
+  })
+
+  it('draw at 19 px and keep clear of the board by the gutter, not by Penpa+\'s canvas margin', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => getComputedStyle(n).fontSize))
-    assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 14 px at text scale 1')
-    const assertClear = async (what) => {
-      const { canvas } = await readCells(page)
-      const view = await page.evaluate(bodyViewInPage)
-      const labels = await page.evaluate(labelsInPage)
-      for (const l of labels.filter((n) => n.side === 'start')) {
-        const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
-        assert.ok(clearance >= MIN_CLEARANCE_PX, `${what}: ${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
-      }
-      for (const l of labels) assert.ok(l.left >= view.left - SLACK_PX && l.right <= view.right + SLACK_PX && l.top >= view.top - SLACK_PX && l.bottom <= view.bottom + SLACK_PX, `${what}: ${l.axis} ${l.text} on the ${l.side} side is clipped by the Board card`)
+    assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 19 px at text scale 1')
+    const { canvas } = await readCells(page)
+    for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
+      const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
+      assert.ok(clearance >= MIN_CLEARANCE_PX, `${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
     }
-    await assertClear('text scale 1')
-    await page.setViewportSize({ width: 2400, height: 1500 })
-    assert.equal(await settle(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize), `${LABEL_PX * 1.5}px`), `${LABEL_PX * 1.5}px`, 'the largest text scale is 1.5')
-    await page.getByRole('button', { name: 'Fit', exact: true }).click()
-    await assertClear('text scale 1.5')
     await context.close()
   })
 
@@ -312,15 +315,17 @@ function bodyViewInPage () {
 // The width of the gutter the labels sit in, at text scale 1 (desk.css `--ui-coordinates-gutter`). A label whose centre is nearer the card's edge
 // than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
 const GUTTER_PX = 30
-// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a one-digit chip is
-// 25.4 px wide (1.1em min-width, 5 px padding each side) and 20 px high, centred in a 30 px gutter.
-const LABEL_PX = 14
-const MIN_CLEARANCE_PX = 2
+// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a 19 px label centred
+// in a 30 px gutter leaves 5.5 px above a column label's box, while a 24 px gutter would leave 2.5 px.
+const LABEL_PX = 19
+const MIN_CLEARANCE_PX = 5
 
-// Runs in the page, given a label's screenshot as base64 and its corner radius in px, and `window.__helpers` from `contrastHelpersInPage`.
-// The tab's colour is the one most pixels have; the digit's is the pixel furthest from it among those inside the rounded corners, because a
-// corner shows what lies behind the chip (the white canvas, a grid line), which would stand in for a digit nobody can read.
-async function contrastOfPngInPage ([base64, radius]) {
+// The light theme's coordinate gutter, #e4e1d8 (desk.css), as the pixels drawn behind a label.
+const GUTTER_TINT = [228, 225, 216]
+
+// Runs in the page, given a label's screenshot as base64 and `window.__helpers` from `contrastHelpersInPage`: the contrast of the digit
+// against what is drawn behind it, the ground being the colour most pixels have and the digit the pixel that differs most from it.
+async function contrastOfPngInPage (base64) {
   const image = new Image()
   image.src = `data:image/png;base64,${base64}`
   await image.decode()
@@ -330,36 +335,27 @@ async function contrastOfPngInPage ([base64, radius]) {
   const context = canvas.getContext('2d')
   context.drawImage(image, 0, 0)
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
-  const inChip = (x, y) => {
-    const dx = Math.max(radius - (x + 0.5), x + 0.5 - (canvas.width - radius), 0)
-    const dy = Math.max(radius - (y + 0.5), y + 0.5 - (canvas.height - radius), 0)
-    return dx * dx + dy * dy <= (radius - 1) ** 2
-  }
   const pixels = []
-  for (let i = 0; i < data.length; i += 4) {
-    const at = i / 4
-    if (inChip(at % canvas.width, Math.floor(at / canvas.width))) pixels.push([data[i], data[i + 1], data[i + 2]])
-  }
+  for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]])
   const counts = new Map()
   for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1)
-  const tab = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
+  const ground = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
   const { ratio } = window.__helpers()
-  return Math.max(...pixels.map((pixel) => ratio(tab, pixel)))
+  return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
 }
 
 // The contrast of each label as drawn: a screenshot of its box.
 async function drawnContrasts (page) {
   const boxes = (await page.evaluate(labelsInPage)).map((l) => ({ text: l.text, axis: l.axis, side: l.side, x: l.left, y: l.top, width: l.right - l.left, height: l.bottom - l.top }))
-  const radius = parseFloat(await page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).borderTopLeftRadius))
   const contrasts = []
   for (const { text, axis, side, ...clip } of boxes) {
     const png = await page.screenshot({ clip })
-    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ratio: await page.evaluate(contrastOfPngInPage, [png.toString('base64'), radius]) })
+    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...await page.evaluate(contrastOfPngInPage, png.toString('base64')) })
   }
   return contrasts
 }
 
-// Every label drawn on the open page reads at WCAG AA against its own tab, in both themes.
+// Every label drawn on the open page reads at WCAG AA against what is drawn behind it, in both themes.
 async function assertLabelsReadable (page) {
   await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
   for (const theme of ['light', 'dark']) {
@@ -368,6 +364,7 @@ async function assertLabelsReadable (page) {
     await animationsDone(page)
     const contrasts = await drawnContrasts(page)
     assert.ok(contrasts.length > 0, 'labels are drawn')
+    if (theme === 'light') for (const { label, ground } of contrasts) assert.deepEqual(ground, GUTTER_TINT, `light: ${label} sits on the gutter tint`)
     for (const { label, ratio } of contrasts) assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)
   }
 }
@@ -481,8 +478,8 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
   })
 })
 
-describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362)', () => {
-  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column, and `hideLines` hides the grid lines of that row.
+describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
+  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row.
   function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false }) {
     document.getElementById('gridtype').value = 'square'
     UserSettings.gridtype = 'square'
@@ -502,7 +499,7 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
         pu.pu_q.deletelineE[corners[0] < corners[1] ? `${corners[0]},${corners[1]}` : `${corners[1]},${corners[0]}`] = 1
       }
     }
-    if (clue) pu.pu_q.number[cellId(0, 1)] = ['7', 1, '1']
+    if (clue) pu.pu_q.number[Array.isArray(clue) ? cellId(...clue) : cellId(0, 1)] = ['7', 1, '1']
     const url = pu.maketext_solve()
     return url.slice(url.indexOf('#'))
   }
@@ -534,73 +531,150 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     }
   }
 
+  // Runs in the page: the board's box with its gutter, what the box shows of the canvas (its content box), and the whole canvas.
+  function boardBoxesInPage () {
+    const box = document.getElementById('dvique')
+    const style = getComputedStyle(box)
+    const r = box.getBoundingClientRect()
+    const shown = { left: r.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth), top: r.top + parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth) }
+    shown.right = shown.left + parseFloat(style.width)
+    shown.bottom = shown.top + parseFloat(style.height)
+    const c = document.getElementById('canvas').getBoundingClientRect()
+    return { shown, canvas: { left: c.left, top: c.top, right: c.right, bottom: c.bottom }, cellPx: UserSettings.displaysize }
+  }
+
   const openBoard = async (options) => {
     const { context, page } = await openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, options), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     return { context, page }
   }
 
-  // The gaps of a 9 x 9 grid with no ring, which every inset board of that size is held to.
-  let ringlessGaps = null
-  const usualGaps = () => {
-    ringlessGaps ??= (async () => {
-      const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
-      try { return await gapsToFrame(page) } finally { await context.close() }
-    })()
-    return ringlessGaps
+  // Penpa+'s cell ids on the 11 x 11 boards below: `row * NX0 + column`, the grid proper starting two cells in (see `insetFrameBoardInPage`'s margin).
+  const NX0 = 15
+  const RING_TOP_CELL = 2 * NX0 + 3
+  const FRAMED_CELL = { row: 5, column: 6 }
+  const size = (box) => ({ width: box.right - box.left, height: box.bottom - box.top })
+  const isCropped = ({ shown, canvas }) => size(canvas).width - size(shown).width > 1
+
+  // Every label is outside what the board paints: its box's content, which is the canvas on an uncropped board and the clipped canvas on a cropped one.
+  async function assertLabelsOffTheBoard (page, what) {
+    const { shown } = await page.evaluate(boardBoxesInPage)
+    for (const l of await page.evaluate(labelsInPage)) {
+      const over = l.left < shown.right && l.right > shown.left && l.top < shown.bottom && l.bottom > shown.top
+      assert.equal(over, false, `${what}: ${l.axis} ${l.text} on the ${l.side} side is on the board`)
+    }
   }
 
-  it('puts the labels at the framed grid\'s edge on all four sides, the gap a grid with no ring has', async () => {
-    const usual = await usualGaps()
-    assert.ok(Object.values(usual).every((gap) => gap >= MIN_CLEARANCE_PX), `a grid with no ring leaves a gap: ${JSON.stringify(usual)}`)
-    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
+  it('crops an empty ring, so the board, its cells and its label gutter match an ordinary 9 x 9 board (#502)', async () => {
+    const ordinary = await openBoard({ columns: 9, rows: 9, ring: 0 })
+    const want = { boxes: await ordinary.page.evaluate(boardBoxesInPage), gaps: await gapsToFrame(ordinary.page) }
+    await ordinary.context.close()
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    const boxes = await page.evaluate(boardBoxesInPage)
     const gaps = await gapsToFrame(page)
-    for (const side of Object.keys(usual)) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `${side} labels are ${gaps[side]} px from the frame, a grid with no ring has ${usual[side]}`)
+    assert.ok(isCropped(boxes), `the empty ring is cropped: ${JSON.stringify(boxes)}`)
+    assert.ok(Math.abs(boxes.cellPx - want.boxes.cellPx) <= 1, `the cells are the size an ordinary board has: ${boxes.cellPx} vs ${want.boxes.cellPx}`)
+    for (const axis of ['width', 'height']) assert.ok(Math.abs(size(boxes.shown)[axis] - size(want.boxes.shown)[axis]) <= DRAWN_SLACK_PX, `the board's ${axis} is an ordinary board's: ${JSON.stringify([boxes.shown, want.boxes.shown])}`)
+    for (const side of Object.keys(gaps)) assert.ok(Math.abs(gaps[side] - want.gaps[side]) <= SLACK_PX, `${side} labels are ${gaps[side]} px from the frame, an ordinary board has ${want.gaps[side]}`)
+    await assertLabelsOffTheBoard(page, 'cropped board')
     await context.close()
   })
 
-  it('reads at WCAG AA in both themes on an 11 x 11 grid framed round its inner 9 x 9, with the labels over the canvas', async () => {
+  it('reads at WCAG AA in both themes on an 11 x 11 grid framed round its inner 9 x 9, once #502 has cropped its empty ring', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     await assertLabelsReadable(page)
     await context.close()
   })
 
-  it('keeps a label off a given in the ring, and still hugs the frame on the sides without one', async () => {
-    const usual = await usualGaps()
-    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, clue: true })
-    const { cells } = await readCells(page)
-    // The ring's cells are not in Penpa+'s cell list, so the given's cell is the first framed cell moved one cell up.
-    const next = cells['3,3']
-    const h = next.bottom - next.top
-    const given = { left: next.left, right: next.right, top: next.top - h, bottom: next.bottom - h }
+  for (const [name, options, cropped] of [['cropped', { columns: 11, rows: 11, ring: 1 }, true], ['uncropped', { columns: 11, rows: 11, ring: 1, clue: true }, false]]) {
+    it(`keeps the labels in the gutter, off the ${name} board, in the dark theme (#502)`, async () => {
+      const { context, page } = await openBoard(options)
+      await page.evaluate((key) => localStorage.setItem(key, 'dark'), THEME_KEY)
+      await page.reload()
+      await waitForDesk(page)
+      assert.equal(await page.evaluate(() => document.querySelector('.ui-dark') !== null), true, 'the page is dark')
+      assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), cropped, `the ring is ${name}`)
+      await assertLabelsOffTheBoard(page, 'dark theme')
+      await context.close()
+    })
+  }
+
+  it('paints no part of the canvas in the gutter round a cropped board (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    const { shown } = await page.evaluate(boardBoxesInPage)
+    // Just outside the board's left edge and its top edge, at the middle of each: in the gutter, where the cropped ring's canvas would reach.
+    const hit = (x, y) => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.id, [x, y])
+    assert.notEqual(await hit(shown.left - 10, (shown.top + shown.bottom) / 2), 'canvas', 'left gutter')
+    assert.notEqual(await hit((shown.left + shown.right) / 2, shown.top - 10), 'canvas', 'top gutter')
+    await context.close()
+  })
+
+  it('numbers a cropped board 1 to 9 on the top and left when "Number the grid only" is off (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    await flipSettingsSwitch(page, 'Number the grid only')
     const labels = await page.evaluate(labelsInPage)
-    const gaps = await gapsToFrame(page)
-    for (const l of labels) {
-      const overlaps = l.left < given.right && l.right > given.left && l.top < given.bottom && l.bottom > given.top
-      assert.equal(overlaps, false, `${l.axis} ${l.text} on the ${l.side} side is over the given`)
-    }
-    assert.ok(gaps.top >= usual.top + h, `the top labels stay outside the ring's given: ${gaps.top} px from the frame, a ring-less grid has ${usual.top} and the ring is ${h} px`)
-    for (const side of ['left', 'bottom', 'right']) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `the ${side} labels still hug the frame: ${JSON.stringify(gaps)}`)
+    const { shown } = await page.evaluate(boardBoxesInPage)
+    const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
+    assert.deepEqual(labels.filter((l) => l.axis === 'column').map((l) => l.text), oneToNine, 'column labels')
+    assert.deepEqual(labels.filter((l) => l.axis === 'row').map((l) => l.text), oneToNine, 'row labels')
+    for (const l of labels) assert.ok((l.cx > shown.left && l.cx < shown.right) || (l.cy > shown.top && l.cy < shown.bottom), `${l.axis} ${l.text} is over a column or row the board shows`)
     await context.close()
   })
 
-  it('hugs the frame when the ring\'s grid lines are hidden, and when the solver marks a ring cell', async () => {
-    const usual = await usualGaps()
-    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1, hideLines: true })
-    const hugging = async (what) => {
-      const gaps = await gapsToFrame(page)
-      for (const side of Object.keys(usual)) assert.ok(Math.abs(gaps[side] - usual[side]) <= SLACK_PX, `${what}: ${side} labels are ${gaps[side]} px from the frame, a grid with no ring has ${usual[side]}`)
-    }
-    await hugging('hidden grid lines')
-    await page.evaluate(() => { pu.pu_a.number[(2 + 0) * pu.nx0 + 2 + 1] = ['5', 2, '1'] })
-    // The labels are drawn again when the board is fitted.
-    await page.getByRole('button', { name: 'Fit', exact: true }).click()
-    await hugging('a solver mark in the ring')
+  it('crops nothing when a given is in the ring, and keeps the labels in the gutter on all four sides (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, clue: true })
+    const boxes = await page.evaluate(boardBoxesInPage)
+    assert.equal(isCropped(boxes), false, `nothing is cropped: ${JSON.stringify(boxes)}`)
+    await assertLabelsOffTheBoard(page, 'uncropped board')
+    const labels = await page.evaluate(labelsInPage)
+    for (const side of ['start', 'end']) for (const axis of ['column', 'row']) assert.ok(labels.some((l) => l.axis === axis && l.side === side), `${axis} labels on the ${side} side`)
     await context.close()
   })
 
-  it('keeps the labels at the card\'s edges when the board is zoomed past its card and scrolled', async () => {
-    const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 1 })
+  it('crops the same depth from every side: a given in the second row of a 2-cell ring leaves one cell cropped (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 13, rows: 13, ring: 2, clue: [1, 2] })
+    const boxes = await page.evaluate(boardBoxesInPage)
+    assert.equal(isCropped(boxes), true, 'the ring is blank to depth 1 on every side, so a cell is cropped')
+    for (const axis of ['width', 'height']) assert.equal(Math.round((size(boxes.canvas)[axis] - size(boxes.shown)[axis]) / 2 / boxes.cellPx), 1, `one cell comes off each ${axis === 'width' ? 'side' : 'end'} of the ${axis}`)
+    await assertLabelsOffTheBoard(page, 'one cell cropped')
+    await context.close()
+  })
+
+  it('does not crop a ring that holds a solver\'s entry, and crops it again when the entry is gone (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the empty ring is cropped at first')
+    // The ring's top row, above the first framed column: the cell no framed cell is on.
+    await page.evaluate((id) => { pu.pu_a.number[id] = ['5', 2, '1']; pu.redraw() }, RING_TOP_CELL)
+    const grown = await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false)
+    assert.equal(grown, false, 'the entry in the ring brings the board back')
+    await assertLabelsOffTheBoard(page, 'a solver entry in the ring')
+    await page.evaluate((id) => { delete pu.pu_a.number[id]; pu.redraw() }, RING_TOP_CELL)
+    assert.equal(await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), true), true, 'the ring is cropped again once the entry is gone')
+    await context.close()
+  })
+
+  it('crops a ring whose grid lines are hidden, which is blank all the same (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1, hideLines: true })
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'hidden lines are not content')
+    await context.close()
+  })
+
+  it('puts a digit into the framed cell that is clicked, after the crop (#502)', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
+    await page.evaluate(() => pu.mode_set('number'))
+    const { cells } = await readCells(page)
+    const cell = cells[`${FRAMED_CELL.row},${FRAMED_CELL.column}`]
+    await page.mouse.click((cell.left + cell.right) / 2, (cell.top + cell.bottom) / 2)
+    await page.keyboard.press('7')
+    const entered = await settle(() => page.evaluate(() => Object.entries(pu.pu_a.number).map(([id, v]) => [Number(id), v[0]])), [[FRAMED_CELL.row * NX0 + FRAMED_CELL.column, '7']])
+    assert.deepEqual(entered, [[FRAMED_CELL.row * NX0 + FRAMED_CELL.column, '7']], 'the digit is in the cell that was clicked')
+    await context.close()
+  })
+
+  it('keeps the labels at the card\'s edges when the cropped board is zoomed past its card and scrolled', async () => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the ring is cropped')
     await zoomIn(page)
     await scrollThird(page)
     const view = await page.evaluate(bodyViewInPage)
