@@ -18,6 +18,8 @@ const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, HOVER_SWITCH]
 const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
 const DRAWN_SLACK_PX = 4
+// How far a hover band's edge may lie from the edge it is laid against: half a device pixel, since the band is meant to meet it.
+const EDGE_SLACK_PX = 0.5
 
 function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square' }) {
   document.getElementById('gridtype').value = gridtype
@@ -895,6 +897,11 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await page.mouse.move(x, y)
     return { x, y }
   }
+  // The distance between the centres of columns 5 and 6's start labels.
+  async function columnPitch (page) {
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
+    return labels.find((l) => l.text === '6').cx - labels.find((l) => l.text === '5').cx
+  }
   const openNineByNine = async () => {
     const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(opened.page, SWITCH)
@@ -914,8 +921,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
   it('sizes a band to its label\'s cell along the axis and to the gutter across it', async () => {
     const { context, page } = await openNineByNine()
     await hover(page, 5, 3)
-    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
-    const pitch = labels.find((l) => l.axis === 'column' && l.text === '6').cx - labels.find((l) => l.axis === 'column' && l.text === '5').cx
+    const pitch = await columnPitch(page)
     const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft))
     const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, zIndex: getComputedStyle(n, '::before').zIndex, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
     assert.equal(Object.keys(sizes).length, 4)
@@ -929,14 +935,14 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await context.close()
   })
 
-  it('fills each side\'s gutter between the board and the layer\'s edge, whichever side it is on (#521)', async () => {
+  it('lays each side\'s band inside the coordinates layer, against its outer edge, and over the hovered cell\'s span (#521)', async () => {
     const { context, page } = await openNineByNine()
     const { x, y } = await hover(page, 5, 3)
     const { cells } = await readCells(page)
-    const bands = await page.evaluate(() => {
-      const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+    const { layer, bands } = await page.evaluate(() => {
+      const box = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
       return {
-        layer: { left: layer.left, right: layer.right, top: layer.top, bottom: layer.bottom },
+        layer: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
         bands: [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => {
           const r = n.getBoundingClientRect()
           const style = getComputedStyle(n, '::before')
@@ -948,18 +954,16 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     })
     const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
     assert.ok(cell, 'the mouse is over a cell')
-    assert.equal(bands.bands.length, 4)
-    for (const b of bands.bands) {
+    assert.equal(bands.length, 4)
+    const near = (a, b) => Math.abs(a - b) <= EDGE_SLACK_PX
+    for (const b of bands) {
       const name = `${b.axis} ${b.side}`
-      const { layer } = bands
-      assert.ok(b.left >= layer.left - 0.5 && b.right <= layer.right + 0.5 && b.top >= layer.top - 0.5 && b.bottom <= layer.bottom + 0.5, `${name} band lies inside the coordinates layer`)
-      if (b.axis === 'column') {
-        assert.ok(Math.abs((b.side === 'end' ? b.bottom - layer.bottom : b.top - layer.top)) <= 0.5, `${name} band touches the layer's ${b.side === 'end' ? 'bottom' : 'top'} edge`)
-        assert.ok(Math.abs((b.left + b.right) / 2 - (cell.left + cell.right) / 2) <= 0.5, `${name} band spans ${b.left}-${b.right}, the hovered column ${cell.left}-${cell.right}`)
-      } else {
-        assert.ok(Math.abs((b.side === 'end' ? b.right - layer.right : b.left - layer.left)) <= 0.5, `${name} band touches the layer's ${b.side === 'end' ? 'right' : 'left'} edge`)
-        assert.ok(Math.abs((b.top + b.bottom) / 2 - (cell.top + cell.bottom) / 2) <= 0.5, `${name} band spans ${b.top}-${b.bottom}, the hovered row ${cell.top}-${cell.bottom}`)
-      }
+      assert.ok(b.left >= layer.left - EDGE_SLACK_PX && b.right <= layer.right + EDGE_SLACK_PX && b.top >= layer.top - EDGE_SLACK_PX && b.bottom <= layer.bottom + EDGE_SLACK_PX, `${name} band lies inside the coordinates layer`)
+      // Across its axis a band sits on the layer's start or far edge; along it, on the hovered cell.
+      const [across, along] = b.axis === 'column' ? [['top', 'bottom'], ['left', 'right']] : [['left', 'right'], ['top', 'bottom']]
+      const edge = b.side === 'end' ? across[1] : across[0]
+      assert.ok(near(b[edge], layer[edge]), `${name} band's ${edge} is ${b[edge]}, the layer's ${layer[edge]}`)
+      assert.ok(near((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2), `${name} band spans ${b[along[0]]}-${b[along[1]]}, the hovered cell ${cell[along[0]]}-${cell[along[1]]}`)
     }
     await context.close()
   })
@@ -967,8 +971,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
   it('reads the mouse against the layer\'s box, so a point half a pixel inside a cell\'s edge is still in that cell (#521)', async () => {
     const { context, page } = await openNineByNine()
     const { x, y } = await cellPoint(page, 5, 3)
-    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
-    const pitch = labels.find((l) => l.axis === 'column' && l.text === '6').cx - labels.find((l) => l.axis === 'column' && l.text === '5').cx
+    const pitch = await columnPitch(page)
     await page.mouse.move(x + pitch / 2 - 0.5, y)
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'just inside the right edge of column 5')
     await page.mouse.move(x - pitch / 2 + 0.5, y)

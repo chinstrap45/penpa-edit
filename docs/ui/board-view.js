@@ -168,7 +168,8 @@
   // edges (desk.css reads the two variables), so they stay in view while the cells scroll under them.
   function stickCoordinates () {
     const view = visibleBox(boardBox.parentElement)
-    const box = boardBox.getBoundingClientRect()
+    // The layer's box, as the labels are placed from it, which lies inside the board box's border.
+    const box = coordinatesLayer.getBoundingClientRect()
     coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left)}px`)
     coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top)}px`)
     // The far labels slide the other way, up and left, when the board's right and bottom edges are past the card's.
