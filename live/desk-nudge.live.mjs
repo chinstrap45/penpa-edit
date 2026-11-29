@@ -47,6 +47,12 @@ const LISTS = [
     resize('Pinned', 'top', -240, -240),
     ['preset load', 596],
     ['reload', null]
+  ]],
+  // The re-fitted Board takes in the Pinned card the solver placed, which has no room below it, so the card moves beside it (#495).
+  ['a window resized after two cards were dragged leaves Board clear of the Pinned card', 'killer', [
+    interrupted('Mouse', 'resize'),
+    interrupted('Pinned', 'resize'),
+    ['resize', windowIndex(1366)]
   ]]
 ]
 
