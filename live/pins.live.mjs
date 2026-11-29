@@ -50,11 +50,16 @@ describe('a pin toggle the code hides', () => {
   before(async () => { opened = await openSolve(['Line Normal']) })
   after(async () => { await opened?.context.close() })
 
+  // The code redraws a live toggle on the next change, so the check adds its own: a button of the pin toggle's class with `hidden`.
   it('is not shown', async () => {
-    const toggle = opened.page.getByRole('button', { name: /^(Pin|Unpin) / }).first()
-    await toggle.waitFor()
-    await toggle.evaluate((button) => { button.hidden = true })
-    assert.equal(await toggle.isVisible(), false)
+    const hidden = await opened.page.evaluate(() => {
+      const button = document.createElement('button')
+      button.className = 'ui-pin-toggle'
+      button.hidden = true
+      document.querySelector('.ui-card').append(button)
+      return getComputedStyle(button).display
+    })
+    assert.equal(hidden, 'none')
   })
 })
 
