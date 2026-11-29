@@ -954,10 +954,10 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
       assert.ok(b.left >= layer.left - 0.5 && b.right <= layer.right + 0.5 && b.top >= layer.top - 0.5 && b.bottom <= layer.bottom + 0.5, `${name} band lies inside the coordinates layer`)
       if (b.axis === 'column') {
         assert.ok(Math.abs((b.side === 'end' ? b.bottom - layer.bottom : b.top - layer.top)) <= 0.5, `${name} band touches the layer's ${b.side === 'end' ? 'bottom' : 'top'} edge`)
-        assert.ok(Math.abs((b.left + b.right) / 2 - (cell.left + cell.right) / 2) <= 0.5, `${name} band is centred on the hovered column`)
+        assert.ok(Math.abs((b.left + b.right) / 2 - (cell.left + cell.right) / 2) <= 0.5, `${name} band spans ${b.left}-${b.right}, the hovered column ${cell.left}-${cell.right}`)
       } else {
         assert.ok(Math.abs((b.side === 'end' ? b.right - layer.right : b.left - layer.left)) <= 0.5, `${name} band touches the layer's ${b.side === 'end' ? 'right' : 'left'} edge`)
-        assert.ok(Math.abs((b.top + b.bottom) / 2 - (cell.top + cell.bottom) / 2) <= 0.5, `${name} band is centred on the hovered row`)
+        assert.ok(Math.abs((b.top + b.bottom) / 2 - (cell.top + cell.bottom) / 2) <= 0.5, `${name} band spans ${b.top}-${b.bottom}, the hovered row ${cell.top}-${cell.bottom}`)
       }
     }
     await context.close()
