@@ -964,6 +964,18 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await context.close()
   })
 
+  it('reads the mouse against the layer\'s box, so a point half a pixel inside a cell\'s edge is still in that cell (#521)', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await cellPoint(page, 5, 3)
+    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+    const pitch = labels.find((l) => l.axis === 'column' && l.text === '6').cx - labels.find((l) => l.axis === 'column' && l.text === '5').cx
+    await page.mouse.move(x + pitch / 2 - 0.5, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'just inside the right edge of column 5')
+    await page.mouse.move(x - pitch / 2 + 0.5, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'just inside the left edge of column 5')
+    await context.close()
+  })
+
   it('leaves no band once the mouse leaves the board, or rests in the gutter', async () => {
     const { context, page } = await openNineByNine()
     const { x, y } = await hover(page, 5, 3)
