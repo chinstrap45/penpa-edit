@@ -10,19 +10,18 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
-  // The key keeps its first name, so a setting made then holds.
-  const COORDINATES_KEY = 'chinstrap-solve-grid-numbers-v1'
-  const COORDINATES_SHOWN = '1'
-  // Cropping is on unless this key is set, so a setting made before there was one holds.
-  const CROP_OFF_KEY = 'chinstrap-solve-crop-blank-border-off-v1'
-  const CROP_OFF = '1'
-  const GRID_NUMBERING_KEY = 'chinstrap-solve-number-grid-only-v1'
-  const GRID_NUMBERING_ALL = 'all'
-  const FAR_LABELS_KEY = 'chinstrap-solve-labels-all-sides-v1'
-  const FAR_LABELS_OFF = 'off'
-  // The key keeps its first name, so a saved off stays off.
-  const SELECTION_BAND_KEY = 'chinstrap-solve-hover-band-v1'
-  const SELECTION_BAND_OFF = 'off'
+  // The five display options, by name. `key` and `stored` are what each was first saved as, so a setting made then holds
+  // (`coordinates` and `selectionBand` keep names that no longer say what they are). `storedIsOn` says whether the stored value
+  // means on: the others save their off state, so an unset key is on. `redo` is what a change redoes: `refit` draws the
+  // coordinates and fits the board again (a zoomed board is left at its size), `crop` also crops or grows the board back, and
+  // `bands` marks the selected labels again.
+  const OPTIONS = {
+    coordinates: { key: 'chinstrap-solve-grid-numbers-v1', stored: '1', storedIsOn: true, redo: 'refit' },
+    crop: { key: 'chinstrap-solve-crop-blank-border-off-v1', stored: '1', storedIsOn: false, redo: 'crop' },
+    innerGridOnly: { key: 'chinstrap-solve-number-grid-only-v1', stored: 'all', storedIsOn: false, redo: 'refit' },
+    farLabels: { key: 'chinstrap-solve-labels-all-sides-v1', stored: 'off', storedIsOn: false, redo: 'refit' },
+    selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' }
+  }
   // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
   const LABEL_MATCH_PX = 1
 
@@ -55,21 +54,17 @@
   // How many cells of blank ring the engine has cropped from every side of the board (see `engine.cropBlankRing`).
   let croppedCells = 0
 
-  const areCoordinatesWanted = () => localStorage.getItem(COORDINATES_KEY) === COORDINATES_SHOWN
-
-  const isCropWanted = () => localStorage.getItem(CROP_OFF_KEY) !== CROP_OFF
-
-  const isGridNumberedOnly = () => localStorage.getItem(GRID_NUMBERING_KEY) !== GRID_NUMBERING_ALL
-
-  const areFarLabelsWanted = () => localStorage.getItem(FAR_LABELS_KEY) !== FAR_LABELS_OFF
-
-  const isSelectionBandWanted = () => localStorage.getItem(SELECTION_BAND_KEY) !== SELECTION_BAND_OFF
+  // Whether the option is on: an option that saves its on state is off until it is saved, the others are on until their off is.
+  function isWanted (name) {
+    const { key, stored, storedIsOn } = OPTIONS[name]
+    return (localStorage.getItem(key) === stored) === storedIsOn
+  }
 
   // The width of one gutter the coordinates sit in.
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
   // The room the coordinates take on one axis, which the fit leaves out: a gutter on each side when the labels are on all four
   // sides, else one.
-  const coordinatesRoom = () => coordinatesGutter() * (areFarLabelsWanted() ? 2 : 1)
+  const coordinatesRoom = () => coordinatesGutter() * (isWanted('farLabels') ? 2 : 1)
 
   // So a band is one to two cells wide whatever the grid's shape.
   const BAND_CELLS = 1.5
@@ -104,16 +99,16 @@
 
   // Puts one label per column and row in the gutter outside the board, which is the cropped board when a blank ring has been cropped (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
-    const wanted = areCoordinatesWanted()
+    const wanted = isWanted('coordinates')
     boardBox.classList.toggle('ui-coordinates-on', wanted)
-    boardBox.classList.toggle('ui-coordinates-four-sides', wanted && areFarLabelsWanted())
+    boardBox.classList.toggle('ui-coordinates-four-sides', wanted && isWanted('farLabels'))
     coordinatesLayer.replaceChildren()
     hasSquareLabels = false
     drawnLabels = []
     if (!wanted) {
       return
     }
-    const axes = engine.getGridAxes({ framedOnly: isGridNumberedOnly() })
+    const axes = engine.getGridAxes({ framedOnly: isWanted('innerGridOnly') })
     const rows = axes ? null : engine.getGridRows()
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
@@ -130,7 +125,7 @@
     }
     const sides = [['start', 0]]
     // The far sides repeat the labels of a square-cell grid or a grid of rows; the bands of any other grid are not repeated.
-    if (isNumbered && areFarLabelsWanted()) {
+    if (isNumbered && isWanted('farLabels')) {
       sides.push(['end', 1])
     }
     coordinatesLayer.append(
@@ -146,7 +141,7 @@
       node.classList.remove('ui-grid-coordinate-selected')
     }
     markedLabels = []
-    const marked = hasSquareLabels && isSelectionBandWanted() ? engine.getMarkedAxes() : null
+    const marked = hasSquareLabels && isWanted('selectionBand') ? engine.getMarkedAxes() : null
     if (!marked) {
       return
     }
@@ -209,21 +204,22 @@
     }
   }
 
-  const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
-  const setFarLabelsWanted = (wanted) => storeAndRefit(FAR_LABELS_KEY, FAR_LABELS_OFF, !wanted)
-  const setSelectionBandWanted = (wanted) => {
-    storeFlag(SELECTION_BAND_KEY, SELECTION_BAND_OFF, !wanted)
-    markSelectedLabels()
-  }
-  const setCropWanted = (wanted) => {
-    engine.setCropWanted(wanted)
-    // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
-    if (isZoomed) {
-      croppedCells = engine.cropBlankRing()
+  function setWanted (name, wanted) {
+    const { key, stored, storedIsOn, redo } = OPTIONS[name]
+    if (redo === 'crop') {
+      engine.setCropWanted(wanted)
+      // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
+      if (isZoomed) {
+        croppedCells = engine.cropBlankRing()
+      }
     }
-    storeAndRefit(CROP_OFF_KEY, CROP_OFF, !wanted)
+    if (redo === 'bands') {
+      storeFlag(key, stored, wanted === storedIsOn)
+      markSelectedLabels()
+    } else {
+      storeAndRefit(key, stored, wanted === storedIsOn)
+    }
   }
-  const setCoordinatesWanted = (shown) => storeAndRefit(COORDINATES_KEY, COORDINATES_SHOWN, shown)
 
   // The box inside the body's padding (desk.css), which is the room the board has.
   function bodyRoom () {
@@ -313,7 +309,7 @@
   function mount (boardBody) {
     body = boardBody
     engine.mount(body)
-    engine.setCropWanted(isCropWanted())
+    engine.setCropWanted(isWanted('crop'))
     boardBox = body.firstElementChild
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
@@ -362,15 +358,7 @@
     zoomedCellPx: () => (isZoomed ? cellPx : null),
     zoomBoardTo,
     forgetZoom: () => { isZoomed = false },
-    areCoordinatesWanted,
-    setCoordinatesWanted,
-    isCropWanted,
-    setCropWanted,
-    isGridNumberedOnly,
-    setGridNumberedOnly,
-    areFarLabelsWanted,
-    setFarLabelsWanted,
-    isSelectionBandWanted,
-    setSelectionBandWanted
+    isWanted,
+    setWanted
   }
 })()

@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, storeFlag } = window.uiKit
-  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly, areFarLabelsWanted, setFarLabelsWanted, isSelectionBandWanted, setSelectionBandWanted } = window.boardView
+  const { isWanted, setWanted } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -134,25 +134,27 @@
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
-    const coordinatesSwitch = el('wa-switch', {}, ['Show board coordinates'])
+    // One switch per board option, each saved as it changes.
+    const optionSwitches = new Map()
+    const optionSwitch = (name, label) => {
+      const toggle = el('wa-switch', {}, [label])
+      toggle.addEventListener('change', () => setWanted(name, toggle.checked))
+      optionSwitches.set(name, toggle)
+      return toggle
+    }
+    const coordinatesSwitch = optionSwitch('coordinates', 'Show board coordinates')
     // Hidden, not disabled, while the coordinates are off: a switch that cannot be used has nothing to offer.
-    const gridOnlySwitch = el('wa-switch', {}, ['Number the inner grid only'])
-    gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
-    const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])
-    farLabelsSwitch.addEventListener('change', () => setFarLabelsWanted(farLabelsSwitch.checked))
-    const selectionBandSwitch = el('wa-switch', {}, ['Highlight the selected row and column'])
-    selectionBandSwitch.addEventListener('change', () => setSelectionBandWanted(selectionBandSwitch.checked))
-    const coordinatesSubSettings = [gridOnlySwitch, farLabelsSwitch, selectionBandSwitch].map((subSwitch) => el('div', { class: 'ui-sub-setting' }, [subSwitch]))
+    const coordinatesSubSettings = [
+      optionSwitch('innerGridOnly', 'Number the inner grid only'),
+      optionSwitch('farLabels', 'Labels on all four sides'),
+      optionSwitch('selectionBand', 'Highlight the selected row and column')
+    ].map((subSwitch) => el('div', { class: 'ui-sub-setting' }, [subSwitch]))
     const showCoordinatesSubSettings = () => coordinatesSubSettings.forEach((row) => { row.hidden = !coordinatesSwitch.checked })
-    coordinatesSwitch.addEventListener('change', () => {
-      setCoordinatesWanted(coordinatesSwitch.checked)
-      showCoordinatesSubSettings()
-    })
+    coordinatesSwitch.addEventListener('change', showCoordinatesSubSettings)
     const coordinatesRow = el('div', { class: 'ui-setting' }, [coordinatesSwitch,
       ...coordinatesSubSettings])
 
-    const cropSwitch = el('wa-switch', {}, ['Crop a blank border'])
-    cropSwitch.addEventListener('change', () => setCropWanted(cropSwitch.checked))
+    const cropSwitch = optionSwitch('crop', 'Crop a blank border')
     const cropRow = el('div', { class: 'ui-setting' }, [cropSwitch])
 
     const resetLayoutButton = el('wa-button', { size: 's' }, ['Reset layout'])
@@ -209,11 +211,7 @@
       controls.forEach((show, name) => show(current[name]))
       const applies = engine.getPuzzleSettings()
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
-      coordinatesSwitch.checked = areCoordinatesWanted()
-      gridOnlySwitch.checked = isGridNumberedOnly()
-      cropSwitch.checked = isCropWanted()
-      farLabelsSwitch.checked = areFarLabelsWanted()
-      selectionBandSwitch.checked = isSelectionBandWanted()
+      optionSwitches.forEach((toggle, name) => { toggle.checked = isWanted(name) })
       showCoordinatesSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
