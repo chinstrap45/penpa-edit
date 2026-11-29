@@ -328,3 +328,38 @@ describe('dragging a chip', () => {
     assert.deepEqual(await settle(() => chipTexts(page), after), after)
   }))
 })
+
+describe('a pin chip\'s tooltip', () => {
+  const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
+  const titles = (page) => chips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
+  // The tool's plain name, as the chip carried it before it named any key.
+  const plainNames = (page) => page.evaluate(() => window.pinBoard.snapshot().map((pin) => window.toolGuide.tooltipAttrs(engine.listTools().find((t) => t.mode === pin.mode && t.submode === pin.submode)).title))
+
+  it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line, corner, surface] = await plainNames(page)
+    await chips(page).first().locator('.ui-chip-main').hover()
+    assert.deepEqual(await settle(() => titles(page), [`${line} (Z)`, `${corner} (X, hold Shift)`, `${surface} (C)`]),
+      [`${line} (Z)`, `${corner} (X, hold Shift)`, `${surface} (C)`])
+  }))
+
+  it('drops the jump key but keeps the hold key once shortcuts go off', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line, corner, surface] = await plainNames(page)
+    await setShortcuts(page, false)
+    for (const chip of await chips(page).all()) await chip.locator('.ui-chip-main').hover()
+    assert.deepEqual(await titles(page), [line, `${corner} (hold Shift)`, surface])
+  }))
+
+  it('follows a pin to its new slot, and a fifth pin has no jump key', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line, corner, surface] = await plainNames(page)
+    await page.evaluate(() => window.pinBoard.replace(window.pinBoard.snapshot().reverse()))
+    await chips(page).first().locator('.ui-chip-main').hover()
+    assert.deepEqual(await settle(() => titles(page), [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`]),
+      [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
+    await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 5)))
+    await settle(async () => (await chips(page).count()), 5)
+    assert.doesNotMatch((await titles(page))[4], /\((Z|X|C|V)/)
+  }))
+})
