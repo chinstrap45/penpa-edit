@@ -64,6 +64,7 @@ export const EDITS = [
     replace: `            "./ui/vendor/webawesome/webawesome.iife.js",
             "./ui/ui-kit.js",
             "./ui/board-view.js",
+            "./ui/rules-card.js",
             "./ui/desk.js",
             "./ui/tool-guide.js",
             "./ui/pin-list.js",

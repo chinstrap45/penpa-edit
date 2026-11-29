@@ -3,7 +3,7 @@
   'use strict'
 
   const { el, addTooltip, readStored, storeFlag, clamp } = window.uiKit
-  const { boardView } = window
+  const { boardView, rulesCard } = window
 
   const CARD_GAP_PX = 10
   const DESK_MARGIN_PX = 14
@@ -24,8 +24,6 @@
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
-  const RULES_TEXT_KEY = 'chinstrap-solve-rules-text-v1'
-  const RULES_TEXT_RANGE_PX = { min: 10, max: 20, step: 2 }
   // Each card is kept closed in its own key, apart from the layout, so Reset layout leaves it closed.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
   const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
@@ -47,67 +45,10 @@
   const RIGHT_COLUMN = ['pins', 'mode', 'recent']
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
 
-  const RULES_MARKER = /^(\s*(?:[-\u2022*]|\d{1,2}[.)])\s+)([\s\S]*)$/
-  const RULES_URL = /https?:\/\/[^\s<>"]+/g
-  const URL_TRAILING = /[.,;:!?\]'"]+$/
-  const countOf = (text, char) => text.split(char).length - 1
-
-  function trimUrl (url) {
-    let trimmed = url
-    for (let previous = ''; previous !== trimmed;) {
-      previous = trimmed
-      trimmed = trimmed.replace(URL_TRAILING, '')
-      if (trimmed.endsWith(')') && countOf(trimmed, ')') > countOf(trimmed, '(')) {
-        trimmed = trimmed.slice(0, -1)
-      }
-    }
-    return trimmed
-  }
-
-  // Every node is made with textContent and setAttribute, so the rules never become HTML.
-  function appendWithLinks (parent, text) {
-    let last = 0
-    for (const match of text.matchAll(RULES_URL)) {
-      const url = trimUrl(match[0])
-      parent.append(text.slice(last, match.index))
-      const link = el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' })
-      link.textContent = url
-      parent.append(link)
-      last = match.index + url.length
-    }
-    parent.append(text.slice(last))
-  }
-
-  const isRulesEmpty = (rulesCard) => rulesCard.querySelector('.ui-body').classList.contains('ui-rules-empty')
-
   // A card's height is kept when the solver sized it, except the Rules card of a link with no rules: its one-line height
   // belongs to that link, and the layout is shared by every puzzle.
-  const isEmptyRulesCard = (id, node) => id === 'rules' && isRulesEmpty(node)
+  const isEmptyRulesCard = (id, node) => id === 'rules' && rulesCard.isEmpty(node)
   const keepsHeight = (id, node) => node.classList.contains('is-sized') && !isEmptyRulesCard(id, node)
-
-  function showRules (body, rules) {
-    const isEmpty = !rules?.trim()
-    body.classList.toggle('ui-rules-empty', isEmpty)
-    if (isEmpty) {
-      body.textContent = 'No rules in this link.'
-      return
-    }
-    body.replaceChildren(...rules.split('\n').map((text) => {
-      const line = el('div', { class: 'ui-rules-line' })
-      const [, marker, rest] = text.match(RULES_MARKER) || []
-      if (marker === undefined) {
-        appendWithLinks(line, text)
-      } else {
-        line.classList.add('ui-rules-item')
-        const markerNode = el('span', { class: 'ui-rules-marker' })
-        markerNode.textContent = marker
-        const textNode = el('span', { class: 'ui-rules-item-text' })
-        appendWithLinks(textNode, rest)
-        line.append(markerNode, textNode)
-      }
-      return line
-    }))
-  }
 
   function build (info) {
     const bar = el('header', { class: 'ui-bar' }, [
@@ -154,7 +95,7 @@
       return [id, button]
     }))
     cards.rules.head.append(el('span', { class: 'ui-rules-text' }, [rulesText.smaller, rulesText.bigger]))
-    showRules(cards.rules.body, info.rules)
+    rulesCard.show(cards.rules.body, info.rules)
     const root = el('div', { class: 'ui-root' }, [bar, desk])
     engine.ignoreChangesIn(root)
     document.body.append(root)
@@ -212,17 +153,6 @@
 
   const columnMinWidth = (ids) => Math.max(MIN_COLUMN_WIDTH_PX, ...ids.map((id) => MIN_SIZE[id][0]))
 
-  function rulesCardHeight ({ node, body }, cardWidth) {
-    const probe = el('div', { class: body.className })
-    probe.append(...[...body.childNodes].map((child) => child.cloneNode(true)))
-    probe.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;box-sizing:border-box;height:auto;max-height:none;' +
-            `width:${cardWidth - (node.offsetWidth - body.offsetWidth)}px;font-size:${getComputedStyle(body).fontSize};`
-    node.append(probe)
-    const needed = probe.offsetHeight + node.offsetHeight - body.offsetHeight
-    probe.remove()
-    return needed
-  }
-
   // A card's height with nothing set on it, read and put back in one task, so no ResizeObserver sees the change.
   function naturalHeight (node) {
     const { height } = node.style
@@ -242,8 +172,8 @@
     if (id !== 'rules') {
       return MIN_SIZE[id][1]
     }
-    if (isRulesEmpty(node)) {
-      return rulesCardHeight({ node, body }, node.offsetWidth)
+    if (rulesCard.isEmpty(node)) {
+      return rulesCard.height({ node, body }, node.offsetWidth)
     }
     const style = getComputedStyle(body)
     // A rules line's own least height (desk.css's .ui-rules-line) can exceed the line height.
@@ -503,14 +433,14 @@
     // Rules takes all the room Mouse leaves when Mouse shows its rows, so neither card leaves a gap; where that is less than its
     // text, Rules keeps up to RULES_SHARE of the column (Chris, 2026-11-17). With Mouse closed, the whole column.
     function rulesHeightFor (width, columnHeight) {
-      if (isRulesEmpty(cards.rules.node)) {
-        return rulesCardHeight(cards.rules, width)
+      if (rulesCard.isEmpty(cards.rules.node)) {
+        return rulesCard.height(cards.rules, width)
       }
       if (!isShown('mouse')) {
         return columnHeight
       }
       const room = columnHeight - CARD_GAP_PX
-      const kept = Math.min(rulesCardHeight(cards.rules, width), Math.floor(RULES_SHARE * columnHeight))
+      const kept = Math.min(rulesCard.height(cards.rules, width), Math.floor(RULES_SHARE * columnHeight))
       return clamp(Math.max(room - fit.mouseCardHeight(width), kept), MIN_SIZE.rules[1], room - MIN_SIZE.mouse[1])
     }
 
@@ -581,7 +511,7 @@
 
     function automaticHeight (id) {
       const { node } = cards[id]
-      const content = { mode: fit.modeCardHeight, mouse: fit.mouseCardHeight, rules: (w) => rulesCardHeight(cards.rules, w) }[id]
+      const content = { mode: fit.modeCardHeight, mouse: fit.mouseCardHeight, rules: (w) => rulesCard.height(cards.rules, w) }[id]
       // Under a Rules card the solver sized or moved, even a closed one, Mouse takes the column's room, as a load gives it (Chris, 2026-11-25).
       const fillsColumn = id === 'mouse' && !isAutomatic(saved.rules)
       const toBottom = desk.clientHeight - TOP_MARGIN_PX - node.offsetTop
@@ -692,7 +622,7 @@
       const leftMax = hasLeft ? Math.max(leftMin, width - gapCount * DESK_MARGIN_PX - boardWidth - rightWidth) : 0
       const hasMouse = isShown('mouse')
       const hasRules = isShown('rules')
-      const neededHeight = (w) => (hasMouse ? fit.mouseCardHeight(w) : 0) + (hasRules ? rulesCardHeight(cards.rules, w) : 0) +
+      const neededHeight = (w) => (hasMouse ? fit.mouseCardHeight(w) : 0) + (hasRules ? rulesCard.height(cards.rules, w) : 0) +
               (hasMouse && hasRules ? CARD_GAP_PX : 0)
       // Both cards only get shorter as they widen, so the narrowest width that fits is found by halving; when none does,
       // the cards take all the width there is.
@@ -1107,28 +1037,6 @@
     [bar, bar.querySelector('.ui-heading'), bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
   }
 
-  // The default lives in the stylesheet, so the buttons read it back from the page rather than from a constant.
-  const rulesTextSize = (body) => parseFloat(getComputedStyle(body).getPropertyValue('--ui-rules-text'))
-
-  function showRulesText ({ cards, rulesText }) {
-    const { min, max } = RULES_TEXT_RANGE_PX
-    const kept = readStored(RULES_TEXT_KEY, (size) => Number.isFinite(size) && size >= min && size <= max, null, `a size from ${min} to ${max}`)
-    cards.rules.body.style.setProperty('--ui-rules-text', kept === null ? '' : `${kept}px`)
-    const shown = rulesTextSize(cards.rules.body)
-    const hasNoRules = isRulesEmpty(cards.rules.node)
-    // Hidden, not just disabled: a link with no rules has no text to size, and a disabled button fails the contrast check.
-    rulesText.smaller.parentElement.hidden = hasNoRules
-    rulesText.smaller.disabled = shown <= min
-    rulesText.bigger.disabled = shown >= max
-  }
-
-  function stepRulesText (desk, steps) {
-    const { min, max, step } = RULES_TEXT_RANGE_PX
-    const shown = rulesTextSize(desk.cards.rules.body)
-    localStorage.setItem(RULES_TEXT_KEY, String(clamp(shown + steps * step, min, max)))
-    showRulesText(desk)
-  }
-
   const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
 
   // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, setCardClosed }`
@@ -1144,13 +1052,13 @@
     watchHeading(desk.bar)
     const resetLayout = () => {
       boardView.forgetZoom()
-      localStorage.removeItem(RULES_TEXT_KEY)
-      showRulesText(desk)
+      rulesCard.forgetTextSize()
+      rulesCard.showTextSize(desk.cards.rules, desk.rulesText)
       deskLayout.resetLayout()
     }
-    showRulesText(desk)
-    desk.rulesText.smaller.addEventListener('click', () => stepRulesText(desk, -1))
-    desk.rulesText.bigger.addEventListener('click', () => stepRulesText(desk, 1))
+    rulesCard.showTextSize(desk.cards.rules, desk.rulesText)
+    desk.rulesText.smaller.addEventListener('click', () => rulesCard.stepTextSize(desk.cards.rules, desk.rulesText, -1))
+    desk.rulesText.bigger.addEventListener('click', () => rulesCard.stepTextSize(desk.cards.rules, desk.rulesText, 1))
     boardView.watch(desk.zoom, desk.cards.board.node)
     return {
       bar: desk.bar,
