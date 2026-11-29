@@ -66,6 +66,7 @@ export const EDITS = [
             "./ui/board-view.js",
             "./ui/desk.js",
             "./ui/tool-guide.js",
+            "./ui/pin-list.js",
             "./ui/float-list.js",
             "./ui/mode-tree.js",
             "./ui/combobox.js",

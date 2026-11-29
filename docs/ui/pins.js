@@ -2,23 +2,14 @@
 (function () {
   'use strict'
 
-  const { chipLabel, tooltipAttrs, toolKey, findTool } = window.toolGuide
+  const { chipLabel, tooltipAttrs, toolKey, findTool, toolCall } = window.toolGuide
+  const { createPinList, createWheel } = window.pinList
   const { el, iconButton, luminance, onDeskReady, readStored, visibleBox } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
-  // One wheel step per this much deltaY (Chris, 2026-11-23): a Chrome wheel notch sends about 100 (120 on some mice), a trackpad
-  // a stream of small deltas, so one large event is a step and small ones add up. Chrome's documented sizes, not measured here: tune against a trackpad.
-  const WHEEL_STEP_DELTA = 100
-  // Deltas that came a pause apart are not one swipe, so a leftover from the last one does not count towards the next.
-  const WHEEL_SWIPE_GAP_MS = 300
-  // `WheelEvent.deltaMode` of 1 counts lines and 2 pages; a line is about this many pixels.
-  const WHEEL_LINE_PX = 40
-  // One swipe of small deltas moves at most this many steps, so a flick and its momentum do not run through every pin. A notch
-  // is never capped: a solver spinning the wheel wants every step.
-  const WHEEL_MAX_SWIPE_STEPS = 3
   const NUMBER_MODE = 'number'
   const EMPTY_NOTE_TEXT = 'Nothing pinned. Use the pin button beside the Mode picker, on a row of its list, or on a Recent chip, to pin a tool.'
   // Colour number `n` is the golden angle times `n` around the hue wheel, so each new colour lands in the widest gap left and no
@@ -60,44 +51,24 @@
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
     const savedState = () => readStored(storageKey, isSavedState, null, 'pins')
 
-    function seededState () {
-      return { pins: engine.tabSet().map((tool) => ({ mode: tool.mode, submode: tool.submode, style: null })) }
-    }
+    const seed = engine.tabSet()
+    const list = createPinList({ tools, saved: savedState(), seed })
+    window.pinList.list = list
 
-    let { pins, colours } = savedState() ?? seededState()
-    // An older save gave each pin an `id`; only these three fields are kept, so the next save drops it.
-    pins = pins.filter(toolOf).map(({ mode, submode, style }) => ({ mode, submode, style }))
-    const validColours = Object.fromEntries(Object.entries(colours ?? {}).filter(([, n]) => Number.isInteger(n) && n >= 0))
-
-    const pinIndexOf = (tool) => pins.findIndex((p) => toolKey(p) === toolKey(tool))
-
-    // Gives each pin its tool's colour number, and a tool with none, or one a pin already wears, the next number nobody has had, so
-    // no two pins share a colour and a tool unpinned for a while still finds its own.
-    function assignColours () {
-      const worn = new Set()
-      pins.forEach((pin) => {
-        const key = toolKey(pin)
-        if (validColours[key] === undefined || worn.has(validColours[key])) {
-          validColours[key] = Math.max(-1, ...Object.values(validColours)) + 1
-        }
-        worn.add(validColours[key])
-      })
-    }
-
-    const pinColour = (pin) => pinColourOfHue((PIN_HUE_OFFSET_DEG + validColours[toolKey(pin)] * GOLDEN_ANGLE_DEG) % 360)
+    const pinColour = (pin) => pinColourOfHue((PIN_HUE_OFFSET_DEG + list.colourNumber(pin) * GOLDEN_ANGLE_DEG) % 360)
 
     function save () {
-      assignColours()
-      localStorage.setItem(storageKey, JSON.stringify({ pins, colours: validColours }))
+      localStorage.setItem(storageKey, JSON.stringify(list.state()))
     }
     save()
 
-    function commit () {
+    // Registered first, so a listener another file adds finds the strip drawn.
+    list.onChange(() => {
       save()
       render()
-    }
+    })
 
-    window.uiKeys.describe('Tools', () => (pins.length
+    window.uiKeys.describe('Tools', () => (list.length
       ? [
           { keys: STEP_KEYS.join(', '), text: 'Next pinned tool' },
           { keys: STEP_KEYS.map((key) => `Shift+${key}`).join(', '), text: 'Previous pinned tool' },
@@ -110,12 +81,7 @@
         ]
       : []))
 
-    // The last pin the solver was on, for stepping from a tool that is not one.
-    let cursor = -1
-
-    function setPinTool (pin) {
-      engine.setTool({ mode: pin.mode, submode: pin.submode, ...(pin.style === null ? {} : { style: pin.style }) })
-    }
+    const setPinTool = (pin) => engine.setTool(toolCall(pin))
 
     // The engine's `change` comes a frame after the style button, so the style of the tool being left is taken now.
     function applyPin (pin) {
@@ -123,19 +89,11 @@
       setPinTool(pin)
     }
 
-    function stepTarget (delta) {
-      const here = pinIndexOf(engine.getTool())
-      const from = here >= 0 ? here : Math.min(cursor, pins.length - 1)
-      if (from < 0) {
-        return delta > 0 ? 0 : pins.length - 1
-      }
-      return (from + delta + pins.length) % pins.length
-    }
-
     // A hold lends the tool it shows; the step starts from the tool before it.
     function step (delta) {
+      const pin = list.stepFrom(delta, engine.getTool())
       engine.releaseHolds()
-      applyPin(pins[stepTarget(delta)])
+      applyPin(pin)
     }
 
     // Enter does what Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
@@ -145,7 +103,7 @@
         return
       }
       if (STEP_KEYS.includes(e.key)) {
-        if (!pins.length) {
+        if (!list.length) {
           return 'browser'
         }
         e.preventDefault()
@@ -155,10 +113,10 @@
       const slot = SHORTCUT_SLOT_BY_CODE[e.code]
       if (slot !== undefined && engine.getTool().mode !== NUMBER_MODE && !capsLockIsOn(e) && engine.getSettings().shortcuts_enabled) {
         e.preventDefault()
-        if (pins[slot]) {
+        if (slot < list.length) {
           // As for Tab: a held Shift lends its tool no longer once the solver jumps away from it.
           engine.releaseHolds()
-          applyPin(pins[slot])
+          applyPin(list.at(slot))
         }
         return 'ui'
       }
@@ -167,9 +125,7 @@
     // The wheel anywhere on the page: down is Tab and up is Shift+Tab, and the page does not scroll under it. Where the pointer is over
     // an element that can scroll, or inside one, the wheel is the page's, so the Rules card, a long list and a board zoomed past its
     // card keep scrolling, and keep doing so at the end of their scroll. The body is `overflow: hidden`, so the page itself never scrolls.
-    let wheelSum = 0
-    let wheelAt = -Infinity
-    let swipeSteps = 0
+    const wheel = createWheel()
     const canScroll = (node) => {
       const { overflowX, overflowY } = getComputedStyle(node)
       const allows = (overflow) => overflow === 'auto' || overflow === 'scroll'
@@ -177,32 +133,13 @@
     }
     document.addEventListener('wheel', (e) => {
       const overScroller = e.composedPath().some((node) => node instanceof Element && canScroll(node))
-      if (!pins.length || e.ctrlKey || e.deltaY === 0 || window.uiKeys.popupIsOpen() || overScroller) {
+      if (!list.length || e.ctrlKey || e.deltaY === 0 || window.uiKeys.popupIsOpen() || overScroller) {
         return
       }
       e.preventDefault()
-      const delta = e.deltaY * (e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? WHEEL_STEP_DELTA : 1)
-      if (e.timeStamp - wheelAt > WHEEL_SWIPE_GAP_MS) {
-        swipeSteps = 0
-      }
-      if (e.timeStamp - wheelAt > WHEEL_SWIPE_GAP_MS || Math.sign(delta) !== Math.sign(wheelSum)) {
-        wheelSum = 0
-      }
-      wheelAt = e.timeStamp
-      if (Math.abs(delta) >= WHEEL_STEP_DELTA) {
-        // A notch is a step even when it is 120 and not 100, so its extra is dropped, not carried.
-        wheelSum = 0
-        step(Math.sign(delta))
-        return
-      }
-      wheelSum += delta
-      while (Math.abs(wheelSum) >= WHEEL_STEP_DELTA) {
-        const direction = Math.sign(wheelSum)
-        wheelSum -= direction * WHEEL_STEP_DELTA
-        if (swipeSteps < WHEEL_MAX_SWIPE_STEPS) {
-          swipeSteps += 1
-          step(direction)
-        }
+      const steps = wheel.steps(e)
+      for (let i = 0; i < Math.abs(steps); i++) {
+        step(Math.sign(steps))
       }
     }, { passive: false })
 
@@ -218,25 +155,12 @@
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
-      const earlier = window.pinBoard.snapshot()
-      window.pinBoard.replace([])
-      window.pinPresets.offerUndo('Unpinned all.', 'Undo unpin all', () => window.pinBoard.replace(earlier))
+      list.replace([], (undo) => window.pinPresets.offerUndo('Unpinned all.', 'Undo unpin all', undo))
     })
     unpinAll.node.classList.add('ui-unpin-all')
     cards.pins.head.append(unpinAll.node)
 
     let dragged = null
-
-    function movePin (pin, target, before) {
-      if (pin === target) {
-        return
-      }
-      const cursorPin = pins[cursor]
-      pins = pins.filter((p) => p !== pin)
-      pins.splice(pins.indexOf(target) + (before ? 0 : 1), 0, pin)
-      cursor = pins.indexOf(cursorPin)
-      commit()
-    }
 
     // The hold key works only in Sudoku, where `holdTools` lists it; a tool with no plain name gets a title only to carry a key.
     function chipTitle (pin, slot) {
@@ -282,12 +206,10 @@
         e.dataTransfer.setData('text/plain', label)
       })
       // A press that moved a few pixels before the release starts a drag, and a drag suppresses `click`: one that ends on
-      // the chip's own button is the solver's click. A reorder redraws the strip, which detaches this button; its box is then
-      // all zeros, which a browser that reports a drag's end at 0, 0 would match.
+      // the chip's own button is the solver's click. A reorder redraws the strip and detaches this button, which no point is over.
       node.addEventListener('dragend', (e) => {
         dragged = null
-        const { left, right, top, bottom } = main.getBoundingClientRect()
-        if (main.isConnected && e.clientX >= left && e.clientX <= right && e.clientY >= top && e.clientY <= bottom) {
+        if (main.contains(document.elementFromPoint(e.clientX, e.clientY))) {
           choose()
         }
       })
@@ -300,39 +222,18 @@
         if (dragged) {
           e.preventDefault()
           const { left, width } = node.getBoundingClientRect()
-          movePin(dragged, pin, e.clientX < left + width / 2)
+          list.move(dragged, pin, e.clientX < left + width / 2)
         }
       })
       return node
     }
 
-    // A chip keeps the pin object it was drawn with, and `pinBoard.replace` makes new ones the strip may not redraw, so the pin is found by its tool.
-    // The pin's colour survives the unpin in `validColours`, under the tool's key; Undo skips a tool that was pinned again meanwhile.
-    function removePin (pin) {
-      const index = pinIndexOf(pin)
-      if (index < 0) {
-        return
-      }
-      const [removed] = pins.splice(index, 1)
-      const label = chipLabel(toolOf(removed))
-      commit()
-      window.pinPresets.offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, () => {
-        if (pinIndexOf(removed) < 0) {
-          pins.splice(Math.min(index, pins.length), 0, removed)
-          commit()
-        }
-      })
+    const unpinUndoOffer = (tool) => {
+      const label = chipLabel(toolOf(tool))
+      return (undo) => window.pinPresets.offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, undo)
     }
-
-    function togglePin (tool) {
-      const index = pinIndexOf(tool)
-      if (index >= 0) {
-        removePin(pins[index])
-        return
-      }
-      pins.push({ mode: tool.mode, submode: tool.submode, style: tool.style ?? null })
-      commit()
-    }
+    const removePin = (tool) => list.remove(tool, unpinUndoOffer(tool))
+    const togglePin = (tool) => list.toggle(tool, unpinUndoOffer(tool))
 
     const pinIcon = (filled) => '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.5" ' +
             `stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
@@ -347,7 +248,7 @@
       function sync () {
         const tool = toolNow()
         const known = toolOf(tool)
-        const pinned = pinIndexOf(tool) >= 0
+        const pinned = list.has(tool)
         const now = `${known ? chipLabel(known) : ''}/${pinned}`
         if (now === drawn) {
           return
@@ -402,14 +303,16 @@
       flash.style.top = `${box.top - card.top + FLASH_INSET_PX}px`
     }
 
-    // Restarts the CSS animation, which fades the name out on its own.
+    const FLASH_KEYFRAMES = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 1 }]
+    const FLASH_MS = 800
+
+    // Each call starts the fade again; the name fades out on its own.
     function flashTool (tool, colour) {
       flash.replaceChildren(chipLabel(tool))
       flash.style.setProperty('--ui-flash-colour', colour)
       placeFlash()
-      flash.classList.remove('is-flashing')
-      flash.getBoundingClientRect() // reading the layout restarts the CSS animation
-      flash.classList.add('is-flashing')
+      flash.getAnimations().forEach((animation) => animation.cancel())
+      flash.animate(FLASH_KEYFRAMES, { duration: FLASH_MS, easing: 'ease-out' })
     }
 
     let lastKey = null
@@ -423,62 +326,45 @@
         return
       }
       const current = engine.getTool()
-      const index = pinIndexOf(current)
+      const index = list.land(current)
       const landed = lastKey !== null && toolKey(current) !== lastKey
       lastKey = toolKey(current)
       const tool = findTool(tools, current)
       if (landed && tool) {
-        flashTool(tool, index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
+        flashTool(tool, index >= 0 ? pinColour(current) : NEUTRAL_COLOUR)
       }
       if (index < 0) {
         return
       }
-      cursor = index
-      const pin = pins[index]
+      const pin = list.at(index)
       // Straight to the engine: `applyPin` would first take the style just landed with as the pin's own.
       if (landed && pin.style !== null && pin.style !== current.style) {
         setPinTool(pin)
       } else if (pin.style !== current.style) {
-        pin.style = current.style
+        list.setStyle(current, current.style)
         save()
       }
     }
-
-    const pinListeners = []
 
     function render () {
       followTool()
       // Between two unpinned tools the signature holds, yet the Mode card's pin names the new one.
       modePin.sync()
       rowPins.forEach((toggle) => toggle.sync())
-      const index = pinIndexOf(engine.getTool())
+      const pins = list.snapshot()
+      const index = list.indexOf(engine.getTool())
       const signature = JSON.stringify([pins, index])
       if (signature === drawn) {
         return
       }
       drawn = signature
-      unpinAll.node.disabled = !pins.length
-      pinListeners.forEach((listener) => listener())
+      unpinAll.node.disabled = !list.length
       strip.replaceChildren(...(pins.length ? pins.map((pin, i) => chip(pin, i, i === index)) : [el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT])]))
       cards.board.node.style.setProperty('--ui-tool-colour', index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
     }
 
-    // What the presets read and replace. A pin for a tool the link lacks is left out, like a saved
-    // pin the link no longer offers.
-    window.pinBoard = {
-      toggleButton: pinToggle,
-      isPinned: (tool) => pinIndexOf(tool) >= 0,
-      onChange: (listener) => pinListeners.push(listener),
-      snapshot: () => pins.map(({ mode, submode, style }) => ({ mode, submode, style })),
-      replace (entries) {
-        pins = entries.filter(toolOf).map(({ mode, submode, style }) => ({ mode, submode, style: style ?? null }))
-        commit()
-      },
-      // The pins the link's Tab set seeds, as on the puzzle's first visit.
-      reseed () {
-        window.pinBoard.replace(engine.tabSet())
-      }
-    }
+    // The pin buttons are drawn here; the pins themselves are `window.pinList.list`. `snapshot` and `replace` are the live tests' hands on it.
+    window.pinBoard = { toggleButton: pinToggle, snapshot: list.snapshot, replace: list.replace }
 
     render()
     engine.on('change', render)

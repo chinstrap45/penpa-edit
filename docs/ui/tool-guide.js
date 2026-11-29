@@ -82,6 +82,10 @@
 
   const toolKey = (tool) => `${tool.mode}/${tool.submode ?? ''}`
   const findTool = (tools, like) => tools.find((t) => toolKey(t) === toolKey(like))
+  // The tool's identity and style, copied; a tool that carries no style reads `null`.
+  const toolRef = ({ mode, submode, style }) => ({ mode, submode, style: style ?? null })
+  // The argument `engine.setTool` takes for a ref: a null style is left out, so the tool keeps the style it has.
+  const toolCall = ({ mode, submode, style }) => ({ mode, submode, ...(style == null ? {} : { style }) })
 
   function describeTool (tool) {
     const known = ENTRIES[toolKey(tool)]
@@ -480,5 +484,5 @@
   const drawsOnEdges = (tool) => ['symbol', 'move', 'sudoku'].includes(tool.mode) ||
     (tool.mode === 'number' && !NUMBER_SUBMODES_ON_CELLS.includes(tool.submode))
 
-  window.toolGuide = { drawsOnEdges, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, findTool, chipLabel }
+  window.toolGuide = { drawsOnEdges, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, findTool, toolRef, toolCall, chipLabel }
 })()

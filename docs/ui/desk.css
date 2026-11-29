@@ -250,8 +250,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
    `pins.js` sets its left and top from the board's visible part. */
 .ui-flash { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none;
     padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: #fff; font-size: 22px; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
-.ui-flash.is-flashing { animation: ui-flash .8s ease-out; }
-@keyframes ui-flash { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 
 .ui-timer { font: 700 15px ui-monospace, monospace; font-variant-numeric: tabular-nums; color: #fff; min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
