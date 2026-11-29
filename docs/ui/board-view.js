@@ -20,6 +20,8 @@
   const GRID_NUMBERING_ALL = 'all'
   const FAR_LABELS_KEY = 'chinstrap-solve-labels-all-sides-v1'
   const FAR_LABELS_OFF = 'off'
+  const HOVER_BAND_KEY = 'chinstrap-solve-hover-band-v1'
+  const HOVER_BAND_OFF = 'off'
 
   // The Board card's body, which holds the board and scrolls it.
   let body = null
@@ -56,6 +58,8 @@
   const isGridNumberedOnly = () => localStorage.getItem(GRID_NUMBERING_KEY) !== GRID_NUMBERING_ALL
 
   const areFarLabelsWanted = () => localStorage.getItem(FAR_LABELS_KEY) !== FAR_LABELS_OFF
+
+  const isHoverBandWanted = () => localStorage.getItem(HOVER_BAND_KEY) !== HOVER_BAND_OFF
 
   // The width of one gutter the coordinates sit in.
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
@@ -136,7 +140,7 @@
     for (const { node } of drawnLabels) {
       node.classList.remove('ui-grid-coordinate-hover')
     }
-    if (!hoverPoint || isMouseHeld || !hasSquareLabels) {
+    if (!hoverPoint || isMouseHeld || !hasSquareLabels || !isHoverBandWanted()) {
       return
     }
     const box = boardBox.getBoundingClientRect()
@@ -181,6 +185,7 @@
 
   const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
   const setFarLabelsWanted = (wanted) => storeAndRefit(FAR_LABELS_KEY, FAR_LABELS_OFF, !wanted)
+  const setHoverBandWanted = (wanted) => storeFlag(HOVER_BAND_KEY, HOVER_BAND_OFF, !wanted)
   const setCropWanted = (wanted) => {
     engine.setCropWanted(wanted)
     // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
@@ -364,6 +369,8 @@
     isGridNumberedOnly,
     setGridNumberedOnly,
     areFarLabelsWanted,
-    setFarLabelsWanted
+    setFarLabelsWanted,
+    isHoverBandWanted,
+    setHoverBandWanted
   }
 })()
