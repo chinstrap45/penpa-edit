@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { afterChange, makeNumberSolveLink, openSolvePage, SAME_ROW_CELL, setTool, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, ANSWER_CELL, makeNumberSolveLink, openSolvePage, SAME_ROW_CELL, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
@@ -183,6 +183,95 @@ describe('the timer', () => {
     await sleep(HOLD_WATCH_MS) // a "nothing happened in N ms" check
     assert.deepEqual(await timer(page), held)
     assert.equal(await timerText(page), heldText)
+  })
+})
+
+const clockColour = (page) => page.getByRole('timer').evaluate((node) => getComputedStyle(node).color)
+const clockHas = (page, name) => page.getByRole('timer').evaluate((node, cls) => node.classList.contains(cls), name)
+const clockDimmed = (page) => clockHas(page, 'is-paused')
+
+describe('the clock while paused (#532)', () => {
+  it('is dimmed while the solver has paused it, and full white again on resume', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const running = await clockColour(page)
+    await button(page, 'Pause').click()
+    await paused(page).waitFor()
+    assert.equal(await clockDimmed(page), true, 'is-paused is on')
+    assert.notEqual(await clockColour(page), running, 'the text is dimmer')
+    await button(page, 'Resume').first().click()
+    await paused(page).waitFor({ state: 'hidden' })
+    assert.equal(await clockDimmed(page), false)
+    assert.equal(await clockColour(page), running, 'full white again')
+  })
+
+  it('keeps a solved clock green, not dimmed', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await clickCell(page, ANSWER_CELL)
+    await page.keyboard.press('2')
+    await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
+    await settle(async () => (await timer(page)).paused, true)
+    assert.equal(await clockDimmed(page), false)
+    assert.equal(await clockHas(page, 'is-solved'), true)
+  })
+})
+
+// Upstream's own listener (`main.js`, "Pause/unpause when tab loses focus") does the stopping; these guard it on the solve page.
+describe('a hidden tab (#531)', () => {
+  it('stops the clock with no cover, and runs it again on return', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await page.waitForFunction(() => engine.getTimer().seconds >= 1)
+    await setPageHidden(page, true)
+    const held = await timer(page)
+    assert.equal(held.paused, true, 'the clock stopped')
+    assert.equal(held.covered, false, 'and the board is not covered')
+    assert.equal(await clockDimmed(page), false, 'and the clock is not dimmed (#532)')
+    await paused(page).waitFor({ state: 'hidden' })
+    await sleep(HOLD_WATCH_MS) // a "nothing happened in N ms" check
+    assert.equal((await timer(page)).seconds, held.seconds, 'the hidden stretch did not count')
+    await setPageHidden(page, false)
+    assert.equal((await timer(page)).paused, false, 'the clock runs again on return')
+    await page.waitForFunction((s) => engine.getTimer().seconds > s, held.seconds)
+  })
+
+  it('leaves a clock the solver paused paused and covered on return', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await button(page, 'Pause').click()
+    await paused(page).waitFor()
+    await setPageHidden(page, true)
+    await setPageHidden(page, false)
+    const back = await timer(page)
+    assert.equal(back.paused, true, 'still paused')
+    assert.equal(back.covered, true, 'and covered')
+  })
+
+  it('leaves a clock the solver paused during the hidden stretch paused and covered on return', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await setPageHidden(page, true)
+    await page.evaluate(() => engine.pauseTimer())
+    await paused(page).waitFor()
+    await setPageHidden(page, false)
+    const back = await timer(page)
+    assert.equal(back.paused, true, 'still paused')
+    assert.equal(back.covered, true, 'and covered')
+  })
+
+  it('leaves a solved clock stopped on return', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await clickCell(page, ANSWER_CELL)
+    await page.keyboard.press('2')
+    await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
+    assert.equal(await settle(async () => (await timer(page)).paused, true), true, 'the solve stopped the clock')
+    await setPageHidden(page, true)
+    await setPageHidden(page, false)
+    const back = await timer(page)
+    assert.equal(back.paused, true, 'still stopped')
+    assert.equal(back.solved, true)
   })
 })
 
