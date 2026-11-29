@@ -91,9 +91,8 @@
 
     // A hold lends the tool it shows; the step starts from the tool before it.
     function step (delta) {
-      const pin = list.stepFrom(delta, engine.getTool())
       engine.releaseHolds()
-      applyPin(pin)
+      applyPin(list.stepFrom(delta, engine.getTool()))
     }
 
     // Enter does what Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
