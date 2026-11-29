@@ -252,6 +252,18 @@ describe('a hidden tab (#531)', () => {
     assert.equal(back.covered, true, 'and covered')
   })
 
+  it('leaves a clock the solver paused during the hidden stretch paused and covered on return', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await setPageHidden(page, true)
+    await page.evaluate(() => engine.pauseTimer())
+    await paused(page).waitFor()
+    await setPageHidden(page, false)
+    const back = await timer(page)
+    assert.equal(back.paused, true, 'still paused')
+    assert.equal(back.covered, true, 'and covered')
+  })
+
   it('leaves a solved clock stopped on return', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
