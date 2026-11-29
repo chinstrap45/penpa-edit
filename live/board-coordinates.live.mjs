@@ -931,7 +931,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
 
   it('fills each side\'s gutter between the board and the layer\'s edge, whichever side it is on (#521)', async () => {
     const { context, page } = await openNineByNine()
-    await hover(page, 5, 3)
+    const { x, y } = await hover(page, 5, 3)
     const { cells } = await readCells(page)
     const bands = await page.evaluate(() => {
       const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
@@ -946,7 +946,8 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
         })
       }
     })
-    const cell = cells['2,4']
+    const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
+    assert.ok(cell, 'the mouse is over a cell')
     assert.equal(bands.bands.length, 4)
     for (const b of bands.bands) {
       const name = `${b.axis} ${b.side}`
