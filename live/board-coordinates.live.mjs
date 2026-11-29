@@ -13,6 +13,8 @@ const browser = useBrowser()
 const SWITCH = 'Show board coordinates'
 const FAR_SWITCH = 'Labels on all four sides'
 const SELECTION_SWITCH = 'Highlight the selected row and column'
+// Sudoku's Normal tool: it selects the cells it is pressed on.
+const SELECT_TOOL = { mode: 'sudoku', submode: '1' }
 const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, SELECTION_SWITCH]
 // Cell centres and labels may differ by rounding.
 const SLACK_PX = 1.5
@@ -396,13 +398,13 @@ const stickOffsetsInPage = () => {
 // Scrolls the Board card's body a third of the way along each axis and returns the slide the labels had when the scroll event ended. The
 // handler is added after the desk's own, so it runs second, before the next frame can redraw the labels (they are redrawn every frame
 // while the coordinates are on), which would hide a missing scroll listener.
-const scrollThird = (page) => page.evaluate((read) => new Promise((resolve) => {
+const scrollThird = (page, read = stickOffsetsInPage) => page.evaluate((read) => new Promise((resolve) => {
   const body = document.querySelector('section[aria-label="Board"] .ui-body')
   // eslint-disable-next-line no-new-func -- runs a function's source in the page
   body.addEventListener('scroll', () => resolve(new Function(`return (${read})()`)()), { once: true })
   body.scrollLeft = (body.scrollWidth - body.clientWidth) / 3
   body.scrollTop = (body.scrollHeight - body.clientHeight) / 3
-}), stickOffsetsInPage.toString())
+}), read.toString())
 
 async function alongBoard (page) {
   const { canvas } = await readCells(page)
@@ -912,12 +914,11 @@ describe('the selection band behind the labels of the selected rows and columns 
   }
   // Clicks the cell with the Sudoku tool, which selects it.
   async function selectCell (page, column, row) {
-    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await useTool(page, SELECT_TOOL)
     const point = await cellPoint(page, column, row)
     await press(page, point)
     return point
   }
-  const banded = (page) => settle(() => page.evaluate(bandedInPage), [])
   // What the band reads once it has settled on `expected`.
   const bandedAs = (page, expected) => settle(() => page.evaluate(bandedInPage), expected)
   const openNineByNine = async () => {
@@ -938,7 +939,7 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   it('bands every row and column a dragged selection spans, each once', async () => {
     const { context, page } = await openNineByNine()
-    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await useTool(page, SELECT_TOOL)
     const from = await cellPoint(page, 2, 3)
     const to = await cellPoint(page, 4, 3)
     await page.mouse.move(from.x, from.y)
@@ -951,19 +952,30 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   it('bands every row and column of cells that share neither, each once', async () => {
     const { context, page } = await openNineByNine()
-    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await useTool(page, SELECT_TOOL)
     // (2, 3), (2, 7) and (6, 7): column 2 holds two of them and row 7 two.
     await page.evaluate(() => { pu.selection = [[2, 3], [2, 7], [6, 7]].map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() })
     assert.deepEqual(await bandedAs(page, labelNames([2, 6], [3, 7])), labelNames([2, 6], [3, 7]))
     await context.close()
   })
 
+  for (const [name, tool] of [['Number', { mode: 'number', submode: '1' }], ['Multicolor', { mode: 'multicolor', submode: null }], ['Number\'s corner marks', { mode: 'number', submode: '3' }]]) {
+    it(`bands the selected cell in ${name}, a tool that selects`, async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, tool)
+      assert.deepEqual(await bandedAs(page, []), [])
+      await press(page, await cellPoint(page, 5, 3))
+      assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
+      await context.close()
+    })
+  }
+
   it('clears the band when the selection is cleared', async () => {
     const { context, page } = await openNineByNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
     await page.keyboard.press('Escape')
-    assert.deepEqual(await banded(page), [], 'Escape clears the selection and the band')
+    assert.deepEqual(await bandedAs(page, []), [], 'Escape clears the selection and the band')
     await context.close()
   })
 
@@ -979,7 +991,7 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   it('leaves the band where the selection is as the mouse moves over the board, and marks nothing while nothing is selected', async () => {
     const { context, page } = await openNineByNine()
-    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await useTool(page, SELECT_TOOL)
     const there = await cellPoint(page, 7, 7)
     await page.mouse.move(there.x, there.y)
     await afterChange(page)
@@ -1035,18 +1047,33 @@ describe('the selection band behind the labels of the selected rows and columns 
       assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
       const { canvas } = await readCells(page)
       await press(page, { x: canvas.left + 3, y: canvas.top + 3 })
-      assert.deepEqual(await banded(page), [], 'a press on the canvas\'s margin')
+      assert.deepEqual(await bandedAs(page, []), [], 'a press on the canvas\'s margin')
       await context.close()
     })
 
-    it('is replaced by the selection in a tool that selects, and comes back in one that does not', async () => {
+    it('is replaced by the selection in a tool that selects, and comes back in one that does not until a press there selects', async () => {
       const { context, page } = await openNineByNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 5, 3))
-      await useTool(page, { mode: 'sudoku', submode: '1' })
-      assert.deepEqual(await banded(page), [], 'a tool that selects, nothing selected')
+      await useTool(page, SELECT_TOOL)
+      assert.deepEqual(await bandedAs(page, []), [], 'a tool that selects, nothing selected')
+      await useTool(page, SURFACE)
+      assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3), 'back in a tool that selects nothing: the last press')
+      await useTool(page, SELECT_TOOL)
       await press(page, await cellPoint(page, 7, 7))
       assert.deepEqual(await bandedAs(page, labelNames(7, 7)), labelNames(7, 7), 'the selection')
+      await useTool(page, SURFACE)
+      assert.deepEqual(await bandedAs(page, []), [], 'the press that selected replaced the last press')
+      await context.close()
+    })
+
+    it('moves with the cell when Change size resizes the board', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, SURFACE)
+      await press(page, await cellPoint(page, 6, 5))
+      assert.deepEqual(await bandedAs(page, labelNames(6, 5)), labelNames(6, 5))
+      await page.evaluate(() => engine.changeSize('right', 1))
+      assert.deepEqual(await bandedAs(page, labelNames(6, 5)), labelNames(6, 5), 'a column added on the right: the cell is where it was')
       await context.close()
     })
 
@@ -1056,7 +1083,7 @@ describe('the selection band behind the labels of the selected rows and columns 
       await press(page, await cellPoint(page, 5, 3))
       assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
       await page.evaluate(() => { document.getElementById('nb_size1').value = 9; document.getElementById('nb_size2').value = 9; create_newboard() })
-      assert.deepEqual(await banded(page), [])
+      assert.deepEqual(await bandedAs(page, []), [])
       await context.close()
     })
 
@@ -1066,9 +1093,9 @@ describe('the selection band behind the labels of the selected rows and columns 
       const [a, b] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 3)]
       await press(page, between(a, b))
       assert.deepEqual(await bandedAs(page, labelNames([4, 5], 3)), labelNames([4, 5], 3), 'the edge between columns 4 and 5 in row 3')
-      const [above, top] = [await cellPoint(page, 5, 1), await cellPoint(page, 5, 1)]
+      const top = await cellPoint(page, 5, 1)
       const pitch = await columnPitch(page)
-      await press(page, { x: above.x, y: top.y - pitch / 2 })
+      await press(page, { x: top.x, y: top.y - pitch / 2 })
       assert.deepEqual(await bandedAs(page, labelNames(5, 1)), labelNames(5, 1), 'the grid\'s top edge over column 5')
       await context.close()
     })
@@ -1167,8 +1194,9 @@ describe('the selection band behind the labels of the selected rows and columns 
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await page.mouse.click(view.left + 120, view.top + 120)
-    const slid = await scrollThird(page)
-    const { bands } = await page.evaluate(bandsInPage)
+    // Read as the scroll event ends, before the next frame redraws the labels, so a scroll listener that leaves the bands alone shows.
+    const { bands } = await scrollThird(page, bandsInPage)
+    const slid = await page.evaluate(stickOffsetsInPage)
     assert.ok(bands.length > 0, 'the bands are drawn')
     for (const b of bands) {
       for (const edge of ['left', 'right', 'top', 'bottom']) {
@@ -1247,8 +1275,16 @@ describe('the selection band behind the labels of the selected rows and columns 
     const { context, page } = await openNineByNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4, 'banded before the switch is off')
-    await flipSettingsSwitch(page, SELECTION_SWITCH)
-    assert.deepEqual(await banded(page), [], 'the band is cleared when the switch goes off')
+    await openSettings(page)
+    // Flipped and read in one task, before the next frame redraws the labels, so a switch that waits for that redraw shows.
+    const left = await page.evaluate((name) => {
+      const switchNode = [...document.querySelectorAll('wa-switch')].find((node) => node.textContent.includes(name))
+      switchNode.checked = false
+      switchNode.dispatchEvent(new Event('change'))
+      return [...document.querySelectorAll('.ui-grid-coordinate-selected')].length
+    }, SELECTION_SWITCH)
+    await closeSettings(page)
+    assert.equal(left, 0, 'the band is cleared as the switch goes off')
     await selectCell(page, 4, 4)
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'switch off')
     await flipSettingsSwitch(page, SELECTION_SWITCH)
@@ -1299,12 +1335,12 @@ describe('the selection band behind the labels of the selected rows and columns 
   it('draws no band on a grid that is not square', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await useTool(page, SELECT_TOOL)
     const labels = await page.evaluate(labelsInPage)
     const first = labels.find((l) => l.axis === 'row')
     const second = labels.find((l) => l.axis === 'column')
     await press(page, { x: second.cx, y: first.cy })
-    assert.deepEqual(await banded(page), [])
+    assert.deepEqual(await bandedAs(page, []), [])
     await context.close()
   })
 
@@ -1312,9 +1348,9 @@ describe('the selection band behind the labels of the selected rows and columns 
     const { context, page } = await openNineByNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
-    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await useTool(page, SELECT_TOOL)
     await press(page, { x: view.left + 120, y: view.top + 120 })
-    const before = await banded(page)
+    const before = await bandedAs(page, [])
     assert.equal(before.length, 4, 'the click selected a cell')
     await scrollThird(page)
     assert.deepEqual(await page.evaluate(bandedInPage), before, 'the same labels are banded')

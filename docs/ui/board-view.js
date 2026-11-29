@@ -151,9 +151,11 @@
       return
     }
     const box = coordinatesLayer.getBoundingClientRect()
-    const starts = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
     // A one-cell grid has no gap between labels to read the pitch from.
-    const gaps = ['column', 'row'].flatMap((axis) => starts(axis).slice(1).map((l, i) => l.at - starts(axis)[i].at))
+    const gaps = ['column', 'row'].flatMap((axis) => {
+      const own = drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
+      return own.slice(1).map((l, i) => l.at - own[i].at)
+    })
     bandPitch = gaps.length ? Math.min(...gaps) : cellPx
     const isMarked = (l) => marked[`${l.axis}s`].some((px) => Math.abs(px - (l.at + (l.axis === 'column' ? box.left : box.top))) <= LABEL_MATCH_PX)
     markedLabels = drawnLabels.filter(isMarked)
