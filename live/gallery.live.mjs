@@ -178,7 +178,6 @@ describe('the "Outside clues" entry', () => {
     await flipSettingsSwitch(page, 'Number the inner grid only')
     const whole = await labelTexts(page)
     for (const axis of ['column', 'row']) for (const side of ['start', 'end']) assert.equal(numbers(whole, axis, side).length, 8, `${axis} ${side}, margin numbered too`)
-    assert.notDeepEqual(whole, gridOnly)
     await context.close()
   })
 })

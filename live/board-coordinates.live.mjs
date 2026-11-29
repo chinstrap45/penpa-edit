@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, insetFrameBoardInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -537,31 +537,6 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
 })
 
 describe('"Number the inner grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
-  // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row.
-  function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false }) {
-    document.getElementById('gridtype').value = 'square'
-    UserSettings.gridtype = 'square'
-    document.getElementById('nb_size1').value = columns
-    document.getElementById('nb_size2').value = rows
-    for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
-    create_newboard()
-    // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
-    const margin = 2
-    const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
-    const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
-    pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - margin, (id % pu.nx0) - margin))
-    pu.make_frameline()
-    if (hideLines) {
-      for (let c = 0; c < columns; c++) {
-        const corners = pu.point[cellId(0, c)].surround
-        pu.pu_q.deletelineE[corners[0] < corners[1] ? `${corners[0]},${corners[1]}` : `${corners[1]},${corners[0]}`] = 1
-      }
-    }
-    if (clue) pu.pu_q.number[Array.isArray(clue) ? cellId(...clue) : cellId(0, 1)] = ['7', 1, '1']
-    const url = pu.maketext_solve()
-    return url.slice(url.indexOf('#'))
-  }
-
   // Runs in the page, given the board canvas: the box (viewport px) round the thick frame's edges, read from `pu.frame` itself.
   function frameBoxInPage (canvas) {
     const origin = canvas.getBoundingClientRect()
