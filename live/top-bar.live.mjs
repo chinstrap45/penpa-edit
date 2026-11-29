@@ -192,6 +192,7 @@ const clockDimmed = (page) => page.getByRole('timer').evaluate((node) => node.cl
 // Hides or shows the page the way a tab switch does: `document.hidden` and the event Playwright cannot emulate.
 const setPageHidden = (page, hidden) => page.evaluate((h) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
   document.dispatchEvent(new Event('visibilitychange'))
 }, hidden)
 
