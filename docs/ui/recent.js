@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { chipLabel, tooltipAttrs, toolKey, findTool } = window.toolGuide
+  const { chipLabel, tooltipAttrs, toolKey, findTool, toolRef, toolCall } = window.toolGuide
   const { el, onDeskReady } = window.uiKit
 
   const MAX_ENTRIES = 5
@@ -21,8 +21,7 @@
       if (engine.getState().held || !toolOf(current)) {
         return
       }
-      const { mode, submode, style } = current
-      entries = [{ mode, submode, style }, ...entries.filter((entry) => toolKey(entry) !== toolKey(current))]
+      entries = [toolRef(current), ...entries.filter((entry) => toolKey(entry) !== toolKey(current))]
     }
 
     function chip (entry, current) {
@@ -30,7 +29,7 @@
         type: 'button', class: 'ui-chip-main', 'aria-pressed': String(current), ...tooltipAttrs(toolOf(entry))
       }, [chipLabel(toolOf(entry))])
       main.addEventListener('click', () => {
-        engine.setTool({ mode: entry.mode, submode: entry.submode, ...(entry.style === null ? {} : { style: entry.style }) })
+        engine.setTool(toolCall(entry))
         main.blur()
       })
       const pin = window.pinBoard.toggleButton(() => entry).node
@@ -43,7 +42,7 @@
     function render () {
       noteCurrentTool()
       const currentKey = toolKey(engine.getTool())
-      const shown = entries.filter((entry) => !window.pinBoard.isPinned(entry)).slice(0, MAX_ENTRIES)
+      const shown = entries.filter((entry) => !window.pinList.list.has(entry)).slice(0, MAX_ENTRIES)
       const signature = JSON.stringify([shown, currentKey])
       if (signature !== drawn) {
         const isFirstDraw = drawn === ''
@@ -59,6 +58,6 @@
 
     render()
     engine.on('change', render)
-    window.pinBoard.onChange(render)
+    window.pinList.list.onChange(render)
   })
 })()

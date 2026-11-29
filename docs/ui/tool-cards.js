@@ -371,7 +371,7 @@
     // The tools Mode and Mouse are sized for: the pins and the current tool, so stepping through the pins
     // never changes either card's height. Read only after pins.js is up.
     function sizedTools () {
-      const keys = new Set([...window.pinBoard.snapshot(), engine.getTool()].map(toolKey))
+      const keys = new Set([...window.pinList.list.snapshot(), engine.getTool()].map(toolKey))
       return tools.filter((tool) => keys.has(toolKey(tool)))
     }
 
@@ -410,7 +410,7 @@
 
     render()
     engine.on('change', render)
-    // pins.js builds `window.pinBoard` in its own deskReady callback, which runs after this one: the fit waits for it.
+    // pins.js builds `window.pinList.list` in its own deskReady callback, which runs after this one: the fit waits for it.
     onDeskReady(() => {
       fit.mouseCardHeight = (cardWidth) => {
         const { node, body } = cards.mouse
@@ -444,7 +444,7 @@
         sizeMouseCard()
         fitToTools()
       }
-      window.pinBoard.onChange(resizeForTools)
+      window.pinList.list.onChange(resizeForTools)
       engine.on('change', resizeForTools)
     })
     // The desk relays itself out on every resize; only a change in the Mouse card's height needs another pass.

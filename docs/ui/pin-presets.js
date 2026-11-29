@@ -131,7 +131,7 @@
       }
       const all = savedPresets()
       const index = all.findIndex((p) => p.name === name)
-      writePresets([...all.filter((p) => p.name !== name), { name, tools: window.pinBoard.snapshot() }])
+      writePresets([...all.filter((p) => p.name !== name), { name, tools: window.pinList.list.snapshot() }])
       // An undo for an earlier delete would put the older preset of that name over this one.
       clearUndo()
       if (index >= 0) {
@@ -268,13 +268,12 @@
           : [star]
       },
       onPick: ({ preset }) => {
-        const earlier = window.pinBoard.snapshot()
+        const offerUndo = (undo) => showUndo(`Loaded “${preset.name}”.`, `Undo load of ${preset.name}`, undo)
         if (preset.isPuzzleDefaults) {
-          window.pinBoard.reseed()
+          window.pinList.list.reseed(offerUndo)
         } else {
-          window.pinBoard.replace(preset.tools)
+          window.pinList.list.replace(preset.tools, offerUndo)
         }
-        showUndo(`Loaded “${preset.name}”.`, `Undo load of ${preset.name}`, () => window.pinBoard.replace(earlier))
       },
       onClose: () => {
         if (clearOnListClose) {
