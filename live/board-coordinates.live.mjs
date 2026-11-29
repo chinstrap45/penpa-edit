@@ -501,6 +501,12 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     assert.deepEqual(await visible(), [true, true, true], 'shown once they are on')
     await flipSettingsSwitch(page, SWITCH)
     assert.deepEqual(await visible(), [false, false, false], 'hidden again when they are turned off')
+    await openSettings(page)
+    await flipSwitch(page, SWITCH)
+    assert.deepEqual(await Promise.all(SUB_SWITCHES.map((name) => page.getByRole('switch', { name }).isVisible())), [true, true, true], 'shown at once in the open dialog')
+    await flipSwitch(page, SWITCH)
+    assert.deepEqual(await Promise.all(SUB_SWITCHES.map((name) => page.getByRole('switch', { name }).isVisible())), [false, false, false], 'hidden at once in the open dialog')
+    await closeSettings(page)
     await context.close()
   })
 
@@ -1008,7 +1014,10 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
 
   it('marks no label while "Highlight the hovered row and column" is off, and marks again when it is on (#516)', async () => {
     const { context, page } = await openNineByNine()
+    await hover(page, 5, 3)
+    assert.equal((await page.evaluate(bandedInPage)).length, 4, 'banded before the switch is off')
     await flipSettingsSwitch(page, HOVER_SWITCH)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the band is cleared when the switch goes off')
     await hover(page, 5, 3)
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'switch off')
     await flipSettingsSwitch(page, HOVER_SWITCH)
