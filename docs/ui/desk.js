@@ -412,13 +412,20 @@
         if (!boxesMeet(boxOf(cards[a].node), boxOf(cards[b].node))) {
           return
         }
-        // The Board only narrows; with no room to move either card they are squeezed apart, else the overlap stays (the desk is too small).
+        // The Board only narrows; with no room below it a card it could not narrow clear of moves aside, and with no room to move
+        // either of two other cards they are squeezed apart, else the overlap stays (the desk is too small).
         const lowerFirst = cards[a].node.offsetTop > cards[b].node.offsetTop ? [[a, b], [b, a]] : [[b, a], [a, b]]
         const found = lowerFirst.filter(([id]) => id !== 'board' && !moved.has(id)).find(([id, other]) => roomBelow(id, other) >= 0)
         if (found) {
           moved.add(found[0])
           moveClear(...found)
           nudged.push(found[0])
+        } else if (lowerFirst[1].includes('board')) {
+          const id = a === 'board' ? b : a
+          if (!moved.has(id) && moveBeside(id, cards.board.node)) {
+            moved.add(id)
+            nudged.push(id)
+          }
         } else if (!lowerFirst[1].includes('board') && !lowerFirst[1].some((id) => moved.has(id)) && squeezeApart(...lowerFirst[1])) {
           lowerFirst[1].forEach((id) => moved.add(id))
           nudged.push(...lowerFirst[1])
@@ -447,6 +454,20 @@
       setHeight(above.node, minHeightOf(upper, above))
       below.node.style.top = `${top}px`
       setHeight(below.node, lowerBox.bottom - top)
+      return true
+    }
+
+    // False, with nothing changed, when the desk has no room beside `anchor` for the card, on the side nearer to it first.
+    function moveBeside (id, anchor) {
+      const { node } = cards[id]
+      const box = boxOf(anchor)
+      const sides = [box.left - CARD_GAP_PX - node.offsetWidth, box.right + CARD_GAP_PX]
+        .filter((x) => x >= EDGE_MARGIN_PX && x + node.offsetWidth <= desk.clientWidth - EDGE_MARGIN_PX)
+        .sort((x, y) => Math.abs(x - node.offsetLeft) - Math.abs(y - node.offsetLeft))
+      if (!sides.length) {
+        return false
+      }
+      node.style.left = `${sides[0]}px`
       return true
     }
 

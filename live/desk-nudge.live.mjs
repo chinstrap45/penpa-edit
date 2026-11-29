@@ -47,6 +47,12 @@ const LISTS = [
     resize('Pinned', 'top', -240, -240),
     ['preset load', 596],
     ['reload', null]
+  ]],
+  // The smaller window could not part Board and Pinned, and the larger one must not read that overlap as the solver's (#495).
+  ['a window grown after an overlap the smaller window left leaves Board clear of the Pinned card', 'killer', [
+    interrupted('Mouse', 'resize'),
+    interrupted('Pinned', 'resize'),
+    ['resize', windowIndex(1366)]
   ]]
 ]
 
