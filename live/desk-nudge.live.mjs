@@ -48,8 +48,8 @@ const LISTS = [
     ['preset load', 596],
     ['reload', null]
   ]],
-  // The smaller window could not part Board and Pinned, and the larger one must not read that overlap as the solver's (#495).
-  ['a window grown after an overlap the smaller window left leaves Board clear of the Pinned card', 'killer', [
+  // The re-fitted Board takes in the Pinned card the solver placed, which has no room below it, so the card moves beside it (#495).
+  ['a window resized after two cards were dragged leaves Board clear of the Pinned card', 'killer', [
     interrupted('Mouse', 'resize'),
     interrupted('Pinned', 'resize'),
     ['resize', windowIndex(1366)]

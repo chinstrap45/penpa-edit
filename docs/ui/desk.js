@@ -421,12 +421,12 @@
           moveClear(...found)
           nudged.push(found[0])
         } else if (lowerFirst[1].includes('board')) {
-          const id = a === 'board' ? b : a
-          if (!moved.has(id) && moveBeside(id, cards.board.node)) {
+          const id = lowerFirst[0].find((card) => card !== 'board')
+          if (!moved.has(id) && moveBeside(id, 'board')) {
             moved.add(id)
             nudged.push(id)
           }
-        } else if (!lowerFirst[1].includes('board') && !lowerFirst[1].some((id) => moved.has(id)) && squeezeApart(...lowerFirst[1])) {
+        } else if (!lowerFirst[1].some((id) => moved.has(id)) && squeezeApart(...lowerFirst[1])) {
           lowerFirst[1].forEach((id) => moved.add(id))
           nudged.push(...lowerFirst[1])
         }
@@ -457,17 +457,20 @@
       return true
     }
 
-    // False, with nothing changed, when the desk has no room beside `anchor` for the card, on the side nearer to it first.
+    // False, with nothing changed, when the desk has no room beside the anchor, clear of every shown card, for the card; the left side first.
     function moveBeside (id, anchor) {
       const { node } = cards[id]
-      const box = boxOf(anchor)
-      const sides = [box.left - CARD_GAP_PX - node.offsetWidth, box.right + CARD_GAP_PX]
-        .filter((x) => x >= EDGE_MARGIN_PX && x + node.offsetWidth <= desk.clientWidth - EDGE_MARGIN_PX)
-        .sort((x, y) => Math.abs(x - node.offsetLeft) - Math.abs(y - node.offsetLeft))
-      if (!sides.length) {
+      const box = boxOf(cards[anchor].node)
+      const fits = (x) => x >= EDGE_MARGIN_PX && x + node.offsetWidth <= desk.clientWidth - EDGE_MARGIN_PX &&
+        shownIds().every((other) => {
+          const { top, bottom } = boxOf(node)
+          return other === id || !boxesMeet({ left: x, right: x + node.offsetWidth, top, bottom }, boxOf(cards[other].node))
+        })
+      const x = [box.left - CARD_GAP_PX - node.offsetWidth, box.right + CARD_GAP_PX].find(fits)
+      if (x === undefined) {
         return false
       }
-      node.style.left = `${sides[0]}px`
+      node.style.left = `${x}px`
       return true
     }
 
