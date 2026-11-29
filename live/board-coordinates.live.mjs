@@ -968,6 +968,41 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await context.close()
   })
 
+  it('lands each band\'s four edges on whole pixels, filling its gutter and cell exactly (#523)', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    const { cells } = await readCells(page)
+    const { layer, gutter, bands } = await page.evaluate(() => {
+      const box = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+      return {
+        layer: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+        gutter: parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft),
+        bands: [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => {
+          const r = n.getBoundingClientRect()
+          const style = getComputedStyle(n, '::before')
+          const [left, top] = [r.left + parseFloat(style.left), r.top + parseFloat(style.top)]
+          return { axis: n.dataset.axis, side: n.dataset.side, left, top, right: left + parseFloat(style.width), bottom: top + parseFloat(style.height) }
+        })
+      }
+    })
+    const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
+    assert.equal(bands.length, 4)
+    for (const b of bands) {
+      const name = `${b.axis} ${b.side}`
+      for (const edge of ['left', 'right', 'top', 'bottom']) {
+        assert.equal(b[edge], Math.round(b[edge]), `${name} band's ${edge} is ${b[edge]}, not a whole pixel`)
+      }
+      const [across, along] = b.axis === 'column' ? [['top', 'bottom'], ['left', 'right']] : [['left', 'right'], ['top', 'bottom']]
+      const [outer, inner] = b.side === 'end' ? [across[1], across[0]] : [across[0], across[1]]
+      const sign = b.side === 'end' ? -1 : 1
+      assert.equal(b[outer], Math.round(layer[outer]), `${name} band's ${outer} is the layer's, rounded`)
+      assert.equal(b[inner], Math.round(layer[outer] + sign * gutter), `${name} band's ${inner} is a gutter in from it`)
+      assert.equal(b[along[0]], Math.round(cell[along[0]]), `${name} band starts at the hovered cell's ${along[0]}, rounded`)
+      assert.equal(b[along[1]], Math.round(cell[along[1]]), `${name} band ends at the hovered cell's ${along[1]}, rounded`)
+    }
+    await context.close()
+  })
+
   it('reads the mouse against the layer\'s box, so a point half a pixel inside a cell\'s edge is still in that cell (#521)', async () => {
     const { context, page } = await openNineByNine()
     const { x, y } = await cellPoint(page, 5, 3)
