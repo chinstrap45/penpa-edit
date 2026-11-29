@@ -929,6 +929,40 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await context.close()
   })
 
+  it('fills each side\'s gutter between the board and the layer\'s edge, whichever side it is on (#521)', async () => {
+    const { context, page } = await openNineByNine()
+    await hover(page, 5, 3)
+    const { cells } = await readCells(page)
+    const bands = await page.evaluate(() => {
+      const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+      return {
+        layer: { left: layer.left, right: layer.right, top: layer.top, bottom: layer.bottom },
+        bands: [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => {
+          const r = n.getBoundingClientRect()
+          const style = getComputedStyle(n, '::before')
+          const [cx, cy] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2]
+          const [w, h] = [parseFloat(style.width), parseFloat(style.height)]
+          return { axis: n.dataset.axis, side: n.dataset.side, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
+        })
+      }
+    })
+    const cell = cells['2,4']
+    assert.equal(bands.bands.length, 4)
+    for (const b of bands.bands) {
+      const name = `${b.axis} ${b.side}`
+      const { layer } = bands
+      assert.ok(b.left >= layer.left - 0.5 && b.right <= layer.right + 0.5 && b.top >= layer.top - 0.5 && b.bottom <= layer.bottom + 0.5, `${name} band lies inside the coordinates layer`)
+      if (b.axis === 'column') {
+        assert.ok(Math.abs((b.side === 'end' ? b.bottom - layer.bottom : b.top - layer.top)) <= 0.5, `${name} band touches the layer's ${b.side === 'end' ? 'bottom' : 'top'} edge`)
+        assert.ok(Math.abs((b.left + b.right) / 2 - (cell.left + cell.right) / 2) <= 0.5, `${name} band is centred on the hovered column`)
+      } else {
+        assert.ok(Math.abs((b.side === 'end' ? b.right - layer.right : b.left - layer.left)) <= 0.5, `${name} band touches the layer's ${b.side === 'end' ? 'right' : 'left'} edge`)
+        assert.ok(Math.abs((b.top + b.bottom) / 2 - (cell.top + cell.bottom) / 2) <= 0.5, `${name} band is centred on the hovered row`)
+      }
+    }
+    await context.close()
+  })
+
   it('leaves no band once the mouse leaves the board, or rests in the gutter', async () => {
     const { context, page } = await openNineByNine()
     const { x, y } = await hover(page, 5, 3)
