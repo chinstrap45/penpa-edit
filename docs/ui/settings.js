@@ -136,7 +136,7 @@
 
     const coordinatesSwitch = el('wa-switch', {}, ['Show board coordinates'])
     // Hidden, not disabled, while the coordinates are off: a switch that cannot be used has nothing to offer.
-    const gridOnlySwitch = el('wa-switch', {}, ['Number the grid only'])
+    const gridOnlySwitch = el('wa-switch', {}, ['Number the inner grid only'])
     gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
     const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])
     farLabelsSwitch.addEventListener('change', () => setFarLabelsWanted(farLabelsSwitch.checked))

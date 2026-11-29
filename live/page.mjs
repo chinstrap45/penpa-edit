@@ -239,6 +239,40 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
   return url.slice(url.indexOf('#'))
 }
 
+// A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row; `clues` is a list of `[row, column, digit]` givens in any cells.
+export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
+  document.getElementById('gridtype').value = 'square'
+  UserSettings.gridtype = 'square'
+  document.getElementById('nb_size1').value = columns
+  document.getElementById('nb_size2').value = rows
+  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
+  create_newboard()
+  // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
+  const margin = 2
+  const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
+  const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
+  pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - margin, (id % pu.nx0) - margin))
+  pu.make_frameline()
+  if (hideLines) {
+    for (let c = 0; c < columns; c++) {
+      const corners = pu.point[cellId(0, c)].surround
+      pu.pu_q.deletelineE[corners[0] < corners[1] ? `${corners[0]},${corners[1]}` : `${corners[1]},${corners[0]}`] = 1
+    }
+  }
+  for (const [r, c, digit] of clues) pu.pu_q.number[cellId(r, c)] = [digit, 1, '1']
+  if (clue) pu.pu_q.number[Array.isArray(clue) ? cellId(...clue) : cellId(0, 1)] = ['7', 1, '1']
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
+// Runs in the page: every board coordinate label, with its text, axis, side and box.
+export function labelsInPage () {
+  return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
+    const r = node.getBoundingClientRect()
+    return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+  })
+}
+
 export function buildNumberBoardInPage ({ given, answer }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
