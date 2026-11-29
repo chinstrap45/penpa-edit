@@ -90,8 +90,8 @@ describe('opening a saved layout in a smaller window (#371)', () => {
   })
 
   // Pinned saved over the Board's middle at a height where the right column is empty, but too wide to sit right of the Board
-  // inside the window, and the left column's Mouse fills the Board's left: no side has room, so Pinned stays inside the window (#495, #525).
-  it('leaves a card over the Board inside the window when no side of the Board has room for it', async () => {
+  // inside the window, and the left column's Mouse fills the Board's left: no side has room, so Pinned stays where it was, not pushed past the window's edge (#495, #525).
+  it('leaves a card over the Board where it was when no side of the Board has room for it inside the window', async () => {
     const { page } = await openSaved((desk) => ({ pins: { ...placed(desk, 520, 100), x: 500, w: 420 } }))
     // The Board is the desk's own: only a card the solver placed is a deliberate overlap.
     await page.evaluate((key) => {
@@ -99,7 +99,7 @@ describe('opening a saved layout in a smaller window (#371)', () => {
       localStorage.setItem(key, JSON.stringify(kept))
     }, LAYOUT_KEY)
     const cards = await openAt(page, DESK_SIZE.viewport)
-    assert.ok(cards.Pinned.x + cards.Pinned.w <= DESK_SIZE.viewport.width, `Pinned is outside the window: ${JSON.stringify(cards)}`)
+    assert.deepEqual(boxOf(cards.Pinned), { x: 500, y: 520, w: 420, h: 100 }, JSON.stringify(cards))
   })
 
   it('moves no card when the window is the size it was saved in', async () => {
