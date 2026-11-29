@@ -883,10 +883,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 })
 
 describe('the hover band behind the labels of the cell the mouse is over (#513)', () => {
-  // The insets desk.css gives the band: 2px off each end along the axis, 3px off each side across it.
-  const BAND_INSET_ALONG_PX = 4
-  const BAND_INSET_ACROSS_PX = 6
-
   const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
   const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [`column ${columns} ${side}`, `row ${rows} ${side}`]).sort()
   // Viewport point at the centre of the cell in column `column` and row `row` (1-based), from the labels' own centres.
@@ -925,10 +921,10 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     assert.equal(Object.keys(sizes).length, 4)
     for (const [name, size] of Object.entries(sizes)) {
       const isColumn = name.startsWith('column')
-      assert.equal(size.radius, '4px', `${name} band is rounded`)
+      assert.equal(size.radius, '0px', `${name} band has square corners`)
       assert.equal(size.zIndex, '-1', `${name} band is painted behind its label's text`)
-      assert.ok(Math.abs(size.width - (isColumn ? pitch - BAND_INSET_ALONG_PX : gutter - BAND_INSET_ACROSS_PX)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
-      assert.ok(Math.abs(size.height - (isColumn ? gutter - BAND_INSET_ACROSS_PX : pitch - BAND_INSET_ALONG_PX)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
+      assert.ok(Math.abs(size.width - (isColumn ? pitch : gutter)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
+      assert.ok(Math.abs(size.height - (isColumn ? gutter : pitch)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
     }
     await context.close()
   })
@@ -1015,7 +1011,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(1, 1))
     const [cell] = Object.values((await readCells(page)).cells)
     const width = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate-hover[data-axis="column"][data-side="start"]'), '::before').width))
-    assert.ok(Math.abs(width - (cell.right - cell.left - BAND_INSET_ALONG_PX)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
+    assert.ok(Math.abs(width - (cell.right - cell.left)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
     await context.close()
   })
 
@@ -1060,6 +1056,71 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(columnAt, rowAt), 'the band is on the labels of the cell now under the mouse')
     await context.close()
   })
+
+  it('hides the band while a mouse button is held, and brings it back on release without moving the pointer (#518)', async () => {
+    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await hover(page, 4, 6)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 6))
+    await page.mouse.down()
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'button held over the cell')
+    await page.mouse.up()
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 6), 'released: the hovered cell is banded again')
+    await context.close()
+  })
+
+  it('marks nothing at any point of a drag across several cells (#518)', async () => {
+    const { context, page } = await openNineByNine()
+    const from = await cellPoint(page, 2, 3)
+    const to = await cellPoint(page, 7, 3)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    for (let step = 0; step <= 10; step++) {
+      await page.mouse.move(from.x + (to.x - from.x) * step / 10, from.y)
+      assert.deepEqual(await page.evaluate(bandedInPage), [], `step ${step} of the drag`)
+    }
+    await page.mouse.up()
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(7, 3), 'on release the band is on the cell under the pointer')
+    await context.close()
+  })
+
+  it('ends the hold on a pointercancel, and on a move that reports no button down (#518)', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    const fire = (type, init) => page.evaluate(({ type, init }) => document.querySelector('.ui-card-board .ui-body > *').dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', bubbles: true, ...init })), { type, init })
+    await fire('pointerdown', { clientX: x, clientY: y, buttons: 1 })
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'held')
+    await fire('pointercancel', { clientX: x, clientY: y })
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'after a pointercancel')
+    await fire('pointerdown', { clientX: x, clientY: y, buttons: 2 })
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'held again, its release lost')
+    await page.mouse.move(x + 1, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'a move with no button down ends it')
+    await context.close()
+  })
+
+  it('brings the band back after a button held when the pointer leaves the board (#518)', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    await page.mouse.down()
+    await page.mouse.move(5, y)
+    await page.mouse.up()
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'released off the board')
+    await page.mouse.move(x, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'the next hover is banded: no stuck held state')
+    await context.close()
+  })
+
+  for (const [theme, ink] of [['light', 'rgba(17, 24, 39, 0.1)'], ['dark', 'rgba(255, 255, 255, 0.2)']]) {
+    it(`inks the band ${ink} in the ${theme} theme (#518)`, async () => {
+      const { context, page } = await openNineByNine()
+      await showTheme(page, theme)
+      await hover(page, 5, 3)
+      const inks = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => getComputedStyle(n, '::before').backgroundColor))
+      assert.deepEqual(inks, [ink, ink, ink, ink])
+      await context.close()
+    })
+  }
 
   for (const theme of ['light', 'dark']) {
     it(`keeps the banded labels readable at WCAG AA in the ${theme} theme, and paints the band over the gutter`, async () => {
