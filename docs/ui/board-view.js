@@ -41,6 +41,8 @@
   let coordinatesLayer = null
   // Where the mouse last was over the board (viewport px), or null once it left.
   let hoverPoint = null
+  // Whether a mouse button is held on the board: no band shows then, so a drag does not drag a band along.
+  let isMouseHeld = false
   // The labels drawn as `{ node, axis, side, at, text }` (`at`: their centre along the axis, px in the layer), and whether they are a square-cell grid's, the only kind that gets a hover band.
   let drawnLabels = []
   let hasSquareLabels = false
@@ -134,7 +136,7 @@
     for (const { node } of drawnLabels) {
       node.classList.remove('ui-grid-coordinate-hover')
     }
-    if (!hoverPoint || !hasSquareLabels) {
+    if (!hoverPoint || isMouseHeld || !hasSquareLabels) {
       return
     }
     const box = boardBox.getBoundingClientRect()
@@ -291,7 +293,23 @@
         markHoveredLabels()
       }
     })
+    boardBox.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse') {
+        isMouseHeld = true
+        markHoveredLabels()
+      }
+    })
+    const release = (event) => {
+      if (event.pointerType === 'mouse') {
+        isMouseHeld = false
+        hoverPoint = { x: event.clientX, y: event.clientY }
+        markHoveredLabels()
+      }
+    }
+    boardBox.addEventListener('pointerup', release)
+    boardBox.addEventListener('pointercancel', release)
     boardBox.addEventListener('pointerleave', () => {
+      isMouseHeld = false
       hoverPoint = null
       markHoveredLabels()
     })
