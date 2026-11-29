@@ -173,6 +173,52 @@ describe('getState\'s historyLength', () => {
   })
 })
 
+// Runs in the page: one key press over three selected cells, which Penpa+ undoes as one group of three entries.
+function typeDigitInGroupInPage ({ index, digit }) {
+  pu.mode_set('number')
+  pu.selection = [index, index + 1, index + 2].map((i) => pu.centerlist[i])
+  pu.cursol = pu.centerlist[index]
+  pu.key_number(digit)
+  pu.redraw()
+}
+
+describe('undoTo', () => {
+  const open = async (t) => {
+    const link = await makeNumberSolveLink(browser())
+    const { context, page } = await openPenpa(browser(), link, { solve: true })
+    t.after(() => context.close())
+    await page.evaluate(() => engine.ready)
+    return page
+  }
+
+  it('lands on a history length across an undo group, and what it took back is redoable', async (t) => {
+    const page = await open(t)
+    const length = () => page.evaluate(() => engine.getState().historyLength)
+    await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '3' })
+    const mark = await length()
+    await page.evaluate(typeDigitInGroupInPage, { index: ANSWER_CELL + 1, digit: '4' })
+    const grouped = await length()
+    await page.evaluate(typeDigitInPage, { index: ANSWER_CELL + 5, digit: '5' })
+    const last = await length()
+    assert.equal(grouped - mark > 1, true, `the key press over three cells is one group (${mark}, ${grouped}, ${last})`)
+    assert.equal(await page.evaluate((to) => engine.undoTo(to), mark), mark, 'undoTo returns the length it landed on')
+    assert.equal(await length(), mark, 'one call lands on the mark, past the group')
+    await page.evaluate(() => engine.redo())
+    await page.evaluate(() => engine.redo())
+    assert.equal(await length(), last, 'redo brings back what undoTo took back')
+  })
+
+  it('lands below a length inside a group, and does nothing at or above the current length', async (t) => {
+    const page = await open(t)
+    const length = () => page.evaluate(() => engine.getState().historyLength)
+    await page.evaluate(typeDigitInGroupInPage, { index: ANSWER_CELL, digit: '4' })
+    const grouped = await length()
+    assert.equal(await page.evaluate((to) => engine.undoTo(to), grouped + 1), grouped, 'a length above the history changes nothing')
+    assert.equal(await page.evaluate((to) => engine.undoTo(to), grouped - 1), 0, 'a length inside the group lands below it')
+    assert.equal(await page.evaluate(() => engine.undoTo(0)), 0, 'an empty history stays')
+  })
+})
+
 describe('getState on a solved board', () => {
   it('says solved', async (t) => {
     const link = await makeNumberSolveLink(browser())
