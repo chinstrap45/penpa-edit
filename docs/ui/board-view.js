@@ -289,6 +289,10 @@
     })
     boardBox.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'mouse') {
+        // A press whose release never reached the board (a context menu that opened on the press) is over once a move reports no button down.
+        if (event.buttons === 0) {
+          isMouseHeld = false
+        }
         hoverPoint = { x: event.clientX, y: event.clientY }
         markHoveredLabels()
       }
@@ -302,7 +306,6 @@
     const release = (event) => {
       if (event.pointerType === 'mouse') {
         isMouseHeld = false
-        hoverPoint = { x: event.clientX, y: event.clientY }
         markHoveredLabels()
       }
     }

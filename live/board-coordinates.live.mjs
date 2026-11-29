@@ -873,10 +873,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 })
 
 describe('the hover band behind the labels of the cell the mouse is over (#513)', () => {
-  // The band is its cell's full pitch along the axis and the gutter's full depth across it, with square corners (#518).
-  const BAND_INSET_ALONG_PX = 0
-  const BAND_INSET_ACROSS_PX = 0
-
   const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
   const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [`column ${columns} ${side}`, `row ${rows} ${side}`]).sort()
   // Viewport point at the centre of the cell in column `column` and row `row` (1-based), from the labels' own centres.
@@ -917,8 +913,8 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
       const isColumn = name.startsWith('column')
       assert.equal(size.radius, '0px', `${name} band has square corners`)
       assert.equal(size.zIndex, '-1', `${name} band is painted behind its label's text`)
-      assert.ok(Math.abs(size.width - (isColumn ? pitch - BAND_INSET_ALONG_PX : gutter - BAND_INSET_ACROSS_PX)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
-      assert.ok(Math.abs(size.height - (isColumn ? gutter - BAND_INSET_ACROSS_PX : pitch - BAND_INSET_ALONG_PX)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
+      assert.ok(Math.abs(size.width - (isColumn ? pitch : gutter)) <= SLACK_PX, `${name} band is ${size.width} wide, pitch ${pitch}, gutter ${gutter}`)
+      assert.ok(Math.abs(size.height - (isColumn ? gutter : pitch)) <= SLACK_PX, `${name} band is ${size.height} high, pitch ${pitch}, gutter ${gutter}`)
     }
     await context.close()
   })
@@ -977,7 +973,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(1, 1))
     const [cell] = Object.values((await readCells(page)).cells)
     const width = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate-hover[data-axis="column"][data-side="start"]'), '::before').width))
-    assert.ok(Math.abs(width - (cell.right - cell.left - BAND_INSET_ALONG_PX)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
+    assert.ok(Math.abs(width - (cell.right - cell.left)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
     await context.close()
   })
 
@@ -1047,6 +1043,21 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     }
     await page.mouse.up()
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(7, 3), 'on release the band is on the cell under the pointer')
+    await context.close()
+  })
+
+  it('ends the hold on a pointercancel, and on a move that reports no button down (#518)', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    const fire = (type, init) => page.evaluate(({ type, init }) => document.querySelector('.ui-card-board .ui-body > *').dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', bubbles: true, ...init })), { type, init })
+    await fire('pointerdown', { clientX: x, clientY: y, buttons: 1 })
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'held')
+    await fire('pointercancel', { clientX: x, clientY: y })
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'after a pointercancel')
+    await fire('pointerdown', { clientX: x, clientY: y, buttons: 2 })
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'held again, its release lost')
+    await page.mouse.move(x + 1, y)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'a move with no button down ends it')
     await context.close()
   })
 
