@@ -13,7 +13,7 @@ const browser = useBrowser()
 const SWITCH = 'Show board coordinates'
 const FAR_SWITCH = 'Labels on all four sides'
 const HOVER_SWITCH = 'Highlight the hovered row and column'
-const SUB_SWITCHES = ['Number the grid only', FAR_SWITCH, HOVER_SWITCH]
+const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, HOVER_SWITCH]
 // Cell centres and labels may differ by rounding.
 const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
