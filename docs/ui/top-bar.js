@@ -152,6 +152,7 @@
       const { seconds, covered, solved } = engine.getTimer()
       clock.textContent = solved ? `\u2713 ${clockText(seconds)}` : clockText(seconds)
       clock.classList.toggle('is-solved', solved)
+      clock.classList.toggle('is-paused', covered)
       if (cover.hidden === covered) {
         cover.hidden = !covered
         restartButton.node.toggleAttribute('disabled', covered)

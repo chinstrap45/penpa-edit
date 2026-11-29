@@ -74,6 +74,15 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
+    it('holds with the clock paused and dimmed (#532)', async (t) => {
+      const { context, page } = await openIn(theme)
+      t.after(() => context.close())
+      await page.getByRole('button', { name: 'Pause', exact: true }).click()
+      await page.getByRole('region', { name: 'Paused' }).waitFor()
+      assert.equal(await page.getByRole('timer').evaluate((node) => node.classList.contains('is-paused')), true, 'the clock is dimmed')
+      assert.deepEqual(await contrastViolations(page), [])
+    })
+
     it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates.live.mjs)', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())

@@ -254,6 +254,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 @keyframes ui-flash { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 
 .ui-timer { font: 700 15px ui-monospace, monospace; font-variant-numeric: tabular-nums; color: #fff; min-width: 3.4em; text-align: center; }
+.ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 
 /* The depth is bold white text on the bar, as the timer is. */

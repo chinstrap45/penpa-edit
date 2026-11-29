@@ -921,6 +921,21 @@
     document.getElementById(id).click()
   }
 
+  // A hidden tab stops a running clock, without the pause layer: only the solver's own pause covers the board. On return only a
+  // clock this stop paused runs again, so a solver's pause (covered) and a solve (latched, `sw_timer.start` does nothing) stay.
+  let stoppedByHiddenTab = false
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && sw_timer.isRunning()) {
+      stoppedByHiddenTab = true
+      sw_timer.pause()
+    } else if (!document.hidden && stoppedByHiddenTab) {
+      stoppedByHiddenTab = false
+      if (sw_timer.isPaused() && !engine.getTimer().covered) {
+        sw_timer.start()
+      }
+    }
+  })
+
   function isHeld () {
     const now = engine.getTool()
     return [...holds.values()].some((before) => before.mode !== now.mode || before.submode !== now.submode)
