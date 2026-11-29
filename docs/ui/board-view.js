@@ -114,7 +114,8 @@
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    const box = boardBox.getBoundingClientRect()
+    // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
+    const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
@@ -143,7 +144,7 @@
     if (!hoverPoint || isMouseHeld || !hasSquareLabels || !isHoverBandWanted()) {
       return
     }
-    const box = boardBox.getBoundingClientRect()
+    const box = coordinatesLayer.getBoundingClientRect()
     const starts = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
     const columns = starts('column')
     const rows = starts('row')
