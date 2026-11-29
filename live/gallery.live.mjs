@@ -5,14 +5,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { galleryEntries, renderGalleryFile } from './gallery-puzzles.mjs'
-import { openPenpa, openSolvePage, useBrowser } from './page.mjs'
+import { flipSettingsSwitch, labelsInPage, openPenpa, openSolvePage, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
 const GALLERY_FILE = new URL('../docs/gallery-puzzles.js', import.meta.url)
 const GALLERY_URL = new URL('../docs/gallery.html', import.meta.url).href
 
-const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'rectangle', 'hex', 'triangle', 'no-rules']
+const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules']
 const SIZES = { '1366x768': { width: 1366, height: 768 }, '1920x1080': { width: 1920, height: 1080 } }
 // Longer than a board takes to draw on a loaded box.
 const BOARD_MS = 15000
@@ -160,5 +160,23 @@ describe('the review page', () => {
     const { page } = await open('?puzzle=nope&size=7x7')
     assert.equal(await selectedId(page), IDS[0])
     assert.equal(await page.getByRole('combobox', { name: 'Size' }).inputValue(), 'fill')
+  })
+})
+
+// The entry that shows what "Number the inner grid only" does (#514): a 6x6 grid inside a thick frame, a one-cell clue margin around it.
+describe('the "Outside clues" entry', () => {
+  const numbers = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
+
+  it('numbers the framed grid 1 to 6 on all four sides with the switch on, and the margin too with it off', async () => {
+    const entry = (await galleryEntries(browser())).find((e) => e.id === 'outside-clues')
+    const { context, page } = await openSolvePage(browser(), entry.link)
+    await flipSettingsSwitch(page, 'Show board coordinates')
+    const gridOnly = await page.evaluate(labelsInPage)
+    const oneToSix = ['1', '2', '3', '4', '5', '6']
+    for (const axis of ['column', 'row']) for (const side of ['start', 'end']) assert.deepEqual(numbers(gridOnly, axis, side), oneToSix, `${axis} ${side}, grid only`)
+    await flipSettingsSwitch(page, 'Number the inner grid only')
+    const whole = await page.evaluate(labelsInPage)
+    for (const axis of ['column', 'row']) for (const side of ['start', 'end']) assert.equal(numbers(whole, axis, side).length, 8, `${axis} ${side}, margin numbered too`)
+    await context.close()
   })
 })
