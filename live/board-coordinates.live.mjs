@@ -20,6 +20,8 @@ const SLACK_PX = 1.5
 const DRAWN_SLACK_PX = 4
 // How far a hover band's edge may lie from the edge it is laid against: half a device pixel, since the band is meant to meet it.
 const EDGE_SLACK_PX = 0.5
+// What layout's 1/64 px units and float32 rects leave on an edge that is a whole pixel.
+const WHOLE_PX_SLACK = 0.001
 
 function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square' }) {
   document.getElementById('gridtype').value = gridtype
@@ -987,18 +989,19 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     })
     const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
     assert.equal(bands.length, 4)
+    const near = (a, b) => Math.abs(a - b) <= WHOLE_PX_SLACK
     for (const b of bands) {
       const name = `${b.axis} ${b.side}`
       for (const edge of ['left', 'right', 'top', 'bottom']) {
-        assert.equal(b[edge], Math.round(b[edge]), `${name} band's ${edge} is ${b[edge]}, not a whole pixel`)
+        assert.ok(near(b[edge], Math.round(b[edge])), `${name} band's ${edge} is ${b[edge]}, not a whole pixel`)
       }
       const [across, along] = b.axis === 'column' ? [['top', 'bottom'], ['left', 'right']] : [['left', 'right'], ['top', 'bottom']]
       const [outer, inner] = b.side === 'end' ? [across[1], across[0]] : [across[0], across[1]]
       const sign = b.side === 'end' ? -1 : 1
-      assert.equal(b[outer], Math.round(layer[outer]), `${name} band's ${outer} is the layer's, rounded`)
-      assert.equal(b[inner], Math.round(layer[outer] + sign * gutter), `${name} band's ${inner} is a gutter in from it`)
-      assert.equal(b[along[0]], Math.round(cell[along[0]]), `${name} band starts at the hovered cell's ${along[0]}, rounded`)
-      assert.equal(b[along[1]], Math.round(cell[along[1]]), `${name} band ends at the hovered cell's ${along[1]}, rounded`)
+      assert.ok(near(b[outer], Math.round(layer[outer])), `${name} band's ${outer} is the layer's, rounded`)
+      assert.ok(near(b[inner], Math.round(layer[outer] + sign * gutter)), `${name} band's ${inner} is a gutter in from it`)
+      assert.ok(near(b[along[0]], Math.round(cell[along[0]])), `${name} band starts at the hovered cell's ${along[0]}, rounded`)
+      assert.ok(near(b[along[1]], Math.round(cell[along[1]])), `${name} band ends at the hovered cell's ${along[1]}, rounded`)
     }
     await context.close()
   })
