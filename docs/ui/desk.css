@@ -125,10 +125,10 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: #f3f4f6; }
-/* The hover band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
+/* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
-.ui-grid-coordinate-hover::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: rgba(17, 24, 39, .10); }
-.ui-dark .ui-grid-coordinate-hover::before { background: rgba(255, 255, 255, .20); }
+.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: rgba(17, 24, 39, .08); }
+.ui-dark .ui-grid-coordinate-selected::before { background: rgba(255, 255, 255, .15); }
 .ui-card-rules .ui-body { --ui-rules-text: 14px; max-height: 520px; font-size: calc(var(--ui-rules-text) * var(--ui-text-scale, 1)); color: #3b3e45; white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }

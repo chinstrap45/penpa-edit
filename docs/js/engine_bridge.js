@@ -233,6 +233,32 @@
     return canvas
   }
 
+  // The point a press last landed on (as the tool snapped it) and the puzzle it was on, or null: the labels mark it while
+  // the tool selects no cells. A press in a tool that selects, a press that lands on no point of the board, or a new puzzle, leaves none.
+  let lastPress = null
+
+  // MVP gap: the tools that keep cells in `pu.selection`. `number_multi_enabled` is Penpa+'s test for Number's sub-modes that select
+  // by the multi-cell rule; Number's corner and side marks ("3" and "9") also set `pu.selection` (`mouse_numberS`), and Cage fills it only
+  // while a drag draws, so it is left out.
+  function isSelectingTool () {
+    const mode = pu.mode[pu.mode.qa].edit_mode
+    const submode = pu.mode[pu.mode.qa][mode][0]
+    return mode === 'sudoku' || mode === 'multicolor' || pu.number_multi_enabled() || (mode === 'number' && ['3', '9'].includes(submode))
+  }
+
+  // The [column, row] of every cell of the grid that point `id` touches, as `pu.point[...].index` numbers them: a cell, or a mark
+  // inside it, is itself; an edge is the two cells it lies between; a corner is the four round it. Each of the three kinds of
+  // point is placed from its cell's bottom right, as class_square.js's `create_point` does.
+  function cellsTouching (id) {
+    const point = pu.point[id]
+    if (!point || !point.index) {
+      return []
+    }
+    const [column, row] = point.index
+    const reach = { 1: [[0, 0], [1, 0], [0, 1], [1, 1]], 2: [[0, 0], [0, 1]], 3: [[0, 0], [1, 0]] }[point.type] || [[0, 0]]
+    return reach.map(([across, down]) => [column + across, row + down]).filter(([c, r]) => c < pu.nx0 && r < pu.ny0)
+  }
+
   // The box, in canvas px, round the thick frame edges Penpa+ draws (`pu.frame` value 2, not deleted), or null when there are none.
   function thickFrameBox () {
     const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2 && !pu.pu_q.deletelineE[edge]).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
@@ -562,6 +588,26 @@
       }
     }
   })
+
+  // MVP gap: `mouseevent` gets the point the tool snapped a press to, as `num`. Every press clears the mark first (the canvas's
+  // pointerdown comes before Penpa+'s mousedown), so a press Penpa+ ignores, off every cell, leaves none.
+  const penpaMouseevent = Puzzle.prototype.mouseevent
+  Puzzle.prototype.mouseevent = function (x, y, num) {
+    if ((this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right') && !isSelectingTool()) {
+      lastPress = { puzzle: this, id: num }
+      queueChange()
+    }
+    return penpaMouseevent.apply(this, arguments)
+  }
+
+  // MVP gap: a resize rebuilds `pu.point` for the new size and translates the cursor and selection with it; the press is moved the same way.
+  const penpaTranslate = Puzzle.prototype.translate_puzzle_elements
+  Puzzle.prototype.translate_puzzle_elements = function (translate) {
+    if (lastPress?.puzzle === this) {
+      lastPress.id = translate(lastPress.id)
+    }
+    return penpaTranslate.apply(this, arguments)
+  }
 
   // MVP gap: Penpa+'s first landing on Shape mode switches `UserSettings.panel_shown` on, and the solve page has no control
   // for it, so picking a tool restores the setting as it was.
@@ -1456,6 +1502,13 @@
       }
       const canvas = boardCanvas()
       container.appendChild(document.getElementById('dvique'))
+      canvas.addEventListener('pointerdown', (event) => {
+        // Penpa+ ignores the middle button, so it is no press.
+        if (event.button !== 1 && lastPress) {
+          lastPress = null
+          queueChange()
+        }
+      })
       fixPointerOffset(canvas)
       document.body.classList.add('engine-mounted')
     },
@@ -1561,6 +1614,21 @@
         rows: kept(span(rowCount, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y), rowCount)
           .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
       }
+    },
+
+    // Where the rows and columns the board marks lie, in viewport px, as `getGridAxes` gives them, each once: those the selection
+    // touches in a tool that selects cells, else those of the cell, or the cells round the edge or corner, the last press snapped to.
+    // Null for a grid that is not square.
+    getMarkedAxes () {
+      const canvas = boardCanvas()
+      if (!pu.grid_is_square()) {
+        return null
+      }
+      const origin = canvas.getBoundingClientRect()
+      const ids = isSelectingTool() ? pu.selection : lastPress?.puzzle === pu ? [lastPress.id] : []
+      const cells = ids.flatMap(cellsTouching)
+      const marked = (at, from) => [...new Set(cells.map(([column, row]) => at(pu.point[row * pu.nx0 + column])))].sort((a, b) => a - b).map((v) => from + v)
+      return { columns: marked((p) => p.x, origin.left), rows: marked((p) => p.y, origin.top) }
     },
 
     // The grid's bounding box in viewport px, from the boxes of its cells, and the width of one cell in the same px: the area a
