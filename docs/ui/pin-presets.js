@@ -2,7 +2,7 @@
   'use strict'
 
   const { el, onDeskReady, readStored } = window.uiKit
-  const { toolKey } = window.toolGuide
+  const { toolKey, toolOfKey } = window.toolGuide
 
   const STORAGE_KEY = 'chinstrap.pinPresets'
   const STARS_KEY = 'chinstrap.pinPresetStars'
@@ -59,11 +59,6 @@
   ]
   // The genre groups, in the order BUILT_IN lists them.
   const GENRE_GROUPS = [...new Set(BUILT_IN.map(([genreGroup]) => genreGroup))]
-
-  const toolOfKey = (key) => {
-    const [mode, submode] = key.split('/')
-    return { mode, submode: submode === '' ? null : submode, style: null }
-  }
 
   const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
   const savedPresets = () => readStored(STORAGE_KEY, isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')

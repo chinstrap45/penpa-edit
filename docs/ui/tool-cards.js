@@ -267,6 +267,16 @@
       }
     })
 
+    // A toggle button of one of the card's groups: it drops focus after a click so a key press goes to the board.
+    function pressButton ({ pressed, ...attrs }, onClick, children = []) {
+      const button = el('button', { type: 'button', ...attrs, 'aria-pressed': String(pressed) }, children)
+      button.addEventListener('click', () => {
+        onClick()
+        button.blur()
+      })
+      return button
+    }
+
     function styleGroup (tool, style) {
       const group = el('div', { role: 'group', 'aria-label': 'Style', class: 'ui-styles' })
       // Twelve swatches make two even rows.
@@ -276,17 +286,15 @@
       }
       const colourTool = tool.mode === 'surface' || tool.mode === MULTICOLOR_MODE
       tool.styles.forEach((s) => {
-        const button = el('button', { type: 'button', class: 'ui-stylebtn', 'aria-pressed': String(s.style === style), 'aria-label': s.name, title: s.name })
-        button.innerHTML = styleSample(s.name, s.swatch, s.sample, colourTool ? s.key : null)
-        button.addEventListener('click', () => {
+        const button = pressButton({ class: 'ui-stylebtn', pressed: s.style === style, 'aria-label': s.name, title: s.name }, () => {
           // A Multicolor swatch colours the selected cells, as a digit key does; any other style is only picked.
           if (tool.mode === MULTICOLOR_MODE) {
             engine.colourSelection(s.style)
           } else {
             engine.setTool({ mode: tool.mode, submode: tool.submode, style: s.style })
           }
-          button.blur()
         })
+        button.innerHTML = styleSample(s.name, s.swatch, s.sample, colourTool ? s.key : null)
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, [colourTool ? 'Colour' : 'Style']), group]
@@ -296,13 +304,9 @@
       const group = el('div', { role: 'group', 'aria-label': 'Orientation', class: 'ui-styles' })
       engine.listOrientations().forEach((direction) => {
         const name = ORIENTATION_NAMES[direction]
-        const button = el('button', { type: 'button', class: 'ui-stylebtn', 'aria-pressed': String(direction === current), 'aria-label': name, title: name })
+        const button = pressButton({ class: 'ui-stylebtn', pressed: direction === current, 'aria-label': name, title: name }, () => engine.setOrientation(direction))
         button.innerHTML = svg('<text x="10" y="10" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" ' +
                     `font-family="system-ui,sans-serif" fill="currentColor" transform="rotate(${ORIENTATION_TURN[direction]} 10 10)">A</text>`)
-        button.addEventListener('click', () => {
-          engine.setOrientation(direction)
-          button.blur()
-        })
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, ['Orientation']), group]
@@ -311,11 +315,7 @@
     function drawEdgesGroup (isOn) {
       const group = el('div', { role: 'group', 'aria-label': 'Draw on edges', class: 'ui-edges' })
       ;[[true, 'On'], [false, 'Off']].forEach(([value, name]) => {
-        const button = el('button', { type: 'button', class: 'ui-edgebtn', 'aria-pressed': String(value === isOn) }, [name])
-        button.addEventListener('click', () => {
-          engine.setSetting('draw_edges', value)
-          button.blur()
-        })
+        const button = pressButton({ class: 'ui-edgebtn', pressed: value === isOn }, () => engine.setSetting('draw_edges', value), [name])
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, ['Draw on edges']), group]
