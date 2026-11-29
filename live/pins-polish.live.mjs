@@ -332,8 +332,8 @@ describe('dragging a chip', () => {
 describe('a pin chip\'s tooltip', () => {
   const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
   const titles = (page) => chips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
-  // The tool's plain name, as the chip carried it before it named any key.
-  const plainNames = (page) => page.evaluate(() => window.pinBoard.snapshot().map((pin) => window.toolGuide.tooltipAttrs(engine.listTools().find((t) => t.mode === pin.mode && t.submode === pin.submode)).title))
+  // The tool's plain name, which a chip's title is when it has no key to name.
+  const plainNames = (page) => page.evaluate(() => window.pinBoard.snapshot().map((pin) => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), pin)).title))
 
   it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
@@ -360,6 +360,15 @@ describe('a pin chip\'s tooltip', () => {
       [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
     await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 5)))
     await settle(async () => (await chips(page).count()), 5)
-    assert.doesNotMatch((await titles(page))[4], /\((Z|X|C|V)/)
+    const fifth = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinBoard.snapshot()[4])).title)
+    assert.equal((await titles(page))[4], fifth)
+  }))
+
+  it('is read again when a keyboard user focuses the chip', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line] = await plainNames(page)
+    await setShortcuts(page, false)
+    await chips(page).first().locator('.ui-chip-main').focus()
+    assert.equal((await titles(page))[0], line)
   }))
 })
