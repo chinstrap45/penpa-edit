@@ -3,6 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
+  const { createTrial } = window.trial
 
   const PAUSE_KEY = 'F4'
   const UNDO_KEY = 'Ctrl+Z'
@@ -33,46 +34,35 @@
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
 
-    // Each trial stage is the history's length when its Try was pressed, innermost last; kept in memory only, so a reload
-    // keeps the entries and drops the stages.
-    const stages = []
+    const trial = createTrial()
     const tryButton = textButton('Try', 'Start a trial: what you enter next can be kept or discarded in one click', () => {
-      stages.push(engine.getState().historyLength)
+      trial.try(engine.getState().historyLength)
       renderHistory()
     })
     tryButton.node.classList.add('ui-try')
     const trialDepth = el('span', { class: 'ui-trial-depth' })
     const keep = textButton('Keep', 'End this trial and keep what you entered in it', () => keepStages(1))
     const discard = textButton('Discard', 'Undo everything entered since this trial began, and end it', () => discardStages(1))
-    const keepAll = textButton('Keep all', 'End every trial and keep everything', () => keepStages(stages.length))
+    const keepAll = textButton('Keep all', 'End every trial and keep everything', () => keepStages(trial.depth))
     const discardAll = textButton('Discard all', 'Undo everything entered since the first trial began, and end every trial',
-      () => discardStages(stages.length))
+      () => discardStages(trial.depth))
     const allButtons = el('span', { class: 'ui-trial-all' }, [keepAll.node, discardAll.node])
-    const trial = el('span', { class: 'ui-trial' }, [trialDepth, keep.node, discard.node, allButtons])
+    const trialBox = el('span', { class: 'ui-trial' }, [trialDepth, keep.node, discard.node, allButtons])
     const trialButtons = [tryButton, keep, discard, keepAll, discardAll]
 
     function keepStages (count) {
-      stages.length -= count
+      trial.keep(count)
       renderHistory()
     }
 
-    // Takes the history back to where the outermost of the `count` innermost stages began, then ends them. It undoes through
-    // the engine's own undo, so what it takes back goes to the redo stack as a plain undo's would.
+    // Takes the history back to where the outermost of the `count` innermost stages began, in one engine call, then ends them.
+    // What it takes back goes to the redo stack as a plain undo's would.
     function discardStages (count) {
-      const start = stages[stages.length - count]
-      while (engine.getState().historyLength > start) {
-        if (!engine.undo()) {
-          break
-        }
+      const start = trial.discard(count)
+      if (start !== null) {
+        engine.undoTo(start)
       }
-      keepStages(count)
-    }
-
-    function endStagesUndone () {
-      const { historyLength } = engine.getState()
-      while (stages.length && stages.at(-1) > historyLength) {
-        stages.pop()
-      }
+      renderHistory()
     }
 
     const restartButton = iconButton(ICONS.restart, 'Restart', () => { restartDialog.open = true })
@@ -112,7 +102,7 @@
       cancel: 'Cancel',
       confirm: 'Restart puzzle',
       onConfirm: () => {
-        stages.length = 0
+        trial.clear()
         engine.restart()
       }
     })
@@ -144,7 +134,7 @@
 
     const pausedOff = [cards.pins.body, cards.mode.body, cards.recent.body]
 
-    bar.append(undo.node, redo.node, tryButton.node, trial, restartButton.node, clock, pause.node, openInPenpa.node)
+    bar.append(undo.node, redo.node, tryButton.node, trialBox, restartButton.node, clock, pause.node, openInPenpa.node)
     bar.after(restartDialog, notSavedDialog, solvedDialog)
 
     function renderTimer () {
@@ -168,10 +158,10 @@
       const { covered } = engine.getTimer()
       undo.node.toggleAttribute('disabled', !canUndo || covered)
       redo.node.toggleAttribute('disabled', !canRedo || covered)
-      trial.hidden = !stages.length
-      allButtons.hidden = stages.length < 2
+      trialBox.hidden = !trial.depth
+      allButtons.hidden = trial.depth < 2
       // Written only when it differs: a new text node is a page change, which would wake `change` again every frame.
-      const depthText = `Trial ${stages.length}`
+      const depthText = `Trial ${trial.depth}`
       if (trialDepth.textContent !== depthText) {
         trialDepth.textContent = depthText
       }
@@ -179,7 +169,7 @@
     }
 
     function renderState () {
-      endStagesUndone()
+      trial.sync(engine.getState().historyLength)
       renderHistory()
       const dark = engine.getSettings().theme === 'dark'
       setDark(bar.parentElement, dark)

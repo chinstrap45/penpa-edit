@@ -1213,6 +1213,17 @@
       return true
     },
 
+    // Undoes until the history holds `historyLength` entries or fewer, and returns the length it lands on. One undo takes back a
+    // whole group of entries the caller cannot see, so a length inside a group lands below it; a length taken from `getState`
+    // is always a group's edge, and lands exactly. Each step goes to the redo stack as a plain undo's does.
+    undoTo (historyLength) {
+      boardCanvas()
+      while (engine.getState().historyLength > historyLength && engine.undo()) {
+        // each undo shortens the history, so the loop ends
+      }
+      return engine.getState().historyLength
+    },
+
     redo () {
       boardCanvas()
       if (!engine.getState().canRedo) {
