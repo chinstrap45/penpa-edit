@@ -20,6 +20,10 @@ const SLACK_PX = 1.5
 const DRAWN_SLACK_PX = 4
 // How far a hover band's edge may lie from the edge it is laid against: half a device pixel, since the band is meant to meet it.
 const EDGE_SLACK_PX = 0.5
+// What layout's 1/64 px units and float32 rects leave on an edge that is a whole pixel.
+const WHOLE_PX_SLACK = 0.001
+// Rounding an edge to a whole pixel moves it by up to half a pixel.
+const ROUNDING_SLACK_PX = 0.5 + WHOLE_PX_SLACK
 
 function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square' }) {
   document.getElementById('gridtype').value = gridtype
@@ -935,38 +939,130 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await context.close()
   })
 
+  // Runs in the page: the coordinates layer's box, the gutter's width, and every band as drawn (the label's box moved by the band's own translate).
+  const bandsInPage = () => {
+    const box = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+    return {
+      layer: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+      gutter: parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft),
+      bands: [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => {
+        const r = n.getBoundingClientRect()
+        const style = getComputedStyle(n, '::before')
+        const shift = new DOMMatrix(style.transform)
+        const [left, top] = [r.left + shift.m41, r.top + shift.m42]
+        return { axis: n.dataset.axis, side: n.dataset.side, left, top, right: left + parseFloat(style.width), bottom: top + parseFloat(style.height) }
+      })
+    }
+  }
+  const assertWithin = (actual, expected, slack, message) => assert.ok(Math.abs(actual - expected) <= slack, `${message}: ${actual}, expected ${expected}`)
+  // The edge a band lies on across its axis (outer: against the layer; inner: a gutter in) and the two it spans along it.
+  const bandEdges = (b) => {
+    const [across, along] = b.axis === 'column' ? [['top', 'bottom'], ['left', 'right']] : [['left', 'right'], ['top', 'bottom']]
+    const [outer, inner] = b.side === 'end' ? [across[1], across[0]] : [across[0], across[1]]
+    return { outer, inner, along, sign: b.side === 'end' ? -1 : 1 }
+  }
+
   it('lays each side\'s band inside the coordinates layer, against its outer edge, and over the hovered cell\'s span (#521)', async () => {
     const { context, page } = await openNineByNine()
     const { x, y } = await hover(page, 5, 3)
     const { cells } = await readCells(page)
-    const { layer, bands } = await page.evaluate(() => {
-      const box = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
-      return {
-        layer: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
-        bands: [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => {
-          const r = n.getBoundingClientRect()
-          const style = getComputedStyle(n, '::before')
-          const [cx, cy] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2]
-          const [w, h] = [parseFloat(style.width), parseFloat(style.height)]
-          return { axis: n.dataset.axis, side: n.dataset.side, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
-        })
-      }
-    })
+    const { layer, bands } = await page.evaluate(bandsInPage)
     const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
     assert.ok(cell, 'the mouse is over a cell')
     assert.equal(bands.length, 4)
-    const near = (a, b) => Math.abs(a - b) <= EDGE_SLACK_PX
     for (const b of bands) {
       const name = `${b.axis} ${b.side}`
       assert.ok(b.left >= layer.left - EDGE_SLACK_PX && b.right <= layer.right + EDGE_SLACK_PX && b.top >= layer.top - EDGE_SLACK_PX && b.bottom <= layer.bottom + EDGE_SLACK_PX, `${name} band lies inside the coordinates layer`)
-      // Across its axis a band sits on the layer's start or far edge; along it, on the hovered cell.
-      const [across, along] = b.axis === 'column' ? [['top', 'bottom'], ['left', 'right']] : [['left', 'right'], ['top', 'bottom']]
-      const edge = b.side === 'end' ? across[1] : across[0]
-      assert.ok(near(b[edge], layer[edge]), `${name} band's ${edge} is ${b[edge]}, the layer's ${layer[edge]}`)
-      assert.ok(near((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2), `${name} band spans ${b[along[0]]}-${b[along[1]]}, the hovered cell ${cell[along[0]]}-${cell[along[1]]}`)
+      const { outer, along } = bandEdges(b)
+      assertWithin(b[outer], layer[outer], EDGE_SLACK_PX, `${name} band's ${outer}, the layer's`)
+      assertWithin((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2, ROUNDING_SLACK_PX, `${name} band's middle along the axis, the hovered cell's`)
     }
     await context.close()
   })
+
+  it('lands each band\'s four edges on whole pixels, filling its gutter and cell (#523)', async () => {
+    const { context, page } = await openNineByNine()
+    const { x, y } = await hover(page, 5, 3)
+    const { cells } = await readCells(page)
+    const { layer, gutter, bands } = await page.evaluate(bandsInPage)
+    const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
+    assert.equal(bands.length, 4)
+    for (const b of bands) {
+      const name = `${b.axis} ${b.side}`
+      for (const edge of ['left', 'right', 'top', 'bottom']) {
+        assertWithin(b[edge], Math.round(b[edge]), WHOLE_PX_SLACK, `${name} band's ${edge} is not a whole pixel`)
+      }
+      const { outer, inner, along, sign } = bandEdges(b)
+      assertWithin(b[outer], layer[outer], ROUNDING_SLACK_PX, `${name} band's ${outer}, the layer's`)
+      assertWithin(b[inner], layer[outer] + sign * gutter, ROUNDING_SLACK_PX, `${name} band's ${inner}, a gutter in from it`)
+      assertWithin(b[along[0]], cell[along[0]], ROUNDING_SLACK_PX, `${name} band's ${along[0]}, the hovered cell's`)
+      assertWithin(b[along[1]], cell[along[1]], ROUNDING_SLACK_PX, `${name} band's ${along[1]}, the hovered cell's`)
+    }
+    await context.close()
+  })
+
+  it('keeps each band on whole pixels, slid with its labels, once the board is scrolled (#523)', async () => {
+    const { context, page } = await openNineByNine()
+    await zoomIn(page)
+    const view = await page.evaluate(bodyViewInPage)
+    await page.mouse.move(view.left + 120, view.top + 120)
+    const slid = await scrollThird(page)
+    const { bands } = await page.evaluate(bandsInPage)
+    assert.ok(bands.length > 0, 'the bands are drawn')
+    for (const b of bands) {
+      for (const edge of ['left', 'right', 'top', 'bottom']) {
+        assertWithin(b[edge], Math.round(b[edge]), WHOLE_PX_SLACK, `${b.axis} ${b.side} band's ${edge} is not a whole pixel`)
+      }
+    }
+    const nearColumn = bands.find((b) => b.axis === 'column' && b.side === 'start')
+    const nearRow = bands.find((b) => b.axis === 'row' && b.side === 'start')
+    assertWithin(nearColumn.top, view.top, 1, `the column band slid down with its labels (${slid.y})`)
+    assertWithin(nearRow.left, view.left, 1, `the row band slid right with its labels (${slid.x})`)
+    await context.close()
+  })
+
+  // The red channel of each [x, y] of a screenshot of the page.
+  const pixelsInPage = async ({ base64, points }) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob())
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')
+    context.drawImage(bitmap, 0, 0)
+    return points.map(([x, y]) => context.getImageData(x, y, 1, 1).data[0])
+  }
+
+  for (const theme of ['light', 'dark']) {
+    it(`paints a band over its whole gutter and leaves the board's border as it was, in the ${theme} theme (#523)`, async () => {
+      const { context, page } = await openNineByNine()
+      await showTheme(page, theme)
+      await hover(page, 5, 3)
+      const { layer, bands } = await page.evaluate(bandsInPage)
+      const near = bands.find((b) => b.axis === 'column' && b.side === 'start')
+      const bandAt = (axis, side) => bands.find((b) => b.axis === axis && b.side === side)
+      const columnX = Math.round((near.left + near.right) / 2)
+      const rowY = Math.round((bandAt('row', 'start').top + bandAt('row', 'start').bottom) / 2)
+      // Off the band: the next column over and the next row up, whose labels carry no band.
+      const [otherX, otherY] = [columnX + (near.right - near.left) * 2, rowY - (bandAt('row', 'start').bottom - bandAt('row', 'start').top) * 2]
+      const [left, top, right, bottom] = [layer.left, layer.top, layer.right, layer.bottom].map(Math.round)
+      // Per side: the border pixel and the gutter's first pixel, under the band and off it, and a pixel 3 deeper in the gutter, which only the band colours.
+      const probes = {
+        top: [[columnX, top - 1], [otherX, top - 1], [columnX, top], [otherX, top], [columnX, top + 3]],
+        bottom: [[columnX, bottom], [otherX, bottom], [columnX, bottom - 1], [otherX, bottom - 1], [columnX, bottom - 4]],
+        left: [[left - 1, rowY], [left - 1, otherY], [left, rowY], [left, otherY], [left + 3, rowY]],
+        right: [[right, rowY], [right, otherY], [right - 1, rowY], [right - 1, otherY], [right - 4, rowY]]
+      }
+      const points = Object.values(probes).flat()
+      const values = await page.evaluate(pixelsInPage, { base64: (await page.screenshot()).toString('base64'), points })
+      Object.keys(probes).forEach((side, i) => {
+        const [borderUnder, borderOff, firstUnder, firstOff, deepUnder] = values.slice(i * 5, i * 5 + 5)
+        assert.equal(borderUnder, borderOff, `${side} border pixel under the band, against the same border off it`)
+        assert.equal(firstUnder, deepUnder, `${side} gutter's first pixel under the band, against one 3 deeper in it (off the band the first pixel reads ${firstOff})`)
+        assert.notEqual(firstUnder, firstOff, `${side} band is drawn`)
+      })
+      await context.close()
+    })
+  }
 
   it('reads the mouse against the layer\'s box, so a point half a pixel inside a cell\'s edge is still in that cell (#521)', async () => {
     const { context, page } = await openNineByNine()

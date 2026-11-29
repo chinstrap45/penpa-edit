@@ -48,6 +48,11 @@
   // The labels drawn as `{ node, axis, side, at, text }` (`at`: their centre along the axis, px in the layer), and whether they are a square-cell grid's, the only kind that gets a hover band.
   let drawnLabels = []
   let hasSquareLabels = false
+  // The labels under the mouse, which carry a hover band, and the cell pitch their band is as wide as.
+  let hoveredLabels = []
+  let hoverPitch = 0
+  // How far stickCoordinates last slid each side's labels, which a hover band rides.
+  let slides = { x: 0, y: 0, endX: 0, endY: 0 }
   // How many cells of blank ring the engine has cropped from every side of the board (see `engine.cropBlankRing`).
   let croppedCells = 0
 
@@ -141,6 +146,7 @@
     for (const { node } of drawnLabels) {
       node.classList.remove('ui-grid-coordinate-hover')
     }
+    hoveredLabels = []
     if (!hoverPoint || isMouseHeld || !hasSquareLabels || !isHoverBandWanted()) {
       return
     }
@@ -157,10 +163,34 @@
     if (!column || !row) {
       return
     }
-    coordinatesLayer.style.setProperty('--ui-hover-pitch', `${pitch}px`)
+    hoverPitch = pitch
     const hovered = { column: column.text, row: row.text }
     for (const l of drawnLabels) {
       l.node.classList.toggle('ui-grid-coordinate-hover', l.text === hovered[l.axis])
+    }
+    hoveredLabels = drawnLabels.filter((l) => l.text === hovered[l.axis])
+    snapHoverBands()
+  }
+
+  // Gives each hover band whole-pixel edges: its cell's span along the axis, and the gutter's depth across it from the layer's edge, slid with the label. The edge on the board's border rounds inward, so the border pixel stays untouched.
+  function snapHoverBands () {
+    const box = coordinatesLayer.getBoundingClientRect()
+    const gutter = coordinatesGutter()
+    for (const { node, axis, side, at } of hoveredLabels) {
+      const isColumn = axis === 'column'
+      const isFar = side === 'end'
+      const slide = isColumn ? (isFar ? slides.endY : slides.y) : (isFar ? slides.endX : slides.x)
+      const [along, outer] = isColumn ? [box.left, isFar ? box.bottom : box.top] : [box.top, isFar ? box.right : box.left]
+      const edge = isFar ? Math.floor(outer + slide) : Math.ceil(outer + slide)
+      const deep = Math.round(outer + slide + (isFar ? -gutter : gutter))
+      const [start, end] = [Math.round(along + at - hoverPitch / 2), Math.round(along + at + hoverPitch / 2)]
+      const [across0, across1] = [Math.min(edge, deep), Math.max(edge, deep)]
+      const [left, top, right, bottom] = isColumn ? [start, across0, end, across1] : [across0, start, across1, end]
+      const own = node.getBoundingClientRect()
+      node.style.setProperty('--ui-band-x', `${left - own.left}px`)
+      node.style.setProperty('--ui-band-y', `${top - own.top}px`)
+      node.style.setProperty('--ui-band-width', `${right - left}px`)
+      node.style.setProperty('--ui-band-height', `${bottom - top}px`)
     }
   }
 
@@ -170,11 +200,12 @@
     const view = visibleBox(boardBox.parentElement)
     // The layer's box, as the labels are placed from it, which lies inside the board box's border.
     const box = coordinatesLayer.getBoundingClientRect()
-    coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left)}px`)
-    coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top)}px`)
+    slides = { x: Math.max(0, view.left - box.left), y: Math.max(0, view.top - box.top), endX: Math.min(0, view.right - box.right), endY: Math.min(0, view.bottom - box.bottom) }
+    coordinatesLayer.style.setProperty('--ui-stick-x', `${slides.x}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-y', `${slides.y}px`)
     // The far labels slide the other way, up and left, when the board's right and bottom edges are past the card's.
-    coordinatesLayer.style.setProperty('--ui-stick-end-x', `${Math.min(0, view.right - box.right)}px`)
-    coordinatesLayer.style.setProperty('--ui-stick-end-y', `${Math.min(0, view.bottom - box.bottom)}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-end-x', `${slides.endX}px`)
+    coordinatesLayer.style.setProperty('--ui-stick-end-y', `${slides.endY}px`)
   }
 
   function storeAndRefit (key, value, on) {
