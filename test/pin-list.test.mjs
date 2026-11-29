@@ -178,6 +178,11 @@ describe('the wheel', () => {
     assert.deepEqual([wheel.steps(event(100, 0)), wheel.steps(event(120, 10)), wheel.steps(event(-100, 20))], [1, 1, -1])
   })
 
+  it('drops what a notch carried: the trackpad sum before it does not count towards the next step', () => {
+    const wheel = createWheel()
+    assert.deepEqual([60, 120, 60].map((d, i) => wheel.steps(event(d, i * 10))), [0, 1, 0])
+  })
+
   it('never caps a run of notches', () => {
     const wheel = createWheel()
     const total = Array.from({ length: 8 }, (_, i) => wheel.steps(event(100, i * 10))).reduce((a, b) => a + b)
