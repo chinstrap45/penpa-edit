@@ -265,6 +265,14 @@ export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hide
   return url.slice(url.indexOf('#'))
 }
 
+// Runs in the page: every board coordinate label, with its text, axis, side and box.
+export function labelsInPage () {
+  return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
+    const r = node.getBoundingClientRect()
+    return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+  })
+}
+
 export function buildNumberBoardInPage ({ given, answer }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4

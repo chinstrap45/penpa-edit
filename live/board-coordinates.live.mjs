@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, insetFrameBoardInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -44,13 +44,6 @@ function cellRectsInPage (canvas) {
 const readCells = async (page) => {
   const canvas = await page.evaluateHandle(boardCanvasInPage)
   try { return await page.evaluate(cellRectsInPage, canvas) } finally { await canvas.dispose() }
-}
-
-function labelsInPage () {
-  return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
-    const r = node.getBoundingClientRect()
-    return { text: node.textContent, band: node.classList.contains('ui-grid-band'), axis: node.dataset.axis, side: node.dataset.side, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom }
-  })
 }
 
 const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))]
