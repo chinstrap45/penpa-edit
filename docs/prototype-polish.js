@@ -6,10 +6,11 @@
   'use strict'
 
   const STORE = 'prototype-polish'
+  // Round 2 (Chris: round 1 too much; preview dropped): three quiet flashes.
   const FLASH = {
-    A: 'Tint: changed cells glow and fade',
-    B: 'Ring: one box round everything that changed',
-    C: 'Added / removed: green came back, red went away',
+    A: 'Hairline: a thin grey outline round what changed, gone in under half a second',
+    B: 'Whisper: the selection band\'s faint ink over what changed',
+    C: 'Labels: nothing on the board; the changed rows\' and columns\' labels blink (Board coordinates on)',
     off: 'Off'
   }
   const PREVIEW = {
@@ -18,7 +19,9 @@
     C: 'Target: the cell, edge or corner a click acts on',
     off: 'Off'
   }
-  const state = Object.assign({ flash: 'A', preview: 'A' }, JSON.parse(localStorage.getItem(STORE) || '{}'))
+  const state = Object.assign({ flash: 'A' }, JSON.parse(localStorage.getItem(STORE) || '{}'))
+  if (!FLASH[state.flash]) state.flash = 'A'
+  state.preview = 'off'
   const save = () => localStorage.setItem(STORE, JSON.stringify(state))
 
   const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -174,33 +177,62 @@
     if (state.flash === 'off' || !changes.length) return
     const o = origin()
     const group = svgEl('g', { class: 'proto-flash' })
+    const ink = document.body.classList.contains('ui-dark') ? '255, 255, 255' : '17, 24, 39'
     if (state.flash === 'A') {
-      group.style.setProperty('--proto-ms', '750ms')
-      changes.forEach(({ ids }) => draw(group, changeShape(ids, o), 'rgba(255, 190, 40, 0.55)', { width: Math.max(6, pu.size * 0.22), r: pu.size * 0.3 }))
-    } else if (state.flash === 'B') {
-      group.style.setProperty('--proto-ms', '900ms')
-      const pts = changes.flatMap(({ ids }) => ids.flatMap((id) => {
-        const s = shapeOf(id, o)
-        return s.pts
-      }))
-      const pad = pu.size * 0.15
-      const xs = pts.map((p) => p.x)
-      const ys = pts.map((p) => p.y)
-      const x = Math.min(...xs) - pad
-      const y = Math.min(...ys) - pad
-      group.append(svgEl('rect', { x, y, width: Math.max(...xs) - x + pad, height: Math.max(...ys) - y + pad, rx: 6, fill: 'none', stroke: 'rgb(255, 160, 0)', 'stroke-width': 3 }))
-    } else if (state.flash === 'C') {
-      group.style.setProperty('--proto-ms', '900ms')
-      changes.forEach(({ ids, removed }) => {
-        const colour = removed ? 'rgba(230, 70, 50, 0.5)' : 'rgba(40, 170, 90, 0.5)'
-        draw(group, changeShape(ids, o), colour, { width: Math.max(6, pu.size * 0.22), r: pu.size * 0.3 })
+      group.style.setProperty('--proto-ms', '450ms')
+      changes.forEach(({ ids }) => {
+        const shape = changeShape(ids, o)
+        if (shape.kind === 'poly') {
+          draw(group, shape, 'none', { stroke: `rgba(${ink}, .4)` }).setAttribute('stroke-width', 1.5)
+        } else {
+          draw(group, shape, `rgba(${ink}, .3)`, { width: 2, r: pu.size * 0.25, hollow: true })
+        }
       })
+    } else if (state.flash === 'B') {
+      group.style.setProperty('--proto-ms', '500ms')
+      changes.forEach(({ ids }) => draw(group, changeShape(ids, o), `rgba(${ink}, .08)`, { width: Math.max(6, pu.size * 0.3), r: pu.size * 0.35 }))
+    } else if (state.flash === 'C') {
+      flashLabels(changes, o)
+      lastFlash = changes
+      return
     }
     flashGroup.append(group)
     group.addEventListener('animationend', () => group.remove())
     lastFlash = changes
   }
   let lastFlash = []
+
+  // Blinks the coordinate labels whose column or row holds a changed point (the middle of a changed line or edge).
+  function flashLabels (changes, o) {
+    const spots = changes.map(({ ids }) => {
+      const pts = ids.map((id) => at(id, o))
+      return { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length }
+    })
+    const half = pu.size / 2
+    // The board redraws its labels a frame after a change, so the blink goes on the new ones.
+    requestAnimationFrame(() => requestAnimationFrame(() => blinkLabels(spots, half)))
+  }
+
+  function blinkLabels (spots, half) {
+    const ink = document.body.classList.contains('ui-dark') ? '255, 255, 255' : '17, 24, 39'
+    const group = svgEl('g', { class: 'proto-flash' })
+    group.style.setProperty('--proto-ms', '600ms')
+    for (const node of document.querySelectorAll('.ui-grid-coordinate')) {
+      const r = node.getBoundingClientRect()
+      const isColumn = node.dataset.axis === 'column'
+      const along = isColumn ? r.left + r.width / 2 : r.top + r.height / 2
+      if (!spots.some((p) => Math.abs((isColumn ? p.x : p.y) - along) < half)) continue
+      const w = isColumn ? half * 2 : Math.max(r.width + 10, half * 1.2)
+      const h = isColumn ? Math.max(r.height + 8, half * 1.2) : half * 2
+      const cx = r.left + r.width / 2
+      const cy = r.top + r.height / 2
+      group.append(svgEl('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 4, fill: `rgba(${ink}, .14)` }))
+    }
+    if (!group.childNodes.length) return
+    layer.append(group)
+    group.addEventListener('animationend', () => group.remove())
+  }
+
 
   function wrap (name) {
     const original = Puzzle.prototype[name]
@@ -358,7 +390,7 @@
     const bar = document.createElement('div')
     bar.className = 'proto-bar'
     bar.dataset.proto = 'bar'
-    bar.append(row('flash', FLASH, 'Undo flash'), row('preview', PREVIEW, 'Preview'))
+    bar.append(row('flash', FLASH, 'Undo flash'))
     // Keep clicks on the bar away from Penpa+'s and the desk's handlers.
     for (const type of ['pointerdown', 'mousedown']) bar.addEventListener(type, (e) => e.stopPropagation())
     document.body.append(layer, bar)
