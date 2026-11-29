@@ -45,6 +45,19 @@ describe('engine.tabSet', () => {
   })
 })
 
+describe('a pin toggle the code hides', () => {
+  let opened
+  before(async () => { opened = await openSolve(['Line Normal']) })
+  after(async () => { await opened?.context.close() })
+
+  it('is not shown', async () => {
+    const toggle = opened.page.getByRole('button', { name: /^(Pin|Unpin) / }).first()
+    await toggle.waitFor()
+    await toggle.evaluate((button) => { button.hidden = true })
+    assert.equal(await toggle.isVisible(), false)
+  })
+})
+
 describe('the pins', () => {
   let opened
   before(async () => { opened = await openSolve(['Line Normal', 'Sudoku Corner']) })
