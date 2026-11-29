@@ -125,6 +125,12 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: #f3f4f6; }
+/* The hover band sits behind its label's text and rides the label's own slide. It is as wide as its cell less 2px on each end, and as deep as the gutter less 3px on each side. */
+.ui-grid-coordinates { --ui-hover-along: 4px; --ui-hover-across: 6px; }
+.ui-grid-coordinate-hover::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 4px; background: rgba(17, 24, 39, .20); }
+.ui-grid-coordinate-hover[data-axis="column"]::before { width: calc(var(--ui-hover-pitch) - var(--ui-hover-along)); height: calc(var(--ui-coordinates-gutter) - var(--ui-hover-across)); }
+.ui-grid-coordinate-hover[data-axis="row"]::before { width: calc(var(--ui-coordinates-gutter) - var(--ui-hover-across)); height: calc(var(--ui-hover-pitch) - var(--ui-hover-along)); }
+.ui-dark .ui-grid-coordinate-hover::before { background: rgba(255, 255, 255, .30); }
 .ui-card-rules .ui-body { --ui-rules-text: 14px; max-height: 520px; font-size: calc(var(--ui-rules-text) * var(--ui-text-scale, 1)); color: #3b3e45; white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }

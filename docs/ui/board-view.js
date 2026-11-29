@@ -39,6 +39,11 @@
   // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
+  // Where the mouse last was over the board (viewport px), or null once it left.
+  let hoverPoint = null
+  // The labels drawn as `{ node, axis, side, at, text }` (`at`: their centre along the axis, px in the layer), and whether they are a square-cell grid's, the only kind that gets a hover band.
+  let drawnLabels = []
+  let hasSquareLabels = false
   // How many cells of blank ring the engine has cropped from every side of the board (see `engine.cropBlankRing`).
   let croppedCells = 0
 
@@ -93,6 +98,8 @@
     boardBox.classList.toggle('ui-coordinates-on', wanted)
     boardBox.classList.toggle('ui-coordinates-four-sides', wanted && areFarLabelsWanted())
     coordinatesLayer.replaceChildren()
+    hasSquareLabels = false
+    drawnLabels = []
     if (!wanted) {
       return
     }
@@ -100,11 +107,16 @@
     const rows = axes ? null : engine.getGridRows()
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
+    hasSquareLabels = Boolean(axes)
     const box = boardBox.getBoundingClientRect()
     const gutter = coordinatesGutter()
-    const label = (axis, side, { text, band }, left, top) => el('span', {
-      class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
-    }, [String(text)])
+    const label = (axis, side, { text, band }, left, top) => {
+      const node = el('span', {
+        class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
+      }, [String(text)])
+      drawnLabels.push({ node, axis, side, at: axis === 'column' ? left : top, text: String(text) })
+      return node
+    }
     const sides = [['start', 0]]
     // The far sides repeat the labels of a square-cell grid or a grid of rows; the bands of any other grid are not repeated.
     if (isNumbered && areFarLabelsWanted()) {
@@ -114,6 +126,35 @@
       ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
     stickCoordinates()
+    markHoveredLabels()
+  }
+
+  // Marks the column and row labels, on every side drawn, of the cell the mouse is over (its centre lines lie within half a cell pitch of it) for desk.css to put a hover band behind.
+  function markHoveredLabels () {
+    for (const { node } of drawnLabels) {
+      node.classList.remove('ui-grid-coordinate-hover')
+    }
+    if (!hoverPoint || !hasSquareLabels) {
+      return
+    }
+    const box = boardBox.getBoundingClientRect()
+    const starts = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
+    const columns = starts('column')
+    const rows = starts('row')
+    // A one-cell grid has no gap between labels to read the pitch from.
+    const gaps = [columns, rows].flatMap((own) => own.slice(1).map((l, i) => l.at - own[i].at))
+    const pitch = gaps.length ? Math.min(...gaps) : cellPx
+    const under = (own, at) => own.find((l) => Math.abs(l.at - at) <= pitch / 2)
+    const column = under(columns, hoverPoint.x - box.left)
+    const row = under(rows, hoverPoint.y - box.top)
+    if (!column || !row) {
+      return
+    }
+    coordinatesLayer.style.setProperty('--ui-hover-pitch', `${pitch}px`)
+    const hovered = { column: column.text, row: row.text }
+    for (const l of drawnLabels) {
+      l.node.classList.toggle('ui-grid-coordinate-hover', l.text === hovered[l.axis])
+    }
   }
 
   // Slides the column labels down and the row labels right by how far the board has scrolled past the card's top and left
@@ -240,7 +281,20 @@
     boardBox = body.firstElementChild
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
-    boardBox.parentElement.addEventListener('scroll', stickCoordinates)
+    boardBox.parentElement.addEventListener('scroll', () => {
+      stickCoordinates()
+      markHoveredLabels()
+    })
+    boardBox.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') {
+        hoverPoint = { x: event.clientX, y: event.clientY }
+        markHoveredLabels()
+      }
+    })
+    boardBox.addEventListener('pointerleave', () => {
+      hoverPoint = null
+      markHoveredLabels()
+    })
   }
 
   function watch (zoom, card) {
