@@ -114,7 +114,8 @@
     const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    const box = boardBox.getBoundingClientRect()
+    // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
+    const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
@@ -143,7 +144,7 @@
     if (!hoverPoint || isMouseHeld || !hasSquareLabels || !isHoverBandWanted()) {
       return
     }
-    const box = boardBox.getBoundingClientRect()
+    const box = coordinatesLayer.getBoundingClientRect()
     const starts = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
     const columns = starts('column')
     const rows = starts('row')
@@ -167,7 +168,8 @@
   // edges (desk.css reads the two variables), so they stay in view while the cells scroll under them.
   function stickCoordinates () {
     const view = visibleBox(boardBox.parentElement)
-    const box = boardBox.getBoundingClientRect()
+    // The layer's box, as the labels are placed from it, which lies inside the board box's border.
+    const box = coordinatesLayer.getBoundingClientRect()
     coordinatesLayer.style.setProperty('--ui-stick-x', `${Math.max(0, view.left - box.left)}px`)
     coordinatesLayer.style.setProperty('--ui-stick-y', `${Math.max(0, view.top - box.top)}px`)
     // The far labels slide the other way, up and left, when the board's right and bottom edges are past the card's.
