@@ -87,7 +87,7 @@ describe('one name per tool', () => {
     })
   }
 
-  it('names each Composite tool by the text of its combisub_ span on the page, on the chip and the picker row parentheses, with the plain name as the chip\'s hover text', async () => {
+  it('names each Composite tool by the text of its combisub_ span on the page, on the chip and the picker row parentheses, with the plain name and its jump key as the chip\'s hover text', async () => {
     const { page } = opened
     const composites = await page.evaluate(() => engine.listTools().filter((t) => t.mode === 'combi')
       .map(({ submode }) => ({ submode, penpa: document.getElementById(`combisub_${submode}`).textContent.replace(/\s+/g, ' ').trim() })))
@@ -100,7 +100,7 @@ describe('one name per tool', () => {
     assert.deepEqual(leaves.filter(([want, got]) => want !== got), [])
     const blpo = composites.findIndex((c) => c.submode === 'blpo')
     assert.equal(composites[blpo].penpa, 'Black / dot')
-    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').nth(blpo).getAttribute('title'), 'Shade + dot', 'the plain name is the chip\'s hover text')
+    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').nth(blpo).getAttribute('title'), 'Shade + dot (Z)', 'the plain name, then the jump key, is the chip\'s hover text')
   })
 
   it('shows a picker row as the plain name, then Penpa+\'s name in smaller parentheses, once when they match, without the mode its branch shows', async () => {
