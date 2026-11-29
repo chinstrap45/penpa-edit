@@ -183,10 +183,7 @@
 
   const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
   const setFarLabelsWanted = (wanted) => storeAndRefit(FAR_LABELS_KEY, FAR_LABELS_OFF, !wanted)
-  const setHoverBandWanted = (wanted) => {
-    storeFlag(HOVER_BAND_KEY, HOVER_BAND_OFF, !wanted)
-    markHoveredLabels()
-  }
+  const setHoverBandWanted = (wanted) => storeFlag(HOVER_BAND_KEY, HOVER_BAND_OFF, !wanted)
   const setCropWanted = (wanted) => {
     engine.setCropWanted(wanted)
     // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
