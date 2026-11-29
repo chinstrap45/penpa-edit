@@ -12,6 +12,8 @@ import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 const browser = useBrowser()
 const SWITCH = 'Show board coordinates'
 const FAR_SWITCH = 'Labels on all four sides'
+const HOVER_SWITCH = 'Highlight the hovered row and column'
+const SUB_SWITCHES = ['Number the grid only', FAR_SWITCH, HOVER_SWITCH]
 // Cell centres and labels may differ by rounding.
 const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
@@ -486,17 +488,19 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await context.close()
   })
 
-  it('disables "Labels on all four sides" while the coordinates are off and enables it when they are on', async () => {
+  it('hides the coordinates\' sub-options while the coordinates are off and shows them when they are on', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
-    const disabled = async () => {
+    const visible = async () => {
       await openSettings(page)
-      const isDisabled = await page.getByRole('switch', { name: FAR_SWITCH }).isDisabled()
+      const shown = await Promise.all(SUB_SWITCHES.map((name) => page.getByRole('switch', { name }).isVisible()))
       await closeSettings(page)
-      return isDisabled
+      return shown
     }
-    assert.equal(await disabled(), true, 'disabled while the coordinates are off')
+    assert.deepEqual(await visible(), [false, false, false], 'hidden while the coordinates are off')
     await flipSettingsSwitch(page, SWITCH)
-    assert.equal(await disabled(), false, 'enabled once they are on')
+    assert.deepEqual(await visible(), [true, true, true], 'shown once they are on')
+    await flipSettingsSwitch(page, SWITCH)
+    assert.deepEqual(await visible(), [false, false, false], 'hidden again when they are turned off')
     await context.close()
   })
 
@@ -999,6 +1003,31 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     await flipSettingsSwitch(page, FAR_SWITCH)
     await hover(page, 5, 3)
     assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3, ['start']))
+    await context.close()
+  })
+
+  it('marks no label while "Highlight the hovered row and column" is off, and marks again when it is on (#516)', async () => {
+    const { context, page } = await openNineByNine()
+    await flipSettingsSwitch(page, HOVER_SWITCH)
+    await hover(page, 5, 3)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'switch off')
+    await flipSettingsSwitch(page, HOVER_SWITCH)
+    await hover(page, 4, 4)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 4), 'switch on again')
+    await context.close()
+  })
+
+  it('keeps the hover switch across a reload (#516)', async () => {
+    const { context, page } = await openNineByNine()
+    await openSettings(page)
+    assert.equal(await page.getByRole('switch', { name: HOVER_SWITCH }).isChecked(), true, 'on at first')
+    await closeSettings(page)
+    await flipSettingsSwitch(page, HOVER_SWITCH)
+    await page.reload()
+    await waitForDesk(page)
+    await openSettings(page)
+    assert.equal(await page.getByRole('switch', { name: HOVER_SWITCH }).isChecked(), false, 'off after a reload')
+    await closeSettings(page)
     await context.close()
   })
 
