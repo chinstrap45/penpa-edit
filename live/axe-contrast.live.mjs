@@ -74,7 +74,7 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the board coordinates on and a hover band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates.live.mjs)', async (t) => {
+    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates.live.mjs)', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
       await flipSettingsSwitch(page, 'Show board coordinates')
@@ -82,8 +82,9 @@ for (const theme of ['light', 'dark']) {
         const at = (axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`).getBoundingClientRect()
         return { x: (at('column').left + at('column').right) / 2, y: (at('row').top + at('row').bottom) / 2 }
       })
-      await page.mouse.move(point.x, point.y)
-      assert.equal(await page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-hover').length), 4, 'a band is shown')
+      await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
+      await page.mouse.click(point.x, point.y)
+      assert.equal(await page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 4, 'a band is shown')
       assert.deepEqual(await contrastViolations(page), [])
     })
 

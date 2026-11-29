@@ -12,13 +12,13 @@ import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 const browser = useBrowser()
 const SWITCH = 'Show board coordinates'
 const FAR_SWITCH = 'Labels on all four sides'
-const HOVER_SWITCH = 'Highlight the hovered row and column'
-const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, HOVER_SWITCH]
+const SELECTION_SWITCH = 'Highlight the selected row and column'
+const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, SELECTION_SWITCH]
 // Cell centres and labels may differ by rounding.
 const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
 const DRAWN_SLACK_PX = 4
-// How far a hover band's edge may lie from the edge it is laid against: half a device pixel, since the band is meant to meet it.
+// How far a selection band's edge may lie from the edge it is laid against: half a device pixel, since the band is meant to meet it.
 const EDGE_SLACK_PX = 0.5
 // What layout's 1/64 px units and float32 rects leave on an edge that is a whole pixel.
 const WHOLE_PX_SLACK = 0.001
@@ -888,46 +888,207 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   })
 })
 
-describe('the hover band behind the labels of the cell the mouse is over (#513)', () => {
-  const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
-  const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [`column ${columns} ${side}`, `row ${rows} ${side}`]).sort()
+describe('the selection band behind the labels of the selected rows and columns (#527)', () => {
+  const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
+  // The names a band on these columns and rows reads, on the sides drawn: every column of `columns` and every row of `rows`.
+  const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [...[columns].flat().map((c) => `column ${c} ${side}`), ...[rows].flat().map((r) => `row ${r} ${side}`)]).sort()
   // Viewport point at the centre of the cell in column `column` and row `row` (1-based), from the labels' own centres.
   async function cellPoint (page, column, row) {
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     return { x: labels.find((l) => l.axis === 'column' && l.text === String(column)).cx, y: labels.find((l) => l.axis === 'row' && l.text === String(row)).cy }
   }
-  async function hover (page, column, row) {
-    const { x, y } = await cellPoint(page, column, row)
-    await page.mouse.move(x, y)
-    return { x, y }
-  }
-  // The distance between the centres of columns 5 and 6's start labels.
+  // The pitch between two cells' centres, from columns 5 and 6's start labels.
   async function columnPitch (page) {
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
     return labels.find((l) => l.text === '6').cx - labels.find((l) => l.text === '5').cx
   }
+  async function useTool (page, tool) {
+    await setTool(page, tool)
+    await afterChange(page)
+  }
+  async function press (page, { x, y }) {
+    await page.mouse.click(x, y)
+    await afterChange(page)
+  }
+  // Clicks the cell with the Sudoku tool, which selects it.
+  async function selectCell (page, column, row) {
+    await useTool(page, { mode: 'sudoku', submode: '1' })
+    const point = await cellPoint(page, column, row)
+    await press(page, point)
+    return point
+  }
+  const banded = (page) => settle(() => page.evaluate(bandedInPage), [])
+  // What the band reads once it has settled on `expected`.
+  const bandedAs = (page, expected) => settle(() => page.evaluate(bandedInPage), expected)
   const openNineByNine = async () => {
     const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(opened.page, SWITCH)
     return opened
   }
 
-  it('bands the hovered cell\'s column and row labels on all four sides, and moves with the mouse', async () => {
+  it('bands the selected cell\'s column and row labels on all four sides, and moves with the selection', async () => {
     const { context, page } = await openNineByNine()
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before the mouse is on the board')
-    await hover(page, 5, 3)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3))
-    await hover(page, 2, 8)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(2, 8))
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before anything is selected')
+    await selectCell(page, 5, 3)
+    assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
+    await selectCell(page, 2, 8)
+    assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
     await context.close()
+  })
+
+  it('bands every row and column a dragged selection spans, each once', async () => {
+    const { context, page } = await openNineByNine()
+    await useTool(page, { mode: 'sudoku', submode: '1' })
+    const from = await cellPoint(page, 2, 3)
+    const to = await cellPoint(page, 4, 3)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 6 })
+    await page.mouse.up()
+    assert.deepEqual(await bandedAs(page, labelNames([2, 3, 4], 3)), labelNames([2, 3, 4], 3))
+    await context.close()
+  })
+
+  it('bands every row and column of cells that share neither, each once', async () => {
+    const { context, page } = await openNineByNine()
+    await useTool(page, { mode: 'sudoku', submode: '1' })
+    // (2, 3), (2, 7) and (6, 7): column 2 holds two of them and row 7 two.
+    await page.evaluate(() => { pu.selection = [[2, 3], [2, 7], [6, 7]].map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() })
+    assert.deepEqual(await bandedAs(page, labelNames([2, 6], [3, 7])), labelNames([2, 6], [3, 7]))
+    await context.close()
+  })
+
+  it('clears the band when the selection is cleared', async () => {
+    const { context, page } = await openNineByNine()
+    await selectCell(page, 5, 3)
+    assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
+    await page.keyboard.press('Escape')
+    assert.deepEqual(await banded(page), [], 'Escape clears the selection and the band')
+    await context.close()
+  })
+
+  it('follows the selection when the keyboard moves it', async () => {
+    const { context, page } = await openNineByNine()
+    await selectCell(page, 5, 3)
+    await page.keyboard.press('ArrowRight')
+    assert.deepEqual(await bandedAs(page, labelNames(6, 3)), labelNames(6, 3))
+    await page.keyboard.press('ArrowDown')
+    assert.deepEqual(await bandedAs(page, labelNames(6, 4)), labelNames(6, 4))
+    await context.close()
+  })
+
+  it('leaves the band where the selection is as the mouse moves over the board, and marks nothing while nothing is selected', async () => {
+    const { context, page } = await openNineByNine()
+    await useTool(page, { mode: 'sudoku', submode: '1' })
+    const there = await cellPoint(page, 7, 7)
+    await page.mouse.move(there.x, there.y)
+    await afterChange(page)
+    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the mouse over a cell, nothing selected')
+    await selectCell(page, 5, 3)
+    await page.mouse.move(there.x, there.y, { steps: 5 })
+    await afterChange(page)
+    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'the mouse over another cell, the selection\'s cell still banded')
+    await context.close()
+  })
+
+  describe('in a tool that selects no cells, the last press', () => {
+    // Surface paints the cell it is pressed on, so a press and a drag draw as well as mark.
+    const SURFACE = { mode: 'surface', submode: null }
+    // The point on the border between two cells, `at` of the way along the line between their centres.
+    const between = (a, b, at = 0.5) => ({ x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at })
+
+    it('bands the row and column of the cell pressed, until the next press moves it', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, SURFACE)
+      assert.deepEqual(await page.evaluate(bandedInPage), [], 'nothing before a press')
+      await press(page, await cellPoint(page, 5, 3))
+      assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
+      await press(page, await cellPoint(page, 2, 8))
+      assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
+      await context.close()
+    })
+
+    it('stays on the cell a drag began at, and does not follow the mouse', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, SURFACE)
+      const from = await cellPoint(page, 2, 3)
+      const to = await cellPoint(page, 7, 3)
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      for (let step = 0; step <= 10; step++) {
+        await page.mouse.move(from.x + (to.x - from.x) * step / 10, from.y)
+        assert.deepEqual(await page.evaluate(bandedInPage), labelNames(2, 3), `step ${step} of the drag`)
+      }
+      await page.mouse.up()
+      await afterChange(page)
+      assert.deepEqual(await page.evaluate(bandedInPage), labelNames(2, 3), 'released on another cell')
+      await page.mouse.move(from.x, from.y + 60, { steps: 5 })
+      await afterChange(page)
+      assert.deepEqual(await page.evaluate(bandedInPage), labelNames(2, 3), 'the mouse moved on')
+      await context.close()
+    })
+
+    it('clears on a press off every cell', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, SURFACE)
+      await press(page, await cellPoint(page, 5, 3))
+      assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
+      const { canvas } = await readCells(page)
+      await press(page, { x: canvas.left + 3, y: canvas.top + 3 })
+      assert.deepEqual(await banded(page), [], 'a press on the canvas\'s margin')
+      await context.close()
+    })
+
+    it('is replaced by the selection in a tool that selects, and comes back in one that does not', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, SURFACE)
+      await press(page, await cellPoint(page, 5, 3))
+      await useTool(page, { mode: 'sudoku', submode: '1' })
+      assert.deepEqual(await banded(page), [], 'a tool that selects, nothing selected')
+      await press(page, await cellPoint(page, 7, 7))
+      assert.deepEqual(await bandedAs(page, labelNames(7, 7)), labelNames(7, 7), 'the selection')
+      await context.close()
+    })
+
+    it('starts with none in a new puzzle', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, SURFACE)
+      await press(page, await cellPoint(page, 5, 3))
+      assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
+      await page.evaluate(() => { document.getElementById('nb_size1').value = 9; document.getElementById('nb_size2').value = 9; create_newboard() })
+      assert.deepEqual(await banded(page), [])
+      await context.close()
+    })
+
+    it('bands both cells of an inner edge pressed, and the one cell of an edge on the grid\'s border', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, { mode: 'lineE', submode: '4' })
+      const [a, b] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 3)]
+      await press(page, between(a, b))
+      assert.deepEqual(await bandedAs(page, labelNames([4, 5], 3)), labelNames([4, 5], 3), 'the edge between columns 4 and 5 in row 3')
+      const [above, top] = [await cellPoint(page, 5, 1), await cellPoint(page, 5, 1)]
+      const pitch = await columnPitch(page)
+      await press(page, { x: above.x, y: top.y - pitch / 2 })
+      assert.deepEqual(await bandedAs(page, labelNames(5, 1)), labelNames(5, 1), 'the grid\'s top edge over column 5')
+      await context.close()
+    })
+
+    it('bands the two rows and two columns of a corner pressed', async () => {
+      const { context, page } = await openNineByNine()
+      await useTool(page, { mode: 'lineE', submode: '1' })
+      const [first, last] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 4)]
+      await press(page, between(first, last))
+      assert.deepEqual(await bandedAs(page, labelNames([4, 5], [3, 4])), labelNames([4, 5], [3, 4]))
+      await context.close()
+    })
   })
 
   it('sizes a band to its label\'s cell along the axis and to the gutter across it', async () => {
     const { context, page } = await openNineByNine()
-    await hover(page, 5, 3)
+    await selectCell(page, 5, 3)
     const pitch = await columnPitch(page)
     const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft))
-    const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, zIndex: getComputedStyle(n, '::before').zIndex, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
+    const sizes = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => [`${n.dataset.axis} ${n.dataset.side}`, { radius: getComputedStyle(n, '::before').borderTopLeftRadius, zIndex: getComputedStyle(n, '::before').zIndex, width: parseFloat(getComputedStyle(n, '::before').width), height: parseFloat(getComputedStyle(n, '::before').height) }])))
     assert.equal(Object.keys(sizes).length, 4)
     for (const [name, size] of Object.entries(sizes)) {
       const isColumn = name.startsWith('column')
@@ -945,7 +1106,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     return {
       layer: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
       gutter: parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft),
-      bands: [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => {
+      bands: [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => {
         const r = n.getBoundingClientRect()
         const style = getComputedStyle(n, '::before')
         const shift = new DOMMatrix(style.transform)
@@ -962,27 +1123,27 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     return { outer, inner, along, sign: b.side === 'end' ? -1 : 1 }
   }
 
-  it('lays each side\'s band inside the coordinates layer, against its outer edge, and over the hovered cell\'s span (#521)', async () => {
+  it('lays each side\'s band inside the coordinates layer, against its outer edge, and over the selected cell\'s span (#521)', async () => {
     const { context, page } = await openNineByNine()
-    const { x, y } = await hover(page, 5, 3)
+    const { x, y } = await selectCell(page, 5, 3)
     const { cells } = await readCells(page)
     const { layer, bands } = await page.evaluate(bandsInPage)
     const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
-    assert.ok(cell, 'the mouse is over a cell')
+    assert.ok(cell, 'the click landed on a cell')
     assert.equal(bands.length, 4)
     for (const b of bands) {
       const name = `${b.axis} ${b.side}`
       assert.ok(b.left >= layer.left - EDGE_SLACK_PX && b.right <= layer.right + EDGE_SLACK_PX && b.top >= layer.top - EDGE_SLACK_PX && b.bottom <= layer.bottom + EDGE_SLACK_PX, `${name} band lies inside the coordinates layer`)
       const { outer, along } = bandEdges(b)
       assertWithin(b[outer], layer[outer], EDGE_SLACK_PX, `${name} band's ${outer}, the layer's`)
-      assertWithin((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2, ROUNDING_SLACK_PX, `${name} band's middle along the axis, the hovered cell's`)
+      assertWithin((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2, ROUNDING_SLACK_PX, `${name} band's middle along the axis, the selected cell's`)
     }
     await context.close()
   })
 
   it('lands each band\'s four edges on whole pixels, filling its gutter and cell (#523)', async () => {
     const { context, page } = await openNineByNine()
-    const { x, y } = await hover(page, 5, 3)
+    const { x, y } = await selectCell(page, 5, 3)
     const { cells } = await readCells(page)
     const { layer, gutter, bands } = await page.evaluate(bandsInPage)
     const cell = Object.values(cells).find((c) => c.left <= x && x <= c.right && c.top <= y && y <= c.bottom)
@@ -995,8 +1156,8 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
       const { outer, inner, along, sign } = bandEdges(b)
       assertWithin(b[outer], layer[outer], ROUNDING_SLACK_PX, `${name} band's ${outer}, the layer's`)
       assertWithin(b[inner], layer[outer] + sign * gutter, ROUNDING_SLACK_PX, `${name} band's ${inner}, a gutter in from it`)
-      assertWithin(b[along[0]], cell[along[0]], ROUNDING_SLACK_PX, `${name} band's ${along[0]}, the hovered cell's`)
-      assertWithin(b[along[1]], cell[along[1]], ROUNDING_SLACK_PX, `${name} band's ${along[1]}, the hovered cell's`)
+      assertWithin(b[along[0]], cell[along[0]], ROUNDING_SLACK_PX, `${name} band's ${along[0]}, the selected cell's`)
+      assertWithin(b[along[1]], cell[along[1]], ROUNDING_SLACK_PX, `${name} band's ${along[1]}, the selected cell's`)
     }
     await context.close()
   })
@@ -1005,7 +1166,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     const { context, page } = await openNineByNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
-    await page.mouse.move(view.left + 120, view.top + 120)
+    await page.mouse.click(view.left + 120, view.top + 120)
     const slid = await scrollThird(page)
     const { bands } = await page.evaluate(bandsInPage)
     assert.ok(bands.length > 0, 'the bands are drawn')
@@ -1036,7 +1197,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     it(`paints a band over its whole gutter and leaves the board's border as it was, in the ${theme} theme (#523)`, async () => {
       const { context, page } = await openNineByNine()
       await showTheme(page, theme)
-      await hover(page, 5, 3)
+      await selectCell(page, 5, 3)
       const { layer, bands } = await page.evaluate(bandsInPage)
       const near = bands.find((b) => b.axis === 'column' && b.side === 'start')
       const bandAt = (axis, side) => bands.find((b) => b.axis === axis && b.side === side)
@@ -1064,88 +1225,47 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
     })
   }
 
-  it('reads the mouse against the layer\'s box, so a point half a pixel inside a cell\'s edge is still in that cell (#521)', async () => {
-    const { context, page } = await openNineByNine()
-    const { x, y } = await cellPoint(page, 5, 3)
-    const pitch = await columnPitch(page)
-    await page.mouse.move(x + pitch / 2 - 0.5, y)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'just inside the right edge of column 5')
-    await page.mouse.move(x - pitch / 2 + 0.5, y)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'just inside the left edge of column 5')
-    await context.close()
-  })
-
-  it('leaves no band once the mouse leaves the board, or rests in the gutter', async () => {
-    const { context, page } = await openNineByNine()
-    const { x, y } = await hover(page, 5, 3)
-    assert.equal((await page.evaluate(bandedInPage)).length, 4)
-    const { canvas } = await readCells(page)
-    await page.mouse.move(x, canvas.top - 12)
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'in the gutter above the board')
-    await hover(page, 5, 3)
-    await page.mouse.move(5, y)
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'off the board')
-    await context.close()
-  })
-
   it('leaves no band when the coordinates are turned off', async () => {
     const { context, page } = await openNineByNine()
-    await hover(page, 5, 3)
-    assert.equal((await page.evaluate(bandedInPage)).length, 4)
+    await selectCell(page, 5, 3)
+    assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
     await flipSettingsSwitch(page, SWITCH)
     assert.deepEqual(await page.evaluate(bandedInPage), [])
     assert.deepEqual(await page.evaluate(labelsInPage), [])
     await context.close()
   })
 
-  it('does not follow the keyboard selection, and does not follow a touch pointer', async () => {
-    const { context, page } = await openNineByNine()
-    const { x, y } = await hover(page, 5, 3)
-    await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0] })
-    await page.mouse.move(2, 2)
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the mouse is off the board')
-    const cursor = () => page.evaluate(() => JSON.stringify(engine.getFocusRect()?.cell))
-    const before = await cursor()
-    await page.keyboard.press('ArrowRight')
-    assert.notEqual(await cursor(), before, 'the arrow key moved the selection')
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the selection moved, and no band follows it')
-    await page.evaluate(({ x, y }) => document.querySelector('.ui-card-board .ui-body > *').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', clientX: x, clientY: y, bubbles: true })), { x, y })
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'a touch pointer draws no band')
-    await context.close()
-  })
-
   it('bands only the sides that are drawn when "Labels on all four sides" is off (#509)', async () => {
     const { context, page } = await openNineByNine()
     await flipSettingsSwitch(page, FAR_SWITCH)
-    await hover(page, 5, 3)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3, ['start']))
+    await selectCell(page, 5, 3)
+    assert.deepEqual(await bandedAs(page, labelNames(5, 3, ['start'])), labelNames(5, 3, ['start']))
     await context.close()
   })
 
-  it('marks no label while "Highlight the hovered row and column" is off, and marks again when it is on (#516)', async () => {
+  it('marks no label while "Highlight the selected row and column" is off, and marks again when it is on (#516)', async () => {
     const { context, page } = await openNineByNine()
-    await hover(page, 5, 3)
-    assert.equal((await page.evaluate(bandedInPage)).length, 4, 'banded before the switch is off')
-    await flipSettingsSwitch(page, HOVER_SWITCH)
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the band is cleared when the switch goes off')
-    await hover(page, 5, 3)
+    await selectCell(page, 5, 3)
+    assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4, 'banded before the switch is off')
+    await flipSettingsSwitch(page, SELECTION_SWITCH)
+    assert.deepEqual(await banded(page), [], 'the band is cleared when the switch goes off')
+    await selectCell(page, 4, 4)
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'switch off')
-    await flipSettingsSwitch(page, HOVER_SWITCH)
-    await hover(page, 4, 4)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 4), 'switch on again')
+    await flipSettingsSwitch(page, SELECTION_SWITCH)
+    assert.deepEqual(await bandedAs(page, labelNames(4, 4)), labelNames(4, 4), 'switch on again')
     await context.close()
   })
 
-  it('keeps the hover switch across a reload (#516)', async () => {
+  it('keeps the selection switch across a reload (#516)', async () => {
     const { context, page } = await openNineByNine()
     await openSettings(page)
-    assert.equal(await page.getByRole('switch', { name: HOVER_SWITCH }).isChecked(), true, 'on at first')
+    assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), true, 'on at first')
     await closeSettings(page)
-    await flipSettingsSwitch(page, HOVER_SWITCH)
+    await flipSettingsSwitch(page, SELECTION_SWITCH)
     await page.reload()
     await waitForDesk(page)
     await openSettings(page)
-    assert.equal(await page.getByRole('switch', { name: HOVER_SWITCH }).isChecked(), false, 'off after a reload')
+    assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), false, 'off after a reload')
     await closeSettings(page)
     await context.close()
   })
@@ -1153,116 +1273,60 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
   it('bands a one-cell grid', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 1, rows: 1 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    await hover(page, 1, 1)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(1, 1))
+    await selectCell(page, 1, 1)
+    assert.deepEqual(await bandedAs(page, labelNames(1, 1)), labelNames(1, 1))
     const [cell] = Object.values((await readCells(page)).cells)
-    const width = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate-hover[data-axis="column"][data-side="start"]'), '::before').width))
+    const width = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate-selected[data-axis="column"][data-side="start"]'), '::before').width))
     assert.ok(Math.abs(width - (cell.right - cell.left)) <= SLACK_PX, `the band is ${width} wide, its cell ${cell.right - cell.left}`)
     await context.close()
   })
 
-  it('bands a framed cell, and nothing on a clue-margin cell under "Number the inner grid only"', async () => {
+  it('bands a framed cell, and only the label a clue-margin cell has under "Number the inner grid only"', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    await hover(page, 4, 6)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 6))
+    await selectCell(page, 4, 6)
+    assert.deepEqual(await bandedAs(page, labelNames(4, 6)), labelNames(4, 6))
     const { x, y } = await cellPoint(page, 1, 1)
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     const pitch = labels.find((l) => l.axis === 'column' && l.text === '2').cx - x
-    await page.mouse.move(x - pitch, y)
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the clue margin left of the grid')
-    await page.mouse.move(x, y - pitch)
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'the clue margin above the grid')
+    await press(page, { x: x - pitch, y })
+    assert.deepEqual(await bandedAs(page, labelNames([], 1)), labelNames([], 1), 'the clue margin left of the grid is in row 1 and in no labelled column')
+    await press(page, { x, y: y - pitch })
+    assert.deepEqual(await bandedAs(page, labelNames(1, [])), labelNames(1, []), 'the clue margin above the grid is in column 1 and in no labelled row')
     await context.close()
   })
 
   it('draws no band on a grid that is not square', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
+    await useTool(page, { mode: 'sudoku', submode: '1' })
     const labels = await page.evaluate(labelsInPage)
     const first = labels.find((l) => l.axis === 'row')
     const second = labels.find((l) => l.axis === 'column')
-    await page.mouse.move(second.cx, first.cy)
-    assert.deepEqual(await page.evaluate(bandedInPage), [])
+    await press(page, { x: second.cx, y: first.cy })
+    assert.deepEqual(await banded(page), [])
     await context.close()
   })
 
-  it('stays on the cell under the mouse when the board scrolls, labels slid or not', async () => {
+  it('stays on the selected cell\'s labels when the board scrolls, labels slid or not', async () => {
     const { context, page } = await openNineByNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
-    const x = view.left + 120
-    const y = view.top + 120
-    await page.mouse.move(x, y)
+    await useTool(page, { mode: 'sudoku', submode: '1' })
+    await press(page, { x: view.left + 120, y: view.top + 120 })
+    const before = await banded(page)
+    assert.equal(before.length, 4, 'the click selected a cell')
     await scrollThird(page)
-    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
-    const nearest = (axis, at) => labels.filter((l) => l.axis === axis).sort((p, q) => Math.abs((axis === 'column' ? p.cx : p.cy) - at) - Math.abs((axis === 'column' ? q.cx : q.cy) - at))[0].text
-    const columnAt = nearest('column', x)
-    const rowAt = nearest('row', y)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(columnAt, rowAt), 'the band is on the labels of the cell now under the mouse')
+    assert.deepEqual(await page.evaluate(bandedInPage), before, 'the same labels are banded')
     await context.close()
   })
 
-  it('hides the band while a mouse button is held, and brings it back on release without moving the pointer (#518)', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await hover(page, 4, 6)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 6))
-    await page.mouse.down()
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'button held over the cell')
-    await page.mouse.up()
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(4, 6), 'released: the hovered cell is banded again')
-    await context.close()
-  })
-
-  it('marks nothing at any point of a drag across several cells (#518)', async () => {
-    const { context, page } = await openNineByNine()
-    const from = await cellPoint(page, 2, 3)
-    const to = await cellPoint(page, 7, 3)
-    await page.mouse.move(from.x, from.y)
-    await page.mouse.down()
-    for (let step = 0; step <= 10; step++) {
-      await page.mouse.move(from.x + (to.x - from.x) * step / 10, from.y)
-      assert.deepEqual(await page.evaluate(bandedInPage), [], `step ${step} of the drag`)
-    }
-    await page.mouse.up()
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(7, 3), 'on release the band is on the cell under the pointer')
-    await context.close()
-  })
-
-  it('ends the hold on a pointercancel, and on a move that reports no button down (#518)', async () => {
-    const { context, page } = await openNineByNine()
-    const { x, y } = await hover(page, 5, 3)
-    const fire = (type, init) => page.evaluate(({ type, init }) => document.querySelector('.ui-card-board .ui-body > *').dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', bubbles: true, ...init })), { type, init })
-    await fire('pointerdown', { clientX: x, clientY: y, buttons: 1 })
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'held')
-    await fire('pointercancel', { clientX: x, clientY: y })
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'after a pointercancel')
-    await fire('pointerdown', { clientX: x, clientY: y, buttons: 2 })
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'held again, its release lost')
-    await page.mouse.move(x + 1, y)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'a move with no button down ends it')
-    await context.close()
-  })
-
-  it('brings the band back after a button held when the pointer leaves the board (#518)', async () => {
-    const { context, page } = await openNineByNine()
-    const { x, y } = await hover(page, 5, 3)
-    await page.mouse.down()
-    await page.mouse.move(5, y)
-    await page.mouse.up()
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'released off the board')
-    await page.mouse.move(x, y)
-    assert.deepEqual(await page.evaluate(bandedInPage), labelNames(5, 3), 'the next hover is banded: no stuck held state')
-    await context.close()
-  })
-
-  for (const [theme, ink] of [['light', 'rgba(17, 24, 39, 0.1)'], ['dark', 'rgba(255, 255, 255, 0.2)']]) {
-    it(`inks the band ${ink} in the ${theme} theme (#518)`, async () => {
+  for (const [theme, ink] of [['light', 'rgba(17, 24, 39, 0.08)'], ['dark', 'rgba(255, 255, 255, 0.15)']]) {
+    it(`inks the band ${ink} in the ${theme} theme`, async () => {
       const { context, page } = await openNineByNine()
       await showTheme(page, theme)
-      await hover(page, 5, 3)
-      const inks = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate-hover')].map((n) => getComputedStyle(n, '::before').backgroundColor))
+      await selectCell(page, 5, 3)
+      const inks = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => getComputedStyle(n, '::before').backgroundColor))
       assert.deepEqual(inks, [ink, ink, ink, ink])
       await context.close()
     })
@@ -1273,10 +1337,10 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
       const { context, page } = await openNineByNine()
       await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
       await showTheme(page, theme)
-      await hover(page, 5, 3)
-      const banded = new Set(await page.evaluate(bandedInPage))
-      assert.equal(banded.size, 4)
-      const contrasts = (await drawnContrasts(page)).filter((c) => banded.has(c.label.replace(/^(\w+) (\d+) on the (\w+) side$/, '$1 $2 $3')))
+      await selectCell(page, 5, 3)
+      const marked = new Set(await bandedAs(page, labelNames(5, 3)))
+      assert.equal(marked.size, 4)
+      const contrasts = (await drawnContrasts(page)).filter((c) => marked.has(c.label.replace(/^(\w+) (\d+) on the (\w+) side$/, '$1 $2 $3')))
       assert.equal(contrasts.length, 4)
       for (const { label, ratio, ground } of contrasts) {
         assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: banded ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)

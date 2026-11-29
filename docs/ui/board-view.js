@@ -20,8 +20,11 @@
   const GRID_NUMBERING_ALL = 'all'
   const FAR_LABELS_KEY = 'chinstrap-solve-labels-all-sides-v1'
   const FAR_LABELS_OFF = 'off'
-  const HOVER_BAND_KEY = 'chinstrap-solve-hover-band-v1'
-  const HOVER_BAND_OFF = 'off'
+  // The key keeps its first name, so a saved off stays off.
+  const SELECTION_BAND_KEY = 'chinstrap-solve-hover-band-v1'
+  const SELECTION_BAND_OFF = 'off'
+  // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
+  const LABEL_MATCH_PX = 1
 
   // The Board card's body, which holds the board and scrolls it.
   let body = null
@@ -41,17 +44,13 @@
   // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
-  // Where the mouse last was over the board (viewport px), or null once it left.
-  let hoverPoint = null
-  // Whether a mouse button is held on the board: no band shows then, so a drag does not drag a band along.
-  let isMouseHeld = false
-  // The labels drawn as `{ node, axis, side, at, text }` (`at`: their centre along the axis, px in the layer), and whether they are a square-cell grid's, the only kind that gets a hover band.
+  // The labels drawn as `{ node, axis, side, at, text }` (`at`: their centre along the axis, px in the layer), and whether they are a square-cell grid's, the only kind that gets a selection band.
   let drawnLabels = []
   let hasSquareLabels = false
-  // The labels under the mouse, which carry a hover band, and the cell pitch their band is as wide as.
-  let hoveredLabels = []
-  let hoverPitch = 0
-  // How far stickCoordinates last slid each side's labels, which a hover band rides.
+  // The labels of the marked rows and columns, which carry a selection band, and the cell pitch their band is as wide as.
+  let markedLabels = []
+  let bandPitch = 0
+  // How far stickCoordinates last slid each side's labels, which a selection band rides.
   let slides = { x: 0, y: 0, endX: 0, endY: 0 }
   // How many cells of blank ring the engine has cropped from every side of the board (see `engine.cropBlankRing`).
   let croppedCells = 0
@@ -64,7 +63,7 @@
 
   const areFarLabelsWanted = () => localStorage.getItem(FAR_LABELS_KEY) !== FAR_LABELS_OFF
 
-  const isHoverBandWanted = () => localStorage.getItem(HOVER_BAND_KEY) !== HOVER_BAND_OFF
+  const isSelectionBandWanted = () => localStorage.getItem(SELECTION_BAND_KEY) !== SELECTION_BAND_OFF
 
   // The width of one gutter the coordinates sit in.
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
@@ -138,52 +137,44 @@
       ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
     stickCoordinates()
-    markHoveredLabels()
+    markSelectedLabels()
   }
 
-  // Marks the column and row labels, on every side drawn, of the cell the mouse is over (its centre lines lie within half a cell pitch of it) for desk.css to put a hover band behind.
-  function markHoveredLabels () {
+  // Marks the column and row labels, on every side drawn, of the rows and columns the engine marks (the selection's, or the last press's) for desk.css to put a selection band behind.
+  function markSelectedLabels () {
     for (const { node } of drawnLabels) {
-      node.classList.remove('ui-grid-coordinate-hover')
+      node.classList.remove('ui-grid-coordinate-selected')
     }
-    hoveredLabels = []
-    if (!hoverPoint || isMouseHeld || !hasSquareLabels || !isHoverBandWanted()) {
+    markedLabels = []
+    const marked = hasSquareLabels && isSelectionBandWanted() ? engine.getMarkedAxes() : null
+    if (!marked) {
       return
     }
     const box = coordinatesLayer.getBoundingClientRect()
     const starts = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
-    const columns = starts('column')
-    const rows = starts('row')
     // A one-cell grid has no gap between labels to read the pitch from.
-    const gaps = [columns, rows].flatMap((own) => own.slice(1).map((l, i) => l.at - own[i].at))
-    const pitch = gaps.length ? Math.min(...gaps) : cellPx
-    const under = (own, at) => own.find((l) => Math.abs(l.at - at) <= pitch / 2)
-    const column = under(columns, hoverPoint.x - box.left)
-    const row = under(rows, hoverPoint.y - box.top)
-    if (!column || !row) {
-      return
+    const gaps = ['column', 'row'].flatMap((axis) => starts(axis).slice(1).map((l, i) => l.at - starts(axis)[i].at))
+    bandPitch = gaps.length ? Math.min(...gaps) : cellPx
+    const isMarked = (l) => marked[`${l.axis}s`].some((px) => Math.abs(px - (l.at + (l.axis === 'column' ? box.left : box.top))) <= LABEL_MATCH_PX)
+    markedLabels = drawnLabels.filter(isMarked)
+    for (const { node } of markedLabels) {
+      node.classList.add('ui-grid-coordinate-selected')
     }
-    hoverPitch = pitch
-    const hovered = { column: column.text, row: row.text }
-    for (const l of drawnLabels) {
-      l.node.classList.toggle('ui-grid-coordinate-hover', l.text === hovered[l.axis])
-    }
-    hoveredLabels = drawnLabels.filter((l) => l.text === hovered[l.axis])
-    snapHoverBands()
+    snapSelectionBands()
   }
 
-  // Gives each hover band whole-pixel edges: its cell's span along the axis, and the gutter's depth across it from the layer's edge, slid with the label. The edge on the board's border rounds inward, so the border pixel stays untouched.
-  function snapHoverBands () {
+  // Gives each selection band whole-pixel edges: its cell's span along the axis, and the gutter's depth across it from the layer's edge, slid with the label. The edge on the board's border rounds inward, so the border pixel stays untouched.
+  function snapSelectionBands () {
     const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
-    for (const { node, axis, side, at } of hoveredLabels) {
+    for (const { node, axis, side, at } of markedLabels) {
       const isColumn = axis === 'column'
       const isFar = side === 'end'
       const slide = isColumn ? (isFar ? slides.endY : slides.y) : (isFar ? slides.endX : slides.x)
       const [along, outer] = isColumn ? [box.left, isFar ? box.bottom : box.top] : [box.top, isFar ? box.right : box.left]
       const edge = isFar ? Math.floor(outer + slide) : Math.ceil(outer + slide)
       const deep = Math.round(outer + slide + (isFar ? -gutter : gutter))
-      const [start, end] = [Math.round(along + at - hoverPitch / 2), Math.round(along + at + hoverPitch / 2)]
+      const [start, end] = [Math.round(along + at - bandPitch / 2), Math.round(along + at + bandPitch / 2)]
       const [across0, across1] = [Math.min(edge, deep), Math.max(edge, deep)]
       const [left, top, right, bottom] = isColumn ? [start, across0, end, across1] : [across0, start, across1, end]
       const own = node.getBoundingClientRect()
@@ -218,7 +209,10 @@
 
   const setGridNumberedOnly = (only) => storeAndRefit(GRID_NUMBERING_KEY, GRID_NUMBERING_ALL, !only)
   const setFarLabelsWanted = (wanted) => storeAndRefit(FAR_LABELS_KEY, FAR_LABELS_OFF, !wanted)
-  const setHoverBandWanted = (wanted) => storeFlag(HOVER_BAND_KEY, HOVER_BAND_OFF, !wanted)
+  const setSelectionBandWanted = (wanted) => {
+    storeFlag(SELECTION_BAND_KEY, SELECTION_BAND_OFF, !wanted)
+    markSelectedLabels()
+  }
   const setCropWanted = (wanted) => {
     engine.setCropWanted(wanted)
     // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
@@ -323,36 +317,7 @@
     boardBox.append(coordinatesLayer)
     boardBox.parentElement.addEventListener('scroll', () => {
       stickCoordinates()
-      markHoveredLabels()
-    })
-    boardBox.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'mouse') {
-        // A press whose release never reached the board (a context menu that opened on the press) is over once a move reports no button down.
-        if (event.buttons === 0) {
-          isMouseHeld = false
-        }
-        hoverPoint = { x: event.clientX, y: event.clientY }
-        markHoveredLabels()
-      }
-    })
-    boardBox.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse') {
-        isMouseHeld = true
-        markHoveredLabels()
-      }
-    })
-    const release = (event) => {
-      if (event.pointerType === 'mouse') {
-        isMouseHeld = false
-        markHoveredLabels()
-      }
-    }
-    boardBox.addEventListener('pointerup', release)
-    boardBox.addEventListener('pointercancel', release)
-    boardBox.addEventListener('pointerleave', () => {
-      isMouseHeld = false
-      hoverPoint = null
-      markHoveredLabels()
+      markSelectedLabels()
     })
   }
 
@@ -403,7 +368,7 @@
     setGridNumberedOnly,
     areFarLabelsWanted,
     setFarLabelsWanted,
-    isHoverBandWanted,
-    setHoverBandWanted
+    isSelectionBandWanted,
+    setSelectionBandWanted
   }
 })()

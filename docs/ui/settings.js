@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, storeFlag } = window.uiKit
-  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly, areFarLabelsWanted, setFarLabelsWanted, isHoverBandWanted, setHoverBandWanted } = window.boardView
+  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly, areFarLabelsWanted, setFarLabelsWanted, isSelectionBandWanted, setSelectionBandWanted } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -140,9 +140,9 @@
     gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
     const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])
     farLabelsSwitch.addEventListener('change', () => setFarLabelsWanted(farLabelsSwitch.checked))
-    const hoverBandSwitch = el('wa-switch', {}, ['Highlight the hovered row and column'])
-    hoverBandSwitch.addEventListener('change', () => setHoverBandWanted(hoverBandSwitch.checked))
-    const coordinatesSubSettings = [gridOnlySwitch, farLabelsSwitch, hoverBandSwitch].map((subSwitch) => el('div', { class: 'ui-sub-setting' }, [subSwitch]))
+    const selectionBandSwitch = el('wa-switch', {}, ['Highlight the selected row and column'])
+    selectionBandSwitch.addEventListener('change', () => setSelectionBandWanted(selectionBandSwitch.checked))
+    const coordinatesSubSettings = [gridOnlySwitch, farLabelsSwitch, selectionBandSwitch].map((subSwitch) => el('div', { class: 'ui-sub-setting' }, [subSwitch]))
     const showCoordinatesSubSettings = () => coordinatesSubSettings.forEach((row) => { row.hidden = !coordinatesSwitch.checked })
     coordinatesSwitch.addEventListener('change', () => {
       setCoordinatesWanted(coordinatesSwitch.checked)
@@ -213,7 +213,7 @@
       gridOnlySwitch.checked = isGridNumberedOnly()
       cropSwitch.checked = isCropWanted()
       farLabelsSwitch.checked = areFarLabelsWanted()
-      hoverBandSwitch.checked = isHoverBandWanted()
+      selectionBandSwitch.checked = isSelectionBandWanted()
       showCoordinatesSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
