@@ -87,7 +87,7 @@ describe('one name per tool', () => {
     })
   }
 
-  it('names each Composite tool by the text of its combisub_ span on the page, on the chip and the picker row parentheses, with the plain name as the chip\'s hover text', async () => {
+  it('names each Composite tool by the text of its combisub_ span on the page, on the chip and the picker row parentheses, with the plain name and its jump key as the chip\'s hover text', async () => {
     const { page } = opened
     const composites = await page.evaluate(() => engine.listTools().filter((t) => t.mode === 'combi')
       .map(({ submode }) => ({ submode, penpa: document.getElementById(`combisub_${submode}`).textContent.replace(/\s+/g, ' ').trim() })))
@@ -100,7 +100,7 @@ describe('one name per tool', () => {
     assert.deepEqual(leaves.filter(([want, got]) => want !== got), [])
     const blpo = composites.findIndex((c) => c.submode === 'blpo')
     assert.equal(composites[blpo].penpa, 'Black / dot')
-    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').nth(blpo).getAttribute('title'), 'Shade + dot', 'the plain name is the chip\'s hover text')
+    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').nth(blpo).getAttribute('title'), 'Shade + dot (Z)', 'the plain name, then the jump key, is the chip\'s hover text')
   })
 
   it('shows a picker row as the plain name, then Penpa+\'s name in smaller parentheses, once when they match, without the mode its branch shows', async () => {
@@ -137,20 +137,21 @@ describe('one name per tool', () => {
     assert.deepEqual(names, ['quarter', 'side'])
   })
 
-  it('gives a chip the tool\'s plain name as its tooltip, and none when the plain names do not know the tool', async () => {
+  it('gives a chip the tool\'s plain name as its tooltip, and only its keys when the plain names do not know the tool', async () => {
     const { page } = opened
     const [surface] = (await listedTools(page)).filter((t) => t.mode === 'surface')
     await pin(page, [{ ...surface, style: null }])
     await setTool(page, { mode: 'line', submode: '1' })
     await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
     const lineChip = await recentChipOf(page, { mode: 'line', submode: '1' })
-    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), 'Shade cells')
+    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), 'Shade cells (Z)')
     assert.equal(await lineChip.getAttribute('title'), 'Line', 'a Recent chip too')
     const unknown = await page.evaluate(() => engine.listTools().find((t) => !window.toolGuide.tooltipAttrs(t).title))
     assert.ok(unknown, 'some listed tool has no plain name')
     await pin(page, [{ mode: unknown.mode, submode: unknown.submode, style: null }])
     await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
-    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), null)
+    const unknownLabel = await page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((l) => l.mode === t.mode && l.submode === t.submode)), unknown)
+    assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), `${unknownLabel} (Z)`, 'the label, since a jump key is all it has to add')
     await pin(page, [])
     await setTool(page, { mode: unknown.mode, submode: unknown.submode })
     const unknownChip = await recentChipOf(page, unknown)
