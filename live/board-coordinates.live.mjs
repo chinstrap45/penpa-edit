@@ -22,6 +22,8 @@ const DRAWN_SLACK_PX = 4
 const EDGE_SLACK_PX = 0.5
 // What layout's 1/64 px units and float32 rects leave on an edge that is a whole pixel.
 const WHOLE_PX_SLACK = 0.001
+// Rounding an edge to a whole pixel moves it by up to half a pixel.
+const ROUNDING_SLACK_PX = 0.5 + WHOLE_PX_SLACK
 
 function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square' }) {
   document.getElementById('gridtype').value = gridtype
@@ -973,7 +975,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
       assert.ok(b.left >= layer.left - EDGE_SLACK_PX && b.right <= layer.right + EDGE_SLACK_PX && b.top >= layer.top - EDGE_SLACK_PX && b.bottom <= layer.bottom + EDGE_SLACK_PX, `${name} band lies inside the coordinates layer`)
       const { outer, along } = bandEdges(b)
       assertWithin(b[outer], layer[outer], EDGE_SLACK_PX, `${name} band's ${outer}, the layer's`)
-      assertWithin((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2, EDGE_SLACK_PX, `${name} band's middle along the axis, the hovered cell's`)
+      assertWithin((b[along[0]] + b[along[1]]) / 2, (cell[along[0]] + cell[along[1]]) / 2, ROUNDING_SLACK_PX, `${name} band's middle along the axis, the hovered cell's`)
     }
     await context.close()
   })
@@ -991,10 +993,10 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
         assertWithin(b[edge], Math.round(b[edge]), WHOLE_PX_SLACK, `${name} band's ${edge} is not a whole pixel`)
       }
       const { outer, inner, along, sign } = bandEdges(b)
-      assertWithin(b[outer], layer[outer], 0.5, `${name} band's ${outer}, the layer's`)
-      assertWithin(b[inner], layer[outer] + sign * gutter, 0.5, `${name} band's ${inner}, a gutter in from it`)
-      assertWithin(b[along[0]], cell[along[0]], 0.5, `${name} band's ${along[0]}, the hovered cell's`)
-      assertWithin(b[along[1]], cell[along[1]], 0.5, `${name} band's ${along[1]}, the hovered cell's`)
+      assertWithin(b[outer], layer[outer], ROUNDING_SLACK_PX, `${name} band's ${outer}, the layer's`)
+      assertWithin(b[inner], layer[outer] + sign * gutter, ROUNDING_SLACK_PX, `${name} band's ${inner}, a gutter in from it`)
+      assertWithin(b[along[0]], cell[along[0]], ROUNDING_SLACK_PX, `${name} band's ${along[0]}, the hovered cell's`)
+      assertWithin(b[along[1]], cell[along[1]], ROUNDING_SLACK_PX, `${name} band's ${along[1]}, the hovered cell's`)
     }
     await context.close()
   })
@@ -1020,7 +1022,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
   })
 
   // The red channel of each [x, y] of a screenshot of the page.
-  const pixelsInPage = async (base64, points) => {
+  const pixelsInPage = async ({ base64, points }) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob())
     const canvas = document.createElement('canvas')
     canvas.width = bitmap.width
@@ -1051,7 +1053,7 @@ describe('the hover band behind the labels of the cell the mouse is over (#513)'
         right: [[right, rowY], [right, otherY], [right - 1, rowY], [right - 1, otherY], [right - 4, rowY]]
       }
       const points = Object.values(probes).flat()
-      const values = await page.evaluate(pixelsInPage, (await page.screenshot()).toString('base64'), points)
+      const values = await page.evaluate(pixelsInPage, { base64: (await page.screenshot()).toString('base64'), points })
       Object.keys(probes).forEach((side, i) => {
         const [borderUnder, borderOff, firstUnder, firstOff, deepUnder] = values.slice(i * 5, i * 5 + 5)
         assert.equal(borderUnder, borderOff, `${side} border pixel under the band, against the same border off it`)
