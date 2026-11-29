@@ -35,9 +35,8 @@
   }
 
   function centreToolInUse () {
-    const { mode, submode } = engine.getTool()
     const centre = engine.holdTools().find(({ key }) => key === 'Ctrl')?.tool
-    return mode === centre?.mode && submode === centre?.submode
+    return centre !== undefined && window.toolGuide.toolKey(engine.getTool()) === window.toolGuide.toolKey(centre)
   }
 
   function boardHasFocus (path) {
