@@ -239,6 +239,25 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
   return url.slice(url.indexOf('#'))
 }
 
+// Runs in the page: an 8x8 board whose thick frame runs round the inner 6x6 cells, with three digits in the one-cell margin
+// outside the frame on each side (#514). The margin is made of grid cells, as in a Skyscrapers puzzle, not of `nb_space`, which
+// the coordinates leave out whatever the switch says.
+export function marginCluesSolveLinkInPage () {
+  const size = 8
+  document.getElementById('nb_size1').value = size
+  document.getElementById('nb_size2').value = size
+  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
+  create_newboard()
+  const cell = (row, column) => (column + 2) + (row + 2) * pu.nx0
+  pu.centerlist = pu.centerlist.filter((id) => { const row = Math.floor(id / pu.nx0) - 2; const column = id % pu.nx0 - 2; return row > 0 && row < size - 1 && column > 0 && column < size - 1 })
+  pu.make_frameline()
+  const clues = []
+  for (let i = 1; i <= 3; i++) clues.push(cell(0, i + 1), cell(size - 1, i + 1), cell(i + 1, 0), cell(i + 1, size - 1))
+  clues.forEach((id, i) => { pu.pu_q.number[id] = [String(i % 4 + 1), 1, '1'] })
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
 export function buildNumberBoardInPage ({ given, answer }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4

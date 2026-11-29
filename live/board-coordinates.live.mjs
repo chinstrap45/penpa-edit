@@ -449,7 +449,7 @@ describe('board coordinates when the board is zoomed past its card and scrolled'
   }
 })
 
-describe('"Number the grid only" on a grid inside a thick frame with outside clues around it (#348)', () => {
+describe('"Number the inner grid only" on a grid inside a thick frame with outside clues around it (#348)', () => {
   const SIDES = ['start', 'end']
   const texts = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
   const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
@@ -465,7 +465,7 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
   it('numbers the whole canvas on all four sides when the option is off, the far labels outside the clue margin', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    await flipSettingsSwitch(page, 'Number the grid only')
+    await flipSettingsSwitch(page, 'Number the inner grid only')
     const labels = await page.evaluate(labelsInPage)
     assert.equal(labels.length, 48, 'twelve columns and twelve rows, two sides each')
     const { canvas } = await readCells(page)
@@ -476,12 +476,12 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
     await context.close()
   })
 
-  it('leaves the far labels off when "Labels on all four sides" is off, whichever way "Number the grid only" is set', async () => {
+  it('leaves the far labels off when "Labels on all four sides" is off, whichever way "Number the inner grid only" is set', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await flipSettingsSwitch(page, FAR_SWITCH)
     assert.deepEqual(await drawnSides(page), ['start'], 'the grid numbered only: top and left')
-    await flipSettingsSwitch(page, 'Number the grid only')
+    await flipSettingsSwitch(page, 'Number the inner grid only')
     assert.deepEqual(await drawnSides(page), ['start'], 'the whole canvas numbered: top and left')
     await context.close()
   })
@@ -536,7 +536,7 @@ describe('"Number the grid only" on a grid inside a thick frame with outside clu
   })
 })
 
-describe('"Number the grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
+describe('"Number the inner grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
   // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row.
   function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false }) {
     document.getElementById('gridtype').value = 'square'
@@ -667,9 +667,9 @@ describe('"Number the grid only" on a thick frame inset in the grid by an unfram
     await context.close()
   })
 
-  it('numbers a cropped board 1 to 9 when "Number the grid only" is off (#502)', async () => {
+  it('numbers a cropped board 1 to 9 when "Number the inner grid only" is off (#502)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    await flipSettingsSwitch(page, 'Number the grid only')
+    await flipSettingsSwitch(page, 'Number the inner grid only')
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     const { shown } = await page.evaluate(boardBoxesInPage)
     const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))

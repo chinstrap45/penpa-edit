@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, marginCluesSolveLinkInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './page.mjs'
 
 const LONG_RULES_REVIEWED = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n'), outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] }
 
@@ -11,6 +11,7 @@ const SPEC = [
   { id: 'slitherlink', name: 'Slitherlink', genre: 'Slitherlink', shape: '5x5', recording: 'solve/slitherlink' },
   { id: 'or-shading', name: 'Or-shading', genre: 'Shading', shape: '5x5', recording: 'solve/or-shading' },
   { id: 'long-rules', name: 'Long rules', genre: 'Lorem ipsum rules, outside clues', shape: '10x10', gridtype: 'square', build: (browser) => linkFromNewBoard(browser, puzzleSolveLinkInPage, LONG_RULES_REVIEWED) },
+  { id: 'outside-clues', name: 'Outside clues', genre: 'Clues in a margin outside the frame', shape: '6x6 + margin', gridtype: 'square', build: (browser) => linkFromNewBoard(browser, marginCluesSolveLinkInPage, {}) },
   { id: 'rectangle', name: 'Arukone 14x9', genre: 'Arukone', shape: '14x9, not square', recording: 'genre/arukone' },
   { id: 'hex', name: 'Hex grid', genre: 'Sudoku', shape: 'hexagonal', recording: 'grid/hex-sudoku' },
   { id: 'triangle', name: 'Triangle grid', genre: 'Sudoku', shape: 'triangular', recording: 'grid/tri-sudoku' },
