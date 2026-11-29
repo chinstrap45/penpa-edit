@@ -1028,11 +1028,11 @@ describe('the selection band behind the labels of the selected rows and columns 
       await context.close()
     })
 
-    it('clears on a press off every cell', async () => {
+    it('clears on a press Penpa+ ignores: the board\'s outer margin, in a tool that is kept off it', async () => {
       const { context, page } = await openNineByNine()
-      await useTool(page, SURFACE)
+      await useTool(page, { mode: 'line', submode: '1' })
       await press(page, await cellPoint(page, 5, 3))
-      assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
+      assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
       const { canvas } = await readCells(page)
       await press(page, { x: canvas.left + 3, y: canvas.top + 3 })
       assert.deepEqual(await banded(page), [], 'a press on the canvas\'s margin')
