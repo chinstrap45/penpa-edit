@@ -516,3 +516,10 @@ export function groundOfInPage (node, parse, over) {
   }
   return layers.reduceRight((under, top) => over(top, under), [255, 255, 255, 255])
 }
+
+// Hides or shows the page as a tab switch does: `document.hidden` and `visibilityState` (which Penpa+'s own listener reads), and the event.
+export const setPageHidden = (page, hidden) => page.evaluate((h) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, hidden)

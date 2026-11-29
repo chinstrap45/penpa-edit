@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { afterChange, ANSWER_CELL, makeNumberSolveLink, openSolvePage, SAME_ROW_CELL, setTool, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, ANSWER_CELL, makeNumberSolveLink, openSolvePage, SAME_ROW_CELL, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
@@ -187,14 +187,8 @@ describe('the timer', () => {
 })
 
 const clockColour = (page) => page.getByRole('timer').evaluate((node) => getComputedStyle(node).color)
-const clockDimmed = (page) => page.getByRole('timer').evaluate((node) => node.classList.contains('is-paused'))
-
-// Hides or shows the page the way a tab switch does: `document.hidden` and the event Playwright cannot emulate.
-const setPageHidden = (page, hidden) => page.evaluate((h) => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
-  document.dispatchEvent(new Event('visibilitychange'))
-}, hidden)
+const clockHas = (page, name) => page.getByRole('timer').evaluate((node, cls) => node.classList.contains(cls), name)
+const clockDimmed = (page) => clockHas(page, 'is-paused')
 
 describe('the clock while paused (#532)', () => {
   it('is dimmed while the solver has paused it, and full white again on resume', async (t) => {
@@ -219,10 +213,11 @@ describe('the clock while paused (#532)', () => {
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
     await settle(async () => (await timer(page)).paused, true)
     assert.equal(await clockDimmed(page), false)
-    assert.equal(await page.getByRole('timer').evaluate((node) => node.classList.contains('is-solved')), true)
+    assert.equal(await clockHas(page, 'is-solved'), true)
   })
 })
 
+// Upstream's own listener (`main.js`, "Pause/unpause when tab loses focus") does the stopping; these guard it on the solve page.
 describe('a hidden tab (#531)', () => {
   it('stops the clock with no cover, and runs it again on return', async (t) => {
     const { context, page } = await openSolve()

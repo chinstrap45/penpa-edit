@@ -1,7 +1,7 @@
 // The Shift and Ctrl holds of `solve.html`: the hold always ends, on key-up wherever focus is, on a lost window, a hidden tab, a dialog opening, Tab and any tool picked.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setTool, storedEntries, useBrowser, waitForTool } from './page.mjs'
+import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -55,12 +55,9 @@ describe('a held Shift or Ctrl', () => {
     await setTool(page, NORMAL)
     await page.keyboard.down('Shift')
     await waitForTool(page, CORNER)
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
+    await setPageHidden(page, true)
     await waitForTool(page, NORMAL)
-    await page.evaluate(() => { delete document.hidden })
+    await setPageHidden(page, false)
     await page.keyboard.up('Shift')
   })
 
