@@ -99,7 +99,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`).
 - **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. Upstream's in-browser
-  Mocha page stays as `npm run test:browser`; it is not part of the seam. Nor is `npm run measure` (`live/measure.mjs`,
+  Mocha page stays as `npm run test:browser`; it is not part of the seam. Nor is `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`), run by hand. Nor is `npm run measure` (`live/measure.mjs`,
   #32), which replays the whole corpus with JS coverage on and hunts every plant. It is run by hand, and nothing
   enforces when; its last tables are in `research/safety-net-measure-2026-11.md`. Nor is `npm run fuzz:ui -- [--seed <n>] [--minutes <m>]
   [--puzzle <name>] [--max-steps <n>] [--path <printed path>] [--focus <area> ...]` (`live/ui-fuzz/run.mjs`, #195): random fast-check action

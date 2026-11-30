@@ -7,6 +7,7 @@
     "fuzz:ui": "node live/ui-fuzz/run.mjs",
     "fuzz:ui:nightly": "node live/ui-fuzz/nightly.mjs",
     "measure": "node live/measure.mjs",
+    "time:solve": "node live/time-solve.mjs",
     "recordings:approve": "node live/approve-recordings.mjs",
     "test:browser": "nodemon --watch test/test_server.js test/test_server.js",
     "local": "npx browser-sync start --server",
