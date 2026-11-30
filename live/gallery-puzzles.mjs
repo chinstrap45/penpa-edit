@@ -3,7 +3,7 @@ import { LONG_RULES_PUZZLE, linkFromNewBoard, insetFrameBoardInPage, newBoardSol
 
 const LONG_RULES_REVIEWED = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n'), outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] }
 
-// An 8x8 board whose thick frame runs round the inner 6x6, with three digits in the one-cell margin on each side, as in a Skyscrapers puzzle (#514).
+// An 8x8 board whose thick frame runs round the inner 6x6, with three digits in the one-cell margin on each side, as in a Skyscrapers puzzle.
 const OUTSIDE_CLUES_BOARD = {
   columns: 8,
   rows: 8,

@@ -1,5 +1,5 @@
 // A layout saved before the `hw`, `hh` and `placed` flags existed loads to the same boxes as one that carries them: its sizes
-// and places were the solver's (#541).
+// and places were the solver's.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { steady, CARDS, dragFrom, headPoint } from './desk-layout.mjs'

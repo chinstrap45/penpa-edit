@@ -1,5 +1,5 @@
-// Files loaded later (the solved popup's image, the GIF worker) are covered only by the derivation's own tests. This file is
-// on the skip list, so it runs on every PR.
+// Files the page loads only later (the solved popup's image, the GIF worker) are covered by `pageReach`'s own tests. This file is
+// not the engine side's, so every PR runs it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'

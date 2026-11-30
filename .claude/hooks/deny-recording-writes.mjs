@@ -1,4 +1,4 @@
-// PreToolUse hook (#33): an implement-lane worker cannot write the recordings directory, so a worker whose replay goes red can
+// PreToolUse hook: an implement-lane worker cannot write the recordings directory, so a worker whose replay goes red can
 // only change code or stop and report; the controller, or Chris, runs `npm run recordings:approve` after reading the
 // diff. A worker is a session whose project is a workspace under `.claude/worktrees/`. Bash is read for the common
 // write forms aimed at it (a redirection, `tee`, `cp`, `rm`, `sed -i`, a `git checkout` or `git restore`

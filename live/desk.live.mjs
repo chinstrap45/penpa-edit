@@ -1,4 +1,4 @@
-// The desk of `solve.html` (#101): every card moves and resizes, the layout is kept across reloads and puzzles' shared,
+// The desk of `solve.html`: every card moves and resizes, the layout is kept across reloads and puzzles' shared,
 // every card stays inside the window, and the board refits its card or zooms inside it. The UI is found by role and
 // accessible name or test id; the board's size is what its canvas draws.
 import assert from 'node:assert/strict'
@@ -41,7 +41,6 @@ describe('the desk', () => {
 
   it('keeps a moved and resized card after a reload, and Reset layout puts it back', async () => {
     const start = await boxOf(page, 'Rules')
-    // Down and to the right: the fitted layout puts Rules at the top of the desk.
     await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
     await dragFrom(page, await handlePoint(page, 'Rules'), 40, 30)
     const changed = await boxOf(page, 'Rules')
@@ -57,7 +56,6 @@ describe('the desk', () => {
     assert.deepEqual(await settle(() => boxOf(page, 'Rules'), start), start)
   })
 
-  // Each handle with the drag (dx, dy) that makes the card bigger, and the card's edges that stay where they are.
   const HANDLE_DRAGS = [
     { handle: 'top', dx: 0, dy: -40, fixed: ['right', 'bottom', 'left'] },
     { handle: 'left', dx: -40, dy: 0, fixed: ['right', 'bottom', 'top'] },

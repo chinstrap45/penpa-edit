@@ -1,4 +1,4 @@
-// The review page (`docs/gallery.html`, #256): a list of representative puzzles, each opened in `solve.html` inside an
+// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` inside an
 // iframe whose size the solver picks, with Previous / Next and the arrow keys stepping through the list and the puzzle and
 // size kept in the page's address.
 import assert from 'node:assert/strict'
@@ -14,7 +14,6 @@ const GALLERY_URL = new URL('../docs/gallery.html', import.meta.url).href
 
 const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules']
 const SIZES = { '1366x768': { width: 1366, height: 768 }, '1920x1080': { width: 1920, height: 1080 } }
-// Longer than a board takes to draw on a loaded box.
 const BOARD_MS = 15000
 const WINDOW = { viewport: { width: 1600, height: 900 } }
 
@@ -163,7 +162,7 @@ describe('the review page', () => {
   })
 })
 
-// The entry that shows what "Number the inner grid only" does (#514): a 6x6 grid inside a thick frame, a one-cell clue margin around it.
+// The entry that shows what "Number the inner grid only" does: a 6x6 grid inside a thick frame, a one-cell clue margin around it.
 describe('the "Outside clues" entry', () => {
   const numbers = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
 

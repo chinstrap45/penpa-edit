@@ -1,6 +1,6 @@
 // What must always be true on the solve page in a UI fuzz run, as pure functions over page snapshots. The engine
 // (`engine.mjs`) checks every rule after every action and once more after the last; a broken rule fails the run as a
-// crash does. A rule tracks the page as master had it when the rule was written, not an older layout. Not a check itself.
+// crash does. Not a check itself.
 //
 // A rule is `{ name, check({ now, before, action, opened, history }) }`: `now` is the snapshot after the action and `before`
 // the one before it; `action` is the step's `{ kind, arg }` (`actions.mjs`), null for the check after the last step; `opened`

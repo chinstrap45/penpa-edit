@@ -64,8 +64,7 @@ describe('tier C', () => {
       assert.equal(reloaded, saved)
     })
 
-    // #83 (the solved flag unset on load) was found on tier D's audit-c14 board; a solved board of tier C's reads
-    // solved once loaded.
+    // A solved board reads solved once loaded: the solved flag is not unset on load.
     it('reads solved', () => {
       assert.equal(solvedAfter, 1)
     })

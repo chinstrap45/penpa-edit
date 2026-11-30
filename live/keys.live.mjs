@@ -273,7 +273,6 @@ describe('focus returns to the board', () => {
 })
 
 describe('content keys', () => {
-  // The same keys on both pages, from the same board: what the old page does is the reference.
   const KEYS = ['5', 'ArrowRight', '7', 'Backspace', 'ArrowDown', '3', 'Delete', 'ArrowLeft', ' ', 'ArrowUp', '1']
   for (const mode of ['number', 'sudoku']) {
     it(`do on solve.html what they do on the old page: ${mode} mode`, async (t) => {

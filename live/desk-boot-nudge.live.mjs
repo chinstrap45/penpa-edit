@@ -86,7 +86,7 @@ describe('opening a saved layout in a smaller window (#371)', () => {
   })
 
   // Pinned saved over the Board's middle at a height where the right column is empty, but too wide to sit right of the Board
-  // inside the window, and the left column's Mouse fills the Board's left: no side has room, so Pinned stays where it was, not pushed past the window's edge (#495, #525).
+  // inside the window, and the left column's Mouse fills the Board's left: no side has room, so Pinned stays where it was, not pushed past the window's edge.
   it('leaves a card over the Board where it was when no side of the Board has room for it inside the window', async () => {
     const { page } = await openSaved((desk) => ({ pins: { ...placed(desk, 520, 100), x: 500, w: 420 } }))
     // The Board is the desk's own: only a card the solver placed is a deliberate overlap.

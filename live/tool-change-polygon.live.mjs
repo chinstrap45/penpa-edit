@@ -1,4 +1,4 @@
-// A polygon left unfinished does not break the next tool change (#492): its click keeps `drawing` on until a closing click,
+// A polygon left unfinished does not break the next tool change: its click keeps `drawing` on until a closing click,
 // and the Wall tool read that flag with no point behind `last`. Every route (pin key, Tab, Mode card, Recent) ends in
 // `engine.setTool`, so the tests call it; the pin key's own path is the fuzz replay in the ticket.
 import assert from 'node:assert/strict'

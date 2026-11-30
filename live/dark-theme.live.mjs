@@ -83,7 +83,6 @@ for (const theme of ['light', 'dark']) {
     it('the Board label and every card text meet 4.5:1, for each style of three tools', async () => {
       const { context, page } = await openIn(theme)
       await page.addScriptTag({ content: `window.__lowContrast = ${lowContrastTextInPage}` })
-      // Colours ease to their new value, so each read waits until the list settles.
       const lowContrast = async () => {
         // A tool change flashes its name in and out; the flash is not the card's text.
         await animationsDone(page)
@@ -115,7 +114,7 @@ describe('top-bar buttons', () => {
         const base = node.shadowRoot.querySelector('[part~="base"]')
         const bar = document.querySelector('.ui-bar')
         const barGround = window.__groundOf(bar, parse, over)
-        // The opacity of the base and of the button (a disabled one is dimmed on the host) dims both its fill and its icon.
+        // A disabled button is dimmed on the host, not on the base.
         const dim = (c) => [c[0], c[1], c[2], c[3] * window.__opacityOf(base)]
         const fill = over(dim(parse(getComputedStyle(base).backgroundColor)), barGround)
         const icon = over(dim(parse(getComputedStyle(base).color)), fill)
@@ -223,7 +222,6 @@ describe('the dark theme elsewhere', () => {
     const { context, page } = await openIn('dark')
     await page.addScriptTag({ content: `window.__dialogButtons = ${dialogButtonsInPage}` })
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    // A dialog fades in, so read once the buttons stop changing (settle returns the value once it holds still).
     const dialogButtons = () => settle(() => page.evaluate(() => window.__dialogButtons()), null)
     await page.locator('wa-dialog[open] wa-button', { hasText: 'Reset layout' }).waitFor()
     await animationsDone(page)

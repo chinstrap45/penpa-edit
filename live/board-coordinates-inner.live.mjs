@@ -357,7 +357,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
-  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored (#507). A ring cell's inner half is
+  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored. A ring cell's inner half is
   // what shows of it: a click there reaches the canvas, and its nearest point is the hidden cell.
   // A canvas spot as a page pixel, in cells from the canvas's left and top edge (a negative number counts from its right or bottom edge).
   async function canvasSpot (page, [across, down]) {

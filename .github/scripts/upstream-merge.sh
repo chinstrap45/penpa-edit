@@ -48,7 +48,6 @@ if ! git -c merge.ours.driver=true merge --no-ff --no-commit "$upstream"; then
   else
     printf '## The merge failed with no conflicting file\n\nRead the run.\n' >>"$report"
   fi
-  # A merge git refused before starting leaves nothing to abort.
   if git rev-parse -q --verify MERGE_HEAD >/dev/null; then git merge --abort; fi
   exit 1
 fi
@@ -62,7 +61,7 @@ for file in ${owned:+"${owned_files[@]}"}; do
   fi
 done
 
-# solve.html is built from index.html (#431): rebuild it so an upstream change to index.html reaches it. A build that
+# solve.html is built from index.html: rebuild it so an upstream change to index.html reaches it. A build that
 # fails (upstream moved text an edit of live/build-solve.mjs names) leaves nothing merged and says which edit.
 if [[ -f live/build-solve.mjs ]]; then
   if ! build_error=$(node live/build-solve.mjs 2>&1); then

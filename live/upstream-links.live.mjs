@@ -94,8 +94,6 @@ describe('links the fork writes, opened on upstream/master', () => {
   })
   after(() => upstream?.remove())
 
-  // Per link: the mode it opens in, whether it is a contest link, whether it carries the author's solution, and the
-  // canonical-state lines that show its answer board came through.
   const cell = (i) => board.centers[i]
   const AUTHOR_ANSWER = () => `pu_a.number.${cell(ANSWER_CELL)} = ${JSON.stringify(board.answer[cell(ANSWER_CELL)])}`
   const SOLVER_ANSWER = () => [`pu_a.number.${cell(OTHER_CELL)} = ["${TYPED_DIGIT}",2,"1"]`, `pu_a.surface.${cell(SHADED_CELL)} = 1`]

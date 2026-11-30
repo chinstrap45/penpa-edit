@@ -38,7 +38,6 @@ export const pinChips = (page) => pinnedCard(page).locator('.ui-chip')
 export const pinChipTexts = async (page) => (await pinChips(page).locator('.ui-chip-main').allInnerTexts()).map(chipName)
 export const toolKeyOf = ({ mode, submode }) => `${mode}/${submode ?? ''}`
 
-// The Tab set the pin tests open a new board with, so the Pinned card starts with one pin each.
 export const PIN_TAB_SET = ['Line Normal', 'Sudoku Corner', 'Surface']
 
 export const withPinnedPage = (browser, body) => async () => {

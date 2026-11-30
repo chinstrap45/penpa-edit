@@ -7,7 +7,7 @@ const browser = useBrowser()
 
 const CLICKS_PER_CHIP = 20
 const MOVED_CLICKS = 10
-// 3 px is the ticket's; 6 and 10 are past Chromium's drag threshold (4 px), where a draggable chip starts a drag and a text press starts a selection.
+// 3 px stays under the drag threshold; 6 and 10 are past Chromium's drag threshold (4 px), where a draggable chip starts a drag and a text press starts a selection.
 const MOVES_PX = [3, 6, 10]
 
 const openSolve = async (tabSet) => openSolvePage(browser(), await newBoardSolveLink(browser(), tabSet))

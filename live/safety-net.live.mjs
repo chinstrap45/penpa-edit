@@ -13,7 +13,6 @@ import { replay } from './replay.mjs'
 
 const browser = useBrowser()
 
-// A Surface solve: left, right and Ctrl clicks, a drag, undo and redo, and one digit, every pointer step in Surface.
 const SURFACE_ID = 'paint/surface-shade-undo-redo'
 const ids = await listRecordings()
 const source = (file) => readFile(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
