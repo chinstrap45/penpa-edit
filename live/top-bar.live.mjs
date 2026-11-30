@@ -286,7 +286,7 @@ describe('light and dark', () => {
   })
 })
 
-describe('trial mode', () => {
+describe('Trial', () => {
   const trialShown = async (page) => {
     const label = page.getByText(/^Trial \d+$/)
     return (await label.isVisible()) ? label.textContent() : null

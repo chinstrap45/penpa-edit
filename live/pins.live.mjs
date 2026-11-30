@@ -34,7 +34,7 @@ describe('engine.tabSet', () => {
     ])
   })
 
-  it('gives a mode that Penpa+ keeps a sub-mode for the sub-mode listed first', async () => {
+  it('gives Special and Shape a sub-mode that is a listed tool', async () => {
     const [special, shape] = (await opened.page.evaluate(() => engine.tabSet())).slice(3)
     const listed = await opened.page.evaluate(() => engine.listTools())
     assert.equal(special.mode, 'special')

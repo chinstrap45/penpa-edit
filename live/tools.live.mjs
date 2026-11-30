@@ -441,7 +441,7 @@ describe('the Mode card', () => {
     assert.deepEqual((await currentTool(page)).submode, '2', 'Escape picks nothing')
   })
 
-  it('shows only style buttons after the picker, and a style button sets the style', async () => {
+  it('sets the style from a Style button, and shows no Style group for a tool without styles', async () => {
     const { page } = opened
     await setTool(page, { mode: 'surface', style: 1 })
     const styles = page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' })
