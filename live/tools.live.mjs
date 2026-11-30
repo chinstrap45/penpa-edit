@@ -33,6 +33,30 @@ describe('engine.listTools', () => {
     assert.deepEqual(modes, SOLVE_MODES)
   })
 
+  it("gives each tool onOff and drawsOnEdges as Penpa+'s own lists say", async () => {
+    const wrong = await opened.page.evaluate(() => {
+      const state = pu.mode[pu.mode.qa]
+      const saved = { edit: state.edit_mode, draw: UserSettings._draw_edges }
+      const wrongs = []
+      for (const t of engine.listTools()) {
+        const kept = state[t.mode]
+        state.edit_mode = t.mode
+        state[t.mode] = [t.submode, ...kept.slice(1)]
+        const typesWith = (draw) => { UserSettings._draw_edges = draw; return JSON.stringify(pu.type_set()) }
+        const edges = typesWith(true) !== typesWith(false)
+        state[t.mode] = kept
+        const onOff = t.mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[t.submode])
+        if (t.onOff !== onOff || t.drawsOnEdges !== edges) {
+          wrongs.push(`${t.mode}/${t.submode}: onOff ${t.onOff} (Penpa+ ${onOff}), drawsOnEdges ${t.drawsOnEdges} (Penpa+ ${edges})`)
+        }
+      }
+      state.edit_mode = saved.edit
+      UserSettings._draw_edges = saved.draw
+      return wrongs
+    })
+    assert.deepEqual(wrong, [])
+  })
+
   it('lists sub-modes, Composite tools and Shapes, each tool once', async () => {
     const list = await tools(opened.page)
     const ids = list.map((t) => `${t.mode}/${t.submode}`)
