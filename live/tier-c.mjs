@@ -1,13 +1,11 @@
 import { readEngineState } from './canonical-state.mjs'
 import { random } from './fuzz.mjs'
-import { openPenpa, withPage } from './page.mjs'
+import { openPenpa } from './page.mjs'
 import { stepWords } from './recordings.mjs'
-import { dragSteps, endsGroup, engineDriver, linkHash, pauseClock, pressSteps, typedSteps } from './replay.mjs'
-import {
-  answerLinkInPage, boardLoaded, historyPuzzle, openingModeInPage, pointsInPage
-} from './tier-c-puzzles.mjs'
+import { dragSteps, endsGroup, engineDriver, pauseClock, pressSteps, typedSteps } from './replay.mjs'
+import { boardLoaded } from './tier-c-puzzles.mjs'
 
-export const TIER_C_FAMILY = 'solve'
+export const TIER_C_FOLDER = 'solve'
 // The seeds the seam's answer-aimed fuzz solves every puzzle with: three, each run a few seconds, so the six puzzles'
 // fuzz stays near a minute of the seam. `TIER_C_FUZZ_SEEDS=<k>` runs seeds 1 to k instead, for a wider run by hand.
 export const TIER_C_SEEDS = [...Array(Number(process.env.TIER_C_FUZZ_SEEDS) || 3).keys()].map((i) => i + 1)
@@ -184,8 +182,8 @@ async function runSteps (browser, { name, source, steps, check = async () => nul
         break
       }
     }
-    const end = await page.evaluate(() => ({ replayLink: pu.maketext_replay(), gridtype: pu.gridtype, genre: pu.user_tags }))
-    return { failure, final: await page.evaluate(readEngineState), ...end, replayLink: linkHash(end.replayLink) }
+    const end = await page.evaluate(() => ({ gridtype: pu.gridtype, genre: pu.user_tags }))
+    return { failure, final: await page.evaluate(readEngineState), ...end }
   } finally {
     await context.close()
   }
@@ -203,104 +201,4 @@ export function answerRun (browser, puzzle, steps) {
       return `the answer check reads ${solved ? 'solved' : 'unsolved'}, ${last ? 'after the last correct entry' : `before the last correct entry (step ${steps.length})`}`
     }
   })
-}
-
-const NATURAL = {
-  symbol: { mode: 'combi', submode: 'star', style: 3 },
-  lineE: { mode: 'combi', submode: 'edgex', style: 3 },
-  surface: SURFACE_MODE
-}
-
-function changeInputs (prop, key, board) {
-  if (prop === 'lineE' && String(key).includes(',')) return [dragSteps(board, String(key).split(',').map(Number))]
-  const num = Number(key)
-  const left = pressSteps(board, num)
-  const right = pressSteps(board, num, 'right')
-  return [left, right, [...left, ...left], [...right, ...left], [...left, ...right], [...right, ...right]]
-}
-
-// Runs in the page: the Replay link's changes, oldest first. `maketext_replay` writes them newest first.
-function replayChangesInPage (r) {
-  return JSON.parse(decrypt_data(r)).reverse()
-}
-
-function answerValueInPage ([prop, key]) {
-  const value = pu.pu_a[prop]?.[key]
-  return value === undefined ? null : JSON.stringify(value)
-}
-
-function undoToInPage (depth) {
-  while (pu.pu_a.command_undo.__a.length > depth) pu.undo()
-}
-
-const asJson = (value) => (value === null ? null : JSON.stringify(value))
-
-async function makeChange (page, apply, [prop, key, value]) {
-  const board = { points: await page.evaluate(pointsInPage, String(key).split(',').map(Number)) }
-  for (const input of changeInputs(prop, key, board)) {
-    const depth = await page.evaluate(() => pu.pu_a.command_undo.__a.length)
-    for (const step of input) await apply(step)
-    if (await page.evaluate(answerValueInPage, [prop, key]) === asJson(value)) return input
-    await page.evaluate(undoToInPage, depth)
-  }
-  return null
-}
-
-// A Share > Replay link's puzzle (its `m` and `p` parts) and its solve history (`r`), from the link or its query: the
-// part after its `#`, or after its `?` in the older form Penpa+ still opens.
-function splitReplayLink (link) {
-  const at = link.search(/[#?]/)
-  const parts = link.slice(at + 1).split('&')
-  const r = parts.find((p) => p.startsWith('r='))?.slice(2)
-  if (at === -1 || !r || r.includes('penpaerror')) throw new Error('the link holds no replay')
-  return { base: '#' + parts.filter((p) => !/^[qr]=/.test(p)).join('&'), r }
-}
-
-async function historySteps (page, r) {
-  const changes = await page.evaluate(replayChangesInPage, r)
-  const apply = engineDriver.start(page)
-  const steps = []
-  const last = new Map()
-  let mode = await page.evaluate(openingModeInPage)
-  for (const [i, [prop, key, value, layer, , at]] of changes.entries()) {
-    const words = `change ${i + 1} of the replay (${prop} ${key} → ${JSON.stringify(value)})`
-    if (layer !== 'pu_a') throw new Error(`${words} is to the ${layer} layer, not the solver's`)
-    if (!NATURAL[prop]) throw new Error(`${words}: no natural mode is known for ${prop}`)
-    last.set(`${prop} ${key}`, [prop, key, value])
-    if (await page.evaluate(answerValueInPage, [prop, key]) === asJson(value)) continue
-    const switchTo = sameMode(mode, NATURAL[prop]) ? [] : [{ kind: 'mode', ...NATURAL[prop] }]
-    for (const step of switchTo) await apply(step)
-    const made = await makeChange(page, apply, [prop, key, value])
-    if (!made) throw new Error(`${words}: no input in ${JSON.stringify(NATURAL[prop])} makes it`)
-    mode = NATURAL[prop]
-    const [first, ...rest] = [...switchTo, ...made]
-    steps.push({ ...first, at }, ...rest)
-  }
-  return { steps, last: [...last.values()].filter(([, , value]) => value !== null) }
-}
-
-// Converts a Share > Replay link (`maketext_replay` in `class_p.js`) into a recording: each change of the solve history
-// becomes the input that makes it, in the genre's natural mode (NATURAL), found by trying the inputs `changeInputs`
-// lists until one makes the change; a change already on the board is skipped. The order and the mistakes are the
-// solver's; an undo becomes the input that makes its change. The first step of each change carries `at`, the solver's
-// timer reading when it was made. A Replay link carries no answer, so the recording's link is its puzzle with the
-// solve's last board as the answer, once `historyPuzzle` has checked that board is a valid solution; the recording
-// must then read solved at its last step, which also refuses steps whose inputs took away an earlier change of the
-// answer. A change the converter has no input for is refused.
-export async function convertReplayLink (browser, link) {
-  const { base, r } = splitReplayLink(link)
-  const { steps, writes, box } = await withPage(browser, base, async (page) => {
-    await boardLoaded(page)
-    const { steps, last } = await historySteps(page, r)
-    return { steps, ...await historyPuzzle(page, last) }
-  })
-  const source = await withPage(browser, base, (page) => page.evaluate(answerLinkInPage, { writes, boxes: [box] }))
-  const { failure, final, gridtype, genre } = await runSteps(browser, {
-    name: 'the converted recording',
-    source,
-    steps,
-    check: async (n, page) => n === steps.length && await page.evaluate(() => pu.sol_flag) !== 1 ? 'the answer check reads unsolved at the end' : null
-  })
-  if (failure) throw new Error(failure)
-  return { header: { source, gridtype, genre, tier: 'C' }, final, steps }
 }

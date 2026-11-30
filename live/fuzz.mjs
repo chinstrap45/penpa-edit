@@ -5,14 +5,12 @@
 // failing run is saved as a recording. Not a check itself, so `live/**/*.live.mjs` skips it.
 // Not checked: that the redo stacks survive a save (`maketext_duplicate` drops them by design), and the edit-mode
 // share link, which a solver does not save progress in.
-import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { promisify } from 'node:util'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { jsRequest, openPenpa } from './page.mjs'
 import { RECORDINGS, changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops, writeRecording } from './recordings.mjs'
-import { endsGroup, engineDriver, roundTrips } from './replay.mjs'
+import { endsGroup, engineCommit, engineDriver, roundTrips } from './replay.mjs'
 import { settle } from './settle.mjs'
 
 // Where a failing run's recording goes, as `fuzz/<puzzle>-seed-<seed>` among the recordings. It has no expected file
@@ -171,13 +169,9 @@ async function nextInput (page, rand, modes, room) {
   }
 }
 
-async function headCommit () {
-  return (await promisify(execFile)('git', ['rev-parse', '--short', 'HEAD'], { cwd: new URL('.', import.meta.url) })).stdout.trim()
-}
-
 async function saveRecording (dir, { puzzle, seed, page, final, steps }) {
   const { gridtype, genre } = await page.evaluate(() => ({ gridtype: pu.gridtype, genre: pu.user_tags }))
-  const header = { source: puzzle.source, gridtype, genre, commit: await headCommit(), fuzz: { puzzle: puzzle.name, seed } }
+  const header = { source: puzzle.source, gridtype, genre, commit: engineCommit(), fuzz: { puzzle: puzzle.name, seed } }
   return writeRecording(`${puzzle.name}-seed-${seed}`, { header, final, steps }, pathToFileURL(join(dir, '/')))
 }
 
