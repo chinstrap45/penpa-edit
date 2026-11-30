@@ -82,7 +82,7 @@ for (const viewport of DESK_WIDTHS) {
 
       it('takes the pin colour of a pinned tool and the neutral colour of an unpinned one', async () => {
         const { page } = opened
-        await page.evaluate(() => window.pinBoard.replace([{ mode: 'line', submode: '1', style: null }]))
+        await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1', style: null }]))
         await changeTool(page, TOOLS[2])
         const unpinned = await readBanner(page)
         await changeTool(page, TOOLS[0])

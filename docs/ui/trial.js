@@ -1,4 +1,4 @@
-// The Trial model, with no DOM and no engine: test/trial.test.mjs loads this file in Node. top-bar.js renders it and makes the engine calls.
+// The Trial model, with no DOM and no engine: test/trial.test.mjs loads this file in Node.
 (function () {
   'use strict'
 

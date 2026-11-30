@@ -107,7 +107,7 @@ describe('the keyboard shortcut sheet', () => {
   it('with no pins the sheet lists no pin keys', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await page.evaluate(() => window.pinBoard.replace([]))
+    await page.evaluate(() => window.pinList.list.replace([]))
     await openWithQuestionMark(page)
     assert.deepEqual(await rowsOfGroup(page, 'Tools').allInnerTexts().then((texts) => texts.filter((text) => /Tab|Z X C V/.test(text))), [])
   })

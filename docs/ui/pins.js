@@ -51,9 +51,10 @@
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
     const savedState = () => readStored(storageKey, isSavedState, null, 'pins')
 
-    const seed = engine.tabSet()
-    const list = createPinList({ tools, saved: savedState(), seed })
+    const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet() })
     window.pinList.list = list
+    // Set by the preset row (`window.pinBoard.offerUndoWith`), which owns the Undo line.
+    let offerUndo = null
 
     const pinColour = (pin) => pinColourOfHue((PIN_HUE_OFFSET_DEG + list.colourNumber(pin) * GOLDEN_ANGLE_DEG) % 360)
 
@@ -83,16 +84,17 @@
 
     const setPinTool = (pin) => engine.setTool(toolCall(pin))
 
-    // The engine's `change` comes a frame after the style button, so the style of the tool being left is taken now.
-    function applyPin (pin) {
+    // The engine's `change` comes a frame after the style button, so the style of the tool being left is taken now, and only
+    // then is the pin read: `pick()` gives the list's copy as it stands after that.
+    function applyPin (pick) {
       followTool()
-      setPinTool(pin)
+      setPinTool(pick())
     }
 
     // A hold lends the tool it shows; the step starts from the tool before it.
     function step (delta) {
       engine.releaseHolds()
-      applyPin(list.stepFrom(delta, engine.getTool()))
+      applyPin(() => list.stepFrom(delta, engine.getTool()))
     }
 
     // Enter does what Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
@@ -115,7 +117,7 @@
         if (slot < list.length) {
           // As for Tab: a held Shift lends its tool no longer once the solver jumps away from it.
           engine.releaseHolds()
-          applyPin(list.at(slot))
+          applyPin(() => list.at(slot))
         }
         return 'ui'
       }
@@ -154,7 +156,7 @@
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
-      list.replace([], (undo) => window.pinPresets.offerUndo('Unpinned all.', 'Undo unpin all', undo))
+      list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo))
     })
     unpinAll.node.classList.add('ui-unpin-all')
     cards.pins.head.append(unpinAll.node)
@@ -182,7 +184,7 @@
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
       const choose = () => {
-        applyPin(pin)
+        applyPin(() => list.at(list.indexOf(pin)))
         main.blur()
       }
       main.addEventListener('click', choose)
@@ -229,7 +231,7 @@
 
     const unpinUndoOffer = (tool) => {
       const label = chipLabel(toolOf(tool))
-      return (undo) => window.pinPresets.offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, undo)
+      return (undo) => offerUndo(`Unpinned ${label}.`, `Undo unpin of ${label}`, undo)
     }
     const removePin = (tool) => list.remove(tool, unpinUndoOffer(tool))
     const togglePin = (tool) => list.toggle(tool, unpinUndoOffer(tool))
@@ -361,8 +363,8 @@
       cards.board.node.style.setProperty('--ui-tool-colour', index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
     }
 
-    // The pin buttons are drawn here; the pins themselves are `window.pinList.list`. `snapshot` and `replace` are the live tests' hands on it.
-    window.pinBoard = { toggleButton: pinToggle, snapshot: list.snapshot, replace: list.replace }
+    // The pin buttons are drawn here; the pins themselves are `window.pinList.list`.
+    window.pinBoard = { toggleButton: pinToggle, offerUndoWith: (show) => { offerUndo = show } }
 
     render()
     engine.on('change', render)

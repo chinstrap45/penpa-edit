@@ -1,4 +1,4 @@
-// The Pin model and the wheel accumulator, with no DOM and no engine: test/pin-list.test.mjs loads this file in Node. pins.js renders it.
+// The Pin model and the wheel accumulator, with no DOM and no engine: test/pin-list.test.mjs loads this file in Node.
 (function () {
   'use strict'
 
@@ -55,14 +55,15 @@
   }
 
   // The pinned tools in order, each with a colour number. `tools` is every tool the link offers; `saved` is `{ pins, colours }` as
-  // `state()` gave it, or null on a first visit, which starts from `seed`. A pin of a tool the link lacks is left out. An
+  // `state()` gave it, or null on a first visit, which starts from `seed()`. `seed` is called again on each reseed, since the
+  // Tab set names the sub-mode Penpa+ now remembers for Shape, Special and Composite. A pin of a tool the link lacks is left out. An
   // `offerUndo(undo)` passed to a change is called with the function that takes the change back.
   function createPinList ({ tools, saved, seed }) {
     const isOffered = (tool) => Boolean(findTool(tools, tool))
     const listeners = []
     // The last pin the solver was on, for stepping from a tool that is not one.
     let cursor = -1
-    let pins = (saved ? saved.pins : seed).filter(isOffered).map(toolRef)
+    let pins = (saved ? saved.pins : seed()).filter(isOffered).map(toolRef)
     // A colour number is kept after its tool is unpinned, so pinning it again finds its own.
     const colours = Object.fromEntries(Object.entries(saved?.colours ?? {}).filter(([, n]) => Number.isInteger(n) && n >= 0))
 
@@ -125,7 +126,7 @@
       state: () => ({ pins: list.snapshot(), colours: { ...colours } }),
       colourNumber: (tool) => colours[toolKey(tool)],
       replace,
-      reseed: (offerUndo) => replace(seed, offerUndo),
+      reseed: (offerUndo) => replace(seed(), offerUndo),
       remove,
       toggle (tool, offerUndo) {
         if (indexOf(tool) >= 0) {

@@ -1,5 +1,5 @@
-// The Pin model and the wheel accumulator (docs/ui/pin-list.js), run in Node with no page. Also the rule that no UI file but
-// pins.js reaches into `window.pinBoard`.
+// The Pin model and the wheel accumulator (docs/ui/pin-list.js), run in Node with no page. Also which UI files reach
+// `window.pinBoard`, and for what.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -21,7 +21,7 @@ const TOOLS = [A, B, C, D]
 // Objects made inside the vm have another realm's prototype, which deepStrictEqual tells apart.
 const plain = (value) => JSON.parse(JSON.stringify(value))
 const keys = (list) => list.snapshot().map((p) => `${p.mode}/${p.submode ?? ''}`)
-const newList = (pinned, saved = null) => createPinList({ tools: TOOLS, saved: saved ?? { pins: pinned, colours: {} }, seed: [A, B] })
+const newList = (pinned, saved = null) => createPinList({ tools: TOOLS, saved: saved ?? { pins: pinned, colours: {} }, seed: () => [A, B] })
 
 describe('colours', () => {
   it('gives each pin its own number', () => {
@@ -56,17 +56,25 @@ describe('loading', () => {
   })
 
   it('starts from the seed on a first visit, and reseed puts it back', () => {
-    const list = createPinList({ tools: TOOLS, saved: null, seed: [A, B] })
+    const list = createPinList({ tools: TOOLS, saved: null, seed: () => [A, B] })
     assert.deepEqual(keys(list), ['line/1', 'line/2'])
     list.replace([C])
     list.reseed()
     assert.deepEqual(keys(list), ['line/1', 'line/2'])
   })
 
+  it('reseeds from the seed as it is now, not as it was at the start', () => {
+    let seed = [A, B]
+    const list = createPinList({ tools: TOOLS, saved: null, seed: () => seed })
+    seed = [C, D]
+    list.reseed()
+    assert.deepEqual(keys(list), ['sudoku/1', 'surface/'])
+  })
+
   it('round-trips through state()', () => {
     const list = newList([A, B, C])
     list.remove(B)
-    const again = createPinList({ tools: TOOLS, saved: JSON.parse(JSON.stringify(list.state())), seed: [] })
+    const again = createPinList({ tools: TOOLS, saved: JSON.parse(JSON.stringify(list.state())), seed: () => [] })
     assert.deepEqual(plain(again.snapshot()), plain(list.snapshot()))
     assert.deepEqual(plain(again.state().colours), plain(list.state().colours))
   })
@@ -219,10 +227,10 @@ describe('the wheel', () => {
 })
 
 describe('the UI files', () => {
-  it('read window.pinBoard only in pins.js, and there only for its button', () => {
+  it('reach window.pinBoard outside pins.js only for its pin button and to hand in the Undo line', () => {
     const dir = new URL('../docs/ui/', import.meta.url)
     const uses = readdirSync(dir).filter((name) => name.endsWith('.js') && name !== 'pins.js')
       .flatMap((name) => [...read(name).matchAll(/pinBoard\.?(\w*)/g)].map((m) => `${name}: ${m[1]}`))
-    assert.deepEqual(uses, ['recent.js: toggleButton'])
+    assert.deepEqual(uses.sort(), ['pin-presets.js: offerUndoWith', 'recent.js: toggleButton'])
   })
 })

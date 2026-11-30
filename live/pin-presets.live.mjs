@@ -83,7 +83,7 @@ describe('the built-in presets', () => {
   before(async () => {
     opened = await openSolve(await link(await allTabs()))
     // Every tab seeds a pin each, which would crowd the Pinned card's field under the Recent card.
-    await opened.page.evaluate(() => window.pinBoard.replace([]))
+    await opened.page.evaluate(() => window.pinList.list.replace([]))
   })
   after(async () => { await opened?.context.close() })
 
@@ -320,7 +320,7 @@ describe('the compact save flow', () => {
   it('rests with no name field, at most 140 px tall with three pins', async () => {
     const { page } = opened
     await page.setViewportSize({ width: 1366, height: 768 })
-    await page.evaluate(() => window.pinBoard.replace([{ mode: 'line', submode: '1' }, { mode: 'sudoku', submode: '2' }, { mode: 'sudoku', submode: '1' }]))
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1' }, { mode: 'sudoku', submode: '2' }, { mode: 'sudoku', submode: '1' }]))
     assert.equal(await settle(() => chipCount(page), 3), 3)
     assert.equal(await nameField(page).count(), 0, 'no name field at rest')
     const height = await pinnedCard(page).evaluate((card) => card.getBoundingClientRect().height)
@@ -344,7 +344,7 @@ describe('the compact save flow', () => {
     await page.keyboard.press('Enter')
     assert.equal(await nameField(page).isVisible(), false, 'it closes on save')
     assert.deepEqual(await storedNames(page), ['By enter'])
-    await page.evaluate(() => window.pinBoard.replace([{ mode: 'wall', submode: null }]))
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'wall', submode: null }]))
     assert.equal(await settle(() => chipCount(page), 1), 1)
     await choosePreset(page, 'By enter')
     assert.equal(await settle(() => chipCount(page), 3), 3, 'the saved preset loads back')
