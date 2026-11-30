@@ -3,24 +3,28 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, flipSettingsSwitch, insetFrameBoardInPage, linkFromNewBoard, openSolvePage, useBrowser } from './page.mjs'
+import { cellPixel } from './replay.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
 describe('spec #538 end to end', () => {
-  it('#549: the hook reports an edit to the autosave and the change notice, and a replay to neither autosave nor recorder', async (t) => {
+  it('#549: the hook reports a click that writes an edit as one press, and the undo after it', async (t) => {
     const { context, page } = await openSolvePage(browser(), AKARI_SOLVE)
     t.after(() => context.close())
-    const seen = await page.evaluate(() => {
-      const calls = []
-      PuzzleCalls.subscribe({ after: (call) => calls.push(`${call.kind}${call.replay ? ':replay' : ''}`) })
-      pu.pu_a.surface[pu.centerlist[0]] = 1
-      pu.record('surface', pu.centerlist[0])
-      pu.undo()
-      pu.undo(true)
-      return calls
+    await page.evaluate(() => {
+      window.seenCalls = []
+      PuzzleCalls.subscribe({ after: (call) => window.seenCalls.push({ kind: call.kind, kinds: [...call.kinds] }) })
+      return engine.setTool({ mode: 'surface', submode: null })
     })
-    assert.deepEqual(seen, ['edit', 'undo'], 'an edit and an undo, each once, and no replay for a subscriber without replay: true')
+    const { x, y } = await cellPixel(page, 0)
+    await page.mouse.click(x, y)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    const undos = () => page.evaluate(() => window.seenCalls.filter((call) => call.kind === 'undo').length)
+    assert.equal(await settle(undos, 1), 1, 'the undo once')
+    const seen = await page.evaluate(() => window.seenCalls)
+    assert.ok(seen.some((call) => call.kind === 'press' && call.kinds.includes('edit')), 'the click is one press with its edit inside')
+    assert.ok(!seen.some((call) => call.kind === 'edit'), 'the edit inside the press is never reported alone')
   })
 
   it('#550: one link reader picks the query with p=, else the # data, keeps + and reads the old origins', async (t) => {
