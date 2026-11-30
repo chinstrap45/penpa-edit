@@ -65,3 +65,7 @@ test/pin-list.test.mjs merge=ours
 test/rules-card.test.mjs merge=ours
 test/trial.test.mjs merge=ours
 test/live-settle.test.mjs merge=ours
+test/solve-forward.test.mjs merge=ours
+test/puzzle-calls.test.mjs merge=ours
+/.audit-ignore.md merge=ours
+.out-of-scope/** merge=ours
