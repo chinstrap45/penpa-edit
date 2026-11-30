@@ -77,7 +77,7 @@ describe('the keyboard on the solve page', () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Pause' }).focus()
     await page.keyboard.press('Enter')
-    await settle(() => page.evaluate(() => engine.getTimer().covered), true)
+    assert.deepEqual(await settle(() => page.evaluate(() => engine.getTimer().covered), true), true)
     // A "nothing happened" check, so a wait: a hand-back would run as a timeout queued by the click.
     await afterTimeouts(page)
     assert.equal(await page.evaluate(() => document.activeElement.matches('.ui-bar wa-button') && document.activeElement.textContent.trim() === 'Resume'), true)

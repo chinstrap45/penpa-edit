@@ -99,7 +99,7 @@ describe('a held Shift or Ctrl', () => {
     await waitForTool(page, CORNER, 'Shift+Tab from Normal lands on the pin before it, Corner')
     await page.keyboard.up('Shift')
     assert.equal(await page.evaluate(() => engine.getState().held), false)
-    await settle(() => headlineText(page), 'Sudoku > Corner')
+    assert.deepEqual(await settle(() => headlineText(page), 'Sudoku > Corner'), 'Sudoku > Corner')
     await waitForTool(page, CORNER)
   })
 })

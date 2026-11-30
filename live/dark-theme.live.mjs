@@ -21,7 +21,7 @@ async function openIn (theme) {
   const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
   await opened.page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}; window.__boardCanvas = ${boardCanvasInPage}` })
   await opened.page.evaluate((t) => engine.setTheme(t), theme)
-  await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+  assert.deepEqual(await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
   // The colours ease to the new theme's; read them only once the easing is over.
   await animationsDone(opened.page)
   return opened

@@ -64,3 +64,4 @@ test/upstream-docs.test.mjs merge=ours
 test/pin-list.test.mjs merge=ours
 test/rules-card.test.mjs merge=ours
 test/trial.test.mjs merge=ours
+test/live-settle.test.mjs merge=ours

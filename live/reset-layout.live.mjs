@@ -62,10 +62,11 @@ describe('Reset layout fits the desk to the puzzle', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
-  async function open (puzzle, contextOptions = FULL_HD) {
+  // A board wider than its card cannot fill the card's height, so a test of one passes `waitForFit: false` and waits in `reset` on what it fits.
+  async function open (puzzle, contextOptions = FULL_HD, { waitForFit = true } = {}) {
     const link = await linkFromNewBoard(browser(), solveLinkInPage, { rules: RULES, ...puzzle })
     opened = await openSolvePage(browser(), link, { contextOptions })
-    await settle(() => boardFills(opened.page), true)
+    if (waitForFit) assert.deepEqual(await settle(() => boardFills(opened.page), true), true)
     return opened.page
   }
 
@@ -75,9 +76,15 @@ describe('Reset layout fits the desk to the puzzle', () => {
     return read.boardRoom.h - read.canvas.h <= FIT_SLACK_PX
   }
 
-  const reset = async (page) => {
+  const boardFitsWidth = async (page) => {
+    const read = await page.evaluate(readDeskInPage, CARDS)
+    return read.canvas.w <= read.boardRoom.w + FIT_SLACK_PX
+  }
+
+  // `ready` is what the board shows once the refit is done: filling its room, or for a wide board fitting its width.
+  const reset = async (page, ready = boardFills) => {
     await resetLayoutInSettings(page)
-    await settle(() => boardFills(page), true)
+    assert.deepEqual(await settle(() => ready(page), true), true)
     return page.evaluate(readDeskInPage, CARDS)
   }
 
@@ -98,8 +105,8 @@ describe('Reset layout fits the desk to the puzzle', () => {
   })
 
   it('caps the Board card for a wide board and keeps every card at its minimum width', async () => {
-    const page = await open({ cols: 30, rows: 10 })
-    const read = await reset(page)
+    const page = await open({ cols: 30, rows: 10 }, FULL_HD, { waitForFit: false })
+    const read = await reset(page, boardFitsWidth)
     const right = read.cards.Pinned.w
     const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - right
     assert.equal(cap - read.cards.Board.w <= WIDE_BOARD_SLACK_PX && read.cards.Board.w <= cap, true, `the Board card is ${read.cards.Board.w}px wide, the cap ${cap}px`)

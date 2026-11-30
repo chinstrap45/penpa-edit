@@ -26,7 +26,7 @@ const TOOL_CHANGES = [
 async function openWithUnloadSaveOff (link, before) {
   const opened = await openSolvePage(browser(), link)
   await setTool(opened.page, before)
-  await settle(() => opened.page.evaluate(() => engine.saveProgress()), true)
+  assert.deepEqual(await settle(() => opened.page.evaluate(() => engine.saveProgress()), true), true)
   await opened.page.evaluate(() => { PenpaProgress.save = async () => {} })
   return opened
 }

@@ -102,7 +102,7 @@ describe('long links and Load URL (PR 229)', () => {
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
     assert.equal(await settle(popup, true), true, 'popup with the setting on')
     await page.evaluate(() => { Swal.close(); UserSettings.warn_long_links = false })
-    await settle(popup, false)
+    assert.deepEqual(await settle(popup, false), false)
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
     assert.equal(await settle(popup, true), false, 'no popup with the setting off')
     await context.close()

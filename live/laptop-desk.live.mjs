@@ -497,7 +497,7 @@ describe('the desk holds together', () => {
     await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
     const zoomed = await cellSize(page)
     await page.setViewportSize(LAPTOPS[0])
-    await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    assert.deepEqual(await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true), true)
     assert.equal(await cellSize(page), zoomed)
   })
 
@@ -656,7 +656,7 @@ describe('the desk holds together', () => {
     const fresh = (await deskSettled(page)).cards
     assert.equal(fresh.Mouse.h > lineOnly.Mouse.h, true, `Mouse is ${fresh.Mouse.h}px with the pin, ${lineOnly.Mouse.h}px without`)
     await page.setViewportSize(LAPTOPS[0])
-    await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    assert.deepEqual(await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true), true)
     await page.setViewportSize(LAPTOPS[1])
     assert.deepEqual(await settle(() => cardsOf(page), fresh), fresh)
   })

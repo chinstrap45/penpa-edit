@@ -500,11 +500,11 @@ describe('what a pin remembers', () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
     await styleButton('red').click()
-    await settle(async () => (await currentTool(page)).style, 8)
+    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 8), 8)
     await page.keyboard.press('Tab')
     await waitForTool(page, { mode: 'line', submode: '2' })
     await styleButton('blue').click()
-    await settle(async () => (await currentTool(page)).style, 9)
+    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 9), 9)
     await page.keyboard.press('Shift+Tab')
     await waitForTool(page, { mode: 'line', submode: '1' })
     assert.equal((await currentTool(page)).style, 8, 'pin 1 is red again')

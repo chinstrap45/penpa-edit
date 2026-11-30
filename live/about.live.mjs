@@ -18,7 +18,7 @@ const FIRST_TAB_STOPS_TO_LEAVE = 4
 async function open (theme) {
   const opened = await openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport: LAPTOP } })
   await opened.page.evaluate((t) => engine.setTheme(t), theme)
-  await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+  assert.deepEqual(await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
   return opened
 }
 

@@ -448,11 +448,11 @@ describe('the Mode card', () => {
     const green = styles.getByRole('button', { name: 'green' })
     assert.equal(await settle(() => green.getAttribute('aria-pressed'), 'false'), 'false')
     await green.click()
-    await settle(async () => (await currentTool(page)).style, 2)
+    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 2), 2)
     assert.equal((await currentTool(page)).style, 2)
     assert.equal(await settle(() => green.getAttribute('aria-pressed'), 'true'), 'true')
     await setTool(page, { mode: 'combi', submode: 'akari' })
-    await settle(() => styles.count(), 0)
+    assert.deepEqual(await settle(() => styles.count(), 0), 0)
     assert.equal(await styles.count(), 0, 'a tool without styles shows none')
   })
 
@@ -491,7 +491,7 @@ describe('Number orientation', () => {
   it('is set with the keyboard, on the Number sub-modes 1 and 7', async () => {
     for (const submode of ['1', '7']) {
       await setTool(opened.page, { mode: 'number', submode })
-      await settle(() => group().count(), 1)
+      assert.deepEqual(await settle(() => group().count(), 1), 1)
       // The card redraws in the frame after a change, and a redraw between focus and key press drops the focus.
       await afterChange(opened.page)
       await group().getByRole('button', { name: 'up', exact: true }).focus()
