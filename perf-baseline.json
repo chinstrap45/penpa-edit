@@ -1,0 +1,9 @@
+{
+  "script": "node live/time-solve.mjs",
+  "metrics": {
+    "solve_page_usable": 0.6135,
+    "type_digit": 0.0369,
+    "tab_step": 0.054,
+    "mode_card_pick": 0.0741
+  }
+}

@@ -70,3 +70,5 @@ test/solve-forward.test.mjs merge=ours
 test/puzzle-calls.test.mjs merge=ours
 /.audit-ignore.md merge=ours
 .out-of-scope/** merge=ours
+/perf-baseline.json merge=ours
+test/perf-baseline.test.mjs merge=ours
