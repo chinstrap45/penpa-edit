@@ -28,6 +28,17 @@
   // A point on the frame line sits exactly half a cell past a ring cell's centre; this keeps it clickable against rounding.
   const FRAME_LINE_SLACK_PX = 1
 
+  // Runs `fn` with `fields` set on `target`, then puts each back to what it was, whether `fn` returns or throws.
+  function withFields (target, fields, fn) {
+    const saved = Object.fromEntries(Object.keys(fields).map((name) => [name, target[name]]))
+    Object.assign(target, fields)
+    try {
+      return fn()
+    } finally {
+      Object.assign(target, saved)
+    }
+  }
+
   // What index.html reads back is a puzzle link, the progress store and the `displaysize` cookie. Each is written as Penpa+
   // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
   // board's canvas from `canvasx / size`.
@@ -40,24 +51,13 @@
       const size = Math.min(real.size, PENPA_CELL_SIZE_MAX)
       // Scaled through the cell count, `canvasx / size`: index.html reads the canvas size with parseInt, and scaling by
       // `size / real.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
-      this.size = size
-      this.canvasx = real.canvasx / real.size * size
-      this.canvasy = real.canvasy / real.size * size
-      try {
-        return original.apply(this, args)
-      } finally {
-        Object.assign(this, real)
-      }
+      return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
+        () => original.apply(this, args))
     }
     const originalSave = UserSettings.attemptSave
     UserSettings.attemptSave = function (...args) {
-      const real = this._displaysize
-      this._displaysize = Math.min(real, PENPA_CELL_SIZE_MAX)
-      try {
-        return originalSave.apply(this, args)
-      } finally {
-        this._displaysize = real
-      }
+      return withFields(this, { _displaysize: Math.min(this._displaysize, PENPA_CELL_SIZE_MAX) },
+        () => originalSave.apply(this, args))
     }
   }
   exportAtPenpaSize()
@@ -129,15 +129,8 @@
   }
   const penpaMakeTextDuplicate = Puzzle.prototype.maketext_duplicate
   Puzzle.prototype.maketext_duplicate = function () {
-    const flipped = UserSettings._draw_edges
-    if (linkDrawEdges !== null) {
-      UserSettings._draw_edges = linkDrawEdges
-    }
-    try {
-      return penpaMakeTextDuplicate.apply(this, arguments)
-    } finally {
-      UserSettings._draw_edges = flipped
-    }
+    return withFields(UserSettings, linkDrawEdges === null ? {} : { _draw_edges: linkDrawEdges },
+      () => penpaMakeTextDuplicate.apply(this, arguments))
   }
 
   // conflict_detection 2 is "off for this puzzle". Penpa+ keeps it in memory and turns it back on for each puzzle it loads, so this
@@ -181,15 +174,7 @@
     if (!UserSettings.outline_text || outlineWidth === null) {
       return penpaText.apply(this, arguments)
     }
-    const { lineWidth, lineJoin } = this
-    this.lineWidth = outlineWidth
-    this.lineJoin = 'round'
-    try {
-      return penpaText.apply(this, arguments)
-    } finally {
-      this.lineWidth = lineWidth
-      this.lineJoin = lineJoin
-    }
+    return withFields(this, { lineWidth: outlineWidth, lineJoin: 'round' }, () => penpaText.apply(this, arguments))
   }
 
   // ---- Line widths: Penpa+'s `set_line_style` gives most styles a fixed pixel width, right at its normal 38 px a cell and
@@ -470,7 +455,9 @@
   // the key's key-up. Penpa+ keeps no record the bridge can read, and a key-up that never comes (the window lost focus)
   // leaves its counters stuck so the next hold does nothing. So the bridge keeps its own: each key it saw start a hold,
   // with the tool before it.
-  const HOLD_KEYS = ['Shift', 'Control', 'Meta']
+  // The sub-mode of Sudoku each hold key lends: Shift Corner, Ctrl and Cmd Centre.
+  const HOLD_SUBMODES = { Shift: '2', Control: '3', Meta: '3' }
+  const HOLD_KEYS = Object.keys(HOLD_SUBMODES)
   const holds = new Map()
   // Keys whose hold was ended early: their real key-up, and the auto-repeats of the key still down, never reach Penpa+.
   const releasedKeys = new Set()
@@ -481,9 +468,6 @@
     const otherModifier = e.key === 'Shift' ? e.ctrlKey || e.metaKey || e.altKey : e.shiftKey || e.altKey
     return HOLD_KEYS.includes(e.key) && !e.repeat && !otherModifier && pu.mode[pu.mode.qa].edit_mode === 'sudoku'
   }
-
-  // The sub-mode of Sudoku each hold key lends: Shift Corner, Ctrl and Cmd Centre.
-  const HOLD_SUBMODES = { Shift: '2', Control: '3', Meta: '3' }
 
   // The tool a key lends, from `listTools()`; none on a grid without it (hex has no Corner), which then gets no hold from the
   // key: Penpa+ would put itself on a tool `listTools()` does not list.
@@ -631,13 +615,7 @@
   // setter, so no panel or toggle on the page changes.
   const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
   Puzzle.prototype.mouse_symbol = function () {
-    const panelShown = UserSettings._panel_shown
-    UserSettings._panel_shown = true
-    try {
-      return penpaMouseSymbol.apply(this, arguments)
-    } finally {
-      UserSettings._panel_shown = panelShown
-    }
+    return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
   }
 
   // MVP gap: Penpa+'s popups are SweetAlert2's container (the Congratulations popup, its alerts) and its `.modal` elements,
@@ -865,15 +843,7 @@
   // `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
   function drawsOnEdgesOf (mode, submode) {
     const stoodIn = { mode: { qa: 'pu_a', pu_a: { edit_mode: mode, [mode]: [submode] } } }
-    const typesWith = (draw) => {
-      const kept = UserSettings._draw_edges
-      UserSettings._draw_edges = draw
-      try {
-        return JSON.stringify(pu.type_set.call(stoodIn))
-      } finally {
-        UserSettings._draw_edges = kept
-      }
-    }
+    const typesWith = (draw) => withFields(UserSettings, { _draw_edges: draw }, () => JSON.stringify(pu.type_set.call(stoodIn)))
     return typesWith(true) !== typesWith(false)
   }
 
@@ -931,9 +901,6 @@
   const timerHandlers = new Set()
   function wakeTimerHandlers () {
     timerHandlers.forEach((handler) => handler())
-  }
-  function watchTimer () {
-    TIMER_EVENTS.forEach((name) => sw_timer.addEventListener(name, wakeTimerHandlers))
   }
 
   // MVP gap: Penpa+'s pause and start closures live in main.js's onload and are reached only through their buttons, which
@@ -1205,7 +1172,7 @@
       } else if (event === 'timer') {
         boardCanvas()
         if (!timerHandlers.size) {
-          watchTimer()
+          TIMER_EVENTS.forEach((name) => sw_timer.addEventListener(name, wakeTimerHandlers))
         }
         timerHandlers.add(handler)
       } else {

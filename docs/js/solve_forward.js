@@ -8,7 +8,6 @@ window.penpaLink = (() => {
   const ORIGINS = ['https://swaroopg92.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
   const PATH = '/penpa-edit/'
 
-  // A link's data split at its first `#`: the query with its `?`, and the `#` data with its `#` (empty when there is none).
   function splitAtHash (data) {
     const hash = data.indexOf('#')
     return hash === -1 ? [data, ''] : [data.slice(0, hash), data.slice(hash)]
@@ -55,7 +54,6 @@ window.penpaLink = (() => {
     return data.replace(new RegExp(`([?#&])${MARK}(&|(?=#|$))`, 'g'), (whole, before, after) => (before === '&' ? after : before))
   }
 
-  // The `#` data of a pasted Penpa+ link, or null when the text is no link to Penpa+ or holds no `p=`.
   function puzzleDataOfLink (text) {
     let url
     try {
