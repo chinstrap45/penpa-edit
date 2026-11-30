@@ -320,8 +320,7 @@ describe('the desk on a laptop screen', () => {
     for (const [card, labels] of Object.entries(want)) {
       for (const [name, label] of Object.entries(labels)) {
         await page.getByRole('region', { name: card }).getByRole('button', { name, exact: true }).hover()
-        const shown = await settle(() => shownTooltips(page), [label])
-        assert.deepEqual(shown, [label], `hovering ${card}'s ${name}`)
+        await settleTo(() => shownTooltips(page), [label], `hovering ${card}'s ${name}`)
       }
     }
   })
@@ -535,8 +534,7 @@ describe('the desk holds together', () => {
     await waitForDesk(page)
     // To the pixel: an empty Rules card's height is its text's, whole pixels while mended and a fraction after a reload.
     const whole = (cards) => JSON.stringify(cards, (key, value) => (typeof value === 'number' ? Math.round(value) : value))
-    const reloaded = await settle(async () => whole(await cardsOf(page)), whole(mended))
-    assert.equal(reloaded, whole(mended))
+    await settleTo(async () => whole(await cardsOf(page)), whole(mended))
   })
 
   it('lays the right column out again when nine pins make Pinned taller', async () => {

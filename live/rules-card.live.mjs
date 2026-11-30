@@ -113,7 +113,7 @@ describe('the Rules card', () => {
       const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
       return b.getBoundingClientRect().height < padding + 1.5 * parseFloat(style.lineHeight)
     })
-    await settleTo(isOneLine, true, `the card's body is one line: ${(await note.boundingBox()).height} px`)
+    await settleTo(isOneLine, true, async () => `the card's body is one line: ${(await note.boundingBox()).height} px`)
     assert.equal((await card.boundingBox()).height < 70, true, `and the card is its title bar and that line: ${(await card.boundingBox()).height} px`)
     assert.equal(await page.getByRole('button', { name: 'Smaller rules text' }).isHidden(), true)
     assert.equal(await page.getByRole('button', { name: 'Bigger rules text' }).isHidden(), true)

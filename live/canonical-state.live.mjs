@@ -11,8 +11,7 @@ const LATE_SECONDS = 30
 
 async function openSolve (query) {
   const opened = await openPenpa(browser(), query)
-  const givens = await settle(() => opened.page.evaluate(() => Object.keys(pu.pu_q.number).length), 1)
-  assert.equal(givens, 1, 'the given has loaded')
+  await settleTo(() => opened.page.evaluate(() => Object.keys(pu.pu_q.number).length), 1, 'the given has loaded')
   return opened
 }
 

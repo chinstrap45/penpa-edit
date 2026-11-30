@@ -39,9 +39,12 @@ export async function settle (read, expected, { patient = false } = {}) {
   return value
 }
 
-// Waits for the page to show `want` and asserts it did, so the expected value is written once. `options` are settle's.
+// Waits for the page to show `want` and asserts it did, so a check writes the expected value once. `options` are settle's.
+// A `message` that is a function is called after the wait, when the check failed, so it can describe the page as it ended.
 export async function settleTo (read, want, message, options) {
-  assert.deepEqual(await settle(read, want, options), want, message)
+  const value = await settle(read, want, options)
+  const failed = JSON.stringify(value) !== JSON.stringify(want)
+  assert.deepEqual(value, want, failed && typeof message === 'function' ? await message() : message)
 }
 
 // Reads until the value stops changing and returns it: a wait for the page to finish, with no value to check.

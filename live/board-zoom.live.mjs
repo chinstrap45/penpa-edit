@@ -41,7 +41,7 @@ describe('the Board card follows the cursor while zoomed', () => {
     for (let i = 0; i < 6; i++) await button(page, 'Zoom in').click()
     for (let i = 0; i < 8; i++) { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown') }
     const gaps = () => cursorAgainstBody(page)
-    await settleTo(async () => isVisible(await gaps()), true, JSON.stringify(await gaps()))
+    await settleTo(async () => isVisible(await gaps()), true, async () => JSON.stringify(await gaps()))
   })
 })
 
@@ -56,7 +56,7 @@ describe('+ and -', () => {
       const { left, right, top, bottom } = await cursorAgainstBody(page)
       return Math.max(Math.abs(left - right), Math.abs(top - bottom))
     }
-    await settleTo(async () => (await offCentre()) <= 3, true, `${await offCentre()} px off centre`)
+    await settleTo(async () => (await offCentre()) <= 3, true, async () => `${await offCentre()} px off centre`)
   })
 
   it('keep the scroll of a board the solver has not touched the cursor of', async (t) => {

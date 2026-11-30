@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { allTabs, openSolvePage, useBrowser, newBoardSolveLink } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -71,8 +71,7 @@ for (const height of HEIGHTS) {
 
         it('scrolls to its last row', async () => {
           await overflow?.(card())
-          const overflows = await settle(() => list().evaluate((node) => node.scrollHeight > node.clientHeight), true)
-          assert.equal(overflows, true, 'the list is taller than its box (the premise)')
+          await settleTo(() => list().evaluate((node) => node.scrollHeight > node.clientHeight), true, 'the list is taller than its box (the premise)')
           const at = await rectOf(list())
           await page().mouse.move(at.x + at.width / 2, at.y + at.height / 2)
           await page().mouse.wheel(0, 100000)

@@ -1,6 +1,6 @@
 // `settle` returns its last value and never throws, so a statement that is only `await settle(...)` waits for the page and
-// checks nothing: the test passes whether or not the page got there. Every file under `live/` but `settle.mjs` wraps the value
-// in an assertion, or waits with `stable` when there is no value to check. A Node check, since only a read of the source can see
+// checks nothing: the test passes whether or not the page got there. Every file under `live/` but `settle.mjs` asserts the value
+// (`settleTo`, or `assert` around `settle`), or waits with `stable` when there is no value to check. A Node check, since only a read of the source can see
 // an assertion that is not there.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -26,7 +26,7 @@ describe('a live file asserts what settle returns', () => {
   for (const name of files) {
     it(name, () => {
       const lines = bareSettles(readFileSync(join(LIVE_DIR, name), 'utf8'))
-      assert.deepEqual(lines, [], `${name} holds a bare await settle( at line ${lines.join(', ')}: wrap it in an assert`)
+      assert.deepEqual(lines, [], `${name} holds a bare await settle( at line ${lines.join(', ')}: assert its value, or use settleTo`)
     })
   }
 })

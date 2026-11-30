@@ -55,8 +55,7 @@ describe('a failed puzz.link import', () => {
     it(`keeps the board and shows an error: ${name}`, async () => {
       const { context, page } = await openPenpa(browser(), '')
       await importLink(page, NURIKABE)
-      const before = await settle(async () => (await boardState(page)).numbers, 3)
-      assert.equal(before, 3, 'the nurikabe loaded')
+      await settleTo(async () => (await boardState(page)).numbers, 3, 'the nurikabe loaded')
       // A non-default grid-size input, so a failed import that zeroes them shows.
       await page.evaluate(() => {
         document.querySelector('.swal2-container')?.remove()

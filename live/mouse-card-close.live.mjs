@@ -59,8 +59,7 @@ describe('The Mouse card closes and reopens', () => {
     assert.equal(await cardsMenuItem(page, 'Mouse').evaluate((node) => node.checked), false, 'the menu shows Mouse closed')
     await cardsMenuItem(page, 'Mouse').click()
     await closeCardsMenu(page)
-    const reopened = await settle(async () => (await read(page)).cards.Mouse !== null, true)
-    assert.equal(reopened, true, 'the menu shows Mouse')
+    await settleTo(async () => (await read(page)).cards.Mouse !== null, true, 'the menu shows Mouse')
     const after = await read(page)
     assertSameSplit(after, before)
 

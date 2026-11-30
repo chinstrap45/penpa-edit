@@ -330,8 +330,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the empty ring is cropped at first')
     // The ring's top row, above the first framed column: the cell no framed cell is on.
     await page.evaluate((id) => { pu.pu_a.number[id] = ['5', 2, '1']; pu.redraw() }, RING_TOP_CELL)
-    const grown = await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false)
-    assert.equal(grown, false, 'the entry in the ring brings the board back')
+    await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), false, 'the entry in the ring brings the board back')
     await assertLabelsOffTheBoard(page, 'a solver entry in the ring')
     await page.evaluate((id) => { delete pu.pu_a.number[id]; pu.redraw() }, RING_TOP_CELL)
     await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), true, 'the ring is cropped again once the entry is gone')
