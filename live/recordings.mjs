@@ -2,7 +2,7 @@
 // read and written, and the helpers that put two canonical states side by side. It imports no browser library, so the
 // expected-file gate (`.github/scripts/expected-gate.mjs`) loads no Playwright.
 import { execFileSync } from 'node:child_process'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -85,6 +85,8 @@ export function expectedFile (checkpoints) {
 export async function writeExpected (id, checkpoints, root = RECORDINGS) {
   await writeFile(new URL(id + EXPECTED_SUFFIX, root), JSON.stringify(expectedFile(checkpoints), null, 1) + '\n')
 }
+
+export const removeExpected = (id, root = RECORDINGS) => rm(new URL(id + EXPECTED_SUFFIX, root), { force: true })
 
 // A step in words, for a failure report.
 export function stepWords (step) {

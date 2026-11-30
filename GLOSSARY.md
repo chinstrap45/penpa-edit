@@ -67,6 +67,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Recording**: one solve kept for replay: a list of steps a human reviewed once, plus the expected states the tool
   generated from them. Not "trace" (Playwright's word) or "script". A failing fuzz run is saved as one, unreviewed and
   with no expected states until its bug is fixed.
+- **Folder**: the first part of a recording's id, the directory it sits in under `live/recordings/`: a Mode family, `genre`, `grid`,
+  `solve` or `fuzz`. Not the Mode family itself, which only some folders are.
 - **Step**: one input in a recording, in board terms: a pointer gesture on a board point, a content key, a mode change
   named by its mode, sub-mode (Shape's or Composite's tool) and style (and Number's orientation), a selection key
   (Escape or Ctrl+A), or an undo or redo. Solve mode checks the answer after every input, so the
@@ -76,7 +78,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   gesture, content key, mode change, selection key, undo or redo, and at the end. The UI driver checks a digit in
   Surface and the colour change it makes as one, after both, and a Multicolor colour key and the style it sets the same way.
 - **Solve history**: every board change a solver made on a puzzle, in order and with the timer's reading at each,
-  which Penpa+'s Share > Replay link carries. Tier C turns one into a recording.
+  which Penpa+'s Share > Replay link carries.
 - **Answer-aimed fuzz**: many generated full solves of a puzzle with an answer check, each checked for no page error
   and for the answer check reading unsolved until the last correct entry and solved after it.
 - **Engine driver**: replays a recording's steps as the engine calls their inputs made (`live/replay.mjs`).
