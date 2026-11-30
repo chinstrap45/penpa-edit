@@ -69,12 +69,12 @@ describe('the About group in Settings', () => {
     assert.deepEqual(links, [[PENPA_URL, '_blank'], [PENPA_LICENCE_URL, '_blank'], [FORK_URL, '_blank']])
   })
 
-  it('ends the groups with Page, Pins and About', async (t) => {
+  it('ends the groups with Page and About', async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
     await openSettings(page)
     const legends = await page.locator('wa-dialog[open] fieldset > legend').allTextContents()
-    assert.deepEqual(legends.slice(-3), ['Page', 'Pins', 'About'])
+    assert.deepEqual(legends.slice(-2), ['Page', 'About'])
   })
 
   it('says "desk" nowhere a solver reads it: not in Settings, not in a tooltip', async (t) => {
