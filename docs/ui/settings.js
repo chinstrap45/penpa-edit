@@ -169,27 +169,11 @@
       dialog.open = false
     })
 
-    const presets = el('wa-select', { label: 'Your presets', size: 's', placeholder: 'None saved' })
-    const deletePreset = el('wa-button', { size: 's' }, ['Delete preset'])
-    function showPresets () {
-      presets.replaceChildren(...window.pinPresets.savedNames().map((name) => el('wa-option', { value: name }, [name])))
-      presets.value = ''
-      deletePreset.toggleAttribute('disabled', true)
-    }
-    presets.addEventListener('change', () => deletePreset.toggleAttribute('disabled', presets.value === ''))
-    deletePreset.addEventListener('click', () => {
-      window.pinPresets.remove(presets.value)
-      showPresets()
-    })
-
     const pageGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Page']),
       el('div', { class: 'ui-setting' }, [theme]),
       coordinatesRow,
       cropRow,
       el('div', { class: 'ui-setting' }, [resetLayoutButton, welcomeButton])])
-    const pinsGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Pins']),
-      el('div', { class: 'ui-setting' }, [presets, deletePreset])])
-
     const aboutGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['About']),
       el('div', { class: 'ui-settings-about' }, [
         el('p', {}, ['This page is a solving-focused UI fork of ', newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92. The puzzle engine is Penpa+\'s.']),
@@ -203,7 +187,7 @@
       el('p', {}, ['Opening Penpa+ links here: ', newTabLink(SCRIPT_ENTRY_URL, 'the Redirect script')])])
 
     const dialog = el('wa-dialog', { label: 'Settings' }, [...GROUPS.map(([title, rows]) => el('fieldset', { class: 'ui-settings-group' },
-      [el('legend', {}, [title]), ...rows.map((row) => (specialRows.get(row) ?? control(row)))])), pageGroup, pinsGroup, aboutGroup, contactFooter])
+      [el('legend', {}, [title]), ...rows.map((row) => (specialRows.get(row) ?? control(row)))])), pageGroup, aboutGroup, contactFooter])
     // The controls show what the engine and the UI hold each time the dialog opens, so they never go stale. Done before
     // the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
     function openDialog () {
@@ -216,7 +200,6 @@
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = current.theme
-      showPresets()
       dialog.open = true
     }
 

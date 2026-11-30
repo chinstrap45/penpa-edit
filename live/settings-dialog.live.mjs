@@ -71,7 +71,6 @@ const CLEAR_BUTTON = 'Clear this puzzle\'s saved progress'
 const CONFIRM_CLEAR = 'Clear progress'
 
 const pageGroup = (dialog) => dialog.getByRole('group', { name: 'Page' })
-const pinsGroup = (dialog) => dialog.getByRole('group', { name: 'Pins' })
 const settings = (page) => page.evaluate(() => engine.getSettings())
 
 async function useControl (page, group, control) {
@@ -143,7 +142,7 @@ describe('the Settings dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const dialog = await openSettings(page)
-    for (const group of ['Board look', 'Checking', 'Progress', 'Keys', 'Page', 'Pins']) {
+    for (const group of ['Board look', 'Checking', 'Progress', 'Keys', 'Page']) {
       assert.equal(await dialog.getByRole('group', { name: group }).isVisible(), true, `${group} is a group`)
     }
   })
@@ -687,29 +686,12 @@ describe('the desk\'s own settings in the dialog', () => {
     assert.deepEqual(await settle(() => rules.boundingBox(), start), start)
   })
 
-  it('deletes a saved preset, which the Pinned card then no longer offers', async (t) => {
+  it('has no preset delete group (a preset is deleted from the preset list)', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const pinned = page.getByRole('region', { name: 'Pinned' })
-    await pinned.getByRole('button', { name: 'Save pins…' }).click()
-    await pinned.getByRole('textbox', { name: 'Preset name' }).fill('Mine')
-    await pinned.getByRole('button', { name: 'Save', exact: true }).click()
-    const offered = async () => {
-      await pinned.getByRole('combobox', { name: 'Pin presets' }).click()
-      const names = await page.getByRole('option').allInnerTexts()
-      await page.keyboard.press('Escape')
-      await page.getByRole('option').first().waitFor({ state: 'hidden' })
-      return names.includes('Mine')
-    }
-    assert.equal(await offered(), true, 'the saved preset is offered')
-
     const dialog = await openSettings(page)
-    const deleteButton = pinsGroup(dialog).getByRole('button', { name: 'Delete preset' })
-    assert.equal(await deleteButton.isDisabled(), true, 'nothing to delete until one is chosen')
-    await pinsGroup(dialog).getByRole('combobox', { name: 'Your presets' }).click()
-    await page.getByRole('option', { name: 'Mine' }).click()
-    await deleteButton.click()
-    await closeSettings(page)
-    assert.equal(await offered(), false, 'the deleted preset is no longer offered')
+    assert.equal(await dialog.getByRole('group', { name: 'Pins' }).count(), 0, 'no Pins group')
+    assert.equal(await dialog.getByRole('button', { name: 'Delete preset' }).count(), 0, 'no delete button')
+    assert.equal(await dialog.getByRole('combobox', { name: 'Your presets' }).count(), 0, 'no preset select')
   })
 })
