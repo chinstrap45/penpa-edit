@@ -105,6 +105,7 @@
   // gap to the nearer edges when the desk changes size, so zooming the browser out and back in returns the same layout.
   // `fitted` marks an entry the fitted layout wrote. Otherwise `hw` and `hh` are 1 for the axes the solver resized and
   // `placed` 1 once the solver dragged the card by its header; readLayout fills them in for an entry from an older version.
+  // A smaller desk clamps a card on the screen only: `w` and `h` of a resized axis stay the solver's, so a desk grown back returns them.
   // `puzzle` beside the cards names the puzzle the sizes were set on (`engine.getOriginalPuzzleId()`).
   // An entry from an older version carries no such flag: its size was the solver's, and its place too once it had one.
   function withFlags (entry) {
@@ -198,21 +199,24 @@
 
     const isMoved = (id) => saved[id]?.x !== undefined
 
-    function saveCard (id, { resized = [], placed = false } = {}) {
+    // `clamp` saves a smaller desk's clamp of a card the solver sized and never placed: the node shows only the room the desk
+    // leaves it, so the entry keeps the hand size and the place and desk it was sized in.
+    function saveCard (id, { resized = [], placed = false, clamp = false } = {}) {
       const { node } = cards[id]
       isFitted = false
       const before = saved[id]
+      const keptSize = (axis, shown) => (clamp && isByHand(before, `h${axis}`) && before[axis] !== undefined ? before[axis] : shown)
       const entry = {
-        w: node.offsetWidth,
+        w: keptSize('w', node.offsetWidth),
         hw: Number(resized.includes('w') || isByHand(before, 'hw')),
         hh: Number(resized.includes('h') || isByHand(before, 'hh')),
         placed: Number(placed || isByHand(before, 'placed'))
       }
       if (keepsHeight(id, node)) {
-        entry.h = node.offsetHeight
+        entry.h = keptSize('h', node.offsetHeight)
       }
       if (isMoved(id)) {
-        Object.assign(entry, { x: node.offsetLeft, y: node.offsetTop, vw: desk.clientWidth, vh: desk.clientHeight })
+        Object.assign(entry, clamp ? { x: before.x, y: before.y, vw: before.vw, vh: before.vh } : { x: node.offsetLeft, y: node.offsetTop, vw: desk.clientWidth, vh: desk.clientHeight })
       }
       saved[id] = entry
       writeLayout()
@@ -292,6 +296,14 @@
       keepShownInside()
     }
 
+    // With no kept layout the fit places the cards, and nothing is kept for a nudge to change.
+    function relayout () {
+      layout()
+      if (!fitPending) {
+        repairOverlaps(deliberateOverlaps())
+      }
+    }
+
     function keepShownInside () {
       shownIds().forEach(keepInside)
     }
@@ -305,6 +317,8 @@
       setHeight,
       isDragging: () => isDragging,
       keepDeskChange,
+      deliberateOverlaps,
+      isSizedByHand,
       writeKeptLayout: () => {
         if (localStorage.getItem(LAYOUT_KEY) !== null) {
           writeLayout()
@@ -312,9 +326,37 @@
       }
     })
 
+    function isSizedByHand (id) {
+      return isByHand(saved[id], 'hw') || isByHand(saved[id], 'hh')
+    }
+    const isOnlySized = (id) => !saved[id].fitted && !isByHand(saved[id], 'placed') && isSizedByHand(id)
+    const isSavedInThisDesk = (id) => saved[id].vw === desk.clientWidth && saved[id].vh === desk.clientHeight
+    const isSameDesk = (a, b) => saved[a].vw === saved[b].vw && saved[a].vh === saved[b].vh
+
+    // The first of the pair, in either order, that `test(it, the other)` holds for.
+    const eitherWay = ([a, b], test) => (test(a, b) ? a : (test(b, a) ? b : undefined))
+
+    // The card of a pair the solver only sized, when the other is fitted: a fitted card follows the desk, so the pair's overlap is
+    // deliberate only in the desk the card was sized in.
+    const sizedOverFitted = (pair) => (pair.every((id) => saved[id]) ? eitherWay(pair, (sized, other) => isOnlySized(sized) && saved[other].fitted) : undefined)
+    const isClampedByDesk = (pair) => {
+      const sized = sizedOverFitted(pair)
+      return sized !== undefined && !isSavedInThisDesk(sized)
+    }
+
+    // A card the solver placed over a sized one overlaps it deliberately in the desk it was placed in too, since the sized
+    // card keeps the desk it was sized in.
+    function isDeliberate (pair) {
+      if (sizedOverFitted(pair)) {
+        return !isClampedByDesk(pair)
+      }
+      const placed = eitherWay(pair, (first, second) => isByHand(saved[first], 'placed') && isOnlySized(second))
+      return isSameDesk(...pair) || (placed !== undefined && isSavedInThisDesk(placed))
+    }
+
     // The overlaps the solver made, which a kept layout does not say apart from the ones a smaller window makes: pairs of
-    // cards with a kept place, saved in desks of one size, whose saved boxes meet there (a card saved with no height has its
-    // current one). A fitted card counts, since the solver may have dragged a card over it.
+    // cards with a kept place whose saved boxes meet there (a card saved with no height has its current one), made in one
+    // desk by the rule of `isDeliberate`. A fitted card counts, since the solver may have dragged a card over it.
     function deliberateOverlaps () {
       const boxSaved = (id) => {
         const { x, y, w, h = cards[id].node.offsetHeight } = saved[id]
@@ -322,7 +364,7 @@
       }
       const ids = shownIds().filter((id) => isMoved(id))
       const pairs = meetingPairs(ids, boxSaved)
-      return new Map([...pairs].filter(([, [a, b]]) => saved[a].vw === saved[b].vw && saved[a].vh === saved[b].vh))
+      return new Map([...pairs].filter(([, pair]) => isDeliberate(pair)))
     }
 
     function putBack (places) {
@@ -622,6 +664,12 @@
         keepFitted([id])
         return
       }
+      // A card sized but never moved by the solver has no place of its own in another desk: the fit's place, anchored in the desk
+      // it was sized in, gives the same card in every desk, so a smaller desk's nudge shows only.
+      if (entry && isOnlySized(id) && !isSavedInThisDesk(id)) {
+        saveCard(id, { clamp: true })
+        return
+      }
       if (entry) {
         keepPlace(id)
       }
@@ -764,13 +812,9 @@
 
     openLayout()
     fitPending = Object.keys(saved).length === 0
-    layout()
-    // With no kept layout the fit places the cards, and nothing is kept for a nudge to change.
-    if (!fitPending) {
-      repairOverlaps(deliberateOverlaps())
-    }
+    relayout()
     const nudged = (step) => {
-      const before = overlappingPairs()
+      const before = deliberateOverlaps()
       step()
       repairOverlaps(before)
     }
@@ -837,7 +881,7 @@
       repairOverlaps(before)
     }
     return {
-      relayout: layout,
+      relayout,
       resetLayout,
       fit,
       // The tools Mode and Mouse are sized for changed. Only the side columns' heights depend on them, so the board is not
