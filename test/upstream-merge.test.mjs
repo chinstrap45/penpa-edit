@@ -1,4 +1,6 @@
 // The workflow's own wiring (permissions, step order, the push) is proven only by a workflow_dispatch run.
+// Upstream's tree is read from the `upstream/master` ref, which CI's `unit` job fetches (`git fetch --depth=1`, ci.yml) and a
+// clone has as a remote.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -311,8 +313,7 @@ describe("the repo's .gitattributes", () => {
     assert.deepEqual(markedOurs(git(REPO_ROOT, 'ls-tree', '-r', '--name-only', 'upstream/master').split('\n')), TAKEN_OVER)
   })
 
-  // The converse: a tracked file absent from upstream/master is ours, so it needs its line (and the lint reads those lines). The
-  // upstream tree is `upstream/master`, which CI's `unit` job fetches (`git fetch --depth=1`, ci.yml) and a clone has as a remote.
+  // The converse: a tracked file absent from upstream/master is ours, so it needs its line (and the lint reads those lines).
   // `docs/js/io.js` is the one upstream-era file no longer in upstream's tree that stays unmarked, so upstream's changes still reach it.
   const UPSTREAM_ERA = ['docs/js/io.js']
   it('marks every tracked file upstream/master lacks, bar the upstream-era ones', () => {

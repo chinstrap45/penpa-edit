@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 // The one spelling of where recordings live. It stays a `new URL('...', import.meta.url)` of a string, which
 // `live/run-live.mjs` reads to count the directory among the engine side's inputs. `RECORDINGS_DIR` is the same place
-// from the repository root, ending in a slash. Everything else (the hook, the fuzz, the gallery, the gates, their
-// tests) takes the directory from here, and `test/recordings.test.mjs` fails when another file spells it.
+// from the repository root, ending in a slash. Every other file takes the directory from here, and `test/recordings.test.mjs` fails when
+// another file spells it.
 export const RECORDINGS = new URL('./recordings/', import.meta.url)
 export const RECORDINGS_DIR = relative(fileURLToPath(new URL('../', import.meta.url)), fileURLToPath(RECORDINGS)) + '/'
 export const STEPS_SUFFIX = '.steps.json'
@@ -19,7 +19,7 @@ const GIT_STATUS = { A: 'added', M: 'modified', D: 'deleted' }
 
 // Every expected file that differs between `base` and `head` (the PR gate's two shas, the nightly's `HEAD^1` and
 // `HEAD`), as `{ id, path, status }` with `status` `added`, `modified` or `deleted`, run in `cwd`'s git repository.
-// The expected-file gate and the nightly merge both ask this, so a move of the files cannot switch one off.
+// The one answer to which expected files changed, so a move of the files moves every check that asks with them.
 export function changedExpectedFiles (base, head, cwd = process.cwd()) {
   const lines = execFileSync('git', [
     '-c', 'core.quotePath=false', 'diff', '--name-status', '--no-renames', `${base}...${head}`, '--',

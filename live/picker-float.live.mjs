@@ -13,7 +13,6 @@ const WIDTH = 1366
 const HEIGHTS = [768, 500]
 const EMPTY_DESK = { x: 5, y: 400 }
 
-// Every tab, so the Mode tree has every tool to list.
 const rectOf = (locator) => locator.evaluate((node) => {
   const { x, y, width, height } = node.getBoundingClientRect()
   return { x, y, width, height }

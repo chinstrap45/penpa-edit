@@ -14,6 +14,7 @@ const browser = useBrowser()
 const CELL = 12
 const PINS = ['Line Normal', 'Sudoku Corner']
 const TABS_PAST_THE_DIALOG = 60
+// Longer than the zero-delay timeouts the key rules queue.
 const AFTER_TIMEOUT_MS = 150
 const MAX_SHIFT_TABS = 6
 const DIALOG_CONTROL = 'wa-button, wa-select, wa-switch'
@@ -116,6 +117,7 @@ describe('with Settings open', () => {
     await afterTimeouts(page)
     assert.equal(await settle(() => focusIsInDialog(page), true), true, 'focus is still in the dialog')
     await page.keyboard.press('5')
+    // X picks the second pin: the tool changes if the key leaks.
     await page.keyboard.press('x')
     assert.equal(await boardAndTool(page), before)
   })

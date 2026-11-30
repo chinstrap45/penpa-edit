@@ -34,6 +34,7 @@ const KEY_CHOICES = [
 ]
 const WEIGHTS = { gesture: 45, key: 25, mode: 10, undo: 10, redo: 7, double: 3 }
 const MAX_MOVES = 3
+// A drag's next point is within this many cell sizes of its last, as a hand's drag goes.
 export const DRAG_REACH = 1.5
 const RIGHT_BUTTON = 0.25
 const CTRL_HELD = 0.1
@@ -203,6 +204,7 @@ export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECOR
     steps: made, failure, saved: await saveRecording(saveDir, { puzzle, seed, page, final, steps: made })
   })
   try {
+    // The board loads after `pu` exists.
     await settle(() => readRaw().then(canonicalState))
     await page.evaluate(countDrawsInPage)
     const modes = await page.evaluate(modeChoicesInPage, MODE_CHOICES)
@@ -215,6 +217,7 @@ export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECOR
         try {
           await apply(step)
         } catch (e) {
+          // Playwright's message is the page's error's, behind its own prefix and before the page's stack.
           return await fail(`${at} threw: ${e.message.split('\n')[0].replace(/^page\.evaluate: (Error: )?/, '')}`)
         }
         if (!endsGroup(step)) continue

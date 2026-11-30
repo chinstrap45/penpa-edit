@@ -32,7 +32,7 @@ export const replayCommand = ({ seed, puzzle, maxActions, path, focus = [] }) =>
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-// The lines `run.mjs` prints for `result` (`runFuzz`'s), `puzzleCount` puzzles drawn from unless `result` ran one puzzle,
+// The verdict lines for `result` (`runFuzz`'s), `puzzleCount` puzzles drawn from unless `result` ran one puzzle,
 // after `seconds`: `parseVerdict` reads them back.
 export function verdictLines (result, { puzzle, puzzleCount, seconds }) {
   if (!result.failed) return [`fuzz:ui passed: ${plural(result.runs, 'action list')} over ${puzzle == null ? `${puzzleCount} puzzles` : `the ${puzzle} puzzle`} in ${seconds} s (seed ${result.seed})`]
