@@ -572,6 +572,8 @@
     changeQueued = true
     requestAnimationFrame(() => {
       changeQueued = false
+      // A redraw resets the crop, and a solver's entry can make a ring blank or not, so it is cropped again before anyone reads it.
+      cropBlankRing()
       changeHandlers.forEach((handler) => handler())
     })
   }
@@ -1152,8 +1154,8 @@
     savedTheme: savedTheme(),
 
     // The state the UI draws from. Read it when `change` fires. `tool` is `getTool()`'s, `held` is true while a held Shift
-    // or Ctrl lends a tool, `solved` while the board matches the author's answer, and `cellSize` is the board's pixels
-    // per cell. `historyLength` is how many entries the undo history holds: it grows with an entry, falls with an undo,
+    // or Ctrl lends a tool, `solved` while the board matches the author's answer, `cellSize` is the board's pixels
+    // per cell, and `croppedCells` is how many cells deep the board's blank ring is cropped on each side. `historyLength` is how many entries the undo history holds: it grows with an entry, falls with an undo,
     // rises with a redo and is 0 after `restart()`. One undo can take back several entries (one move's group), so compare
     // two readings; never count undos with it.
     getState () {
@@ -1165,6 +1167,7 @@
         // MVP gap: Penpa+'s answer check keeps its verdict in `sol_flag`.
         solved: pu.sol_flag === 1,
         cellSize: UserSettings.displaysize,
+        croppedCells,
         penpaDialogOpen: penpaDialogOpen(),
         held: isHeld(),
         canUndo: entries.command_undo.__a.length > 0,
@@ -1558,15 +1561,11 @@
       cropBlankRing()
     },
 
-    // Turns the cropping of a blank ring on or off (on at first). The next `cropBlankRing` or `fitBoard` applies it.
+    // Turns the cropping of a blank ring on or off (on at first) and applies it now. The crop is made again after every redraw.
     setCropWanted (wanted) {
-      isCropWanted = Boolean(wanted)
-    },
-
-    // Crops the blank ring round the board (see the function of that name), and says how many cells deep it is.
-    cropBlankRing () {
       boardCanvas()
-      return cropBlankRing()
+      isCropWanted = Boolean(wanted)
+      cropBlankRing()
     },
 
     // Whether a point lies in a cropped ring cell, or in the half-cell the crop leaves visible of one: a click there is the board's
