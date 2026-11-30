@@ -4,16 +4,10 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { pinChips } from './pin-card.mjs'
-import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard } from './page.mjs'
+import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
-
-const use = async (page, { tool }) => {
-  await setTool(page, tool)
-  await waitForTool(page, tool)
-  await afterChange(page)
-}
 
 const openSolve = async (tabSet) => openSolvePage(browser(), await newBoardSolveLink(browser(), tabSet))
 
@@ -41,7 +35,7 @@ describe('the Recent card', () => {
   it('leaves the five newest tools in order, newest first, when six are used', async () => {
     const { page } = opened
     for (const entry of TOOLS.slice(0, 6)) {
-      await use(page, entry)
+      await useTool(page, entry.tool)
     }
     const expected = TOOLS.slice(1, 6).map((t) => t.name).reverse()
     assert.deepEqual(await settle(() => recentNames(page), expected), expected)
@@ -79,12 +73,8 @@ describe('the Recent card', () => {
 
   it('sets the tool on a click and gives focus back to the board', async () => {
     const { page } = opened
-    await setTool(page, TOOLS[2].tool)
-    await waitForTool(page, { mode: 'sudoku', submode: '1' })
-    await afterChange(page)
-    await setTool(page, TOOLS[6].tool)
-    await waitForTool(page, { mode: 'line', submode: '4' })
-    await afterChange(page)
+    await useTool(page, TOOLS[2].tool)
+    await useTool(page, TOOLS[6].tool)
     await recentChips(page).filter({ hasText: 'Sudoku > Normal' }).click()
     await waitForTool(page, { mode: 'sudoku', submode: '1' })
     const boardHasFocus = () => page.evaluate(() => document.activeElement === document.body)
@@ -109,7 +99,7 @@ describe('the Recent card and the pins', () => {
   it('leaves out a pinned tool, fills the five from older unpinned ones, and brings it back when unpinned', async () => {
     const { page } = opened
     for (const entry of TOOLS) {
-      await use(page, entry)
+      await useTool(page, entry.tool)
     }
     const names = (list) => list.map((t) => t.name)
     const full = names([TOOLS[6], TOOLS[5], TOOLS[4], TOOLS[3], TOOLS[2]])
@@ -117,8 +107,8 @@ describe('the Recent card and the pins', () => {
     const withoutWall = names([TOOLS[6], TOOLS[5], TOOLS[3], TOOLS[2], TOOLS[1]])
     assert.deepEqual(await recentNamesAfter(page, recentCard(page).getByRole('button', { name: 'Pin Wall' })), withoutWall)
     // A pinned tool that is used stays out, and is still the history's newest when it is unpinned later.
-    await use(page, TOOLS[4])
-    await use(page, TOOLS[1])
+    await useTool(page, TOOLS[4].tool)
+    await useTool(page, TOOLS[1].tool)
     const whilePinned = names([TOOLS[1], TOOLS[6], TOOLS[5], TOOLS[3], TOOLS[2]])
     assert.deepEqual(await settle(() => recentNames(page), whilePinned), whilePinned)
     const wallBack = names([TOOLS[1], TOOLS[4], TOOLS[6], TOOLS[5], TOOLS[3]])

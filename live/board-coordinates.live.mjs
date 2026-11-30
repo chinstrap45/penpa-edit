@@ -4,7 +4,7 @@
 // box. Label positions are read against the cells Penpa+ draws.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY, setTheme, useTool } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -365,8 +365,7 @@ async function drawnContrasts (page) {
 
 // Turns the page to `theme` and waits until the desk shows it, and its colours have settled.
 async function showTheme (page, theme) {
-  await page.evaluate((t) => engine.setTheme(t), theme)
-  assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark', `the ${theme} theme is on`)
+  await setTheme(page, theme)
   await animationsDone(page)
 }
 
@@ -926,10 +925,6 @@ describe('the selection band behind the labels of the selected rows and columns 
   async function columnPitch (page) {
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
     return labels.find((l) => l.text === '6').cx - labels.find((l) => l.text === '5').cx
-  }
-  async function useTool (page, tool) {
-    await setTool(page, tool)
-    await afterChange(page)
   }
   async function press (page, { x, y }) {
     await page.mouse.click(x, y)

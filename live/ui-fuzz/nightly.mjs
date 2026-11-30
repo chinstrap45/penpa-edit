@@ -107,14 +107,13 @@ export async function nightly ({ runFuzz, fileIssue, newSeed, now = Date.now, ru
   }
 }
 
-const run = (command, args, { input, timeout } = {}) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { timeout, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
+const run = (command, args, { timeout } = {}) => new Promise((resolve, reject) => {
+  const child = spawn(command, args, { timeout, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (d) => { output += d; process.stdout.write(d) })
   child.stderr.on('data', (d) => { output += d; process.stderr.write(d) })
   child.on('error', reject)
   child.on('close', (code) => resolve({ ok: code === 0, output }))
-  if (input !== undefined) child.stdin.end(input)
 })
 
 // Files `issue`, or comments its body on the open issue with its title, through the repo's one filer (it reads

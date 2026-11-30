@@ -2,7 +2,7 @@
 // the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForTool, WCAG_AA_TEXT } from './page.mjs'
+import { animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -225,9 +225,7 @@ describe('the Board card\'s colour cue', () => {
   it('puts a dot in the selected style\'s colour before the name', async () => {
     const { page } = opened
     const green = await page.evaluate(() => engine.listTools().find((x) => x.mode === 'sudoku' && x.submode === '1').styles.find((s) => s.name === 'green'))
-    await setTool(page, { mode: 'sudoku', submode: '1' })
-    await waitForTool(page, { mode: 'sudoku', submode: '1' })
-    await afterChange(page)
+    await useTool(page, { mode: 'sudoku', submode: '1' })
     await setTool(page, { mode: 'sudoku', submode: '1', style: green.style })
     const want = await rgbOf(page, green.swatch)
     assert.equal(await settle(() => labelDot(page), want), want)
@@ -254,9 +252,7 @@ describe('the style mark beside the tool name', () => {
     .styles.find((s) => !s.swatch && (n ? s.name === n : Boolean(s.sample))), [mode, submode, name])
   // Makes the tool current, then picks the style: landing on a pin restores the pin's style, so the style is chosen once the tool is current.
   const chooseStyle = async (page, { mode, submode }, style) => {
-    await setTool(page, { mode, submode })
-    await waitForTool(page, { mode, submode })
-    await afterChange(page)
+    await useTool(page, { mode, submode })
     await setTool(page, { mode, submode, style: style.style })
     const pressed = region(page, 'Mode').getByRole('group', { name: 'Style' }).locator('.ui-stylebtn[aria-pressed=true]')
     assert.equal(await settle(() => pressed.getAttribute('aria-label'), style.name), style.name)

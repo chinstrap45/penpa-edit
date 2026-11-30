@@ -2,8 +2,7 @@
 // row has a fill, and the click labels are bold in the card's text colour, in the light and the dark theme.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { animationsDone, newBoardSolveLink, openSolvePage, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { animationsDone, newBoardSolveLink, openSolvePage, useBrowser, setTheme } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -26,8 +25,7 @@ describe('the Mouse card looks like its neighbours', () => {
     it(`draws the frame, the title bar and the body like the Rules card's, and the rows with no fill, in the ${theme} theme`, async () => {
       opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, 'Put a digit in every cell.'))
       const { page } = opened
-      await page.evaluate((t) => engine.setTheme(t), theme)
-      assert.deepEqual(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
+      await setTheme(page, theme)
       await animationsDone(page)
       const mouse = await page.evaluate(readLookInPage, 'Mouse')
       const rules = await page.evaluate(readLookInPage, 'Rules')

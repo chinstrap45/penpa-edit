@@ -52,7 +52,7 @@ export function serveDocs (context, base) {
 }
 
 export function jsRequest (file) {
-  return new RegExp(`/js/${file.replace(/\./g, '\\.')}(\\?|$)`)
+  return new RegExp(`/js/${RegExp.escape(file)}(\\?|$)`)
 }
 
 // Opens Penpa+ with `query` (such as `#m=solve&p=...`) in a context of its own and returns once `pu` exists.
@@ -460,6 +460,19 @@ export async function waitForTool (page, want, message = 'the tool settles') {
 
 // Two animation frames: the bridge's `change` fires in the first, and the UI has drawn it by the second. A ResizeObserver also runs in a frame, so this waits for a layout change the page reacts to.
 export const afterChange = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+// Makes `tool` the engine's tool and returns once the page has drawn it.
+export async function useTool (page, tool) {
+  await setTool(page, tool)
+  await waitForTool(page, tool)
+  await afterChange(page)
+}
+
+export async function setTheme (page, theme) {
+  await page.evaluate((t) => engine.setTheme(t), theme)
+  const dark = theme === 'dark'
+  assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), dark), dark, `the page is in the ${theme} theme`)
+}
 
 export const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
 

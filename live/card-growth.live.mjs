@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { useBrowser } from './page.mjs'
-import { CARD_GAP_PX } from './desk-layout.mjs'
+import { CARD_GAP_PX, SLACK_PX } from './desk-layout.mjs'
 import { dragAction as drag, resizeAction as resize, scriptedList } from './ui-fuzz/actions.mjs'
 import { runScript } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
@@ -39,7 +39,6 @@ async function boxesAround (name, steps) {
 
 const bottom = (box) => box.y + box.height
 // The desk places cards in whole pixels and the boxes are read in fractional ones: this much apart is the same place.
-const SLACK_PX = 1
 const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) <= SLACK_PX, `${what}: ${actual}, expected ${expected}`)
 
 // Pinned dragged up and left, over Mode's column, and Mode dragged up to 10 px under it: the undo line's row reaches Mode.

@@ -3,8 +3,7 @@
 // `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { useBrowser } from './page.mjs'
-import { replayPartIds } from './engine-replay-part.mjs'
+import { shareOf, useBrowser } from './page.mjs'
 import { listRecordings, readRecording } from './recordings.mjs'
 import { compareDrivers } from './replay.mjs'
 import { TIER_C_FOLDER } from './tier-c.mjs'
@@ -44,7 +43,7 @@ async function uiReplayIds (ids, all = process.env.REPLAY_UI_CORPUS === 'all') {
 export const UI_REPLAY_CALL = 'await uiReplayPart(import.meta.url)'
 
 export async function uiReplayPartIds (part, all) {
-  return replayPartIds(await uiReplayIds(await listRecordings(), all), part, UI_REPLAY_PARTS)
+  return shareOf(await uiReplayIds(await listRecordings(), all), part, UI_REPLAY_PARTS)
 }
 
 export async function uiReplayPart (fileUrl) {
