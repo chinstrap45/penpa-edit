@@ -16,6 +16,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     font: 13px/1.35 var(--ui-font);
 }
 .ui-root h1, .ui-root h2 { font: inherit; }
+/* One rule for every element the code hides: a class that sets `display` would otherwise show it. */
+[hidden] { display: none !important; }
 
 .ui-bar {
     position: absolute;
@@ -72,22 +74,20 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     background: #ece8de;
     border-bottom: 1px solid #ddd7c8;
     border-radius: 9px 9px 0 0;
+    cursor: grab;
 }
 /* The small-caps label of a card's title bar and of a Settings group. */
 .ui-head, .ui-settings-group legend { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b6656; }
 .ui-card.is-sized .ui-body { flex: 1 1 auto; min-height: 0; }
 .ui-card-rules.is-sized .ui-body { max-height: none; }
-.ui-card[hidden] { display: none; }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
 .ui-head:has(.ui-unpin-all) .ui-close { margin-left: 0; }
-.ui-head { cursor: grab; }
 .ui-card.is-dragging { box-shadow: 0 12px 32px rgba(40, 35, 20, .32); }
 .ui-card.is-dragging .ui-head { cursor: grabbing; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
 .ui-head wa-button { cursor: pointer; font-size: 12px; --wa-form-control-height: 22px; --wa-form-control-padding-inline: .65em; }
 .ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
-.ui-rules-text[hidden] { display: none; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid rgba(0, 0, 0, .12); }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
@@ -163,7 +163,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-search { box-sizing: border-box; width: 100%; font: inherit; padding: 4px 8px; border: 1px solid #cfcabd; border-radius: 6px; background: #fff; color: inherit; }
 .ui-search:focus { outline: 2px solid #3b6fd4; outline-offset: -1px; }
 .ui-list { position: fixed; z-index: 4; box-sizing: border-box; max-height: 360px; overflow: auto; border: 1px solid #cfcabd; border-radius: 6px; background: #fff; padding: 4px; }
-.ui-list[hidden] { display: none; }
 /* A card's stacking context holds its floating list, so the card with an open list stacks above every card, even a raised one (desk.js stops raising one below this). */
 .ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-bar-z) - 1) !important; }
 .ui-group-title { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f6a5a; margin: 8px 4px 3px; }
@@ -172,13 +171,11 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-entry-note { margin-left: 4px; font-size: 11px; color: #6f6a5a; }
 .ui-entry[aria-selected="true"], .ui-searching .ui-trow.ui-tbest { background: #e3ebfb; outline: 2px solid #8aa6e0; outline-offset: -2px; }
 .ui-levels { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: 11px; color: #6f6a5a; }
-.ui-levels[hidden] { display: none; }
 .ui-levels-buttons { display: flex; gap: 4px; }
 .ui-levelbtn { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid #cfcabd; border-radius: 999px; background: #f4f2ea; color: inherit; cursor: pointer; }
 .ui-levelbtn:hover { background: #ebe8dc; }
 .ui-levelbtn:focus-visible, .ui-trow:focus-visible { outline: 2px solid #3b6fd4; outline-offset: -2px; }
 .ui-tgroup { margin-left: 14px; }
-.ui-tgroup[hidden], .ui-tnode[hidden] { display: none; }
 .ui-trow { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 5px; cursor: pointer; user-select: none; }
 .ui-trow:hover { background: #f0ede4; }
 .ui-trow[aria-selected="true"] { background: #e3ebfb; font-weight: 700; }
@@ -192,7 +189,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-tcount { margin-left: auto; color: #8a8576; font-size: 11px; }
 .ui-none { padding: 6px 8px; color: #6f6a5a; }
 .ui-toolopts { margin-top: 10px; display: grid; gap: 4px; }
-.ui-toolopts[hidden] { display: none; }
 .ui-sub { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f6a5a; }
 .ui-styles, .ui-edges { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
 .ui-styles.is-grid { display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
@@ -224,7 +220,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-chip-num { font: 700 calc(11px * var(--ui-text-scale, 1)) ui-monospace, monospace; opacity: .7; align-self: center; }
 .ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
-.ui-preset-row[hidden] { display: none; }
 .ui-preset-row > wa-button { flex: none; }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid #cfcabd; }
 .ui-dark .ui-preset-save { border-left-color: #4a5060; }
@@ -257,12 +252,10 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 
 /* The depth is bold white text on the bar, as the timer is. */
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 6px; }
-.ui-trial[hidden], .ui-trial-all[hidden] { display: none; }
 .ui-trial-depth { font: 700 13px system-ui, sans-serif; color: #fff; white-space: nowrap; }
 
 .ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 6px; border-radius: 9px; background: #ece8de; color: #3b3e45; font-size: 28px; font-weight: 700; }
-.ui-paused[hidden] { display: none; }
 .ui-paused wa-button { margin-top: 14px; }
 .ui-body[inert] { opacity: 0.45; }
 
@@ -271,7 +264,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-paused-hint { font-size: 13px; font-weight: 400; color: #6b6656; }
 
 body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { background: #16181d; }
-.ui-dark { color: #e3e6eb; }
 .ui-dark .ui-desk { background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px, #16181d; }
 .ui-dark .ui-card { background: #22252c; border-color: #3a3f4b; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
 .ui-dark .ui-head { background: #2b2f38; border-bottom-color: #3a3f4b; color: #b9bfcb; }
@@ -328,11 +320,9 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-settings-group { border: 0; border-top: 1px solid #ddd7c8; margin: 0 0 12px; padding: 8px 0 0; display: grid; gap: 10px; }
 .ui-settings-group legend { padding: 0 8px 0 0; }
 .ui-setting { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; }
-.ui-setting[hidden] { display: none; }
 .ui-setting wa-select { min-width: 250px; }
 .ui-sub-setting { flex-basis: 100%; margin-left: 24px; }
 .ui-tag { padding: 2px 8px; border-radius: 999px; background: #e3ebfb; color: #2f5bb2; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.ui-tag[hidden] { display: none; }
 .ui-help { flex-basis: 100%; color: #5f5b4c; font-size: 12px; }
 .ui-settings-note { color: #5f5b4c; font-size: 12px; }
 .ui-dark .ui-settings-group { border-top-color: #3a3f4b; }
@@ -345,7 +335,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 
 .ui-picker-row { display: flex; gap: 6px; align-items: flex-start; }
 .ui-picker-row > .ui-picker { flex: 1; min-width: 0; }
-.ui-chip .ui-pin-toggle, .ui-pin-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .6; }
+.ui-pin-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .6; }
 .ui-picker-row > .ui-pin-toggle { border: 1px solid #cfcabd; border-radius: 6px; background: #fff; }
 .ui-tpin { display: inline-flex; flex: none; }
 .ui-trow .ui-pin-toggle { padding: 2px 4px; }
@@ -353,16 +343,14 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-pin-toggle:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 1px; }
 .ui-dark .ui-picker-row > .ui-pin-toggle { background: #1b1e24; border-color: #4a5060; color: #e3e6eb; }
 
-.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; color: #23262c; }
+.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; font: 13px/1.35 var(--ui-font); color: var(--ui-ink); }
 .ui-paste { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
 .ui-paste h1 { font-size: 22px; margin: 0; }
 .ui-paste .ui-help { margin: 0 0 8px; }
 .ui-paste code { overflow-wrap: anywhere; }
 .ui-paste .ui-paste-open { align-self: flex-start; }
 .ui-paste-error { margin: 0; padding: 10px 12px; border-radius: 6px; border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
-.ui-dark.ui-paste-page { color: #e3e6eb; }
 .ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
-.ui-paste-error[hidden] { display: none; }
 
 /* A refused button stays pressable, to say why. */
 .ui-size-grid { display: grid; grid-template-columns: auto 132px auto; grid-template-rows: auto 88px auto; gap: 8px; place-items: center; }
