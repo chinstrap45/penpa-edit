@@ -1,4 +1,4 @@
-// On `solve.html` the board grows past Penpa+'s 90 px per cell to fill a large Board card (#164), and no size over 90 reaches
+// On `solve.html` the board grows past Penpa+'s 90 px per cell to fill a large Board card, and no size over 90 reaches
 // `index.html`, which clamps it and shows its max-size message. Penpa+'s own page keeps its cap and its message.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'

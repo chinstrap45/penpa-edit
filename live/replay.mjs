@@ -321,7 +321,6 @@ function keyOf ({ call, args }) {
     case 'key_arrow':
       return (args[1] ? 'Control+' : '') + args[0]
     case 'key_space': {
-      // `main.js` passes the key code of Space or Delete, then whether Shift and Ctrl were held.
       const [keycode, shift, ctrl] = args
       const key = { 32: 'Space', 46: 'Delete' }[keycode]
       if (key) return (ctrl ? 'Control+' : '') + (shift ? 'Shift+' : '') + key

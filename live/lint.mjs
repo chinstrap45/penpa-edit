@@ -42,7 +42,6 @@ export function lintScope (root) {
   }
 }
 
-// A tool that is not installed is a failure, never a pass.
 function bin (root, name) {
   const path = join(root, 'node_modules/.bin', name)
   if (!existsSync(path)) throw new Error(`${name} is not installed (${path}): run npm ci`)

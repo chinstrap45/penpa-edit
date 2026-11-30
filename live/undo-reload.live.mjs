@@ -26,7 +26,6 @@ describe('undo after reopening saved progress', () => {
     const origin = new URL(page.url()).origin + '/'
     const link = await page.evaluate(solveLinkInPage)
     const hash = link.slice(link.indexOf('#'))
-    // Both sessions share one context, so the second reads the progress the first saved.
     const open = async () => {
       const p = await context.newPage()
       await p.goto(origin + markedForPenpa(hash))

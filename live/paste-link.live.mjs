@@ -1,4 +1,3 @@
-// A bare `solve.html` (no puzzle data) asks for a Penpa+ link and opens `solve.html` on that link's puzzle data, from its `?` or its `#`.
 // The box is read by role and accessible name; the board it opens is read through `engine`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'

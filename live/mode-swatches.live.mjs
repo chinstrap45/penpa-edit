@@ -56,7 +56,6 @@ describe('the Mode card swatches', () => {
     await afterChange(page)
     const small = await swatchWidth(page)
     await page.setViewportSize(HUGE)
-    // Pass once the desk's scale has applied; a swatch that never grows settles at its small size and fails the assert.
     const big = await settle(async () => (await swatchWidth(page)) / small >= MIN_GROWTH, true)
     assert.equal(big, true, `the swatch stayed ${small}px at 2560x1440`)
   })

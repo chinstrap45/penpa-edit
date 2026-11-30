@@ -33,17 +33,14 @@ export const SAFETY_NET_FILES = [
 ]
 
 // The engine side: the safety net's files but the UI driver's replays, which also replay on `solve.html` and so keep the
-// skip list's rule (controller's ruling on #315, 2026-11-18).
+// skip list's rule (controller's ruling, 2026-11-18).
 export const ENGINE_FILES = SAFETY_NET_FILES.filter((file) => !/^live\/ui-replay-\d+\.live\.mjs$/.test(file))
 
 export const ENGINE_PAGE = 'docs/index.html'
 
-// What runs the engine side besides its page and its tests: the dependencies, the CI job and action that run the live
-// files, and this selection. A path ending in `/` holds everything under it.
 const ENGINE_HARNESS = ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.github/actions/',
   'live/run-live.mjs']
 
-// A live test file outside the safety net is on the skip list: no other file imports it, and the reduced set runs it.
 const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (/^live\/[^/]+\.live\.mjs$/.test(path) && !SAFETY_NET_FILES.includes(path))

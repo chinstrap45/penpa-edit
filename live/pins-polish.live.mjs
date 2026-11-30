@@ -177,7 +177,6 @@ describe('unpin undo', () => {
 })
 
 describe('pin colours', () => {
-  // Every tool the grid offers, far past any fixed list of colours.
   it('give every pin its own colour, however many there are', inPinnedPage(async (page) => {
     const count = await page.evaluate(() => { window.pinList.list.replace(engine.listTools()); return engine.listTools().length })
     assert.ok(count > 30, `${count} pins, well past a short palette`)

@@ -115,7 +115,6 @@ export async function openReloader (browser, { served = false, setup, contextOpt
 // a progress saved by the page before would load in place of the link. The delete is queued ahead of the page's own
 // open of the database, which IndexedDB runs in order.
 function wipeStorageInPage () {
-  // The blank page between loads has no origin to keep storage for.
   if (location.protocol === 'about:') return
   localStorage.clear()
   sessionStorage.clear()
@@ -130,7 +129,6 @@ function closeWelcomeOnEveryLoad (page) {
   page.on('domcontentloaded', () => {
     if (!new URL(page.url()).pathname.endsWith('/solve.html')) return
     page.evaluate(closeWelcomeInPage).catch((e) => {
-      // A page that navigated on or closed has no welcome left to close; its next load is handled by its own event.
       if (!page.isClosed() && !/Execution context was destroyed|Target .*closed/.test(e.message)) welcomeCloseErrors.push(`closing the welcome: ${e.message}`)
     })
   })
@@ -375,7 +373,6 @@ export async function openSolvePage (browser, query, options = {}) {
 // otherwise overlap the test's first steps. `solveWelcome` is set in the task that opens the dialog, so once it is there the
 // dialog is already in the page, or never will be.
 async function welcomeClosed (page) {
-  // A page whose desk never builds has no welcome to wait for; the test's own wait for the desk then fails it.
   const built = await page.waitForFunction(() => window.solveWelcome !== undefined, undefined, { timeout: 10000 }).then(() => true, () => false)
   if (!built) return
   await page.waitForFunction(() => !document.querySelector('.ui-welcome'))
