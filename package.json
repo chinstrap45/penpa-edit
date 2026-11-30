@@ -27,6 +27,7 @@
       "PenpaProgress",
       "PenpaText",
       "Puzzle",
+      "PuzzleCalls",
       "Stack",
       "Swal",
       "THEME_DARK",
@@ -63,10 +64,7 @@
       "sw_timer",
       "toolGuide",
       "update_textarea",
-      "update_title",
-      "withPenpaMark",
-      "withoutPenpaMark",
-      "penpaLinkParams"
+      "update_title"
     ]
   },
   "devDependencies": {

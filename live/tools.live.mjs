@@ -23,6 +23,28 @@ const shaded = (page) => page.evaluate(() => Object.fromEntries(Object.entries(r
 
 const tools = (page) => page.evaluate(() => engine.listTools())
 
+// Each tool whose `onOff` or `drawsOnEdges` differs from what the page's own Penpa+ lists say for its grid.
+const toolFactsDifferingFromPenpa = () => {
+  const state = pu.mode[pu.mode.qa]
+  const saved = { edit: state.edit_mode, draw: UserSettings._draw_edges }
+  const wrongs = []
+  for (const t of engine.listTools()) {
+    const kept = state[t.mode]
+    state.edit_mode = t.mode
+    state[t.mode] = [t.submode, ...kept.slice(1)]
+    const typesWith = (draw) => { UserSettings._draw_edges = draw; return JSON.stringify(pu.type_set()) }
+    const edges = typesWith(true) !== typesWith(false)
+    state[t.mode] = kept
+    const onOff = t.mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[t.submode])
+    if (t.onOff !== onOff || t.drawsOnEdges !== edges) {
+      wrongs.push(`${t.mode}/${t.submode}: onOff ${t.onOff} (Penpa+ ${onOff}), drawsOnEdges ${t.drawsOnEdges} (Penpa+ ${edges})`)
+    }
+  }
+  state.edit_mode = saved.edit
+  UserSettings._draw_edges = saved.draw
+  return wrongs
+}
+
 describe('engine.listTools', () => {
   let opened
   before(async () => { opened = await openSolve() })
@@ -31,6 +53,39 @@ describe('engine.listTools', () => {
   it('lists every mode the link offers and not Box', async () => {
     const modes = [...new Set((await tools(opened.page)).map((t) => t.mode))]
     assert.deepEqual(modes, SOLVE_MODES)
+  })
+
+  it("gives each tool onOff and drawsOnEdges as Penpa+'s own lists say", async () => {
+    assert.deepEqual(await opened.page.evaluate(toolFactsDifferingFromPenpa), [])
+  })
+
+  it("gives each tool of a hex grid onOff and drawsOnEdges as that grid's own lists say", async () => {
+    const link = await linkFromNewBoard(browser(), () => {
+      document.getElementById('gridtype').value = 'hex'
+      changetype() // eslint-disable-line no-undef -- Penpa+'s grid-type control's handler, a global of index.html
+      document.getElementById('nb_size1').value = 3
+      create_newboard()
+      const url = pu.maketext_solve()
+      return url.slice(url.indexOf('#'))
+    })
+    const hex = await openSolve(link)
+    try {
+      assert.equal(await hex.page.evaluate(() => pu.gridtype), 'hex')
+      assert.deepEqual(await hex.page.evaluate(toolFactsDifferingFromPenpa), [])
+    } finally {
+      await hex.context.close()
+    }
+  })
+
+  it("words a Shape's Mouse card rows and tooltip by its onOff", async () => {
+    const words = await opened.page.evaluate(() => Object.fromEntries(['cross', 'circle_L'].map((submode) => {
+      const tool = engine.listTools().find((t) => t.mode === 'symbol' && t.submode === submode)
+      return [submode, { left: toolGuide.mouseRows(tool).left, description: toolGuide.placeTool(tool).description }]
+    })))
+    assert.equal(words.cross.left, 'cursor on the cell')
+    assert.match(words.circle_L.left, /^the shape's first variant/)
+    assert.equal(words.cross.description, 'Shape at the cursor; digits switch its parts on and off.')
+    assert.equal(words.circle_L.description, 'Shape at the cursor; digits pick its variant.')
   })
 
   it('lists sub-modes, Composite tools and Shapes, each tool once', async () => {

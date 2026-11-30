@@ -28,6 +28,17 @@
   // A point on the frame line sits exactly half a cell past a ring cell's centre; this keeps it clickable against rounding.
   const FRAME_LINE_SLACK_PX = 1
 
+  // Runs `fn` with `fields` set on `target`, then puts each back to what it was, whether `fn` returns or throws.
+  function withFields (target, fields, fn) {
+    const saved = Object.fromEntries(Object.keys(fields).map((name) => [name, target[name]]))
+    Object.assign(target, fields)
+    try {
+      return fn()
+    } finally {
+      Object.assign(target, saved)
+    }
+  }
+
   // What index.html reads back is a puzzle link, the progress store and the `displaysize` cookie. Each is written as Penpa+
   // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
   // board's canvas from `canvasx / size`.
@@ -40,24 +51,13 @@
       const size = Math.min(real.size, PENPA_CELL_SIZE_MAX)
       // Scaled through the cell count, `canvasx / size`: index.html reads the canvas size with parseInt, and scaling by
       // `size / real.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
-      this.size = size
-      this.canvasx = real.canvasx / real.size * size
-      this.canvasy = real.canvasy / real.size * size
-      try {
-        return original.apply(this, args)
-      } finally {
-        Object.assign(this, real)
-      }
+      return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
+        () => original.apply(this, args))
     }
     const originalSave = UserSettings.attemptSave
     UserSettings.attemptSave = function (...args) {
-      const real = this._displaysize
-      this._displaysize = Math.min(real, PENPA_CELL_SIZE_MAX)
-      try {
-        return originalSave.apply(this, args)
-      } finally {
-        this._displaysize = real
-      }
+      return withFields(this, { _displaysize: Math.min(this._displaysize, PENPA_CELL_SIZE_MAX) },
+        () => originalSave.apply(this, args))
     }
   }
   exportAtPenpaSize()
@@ -71,13 +71,16 @@
   // The Penpa+ settings the solve UI shows, by name. A boolean setting takes `true` or `false`; the others take one of the
   // whole numbers listed, which are the values of Penpa+'s own controls.
   const BOOLEAN = 'boolean'
+  const CONFLICT_ON = 1
+  const CONFLICT_OFF_THIS_PUZZLE = 2
+  const CONFLICT_OFF_ALL = 3
   const SETTINGS = {
     sudoku_centre_size: [1, 2, 3],
     sudoku_normal_size: [1, 2],
     outline_text: BOOLEAN,
     secondcolor: SURFACE_COLOURS.map(([style]) => style),
     custom_colors_on: BOOLEAN,
-    conflict_detection: [1, 2, 3],
+    conflict_detection: [CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE, CONFLICT_OFF_ALL],
     check_pencil_marks: BOOLEAN,
     ignore_line_style: BOOLEAN,
     starbattle_dots: [1, 2, 3],
@@ -116,9 +119,7 @@
   let linkDrawEdges = null
   // Field 19 of the link's header, decoded as general.js's load() does; a link without the field (older links) is off.
   const drawEdgesOfLink = () => {
-    const query = location.search.substring(1)
-    const data = /(^|&)p=/.test(query) ? query : location.hash.substring(1)
-    const p = data.split('&').map((item) => item.split('=')).find(([name]) => name === 'p')?.[1]
+    const p = window.penpaLink.param(location.search + location.hash, 'p')
     if (p === undefined || p.startsWith('http')) {
       return false
     }
@@ -131,16 +132,14 @@
   }
   const penpaMakeTextDuplicate = Puzzle.prototype.maketext_duplicate
   Puzzle.prototype.maketext_duplicate = function () {
-    const flipped = UserSettings._draw_edges
-    if (linkDrawEdges !== null) {
-      UserSettings._draw_edges = linkDrawEdges
-    }
-    try {
-      return penpaMakeTextDuplicate.apply(this, arguments)
-    } finally {
-      UserSettings._draw_edges = flipped
-    }
+    return withFields(UserSettings, linkDrawEdges === null ? {} : { _draw_edges: linkDrawEdges },
+      () => penpaMakeTextDuplicate.apply(this, arguments))
   }
+
+  // conflict_detection 2 is "off for this puzzle". Penpa+ keeps it in memory and turns it back on for each puzzle it loads, so this
+  // browser keeps a flag per puzzle and boot() puts the setting back. The key's prefix stays as it is, so a flag saved before still reads.
+  const CONFLICT_OFF_FLAG = '1'
+  const conflictOffKey = () => `chinstrap.conflict-off:${engine.getOriginalPuzzleId()}`
 
   // MVP gap: the setters of these keep the new value but leave the board as it was drawn, so the bridge redraws it.
   const REDRAWN_SETTINGS = ['sudoku_normal_size']
@@ -177,15 +176,7 @@
     if (!UserSettings.outline_text || outlineWidth === null) {
       return penpaText.apply(this, arguments)
     }
-    const { lineWidth, lineJoin } = this
-    this.lineWidth = outlineWidth
-    this.lineJoin = 'round'
-    try {
-      return penpaText.apply(this, arguments)
-    } finally {
-      this.lineWidth = lineWidth
-      this.lineJoin = lineJoin
-    }
+    return withFields(this, { lineWidth: outlineWidth, lineJoin: 'round' }, () => penpaText.apply(this, arguments))
   }
 
   // ---- Line widths: Penpa+'s `set_line_style` gives most styles a fixed pixel width, right at its normal 38 px a cell and
@@ -225,9 +216,11 @@
     return value
   }
 
+  const isPuzzleOpen = () => Boolean(document.getElementById('canvas')) && typeof pu !== 'undefined'
+
   function boardCanvas () {
     const canvas = document.getElementById('canvas')
-    if (!canvas || typeof pu === 'undefined') {
+    if (!isPuzzleOpen()) {
       throw new Error('engine: no puzzle is open')
     }
     return canvas
@@ -270,7 +263,6 @@
     return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
   }
 
-  // The box, in canvas px, round the corners of the cell with point id `id`.
   function cellBox (id) {
     const corners = pu.point[id].surround.map((s) => pu.point[s])
     const xs = corners.map((p) => p.x)
@@ -366,6 +358,9 @@
         UserSettings.draw_edges = linkDrawEdges
       }
       bootDone = true
+      if (localStorage.getItem(conflictOffKey()) === CONFLICT_OFF_FLAG && UserSettings.conflict_detection === CONFLICT_ON) {
+        UserSettings.conflict_detection = CONFLICT_OFF_THIS_PUZZLE
+      }
       // The clock was started by the restore of the saved progress, with a time that is the solve time.
       if (solvedWhileBooting || localStorage.getItem(solvedKey())) {
         latchSolved()
@@ -461,7 +456,9 @@
   // the key's key-up. Penpa+ keeps no record the bridge can read, and a key-up that never comes (the window lost focus)
   // leaves its counters stuck so the next hold does nothing. So the bridge keeps its own: each key it saw start a hold,
   // with the tool before it.
-  const HOLD_KEYS = ['Shift', 'Control', 'Meta']
+  // The sub-mode of Sudoku each hold key lends: Shift Corner, Ctrl and Cmd Centre.
+  const HOLD_SUBMODES = { Shift: '2', Control: '3', Meta: '3' }
+  const HOLD_KEYS = Object.keys(HOLD_SUBMODES)
   const holds = new Map()
   // Keys whose hold was ended early: their real key-up, and the auto-repeats of the key still down, never reach Penpa+.
   const releasedKeys = new Set()
@@ -472,9 +469,6 @@
     const otherModifier = e.key === 'Shift' ? e.ctrlKey || e.metaKey || e.altKey : e.shiftKey || e.altKey
     return HOLD_KEYS.includes(e.key) && !e.repeat && !otherModifier && pu.mode[pu.mode.qa].edit_mode === 'sudoku'
   }
-
-  // The sub-mode of Sudoku each hold key lends: Shift Corner, Ctrl and Cmd Centre.
-  const HOLD_SUBMODES = { Shift: '2', Control: '3', Meta: '3' }
 
   // The tool a key lends, from `listTools()`; none on a grid without it (hex has no Corner), which then gets no hold from the
   // key: Penpa+ would put itself on a tool `listTools()` does not list.
@@ -563,9 +557,9 @@
     return EventTarget.prototype.addEventListener.call(this, type, listener, options)
   }
 
-  // The Puzzle methods whose calls can change what the UI shows. Hooked on the prototype, so a `pu` that load() replaces
-  // stays hooked, and a wrapper on the instance (recorder.js) calls through to the hook.
-  const HOOKED_PUZZLE_METHODS = ['redraw', ...TOOL_CALLS]
+  // The Puzzle calls that change what the UI shows come from the PuzzleCalls hook (tool_calls.js), replay included: a call that
+  // redrew the board or changed the tool. A press that did neither (the pointer moving over the board) changes nothing. The hook
+  // patches the prototype, so a `pu` that load() replaces stays hooked.
   const changeHandlers = new Set()
   let changeQueued = false
   function queueChange () {
@@ -575,19 +569,14 @@
     changeQueued = true
     requestAnimationFrame(() => {
       changeQueued = false
+      // A redraw resets the crop, and a solver's entry can make a ring blank or not, so it is cropped again before anyone reads it.
+      if (isPuzzleOpen()) {
+        cropBlankRing()
+      }
       changeHandlers.forEach((handler) => handler())
     })
   }
-  HOOKED_PUZZLE_METHODS.forEach((name) => {
-    const original = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function () {
-      try {
-        return original.apply(this, arguments)
-      } finally {
-        queueChange()
-      }
-    }
-  })
+  PuzzleCalls.subscribe({ after: (call) => { if (call.kinds.has('redraw') || call.kinds.has('tool')) queueChange() }, replay: true })
 
   // MVP gap: `mouseevent` gets the point the tool snapped a press to, as `num`. Every press clears the mark first (the canvas's
   // pointerdown comes before Penpa+'s mousedown), so a press Penpa+ ignores, off every cell, leaves none.
@@ -628,13 +617,7 @@
   // setter, so no panel or toggle on the page changes.
   const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
   Puzzle.prototype.mouse_symbol = function () {
-    const panelShown = UserSettings._panel_shown
-    UserSettings._panel_shown = true
-    try {
-      return penpaMouseSymbol.apply(this, arguments)
-    } finally {
-      UserSettings._panel_shown = panelShown
-    }
+    return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
   }
 
   // MVP gap: Penpa+'s popups are SweetAlert2's container (the Congratulations popup, its alerts) and its `.modal` elements,
@@ -659,7 +642,7 @@
   // ---- The tool catalog: what the link offers, read once from Penpa+'s mode radios and menus. A tool is a mode, a
   // sub-mode (null where the mode has none) and a style (null where the tool has none).
 
-  // Style names, checked against the legacy labels' computed backgrounds on 2026-11-13 (the prototype's tables).
+  // Style names, as the colours of Penpa+'s own style labels show them.
   const PATH_STYLE = {
     3: 'green',
     2: 'black',
@@ -858,6 +841,14 @@
     })
   }
 
+  // Whether Penpa+'s Draw on Edges option changes where this tool draws: its own `type_set` answers differently with the option on and off.
+  // MVP gap: `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
+  function drawsOnEdgesOf (mode, submode) {
+    const stoodIn = { mode: { qa: 'pu_a', pu_a: { edit_mode: mode, [mode]: [submode] } } }
+    const typesWith = (draw) => withFields(UserSettings, { _draw_edges: draw }, () => JSON.stringify(pu.type_set.call(stoodIn)))
+    return typesWith(true) !== typesWith(false)
+  }
+
   function buildCatalog () {
     return penpa_modes[pu.gridtype].mode.flatMap((mode) => {
       const modeLabel = document.getElementById(`mo_${mode}_lb`)
@@ -874,6 +865,9 @@
         submodeName: sub.submodeName,
         name: [modeName, sub.submodeName].filter(Boolean).join(' · '),
         labels: [textOf(modeLabel), ...sub.labels],
+        // MVP gap: whether a Shape's digits switch its parts on and off is Penpa+'s `onoff_symbolmode_list`, one per grid type.
+        onOff: mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[sub.submode]),
+        drawsOnEdges: drawsOnEdgesOf(mode, sub.submode),
         styles: stylesOf(mode, sub.submode)
       }))
     })
@@ -910,9 +904,6 @@
   const timerHandlers = new Set()
   function wakeTimerHandlers () {
     timerHandlers.forEach((handler) => handler())
-  }
-  function watchTimer () {
-    TIMER_EVENTS.forEach((name) => sw_timer.addEventListener(name, wakeTimerHandlers))
   }
 
   // MVP gap: Penpa+'s pause and start closures live in main.js's onload and are reached only through their buttons, which
@@ -1054,13 +1045,11 @@
     }
   }
 
-  // The width of one cell of the grid, in canvas px.
   const cellWidth = () => {
     const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
     return cell.right - cell.left
   }
 
-  // False while the solver has turned cropping off (`engine.setCropWanted`): no ring is then cropped.
   let isCropWanted = true
 
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
@@ -1083,7 +1072,7 @@
 
   // Hides the blank ring round the board: the board's box is made as big as what is left, and the canvas is moved and clipped inside
   // it. The canvas keeps its size, its points and its place in the page, so a click still finds its cell. Penpa+ resets the box
-  // whenever it resizes the canvas, so this is made again after each resize. Says how many cells deep the crop is.
+  // whenever it resizes the canvas, so this is made again after each resize.
   function cropBlankRing () {
     const canvas = boardCanvas()
     const box = document.getElementById('dvique')
@@ -1097,10 +1086,8 @@
     const visible = visibleBoardSize(canvas)
     box.style.width = `${visible.width}px`
     box.style.height = `${visible.height}px`
-    return croppedCells
   }
 
-  // The size of the board the solver sees, in px: the canvas less what is cropped from it.
   function visibleBoardSize (canvas) {
     const r = canvas.getBoundingClientRect()
     return { width: r.width - 2 * croppedPx, height: r.height - 2 * croppedPx }
@@ -1146,8 +1133,8 @@
     savedTheme: savedTheme(),
 
     // The state the UI draws from. Read it when `change` fires. `tool` is `getTool()`'s, `held` is true while a held Shift
-    // or Ctrl lends a tool, `solved` while the board matches the author's answer, and `cellSize` is the board's pixels
-    // per cell. `historyLength` is how many entries the undo history holds: it grows with an entry, falls with an undo,
+    // or Ctrl lends a tool, `solved` while the board matches the author's answer, `cellSize` is the board's pixels
+    // per cell, and `croppedCells` is how many cells deep the board's blank ring is cropped on each side. `historyLength` is how many entries the undo history holds: it grows with an entry, falls with an undo,
     // rises with a redo and is 0 after `restart()`. One undo can take back several entries (one move's group), so compare
     // two readings; never count undos with it.
     getState () {
@@ -1159,6 +1146,7 @@
         // MVP gap: Penpa+'s answer check keeps its verdict in `sol_flag`.
         solved: pu.sol_flag === 1,
         cellSize: UserSettings.displaysize,
+        croppedCells,
         penpaDialogOpen: penpaDialogOpen(),
         held: isHeld(),
         canUndo: entries.command_undo.__a.length > 0,
@@ -1183,7 +1171,7 @@
       } else if (event === 'timer') {
         boardCanvas()
         if (!timerHandlers.size) {
-          watchTimer()
+          TIMER_EVENTS.forEach((name) => sw_timer.addEventListener(name, wakeTimerHandlers))
         }
         timerHandlers.add(handler)
       } else {
@@ -1308,12 +1296,11 @@
     },
 
     // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the names Penpa+'s own menus give it,
+    // `onOff` whether a Shape's digits switch its parts on and off, `drawsOnEdges` whether Penpa+'s Draw on Edges option changes where it draws,
     // `styles` its colours and line looks with a display name, the swatch colour (null where the style is no colour), the `key` that picks a Surface
     // or Multicolor colour (null elsewhere) and, for Number's text styles drawn as outline or on a disc, a `sample` of how Penpa+ paints the digit and its disc.
     listTools () {
-      return toolCatalog().map((tool) => ({
-        ...tool, labels: [...tool.labels], styles: tool.styles.map((style) => ({ ...style, sample: structuredClone(style.sample) }))
-      }))
+      return structuredClone(toolCatalog())
     },
 
     // The tool in use: Penpa+'s current mode with that mode's sub-mode and style.
@@ -1390,7 +1377,7 @@
 
     // Changes one setting and saves it where Penpa+ saves it, but for draw_edges, which a link sets and nothing saves. An unknown name or a value the setting does not take throws and
     // changes nothing. conflict_detection 2 is "off for this puzzle": Penpa+ keeps it in memory only and turns it back on for
-    // the next puzzle it loads, so the UI keeps it per puzzle.
+    // the next puzzle it loads, so the Bridge keeps it per puzzle.
     setSetting (name, value) {
       boardCanvas()
       if (!Object.hasOwn(SETTINGS, name)) {
@@ -1405,6 +1392,13 @@
       }
       UserSettings[name] = value
       SETTING_SAVERS[name]?.(value)
+      if (name === 'conflict_detection') {
+        if (value === CONFLICT_OFF_THIS_PUZZLE) {
+          localStorage.setItem(conflictOffKey(), CONFLICT_OFF_FLAG)
+        } else {
+          localStorage.removeItem(conflictOffKey())
+        }
+      }
       if (REDRAWN_SETTINGS.includes(name)) {
         pu.redraw()
       }
@@ -1553,15 +1547,11 @@
       cropBlankRing()
     },
 
-    // Turns the cropping of a blank ring on or off (on at first). The next `cropBlankRing` or `fitBoard` applies it.
+    // Turns the cropping of a blank ring on or off (on at first) and applies it now. The crop is made again after every redraw.
     setCropWanted (wanted) {
-      isCropWanted = Boolean(wanted)
-    },
-
-    // Crops the blank ring round the board (see the function of that name), and says how many cells deep it is.
-    cropBlankRing () {
       boardCanvas()
-      return cropBlankRing()
+      isCropWanted = Boolean(wanted)
+      cropBlankRing()
     },
 
     // Whether a point lies in a cropped ring cell, or in the half-cell the crop leaves visible of one: a click there is the board's

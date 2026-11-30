@@ -5,7 +5,7 @@ const HEADER_ESCAPES = { ',': '%2C', '\n': '%2D', '&': '%2E', '=': '%2F' }
 function headerCodec (chars) {
   const codeOf = Object.fromEntries([...chars].map((c) => [c, HEADER_ESCAPES[c]]))
   const charOf = Object.fromEntries(Object.entries(codeOf).map(([c, code]) => [code, c]))
-  const charPattern = new RegExp('[' + [...chars].map((c) => '\\x' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('') + ']', 'g')
+  const charPattern = new RegExp('[' + chars + ']', 'g')
   const codePattern = new RegExp(Object.values(codeOf).join('|'), 'g')
   return {
     encode: (text) => text.replace(charPattern, (c) => codeOf[c]),

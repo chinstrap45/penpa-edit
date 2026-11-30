@@ -40,7 +40,8 @@
   let markedLabels = []
   let bandPitch = 0
   let slides = { x: 0, y: 0, endX: 0, endY: 0 }
-  let croppedCells = 0
+  // The crop depth the board was last fitted at, so a change that moves it refits.
+  let fittedCells = 0
 
   // Whether the option is on: an option that saves its on state is off until it is saved, the others are on until their off is.
   function isWanted (name) {
@@ -184,11 +185,8 @@
   function setWanted (name, wanted) {
     const { key, stored, storedIsOn, redo } = OPTIONS[name]
     if (redo === 'crop') {
-      engine.setCropWanted(wanted)
       // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
-      if (isZoomed) {
-        croppedCells = engine.cropBlankRing()
-      }
+      engine.setCropWanted(wanted)
     }
     if (redo === 'bands') {
       storeFlag(key, stored, wanted === storedIsOn)
@@ -216,7 +214,7 @@
   // the room it was made for is the room that is left, at most FIT_PASSES times.
   function fitBoard () {
     isZoomed = false
-    croppedCells = engine.cropBlankRing()
+    fittedCells = engine.getState().croppedCells
     drawCoordinates()
     for (let pass = 0; pass < FIT_PASSES; pass++) {
       const room = bodyRoom()
@@ -226,6 +224,8 @@
         return
       }
       cellPx = engine.fitBoard(w, h)
+      // The fit crops the board again, which can change the depth.
+      fittedCells = engine.getState().croppedCells
       const after = bodyRoom()
       if (after.w === room.w && after.h === room.h) {
         break
@@ -301,10 +301,7 @@
     // A change can make a ring blank or not (a solver's entry in it, an undo), which crops the board or grows it back: a refit, unless the solver zoomed.
     engine.on('change', () => {
       followCursor()
-      const depth = engine.cropBlankRing()
-      const isChanged = depth !== croppedCells
-      croppedCells = depth
-      if (isChanged && !isZoomed) {
+      if (engine.getState().croppedCells !== fittedCells && !isZoomed) {
         fitBoard()
       } else {
         drawCoordinates()

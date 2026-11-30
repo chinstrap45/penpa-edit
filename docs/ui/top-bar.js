@@ -74,7 +74,7 @@
 
     // index.html reads the progress back by the same link, so the save must finish first: saving on unload alone loses the
     // race with the navigation. The link is marked so index.html does not forward it straight back here.
-    const goToPenpa = () => { location.href = `index.html${withPenpaMark(location.search + location.hash)}` }
+    const goToPenpa = () => { location.href = `index.html${window.penpaLink.withMark(location.search + location.hash)}` }
     const openInPenpa = textButton('Penpa+', 'Open this puzzle in Penpa+', async () => {
       if (await engine.saveProgress()) {
         goToPenpa()

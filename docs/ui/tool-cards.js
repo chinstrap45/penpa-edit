@@ -5,7 +5,7 @@
   const MULTICOLOR_MODE = 'multicolor'
   const SWATCHES_IN_TWO_ROWS = 12
   const TWO_ROWS = 2
-  const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel, drawsOnEdges } = window.toolGuide
+  const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel } = window.toolGuide
   const { el, luminance, onDeskReady } = window.uiKit
 
   const MOUSE_BODY_SLACK_PX = 2
@@ -321,7 +321,7 @@
 
     function renderToolOptions (target, tool, style, orientation, edges) {
       const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(orientation ? orientationGroup(orientation) : []),
-        ...(drawsOnEdges(tool) ? drawEdgesGroup(edges) : [])]
+        ...(tool.drawsOnEdges ? drawEdgesGroup(edges) : [])]
       target.replaceChildren(...parts)
       target.hidden = parts.length === 0
     }
