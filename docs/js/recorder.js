@@ -29,7 +29,7 @@ function readEngineState () {
   const KEY_CALLS = ['key_number', 'key_space', 'key_shiftspace', 'key_backspace', 'key_arrow']
   // The modes in which Alt starts a rectangle selection on a square grid (`handle_rect_mousedown` in class_p.js).
   const RECT_SELECT_MODES = ['sudoku', 'number', 'surface', 'multicolor']
-  // A solver's input arrives by one of these. Capture phase on `window`, so a new `pu` is wrapped before main.js's own
+  // A solver's input arrives by one of these. Capture phase on `window`, so a new `pu` is followed before main.js's own
   // handlers call it.
   const INPUT_EVENTS = ['mousedown', 'mousemove', 'mouseup', 'mouseout', 'dblclick', 'keydown', 'click']
 
@@ -38,9 +38,6 @@ function readEngineState () {
   const source = window.penpaLink.withoutMark((otherParams.length ? '?' + otherParams.join('&') : '') + location.hash)
   const steps = []
   let hookedPu = null
-  // Nonzero inside a wrapped call, so a call the engine makes from inside another (mode_set's submode_check) is not
-  // a step of its own.
-  let depth = 0
   let button = null
 
   // The engine reads the gesture from `mouse_mode` and `mouse_click`, which main.js sets just before the call.
@@ -61,33 +58,31 @@ function readEngineState () {
     return mode === 'number' ? { kind: 'mode', mode, submode, style, orientation } : { kind: 'mode', mode, submode, style }
   }
 
-  function wrap (p, name, { before, after }) {
-    const original = p[name]
-    p[name] = function (...args) {
-      const outermost = depth === 0 && !p.replay
-      if (outermost && before) record(before(p, args))
-      depth++
-      try {
-        return original.apply(this, args)
-      } finally {
-        depth--
-        if (outermost && after) record(after(p, args))
+  // The hook (tool_calls.js) reports an outermost call, so a call the engine makes from inside another is not a step of its own, and
+  // Penpa+'s own replay (`undo(true)`) is not reported. Only a call on the `pu` an input event has reached is a step.
+  PuzzleCalls.subscribe({
+    before (call) {
+      if (call.puzzle !== hookedPu) return
+      const [x, y, num, ctrl = false] = call.args
+      if (call.name === 'mouseevent') {
+        record(pointerStep(call.puzzle, call.args))
+      } else if (call.name === 'dblmouseevent') {
+        record({ kind: 'pointer', action: 'double', button: 'left', ctrl, x, y, num })
+      } else if (KEY_CALLS.includes(call.name)) {
+        record({ kind: 'key', call: call.name, args: call.args })
+      } else if (call.kind === 'undo') {
+        record({ kind: call.name })
       }
+    },
+    after (call) {
+      if (call.puzzle === hookedPu && call.kind === 'tool') record(modeStep(call.puzzle))
     }
-  }
+  })
 
+  // The recorder follows the `pu` the first input event finds, and a new one at the next input after a load.
   function hook () {
     if (typeof pu === 'undefined' || !pu || pu === hookedPu) return
     hookedPu = pu
-    wrap(pu, 'mouseevent', { before: pointerStep })
-    wrap(pu, 'dblmouseevent', {
-      before: (p, [x, y, num, ctrl = false]) => ({ kind: 'pointer', action: 'double', button: 'left', ctrl, x, y, num })
-    })
-    for (const call of KEY_CALLS) wrap(pu, call, { before: (p, args) => ({ kind: 'key', call, args }) })
-    for (const call of TOOL_CALLS) wrap(pu, call, { after: modeStep })
-    // `undo(true)` and `redo(true)` are Penpa+'s own replay stepping through the log.
-    wrap(pu, 'undo', { before: (p, [replay]) => replay ? null : { kind: 'undo' } })
-    wrap(pu, 'redo', { before: (p, [replay]) => replay ? null : { kind: 'redo' } })
     showCount()
   }
 
