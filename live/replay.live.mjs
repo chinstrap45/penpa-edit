@@ -8,8 +8,8 @@ import { readFile } from 'node:fs/promises'
 import { before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { jsRequest, useBrowser } from './page.mjs'
-import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles, replayPartIds } from './engine-replay-part.mjs'
+import { jsRequest, shareOf, useBrowser } from './page.mjs'
+import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles } from './engine-replay-part.mjs'
 import { listRecordings, readExpected, readRecording } from './recordings.mjs'
 import { ANSWER_CELLS, CELL_ONLY_TOOLS, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
 import { UI_REPLAY_CALL, UI_REPLAY_PARTS, uiReplayPartIds } from './ui-replay-part.mjs'
@@ -147,7 +147,7 @@ describe('the engine driver', () => {
   })
 
   it('has a replay file for every part of the recordings, each making the replay call, and every recording is in one part', async () => {
-    await assertPartFiles('engine-replay', REPLAY_PARTS, REPLAY_CALL, (k) => replayPartIds(ids, k), ids)
+    await assertPartFiles('engine-replay', REPLAY_PARTS, REPLAY_CALL, (k) => shareOf(ids, k, REPLAY_PARTS), ids)
   })
 
   describe('against a recording or expected file that does not fit', () => {

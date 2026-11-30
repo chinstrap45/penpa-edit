@@ -3,7 +3,7 @@
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, waitForDesk, WCAG_AA_TEXT, setTheme } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -20,8 +20,7 @@ const TOOLS = [{ mode: 'surface' }, { mode: 'multicolor' }, { mode: 'number', su
 async function openIn (theme) {
   const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
   await opened.page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}; window.__boardCanvas = ${boardCanvasInPage}` })
-  await opened.page.evaluate((t) => engine.setTheme(t), theme)
-  assert.deepEqual(await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
+  await setTheme(opened.page, theme)
   // The colours ease to the new theme's; read them only once the easing is over.
   await animationsDone(opened.page)
   return opened

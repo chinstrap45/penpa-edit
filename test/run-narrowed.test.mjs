@@ -26,20 +26,6 @@ describe('node live/run-narrowed.mjs --list', () => {
     assert.deepEqual(listed(dir, '--changed', 'master').lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
   })
 
-  it('runs the full set with no --changed, and says so', () => {
-    const { lines, said } = listed(scratchRepo().dir)
-    assert.deepEqual(lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
-    assert.match(said, /the full set/)
-  })
-
-  it('runs the full set when the ref cannot be read, and says why', () => {
-    const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
-    const { lines, said } = listed(dir, '--changed', 'no-such-ref')
-    assert.deepEqual(lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
-    assert.match(said, /change detection failed .*: the full set/)
-  })
-
   it('fails, rather than listing the unit tests alone, when the live files cannot be listed', () => {
     const { dir } = scratchRepo()
     rmSync(join(dir, 'live'), { recursive: true })

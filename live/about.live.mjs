@@ -2,8 +2,7 @@
 // bottom of Settings with Penpa+'s MIT lines and this fork's repository, both read at 1366x768 in both themes.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings } from './page.mjs'
-import { settle } from './settle.mjs'
+import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, setTheme } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -17,8 +16,7 @@ const FIRST_TAB_STOPS_TO_LEAVE = 4
 
 async function open (theme) {
   const opened = await openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport: LAPTOP } })
-  await opened.page.evaluate((t) => engine.setTheme(t), theme)
-  assert.deepEqual(await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
+  await setTheme(opened.page, theme)
   return opened
 }
 

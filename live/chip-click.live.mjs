@@ -1,7 +1,7 @@
 // The no-selection checks pass with or without the chips' own `user-select: none`: upstream's base CSS already sets it on every element.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, currentTool, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
+import { afterChange, currentTool, newBoardSolveLink, openSolvePage, useBrowser, waitForTool, useTool } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -59,9 +59,7 @@ describe('a press on a chip', () => {
   before(async () => {
     opened = await openSolve(['Line Normal', 'Sudoku Corner'])
     for (const { tool } of RECENT) {
-      await setTool(opened.page, tool)
-      await waitForTool(opened.page, tool)
-      await afterChange(opened.page)
+      await useTool(opened.page, tool)
     }
   })
   after(async () => { await opened?.context.close() })
@@ -87,9 +85,7 @@ describe('a press on a chip', () => {
   it('leaves the tool alone when a Pinned chip is dragged onto another chip or off the strip', async () => {
     const { page } = opened
     const wall = RECENT[0].tool
-    await setTool(page, wall)
-    await waitForTool(page, wall)
-    await afterChange(page)
+    await useTool(page, wall)
     await chipIn('Pinned')(PINNED[0].name).dragTo(chipIn('Pinned')(PINNED[1].name))
     await afterChange(page)
     await chipIn('Pinned')(PINNED[1].name).dragTo(page.getByRole('region', { name: 'Board' }))
