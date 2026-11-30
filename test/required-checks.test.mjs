@@ -49,6 +49,12 @@ describe('the master ruleset', () => {
     assert.match(test, /^ {10}\[\[ \$UNIT == success && \$LIVE == success \]\]$/m)
   })
 
+  it('has the expected-files job install nothing: no `npm ci`, no npm cache', () => {
+    const job = ciJob('expected-files')
+    assert.match(job, /expected-gate\.mjs/)
+    assert.doesNotMatch(job, /npm ci|cache: npm/)
+  })
+
   it('is satisfied by the statuses the nightly upstream merge posts', () => {
     const posted = [...NIGHTLY.matchAll(/-f context=([\w-]+)/g)].map((m) => m[1]).sort()
     assert.deepEqual(posted, required)
@@ -60,7 +66,7 @@ const step = (id) => NIGHTLY.match(new RegExp(`^ {6}- id: ${id}\n[\\s\\S]*?(?=^ 
 
 describe('the nightly upstream merge', () => {
   it('checks the merged tree against master for changed expected files', () => {
-    assert.match(step('expected'), /run: bash \.github\/scripts\/expected-unchanged\.sh HEAD\^1 "\$REPORT"$/m)
+    assert.match(step('expected'), /run: node \.github\/scripts\/expected-unchanged\.mjs HEAD\^1 HEAD "\$REPORT"$/m)
   })
 
   it("posts each status only when that status's own step passed on the merged commit", () => {

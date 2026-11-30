@@ -62,7 +62,7 @@ jobs:
       - id: expected
         if: steps.merge.outputs.merged == 'true'
         name: No expected file changed
-        run: bash .github/scripts/expected-unchanged.sh HEAD^1 "$REPORT"
+        run: node .github/scripts/expected-unchanged.mjs HEAD^1 HEAD "$REPORT"
       # master's ruleset (`.github/scripts/require-checks.sh`) requires CI's checks on every commit pushed to it, and
       # GitHub Actions cannot bypass it on a personal account's repo. So the merged commit goes to a scratch branch
       # first, gets a status for each check whose own suite this run passed on it, and only then goes to master.
