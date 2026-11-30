@@ -37,7 +37,7 @@ function pinByNameInPage ({ names, current }) {
     if (!tool) throw new Error(`no tool named ${name}`)
     return tool
   }
-  window.pinBoard.replace(names.map(named))
+  window.pinList.list.replace(names.map(named))
   if (current) engine.setTool(named(current))
 }
 
@@ -48,7 +48,7 @@ describe('the Mode card while stepping through the pins', () => {
   const cards = (page) => steady(page, readCardsInPage, CARDS)
 
   async function stepThroughPins (page) {
-    const count = await page.evaluate(() => window.pinBoard.snapshot().length)
+    const count = await page.evaluate(() => window.pinList.list.snapshot().length)
     const reads = []
     for (let step = 0; step <= 2 * count; step++) {
       if (step > 0) await page.keyboard.press('Tab')
@@ -119,8 +119,8 @@ async function pinUntilTwoRows (page) {
   while (await rowsOfChips(page) < 2) {
     await page.evaluate(() => {
       const { toolKey } = window.toolGuide
-      const pinned = new Set(window.pinBoard.snapshot().map(toolKey))
-      window.pinBoard.replace([...window.pinBoard.snapshot(), engine.listTools().find((t) => !pinned.has(toolKey(t)))])
+      const pinned = new Set(window.pinList.list.snapshot().map(toolKey))
+      window.pinList.list.replace([...window.pinList.list.snapshot(), engine.listTools().find((t) => !pinned.has(toolKey(t)))])
     })
   }
 }
@@ -168,7 +168,7 @@ describe('the Mouse card while stepping through the pins', () => {
   afterEach(async () => { await opened?.context.close() })
 
   async function mouseAtEachPin (page) {
-    const count = await page.evaluate(() => window.pinBoard.snapshot().length)
+    const count = await page.evaluate(() => window.pinList.list.snapshot().length)
     const reads = []
     for (let step = 0; step < count; step++) {
       if (step > 0) await page.keyboard.press('Tab')

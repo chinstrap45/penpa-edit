@@ -104,7 +104,7 @@ describe('the picker pin toggles', () => {
     assert.deepEqual(await pinned(), ['Line > Normal', 'Surface'], 'picking pins nothing')
   })
 
-  const pinSnapshot = () => page().evaluate(() => window.pinBoard.snapshot())
+  const pinSnapshot = () => page().evaluate(() => window.pinList.list.snapshot())
 
   it('pins with no style, though the current tool has one', async () => {
     await setTool(page(), { mode: 'line', submode: '2', style: 8 })

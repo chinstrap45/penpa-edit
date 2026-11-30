@@ -8,7 +8,7 @@
   const WELCOME_KEY = 'chinstrap-solve-tour-v1'
   const WELCOME_SEEN = 'seen'
 
-  // Saying only what differs from Penpa+'s page (Chris, 2026-11-23, Q37).
+  // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
   const LINES = [
     'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
     'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',

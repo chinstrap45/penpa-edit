@@ -1,5 +1,5 @@
 // The rows are built once and only shown, hidden and marked afterwards, so a rebuild never lands between a mouse press and its
-// release. Knows no `engine`.
+// release.
 (function () {
   'use strict'
 
@@ -27,15 +27,14 @@
   }
   const rowText = ({ shown, penpa }) => (penpa ? `${shown} (${penpa})` : shown)
 
-  // The "Open to" buttons, each with the branches it opens. Modes opens down to the level of the modes: the second, or the third
-  // in Symbols and marks, whose subgroups sit above its symbols.
+  // Modes opens down to the level of the modes: the second, or the third in Symbols and marks, whose subgroups sit above its
+  // symbols.
   const OPEN_TO = [
     ['Groups', () => false],
     ['Modes', (node) => node.level < (depth(rootOf(node)) === 4 ? 3 : 2)],
     ['Everything', () => true]
   ]
 
-  // The tree's nodes: a branch has `children`, a leaf has its `tool`, the names its row shows (`names`), the Penpa+ names it also answers to (`oldNames`) and the text it is searched by.
   // `labelText` holds only the names on the leaf's path, so a search matching it ranks above one that needs a description.
   function buildNodes (tools) {
     const node = (parent, label, level, tool = null, place = null) => {
@@ -133,7 +132,6 @@
 
     function refresh () {
       const searching = words.length > 0
-      let shown = 0
       const matches = []
       const count = (node) => {
         const matching = node.tool ? [node].filter((leaf) => !searching || matchesSearch(searched(leaf, 'text'), words)) : node.children.flatMap(count)
@@ -150,7 +148,7 @@
         }
         return matching
       }
-      roots.forEach((root) => { shown += count(root).length })
+      roots.forEach(count)
       levels.hidden = searching
       tree.classList.toggle('ui-searching', searching)
       markBest(searching ? matches : [])
@@ -160,7 +158,7 @@
       if (!focusable) {
         setFocusable(visibleRows()[0] ?? null)
       }
-      return shown
+      return matches.length
     }
 
     function markBest (matches) {

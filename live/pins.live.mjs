@@ -45,6 +45,45 @@ describe('engine.tabSet', () => {
   })
 })
 
+describe('a pin toggle the code hides', () => {
+  let opened
+  before(async () => { opened = await openSolve(['Line Normal']) })
+  after(async () => { await opened?.context.close() })
+
+  // A toggle for a tool the link does not list is the one `pinToggle` hides; `.ui-pin-toggle` sets `display`, which the
+  // `hidden` attribute alone does not beat.
+  it('is not shown', async () => {
+    const shown = await opened.page.evaluate(() => {
+      const toggle = window.pinBoard.toggleButton(() => ({ mode: 'not-in-this-link', submode: '1', style: null }))
+      document.querySelector('.ui-picker-row').append(toggle.node)
+      return { hidden: toggle.node.hidden, display: getComputedStyle(toggle.node).display }
+    })
+    assert.deepEqual(shown, { hidden: true, display: 'none' })
+  })
+})
+
+describe('a pin picked in the frame a style is chosen', () => {
+  let opened
+  before(async () => { opened = await openSolve(['Line Normal', 'Sudoku Corner']) })
+  after(async () => { await opened?.context.close() })
+
+  // The engine reports the style button's change a frame later; a jump to the same pin before then keeps the new style.
+  it('keeps the style just chosen', async () => {
+    const { page } = opened
+    await setTool(page, { mode: 'line', submode: '1' })
+    await waitForTool(page, { mode: 'line', submode: '1' })
+    await afterChange(page)
+    const { chosen, now } = await page.evaluate(() => {
+      const style = document.querySelector('section[aria-label="Mode"] .ui-stylebtn[aria-pressed="false"]')
+      style.click()
+      const chosen = engine.getTool().style
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', bubbles: true }))
+      return { chosen, now: engine.getTool().style }
+    })
+    assert.equal(now, chosen, 'Z on the current pin keeps the swatch just picked')
+  })
+})
+
 describe('the pins', () => {
   let opened
   before(async () => { opened = await openSolve(['Line Normal', 'Sudoku Corner']) })
@@ -482,7 +521,7 @@ describe('what a pin remembers', () => {
     await page.locator('[role=treeitem][data-mode=line][data-submode="1"]').click()
     await waitForTool(page, { mode: 'line', submode: '1' })
     assert.equal(await settle(async () => (await currentTool(page)).style, 8), 8, 'pin 1 is red again')
-    const saved = await page.evaluate(() => window.pinBoard.snapshot())
+    const saved = await page.evaluate(() => window.pinList.list.snapshot())
     assert.equal(saved.find((pin) => pin.mode === 'line' && pin.submode === '1').style, 8, 'and still remembers red')
   })
 
@@ -518,7 +557,7 @@ describe('the board frame', () => {
   it('gives two pins different colours, and a tool outside the pins its own', async () => {
     const { page } = opened
     const [one, two, other] = await threeTools(page)
-    await page.evaluate((entries) => window.pinBoard.replace(entries), [one, two].map((t) => ({ ...t, style: null })))
+    await page.evaluate((entries) => window.pinList.list.replace(entries), [one, two].map((t) => ({ ...t, style: null })))
     await setTool(page, one)
     const nameOf = (tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
     const first = await frameOnce(page, [await nameOf(one)])

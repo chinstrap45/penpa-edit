@@ -1,4 +1,3 @@
-// The Cards menu is the one place a closed card is shown again.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'

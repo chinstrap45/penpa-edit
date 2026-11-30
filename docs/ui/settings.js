@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady, storeFlag } = window.uiKit
-  const { areCoordinatesWanted, setCoordinatesWanted, isCropWanted, setCropWanted, isGridNumberedOnly, setGridNumberedOnly, areFarLabelsWanted, setFarLabelsWanted, isSelectionBandWanted, setSelectionBandWanted } = window.boardView
+  const { isWanted, setWanted } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -134,26 +134,27 @@
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
-    const coordinatesSwitch = el('wa-switch', {}, ['Show board coordinates'])
-    // Hidden, not disabled, while the coordinates are off: a switch that cannot be used has nothing to offer.
-    const gridOnlySwitch = el('wa-switch', {}, ['Number the inner grid only'])
-    gridOnlySwitch.addEventListener('change', () => setGridNumberedOnly(gridOnlySwitch.checked))
-    const farLabelsSwitch = el('wa-switch', {}, ['Labels on all four sides'])
-    farLabelsSwitch.addEventListener('change', () => setFarLabelsWanted(farLabelsSwitch.checked))
-    const selectionBandSwitch = el('wa-switch', {}, ['Highlight the selected row and column'])
-    selectionBandSwitch.addEventListener('change', () => setSelectionBandWanted(selectionBandSwitch.checked))
-    const coordinatesSubSettings = [gridOnlySwitch, farLabelsSwitch, selectionBandSwitch].map((subSwitch) => el('div', { class: 'ui-sub-setting' }, [subSwitch]))
-    const showCoordinatesSubSettings = () => coordinatesSubSettings.forEach((row) => { row.hidden = !coordinatesSwitch.checked })
-    coordinatesSwitch.addEventListener('change', () => {
-      setCoordinatesWanted(coordinatesSwitch.checked)
-      showCoordinatesSubSettings()
+    // The board's display options, one switch each, saved as it changes. An option `under` another is a sub-setting of it,
+    // hidden, not disabled, while that one is off: a switch that cannot be used has nothing to offer.
+    const BOARD_OPTIONS = [
+      { name: 'coordinates', label: 'Show board coordinates' },
+      { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
+      { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
+      { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
+      { name: 'crop', label: 'Crop a blank border' }
+    ]
+    const optionSwitches = new Map(BOARD_OPTIONS.map(({ name, label }) => {
+      const toggle = el('wa-switch', {}, [label])
+      toggle.addEventListener('change', () => setWanted(name, toggle.checked))
+      return [name, toggle]
+    }))
+    const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
+      .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
+    const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
+    const optionRows = BOARD_OPTIONS.filter(({ under }) => !under).map(({ name }) => {
+      optionSwitches.get(name).addEventListener('change', showSubSettings)
+      return el('div', { class: 'ui-setting' }, [optionSwitches.get(name), ...subSettings.filter(({ under }) => under === name).map(({ row }) => row)])
     })
-    const coordinatesRow = el('div', { class: 'ui-setting' }, [coordinatesSwitch,
-      ...coordinatesSubSettings])
-
-    const cropSwitch = el('wa-switch', {}, ['Crop a blank border'])
-    cropSwitch.addEventListener('change', () => setCropWanted(cropSwitch.checked))
-    const cropRow = el('div', { class: 'ui-setting' }, [cropSwitch])
 
     const resetLayoutButton = el('wa-button', { size: 's' }, ['Reset layout'])
     resetLayoutButton.addEventListener('click', () => {
@@ -167,27 +168,10 @@
       dialog.open = false
     })
 
-    const presets = el('wa-select', { label: 'Your presets', size: 's', placeholder: 'None saved' })
-    const deletePreset = el('wa-button', { size: 's' }, ['Delete preset'])
-    function showPresets () {
-      presets.replaceChildren(...window.pinPresets.savedNames().map((name) => el('wa-option', { value: name }, [name])))
-      presets.value = ''
-      deletePreset.toggleAttribute('disabled', true)
-    }
-    presets.addEventListener('change', () => deletePreset.toggleAttribute('disabled', presets.value === ''))
-    deletePreset.addEventListener('click', () => {
-      window.pinPresets.remove(presets.value)
-      showPresets()
-    })
-
     const pageGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Page']),
       el('div', { class: 'ui-setting' }, [theme]),
-      coordinatesRow,
-      cropRow,
+      ...optionRows,
       el('div', { class: 'ui-setting' }, [resetLayoutButton, welcomeButton])])
-    const pinsGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Pins']),
-      el('div', { class: 'ui-setting' }, [presets, deletePreset])])
-
     const aboutGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['About']),
       el('div', { class: 'ui-settings-about' }, [
         el('p', {}, ['This page is a solving-focused UI fork of ', newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92. The puzzle engine is Penpa+\'s.']),
@@ -201,24 +185,18 @@
       el('p', {}, ['Opening Penpa+ links here: ', newTabLink(SCRIPT_ENTRY_URL, 'the Redirect script')])])
 
     const dialog = el('wa-dialog', { label: 'Settings' }, [...GROUPS.map(([title, rows]) => el('fieldset', { class: 'ui-settings-group' },
-      [el('legend', {}, [title]), ...rows.map((row) => (specialRows.get(row) ?? control(row)))])), pageGroup, pinsGroup, aboutGroup, contactFooter])
-    // The controls show what the engine and the UI hold each time the dialog opens, so they never go stale. Done before
-    // the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
+      [el('legend', {}, [title]), ...rows.map((row) => (specialRows.get(row) ?? control(row)))])), pageGroup, aboutGroup, contactFooter])
+    // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
     function openDialog () {
       const current = engine.getSettings()
       controls.forEach((show, name) => show(current[name]))
       const applies = engine.getPuzzleSettings()
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
-      coordinatesSwitch.checked = areCoordinatesWanted()
-      gridOnlySwitch.checked = isGridNumberedOnly()
-      cropSwitch.checked = isCropWanted()
-      farLabelsSwitch.checked = areFarLabelsWanted()
-      selectionBandSwitch.checked = isSelectionBandWanted()
-      showCoordinatesSubSettings()
+      optionSwitches.forEach((toggle, name) => { toggle.checked = isWanted(name) })
+      showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = current.theme
-      showPresets()
       dialog.open = true
     }
 

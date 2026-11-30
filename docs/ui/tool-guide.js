@@ -15,8 +15,8 @@
     ['move', 'Moving things']
   ]
 
-  // 'mode/sub-mode' (a mode with none: 'mode/') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip and the first name of the tree's row, with `chipLabel` after it in parentheses.
-  const ENTRIES = {
+  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip and the first name of the tree's row, with `chipLabel` after it in parentheses.
+  const TOOL_WORDING = {
     'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the 2nd colour; drag paints many.'],
     'multicolor/': ['shade', 'Colour selected cells', 'Select cells, then type a digit or pick a colour.'],
     'line/1': ['lines', 'Line', 'Drag through cell centres.'],
@@ -52,45 +52,46 @@
     'cage/2': ['objects', 'Free cage lines', 'Drag cage lines along corners.'],
     'move/1': ['move', 'Move anything', 'Drag a number or shape elsewhere.'],
     'move/2': ['move', 'Move numbers', 'Drag a number elsewhere.'],
-    'move/3': ['move', 'Move shapes', 'Drag a shape elsewhere.']
-  }
-
-  const COMPOSITE_ENTRIES = {
-    blpo: ['shade', 'Shade + dot', 'Left shades a cell, right puts a dot (unshaded).'],
-    shaka: ['shade', 'Corner triangles + dot', 'Click places a dot; drag toward a corner, a half-cell triangle.'],
-    linex: ['lines', 'Line + edge ×', 'Drag a line through cell centres; right on an edge: ×.'],
-    lineox: ['lines', 'Line + cell ○ ×', 'Drag a line; click a cell: ○, again ×.'],
-    linedir: ['lines', 'Line + direction marks', 'Drag a line; marks its direction.'],
-    yajilin: ['lines', 'Shade + line', 'Click shades a cell, drag draws a line; right: dot or edge ×.'],
-    hashi: ['lines', 'Bridges', 'Drag between cells: a bridge, again: double.'],
-    rassisillai: ['lines', 'Line + cell marks', 'Drag a line through cells; clicks mark cells.'],
-    edgex: ['edges', 'Edges + ×', 'Drag along grid lines; right on an edge: ×.'],
-    edgexoi: ['edges', 'Edges + inside / outside', 'Drag along grid lines; click a cell: inside / outside colour.'],
-    edgesub: ['edges', 'Edges + helper line', 'Drag along grid lines; a second helper line.'],
-    numfl: ['numbers', 'Numbers by flick', 'Drag from a cell in a direction to enter a number.'],
-    alfl: ['numbers', 'Letters by flick', 'Drag from a cell in a direction to enter a letter.'],
-    blwh: ['symbols', 'Black + white circles', 'Left: white ○, again black ●; right: black ●.'],
-    star: ['symbols', 'Stars + ×', 'Left: star; right: ×; right on a corner: dot.'],
-    akari: ['symbols', 'Bulbs + dots', 'Left: bulb; right: dot (no bulb); right on an edge: ×.'],
-    battleship: ['symbols', 'Ship pieces + water', 'Left cycles ship pieces; drag points a ship end; right: water.'],
-    tents: ['symbols', 'Tents + ×', 'Left: tent; right: ×; drag links a tent to its tree.'],
-    mines: ['symbols', 'Mines + ×', 'Left: mine; right: ×.'],
-    doublemines: ['symbols', 'One or two mines + ×', 'Left: 1 mine, again 2; right: ×.'],
-    magnets: ['symbols', 'Magnet poles + −', 'Places + and − poles.'],
-    arrowS: ['symbols', 'Arrows in cells', 'Places an arrow in a cell.']
+    'move/3': ['move', 'Move shapes', 'Drag a shape elsewhere.'],
+    'combi/blpo': ['shade', 'Shade + dot', 'Left shades a cell, right puts a dot (unshaded).'],
+    'combi/shaka': ['shade', 'Corner triangles + dot', 'Click places a dot; drag toward a corner, a half-cell triangle.'],
+    'combi/linex': ['lines', 'Line + edge ×', 'Drag a line through cell centres; right on an edge: ×.'],
+    'combi/lineox': ['lines', 'Line + cell ○ ×', 'Drag a line; click a cell: ○, again ×.'],
+    'combi/linedir': ['lines', 'Line + direction marks', 'Drag a line; marks its direction.'],
+    'combi/yajilin': ['lines', 'Shade + line', 'Click shades a cell, drag draws a line; right: dot or edge ×.'],
+    'combi/hashi': ['lines', 'Bridges', 'Drag between cells: a bridge, again: double.'],
+    'combi/rassisillai': ['lines', 'Line + cell marks', 'Drag a line through cells; clicks mark cells.'],
+    'combi/edgex': ['edges', 'Edges + ×', 'Drag along grid lines; right on an edge: ×.'],
+    'combi/edgexoi': ['edges', 'Edges + inside / outside', 'Drag along grid lines; click a cell: inside / outside colour.'],
+    'combi/edgesub': ['edges', 'Edges + helper line', 'Drag along grid lines; a second helper line.'],
+    'combi/numfl': ['numbers', 'Numbers by flick', 'Drag from a cell in a direction to enter a number.'],
+    'combi/alfl': ['numbers', 'Letters by flick', 'Drag from a cell in a direction to enter a letter.'],
+    'combi/blwh': ['symbols', 'Black + white circles', 'Left: white ○, again black ●; right: black ●.'],
+    'combi/star': ['symbols', 'Stars + ×', 'Left: star; right: ×; right on a corner: dot.'],
+    'combi/akari': ['symbols', 'Bulbs + dots', 'Left: bulb; right: dot (no bulb); right on an edge: ×.'],
+    'combi/battleship': ['symbols', 'Ship pieces + water', 'Left cycles ship pieces; drag points a ship end; right: water.'],
+    'combi/tents': ['symbols', 'Tents + ×', 'Left: tent; right: ×; drag links a tent to its tree.'],
+    'combi/mines': ['symbols', 'Mines + ×', 'Left: mine; right: ×.'],
+    'combi/doublemines': ['symbols', 'One or two mines + ×', 'Left: 1 mine, again 2; right: ×.'],
+    'combi/magnets': ['symbols', 'Magnet poles + −', 'Places + and − poles.'],
+    'combi/arrowS': ['symbols', 'Arrows in cells', 'Places an arrow in a cell.']
   }
 
   const toolKey = (tool) => `${tool.mode}/${tool.submode ?? ''}`
+  const toolOfKey = (key) => {
+    const [mode, submode] = key.split('/')
+    return { mode, submode: submode === '' ? null : submode, style: null }
+  }
   const findTool = (tools, like) => tools.find((t) => toolKey(t) === toolKey(like))
+  // The tool's identity and style, copied; a tool that carries no style reads `null`.
+  const toolRef = ({ mode, submode, style }) => ({ mode, submode, style: style ?? null })
+  // The argument `engine.setTool` takes for a ref: a null style is left out, so the tool keeps the style it has.
+  const toolCall = ({ mode, submode, style }) => ({ mode, submode, ...(style == null ? {} : { style }) })
 
   function describeTool (tool) {
-    const known = ENTRIES[toolKey(tool)]
+    const known = TOOL_WORDING[toolKey(tool)]
     if (known) {
       return { group: known[0], plainName: known[1], description: known[2] }
-    }
-    const composite = tool.mode === 'combi' && COMPOSITE_ENTRIES[tool.submode]
-    if (composite) {
-      return { group: composite[0], plainName: composite[1], description: composite[2] }
     }
     if (tool.mode === 'symbol') {
       const plainName = capitalised(submodeLabel(tool))
@@ -102,7 +103,7 @@
     return { group: 'symbols', plainName: tool.name, description: '' }
   }
 
-  // A symbol in sizes or colours is one entry with them under it (Chris, 2026-11-16). A tool under no subgroup goes to the last one.
+  // A symbol in sizes or colours is one entry with them under it (Chris, 2026-11-16).
   const sizes = (name, prefix, suffixes) => [name, suffixes.map((suffix) => `symbol/${prefix}_${suffix}`)]
   const blackGreyWhite = (name, prefix) => [name, ['B', 'G', 'W'].map((suffix) => `symbol/${prefix}_${suffix}`)]
   const alone = (...keys) => keys.map((key) => [null, [key]])
@@ -471,14 +472,14 @@
   }
 
   const tooltipAttrs = (tool) => {
-    const plainName = tool.mode === 'combi' ? COMPOSITE_ENTRIES[tool.submode]?.[1] : ENTRIES[toolKey(tool)]?.[1]
+    const plainName = TOOL_WORDING[toolKey(tool)]?.[1]
     return plainName ? { title: plainName } : {}
   }
 
-  // The tools Penpa+'s Draw on Edges option changes (`type_set`): Number but for its sub-modes 2, 3 and 9, Symbol, Move and Sudoku.
+  // The tools Penpa+'s Draw on Edges option changes, as its `type_set` lists them.
   const NUMBER_SUBMODES_ON_CELLS = ['2', '3', '9']
   const drawsOnEdges = (tool) => ['symbol', 'move', 'sudoku'].includes(tool.mode) ||
     (tool.mode === 'number' && !NUMBER_SUBMODES_ON_CELLS.includes(tool.submode))
 
-  window.toolGuide = { drawsOnEdges, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, findTool, chipLabel }
+  window.toolGuide = { drawsOnEdges, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

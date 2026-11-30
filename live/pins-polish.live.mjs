@@ -128,11 +128,11 @@ describe('unpin undo', () => {
 
   it('Undo restores the pin\'s style', inPinnedPage(async (page) => {
     await page.evaluate(() => {
-      const [first, second, third] = window.pinBoard.snapshot()
-      window.pinBoard.replace([first, { ...second, style: 7 }, third])
+      const [first, second, third] = window.pinList.list.snapshot()
+      window.pinList.list.replace([first, { ...second, style: 7 }, third])
     })
     const names = await chipTexts(page)
-    const styles = () => page.evaluate(() => window.pinBoard.snapshot().map((p) => p.style))
+    const styles = () => page.evaluate(() => window.pinList.list.snapshot().map((p) => p.style))
     const before = await styles()
     assert.equal(before[1], 7)
     await pinned(page).getByRole('button', { name: `Unpin ${names[1]}` }).click()
@@ -183,7 +183,7 @@ describe('unpin undo', () => {
 describe('pin colours', () => {
   // Every tool the grid offers, far past any fixed list of colours.
   it('give every pin its own colour, however many there are', inPinnedPage(async (page) => {
-    const count = await page.evaluate(() => { window.pinBoard.replace(engine.listTools()); return engine.listTools().length })
+    const count = await page.evaluate(() => { window.pinList.list.replace(engine.listTools()); return engine.listTools().length })
     assert.ok(count > 30, `${count} pins, well past a short palette`)
     await settle(async () => (await chipColours(page)).length, count)
     const colours = await chipColours(page)
@@ -191,7 +191,7 @@ describe('pin colours', () => {
   }))
 
   it('keep a tool\'s colour when it is pinned again, though another tool was pinned meanwhile', inPinnedPage(async (page) => {
-    await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 8)))
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 8)))
     await settle(async () => (await chipColours(page)).length, 8)
     const names = await chipTexts(page)
     const before = await colourOfChip(page, names[2])
@@ -239,7 +239,7 @@ describe('pin colours', () => {
 
 describe('the chips', () => {
   it('label the first four Z, X, C and V and later ones with no key', inPinnedPage(async (page) => {
-    await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 6)))
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
     await settle(async () => (await chips(page).count()), 6)
     const keys = await chips(page).locator('.ui-chip-num').allInnerTexts()
     assert.deepEqual(keys, ['Z', 'X', 'C', 'V'])
@@ -266,7 +266,7 @@ describe('the chips', () => {
   }))
 
   it('an empty Pinned card says how to pin', inPinnedPage(async (page) => {
-    await page.evaluate(() => window.pinBoard.replace([]))
+    await page.evaluate(() => window.pinList.list.replace([]))
     await pinned(page).getByText(/pin button/i).waitFor()
   }))
 })
@@ -333,7 +333,7 @@ describe('a pin chip\'s tooltip', () => {
   const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
   const titles = (page) => chips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
   // The tool's plain name, which a chip's title is when it has no key to name.
-  const plainNames = (page) => page.evaluate(() => window.pinBoard.snapshot().map((pin) => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), pin)).title))
+  const plainNames = (page) => page.evaluate(() => window.pinList.list.snapshot().map((pin) => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), pin)).title))
 
   it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
@@ -354,13 +354,13 @@ describe('a pin chip\'s tooltip', () => {
   it('follows a pin to its new slot, and a fifth pin has no jump key', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
     const [line, corner, surface] = await plainNames(page)
-    await page.evaluate(() => window.pinBoard.replace(window.pinBoard.snapshot().reverse()))
+    await page.evaluate(() => window.pinList.list.replace(window.pinList.list.snapshot().reverse()))
     await chips(page).first().locator('.ui-chip-main').hover()
     assert.deepEqual(await settle(() => titles(page), [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`]),
       [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
-    await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 5)))
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 5)))
     await settle(async () => (await chips(page).count()), 5)
-    const fifth = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinBoard.snapshot()[4])).title)
+    const fifth = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[4])).title)
     assert.equal((await titles(page))[4], fifth)
   }))
 

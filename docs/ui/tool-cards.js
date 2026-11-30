@@ -193,7 +193,6 @@
     const toolOptions = el('div', { class: 'ui-toolopts' })
     const picker = el('div', { class: 'ui-picker' }, [input, list])
     window.floatList(input, list)
-    // pins.js adds the pin toggle to the row.
     body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions)
 
     let open = false
@@ -267,26 +266,33 @@
       }
     })
 
+    // A toggle button of one of the card's groups: it drops focus after a click so a key press goes to the board.
+    function pressButton ({ pressed, ...attrs }, onClick, children = []) {
+      const button = el('button', { type: 'button', ...attrs, 'aria-pressed': String(pressed) }, children)
+      button.addEventListener('click', () => {
+        onClick()
+        button.blur()
+      })
+      return button
+    }
+
     function styleGroup (tool, style) {
       const group = el('div', { role: 'group', 'aria-label': 'Style', class: 'ui-styles' })
-      // Twelve swatches make two even rows.
       if (tool.styles.length === SWATCHES_IN_TWO_ROWS) {
         group.classList.add('is-grid')
         group.style.setProperty('--ui-swatch-columns', String(SWATCHES_IN_TWO_ROWS / TWO_ROWS))
       }
       const colourTool = tool.mode === 'surface' || tool.mode === MULTICOLOR_MODE
       tool.styles.forEach((s) => {
-        const button = el('button', { type: 'button', class: 'ui-stylebtn', 'aria-pressed': String(s.style === style), 'aria-label': s.name, title: s.name })
-        button.innerHTML = styleSample(s.name, s.swatch, s.sample, colourTool ? s.key : null)
-        button.addEventListener('click', () => {
+        const button = pressButton({ class: 'ui-stylebtn', pressed: s.style === style, 'aria-label': s.name, title: s.name }, () => {
           // A Multicolor swatch colours the selected cells, as a digit key does; any other style is only picked.
           if (tool.mode === MULTICOLOR_MODE) {
             engine.colourSelection(s.style)
           } else {
             engine.setTool({ mode: tool.mode, submode: tool.submode, style: s.style })
           }
-          button.blur()
         })
+        button.innerHTML = styleSample(s.name, s.swatch, s.sample, colourTool ? s.key : null)
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, [colourTool ? 'Colour' : 'Style']), group]
@@ -296,13 +302,9 @@
       const group = el('div', { role: 'group', 'aria-label': 'Orientation', class: 'ui-styles' })
       engine.listOrientations().forEach((direction) => {
         const name = ORIENTATION_NAMES[direction]
-        const button = el('button', { type: 'button', class: 'ui-stylebtn', 'aria-pressed': String(direction === current), 'aria-label': name, title: name })
+        const button = pressButton({ class: 'ui-stylebtn', pressed: direction === current, 'aria-label': name, title: name }, () => engine.setOrientation(direction))
         button.innerHTML = svg('<text x="10" y="10" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" ' +
                     `font-family="system-ui,sans-serif" fill="currentColor" transform="rotate(${ORIENTATION_TURN[direction]} 10 10)">A</text>`)
-        button.addEventListener('click', () => {
-          engine.setOrientation(direction)
-          button.blur()
-        })
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, ['Orientation']), group]
@@ -311,17 +313,12 @@
     function drawEdgesGroup (isOn) {
       const group = el('div', { role: 'group', 'aria-label': 'Draw on edges', class: 'ui-edges' })
       ;[[true, 'On'], [false, 'Off']].forEach(([value, name]) => {
-        const button = el('button', { type: 'button', class: 'ui-edgebtn', 'aria-pressed': String(value === isOn) }, [name])
-        button.addEventListener('click', () => {
-          engine.setSetting('draw_edges', value)
-          button.blur()
-        })
+        const button = pressButton({ class: 'ui-edgebtn', pressed: value === isOn }, () => engine.setSetting('draw_edges', value), [name])
         group.append(button)
       })
       return [el('div', { class: 'ui-sub' }, ['Draw on edges']), group]
     }
 
-    // The Draw on edges group shows only for a tool the option changes.
     function renderToolOptions (target, tool, style, orientation, edges) {
       const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(orientation ? orientationGroup(orientation) : []),
         ...(drawsOnEdges(tool) ? drawEdgesGroup(edges) : [])]
@@ -371,7 +368,7 @@
     // The tools Mode and Mouse are sized for: the pins and the current tool, so stepping through the pins
     // never changes either card's height. Read only after pins.js is up.
     function sizedTools () {
-      const keys = new Set([...window.pinBoard.snapshot(), engine.getTool()].map(toolKey))
+      const keys = new Set([...window.pinList.list.snapshot(), engine.getTool()].map(toolKey))
       return tools.filter((tool) => keys.has(toolKey(tool)))
     }
 
@@ -384,8 +381,9 @@
       cards.mouse.body.style.height = `${measureMouseBody(cards.mouse.body, sizedTools()) + MOUSE_BODY_SLACK_PX}px`
     }
 
-    // The engine's `change` also fires for this file's own DOM changes, so a render that would draw the same tool
-    // again does nothing: drawing it would fire `change` again.
+    // `change` fires on every write Penpa+ makes to its page, the timer's tick and a board redraw included, and most find the
+    // same tool as the last: drawing the cards again for those is wasted work. (The UI's own writes fire none: `desk.js` has the
+    // engine ignore its root.)
     let drawn = ''
     function render () {
       const current = engine.getTool()
@@ -410,7 +408,7 @@
 
     render()
     engine.on('change', render)
-    // pins.js builds `window.pinBoard` in its own deskReady callback, which runs after this one: the fit waits for it.
+    // pins.js builds `window.pinList.list` in its own deskReady callback, which runs after this one: the fit waits for it.
     onDeskReady(() => {
       fit.mouseCardHeight = (cardWidth) => {
         const { node, body } = cards.mouse
@@ -444,7 +442,7 @@
         sizeMouseCard()
         fitToTools()
       }
-      window.pinBoard.onChange(resizeForTools)
+      window.pinList.list.onChange(resizeForTools)
       engine.on('change', resizeForTools)
     })
     // The desk relays itself out on every resize; only a change in the Mouse card's height needs another pass.

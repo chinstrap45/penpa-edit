@@ -32,7 +32,7 @@ const recentChipOf = async (page, tool) => {
 }
 const chipTexts = async (card) => (await card.locator('.ui-chip-main').allInnerTexts()).map(chipName)
 
-const pin = (page, entries) => page.evaluate((e) => window.pinBoard.replace(e), entries)
+const pin = (page, entries) => page.evaluate((e) => window.pinList.list.replace(e), entries)
 
 const BOARD_SHARES = 8
 const RECENT_SHARES = 4

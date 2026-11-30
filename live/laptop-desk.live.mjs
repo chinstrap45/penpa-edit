@@ -565,7 +565,7 @@ describe('the desk holds together', () => {
   it('lays the right column out again when nine pins make Pinned taller', async () => {
     const page = await open(LAPTOPS[1])
     await deskSettled(page)
-    await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 9)))
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
     const pinnedMode = async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)).filter((pair) => pair === 'Mode/Pinned')
     assert.deepEqual(await settle(pinnedMode, []), [])
     const read = await deskSettled(page)
@@ -576,7 +576,7 @@ describe('the desk holds together', () => {
     const page = await open(LAPTOPS[1])
     await deskSettled(page)
     await dragFrom(page, await headPoint(page, 'Pinned'), -10, 0)
-    await page.evaluate(() => window.pinBoard.replace(engine.listTools().slice(0, 9)))
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
     const pinnedMode = async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)).filter((pair) => pair === 'Mode/Pinned' || pair === 'Mode/Recent')
     assert.deepEqual(await settle(pinnedMode, []), [])
   })
@@ -614,7 +614,7 @@ describe('the desk holds together', () => {
     const body = document.querySelector('section[aria-label="Mouse"] .ui-body')
     const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     let lowest = 0
-    for (const tool of window.pinBoard.snapshot()) {
+    for (const tool of window.pinList.list.snapshot()) {
       engine.setTool({ mode: tool.mode, submode: tool.submode })
       await frames()
       lowest = Math.max(lowest, body.querySelector('.ui-mrows').lastElementChild.getBoundingClientRect().bottom)
@@ -649,7 +649,7 @@ describe('the desk holds together', () => {
     const lineOnly = (await deskSettled(page)).cards
     await page.evaluate(() => {
       const rows = (tool) => window.toolGuide.mouseRows(tool).more.length
-      window.pinBoard.replace([...window.pinBoard.snapshot(), [...engine.listTools()].sort((a, b) => rows(b) - rows(a))[0]])
+      window.pinList.list.replace([...window.pinList.list.snapshot(), [...engine.listTools()].sort((a, b) => rows(b) - rows(a))[0]])
     })
     await page.reload()
     await waitForDesk(page)
@@ -666,7 +666,7 @@ describe('the desk holds together', () => {
     await deskSettled(page)
     await page.evaluate(() => {
       const rows = (tool) => window.toolGuide.mouseRows(tool).more.length
-      window.pinBoard.replace([...engine.listTools()].sort((a, b) => rows(b) - rows(a)).slice(0, 6))
+      window.pinList.list.replace([...engine.listTools()].sort((a, b) => rows(b) - rows(a)).slice(0, 6))
     })
     await resetLayoutInSettings(page)
     const read = await deskSettled(page)
