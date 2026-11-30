@@ -1,5 +1,4 @@
-// The pick leaves the field, which is how focus returns to the board: nothing else on the page takes keys. Plain DOM, so it
-// needs no `engine`.
+// Picking blurs the field, which is how focus returns to the board: nothing else on the page takes keys.
 (function () {
   'use strict'
 

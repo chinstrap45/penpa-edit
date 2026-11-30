@@ -143,7 +143,6 @@
       return toggle
     }
     const coordinatesSwitch = optionSwitch('coordinates', 'Show board coordinates')
-    // Hidden, not disabled, while the coordinates are off: a switch that cannot be used has nothing to offer.
     const coordinatesSubSettings = [
       optionSwitch('innerGridOnly', 'Number the inner grid only'),
       optionSwitch('farLabels', 'Labels on all four sides'),
@@ -188,8 +187,7 @@
 
     const dialog = el('wa-dialog', { label: 'Settings' }, [...GROUPS.map(([title, rows]) => el('fieldset', { class: 'ui-settings-group' },
       [el('legend', {}, [title]), ...rows.map((row) => (specialRows.get(row) ?? control(row)))])), pageGroup, aboutGroup, contactFooter])
-    // The controls show what the engine and the UI hold each time the dialog opens, so they never go stale. Done before
-    // the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
+    // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
     function openDialog () {
       const current = engine.getSettings()
       controls.forEach((show, name) => show(current[name]))

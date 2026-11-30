@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  // Keys the browser keeps in every mode. Ctrl+D is the browser's too (isBrowserKey), so Penpa+'s own clone on it is dropped.
+  // Ctrl+D goes to the browser too (isBrowserKey), so Penpa+'s own clone on it is dropped.
   const BROWSER_KEYS = ['F1', 'F2', 'F3', 'F5', 'F11', 'F12', 'PageDown', 'Home', 'Alt']
   const BROWSER_ALT_KEYS = ['ArrowLeft', 'ArrowRight']
   // The browser's tab switch, kept except where the Centre tool is in use: Ctrl lends it in Sudoku and Ctrl + digit then writes a mark.
@@ -92,9 +92,7 @@
   // otherwise get, and the first answer wins. It runs only for a key the board may have (pause, popups, focus and browser
   // keys first).
   const keyHandlers = []
-  // The files that own keys also say what they do: each adds rows `{ keys, text, state? }` for a group of the shortcut sheet, as
-  // a list or as a function read each time the sheet opens. A file that owns a key builds its row from the same table its handler
-  // reads, so the row goes when the key does; the Board rows below describe keys Penpa+ answers and have no table here.
+  // A file that owns a key builds its sheet row from the same table its handler reads, so the row goes when the key does.
   const SHEET_GROUPS = ['Board', 'Tools', 'Page']
   const keyRows = []
   window.uiKeys = {

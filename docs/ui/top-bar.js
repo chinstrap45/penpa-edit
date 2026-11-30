@@ -55,8 +55,7 @@
       renderHistory()
     }
 
-    // Takes the history back to where the outermost of the `count` innermost stages began, in one engine call, then ends them.
-    // What it takes back goes to the redo stack as a plain undo's would.
+    // Undoes through the engine's own undo, so what it takes back goes to the redo stack as a plain undo's would.
     function discardStages (count) {
       const start = trial.discard(count)
       if (start !== null) {

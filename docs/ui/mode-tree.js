@@ -1,5 +1,5 @@
 // The rows are built once and only shown, hidden and marked afterwards, so a rebuild never lands between a mouse press and its
-// release. Knows no `engine`.
+// release.
 (function () {
   'use strict'
 
@@ -27,15 +27,14 @@
   }
   const rowText = ({ shown, penpa }) => (penpa ? `${shown} (${penpa})` : shown)
 
-  // The "Open to" buttons, each with the branches it opens. Modes opens down to the level of the modes: the second, or the third
-  // in Symbols and marks, whose subgroups sit above its symbols.
+  // Modes opens down to the level of the modes: the second, or the third in Symbols and marks, whose subgroups sit above its
+  // symbols.
   const OPEN_TO = [
     ['Groups', () => false],
     ['Modes', (node) => node.level < (depth(rootOf(node)) === 4 ? 3 : 2)],
     ['Everything', () => true]
   ]
 
-  // The tree's nodes: a branch has `children`, a leaf has its `tool`, the names its row shows (`names`), the Penpa+ names it also answers to (`oldNames`) and the text it is searched by.
   // `labelText` holds only the names on the leaf's path, so a search matching it ranks above one that needs a description.
   function buildNodes (tools) {
     const node = (parent, label, level, tool = null, place = null) => {

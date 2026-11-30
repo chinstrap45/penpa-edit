@@ -1,4 +1,4 @@
-// Floating the list over the page, not in the card, means opening it never resizes the card. Knows no `engine`.
+// Floating the list over the page, not in the card, means opening it never resizes the card.
 (function () {
   'use strict'
 
