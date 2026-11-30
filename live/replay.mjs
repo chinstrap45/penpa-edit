@@ -815,9 +815,8 @@ export async function replay (browser, recording, {
 }
 
 // Replays `recording` as `id` with every round trip and writes its expected file from the checkpoints; returns `{ checkpoints,
-// report, before }`, `before` the expected file it replaced (null when there was none). A refused replay writes nothing,
-// and with `dropStale` also removes the earlier expected file, which a recording just regenerated no longer matches.
-// `announce({ before, checkpoints })` runs just before the write.
+// report }`. A refused replay writes nothing, and with `dropStale` also removes the earlier expected file, which a recording just regenerated no longer matches.
+// `announce({ before, checkpoints })` runs just before the write, `before` the expected file it replaces (null when none).
 export async function settleExpected (browser, id, recording, { dropStale = false, announce } = {}) {
   const before = await readExpectedFile(id)
   const { checkpoints, report } = await replay(browser, recording, { id, fullRoundTrips: true })
@@ -827,7 +826,7 @@ export async function settleExpected (browser, id, recording, { dropStale = fals
     announce?.({ before, checkpoints })
     await writeExpected(id, checkpoints)
   }
-  return { checkpoints, report, before }
+  return { checkpoints, report }
 }
 
 // Replays `recording` through the engine driver on Penpa+'s page, then through the UI driver compared with it at each

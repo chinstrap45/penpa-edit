@@ -278,13 +278,13 @@ function cellsInPage () {
   })
 }
 
-export function openingModeInPage () {
+function openingModeInPage () {
   const edit = pu.mode[pu.mode.qa].edit_mode
   const [submode, style] = pu.mode[pu.mode.qa][edit]
   return { mode: edit, submode, style }
 }
 
-export function pointsInPage (nums) {
+function pointsInPage (nums) {
   return Object.fromEntries(nums.map((n) => [n, { x: pu.point[n].x, y: pu.point[n].y }]))
 }
 
@@ -313,7 +313,7 @@ async function slitherlinkBoard (page) {
   return { rows, cols, clues, edges, corners: cornerNums }
 }
 
-export function answerLinkInPage ({ writes, boxes }) {
+function answerLinkInPage ({ writes, boxes }) {
   for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
   for (const id of boxes) document.getElementById(id).checked = true
   for (const [prop, key, value] of writes) pu.pu_a[prop][key] = value
