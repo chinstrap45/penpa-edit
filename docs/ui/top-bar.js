@@ -159,7 +159,6 @@
       redo.node.toggleAttribute('disabled', !canRedo || covered)
       trialBox.hidden = !trial.depth
       allButtons.hidden = trial.depth < 2
-      // Written only when it differs: a new text node is a page change, which would wake `change` again every frame.
       const depthText = `Trial ${trial.depth}`
       if (trialDepth.textContent !== depthText) {
         trialDepth.textContent = depthText

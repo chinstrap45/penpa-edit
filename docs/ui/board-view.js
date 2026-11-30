@@ -10,11 +10,8 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
-  // The five display options, by name. `key` and `stored` are what each was first saved as, so a setting made then holds
-  // (`coordinates` and `selectionBand` keep names that no longer say what they are). `storedIsOn` says whether the stored value
-  // means on: the others save their off state, so an unset key is on. `redo` is what a change redoes: `refit` draws the
-  // coordinates and fits the board again (a zoomed board is left at its size), `crop` also crops or grows the board back, and
-  // `bands` marks the selected labels again.
+  // The five display options, by name. Each keeps the key and value it was first saved as, so a setting made then holds
+  // (two keys no longer say what they are). Most save their off state, so an unset key is on.
   const OPTIONS = {
     coordinates: { key: 'chinstrap-solve-grid-numbers-v1', stored: '1', storedIsOn: true, redo: 'refit' },
     crop: { key: 'chinstrap-solve-crop-blank-border-off-v1', stored: '1', storedIsOn: false, redo: 'crop' },

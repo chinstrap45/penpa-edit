@@ -61,3 +61,6 @@ test/npm-ci-hook.test.mjs merge=ours
 /.claude/settings.json merge=ours
 /.claude/hooks/** merge=ours
 test/upstream-docs.test.mjs merge=ours
+test/pin-list.test.mjs merge=ours
+test/rules-card.test.mjs merge=ours
+test/trial.test.mjs merge=ours

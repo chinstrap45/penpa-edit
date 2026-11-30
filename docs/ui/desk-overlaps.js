@@ -20,9 +20,7 @@
     return pairs
   }
 
-  // `shownIds()`, `minHeightOf(id)`, `setHeight(node, px)`, `isDragging()` and `minBoardWidth` are the
-  // desk's. `keepDeskChange(id)` keeps a card's new box where the layout keeps it, and `writeKeptLayout()` writes the layout when
-  // one is kept.
+  // `keepDeskChange(id)` keeps a card's new box where the layout keeps it, and `writeKeptLayout()` writes the layout when one is kept.
   function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, setHeight, isDragging, keepDeskChange, writeKeptLayout }) {
     const overlappingPairs = () => meetingPairs(shownIds(), (id) => cards[id].node.getBoundingClientRect())
 

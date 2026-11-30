@@ -2,6 +2,8 @@
 (function () {
   'use strict'
 
+  const { toolKey, chipLabel } = window.toolGuide
+
   // Ctrl+D goes to the browser too (isBrowserKey), so Penpa+'s own clone on it is dropped.
   const BROWSER_KEYS = ['F1', 'F2', 'F3', 'F5', 'F11', 'F12', 'PageDown', 'Home', 'Alt']
   const BROWSER_ALT_KEYS = ['ArrowLeft', 'ArrowRight']
@@ -36,7 +38,7 @@
 
   function centreToolInUse () {
     const centre = engine.holdTools().find(({ key }) => key === 'Ctrl')?.tool
-    return centre !== undefined && window.toolGuide.toolKey(engine.getTool()) === window.toolGuide.toolKey(centre)
+    return centre !== undefined && toolKey(engine.getTool()) === toolKey(centre)
   }
 
   function boardHasFocus (path) {
@@ -116,7 +118,7 @@
     { keys: 'Escape', text: 'Close the open menu or dialog, else clear the selection' }
   ])
   window.uiKeys.describe('Tools', () => engine.holdTools().map(({ key, tool }) => ({
-    keys: `${key} (hold)`, text: `In Sudoku, ${window.toolGuide.chipLabel(tool)} while held`
+    keys: `${key} (hold)`, text: `In Sudoku, ${chipLabel(tool)} while held`
   })))
 
   function answerOfHandlers (e) {

@@ -134,27 +134,27 @@
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
-    // One switch per board option, each saved as it changes.
-    const optionSwitches = new Map()
-    const optionSwitch = (name, label) => {
+    // The board's display options, one switch each, saved as it changes. An option `under` another is a sub-setting of it,
+    // hidden, not disabled, while that one is off: a switch that cannot be used has nothing to offer.
+    const BOARD_OPTIONS = [
+      { name: 'coordinates', label: 'Show board coordinates' },
+      { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
+      { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
+      { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
+      { name: 'crop', label: 'Crop a blank border' }
+    ]
+    const optionSwitches = new Map(BOARD_OPTIONS.map(({ name, label }) => {
       const toggle = el('wa-switch', {}, [label])
       toggle.addEventListener('change', () => setWanted(name, toggle.checked))
-      optionSwitches.set(name, toggle)
-      return toggle
-    }
-    const coordinatesSwitch = optionSwitch('coordinates', 'Show board coordinates')
-    const coordinatesSubSettings = [
-      optionSwitch('innerGridOnly', 'Number the inner grid only'),
-      optionSwitch('farLabels', 'Labels on all four sides'),
-      optionSwitch('selectionBand', 'Highlight the selected row and column')
-    ].map((subSwitch) => el('div', { class: 'ui-sub-setting' }, [subSwitch]))
-    const showCoordinatesSubSettings = () => coordinatesSubSettings.forEach((row) => { row.hidden = !coordinatesSwitch.checked })
-    coordinatesSwitch.addEventListener('change', showCoordinatesSubSettings)
-    const coordinatesRow = el('div', { class: 'ui-setting' }, [coordinatesSwitch,
-      ...coordinatesSubSettings])
-
-    const cropSwitch = optionSwitch('crop', 'Crop a blank border')
-    const cropRow = el('div', { class: 'ui-setting' }, [cropSwitch])
+      return [name, toggle]
+    }))
+    const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
+      .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
+    const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
+    const optionRows = BOARD_OPTIONS.filter(({ under }) => !under).map(({ name }) => {
+      optionSwitches.get(name).addEventListener('change', showSubSettings)
+      return el('div', { class: 'ui-setting' }, [optionSwitches.get(name), ...subSettings.filter(({ under }) => under === name).map(({ row }) => row)])
+    })
 
     const resetLayoutButton = el('wa-button', { size: 's' }, ['Reset layout'])
     resetLayoutButton.addEventListener('click', () => {
@@ -170,8 +170,7 @@
 
     const pageGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Page']),
       el('div', { class: 'ui-setting' }, [theme]),
-      coordinatesRow,
-      cropRow,
+      ...optionRows,
       el('div', { class: 'ui-setting' }, [resetLayoutButton, welcomeButton])])
     const aboutGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['About']),
       el('div', { class: 'ui-settings-about' }, [
@@ -194,7 +193,7 @@
       const applies = engine.getPuzzleSettings()
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
       optionSwitches.forEach((toggle, name) => { toggle.checked = isWanted(name) })
-      showCoordinatesSubSettings()
+      showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = current.theme

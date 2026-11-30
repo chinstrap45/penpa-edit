@@ -8,7 +8,7 @@
   const TEXT_KEY = 'chinstrap-solve-rules-text-v1'
   const TEXT_RANGE_PX = { min: 10, max: 20, step: 2 }
   const MARKER = /^(\s*(?:[-•*]|\d{1,2}[.)])\s+)([\s\S]*)$/
-  const URL = /https?:\/\/[^\s<>"]+/g
+  const LINK_PATTERN = /https?:\/\/[^\s<>"]+/g
   const URL_TRAILING = /[.,;:!?\]'"]+$/
   const countOf = (text, char) => text.split(char).length - 1
 
@@ -28,7 +28,7 @@
   function splitLinks (text) {
     const parts = []
     let last = 0
-    for (const match of text.matchAll(URL)) {
+    for (const match of text.matchAll(LINK_PATTERN)) {
       const url = trimUrl(match[0])
       parts.push({ text: text.slice(last, match.index) }, { url })
       last = match.index + url.length
