@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { boardAgainstCard, LAYOUT_KEY, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser } from './page.mjs'
 import { settle } from './settle.mjs'
-import { CARDS } from './desk-layout.mjs'
+import { CARDS, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -17,23 +17,6 @@ const card = (page, name) => page.getByRole('region', { name })
 async function boxOf (page, name) {
   const box = await card(page, name).boundingBox()
   return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) }
-}
-
-async function drag (page, from, dx, dy) {
-  await page.mouse.move(from.x, from.y)
-  await page.mouse.down()
-  await page.mouse.move(from.x + dx, from.y + dy, { steps: 5 })
-  await page.mouse.up()
-}
-
-async function headCentre (page, name) {
-  const box = await card(page, name).getByRole('heading', { name }).boundingBox()
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-}
-
-async function handleCentre (page, name, handle = 'bottom-right') {
-  const box = await card(page, name).getByTestId(`resize-${handle}`).boundingBox()
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
 async function cardsOutside (page) {
@@ -59,8 +42,8 @@ describe('the desk', () => {
   it('keeps a moved and resized card after a reload, and Reset layout puts it back', async () => {
     const start = await boxOf(page, 'Rules')
     // Down and to the right: the fitted layout puts Rules at the top of the desk.
-    await drag(page, await headCentre(page, 'Rules'), 120, 70)
-    await drag(page, await handleCentre(page, 'Rules'), 40, 30)
+    await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
+    await dragFrom(page, await handlePoint(page, 'Rules'), 40, 30)
     const changed = await boxOf(page, 'Rules')
     assert.notDeepEqual(changed, start)
     assert.equal(changed.x, start.x + 120)
@@ -88,9 +71,9 @@ describe('the desk', () => {
     it(`resizes the Rules card from its ${handle} handle, keeps the size after a reload`, async () => {
       // Moved clear of the desk's edges first, so every handle has room to grow into: the fitted layout puts Rules at the
       // top of the desk, so down.
-      await drag(page, await headCentre(page, 'Rules'), 80, 60)
+      await dragFrom(page, await headPoint(page, 'Rules'), 80, 60)
       const start = await boxOf(page, 'Rules')
-      await drag(page, await handleCentre(page, 'Rules', handle), dx, dy)
+      await dragFrom(page, await handlePoint(page, 'Rules', handle), dx, dy)
       const grown = await boxOf(page, 'Rules')
       assert.equal(grown.width, start.width + Math.abs(dx))
       assert.equal(grown.height, start.height + Math.abs(dy))
@@ -105,7 +88,7 @@ describe('the desk', () => {
   it('gives Mouse the height a reload gives it after a tool change beside a Rules card resized by hand (#466)', async () => {
     await page.setViewportSize({ width: 1400, height: 1100 })
     assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
-    await drag(page, await handleCentre(page, 'Rules', 'bottom'), 0, -60)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
     const field = card(page, 'Mode').getByRole('combobox', { name: 'Tool' })
     await field.click()
     await field.fill('Number')
@@ -118,7 +101,7 @@ describe('the desk', () => {
   })
 
   it('keeps the place of a card resized from its top edge that was never moved', async () => {
-    await drag(page, await handleCentre(page, 'Rules', 'top'), 0, -30)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'top'), 0, -30)
     const grown = await boxOf(page, 'Rules')
     await page.reload()
     await card(page, 'Rules').waitFor()
@@ -126,7 +109,7 @@ describe('the desk', () => {
   })
 
   it('keeps the Board card\'s box to the pixel after a top-edge drag and a reload (#264)', async () => {
-    await drag(page, await handleCentre(page, 'Board', 'top'), 0, -30)
+    await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -30)
     const resized = await boxOf(page, 'Board')
     await page.reload()
     await card(page, 'Board').waitFor()
@@ -134,10 +117,10 @@ describe('the desk', () => {
   })
 
   it('keeps the Board card\'s box when it fills the desk, edge to edge, after a reload (#264)', async () => {
-    await drag(page, await handleCentre(page, 'Board', 'left'), -2000, 0)
-    await drag(page, await handleCentre(page, 'Board', 'right'), 2000, 0)
-    await drag(page, await handleCentre(page, 'Board', 'top'), 0, -2000)
-    await drag(page, await handleCentre(page, 'Board', 'bottom'), 0, 2000)
+    await dragFrom(page, await handlePoint(page, 'Board', 'left'), -2000, 0)
+    await dragFrom(page, await handlePoint(page, 'Board', 'right'), 2000, 0)
+    await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -2000)
+    await dragFrom(page, await handlePoint(page, 'Board', 'bottom'), 0, 2000)
     const resized = await boxOf(page, 'Board')
     await page.reload()
     await card(page, 'Board').waitFor()
@@ -152,14 +135,14 @@ describe('the desk', () => {
 
   it('stops the top and left handles at the minimum size and at the desk edge', async () => {
     const start = await boxOf(page, 'Rules')
-    await drag(page, await handleCentre(page, 'Rules', 'top-left'), 2000, 2000)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'top-left'), 2000, 2000)
     const shrunk = await boxOf(page, 'Rules')
     assert.equal(shrunk.width, 200, 'minimum width')
     assert.equal(shrunk.height, 80, 'minimum height')
     assert.equal(shrunk.x + shrunk.width, start.x + start.width)
     assert.equal(shrunk.y + shrunk.height, start.y + start.height)
 
-    await drag(page, await handleCentre(page, 'Rules', 'top-left'), -3000, -3000)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'top-left'), -3000, -3000)
     const widest = await boxOf(page, 'Rules')
     const desk = await page.locator('.ui-desk').boundingBox()
     assert.equal(widest.x, Math.round(desk.x), 'left edge stops at the desk')
@@ -168,7 +151,7 @@ describe('the desk', () => {
 
   it('still moves the card by its title bar below the top strip', async () => {
     const start = await boxOf(page, 'Rules')
-    await drag(page, await headCentre(page, 'Rules'), 50, 40)
+    await dragFrom(page, await headPoint(page, 'Rules'), 50, 40)
     assert.deepEqual(await boxOf(page, 'Rules'), { ...start, x: start.x + 50, y: start.y + 40 })
   })
 
@@ -182,7 +165,7 @@ describe('the desk', () => {
 
   it('treats a kept layout it did not write as none', async () => {
     const start = await boxOf(page, 'Rules')
-    await drag(page, await headCentre(page, 'Rules'), 120, 70)
+    await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
     const key = await layoutKey()
     assert.equal(typeof key, 'string', 'the moved card is kept')
 
@@ -249,7 +232,7 @@ describe('the desk', () => {
   })
 
   it('keeps every card inside the window after it shrinks', async () => {
-    await drag(page, await headCentre(page, 'Rules'), 300, 400)
+    await dragFrom(page, await headPoint(page, 'Rules'), 300, 400)
     for (const size of [{ width: 800, height: 520 }, { width: 640, height: 420 }]) {
       await page.setViewportSize(size)
       assert.deepEqual(await settle(() => cardsOutside(page), []), [], `in ${size.width}x${size.height}`)
@@ -257,7 +240,7 @@ describe('the desk', () => {
   })
 
   it('keeps Recent inside the window, clear of Mode, when Pinned the solver moved down changes height (#294)', async () => {
-    await drag(page, await headCentre(page, 'Pinned'), -240, 240)
+    await dragFrom(page, await headPoint(page, 'Pinned'), -240, 240)
     await card(page, 'Mode').getByRole('button', { name: /^Pin / }).click()
     assert.deepEqual(await settle(() => cardsOutside(page), []), [])
     const [pinned, mode, recent] = await Promise.all(['Pinned', 'Mode', 'Recent'].map((name) => boxOf(page, name)))
@@ -266,7 +249,7 @@ describe('the desk', () => {
   })
 
   it('refits the board when its card resizes, and + then − zooms it with the card scrolling', async () => {
-    await drag(page, await handleCentre(page, 'Board'), -200, -150)
+    await dragFrom(page, await handlePoint(page, 'Board'), -200, -150)
     const fitted = await settle(async () => { const r = await boardAgainstCard(page); return r.inside }, true)
     assert.equal(fitted, true, 'the smaller card still holds the whole board')
     const small = await boardAgainstCard(page)
@@ -302,14 +285,14 @@ describe('the desk with a link that carries no rules', () => {
   afterEach(async () => { await opened?.context.close() })
 
   it('does not keep the empty Rules card as resized in height when a drag left its height as it was (#466)', async () => {
-    await drag(page, await handleCentre(page, 'Rules', 'top'), 0, -240)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'top'), 0, -240)
     const kept = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)) ?? {}, LAYOUT_KEY)
     assert.equal(kept.rules?.hh ?? 0, 0)
   })
 
   for (const [edge, dy] of [['top', -240], ['bottom', 240]]) {
     it(`keeps the empty Rules card's box after its ${edge} edge is dragged away from it and a reload (#343)`, async () => {
-      await drag(page, await handleCentre(page, 'Rules', edge), 0, dy)
+      await dragFrom(page, await handlePoint(page, 'Rules', edge), 0, dy)
       const resized = await boxOf(page, 'Rules')
       await page.reload()
       await card(page, 'Rules').waitFor()

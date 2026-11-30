@@ -2,7 +2,7 @@
 // each other in a desk of the same size stays, every other overlap moves apart, and what moved is kept for a reload.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { overlaps, steady, CARDS } from './desk-layout.mjs'
+import { overlaps, steady, CARDS, dragFrom, headPoint } from './desk-layout.mjs'
 import { DESK_SIZE, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
@@ -35,11 +35,7 @@ describe('opening a saved layout in a smaller window (#371)', () => {
     opened = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE), { contextOptions: DESK_SIZE })
     const { page } = opened
     // A kept layout is written by the first card the solver drags.
-    const head = await page.getByRole('region', { name: 'Rules' }).getByRole('heading', { name: 'Rules' }).boundingBox()
-    await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(head.x + head.width / 2 + 30, head.y + head.height / 2 + 30, { steps: 5 })
-    await page.mouse.up()
+    await dragFrom(page, await headPoint(page, 'Rules'), 30, 30)
     const desk = await page.evaluate(() => ({ width: document.querySelector('.ui-desk').clientWidth, height: document.querySelector('.ui-desk').clientHeight }))
     const entries = entriesFor(desk)
     await page.evaluate(([key, kept]) => {

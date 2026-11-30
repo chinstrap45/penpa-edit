@@ -50,3 +50,11 @@ export async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x + dx, point.y + dy, { steps: 5 })
   await page.mouse.up()
 }
+
+const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+
+// The middle of a card's heading, where a drag picks the card up.
+export const headPoint = async (page, name) => centre(await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox())
+
+// The middle of one of a card's resize handles.
+export const handlePoint = async (page, name, handle = 'bottom-right') => centre(await page.getByRole('region', { name }).getByTestId(`resize-${handle}`).boundingBox())

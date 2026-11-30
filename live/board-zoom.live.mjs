@@ -1,7 +1,7 @@
 // The Board card's zoom on solve.html: the card follows the cursor while zoomed, and a zoom the solver set survives a layout change until Fit.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, boardCanvasInPage, linkFromNewBoard, openSolvePage, useBrowser, cellSize } from './page.mjs'
+import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize } from './page.mjs'
 import { settle } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
@@ -10,15 +10,9 @@ const browser = useBrowser()
 const SUDOKU = IMPORTS['sudoku-9x9']
 const BOARD = 'section[aria-label="Board"]'
 
-function solveLinkOf (url) {
-  import_url(url)
-  const link = pu.maketext_solve()
-  return link.slice(link.indexOf('#'))
-}
-
 let sudokuLink
 const openSudoku = async () => {
-  sudokuLink ??= await linkFromNewBoard(browser(), solveLinkOf, SUDOKU)
+  sudokuLink ??= await solveLinkOfImport(browser(), SUDOKU)
   return openSolvePage(browser(), sudokuLink, { served: true })
 }
 

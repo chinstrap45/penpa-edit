@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { ANSWER_CELL, makeNumberSolveLink, openPenpa, SAME_ROW_CELL, typeDigitInPage, useBrowser } from './page.mjs'
+import { ANSWER_CELL, makeNumberSolveLink, openPenpa, SAME_ROW_CELL, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { duplicateLinkInPage } from './replay.mjs'
 import { settle } from './settle.mjs'
 
@@ -18,12 +18,7 @@ function authorOrAnswerInPage () {
 describe('an OR answer check with an empty category', () => {
   let author
   before(async () => {
-    const opened = await openPenpa(browser())
-    try {
-      author = await opened.page.evaluate(authorOrAnswerInPage)
-    } finally {
-      await opened.context.close()
-    }
+    author = await withPage(browser(), '', (page) => page.evaluate(authorOrAnswerInPage))
   })
 
   it('is made with one empty category (the premise of the other tests)', () => {
