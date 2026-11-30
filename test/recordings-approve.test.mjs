@@ -1,4 +1,4 @@
-// `npm run recordings:approve -- <id> ...` (#33): the ids it refuses, which it refuses before a browser is launched, so
+// `npm run recordings:approve -- <id> ...`: the ids it refuses, which it refuses before a browser is launched, so
 // these run with none. The replay it writes from is checked by the replay tests.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

@@ -1,4 +1,4 @@
-// The expected-file gate (#33, `.github/scripts/expected-gate.mjs`) on hand-built inputs: which changed expected files a
+// The expected-file gate (`.github/scripts/expected-gate.mjs`) on hand-built inputs: which changed expected files a
 // PR's tickets listed in advance, and the plain-words diff its PR comment carries. The GitHub and git calls that feed
 // it are proven by the PR runs of `.github/workflows/ci.yml`; the `main` describe below runs the script itself on a
 // scratch repo with a stubbed `gh`.

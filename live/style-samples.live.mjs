@@ -1,4 +1,4 @@
-// Every style the bridge lists draws a sample in the tool cards (#429), not the text fallback that `styleSample` in
+// Every style the bridge lists draws a sample in the tool cards, not the text fallback that `styleSample` in
 // `docs/ui/tool-cards.js` gives a name it does not know (the name as text, or `#n` for an unnamed style). A style renamed in the
 // bridge without its sample would otherwise lose its picture with no error. The solve page is read through `engine.listTools()` and
 // the Mode card's style buttons.

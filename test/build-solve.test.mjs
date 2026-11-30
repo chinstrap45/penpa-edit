@@ -1,4 +1,4 @@
-// `live/build-solve.mjs` (#431): `docs/solve.html` is built from `docs/index.html`, never edited by hand.
+// `live/build-solve.mjs`: `docs/solve.html` is built from `docs/index.html`, never edited by hand.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'

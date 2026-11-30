@@ -1,4 +1,4 @@
-// The board's five display options (#543): each is saved under the key and value it was first saved with, so a setting made
+// The board's five display options: each is saved under the key and value it was first saved with, so a setting made
 // before the options had one table still holds, and a reload keeps each. `isWanted` and `setWanted` read and write them by name.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'

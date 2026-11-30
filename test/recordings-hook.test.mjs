@@ -1,6 +1,6 @@
-// The PreToolUse hook that keeps implement-lane workers off `live/recordings/**` (#33,
-// `.claude/hooks/deny-recording-writes.mjs`), spawned with the JSON Claude Code sends it, and its registration in
-// `.claude/settings.json`, whose `permissions` block (the one `npm ci` allow rule, #239) is checked here too.
+// The PreToolUse hook that keeps implement-lane workers off `live/recordings/**`
+// (`.claude/hooks/deny-recording-writes.mjs`), spawned with the JSON Claude Code sends it, and its registration in
+// `.claude/settings.json`, whose `permissions` block (the one `npm ci` allow rule) is checked here too.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -111,7 +111,7 @@ describe('.claude/settings.json', () => {
     for (const tool of ['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash']) assert.equal(matcher.test(tool), true, tool)
   })
 
-  // Chris, 2026-11-17 (#239): `npm ci` in a worker worktree must not prompt. The docs' rule syntax: a Bash rule with no `*`
+  // Chris, 2026-11-17: `npm ci` in a worker worktree must not prompt. The docs' rule syntax: a Bash rule with no `*`
   // matches one exact command, so `npm ci --foo` and `npm install` still prompt (https://code.claude.com/docs/en/permissions).
   it('has one permissions entry: the allow rule `Bash(npm ci)`', () => {
     assert.deepEqual(SETTINGS.permissions, { allow: ['Bash(npm ci)'] })

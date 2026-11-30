@@ -1,4 +1,4 @@
-// The Mouse card is drawn like every other card (#411): its border, title bar and body background equal the Rules card's, no
+// The Mouse card is drawn like every other card: its border, title bar and body background equal the Rules card's, no
 // row has a fill, and the click labels are bold in the card's text colour, in the light and the dark theme.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'

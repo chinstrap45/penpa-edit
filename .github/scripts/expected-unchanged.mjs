@@ -1,4 +1,4 @@
-// The nightly merge's check that no expected file changed (#33): every expected-file change an upstream merge brings
+// The nightly merge's check that no expected file changed: every expected-file change an upstream merge brings
 // goes to Chris, so the nightly pushes no merge that has one. It asks the same `changedExpectedFiles` the PR gate asks
 // (`live/recordings.mjs`), so moving the files cannot switch it off.
 //

@@ -1,4 +1,4 @@
-// The shared setup action caches Playwright's Chromium (#417): a run restores it, and downloads only on a cache miss.
+// The shared setup action caches Playwright's Chromium: a run restores it, and downloads only on a cache miss.
 // GitHub's cache itself is proven only by two real runs (the ticket's criteria); this reads the action's own steps,
 // since no YAML parser is a dependency.
 import assert from 'node:assert/strict'

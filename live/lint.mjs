@@ -1,7 +1,7 @@
 // The lint: StandardJS over the JavaScript and shellcheck (error severity) over the shell scripts that
 // `.gitattributes` marks `merge=ours`, so an upstream merge never meets a style change of ours.
 // StandardJS comes from `node_modules`; shellcheck is the system's, found on PATH (`sudo apt-get install shellcheck`; GitHub's
-// ubuntu runners ship it), never a copy downloaded while the lint runs (Chris, 2026-11-24, #416).
+// ubuntu runners ship it), never a copy downloaded while the lint runs (Chris, 2026-11-24).
 // Usage: node live/lint.mjs   (from the repo root; exits non-zero on a finding, a missing tool or an empty scope)
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'

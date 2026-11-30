@@ -1,4 +1,4 @@
-// The selection band behind the labels of the selected rows and columns of the board coordinates (#527). Label positions are read against the
+// The selection band behind the labels of the selected rows and columns of the board coordinates. Label positions are read against the
 // cells Penpa+ draws. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'

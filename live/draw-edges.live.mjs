@@ -1,5 +1,5 @@
-// The Mode card's "Draw on edges" control (#487): it sets Penpa+'s Draw on Edges option, shows only for the tools the option
-// changes, opens with the link's value, and keeps a flip for the visit only, whatever index.html saved (#490).
+// The Mode card's "Draw on edges" control: it sets Penpa+'s Draw on Edges option, shows only for the tools the option
+// changes, opens with the link's value, and keeps a flip for the visit only, whatever index.html saved.
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 import { afterChange, board, DIGIT_CELL, newBoardSolveLink, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser, withPage } from './page.mjs'

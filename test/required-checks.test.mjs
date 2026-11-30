@@ -1,4 +1,4 @@
-// The ruleset that makes the safety-net checks required on master (#33, `.github/scripts/require-checks.sh`), read
+// The ruleset that makes the safety-net checks required on master (`.github/scripts/require-checks.sh`), read
 // from its dry run: it requires exactly CI's jobs, and the nightly upstream merge posts a status for exactly those, so
 // its direct push to master is not refused. Applying it is Chris's, once.
 import assert from 'node:assert/strict'
@@ -13,7 +13,7 @@ const ruleset = JSON.parse(execFileSync('bash', [path('.github/scripts/require-c
 const required = ruleset.rules.find((r) => r.type === 'required_status_checks').parameters.required_status_checks.map((c) => c.context).sort()
 
 // The job ids under `jobs:` in a workflow file, each a check context of its own, less each part another job `needs`:
-// the job that waits on its parts is the check (#268).
+// the job that waits on its parts is the check.
 function checkIds (file) {
   const jobs = readFileSync(path(file), 'utf8').split(/^jobs:\n/m)[1]
   const parts = [...jobs.matchAll(/^ {4}needs: \[([\w, -]+)\]$/gm)].flatMap((m) => m[1].split(/,\s*/))

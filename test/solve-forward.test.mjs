@@ -1,4 +1,4 @@
-// penpaLink: which part of a shared link holds the puzzle, the Penpa+ mark, and the origins a pasted link may come from (#550, #463).
+// penpaLink: which part of a shared link holds the puzzle, the Penpa+ mark, and the origins a pasted link may come from.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readPenpaLink } from '../live/penpa-link.mjs'
