@@ -4,22 +4,13 @@
 // found by role and accessible name; the pins are read by walking them with Tab and by `engine.getTool()`.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { currentTool, newBoardSolveLink, openPenpa, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
+import { allTabs, currentTool, newBoardSolveLink, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
 import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets } from './pin-card.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
 const BROAD_TAB_SET = ['Sudoku Normal', 'Line Normal', 'Wall', 'Number Normal', 'Surface']
-
-const allTabs = async () => {
-  const { page, context } = await openPenpa(browser(), '')
-  try {
-    return await page.evaluate(() => PenpaText.modes.EN.slice())
-  } finally {
-    await context.close()
-  }
-}
 
 const link = (tabSet) => newBoardSolveLink(browser(), tabSet)
 const openSolve = (hash) => openSolvePage(browser(), hash)
@@ -33,7 +24,7 @@ const star = (page, name) => presetList(page).getByRole('button', { name: `Favou
 async function tabToNextTool (page) {
   const before = toolKeyOf(await currentTool(page))
   await page.keyboard.press('Tab')
-  await settle(async () => toolKeyOf(await currentTool(page)) !== before, true)
+  assert.deepEqual(await settle(async () => toolKeyOf(await currentTool(page)) !== before, true), true)
   return toolKeyOf(await currentTool(page))
 }
 
@@ -81,7 +72,7 @@ const EXPECTED_GENRES = [
 describe('the built-in presets', () => {
   let opened
   before(async () => {
-    opened = await openSolve(await link(await allTabs()))
+    opened = await openSolve(await link(await allTabs(browser())))
     // Every tab seeds a pin each, which would crowd the Pinned card's field under the Recent card.
     await opened.page.evaluate(() => window.pinList.list.replace([]))
   })

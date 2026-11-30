@@ -1,9 +1,9 @@
-// Reset layout (#156) arranges the desk for the window and the puzzle: the board as tall as the desk, its card only as
+// Reset layout arranges the desk for the window and the puzzle: the board as tall as the desk, its card only as
 // wide as the board needs (capped so the side columns keep their minimum), and the spare width going to the side columns.
 // Read through the cards' bounding boxes, the board canvas's drawn size and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { dragFrom, handlePoint, overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, useBrowser } from './page.mjs'
 import { settle } from './settle.mjs'
 
@@ -19,6 +19,8 @@ const LEFT_COLUMN_MIN_PX = 260
 const FIT_SLACK_PX = 12
 // The same for the Board card's width on a 30-column board, which widens 30 px per cell-size step, with its frame and rounding.
 const WIDE_BOARD_SLACK_PX = 50
+// How far the wide-board test narrows the Board card before Reset layout: well past the cap's slack.
+const NARROWED_BY_PX = 300
 const GAP_SLACK_PX = 2
 const MOUSE_SHARES = 8
 const SHORT_RULES = 'Put a digit from 1 to 9 in every cell.'
@@ -62,10 +64,11 @@ describe('Reset layout fits the desk to the puzzle', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
-  async function open (puzzle, contextOptions = FULL_HD) {
+  // A board wider than its card cannot fill the card's height, so a test of one passes `waitForFit: false` and waits in `reset` on what it fits.
+  async function open (puzzle, contextOptions = FULL_HD, { waitForFit = true } = {}) {
     const link = await linkFromNewBoard(browser(), solveLinkInPage, { rules: RULES, ...puzzle })
     opened = await openSolvePage(browser(), link, { contextOptions })
-    await settle(() => boardFills(opened.page), true)
+    if (waitForFit) assert.deepEqual(await settle(() => boardFills(opened.page), true), true)
     return opened.page
   }
 
@@ -75,9 +78,15 @@ describe('Reset layout fits the desk to the puzzle', () => {
     return read.boardRoom.h - read.canvas.h <= FIT_SLACK_PX
   }
 
-  const reset = async (page) => {
+  const boardFitsWidth = async (page) => {
+    const read = await page.evaluate(readDeskInPage, CARDS)
+    return read.canvas.w <= read.boardRoom.w + FIT_SLACK_PX
+  }
+
+  // `ready` is what the board shows once the refit is done: filling its room, or for a wide board fitting its width.
+  const reset = async (page, ready = boardFills) => {
     await resetLayoutInSettings(page)
-    await settle(() => boardFills(page), true)
+    assert.deepEqual(await settle(() => ready(page), true), true)
     return page.evaluate(readDeskInPage, CARDS)
   }
 
@@ -98,8 +107,14 @@ describe('Reset layout fits the desk to the puzzle', () => {
   })
 
   it('caps the Board card for a wide board and keeps every card at its minimum width', async () => {
-    const page = await open({ cols: 30, rows: 10 })
-    const read = await reset(page)
+    const page = await open({ cols: 30, rows: 10 }, FULL_HD, { waitForFit: false })
+    assert.deepEqual(await settle(() => boardFitsWidth(page), true), true)
+    const fitted = (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
+    // Narrowed by hand first, so only Reset layout can bring the card back to its cap.
+    await dragFrom(page, await handlePoint(page, 'Board', 'right'), -NARROWED_BY_PX, 0)
+    const narrowed = async () => (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
+    assert.equal(await settle(async () => fitted - await narrowed() >= NARROWED_BY_PX / 2, true), true, 'the drag narrowed the Board card')
+    const read = await reset(page, async () => await boardFitsWidth(page) && fitted - await narrowed() < NARROWED_BY_PX / 2)
     const right = read.cards.Pinned.w
     const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - right
     assert.equal(cap - read.cards.Board.w <= WIDE_BOARD_SLACK_PX && read.cards.Board.w <= cap, true, `the Board card is ${read.cards.Board.w}px wide, the cap ${cap}px`)

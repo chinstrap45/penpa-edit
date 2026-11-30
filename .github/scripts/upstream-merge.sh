@@ -62,7 +62,7 @@ for file in ${owned:+"${owned_files[@]}"}; do
   fi
 done
 
-# solve.html is built from index.html (#431): rebuild it so an upstream change to index.html reaches it. A build that
+# solve.html is built from index.html: rebuild it so an upstream change to index.html reaches it. A build that
 # fails (upstream moved text an edit of live/build-solve.mjs names) leaves nothing merged and says which edit.
 if [[ -f live/build-solve.mjs ]]; then
   if ! build_error=$(node live/build-solve.mjs 2>&1); then

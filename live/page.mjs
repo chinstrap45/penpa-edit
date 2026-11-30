@@ -52,7 +52,7 @@ export function serveDocs (context, base) {
 }
 
 export function jsRequest (file) {
-  return new RegExp(`/js/${file.replace(/\./g, '\\.')}(\\?|$)`)
+  return new RegExp(`/js/${RegExp.escape(file)}(\\?|$)`)
 }
 
 // Opens Penpa+ with `query` (such as `#m=solve&p=...`) in a context of its own and returns once `pu` exists.
@@ -204,6 +204,9 @@ export async function withPage (browser, query, act) {
 
 export const linkFromNewBoard = (browser, inPage, arg) => withPage(browser, '', (page) => page.evaluate(inPage, arg))
 
+// Every tab Penpa+ lists, for a link that shows the whole Mode tree.
+export const allTabs = (browser) => withPage(browser, '', (page) => page.evaluate(() => PenpaText.modes.EN.slice()))
+
 export const NURIKABE_IMPORT = 'https://puzz.link/p?nurikabe/v:/6/6/4j4p6h4p6j6'
 
 export const solveLinkOfImport = (browser, url) => linkFromNewBoard(browser, async (u) => {
@@ -308,6 +311,13 @@ export async function makeNumberSolveLink (browser) {
     return page.evaluate(solveLinkInPage)
   })
   return numberLink
+}
+
+// The solve page on the number board, the Number 1 tool picked. `options` are openSolvePage's.
+export async function openNumberBoard (browser, options) {
+  const opened = await openSolvePage(browser, await makeNumberSolveLink(browser), options)
+  await setTool(opened.page, { mode: 'number', submode: '1' })
+  return opened
 }
 
 // Runs in the page. The board's canvas in the Board card: the drawn one, since Penpa+ keeps a hidden pause canvas beside it.
@@ -450,6 +460,19 @@ export async function waitForTool (page, want, message = 'the tool settles') {
 
 // Two animation frames: the bridge's `change` fires in the first, and the UI has drawn it by the second. A ResizeObserver also runs in a frame, so this waits for a layout change the page reacts to.
 export const afterChange = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+// Makes `tool` the engine's tool and returns once the page has drawn it.
+export async function useTool (page, tool) {
+  await setTool(page, tool)
+  await waitForTool(page, tool)
+  await afterChange(page)
+}
+
+export async function setTheme (page, theme) {
+  await page.evaluate((t) => engine.setTheme(t), theme)
+  const dark = theme === 'dark'
+  assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), dark), dark, `the page is in the ${theme} theme`)
+}
 
 export const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
 

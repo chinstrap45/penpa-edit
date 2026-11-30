@@ -3,7 +3,7 @@
 // role and accessible name, in laptop-sized windows.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { openPenpa, openSolvePage, useBrowser, newBoardSolveLink } from './page.mjs'
+import { allTabs, openSolvePage, useBrowser, newBoardSolveLink } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -12,16 +12,6 @@ const WIDTH = 1366
 // A laptop's height, and a window short enough that no list fits below its field.
 const HEIGHTS = [768, 500]
 const EMPTY_DESK = { x: 5, y: 400 }
-
-// Every tab, so the Mode tree has every tool to list.
-const allTabs = async () => {
-  const { page, context } = await openPenpa(browser(), '')
-  try {
-    return await page.evaluate(() => PenpaText.modes.EN.slice())
-  } finally {
-    await context.close()
-  }
-}
 
 const rectOf = (locator) => locator.evaluate((node) => {
   const { x, y, width, height } = node.getBoundingClientRect()
@@ -44,7 +34,7 @@ for (const height of HEIGHTS) {
   describe(`the pickers of solve.html in a ${WIDTH}x${height} window`, () => {
     let opened
     before(async () => {
-      const link = await newBoardSolveLink(browser(), await allTabs())
+      const link = await newBoardSolveLink(browser(), await allTabs(browser()))
       opened = await openSolvePage(browser(), link, { contextOptions: { viewport: { width: WIDTH, height } } })
     })
     after(async () => { await opened?.context.close() })

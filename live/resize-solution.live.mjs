@@ -60,13 +60,14 @@ function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] 
   const edge = (x, y) => `${pu.point[cell(x, y)].surround[1]},${pu.point[cell(x, y)].surround[2]}`
   // eslint-disable-next-line no-new-func -- reads the marks from the page's own script text
   const marks = new Function('return ' + marksSource)()
-  for (const name of names) marks[name](pu.pu_a, cell, edge)
   for (const id of boxes) document.getElementById(id).checked = true
+  const blank = JSON.stringify(pu.make_solution())
+  for (const name of names) marks[name](pu.pu_a, cell, edge)
   const first = pu.make_solution()
   pu.solution = pu.multisolution ? first : JSON.stringify(first)
   pu[method](sign)
   const made = pu.make_solution()
-  return { stored: pu.solution, made: pu.multisolution ? made : JSON.stringify(made) }
+  return { blank, planted: JSON.stringify(first), stored: pu.solution, made: pu.multisolution ? made : JSON.stringify(made) }
 }
 
 function edgesAfterResizeInPage ({ tag, resize: [method, sign] }) {
@@ -106,14 +107,14 @@ describe('the answer after a resize', () => {
       for (const name of OR_OPTIONS) {
         it(`keeps the OR option ${name} valid`, async () => {
           const r = await run({ names: [name], boxes: [`sol_or_${name}`], resize: [method, sign] })
+          assert.notEqual(r.planted, r.blank, `the answer holds the planted ${name} mark`)
           assert.deepEqual(r.made, r.stored)
         })
       }
     })
   }
 
-  // The edge answer once measured the board's bounds on its first read and kept them, so cells past the old
-  // bounds were left out; shading the far end of the resized board needs the bounds measured again.
+  // Shading the far end of the resized board needs the edge answer to measure the board's bounds again, not keep its first read.
   for (const [method, sign] of RESIZES.filter(([, sign]) => sign === 1)) {
     it(`${method}(${sign}) counts the edges at the far end of the resized board`, async () => {
       const edges = await opened.page.evaluate(edgesAfterResizeInPage, { tag: EDGE_GENRE, resize: [method, sign] })

@@ -4,7 +4,7 @@
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
 
@@ -34,7 +34,7 @@ describe('engine.tabSet', () => {
     ])
   })
 
-  it('gives a mode that Penpa+ keeps a sub-mode for the sub-mode listed first', async () => {
+  it('gives Special and Shape a sub-mode that is a listed tool', async () => {
     const [special, shape] = (await opened.page.evaluate(() => engine.tabSet())).slice(3)
     const listed = await opened.page.evaluate(() => engine.listTools())
     assert.equal(special.mode, 'special')
@@ -70,9 +70,7 @@ describe('a pin picked in the frame a style is chosen', () => {
   // The engine reports the style button's change a frame later; a jump to the same pin before then keeps the new style.
   it('keeps the style just chosen', async () => {
     const { page } = opened
-    await setTool(page, { mode: 'line', submode: '1' })
-    await waitForTool(page, { mode: 'line', submode: '1' })
-    await afterChange(page)
+    await useTool(page, { mode: 'line', submode: '1' })
     const { chosen, now } = await page.evaluate(() => {
       const style = document.querySelector('section[aria-label="Mode"] .ui-stylebtn[aria-pressed="false"]')
       style.click()
@@ -500,11 +498,11 @@ describe('what a pin remembers', () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
     await styleButton('red').click()
-    await settle(async () => (await currentTool(page)).style, 8)
+    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 8), 8)
     await page.keyboard.press('Tab')
     await waitForTool(page, { mode: 'line', submode: '2' })
     await styleButton('blue').click()
-    await settle(async () => (await currentTool(page)).style, 9)
+    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 9), 9)
     await page.keyboard.press('Shift+Tab')
     await waitForTool(page, { mode: 'line', submode: '1' })
     assert.equal((await currentTool(page)).style, 8, 'pin 1 is red again')

@@ -3,11 +3,11 @@
 // `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { useBrowser } from './page.mjs'
-import { replayPartIds } from './engine-replay-part.mjs'
+import { shareOf, useBrowser } from './page.mjs'
 import { listRecordings, readRecording } from './recordings.mjs'
 import { compareDrivers } from './replay.mjs'
-import { TIER_C_FAMILY } from './tier-c.mjs'
+import { TIER_C_FOLDER } from './tier-c.mjs'
+import { corpusTestTitle } from './ui-corpus-title.mjs'
 
 export const UI_REPLAY_PARTS = 4
 
@@ -15,7 +15,7 @@ const TARGETS = [{ name: "Penpa+'s page", solve: false }, { name: 'solve.html', 
 
 // Tier C's full solves replayed on every PR: those whose replay takes seconds. The 9x9 sudoku and the killer take tens
 // of seconds each.
-const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].map((name) => `${TIER_C_FAMILY}/${name}`)
+const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].map((name) => `${TIER_C_FOLDER}/${name}`)
 
 // The generated recordings (a header `tier`) replayed on every PR: one for each input the UI driver makes differently
 // from a plain press, so a change that breaks one fails the PR rather than the night.
@@ -32,11 +32,6 @@ const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].
 const GENERATED_SAMPLE = ['genre/compass', 'genre/shimaguni', 'paint/multicolor-clear-keys', 'genre-tool/combi-linedir',
   'genre/alternation', 'genre/masyu', 'genre/yin-yang', 'grid/uniform-special']
 
-// The recordings whose UI-driver replay on solve.html still differs from the engine driver's, each with the ticket for
-// its gap (controller, 2026-11-16); node reports each still-differing one as `todo`, failing nothing, and fails one that
-// agrees, so the entry goes when its ticket's fix lands. None is marked on Penpa+'s page.
-const SOLVE_TODO = {}
-
 async function uiReplayIds (ids, all = process.env.REPLAY_UI_CORPUS === 'all') {
   if (all) return ids
   const chosen = []
@@ -49,7 +44,7 @@ async function uiReplayIds (ids, all = process.env.REPLAY_UI_CORPUS === 'all') {
 export const UI_REPLAY_CALL = 'await uiReplayPart(import.meta.url)'
 
 export async function uiReplayPartIds (part, all) {
-  return replayPartIds(await uiReplayIds(await listRecordings(), all), part, UI_REPLAY_PARTS)
+  return shareOf(await uiReplayIds(await listRecordings(), all), part, UI_REPLAY_PARTS)
 }
 
 export async function uiReplayPart (fileUrl) {
@@ -59,14 +54,8 @@ export async function uiReplayPart (fileUrl) {
   for (const { name, solve } of TARGETS) {
     describe(`the UI driver on ${name}, recordings part ${part + 1} of ${UI_REPLAY_PARTS}`, () => {
       for (const id of ids) {
-        const reason = solve ? SOLVE_TODO[id] : undefined
-        it(`replays ${id} through mouse and keyboard to the engine driver's states`, async (t) => {
-          const compared = compareDrivers(browser(), await readRecording(id), { id, solve })
-          if (!reason) return assert.equal(await compared, null)
-          // The known gap shows as a report, or as a step the driver cannot make, whose message is the difference.
-          const difference = await compared.catch((e) => e.message)
-          assert.notEqual(difference, null, `${id} now agrees on ${name}: remove its SOLVE_TODO entry (${reason})`)
-          t.todo(reason)
+        it(corpusTestTitle(id), async () => {
+          assert.equal(await compareDrivers(browser(), await readRecording(id), { id, solve }), null)
         })
       }
     })

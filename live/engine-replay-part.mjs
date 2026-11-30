@@ -3,16 +3,11 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { useBrowser } from './page.mjs'
+import { shareOf, useBrowser } from './page.mjs'
 import { listRecordings, readExpected, readRecording } from './recordings.mjs'
 import { replay } from './replay.mjs'
 
 export const REPLAY_PARTS = 3
-
-// `ids` must be sorted; `parts` is how many parts they are split into.
-export function replayPartIds (ids, part, parts = REPLAY_PARTS) {
-  return ids.filter((id, i) => i % parts === part)
-}
 
 export async function assertPartFiles (stem, parts, call, idsOf, ids) {
   const dir = new URL('./', import.meta.url)
@@ -31,7 +26,7 @@ export const REPLAY_CALL = 'await replayPart(import.meta.url)'
 export async function replayPart (fileUrl) {
   const part = Number(/engine-replay-(\d+)\.live\.mjs$/.exec(fileUrl)[1])
   const browser = useBrowser()
-  const ids = replayPartIds(await listRecordings(), part)
+  const ids = shareOf(await listRecordings(), part, REPLAY_PARTS)
   describe(`the engine driver, recordings part ${part + 1} of ${REPLAY_PARTS}`, () => {
     for (const id of ids) {
       it(`replays ${id} to its expected states`, async () => {

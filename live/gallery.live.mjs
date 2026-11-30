@@ -1,4 +1,4 @@
-// The review page (`docs/gallery.html`, #256): a list of representative puzzles, each opened in `solve.html` inside an
+// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` inside an
 // iframe whose size the solver picks, with Previous / Next and the arrow keys stepping through the list and the puzzle and
 // size kept in the page's address.
 import assert from 'node:assert/strict'
@@ -163,7 +163,7 @@ describe('the review page', () => {
   })
 })
 
-// The entry that shows what "Number the inner grid only" does (#514): a 6x6 grid inside a thick frame, a one-cell clue margin around it.
+// The entry that shows what "Number the inner grid only" does: a 6x6 grid inside a thick frame, a one-cell clue margin around it.
 describe('the "Outside clues" entry', () => {
   const numbers = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
 

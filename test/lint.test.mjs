@@ -1,4 +1,4 @@
-// The lint (`live/lint.mjs`, #396): its scope is read from `.gitattributes`, never from a second list, and a missing
+// The lint (`live/lint.mjs`): its scope is read from `.gitattributes`, never from a second list, and a missing
 // tool fails it.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'

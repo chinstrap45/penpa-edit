@@ -1,7 +1,7 @@
 // The Board card's zoom on solve.html: the card follows the cursor while zoomed, and a zoom the solver set survives a layout change until Fit.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, boardCanvasInPage, linkFromNewBoard, openSolvePage, useBrowser, cellSize } from './page.mjs'
+import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme } from './page.mjs'
 import { settle } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
@@ -10,15 +10,9 @@ const browser = useBrowser()
 const SUDOKU = IMPORTS['sudoku-9x9']
 const BOARD = 'section[aria-label="Board"]'
 
-function solveLinkOf (url) {
-  import_url(url)
-  const link = pu.maketext_solve()
-  return link.slice(link.indexOf('#'))
-}
-
 let sudokuLink
 const openSudoku = async () => {
-  sudokuLink ??= await linkFromNewBoard(browser(), solveLinkOf, SUDOKU)
+  sudokuLink ??= await solveLinkOfImport(browser(), SUDOKU)
   return openSolvePage(browser(), sudokuLink, { served: true })
 }
 
@@ -145,8 +139,8 @@ describe('a selected cell', () => {
         const y = Math.round((point.y * (1 - toward) + cell.y * toward) * scale)
         return [...canvas.getContext('2d').getImageData(x, y, 1, 1).data]
       }, SAMPLE_TOWARD_CENTRE)
-      await page.evaluate((name) => { engine.setTheme(name); engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = []; pu.redraw() }, theme)
-      assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark', `the page is in the ${theme} theme`)
+      await setTheme(page, theme)
+      await page.evaluate(() => { engine.setTool({ mode: 'sudoku', submode: '1' }); pu.selection = []; pu.redraw() })
       await page.evaluate(() => { pu.redraw() })
       const before = await corner()
       await page.evaluate(() => { pu.selection = [pu.centerlist[0]]; pu.cursol = pu.centerlist[0]; pu.redraw() })

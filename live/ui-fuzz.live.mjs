@@ -11,7 +11,7 @@ import { takePageErrors, useBrowser } from './page.mjs'
 import { UI_PLANTS, uiPlantSetup } from './plants.mjs'
 import { actionList, AREAS, KINDS, scriptedList, WINDOW_SIZES } from './ui-fuzz/actions.mjs'
 import { parseFuzzArgs, replayCommand } from './ui-fuzz/command.mjs'
-import { runFuzz, runScript } from './ui-fuzz/engine.mjs'
+import { runFuzz, runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
 import { fuzzUi } from './ui-fuzz/run.mjs'
 import { openTarget } from './ui-fuzz/target.mjs'
@@ -133,8 +133,8 @@ async function findsAndReplays (target, error, { hunt = PLANT_HUNT, focus = PLAN
 }
 
 function areaShare (area, focus, seed) {
-  // fast-check hands each command out in a wrapper that holds it as `cmd`.
-  const actions = fc.sample(actionList(puzzles, { focus }), { seed, numRuns: 50 }).flatMap(({ commands }) => [...commands].map((wrapped) => wrapped.cmd))
+  // fast-check hands each action out in a wrapper that holds it as `cmd`.
+  const actions = fc.sample(actionList(puzzles, { focus }), { seed, numRuns: 50 }).flatMap(({ actions }) => [...actions].map((wrapped) => wrapped.cmd))
   return actions.filter((action) => action.area === area).length / actions.length
 }
 
@@ -160,13 +160,13 @@ describe('the solve page\'s UI fuzz', () => {
 
   for (const puzzle of puzzles) {
     it(`runs a scripted list clean on ${puzzle.name}`, async () => {
-      await runScript({ openTarget: openTarget(browser()), puzzle, actions: scriptedList(SCRIPT) })
+      await runActionList({ openTarget: openTarget(browser()), puzzle, actions: scriptedList(SCRIPT) })
     })
   }
 
   it('reads the layout after a window resize only once the desk has refitted (#493)', async () => {
     const sudoku = puzzles.find((p) => p.name === 'sudoku-9x9')
-    await runScript({ openTarget: openTarget(browser()), puzzle: sudoku, actions: scriptedList([['resize', 0], ['resize', 1], ['reload', null]]) })
+    await runActionList({ openTarget: openTarget(browser()), puzzle: sudoku, actions: scriptedList([['resize', 0], ['resize', 1], ['reload', null]]) })
   })
 
   it('finds a crash on a seeded run and prints a replay command that fails again on the same step', async () => {

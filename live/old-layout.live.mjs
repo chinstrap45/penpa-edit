@@ -1,8 +1,8 @@
 // A layout saved before the `hw`, `hh` and `placed` flags existed loads to the same boxes as one that carries them: its sizes
-// and places were the solver's (#541).
+// and places were the solver's.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { steady, CARDS } from './desk-layout.mjs'
+import { steady, CARDS, dragFrom, headPoint } from './desk-layout.mjs'
 import { DESK_SIZE, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
@@ -31,11 +31,7 @@ describe('a layout saved before the by-hand flags existed', () => {
     opened = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE), { contextOptions: DESK_SIZE })
     const { page } = opened
     // A kept layout is written by the first card the solver drags.
-    const head = await page.getByRole('region', { name: 'Rules' }).getByRole('heading', { name: 'Rules' }).boundingBox()
-    await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(head.x + head.width / 2 + 30, head.y + head.height / 2 + 30, { steps: 5 })
-    await page.mouse.up()
+    await dragFrom(page, await headPoint(page, 'Rules'), 30, 30)
     const desk = await page.evaluate(() => ({ width: document.querySelector('.ui-desk').clientWidth, height: document.querySelector('.ui-desk').clientHeight }))
     await page.evaluate(([key, kept]) => {
       localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...kept }))

@@ -2,7 +2,7 @@
 // the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForTool, WCAG_AA_TEXT } from './page.mjs'
+import { animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -27,7 +27,7 @@ const pickerName = async (page, tool) => {
 const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
 const recentChipOf = async (page, tool) => {
   const label = await labelOf(page, tool)
-  await settle(async () => (await chipTexts(region(page, 'Recent')))[0], label)
+  assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Recent')))[0], label), label)
   return region(page, 'Recent').locator('.ui-chip-main').first()
 }
 const chipTexts = async (card) => (await card.locator('.ui-chip-main').allInnerTexts()).map(chipName)
@@ -93,7 +93,7 @@ describe('one name per tool', () => {
       .map(({ submode }) => ({ submode, penpa: document.getElementById(`combisub_${submode}`).textContent.replace(/\s+/g, ' ').trim() })))
     assert.ok(composites.length > 15, `${composites.length} Composite tools listed`)
     await pin(page, composites.map(({ submode }) => ({ mode: 'combi', submode, style: null })))
-    await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, composites.length)
+    assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, composites.length), composites.length)
     assert.deepEqual(await chipTexts(region(page, 'Pinned')), composites.map((c) => c.penpa))
     const leaves = []
     for (const { submode, penpa } of composites) leaves.push([penpa, await pickerPenpa(page, { mode: 'combi', submode })])
@@ -142,14 +142,14 @@ describe('one name per tool', () => {
     const [surface] = (await listedTools(page)).filter((t) => t.mode === 'surface')
     await pin(page, [{ ...surface, style: null }])
     await setTool(page, { mode: 'line', submode: '1' })
-    await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
+    assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1), 1)
     const lineChip = await recentChipOf(page, { mode: 'line', submode: '1' })
     assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), 'Shade cells (Z)')
     assert.equal(await lineChip.getAttribute('title'), 'Line', 'a Recent chip too')
     const unknown = await page.evaluate(() => engine.listTools().find((t) => !window.toolGuide.tooltipAttrs(t).title))
     assert.ok(unknown, 'some listed tool has no plain name')
     await pin(page, [{ mode: unknown.mode, submode: unknown.submode, style: null }])
-    await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
+    assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1), 1)
     const unknownLabel = await page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((l) => l.mode === t.mode && l.submode === t.submode)), unknown)
     assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), `${unknownLabel} (Z)`, 'the label, since a jump key is all it has to add')
     await pin(page, [])
@@ -225,9 +225,7 @@ describe('the Board card\'s colour cue', () => {
   it('puts a dot in the selected style\'s colour before the name', async () => {
     const { page } = opened
     const green = await page.evaluate(() => engine.listTools().find((x) => x.mode === 'sudoku' && x.submode === '1').styles.find((s) => s.name === 'green'))
-    await setTool(page, { mode: 'sudoku', submode: '1' })
-    await waitForTool(page, { mode: 'sudoku', submode: '1' })
-    await afterChange(page)
+    await useTool(page, { mode: 'sudoku', submode: '1' })
     await setTool(page, { mode: 'sudoku', submode: '1', style: green.style })
     const want = await rgbOf(page, green.swatch)
     assert.equal(await settle(() => labelDot(page), want), want)
@@ -254,9 +252,7 @@ describe('the style mark beside the tool name', () => {
     .styles.find((s) => !s.swatch && (n ? s.name === n : Boolean(s.sample))), [mode, submode, name])
   // Makes the tool current, then picks the style: landing on a pin restores the pin's style, so the style is chosen once the tool is current.
   const chooseStyle = async (page, { mode, submode }, style) => {
-    await setTool(page, { mode, submode })
-    await waitForTool(page, { mode, submode })
-    await afterChange(page)
+    await useTool(page, { mode, submode })
     await setTool(page, { mode, submode, style: style.style })
     const pressed = region(page, 'Mode').getByRole('group', { name: 'Style' }).locator('.ui-stylebtn[aria-pressed=true]')
     assert.equal(await settle(() => pressed.getAttribute('aria-label'), style.name), style.name)

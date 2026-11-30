@@ -9,16 +9,15 @@
 //   of each grid class no import builds. A genre whose smallest import does not record (its solve link does not boot)
 //   takes its next smallest, and the header's `import` names the one taken.
 // The header's `tier` (`A` or `B`) marks a recording as generated.
-import { rm } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
-import { EXPECTED_SUFFIX, RECORDINGS, writeExpected, writeRecording } from './recordings.mjs'
+import { writeRecording } from './recordings.mjs'
 import {
-  ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pointPixel, replay
+  ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pointPixel, settleExpected
 } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { stable } from './settle.mjs'
 
 const COMMIT = engineCommit()
 
@@ -31,7 +30,7 @@ const CENTRE = [0]
 const CORNER = [1]
 const EDGE = [3, 2]
 
-const FAMILY = {
+const FOLDER = {
   sudoku: 'value',
   number: 'value',
   surface: 'paint',
@@ -153,7 +152,7 @@ async function record (browser, query, act, header) {
   const opened = await openPenpa(browser, '?record=1' + query).catch((e) => { throw new NoBoot(e.message) })
   const { context, page } = opened
   try {
-    await settle(() => page.evaluate(readEngineState).then(canonicalState))
+    await stable(() => page.evaluate(readEngineState).then(canonicalState))
     // The recorder wraps `pu` on the first input event, so the first mode change must come after one.
     await page.mouse.move(1, 1)
     await act(page)
@@ -196,7 +195,7 @@ async function tierA (browser) {
   const query = await makeSurfaceSolveLink(browser)
   const { context, page } = await openPenpa(browser, query)
   const pairs = await page.evaluate(tierAInPage, SHAPE_TOOLS).finally(() => context.close())
-  const idOf = (pair, ...more) => `${FAMILY[pair.mode]}/${slug([pair.mode, pair.name, ...more].filter(Boolean).join(' '))}`
+  const idOf = (pair, ...more) => `${FOLDER[pair.mode]}/${slug([pair.mode, pair.name, ...more].filter(Boolean).join(' '))}`
   return [
     ...pairs.map((pair) => ({ id: idOf(pair), tier: 'A', boards: [async () => ({ query })], act: (page) => inMode(page, pair) })),
     ...CLEAR_KEY_PAIRS.map((pair) => ({
@@ -289,7 +288,7 @@ async function tierB (browser) {
   for (const [grid, size] of Object.entries(GRID_BOARDS)) {
     const query = await solveLink(browser, (p) => p.evaluate(newBoardInPage, { gridtype: grid === 'uniform' ? UNIFORM_TILING : grid, size }))
     const { context, page } = await openPenpa(browser, query)
-    const modes = await settle(() => page.evaluate(shownModesInPage)).finally(() => context.close())
+    const modes = await stable(() => page.evaluate(shownModesInPage)).finally(() => context.close())
     for (const mode of modes) {
       recordings.push({ id: `grid/${grid}-${mode}`, tier: 'B', boards: [async () => ({ query })], act: (p) => inMode(p, { mode }) })
     }
@@ -333,13 +332,8 @@ try {
       continue
     }
     await writeRecording(id, recording)
-    const { checkpoints, report } = await replay(browser, recording, { id, fullRoundTrips: true })
-    if (report) {
-      refused.push(report)
-      await rm(new URL(id + EXPECTED_SUFFIX, RECORDINGS), { force: true })
-    } else {
-      await writeExpected(id, checkpoints)
-    }
+    const { checkpoints, report } = await settleExpected(browser, id, recording, { dropStale: true })
+    if (report) refused.push(report)
     console.log(`${id}: ${recording.steps.length} steps, ${report ? 'REFUSED' : `${checkpoints.length} checkpoints`}, ${((Date.now() - started) / 1000).toFixed(1)} s`)
   }
 } finally {

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { buildNumberBoardInPage, ANSWER_CELL, GIVEN_CELL, linkOfButtonInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser } from './page.mjs'
+import { buildNumberBoardInPage, ANSWER_CELL, GIVEN_CELL, linkOfButtonInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { settle } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
@@ -65,18 +65,15 @@ describe('links the fork writes, opened on upstream/master', () => {
   const links = {}
   before(async () => {
     upstream = unpackUpstreamDocs()
-    const author = await openPenpa(browser())
-    try {
+    await withPage(browser(), '', async (page) => {
       const cells = { given: GIVEN_CELL, answer: ANSWER_CELL, shaded: SHADED_CELL }
-      await author.page.evaluate(buildNumberBoardInPage, cells)
-      board = await author.page.evaluate(decorateBoardInPage, { cells, header: HEADER })
+      await page.evaluate(buildNumberBoardInPage, cells)
+      board = await page.evaluate(decorateBoardInPage, { cells, header: HEADER })
       for (const [kind, handler] of [['edit', 'savetext_edit'], ['duplicate', 'savetext_clone'], ['solve', 'savetext_solve'],
         ['comp', 'savetext_comp'], ['solution', 'savetext_withsolution']]) {
-        links[kind] = await author.page.evaluate(linkOfButtonInPage, handler)
+        links[kind] = await page.evaluate(linkOfButtonInPage, handler)
       }
-    } finally {
-      await author.context.close()
-    }
+    })
     const solver = await openPenpa(browser(), links.solution)
     try {
       const givens = await settle(() => solver.page.evaluate(() => Object.keys(pu.pu_q.number).length), 1)
@@ -94,8 +91,6 @@ describe('links the fork writes, opened on upstream/master', () => {
   })
   after(() => upstream?.remove())
 
-  // Per link: the mode it opens in, whether it is a contest link, whether it carries the author's solution, and the
-  // canonical-state lines that show its answer board came through.
   const cell = (i) => board.centers[i]
   const AUTHOR_ANSWER = () => `pu_a.number.${cell(ANSWER_CELL)} = ${JSON.stringify(board.answer[cell(ANSWER_CELL)])}`
   const SOLVER_ANSWER = () => [`pu_a.number.${cell(OTHER_CELL)} = ["${TYPED_DIGIT}",2,"1"]`, `pu_a.surface.${cell(SHADED_CELL)} = 1`]

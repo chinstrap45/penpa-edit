@@ -3,11 +3,13 @@
 // over Mouse with no card over another and the right column in order down to the desk's bottom. Read through bounding boxes
 // and scroll sizes.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { afterEach, describe, it } from 'node:test'
-import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom } from './desk-layout.mjs'
+import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
 import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { readRecording } from './recordings.mjs'
 import { settle } from './settle.mjs'
+
+const KILLER = (await readRecording('solve/killer')).header.source
 
 const browser = useBrowser()
 
@@ -68,6 +70,7 @@ function readDeskInPage (names) {
   }
 }
 
+const deskSettled = (page) => steady(page, readDeskInPage, CARDS)
 const near = (a, b) => Math.abs(a - b) <= SLACK_PX
 
 // The tooltips showing now, by text. A Web Awesome tooltip is marked `open` while it shows.
@@ -225,8 +228,6 @@ describe('the desk on a laptop screen', () => {
     return opened.page
   }
 
-  const deskSettled = (page) => steady(page, readDeskInPage, CARDS)
-
   for (const viewport of LAPTOPS) {
     describe(`at ${viewport.width}x${viewport.height}`, () => {
       it('puts no card over another, and keeps the right column in order, Recent below Mode, down to the desk\'s bottom', async () => {
@@ -292,11 +293,7 @@ describe('the desk on a laptop screen', () => {
         await deskSettled(page)
       }
       const before = (await deskSettled(page)).cards.Pinned
-      const handle = await page.getByRole('region', { name: 'Pinned' }).getByTestId('resize-bottom-right').boundingBox()
-      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(handle.x + handle.width / 2 - 30, handle.y + handle.height / 2 + 40, { steps: 5 })
-      await page.mouse.up()
+      await dragFrom(page, await handlePoint(page, 'Pinned'), -30, 40)
       const read = await deskSettled(page)
       assert.deepEqual({ w: Math.round(read.cards.Pinned.w), h: Math.round(read.cards.Pinned.h) }, { w: Math.round(before.w) - 30, h: Math.round(before.h) + 40 })
     })
@@ -305,11 +302,7 @@ describe('the desk on a laptop screen', () => {
   it('restacks the right column when a card grows after the solver moved a card of another column', async () => {
     const page = await open(LAPTOPS[1])
     await deskSettled(page)
-    const head = await page.getByRole('region', { name: 'Board' }).getByRole('heading', { name: 'Board' }).boundingBox()
-    await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(head.x + head.width / 2 + 20, head.y + head.height / 2 + 20, { steps: 5 })
-    await page.mouse.up()
+    await dragFrom(page, await headPoint(page, 'Board'), 20, 20)
     await page.evaluate(() => {
       const taller = document.createElement('div')
       taller.style.height = '120px'
@@ -335,16 +328,11 @@ describe('the desk on a laptop screen', () => {
 
   it('keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card dragged to its narrowest', async () => {
     const page = await open(LAPTOPS[0])
-    const board = page.getByRole('region', { name: 'Board' })
     const label = page.getByTestId('board-tool-name')
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    const handle = await board.getByTestId('resize-right').boundingBox()
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(handle.x - 1000, handle.y + handle.height / 2, { steps: 5 })
-    await page.mouse.up()
+    await dragFrom(page, await handlePoint(page, 'Board', 'right'), -1000, 0)
     const read = await deskSettled(page)
     assert.equal(read.cards.Board.w <= MIN_BOARD_WIDTH_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
@@ -397,18 +385,9 @@ describe('the desk holds together', () => {
     return page
   }
 
-  const deskSettled = (page) => steady(page, readDeskInPage, CARDS)
   const keptLayout = (page) => page.evaluate((key) => localStorage.getItem(key), LAYOUT_KEY)
   const cardsOf = async (page) => (await page.evaluate(readDeskInPage, CARDS)).cards
 
-  async function headPoint (page, name) {
-    const box = await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox()
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  }
-  async function handlePoint (page, name, handle) {
-    const box = await page.getByRole('region', { name }).getByTestId(`resize-${handle}`).boundingBox()
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-  }
   const topAt = (page, a, b) => page.evaluate(([na, nb]) => {
     const r = (n) => document.querySelector(`section[aria-label="${n}"]`).getBoundingClientRect()
     const [ra, rb] = [r(na), r(nb)]
@@ -495,11 +474,9 @@ describe('the desk holds together', () => {
     await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
     const zoomed = await cellSize(page)
     await page.setViewportSize(LAPTOPS[0])
-    await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    assert.deepEqual(await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true), true)
     assert.equal(await cellSize(page), zoomed)
   })
-
-  const KILLER = JSON.parse(readFileSync(new URL('./recordings/solve/killer.steps.json', import.meta.url))).header.source
 
   for (const [card, dx, dy] of [['Recent', 0, 20], ['Board', 0, 20], ['Rules', -10, 0]]) {
     it(`puts no card over another after ${card} is moved at 1920x1080 and the window shrinks to 1366x768`, async () => {
@@ -656,12 +633,12 @@ describe('the desk holds together', () => {
     const fresh = (await deskSettled(page)).cards
     assert.equal(fresh.Mouse.h > lineOnly.Mouse.h, true, `Mouse is ${fresh.Mouse.h}px with the pin, ${lineOnly.Mouse.h}px without`)
     await page.setViewportSize(LAPTOPS[0])
-    await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    assert.deepEqual(await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true), true)
     await page.setViewportSize(LAPTOPS[1])
     assert.deepEqual(await settle(() => cardsOf(page), fresh), fresh)
   })
 
-  it('keeps Mouse about 45% of the column when its tools need it, Rules scrolling past about 55%', async () => {
+  it('stops Rules at about 55% of the column, scrolling, when six pinned tools with many rows fill Mouse', async () => {
     const page = await open(LAPTOPS[1], LONG_RULES_FOURFOLD)
     await deskSettled(page)
     await page.evaluate(() => {

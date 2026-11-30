@@ -1,4 +1,4 @@
-// A tool pick on a puzzle whose layout was kept for another puzzle leaves that layout as it is (#494, the review's C1).
+// A tool pick on a puzzle whose layout was kept for another puzzle leaves that layout as it is.
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 

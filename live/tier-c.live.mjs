@@ -1,23 +1,15 @@
 // Tier C (`live/tier-c.mjs`): full solves on solve links with an answer check. The answer-aimed fuzz solves every
-// puzzle, the generated ones and those of solvers' converted histories, with several seeds of the generator and checks
-// that no page error is raised and that the answer check reads unsolved until the last correct entry and solved after
-// it. The converter turns a Share > Replay link into a recording that replays to the board the link's solve ended on,
-// and refuses a history it cannot convert or whose last board is not solved.
+// puzzle with several seeds of the generator and checks that no page error is raised and that the answer check reads
+// unsolved until the last correct entry and solved after it.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { openPenpa, useBrowser, withPage } from './page.mjs'
-import { listRecordings, readRecording } from './recordings.mjs'
-import { engineDriver, replay } from './replay.mjs'
+import { openPenpa, useBrowser } from './page.mjs'
+import { engineDriver } from './replay.mjs'
 import { settle } from './settle.mjs'
-import { answerRun, convertReplayLink, generateSolve, RECORDING_SEED, TIER_C_FAMILY, TIER_C_SEEDS } from './tier-c.mjs'
-import { boardLoaded, buildPuzzle, puzzleFromRecording, TIER_C_PUZZLES } from './tier-c-puzzles.mjs'
+import { answerRun, generateSolve, RECORDING_SEED, TIER_C_SEEDS } from './tier-c.mjs'
+import { boardLoaded, buildPuzzle, TIER_C_PUZZLES } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
-
-const historyIds = []
-for (const id of await listRecordings()) {
-  if (id.startsWith(TIER_C_FAMILY + '/') && (await readRecording(id)).header.history) historyIds.push(id)
-}
 
 async function solvedPage (puzzle, steps, options) {
   const opened = await openPenpa(browser(), puzzle.source, options)
@@ -30,26 +22,6 @@ async function solvedPage (puzzle, steps, options) {
 function replayHistoryInPage () {
   return pu.maketext_replay().split('&r=')[1]
 }
-
-// A Replay link to `puzzle`'s link holding `changes` as its solve history, oldest first, each as `command_replay` holds
-// one: `[prop, key, value, layer, group, timer reading]`.
-function replayLinkOf (puzzle, changes) {
-  return withPage(browser(), puzzle.source, async (page) => {
-    await boardLoaded(page)
-    return puzzle.source + '&r=' + await page.evaluate((c) => encrypt_data(JSON.stringify(c)), [...changes].reverse())
-  })
-}
-
-async function fuzzSolves (puzzle) {
-  for (const seed of TIER_C_SEEDS) {
-    const { failure } = await answerRun(browser(), puzzle, generateSolve(puzzle, seed))
-    assert.equal(failure, null, `seed ${seed}`)
-  }
-}
-
-// The genres whose solve histories Chris sends as Replay links.
-const HISTORY_GENRES = ['starbattle', 'slitherlink']
-const STAR = [2, 'star', 2]
 
 describe('tier C', () => {
   const puzzles = {}
@@ -66,59 +38,6 @@ describe('tier C', () => {
         })
       }
     }
-
-    // With no kept history recording the family below runs nothing, which `node:test` reports as passing; a todo says so.
-    if (historyIds.length === 0) it.todo(`solves the puzzle of each kept history recording under ${TIER_C_FAMILY}/ with every seed (none is kept)`)
-    for (const id of historyIds) {
-      it(`solves the puzzle of ${id} with every seed`, async () => {
-        await fuzzSolves(await puzzleFromRecording(browser(), id, await readRecording(id)))
-      })
-    }
-  })
-
-  describe('the Replay-link converter', () => {
-    for (const name of HISTORY_GENRES) {
-      it(`turns the Replay link of a ${name} solve into a recording that replays to the solved board, and fuzzes its puzzle`, async () => {
-        const steps = generateSolve(puzzles[name], RECORDING_SEED)
-        const { failure, replayLink } = await answerRun(browser(), puzzles[name], steps)
-        assert.equal(failure, null, 'the solve the link is made from (the premise)')
-        assert.ok(steps.some((s) => s.kind === 'undo'), 'the solve undoes (the premise)')
-        const recording = await convertReplayLink(browser(), replayLink)
-        assert.ok(!recording.steps.some((s) => s.kind === 'undo' || s.kind === 'redo'), 'an undo converts to the input that makes its change')
-        const { checkpoints, report } = await replay(browser(), recording)
-        assert.equal(report, null)
-        assert.match(checkpoints.at(-1).state, /^sol_flag = 1$/m)
-        await fuzzSolves(await puzzleFromRecording(browser(), `${name}-history`, recording))
-      })
-    }
-
-    it('reads a Replay link in the older ? form', async () => {
-      const { replayLink } = await answerRun(browser(), puzzles.starbattle, generateSolve(puzzles.starbattle, RECORDING_SEED))
-      const hashed = await convertReplayLink(browser(), replayLink)
-      const queried = await convertReplayLink(browser(), 'https://chinstrap45.github.io/penpa-edit/?' + replayLink.slice(1))
-      assert.deepEqual(queried.steps, hashed.steps)
-    })
-
-    describe('refuses', () => {
-      it('a link with no solve history', async () => {
-        await assert.rejects(convertReplayLink(browser(), puzzles.starbattle.source), /the link holds no replay/)
-      })
-
-      it('a change to the puzzle layer', async () => {
-        const link = await replayLinkOf(puzzles.starbattle, [['symbol', puzzles.starbattle.cells[0], STAR, 'pu_q', 1, 0]])
-        await assert.rejects(convertReplayLink(browser(), link), /is to the pu_q layer, not the solver's/)
-      })
-
-      it('a change it knows no natural mode for', async () => {
-        const link = await replayLinkOf(puzzles.starbattle, [['number', puzzles.starbattle.cells[0], ['1', 9, '1'], 'pu_a', 1, 0]])
-        await assert.rejects(convertReplayLink(browser(), link), /no natural mode is known for number/)
-      })
-
-      it('an unfinished solve', async () => {
-        const link = await replayLinkOf(puzzles.starbattle, [['symbol', puzzles.starbattle.answer[0].num, STAR, 'pu_a', 1, 0]])
-        await assert.rejects(convertReplayLink(browser(), link), /is not a solved star battle/)
-      })
-    })
   })
 
   // A Replay link of a puzzle reopened from saved progress (`PenpaProgress.save`, which stores the solve-mode duplicate link)
@@ -145,8 +64,7 @@ describe('tier C', () => {
       assert.equal(reloaded, saved)
     })
 
-    // #83 (the solved flag unset on load) was found on tier D's audit-c14 board; a solved board of tier C's reads
-    // solved once loaded.
+    // A solved board reads solved once loaded: the solved flag is not unset on load.
     it('reads solved', () => {
       assert.equal(solvedAfter, 1)
     })

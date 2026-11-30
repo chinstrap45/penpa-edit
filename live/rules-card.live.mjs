@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
 import { settle } from './settle.mjs'
+import { dragFrom, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -87,12 +88,7 @@ describe('the Rules card', () => {
     for (const [first, second] of [[withRules, without], [without, withRules]]) {
       const page = await open(SIX_LINES)
       await loadLink(page, first)
-      const pinned = page.getByRole('region', { name: 'Pinned' })
-      const box = await pinned.getByRole('heading', { name: 'Pinned' }).boundingBox()
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 30, { steps: 5 })
-      await page.mouse.up()
+      await dragFrom(page, await headPoint(page, 'Pinned'), 0, 30)
       await loadLink(page, second)
       if (second === without) {
         const height = (await page.getByRole('region', { name: 'Rules' }).boundingBox()).height

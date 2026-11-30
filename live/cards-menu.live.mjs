@@ -8,7 +8,7 @@ import {
   cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, DESK_SIZE, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool,
   toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
 } from './page.mjs'
-import { CARDS, readDeskInPage, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -62,22 +62,6 @@ function assertSamePlaces (now, was, what, names = CARDS) {
 
 const closeByX = (page, name) => page.getByRole('region', { name }).getByRole('button', { name: `Close ${name} card` }).click()
 
-async function dragHeader (page, name, dx, dy) {
-  const head = await page.locator(`section[aria-label="${name}"] .ui-head h2`).boundingBox()
-  await page.mouse.move(head.x + 5, head.y + 5)
-  await page.mouse.down()
-  await page.mouse.move(head.x + 5 + dx, head.y + 5 + dy, { steps: 4 })
-  await page.mouse.up()
-}
-
-async function dragHandle (page, name, edge, dx, dy) {
-  const box = await page.locator(`section[aria-label="${name}"] [data-testid="resize-${edge}"]`).boundingBox()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 4 })
-  await page.mouse.up()
-}
-
 describe('The Cards menu', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
@@ -99,7 +83,7 @@ describe('The Cards menu', () => {
     const { page } = opened
     const fitted = await read(page)
     await closeByX(page, 'Recent')
-    await dragHeader(page, 'Board', 40, 30)
+    await dragFrom(page, await headPoint(page, 'Board'), 40, 30)
     await openCardsMenu(page)
     await page.getByRole('menuitem', { name: 'Reset layout' }).click()
     const reset = await settle(async () => (await read(page)).cards.Board.x, fitted.cards.Board.x)
@@ -178,7 +162,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
   it('closes a card in a column the solver resized by hand, and the other cards keep their sizes', async () => {
     opened = await open()
     const { page } = opened
-    await dragHandle(page, 'Mode', 'bottom', 0, -40)
+    await dragFrom(page, await handlePoint(page, 'Mode', 'bottom'), 0, -40)
     const resized = await read(page)
     await closeByX(page, 'Pinned')
     assertSamePlaces(await read(page), resized, 'Pinned closed', ['Mode', 'Recent'])
@@ -187,7 +171,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
   it('closes Mouse under a Rules card the solver resized by hand, and Rules keeps its size', async () => {
     opened = await open()
     const { page } = opened
-    await dragHandle(page, 'Rules', 'bottom', 0, -60)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
     const resized = await read(page)
     await closeByX(page, 'Mouse')
     assertSamePlaces(await read(page), resized, 'Mouse closed', ['Rules'])
@@ -198,7 +182,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     const { page } = opened
     await closeByX(page, 'Rules')
     await closeByX(page, 'Mouse')
-    await dragHeader(page, 'Board', 20, 10)
+    await dragFrom(page, await headPoint(page, 'Board'), 20, 10)
     await toggleInCardsMenu(page, 'Rules')
     const { cards } = await read(page)
     assert.notEqual(cards.Rules, null, 'Rules is shown')
@@ -212,7 +196,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     await closeByX(page, 'Pinned')
     // A hand-sized Rules card ends the fitted layout, and a wider window moves the right column with nothing put over another
     // card, which the resize would mend by fitting the whole desk again.
-    await dragHandle(page, 'Rules', 'bottom', 0, -60)
+    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
     await page.setViewportSize({ width: 2000, height: 1080 })
     const resized = await read(page)
     await toggleInCardsMenu(page, 'Pinned')

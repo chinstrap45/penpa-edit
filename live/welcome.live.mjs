@@ -71,7 +71,6 @@ describe('the welcome dialog on a first visit', () => {
     await page.keyboard.press('Escape')
     await welcomeBox(page).waitFor({ state: 'detached' })
 
-    // With the Number tool, a selected cell is where a digit would go. Select it, replay, and press Escape on the dialog.
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, DIGIT_CELL)
     await replayFromSettings(page)

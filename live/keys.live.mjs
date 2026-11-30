@@ -266,14 +266,13 @@ describe('focus returns to the board', () => {
     await clickCell(page, CELL)
     await page.getByRole('button', { name: 'Menu' }).click()
     await page.getByRole('menuitem', { name: 'Choice A' }).click()
-    await settle(() => page.evaluate(() => document.querySelector('wa-dropdown').open), false)
+    assert.deepEqual(await settle(() => page.evaluate(() => document.querySelector('wa-dropdown').open), false), false)
     await page.keyboard.press('8')
     assert.deepEqual(await typedDigits(page), ['8'])
   })
 })
 
 describe('content keys', () => {
-  // The same keys on both pages, from the same board: what the old page does is the reference.
   const KEYS = ['5', 'ArrowRight', '7', 'Backspace', 'ArrowDown', '3', 'Delete', 'ArrowLeft', ' ', 'ArrowUp', '1']
   for (const mode of ['number', 'sudoku']) {
     it(`do on solve.html what they do on the old page: ${mode} mode`, async (t) => {

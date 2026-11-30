@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseVerdict } from './command.mjs'
 
 const FUZZ_MINUTES = 30
 const MINUTE_MS = 60000
@@ -29,19 +30,6 @@ export function failureTitle (error) {
   const thrown = /^step \d+ \(.*?\) threw: (.*)$/s.exec(error)
   const text = (signal ? signal[1].split('; ')[0] : thrown ? thrown[1] : error).split('\n')[0].replace(/\d+/g, 'N').trim()
   return `UI fuzz: ${signal ? 'crash' : 'error'}: ${text}`.slice(0, TITLE_MAX).trimEnd()
-}
-
-// What `run.mjs` printed: a failure's parts, `{ passed: true }`, or null for no verdict. A pass that ran no action list
-// (the time limit fired before the first) is no verdict.
-export function parseFuzzOutput (output) {
-  const passed = /^fuzz:ui passed: (\d+) action lists/m.exec(output)
-  if (passed) return Number(passed[1]) > 0 ? { passed: true } : null
-  const head = /^fuzz:ui FAILED on the (.+) puzzle \(seed (\d+)\)/m.exec(output)
-  const error = /^error: (.*(?:\n(?!\d+ steps?:$).*)*)$/m.exec(output)?.[1]
-  const replay = /^replay: (.*)$/m.exec(output)?.[1]
-  if (!head || error == null || !replay) return null
-  const actions = /^\d+ steps?:\n((?: {2}\d+\. .*\n?)*)/m.exec(output)?.[1].trimEnd().split('\n').map((l) => l.replace(/^ {2}\d+\. /, '')) ?? []
-  return { failed: true, puzzle: head[1], seed: Number(head[2]), error: error.trim(), actions, replay }
 }
 
 function fuzzIssue (f, { runUrl } = {}) {
@@ -94,7 +82,7 @@ export async function nightly ({ runFuzz, fileIssue, newSeed, now = Date.now, ru
     try { result = await runFuzz(newSeed(), { minutes, timeoutMs: FUZZ_TIMEOUT_MS - (now() - start) }) } catch (e) {
       return stopNight(`the fuzz could not be started: ${e.message}`)
     }
-    const parsed = parseFuzzOutput(result.output)
+    const parsed = parseVerdict(result.output)
     if (parsed?.passed && result.ok) return reported.size > 0 ? 'red' : 'green'
     if (!parsed?.failed) {
       return stopNight(`it printed no verdict (exit ${result.ok ? 0 : 'non-zero'}); the tail of its output:\n\n\`\`\`\n${result.output.split('\n').slice(-15).join('\n')}\n\`\`\``)
@@ -107,14 +95,13 @@ export async function nightly ({ runFuzz, fileIssue, newSeed, now = Date.now, ru
   }
 }
 
-const run = (command, args, { input, timeout } = {}) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { timeout, stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] })
+const run = (command, args, { timeout } = {}) => new Promise((resolve, reject) => {
+  const child = spawn(command, args, { timeout, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout.on('data', (d) => { output += d; process.stdout.write(d) })
   child.stderr.on('data', (d) => { output += d; process.stderr.write(d) })
   child.on('error', reject)
   child.on('close', (code) => resolve({ ok: code === 0, output }))
-  if (input !== undefined) child.stdin.end(input)
 })
 
 // Files `issue`, or comments its body on the open issue with its title, through the repo's one filer (it reads

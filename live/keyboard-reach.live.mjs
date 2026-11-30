@@ -3,7 +3,7 @@
 // page's `document.activeElement` (a Web Awesome control is its host element).
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, board, currentTool, openSolvePage, setTool, solveLinkOfImport, useBrowser, waitForTool } from './page.mjs'
+import { board, currentTool, openSolvePage, setTool, solveLinkOfImport, useBrowser, useTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
@@ -47,9 +47,7 @@ describe('keyboard reach on the solve page', () => {
     opened = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']))
     // Recent notes one tool per change, and two tools set inside one frame make one change.
     for (const tool of [...UNPINNED_TOOLS, NORMAL_TOOL]) {
-      await setTool(opened.page, tool)
-      await waitForTool(opened.page, tool)
-      await afterChange(opened.page)
+      await useTool(opened.page, tool)
     }
     await opened.page.getByRole('region', { name: 'Recent' }).getByRole('button', { name: /Corner/ }).first().waitFor()
   })

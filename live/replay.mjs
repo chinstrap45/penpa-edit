@@ -2,7 +2,7 @@
 // driver, through Playwright's mouse and keyboard, on Penpa+'s page or (`solveUiDriver`) on `solve.html`. Not a check itself, so `live/**/*.live.mjs` skips
 // it.
 //
-// A recording is `live/recordings/<family>/<name>.steps.json`, its id `<family>/<name>`, `<family>` a mode family,
+// A recording is `live/recordings/<folder>/<name>.steps.json`, its id `<folder>/<name>`, `<folder>` a mode family,
 // `genre` and `grid` for the recordings of one genre's or one grid class's board (`live/generate-recordings.mjs`),
 // `solve` for tier C's full solves on links with an answer check (`live/generate-tier-c.mjs`), or `fuzz` for a failing
 // run the fuzz (`live/fuzz.mjs`) saved. As `docs/js/recorder.js` writes it, it holds a header
@@ -18,19 +18,18 @@
 //   { kind: 'undo' } and { kind: 'redo' };
 //   { kind: 'unsupported', what }, an input the format cannot replay (an Alt-drag rectangle selection, a key that
 //     changed the selection to neither none nor all), refused here.
-// Whoever checks a recording in adds the header's `commit`, the short sha it was recorded at, which the page cannot know;
-// the generator also adds `import`, the name of the puzz.link import a genre's recording was made on. The fuzz writes
-// `commit` itself, and `fuzz` (its puzzle and seed) in place of `recorder`. Tier C's script writes `commit` too, and in
-// place of `recorder` either `generated` (the puzzle and the seed of a generated solve) or `history` (the name of a
-// solver's converted solve history); a converted step may carry `at`, the solver's timer reading in milliseconds when
-// the change it starts was made, which no driver reads.
+// Whoever makes a recording adds the header's `commit` (`engineCommit`), which the page cannot know; the generator also
+// adds `import`, the name of the puzz.link import a genre's recording was made on. The fuzz writes `commit` itself, and
+// `fuzz` (its puzzle and seed) in place of `recorder`. Tier C's script writes `commit` too, and `generated` (the puzzle
+// and the seed of a generated solve) in place of `recorder`.
 // Beside it, `<name>.expected.json` holds the canonical state at each checkpoint, written from a replay by
 // `npm run recordings:approve`, `live/generate-recordings.mjs` or `live/generate-tier-c.mjs`, never by hand. A fuzz recording has none until its bug is fixed, and its replay test fails until then.
+import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { checkpointWords, changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops } from './recordings.mjs'
+import { checkpointWords, changedKeys, diffLine, entries, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, writeExpected } from './recordings.mjs'
 import { jsRequest, linkFromNewBoard, openPenpa, openReloader } from './page.mjs'
 import { settle } from './settle.mjs'
 
@@ -94,7 +93,7 @@ export async function makeSurfaceSolveLink (browser) {
 
 export async function openRecordingPage (browser, query) {
   const opened = await openPenpa(browser, '?record=1' + query)
-  await settle(() => opened.page.evaluate(() => Boolean(pu.solution)), true)
+  assert.equal(await settle(() => opened.page.evaluate(() => Boolean(pu.solution)), true), true, 'the recording page has its solution')
   return opened
 }
 
@@ -109,10 +108,10 @@ export async function downloadRecording (page) {
   return { name: file.suggestedFilename(), text, recording: JSON.parse(text) }
 }
 
-// The short sha of the engine a generated recording's goldens come from: master's, where this checkout branched from
-// it, which a branch that adds recordings has not changed.
+// The header's `commit`: the short sha of the checkout a recording was made on. It reads HEAD because CI's live job has no
+// `origin/master` ref to take a merge base with.
 export function engineCommit () {
-  return execFileSync('git', ['merge-base', 'HEAD', 'origin/master'], { encoding: 'utf8', cwd: new URL('.', import.meta.url) }).trim().slice(0, 7)
+  return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8', cwd: new URL('.', import.meta.url) }).trim()
 }
 
 function applyStepInPage (step) {
@@ -323,7 +322,6 @@ function keyOf ({ call, args }) {
     case 'key_arrow':
       return (args[1] ? 'Control+' : '') + args[0]
     case 'key_space': {
-      // `main.js` passes the key code of Space or Delete, then whether Shift and Ctrl were held.
       const [keycode, shift, ctrl] = args
       const key = { 32: 'Space', 46: 'Delete' }[keycode]
       if (key) return (ctrl ? 'Control+' : '') + (shift ? 'Shift+' : '') + key
@@ -814,6 +812,22 @@ export async function replay (browser, recording, {
     await trips.close()
     await context.close()
   }
+}
+
+// Replays `recording` as `id` with every round trip and writes its expected file from the checkpoints; returns
+// `{ checkpoints, report }`. A refused replay writes nothing, and with `dropStale` also removes the earlier expected
+// file, which a recording just regenerated no longer matches.
+// `announce({ before, checkpoints })` runs just before the write, `before` the expected file it replaces (null when none).
+export async function settleExpected (browser, id, recording, { dropStale = false, announce } = {}) {
+  const before = await readExpectedFile(id)
+  const { checkpoints, report } = await replay(browser, recording, { id, fullRoundTrips: true })
+  if (report) {
+    if (dropStale) await removeExpected(id)
+  } else {
+    announce?.({ before, checkpoints })
+    await writeExpected(id, checkpoints)
+  }
+  return { checkpoints, report }
 }
 
 // Replays `recording` through the engine driver on Penpa+'s page, then through the UI driver compared with it at each

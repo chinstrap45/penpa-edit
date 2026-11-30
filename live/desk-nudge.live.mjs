@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test'
 import { useBrowser } from './page.mjs'
 import { dragAction as drag, interruptedDragAction as interrupted, resizeAction as resize, scriptedList, WINDOW_SIZES } from './ui-fuzz/actions.mjs'
-import { runScript } from './ui-fuzz/engine.mjs'
+import { runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
 import { openTarget } from './ui-fuzz/target.mjs'
 
@@ -42,13 +42,13 @@ const LISTS = [
     ['mode search', [0, 0]],
     ['reload', null]
   ]],
-  // The Tapa preset's pins make Mode taller (it is sized for the pins), so the reload must open on that height (#494).
+  // The Tapa preset's pins make Mode taller (it is sized for the pins), so the reload must open on that height.
   ['a reload after a Pinned resize and a preset load opens Mode at the height the pins gave it', 'slitherlink', [
     resize('Pinned', 'top', -240, -240),
     ['preset load', 596],
     ['reload', null]
   ]],
-  // The re-fitted Board takes in the Pinned card the solver placed, which has no room below it, so the card moves beside it (#495).
+  // The re-fitted Board takes in the Pinned card the solver placed, which has no room below it, so the card moves beside it.
   ['a window resized after two cards were dragged leaves Board clear of the Pinned card', 'killer', [
     interrupted('Mouse', 'resize'),
     interrupted('Pinned', 'resize'),
@@ -59,7 +59,7 @@ const LISTS = [
 describe('the desk nudges cards back, never refits (#344, #369)', () => {
   for (const [title, name, steps] of LISTS) {
     it(title, async () => {
-      await runScript({ openTarget: openTarget(browser()), puzzle: puzzleNamed(name), actions: scriptedList(steps) })
+      await runActionList({ openTarget: openTarget(browser()), puzzle: puzzleNamed(name), actions: scriptedList(steps) })
     })
   }
 })

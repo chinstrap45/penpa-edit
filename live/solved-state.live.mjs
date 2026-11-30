@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, makeNumberSolveLink, openSolvePage, setTool, typedDigits, useBrowser, waitForTool } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
 
@@ -10,13 +10,8 @@ const browser = useBrowser()
 
 // How long a "the clock held" check watches a stopped clock; a held clock cannot be waited for, only watched.
 const HOLD_WATCH_MS = 1500
-const FREE_CELL = 12
 
-async function openSolve () {
-  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
-  await setTool(opened.page, { mode: 'number', submode: '1' })
-  return opened
-}
+const openSolve = () => openNumberBoard(browser())
 
 const timer = (page) => page.evaluate(() => engine.getTimer())
 const clockText = (page) => page.getByRole('timer').textContent()
@@ -196,7 +191,7 @@ describe('a paused board', () => {
   it('disables Restart, the pins, Mode and Recent; the cover\'s Resume button resumes', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await clickCell(page, FREE_CELL)
+    await clickCell(page, DIGIT_CELL)
     await button(page, 'Pause').click()
     const cover = page.getByRole('region', { name: 'Paused' })
     await cover.waitFor()

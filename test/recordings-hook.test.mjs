@@ -1,11 +1,12 @@
-// The PreToolUse hook that keeps implement-lane workers off `live/recordings/**` (#33,
-// `.claude/hooks/deny-recording-writes.mjs`), spawned with the JSON Claude Code sends it, and its registration in
-// `.claude/settings.json`, whose `permissions` block (the one `npm ci` allow rule, #239) is checked here too.
+// The PreToolUse hook that keeps implement-lane workers off `live/recordings/**`
+// (`.claude/hooks/deny-recording-writes.mjs`), spawned with the JSON Claude Code sends it, and its registration in
+// `.claude/settings.json`, whose `permissions` block (the one `npm ci` allow rule) is checked here too.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { RECORDINGS_DIR } from '../live/recordings.mjs'
 
 const HOOK_PATH = '.claude/hooks/deny-recording-writes.mjs'
 const HOOK = fileURLToPath(new URL(`../${HOOK_PATH}`, import.meta.url))
@@ -28,17 +29,17 @@ function decide (toolName, toolInput, { project = WORKER, cwd = project, stdin }
 
 const SETTINGS = JSON.parse(readFileSync(new URL('../.claude/settings.json', import.meta.url), 'utf8'))
 
-const EXPECTED = `${WORKER}/live/recordings/genre/box.expected.json`
+const EXPECTED = `${WORKER}/${RECORDINGS_DIR}genre/box.expected.json`
 
 describe('the recordings hook in a worker session', () => {
   for (const tool of ['Write', 'Edit', 'MultiEdit']) {
-    it(`denies ${tool} on a file under live/recordings/`, () => {
+    it(`denies ${tool} on a file under ${RECORDINGS_DIR}`, () => {
       assert.equal(decide(tool, { file_path: EXPECTED }), 'deny')
     })
   }
 
-  it('denies a relative path under live/recordings/, read against the cwd', () => {
-    assert.equal(decide('Write', { file_path: 'recordings/genre/box.steps.json' }, { cwd: `${WORKER}/live` }), 'deny')
+  it(`denies a relative path under ${RECORDINGS_DIR}, read against the cwd`, () => {
+    assert.equal(decide('Write', { file_path: `${RECORDINGS_DIR}genre/box.steps.json` }, { cwd: WORKER }), 'deny')
   })
 
   it('allows a write anywhere else', () => {
@@ -60,17 +61,17 @@ describe('the recordings hook in a worker session', () => {
     'FOO=1 npm run recordings:approve -- genre/box',
     'env X=1 npm run recordings:approve -- genre/box',
     'npx npm run recordings:approve -- genre/box',
-    'echo {} > live/recordings/genre/box.expected.json',
-    'echo {} > "live/recordings/genre/box.expected.json"',
-    'cat a.json >> live/recordings/genre/box.expected.json',
-    'jq . x | tee live/recordings/genre/box.expected.json',
-    "sed -i 's/1/2/' live/recordings/genre/box.expected.json",
-    'cp /tmp/x.json live/recordings/genre/box.expected.json',
-    'cd live/recordings && cp /tmp/x.json genre/box.expected.json',
-    'cd live/recordings/genre && echo {} > box.expected.json',
-    'rm live/recordings/genre/box.expected.json',
+    `echo {} > ${RECORDINGS_DIR}genre/box.expected.json`,
+    `echo {} > "${RECORDINGS_DIR}genre/box.expected.json"`,
+    `cat a.json >> ${RECORDINGS_DIR}genre/box.expected.json`,
+    `jq . x | tee ${RECORDINGS_DIR}genre/box.expected.json`,
+    `sed -i 's/1/2/' ${RECORDINGS_DIR}genre/box.expected.json`,
+    `cp /tmp/x.json ${RECORDINGS_DIR}genre/box.expected.json`,
+    `cd ${RECORDINGS_DIR.slice(0, -1)} && cp /tmp/x.json genre/box.expected.json`,
+    `cd ${RECORDINGS_DIR}genre && echo {} > box.expected.json`,
+    `rm ${RECORDINGS_DIR}genre/box.expected.json`,
     'rm -r live',
-    'git checkout HEAD~1 -- live/recordings/genre/box.expected.json',
+    `git checkout HEAD~1 -- ${RECORDINGS_DIR}genre/box.expected.json`,
     'git checkout origin/master -- live',
     'git restore --source=HEAD~1 live/'
   ]) {
@@ -82,9 +83,9 @@ describe('the recordings hook in a worker session', () => {
   for (const command of [
     'node live/generate-recordings.mjs',
     'npm run test:live',
-    'cat live/recordings/genre/box.expected.json 2>/dev/null | head',
-    'git diff -- live/recordings/ > .scratch/recordings.diff',
-    'git add live/recordings/genre/new.steps.json',
+    `cat ${RECORDINGS_DIR}genre/box.expected.json 2>/dev/null | head`,
+    `git diff -- ${RECORDINGS_DIR} > .scratch/recordings.diff`,
+    `git add ${RECORDINGS_DIR}genre/new.steps.json`,
     'git commit -m "docs: the controller runs npm run recordings:approve -- <id>"',
     'cp /tmp/x.mjs live/'
   ]) {
@@ -97,7 +98,7 @@ describe('the recordings hook in a worker session', () => {
 describe('the recordings hook outside a worker session', () => {
   it('allows the controller in the primary checkout to approve and write', () => {
     assert.equal(decide('Bash', { command: 'npm run recordings:approve -- genre/box' }, { project: PRIMARY }), 'allow')
-    assert.equal(decide('Write', { file_path: `${PRIMARY}/live/recordings/genre/box.expected.json` }, { project: PRIMARY }), 'allow')
+    assert.equal(decide('Write', { file_path: `${PRIMARY}/${RECORDINGS_DIR}genre/box.expected.json` }, { project: PRIMARY }), 'allow')
   })
 })
 
@@ -110,7 +111,7 @@ describe('.claude/settings.json', () => {
     for (const tool of ['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash']) assert.equal(matcher.test(tool), true, tool)
   })
 
-  // Chris, 2026-11-17 (#239): `npm ci` in a worker worktree must not prompt. The docs' rule syntax: a Bash rule with no `*`
+  // Chris, 2026-11-17: `npm ci` in a worker worktree must not prompt. The docs' rule syntax: a Bash rule with no `*`
   // matches one exact command, so `npm ci --foo` and `npm install` still prompt (https://code.claude.com/docs/en/permissions).
   it('has one permissions entry: the allow rule `Bash(npm ci)`', () => {
     assert.deepEqual(SETTINGS.permissions, { allow: ['Bash(npm ci)'] })

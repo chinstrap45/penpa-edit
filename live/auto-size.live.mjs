@@ -4,8 +4,8 @@
 // cards' bounding boxes and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARD_GAP_PX, MODE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, SLACK_PX, steady, CARDS, dragFrom } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, afterChange, linkFromNewBoard, newBoardSolveLink, openSolvePage, setTool, waitForTool, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, waitForDesk } from './page.mjs'
+import { CARD_GAP_PX, MODE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, SLACK_PX, steady, CARDS, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, newBoardSolveLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, waitForDesk, useTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
@@ -128,9 +128,6 @@ async function pinUntilTwoRows (page) {
 const box = ({ x, y, w, h }) => ({ x, y, w, h })
 
 const handleOf = (page, card, handle) => page.getByRole('region', { name: card }).getByTestId(`resize-${handle}`)
-const centre = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
-const handlePoint = async (page, card, handle) => centre(await handleOf(page, card, handle).boundingBox())
-const headPoint = async (page, card) => centre(await page.getByRole('region', { name: card }).getByRole('heading', { name: card }).boundingBox())
 
 describe('the Mode card on a tall desk', () => {
   let opened
@@ -326,11 +323,6 @@ describe('the Recent card\'s automatic height (#306)', () => {
   const fitsAndFlush = (read) => ({ fits: Math.abs(read.h - read.needs) <= SLACK_PX, hidden: read.hidden <= 0, flush: Math.abs(read.bottom - read.board) <= SLACK_PX })
   const FITS = { fits: true, hidden: true, flush: true }
   const read = async (page) => ({ ...(await steady(page, readRecentInPage)), board: (await steady(page, readCardsInPage, ['Board'])).Board.bottom })
-  const useTool = async (page, tool) => {
-    await setTool(page, tool)
-    await waitForTool(page, tool)
-    await afterChange(page)
-  }
 
   for (const viewport of [LAPTOP, HUGE]) {
     it(`is as tall as its chips at each tool change, its bottom on the Board's, at ${viewport.width}x${viewport.height}`, async () => {

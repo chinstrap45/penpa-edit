@@ -3,7 +3,7 @@
 // A page that opens in a saved dark theme draws swatches even when the theme's stylesheet arrives after the tools are read.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT, setTheme } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -41,8 +41,7 @@ describe('the Mode card swatches', () => {
     it(`prints every digit at ${WCAG_AA_TEXT}:1 or better against its swatch in the ${theme} theme at 1366x768, with no outline`, async () => {
       const { page } = opened
       await page.setViewportSize(LAPTOP)
-      await page.evaluate((t) => engine.setTheme(t), theme)
-      await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+      await setTheme(page, theme)
       await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__swatches = ${swatchContrastsInPage}` })
       const swatches = await page.evaluate(() => window.__swatches())
       assert.ok(swatches.length >= 12, `${swatches.length} swatches with a digit`)
@@ -57,7 +56,6 @@ describe('the Mode card swatches', () => {
     await afterChange(page)
     const small = await swatchWidth(page)
     await page.setViewportSize(HUGE)
-    // Pass once the desk's scale has applied; a swatch that never grows settles at its small size and fails the assert.
     const big = await settle(async () => (await swatchWidth(page)) / small >= MIN_GROWTH, true)
     assert.equal(big, true, `the swatch stayed ${small}px at 2560x1440`)
   })

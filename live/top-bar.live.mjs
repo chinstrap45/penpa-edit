@@ -2,23 +2,17 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { afterChange, ANSWER_CELL, makeNumberSolveLink, openSolvePage, SAME_ROW_CELL, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, ANSWER_CELL, DIGIT_CELL, openNumberBoard, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
-const CELL = 12
-
 // How long a "the timer held" check watches a paused timer; a held clock cannot be waited for, only watched.
 const HOLD_WATCH_MS = 1500
 
-async function openSolve (options) {
-  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), options)
-  await setTool(opened.page, { mode: 'number', submode: '1' })
-  return opened
-}
+const openSolve = (options) => openNumberBoard(browser(), options)
 
 const canUndo = (page) => page.evaluate(() => engine.getState().canUndo)
 const canRedo = (page) => page.evaluate(() => engine.getState().canRedo)
@@ -35,7 +29,7 @@ async function assertDisabled (page, name, expected, message) {
   assert.equal(await settle(() => button(page, name).isDisabled(), expected), expected, message)
 }
 
-async function enterDigit (page, digit = '1', cell = CELL) {
+async function enterDigit (page, digit = '1', cell = DIGIT_CELL) {
   const before = await typedDigits(page)
   await clickCell(page, cell)
   await page.keyboard.press(digit)
@@ -108,7 +102,7 @@ describe('Pause', () => {
   it('covers the board; a click and a digit change nothing; F4 resumes', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await clickCell(page, CELL)
+    await clickCell(page, DIGIT_CELL)
     assert.equal(await page.evaluate(() => readEngineState().selection.length), 1)
     await button(page, 'Pause').click()
     const covered = page.getByRole('region', { name: 'Paused' })
@@ -116,7 +110,7 @@ describe('Pause', () => {
     assert.equal((await timer(page)).paused, true)
 
     await page.keyboard.press('1')
-    await clickCell(page, CELL + 1)
+    await clickCell(page, DIGIT_CELL + 1)
     assert.deepEqual(await typedDigits(page), [], 'nothing was entered')
     assert.equal(await page.evaluate(() => readEngineState().selection.length), 1, 'and the click moved no selection')
 
@@ -141,8 +135,8 @@ describe('Pause', () => {
   it('disables Undo and Redo, so neither changes the board, until it resumes', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await enterDigit(page, '1', CELL)
-    await enterDigit(page, '2', CELL + 1)
+    await enterDigit(page, '1', DIGIT_CELL)
+    await enterDigit(page, '2', DIGIT_CELL + 1)
     await button(page, 'Undo').click()
     assert.deepEqual(await settle(() => typedDigits(page), ['1']), ['1'], 'one entry to undo and one to redo')
     await assertDisabled(page, 'Redo', false, 'redo before the pause')
@@ -211,7 +205,7 @@ describe('the clock while paused (#532)', () => {
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
-    await settle(async () => (await timer(page)).paused, true)
+    assert.deepEqual(await settle(async () => (await timer(page)).paused, true), true)
     assert.equal(await clockDimmed(page), false)
     assert.equal(await clockHas(page, 'is-solved'), true)
   })
@@ -292,7 +286,7 @@ describe('light and dark', () => {
   })
 })
 
-describe('trial mode', () => {
+describe('Trial', () => {
   const trialShown = async (page) => {
     const label = page.getByText(/^Trial \d+$/)
     return (await label.isVisible()) ? label.textContent() : null
@@ -312,11 +306,11 @@ describe('trial mode', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await expectTrial(page, null, 'no trial on a fresh puzzle')
-    await enterDigit(page, '1', CELL)
+    await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await expectTrial(page, 'Trial 1', 'Try starts a trial')
-    await enterDigit(page, '2', CELL + 1)
-    await enterDigit(page, '3', CELL + 2)
+    await enterDigit(page, '2', DIGIT_CELL + 1)
+    await enterDigit(page, '3', DIGIT_CELL + 2)
     await press(page, 'Discard')
     await expectDigits(page, ['1'], 'the board is as it was before Try')
     await expectTrial(page, null, 'and the trial is over')
@@ -332,13 +326,13 @@ describe('trial mode', () => {
     for (const name of ['Keep all', 'Discard all']) {
       assert.equal(await button(page, name).isVisible(), false, `${name} is hidden with one trial on`)
     }
-    await enterDigit(page, '1', CELL)
+    await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await expectTrial(page, 'Trial 2', 'a Try inside a trial nests')
     for (const name of ['Keep all', 'Discard all']) {
       assert.equal(await button(page, name).isVisible(), true, `${name} shows with two trials on`)
     }
-    await enterDigit(page, '2', CELL + 1)
+    await enterDigit(page, '2', DIGIT_CELL + 1)
     await press(page, 'Discard')
     await expectDigits(page, ['1'], 'only the inner entry is gone')
     await expectTrial(page, 'Trial 1', 'the outer trial is still on')
@@ -350,19 +344,19 @@ describe('trial mode', () => {
   it('Discard all from depth 2 returns to the board before the first Try; Keep all keeps every entry', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await enterDigit(page, '1', CELL)
+    await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
-    await enterDigit(page, '2', CELL + 1)
+    await enterDigit(page, '2', DIGIT_CELL + 1)
     await press(page, 'Try')
-    await enterDigit(page, '3', CELL + 2)
+    await enterDigit(page, '3', DIGIT_CELL + 2)
     await press(page, 'Discard all')
     await expectDigits(page, ['1'], 'every trial entry is gone')
     await expectTrial(page, null, 'and every trial is over')
 
     await press(page, 'Try')
-    await enterDigit(page, '2', CELL + 1)
+    await enterDigit(page, '2', DIGIT_CELL + 1)
     await press(page, 'Try')
-    await enterDigit(page, '3', CELL + 2)
+    await enterDigit(page, '3', DIGIT_CELL + 2)
     await press(page, 'Keep all')
     await expectDigits(page, ['1', '2', '3'], 'Keep all leaves every entry')
     await expectTrial(page, null, 'and ends every trial')
@@ -372,9 +366,9 @@ describe('trial mode', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await press(page, 'Try')
-    await enterDigit(page, '1', CELL)
+    await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
-    await enterDigit(page, '2', CELL + 1)
+    await enterDigit(page, '2', DIGIT_CELL + 1)
     await press(page, 'Undo')
     await expectTrial(page, 'Trial 2', 'an undo back to the stage\'s start keeps it')
     await press(page, 'Undo')
@@ -386,7 +380,7 @@ describe('trial mode', () => {
     const names = ['Try', 'Keep', 'Discard', 'Keep all', 'Discard all']
     t.after(() => context.close())
     await press(page, 'Try')
-    await enterDigit(page, '1', CELL)
+    await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await button(page, 'Pause').click()
     for (const name of names) await assertDisabled(page, name, true, `${name} while paused`)
@@ -398,7 +392,7 @@ describe('trial mode', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await press(page, 'Try')
-    await enterDigit(page, '1', CELL)
+    await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await expectTrial(page, 'Trial 2', 'two trials are on (the premise)')
     await button(page, 'Restart').click()
@@ -418,7 +412,7 @@ describe('trial mode', () => {
       await page.waitForFunction((s) => engine.getTimer().seconds > s, before)
       assert.equal((await timer(page)).paused, false, `the timer runs after ${step}`)
     }
-    await enterDigit(page, '3', CELL)
+    await enterDigit(page, '3', DIGIT_CELL)
     const conflictsBefore = await conflicts()
     await press(page, 'Try')
     await expectRunning('Try')

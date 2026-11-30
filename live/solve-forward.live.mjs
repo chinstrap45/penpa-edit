@@ -1,4 +1,4 @@
-// index.html forwards a solve link to solve.html on a desktop-sized screen (#376, spec #373 § Forwarding), with the same
+// index.html forwards a solve link to solve.html on a desktop-sized screen, with the same
 // query or `#` data, by `location.replace` so Back does not return to it. A phone-sized screen, an edit link and a link
 // the solve page's Penpa+ button marked stay on index.html. Served over one origin, as Pages serves both pages; the board
 // is compared by its givens, read the same way on both pages.
@@ -83,7 +83,7 @@ describe('a solve link opened on index.html', () => {
 
 // The page reads a link's puzzle from its query when the query holds `p=`, else from its `#` data (boot() in general.js), so
 // a link with both is a solve by whichever the page reads. The forward and the Back to new UI button must agree on that
-// (#430, #463): a link the page is forwarded away from needs no button, and one it stays on as a solve needs it.
+// A link the page is forwarded away from needs no button, and one it stays on as a solve needs it.
 describe('a link with both a query and `#` data opened on index.html', () => {
   let hashLink
   before(async () => { hashLink = await makeNumberSolveLink(browser()) })

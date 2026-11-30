@@ -33,14 +33,14 @@ describe('Unpin all', () => {
   it('is disabled when nothing is pinned', inPinnedPage(async (page) => {
     assert.equal(await unpinAll(page).isDisabled(), false, 'enabled with pins')
     await unpinAll(page).click()
-    await settle(() => unpinAll(page).isDisabled(), true)
+    assert.deepEqual(await settle(() => unpinAll(page).isDisabled(), true), true)
     assert.equal(await unpinAll(page).isDisabled(), true)
   }))
 
   it('stays empty after a reload, and Puzzle defaults brings the defaults back', inPinnedPage(async (page) => {
     const defaults = await pinChipTexts(page)
     await unpinAll(page).click()
-    await settle(() => pinChipTexts(page), [])
+    assert.deepEqual(await settle(() => pinChipTexts(page), []), [])
     await page.reload()
     await waitForDesk(page)
     assert.deepEqual(await pinChipTexts(page), [], 'still empty after the reload')

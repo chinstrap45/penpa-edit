@@ -1,6 +1,5 @@
 // Tier C's puzzles (`live/tier-c.mjs`): each built on a fresh page, its answer found in Node, checked valid, written as
-// the author's answer, and its solve link made with the answer check on; and the puzzle of a solver's converted solve
-// history, read back from its recording. Not a check itself, so `live/**/*.live.mjs` skips it.
+// the author's answer, and its solve link made with the answer check on. Not a check itself, so `live/**/*.live.mjs` skips it.
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { random } from './fuzz.mjs'
 import { withPage } from './page.mjs'
@@ -279,13 +278,13 @@ function cellsInPage () {
   })
 }
 
-export function openingModeInPage () {
+function openingModeInPage () {
   const edit = pu.mode[pu.mode.qa].edit_mode
   const [submode, style] = pu.mode[pu.mode.qa][edit]
   return { mode: edit, submode, style }
 }
 
-export function pointsInPage (nums) {
+function pointsInPage (nums) {
   return Object.fromEntries(nums.map((n) => [n, { x: pu.point[n].x, y: pu.point[n].y }]))
 }
 
@@ -314,7 +313,7 @@ async function slitherlinkBoard (page) {
   return { rows, cols, clues, edges, corners: cornerNums }
 }
 
-export function answerLinkInPage ({ writes, boxes }) {
+function answerLinkInPage ({ writes, boxes }) {
   for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
   for (const id of boxes) document.getElementById(id).checked = true
   for (const [prop, key, value] of writes) pu.pu_a[prop][key] = value
@@ -443,43 +442,4 @@ async function solvePage (browser, source, nums) {
 export async function buildPuzzle (browser, name, { open } = {}) {
   const { nums, ...puzzle } = await withPage(browser, '', (page) => BUILDERS[name](page, open))
   return { name, ...puzzle, ...await solvePage(browser, puzzle.source, nums) }
-}
-
-const HISTORY_GENRES = {
-  symbol: { kind: 'stars', box: 'sol_star', isAnswer: (value) => value[1] === 'star' && value[0] >= 1 && value[0] <= 3 },
-  lineE: { kind: 'edges', box: 'sol_loopedge', isAnswer: (value, key) => key.includes(',') && value === LINE }
-}
-
-// The puzzle of a solver's history on `page` (the history's puzzle, with nothing entered), from `last`, its final board
-// as `[prop, key, value]` entries: its answer (each entry the genre counts), the writes and box that make it the
-// author's answer, and what the generator needs to solve it again. Refused when the board holds no answer of a known
-// genre, or when the answer is not a valid solution of the board: an unfinished or wrong solve.
-export async function historyPuzzle (page, last) {
-  const found = Object.keys(HISTORY_GENRES).filter((prop) => last.some(([p, key, value]) => p === prop && HISTORY_GENRES[prop].isAnswer(value, String(key))))
-  if (found.length !== 1) throw new Error(`the history's last board holds ${found.length ? 'answers of two genres' : 'no star battle or slitherlink answer'}`)
-  const [prop] = found
-  const { kind, box, isAnswer } = HISTORY_GENRES[prop]
-  const writes = last.filter(([p, key, value]) => p === prop && isAnswer(value, String(key)))
-  if (kind === 'stars') {
-    const { cells, n, regions } = await starbattleBoard(page)
-    const stars = writes.map(([, key]) => cells.indexOf(Number(key)))
-    const k = stars.length / n
-    if (!isStarbattleSolution(stars, regions, n, k)) throw new Error(`the history's last board is not a solved star battle (${stars.length} stars on a ${n}x${n} board)`)
-    return { kind, box, writes, answer: stars.map((i) => ({ num: cells[i] })), cells, nums: cells }
-  }
-  const { rows, cols, clues, edges, corners } = await slitherlinkBoard(page)
-  const on = writes.map(([, key]) => edges.findIndex((e) => `${e.a},${e.b}` === key))
-  if (on.includes(-1) || !isSlitherlinkSolution(on, clues, rows, cols)) throw new Error(`the history's last board is not a solved slitherlink (${on.length} edges)`)
-  return { kind, box, writes, answer: on.map((i) => edges[i]), edges, nums: [...corners, ...edges.map((e) => e.mid)] }
-}
-
-export async function puzzleFromRecording (browser, id, recording) {
-  const { source } = recording.header
-  const last = Object.entries(recording.final.pu_a).flatMap(([prop, values]) =>
-    HISTORY_GENRES[prop] ? Object.entries(values).map(([key, value]) => [prop, key, value]) : [])
-  const { nums, box, writes, ...puzzle } = await withPage(browser, source, async (page) => {
-    await boardLoaded(page)
-    return historyPuzzle(page, last)
-  })
-  return { name: id, source, ...puzzle, ...await solvePage(browser, source, nums) }
 }

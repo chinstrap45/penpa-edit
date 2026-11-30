@@ -1,0 +1,317 @@
+// Board coordinates on the grids Penpa+ draws: a square-cell grid gets row and column numbers 1..N aligned to the cell centres; a hex, tri,
+// pyramid or truncated-square grid gets one number per row of cells; every other shape gets reference bands, letters A, B, C... across the top
+// and numbers 1, 2, 3... down the left, equal bands over the grid's bounding box. Also the labels' contrast, and their sliding to the card's
+// edges when the board is zoomed past its card and scrolled. Label positions are read against the cells Penpa+ draws. The shared reads are in
+// board-coordinates.mjs.
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { IMPORTS } from './tier-c-puzzles.mjs'
+import { settle } from './settle.mjs'
+import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT, showTheme, assertLabelsReadable, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
+
+const browser = useBrowser()
+const boardLink = (options) => boardLinkOf(browser(), options)
+
+async function assertAligned (page, columns, rows) {
+  const { canvas, cells } = await readCells(page)
+  const labels = await page.evaluate(labelsInPage)
+  const top = labels.filter((l) => l.axis === 'column' && l.side === 'start')
+  const left = labels.filter((l) => l.axis === 'row' && l.side === 'start')
+  assert.deepEqual(top.map((l) => l.text), Array.from({ length: columns }, (_, i) => String(i + 1)), 'columns are numbered 1..N')
+  assert.deepEqual(left.map((l) => l.text), Array.from({ length: rows }, (_, i) => String(i + 1)), 'rows are numbered 1..N')
+  const keys = Object.keys(cells).sort((a, b) => { const [ar, ac] = a.split(',').map(Number); const [br, bc] = b.split(',').map(Number); return ar - br || ac - bc })
+  const firstRow = Number(keys[0].split(',')[0])
+  const firstColumn = Math.min(...keys.map((k) => Number(k.split(',')[1])))
+  top.forEach((l, i) => {
+    const cell = cells[`${firstRow},${firstColumn + i}`]
+    assert.ok(Math.abs(l.cx - (cell.left + cell.right) / 2) <= SLACK_PX, `column ${i + 1} label is over its cell centre: ${l.cx} vs ${(cell.left + cell.right) / 2}`)
+    assert.ok(l.bottom <= canvas.top + SLACK_PX, `column ${i + 1} label is above the canvas`)
+  })
+  left.forEach((l, j) => {
+    const cell = cells[`${firstRow + j},${firstColumn}`]
+    assert.ok(Math.abs(l.cy - (cell.top + cell.bottom) / 2) <= SLACK_PX, `row ${j + 1} label is beside its cell centre: ${l.cy} vs ${(cell.top + cell.bottom) / 2}`)
+    assert.ok(l.right <= canvas.left + SLACK_PX, `row ${j + 1} label is left of the canvas`)
+  })
+}
+
+// Runs in the page, given the board canvas: the box (viewport px) round everything drawn on it, read from its pixels (anything that is
+// neither transparent nor near white), and where the canvas lies. Not Penpa+'s point list, which the engine's own reading uses.
+function drawnBoxInPage (canvas) {
+  const origin = canvas.getBoundingClientRect()
+  const scale = canvas.width / origin.width
+  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+  let left = Infinity; let top = Infinity; let right = -Infinity; let bottom = -Infinity
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] > 0 && Math.min(data[i], data[i + 1], data[i + 2]) < 240) {
+      const x = (i / 4) % canvas.width
+      const y = Math.floor(i / 4 / canvas.width)
+      left = Math.min(left, x); right = Math.max(right, x + 1); top = Math.min(top, y); bottom = Math.max(bottom, y + 1)
+    }
+  }
+  return {
+    area: { left: origin.left + left / scale, right: origin.left + right / scale, top: origin.top + top / scale, bottom: origin.top + bottom / scale },
+    canvas: { left: origin.left, top: origin.top }
+  }
+}
+
+const bandNames = (n) => {
+  const names = []
+  for (let i = 0; i < n; i++) {
+    let name = ''
+    for (let k = i; k >= 0; k = Math.floor(k / 26) - 1) name = String.fromCharCode(65 + (k % 26)) + name
+    names.push(name)
+  }
+  return names
+}
+
+async function assertBands (page, columns, rows) {
+  const handle = await page.evaluateHandle(boardCanvasInPage)
+  let read
+  try { read = await page.evaluate(drawnBoxInPage, handle) } finally { await handle.dispose() }
+  const { area, canvas } = read
+  const labels = await page.evaluate(labelsInPage)
+  const check = (axis, texts, centre, from, to, outside) => {
+    const own = labels.filter((l) => l.axis === axis && l.side === 'start')
+    assert.deepEqual(own.map((l) => l.text), texts, `${axis} bands are named in order`)
+    const width = (to - from) / own.length
+    own.map(centre).forEach((c, i) => assert.ok(Math.abs(c - (from + width * (i + 0.5))) <= DRAWN_SLACK_PX, `${axis} band ${i + 1} is centred at ${from + width * (i + 0.5)}, was ${c}`))
+    own.forEach((l) => assert.ok(outside(l) <= SLACK_PX, `${axis} label ${l.text} is outside the canvas`))
+  }
+  check('column', bandNames(columns), (l) => l.cx, area.left, area.right, (l) => l.bottom - canvas.top)
+  check('row', Array.from({ length: rows }, (_, i) => String(i + 1)), (l) => l.cy, area.top, area.bottom, (l) => l.right - canvas.left)
+}
+
+const switchChecked = async (page) => {
+  await openSettings(page)
+  const checked = await page.getByRole('switch', { name: SWITCH }).isChecked()
+  await closeSettings(page)
+  return checked
+}
+
+describe('board coordinates on a square-cell grid', () => {
+  it('are off by default', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    assert.deepEqual(await page.evaluate(labelsInPage), [])
+    assert.equal(await switchChecked(page), false, 'the switch is there, and off')
+    await context.close()
+  })
+
+  it('show 1-9 on a sudoku at Fit and after zooming in twice, and the setting survives a reload', async () => {
+    const { context, page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true })
+    const cellWithout = await cellSize(page)
+    await flipSettingsSwitch(page, SWITCH)
+    assert.ok(await cellSize(page) < cellWithout, 'Fit gives the numbers their room, so the cells get smaller')
+    const body = await page.evaluate(() => { const b = document.querySelector('section[aria-label="Board"] .ui-body'); return { w: b.scrollWidth - b.clientWidth, h: b.scrollHeight - b.clientHeight } })
+    assert.deepEqual(body, { w: 0, h: 0 }, 'the Board card does not scroll at Fit')
+    await assertAligned(page, 9, 9)
+    const card = await page.evaluate(() => document.querySelector('section[aria-label="Board"]').getBoundingClientRect().toJSON())
+    for (const l of await page.evaluate(labelsInPage)) {
+      assert.ok(l.left >= card.left && l.right <= card.right && l.top >= card.top && l.bottom <= card.bottom, `label ${l.axis} ${l.text} is inside the Board card`)
+    }
+    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await assertAligned(page, 9, 9)
+    await page.getByRole('button', { name: 'Fit', exact: true }).click()
+    await assertAligned(page, 9, 9)
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await settle(async () => (await page.evaluate(labelsInPage)).length, 36), 36, 'the labels are back after a reload')
+    await assertAligned(page, 9, 9)
+    assert.equal(await switchChecked(page), true, 'the switch is on after a reload')
+    await context.close()
+  })
+
+  it('read at WCAG AA against what is behind them in both themes, on all four sides of a framed grid', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await assertLabelsReadable(page)
+    await context.close()
+  })
+
+  it('tint the gutter only while they are on, and only in the light theme', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    const gutterColour = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).backgroundColor)
+    const lightOff = await gutterColour()
+    await showTheme(page, 'dark')
+    const darkOff = await gutterColour()
+    await showTheme(page, 'light')
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal(await gutterColour(), `rgb(${GUTTER_TINT.join(', ')})`, 'turning them on tints the light gutter')
+    assert.notEqual(lightOff, `rgb(${GUTTER_TINT.join(', ')})`, 'the light gutter has no tint while they are off')
+    await showTheme(page, 'dark')
+    assert.equal(await gutterColour(), darkOff, 'the dark gutter is the one it has with them off')
+    await context.close()
+  })
+
+  it('draw at 19 px and keep clear of the board by the gutter, not by Penpa+\'s canvas margin', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const sizes = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => getComputedStyle(n).fontSize))
+    assert.deepEqual(sizes, Array(36).fill(`${LABEL_PX}px`), 'every label is 19 px at text scale 1')
+    const { canvas } = await readCells(page)
+    for (const l of (await page.evaluate(labelsInPage)).filter((n) => n.side === 'start')) {
+      const clearance = l.axis === 'column' ? canvas.top - l.bottom : canvas.left - l.right
+      assert.ok(clearance >= MIN_CLEARANCE_PX, `${l.axis} ${l.text} is ${clearance} px from the canvas edge, wanted at least ${MIN_CLEARANCE_PX}`)
+    }
+    await context.close()
+  })
+
+  it('number a rectangular grid by its own rows and columns', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 8 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await assertAligned(page, 6, 8)
+    await context.close()
+  })
+
+  it('keep clear of an outside-clue band', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 7, rows: 7, space: 1 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    // The band takes one column and one row of the grid's size.
+    await assertAligned(page, 6, 6)
+    await context.close()
+  })
+
+  it('stay on their own rows and columns when Penpa+ keeps its cell list in another order', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6 }), { served: true })
+    // Box mode takes a cell out with splice and puts it back at the end, and the link keeps that order.
+    await page.evaluate(() => pu.centerlist.push(pu.centerlist.shift()))
+    await flipSettingsSwitch(page, SWITCH)
+    await assertAligned(page, 6, 6)
+    await context.close()
+  })
+
+  it('keep a row and a column of the grid when Box mode took a cell out', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6 }), { served: true })
+    await page.evaluate(() => pu.centerlist.splice(14, 1))
+    await flipSettingsSwitch(page, SWITCH)
+    await assertAligned(page, 6, 6)
+    await context.close()
+  })
+})
+
+// Band counts for a 6 x 6 board of each shape, and a 20-side hexagon wide enough to run past Z. A band is about 1.5 cells wide, so columns is the
+// width over 1.5 cells, rounded; rows counts rows of cells on a grid numbered by row, else row bands.
+const SHAPES = [
+  { gridtype: 'hex', size: 6, columns: 8, rows: 11, byRow: true },
+  { gridtype: 'tri', size: 6, columns: 6, rows: 6, byRow: true },
+  { gridtype: 'pyramid', size: 6, columns: 4, rows: 6, byRow: true },
+  { gridtype: 'truncated_square', size: 6, columns: 9, rows: 12, byRow: true },
+  { gridtype: 'hex', size: 20, columns: 28, rows: 39, byRow: true },
+  { gridtype: 'snub_square', size: 6, columns: 12, rows: 12 },
+  { gridtype: 'cairo_pentagonal', size: 6, columns: 10, rows: 10 },
+  { gridtype: 'iso', size: 6, columns: 7, rows: 9 },
+  { gridtype: 'tetrakis_square', size: 6, columns: 12, rows: 12 },
+  { gridtype: 'rhombitrihexagonal', size: 6, columns: 10, rows: 11 },
+  { gridtype: 'deltoidal_trihexagonal', size: 6, columns: 10, rows: 11 }
+]
+
+function cellRowsInPage ({ canvas, tolerance }) {
+  const origin = canvas.getBoundingClientRect()
+  const ys = pu.centerlist.map((id) => {
+    const corners = pu.point[id].surround.map((s) => pu.point[s].y)
+    return origin.top + (Math.min(...corners) + Math.max(...corners)) / 2
+  }).sort((a, b) => a - b)
+  return ys.filter((y, i) => i === 0 || y - ys[i - 1] > tolerance)
+}
+
+async function assertRowNumbers (page, columns, rows) {
+  const handle = await page.evaluateHandle(boardCanvasInPage)
+  let cellRows
+  try { cellRows = await page.evaluate(cellRowsInPage, { canvas: handle, tolerance: SLACK_PX }) } finally { await handle.dispose() }
+  assert.equal(cellRows.length, rows, 'the grid has this many rows of cells')
+  const labels = await page.evaluate(labelsInPage)
+  const left = labels.filter((l) => l.axis === 'row' && l.side === 'start')
+  assert.deepEqual(left.map((l) => l.text), Array.from({ length: rows }, (_, i) => String(i + 1)), 'rows are numbered 1..N from the top')
+  left.forEach((l, i) => assert.ok(Math.abs(l.cy - cellRows[i]) <= SLACK_PX, `row ${l.text} is at its row's y ${cellRows[i]}, was ${l.cy}`))
+  assert.deepEqual(labels.filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text), bandNames(columns), 'columns are lettered')
+  assert.equal(left.some((l) => l.band), false, 'row numbers are exact, so not drawn as bands')
+  assert.equal(labels.filter((l) => l.axis === 'column' && l.side === 'start').every((l) => l.band), true, 'column letters are bands')
+  const far = (axis) => labels.filter((l) => l.axis === axis && l.side === 'end').map((l) => l.text)
+  assert.deepEqual(far('row'), left.map((l) => l.text), 'the row numbers repeat on the right')
+  assert.deepEqual(far('column'), bandNames(columns), 'the column letters repeat at the bottom')
+}
+
+describe('board coordinates on a grid that is not square', () => {
+  for (const { gridtype, size, columns, rows, byRow } of SHAPES) {
+    const what = byRow ? `${rows} numbers, one per row of cells, and ${columns} letters` : `${columns} letters and ${rows} numbers as equal bands in the`
+    it(`show ${what} ${gridtype} grid of size ${size} at Fit and after zooming`, async () => {
+      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: size, rows: size, gridtype }), { served: true })
+      assert.deepEqual(await page.evaluate(labelsInPage), [], 'off by default')
+      const check = byRow ? () => assertRowNumbers(page, columns, rows) : () => assertBands(page, columns, rows)
+      await flipSettingsSwitch(page, SWITCH)
+      await check()
+      await page.getByRole('button', { name: 'Zoom in' }).click()
+      await page.getByRole('button', { name: 'Zoom in' }).click()
+      await check()
+      await page.getByRole('button', { name: 'Fit', exact: true }).click()
+      await check()
+      await context.close()
+    })
+  }
+
+  it('turn a square puzzle opened with the setting on into row numbers and letters when the next puzzle is a hexagon grid', async () => {
+    const square = await boardLink({ columns: 6, rows: 6 })
+    const hex = await boardLink({ columns: 6, rows: 6, gridtype: 'hex' })
+    const { context, page } = await openSolvePage(browser(), square, { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    assert.equal((await page.evaluate(labelsInPage)).length, 24)
+    const here = page.url().split('#')[0]
+    await page.goto('about:blank')
+    await page.goto(here + hex)
+    await waitForDesk(page)
+    await assertRowNumbers(page, 8, 11)
+    await context.close()
+  })
+})
+
+// The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a 19 px label centred
+// in a 30 px gutter leaves 5.5 px above a column label's box, while a 24 px gutter would leave 2.5 px.
+const LABEL_PX = 19
+const MIN_CLEARANCE_PX = 5
+
+async function alongBoard (page) {
+  const { canvas } = await readCells(page)
+  const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+  return labels.map((l) => (l.axis === 'column' ? l.cx - canvas.left : l.cy - canvas.top))
+}
+
+async function assertSticky (page, before) {
+  const view = await page.evaluate(bodyViewInPage)
+  const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
+  const along = await alongBoard(page)
+  assert.equal(labels.length, before.length, 'the same labels are drawn')
+  let shown = 0
+  labels.forEach((l, i) => {
+    assert.ok(Math.abs(along[i] - before[i]) <= SLACK_PX, `${l.axis} ${l.text} keeps its place along the board: ${along[i]} vs ${before[i]}`)
+    const isColumn = l.axis === 'column'
+    const inView = isColumn ? l.cx >= view.left + GUTTER_PX && l.cx <= view.right : l.cy >= view.top + GUTTER_PX && l.cy <= view.bottom
+    if (!inView) return
+    shown++
+    assert.ok(l.left >= view.left - SLACK_PX && l.right <= view.right + SLACK_PX && l.top >= view.top - SLACK_PX && l.bottom <= view.bottom + SLACK_PX, `${l.axis} ${l.text} is inside the card's visible area`)
+    if (isColumn) assert.ok(l.top <= view.top + GUTTER_PX + SLACK_PX, `column ${l.text} sits at the card's top edge: ${l.top} vs ${view.top}`)
+    else assert.ok(l.left <= view.left + GUTTER_PX + SLACK_PX, `row ${l.text} sits at the card's left edge: ${l.left} vs ${view.left}`)
+  })
+  assert.ok(shown >= 2, 'some labels are in view')
+}
+
+describe('board coordinates when the board is zoomed past its card and scrolled', () => {
+  for (const { name, options, columns, rows } of [
+    { name: 'a 9x9 square grid', options: { columns: 9, rows: 9 }, columns: 9, rows: 9 },
+    { name: 'a hexagon grid', options: { columns: 6, rows: 6, gridtype: 'hex' }, columns: 8, rows: 11 }
+  ]) {
+    it(`stay in view at the card's top and left edges on ${name}`, async () => {
+      const { context, page } = await openSolvePage(browser(), await boardLink(options), { served: true })
+      await flipSettingsSwitch(page, SWITCH)
+      await zoomIn(page)
+      assert.deepEqual(await page.evaluate(stickOffsetsInPage), { x: '0px', y: '0px' }, 'no slide before the board scrolls')
+      if (!options.gridtype) await assertAligned(page, columns, rows)
+      const home = await alongBoard(page)
+      assert.equal(home.length, columns + rows)
+      const slid = await scrollThird(page)
+      assert.ok(parseFloat(slid.x) > 0 && parseFloat(slid.y) > 0, `the scroll itself slides the labels (${slid.x}, ${slid.y})`)
+      await assertSticky(page, home)
+      await context.close()
+    })
+  }
+})

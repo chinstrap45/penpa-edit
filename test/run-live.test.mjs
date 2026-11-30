@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
 import { chooseLiveFiles, ENGINE_FILES, engineInputs, pageReach, partOf, SAFETY_NET_FILES } from '../live/run-live.mjs'
 
@@ -34,7 +35,7 @@ describe('chooseLiveFiles', () => {
 
   for (const path of ['docs/index.html', 'docs/js/class_p.js', 'docs/js/progress_autosave.js', 'docs/js/libs/gif.worker.js',
     'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png', 'docs/js/images/new_year.jpg',
-    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/recordings/value/a.json', 'live/replay.mjs',
+    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', `${RECORDINGS_DIR}value/a.json`, 'live/replay.mjs',
     'live/fuzz.mjs', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs', 'live/plants.mjs', 'live/canonical-state.mjs',
     'live/page.mjs', 'live/settle.mjs', 'live/engine-replay-0.live.mjs', 'live/fuzz.live.mjs', 'live/run-live.mjs',
     'package.json', 'package-lock.json', '.github/workflows/ci.yml', '.github/actions/setup-tests/action.yml']) {
@@ -114,6 +115,14 @@ describe('partOf', () => {
     const engineParts = ['live/engine-replay-0.live.mjs', 'live/engine-replay-1.live.mjs', 'live/engine-replay-2.live.mjs']
       .map((file) => parts.findIndex((part) => part.includes(file)))
     assert.equal(new Set(engineParts).size, 3)
+  })
+
+  it('puts the three board-coordinates live files in different parts of the four CI runs (#561)', () => {
+    const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
+    const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-'))
+    assert.equal(files.length, 3)
+    const parts = files.map((file) => [1, 2, 3, 4].find((k) => partOf(onDisk, k, 4).includes(file)))
+    assert.equal(new Set(parts).size, 3, `the files ${files.join(', ')} ran in parts ${parts.join(', ')}`)
   })
 
   it('leaves a part empty when there are fewer files than parts', () => {

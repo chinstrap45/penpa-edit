@@ -1,4 +1,4 @@
-// The expected-file gate (#33, `.github/scripts/expected-gate.mjs`) on hand-built inputs: which changed expected files a
+// The expected-file gate (`.github/scripts/expected-gate.mjs`) on hand-built inputs: which changed expected files a
 // PR's tickets listed in advance, and the plain-words diff its PR comment carries. The GitHub and git calls that feed
 // it are proven by the PR runs of `.github/workflows/ci.yml`; the `main` describe below runs the script itself on a
 // scratch repo with a stubbed `gh`.
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { after, describe, it } from 'node:test'
 import { DIFF_LINES, commentBody, gateVerdict, listedIds } from '../.github/scripts/expected-gate.mjs'
 import { expectedDiff } from '../live/expected-diff.mjs'
+import { EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX } from '../live/recordings.mjs'
 import { stubGh } from './stub-gh.mjs'
 
 const LISTING = (...lines) => `Fix the thing.\n\n## Expected changes\n\n${lines.join('\n')}\n\n## Acceptance\n\n- \`genre/not-a-listing\`: no\n`
@@ -151,11 +152,11 @@ describe('expectedDiff', () => {
 })
 
 // `main` and `diffLines` end to end: the script runs as `ci.yml` runs it, in a scratch git repo laid out like the fork's
-// (`live/recordings/<id>.expected.json` beside its steps file), with `gh` stubbed to answer `pr view` and the ticket's
+// (the recordings module's directory, `<id>` + its expected suffix beside its steps file), with `gh` stubbed to answer `pr view` and the ticket's
 // body edits.
 describe('main, on a scratch repo with a stubbed gh', () => {
   const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'scripts', 'expected-gate.mjs')
-  const DIR = 'live/recordings/genre'
+  const DIR = `${RECORDINGS_DIR}genre`
   const STEPS = [{ kind: 'key', call: 'key_number', args: ['3'] }]
   const expected = (...states) => JSON.stringify({ checkpoints: states.map((state, step) => ({ step, state })) })
   const COMMIT_DAY = '2026-11-11T12:00:00Z'
@@ -177,17 +178,17 @@ describe('main, on a scratch repo with a stubbed gh', () => {
     })
     const write = (id, suffix, text) => {
       mkdirSync(join(root, DIR), { recursive: true })
-      writeFileSync(join(root, `live/recordings/${id}${suffix}`), text)
+      writeFileSync(join(root, `${RECORDINGS_DIR}${id}${suffix}`), text)
     }
     git('init', '-q', '-b', 'master')
     for (const id of ['genre/box', 'genre/gone', 'genre/kept']) {
-      write(id, '.steps.json', JSON.stringify({ steps: STEPS }))
-      write(id, '.expected.json', expected(['a = 1']))
+      write(id, STEPS_SUFFIX, JSON.stringify({ steps: STEPS }))
+      write(id, EXPECTED_SUFFIX, expected(['a = 1']))
     }
     git('add', '.')
     git('commit', '-q', '-m', 'base')
     const base = git('rev-parse', 'HEAD').trim()
-    change({ write, remove: (id) => git('rm', '-q', `live/recordings/${id}.expected.json`) })
+    change({ write, remove: (id) => git('rm', '-q', `${RECORDINGS_DIR}${id}${EXPECTED_SUFFIX}`) })
     git('add', '-A')
     git('commit', '-q', '-m', 'head', '--allow-empty')
     if (later) {
@@ -226,7 +227,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   })
 
   it('fails an unlisted modified expected file, naming its diff in words', () => {
-    const repo = scratchRepo(({ write }) => write('genre/box', '.expected.json', expected(['a = 2'])))
+    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])))
     const gate = runGate(repo)
     assert.equal(gate.status, 1)
     assert.equal(gate.output, 'changed=true\n')
@@ -235,7 +236,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   })
 
   it('passes a modified expected file a closed ticket listed before the fix started', () => {
-    const repo = scratchRepo(({ write }) => write('genre/box', '.expected.json', expected(['a = 2'])))
+    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])))
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
     const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body, EDIT_BEFORE) } })
     assert.equal(gate.status, 0)
@@ -243,7 +244,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   })
 
   it('fails a modified expected file the ticket listed only after the fix started', () => {
-    const repo = scratchRepo(({ write }) => write('genre/box', '.expected.json', expected(['a = 2'])))
+    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])))
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
     const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body, EDIT_AFTER) } })
     assert.equal(gate.status, 1)
@@ -251,7 +252,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   })
 
   it('dates the fix from its earliest commit, so a ticket listing between two commits is after the fix started', () => {
-    const repo = scratchRepo(({ write }) => write('genre/box', '.expected.json', expected(['a = 2'])), true)
+    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])), true)
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
     const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body, EDIT_AFTER) } })
     assert.equal(gate.status, 1)
@@ -260,8 +261,8 @@ describe('main, on a scratch repo with a stubbed gh', () => {
 
   it('passes a new expected file unlisted, with a one-line summary of its checkpoints', () => {
     const repo = scratchRepo(({ write }) => {
-      write('genre/fresh', '.steps.json', JSON.stringify({ steps: STEPS }))
-      write('genre/fresh', '.expected.json', expected(['a = 1'], ['a = 2']))
+      write('genre/fresh', STEPS_SUFFIX, JSON.stringify({ steps: STEPS }))
+      write('genre/fresh', EXPECTED_SUFFIX, expected(['a = 1'], ['a = 2']))
     })
     const gate = runGate(repo)
     assert.equal(gate.status, 0)
@@ -278,10 +279,10 @@ describe('main, on a scratch repo with a stubbed gh', () => {
 
   it('judges each file in a mixed change on its own: listed passes, unlisted fails, new passes', () => {
     const repo = scratchRepo(({ write }) => {
-      write('genre/box', '.expected.json', expected(['a = 2']))
-      write('genre/kept', '.expected.json', expected(['a = 3']))
-      write('genre/fresh', '.steps.json', JSON.stringify({ steps: STEPS }))
-      write('genre/fresh', '.expected.json', expected(['a = 1']))
+      write('genre/box', EXPECTED_SUFFIX, expected(['a = 2']))
+      write('genre/kept', EXPECTED_SUFFIX, expected(['a = 3']))
+      write('genre/fresh', STEPS_SUFFIX, JSON.stringify({ steps: STEPS }))
+      write('genre/fresh', EXPECTED_SUFFIX, expected(['a = 1']))
     })
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
     const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body) } })
@@ -293,7 +294,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   })
 
   it('says "no checkpoint changed" for a modified file whose checkpoints are the same', () => {
-    const repo = scratchRepo(({ write }) => write('genre/box', '.expected.json', JSON.stringify({ checkpoints: [{ step: 0, state: ['a = 1'] }], note: 'reformatted' })))
+    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, JSON.stringify({ checkpoints: [{ step: 0, state: ['a = 1'] }], note: 'reformatted' })))
     const gate = runGate(repo)
     assert.equal(gate.status, 1)
     assert.match(gate.comment, /- no checkpoint changed\n/)

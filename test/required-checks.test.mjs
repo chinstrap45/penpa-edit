@@ -1,4 +1,4 @@
-// The ruleset that makes the safety-net checks required on master (#33, `.github/scripts/require-checks.sh`), read
+// The ruleset that makes the safety-net checks required on master (`.github/scripts/require-checks.sh`), read
 // from its dry run: it requires exactly CI's jobs, and the nightly upstream merge posts a status for exactly those, so
 // its direct push to master is not refused. Applying it is Chris's, once.
 import assert from 'node:assert/strict'
@@ -13,7 +13,7 @@ const ruleset = JSON.parse(execFileSync('bash', [path('.github/scripts/require-c
 const required = ruleset.rules.find((r) => r.type === 'required_status_checks').parameters.required_status_checks.map((c) => c.context).sort()
 
 // The job ids under `jobs:` in a workflow file, each a check context of its own, less each part another job `needs`:
-// the job that waits on its parts is the check (#268).
+// the job that waits on its parts is the check.
 function checkIds (file) {
   const jobs = readFileSync(path(file), 'utf8').split(/^jobs:\n/m)[1]
   const parts = [...jobs.matchAll(/^ {4}needs: \[([\w, -]+)\]$/gm)].flatMap((m) => m[1].split(/,\s*/))
@@ -49,6 +49,12 @@ describe('the master ruleset', () => {
     assert.match(test, /^ {10}\[\[ \$UNIT == success && \$LIVE == success \]\]$/m)
   })
 
+  it('has the expected-files job install nothing: no `npm ci`, no npm cache', () => {
+    const job = ciJob('expected-files')
+    assert.match(job, /expected-gate\.mjs/)
+    assert.doesNotMatch(job, /npm ci|cache: npm/)
+  })
+
   it('is satisfied by the statuses the nightly upstream merge posts', () => {
     const posted = [...NIGHTLY.matchAll(/-f context=([\w-]+)/g)].map((m) => m[1]).sort()
     assert.deepEqual(posted, required)
@@ -60,7 +66,7 @@ const step = (id) => NIGHTLY.match(new RegExp(`^ {6}- id: ${id}\n[\\s\\S]*?(?=^ 
 
 describe('the nightly upstream merge', () => {
   it('checks the merged tree against master for changed expected files', () => {
-    assert.match(step('expected'), /run: bash \.github\/scripts\/expected-unchanged\.sh HEAD\^1 "\$REPORT"$/m)
+    assert.match(step('expected'), /run: node \.github\/scripts\/expected-unchanged\.mjs HEAD\^1 HEAD "\$REPORT"$/m)
   })
 
   it("posts each status only when that status's own step passed on the merged commit", () => {

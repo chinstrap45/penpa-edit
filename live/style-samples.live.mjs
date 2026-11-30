@@ -1,4 +1,4 @@
-// Every style the bridge lists draws a sample in the tool cards (#429), not the text fallback that `styleSample` in
+// Every style the bridge lists draws a sample in the tool cards, not the text fallback that `styleSample` in
 // `docs/ui/tool-cards.js` gives a name it does not know (the name as text, or `#n` for an unnamed style). A style renamed in the
 // bridge without its sample would otherwise lose its picture with no error. The solve page is read through `engine.listTools()` and
 // the Mode card's style buttons.
@@ -41,7 +41,7 @@ describe('the tool cards draw a sample for every style', () => {
       await setTool(page, { mode, submode })
       await waitForTool(page, { mode, submode })
       // The card redraws a frame after the tool changes.
-      await settle(async () => (await page.evaluate(fallbackSamplesInPage)).map((d) => d.name), names)
+      assert.deepEqual(await settle(async () => (await page.evaluate(fallbackSamplesInPage)).map((d) => d.name), names), names)
       const samples = await page.evaluate(fallbackSamplesInPage)
       assert.deepEqual(samples.map((s) => s.name), names, `${mode} ${submode}: the card draws a button for each style`)
       for (const s of samples) {

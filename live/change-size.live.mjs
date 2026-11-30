@@ -4,6 +4,7 @@ import { describe, it } from 'node:test'
 import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, closeSettings, waitForDesk, cellSize } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
+import { dragFrom, handlePoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -289,12 +290,7 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     await (await openSettings(page)).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     await closeSettings(page)
-    const handle = await rules(page).getByTestId('resize-bottom-right').boundingBox()
-    const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
-    await page.mouse.move(from.x, from.y)
-    await page.mouse.down()
-    await page.mouse.move(from.x + 40, from.y + 30, { steps: 5 })
-    await page.mouse.up()
+    await dragFrom(page, await handlePoint(page, 'Rules'), 40, 30)
   }
 
   for (const resizes of [1, 2]) {
@@ -325,7 +321,7 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
-    await settle(() => page.evaluate(() => engine.getTimer().paused), true)
+    assert.deepEqual(await settle(() => page.evaluate(() => engine.getTimer().paused), true), true)
     await page.getByRole('button', { name: 'Close', exact: true }).first().click()
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the undo took the answer out')

@@ -47,7 +47,7 @@ describe('sudoku import (PR 231)', () => {
 
   it('drops tabs and spaces between cells in non-square mode but keeps the line breaks', async () => {
     const { context, page } = await openPenpa(browser())
-    assert.equal((await runImport(page, '1\t2 3\n4 \t5', { nonSquare: true })).clues, 5)
+    assert.deepEqual((await runImport(page, '1\t2 3\n4 \t5', { nonSquare: true })).placed, ['0,0:1', '0,1:2', '0,2:3', '1,0:4', '1,1:5'])
     await context.close()
   })
 
@@ -102,7 +102,7 @@ describe('long links and Load URL (PR 229)', () => {
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
     assert.equal(await settle(popup, true), true, 'popup with the setting on')
     await page.evaluate(() => { Swal.close(); UserSettings.warn_long_links = false })
-    await settle(popup, false)
+    assert.deepEqual(await settle(popup, false), false)
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
     assert.equal(await settle(popup, true), false, 'no popup with the setting off')
     await context.close()
@@ -110,8 +110,8 @@ describe('long links and Load URL (PR 229)', () => {
 
   it('keeps the warning setting off after a restart', async () => {
     const first = await openPenpa(browser(), '', { served: true })
-    // This test once read `true` after the restart on a busy machine. Most likely the cookie had not reached the browser's
-    // store when `context.cookies()` read it (not reproduced), so wait for the settings load and then the store.
+    // On a busy machine the cookie may not have reached the browser's store when `context.cookies()` reads it, so wait for the
+    // settings load and then the store.
     await waitForSettingsLoaded(first.page)
     await first.page.evaluate(() => { UserSettings.warn_long_links = false })
     const savedOff = async () => (await first.context.cookies()).some((c) => c.name === 'warn_long_links' && c.value === 'false')

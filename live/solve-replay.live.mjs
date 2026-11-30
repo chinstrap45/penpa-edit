@@ -1,4 +1,4 @@
-// The UI driver on `solve.html` (#102): a recording replays on the solve page through real mouse and keyboard, mode
+// The UI driver on `solve.html`: a recording replays on the solve page through real mouse and keyboard, mode
 // changes through the Mode card (the recordings do, in `live/ui-replay-<k>.live.mjs`), and a planted wrong tool in
 // the Mode card fails it. The solve page is checked against the engine driver on Penpa+'s page, so a difference is the
 // new page's.

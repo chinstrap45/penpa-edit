@@ -1,4 +1,6 @@
 // The workflow's own wiring (permissions, step order, the push) is proven only by a workflow_dispatch run.
+// Upstream's tree is read from the `upstream/master` ref, which CI's `unit` job fetches (`git fetch --depth=1`, ci.yml) and a
+// clone has as a remote.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
+import { EXPECTED_SUFFIX, RECORDINGS_DIR } from '../live/recordings.mjs'
 import { stubGh } from './stub-gh.mjs'
 
 const script = (name) => fileURLToPath(new URL(`../.github/scripts/${name}`, import.meta.url))
@@ -13,7 +16,7 @@ const MERGE_SCRIPT = script('upstream-merge.sh')
 const FILE_ISSUE_SCRIPT = script('file-issue-once.sh')
 const FILE_TRIAGE_SCRIPT = script('file-upstream-triage.sh')
 const FAILING_TESTS_SCRIPT = script('failing-tests.sh')
-const EXPECTED_UNCHANGED_SCRIPT = script('expected-unchanged.sh')
+const EXPECTED_UNCHANGED_SCRIPT = script('expected-unchanged.mjs')
 const UPSTREAM = 'upstream-master'
 const SEP = '\x1f'
 
@@ -310,6 +313,16 @@ describe("the repo's .gitattributes", () => {
     assert.deepEqual(markedOurs(git(REPO_ROOT, 'ls-tree', '-r', '--name-only', 'upstream/master').split('\n')), TAKEN_OVER)
   })
 
+  // The converse: a tracked file absent from upstream/master is ours, so it needs its line (and the lint reads those lines).
+  // `docs/js/io.js` is the one upstream-era file no longer in upstream's tree that stays unmarked, so upstream's changes still reach it.
+  const UPSTREAM_ERA = ['docs/js/io.js']
+  it('marks every tracked file upstream/master lacks, bar the upstream-era ones', () => {
+    const upstream = new Set(git(REPO_ROOT, 'ls-tree', '-r', '--name-only', 'upstream/master').split('\n'))
+    const added = git(REPO_ROOT, 'ls-files').split('\n').filter((file) => !upstream.has(file) && !UPSTREAM_ERA.includes(file))
+    const owned = new Set(markedOurs(added))
+    assert.deepEqual(added.filter((file) => !owned.has(file)), [])
+  })
+
   // Owned files named apart from `.gitattributes` (Chris, 2026-11-24), so a line dropped from it fails here.
   const RULED_OURS = ['.claude/settings.json', '.claude/hooks/command-parser.mjs', '.claude/hooks/deny-npm-ci-symlink.mjs',
     '.claude/hooks/deny-recording-writes.mjs', 'docs/js/puzzlink_import.js', 'test/recordings-approve.test.mjs',
@@ -500,7 +513,7 @@ describe('the failing-test extractor', () => {
 function runExpectedUnchanged (dir) {
   const report = `${dir}-report.md`
   writeFileSync(report, '')
-  const { status, stderr } = spawnSync('bash', [EXPECTED_UNCHANGED_SCRIPT, 'HEAD^1', report], { cwd: dir, env: GIT_ENV, encoding: 'utf8' })
+  const { status, stderr } = spawnSync('node', [EXPECTED_UNCHANGED_SCRIPT, 'HEAD^1', 'HEAD', report], { cwd: dir, env: GIT_ENV, encoding: 'utf8' })
   return { status, stderr, report: readFileSync(report, 'utf8') }
 }
 
@@ -510,7 +523,8 @@ function mergedRepo (theirs) {
   return dir
 }
 
-const EXPECTED = 'live/recordings/genre/box.expected.json'
+// Built from the recordings module's own names, so a move of the files that the nightly check did not follow fails here.
+const EXPECTED = `${RECORDINGS_DIR}genre/box${EXPECTED_SUFFIX}`
 
 describe('expected-unchanged', () => {
   it('passes a merge that changes no expected file', () => {

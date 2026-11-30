@@ -1,12 +1,12 @@
 // A card whose content makes it taller on a layout the solver changed stays clear of its neighbours: the UI fuzz's
-// shrunk repros, and the rule's other cases, replayed as scripted lists on the solve page. `runScript` checks every UI
+// shrunk repros, and the rule's other cases, replayed as scripted lists on the solve page. `runActionList` checks every UI
 // fuzz rule after each step, cards-do-not-overlap among them; the other tests read the cards' boxes themselves.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { useBrowser } from './page.mjs'
-import { CARD_GAP_PX } from './desk-layout.mjs'
+import { CARD_GAP_PX, SLACK_PX } from './desk-layout.mjs'
 import { dragAction as drag, resizeAction as resize, scriptedList } from './ui-fuzz/actions.mjs'
-import { runScript } from './ui-fuzz/engine.mjs'
+import { runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
 import { openTarget } from './ui-fuzz/target.mjs'
 
@@ -17,7 +17,7 @@ const puzzles = await uiFuzzPuzzles()
 const LOAD_DEFAULTS = ['preset load', 0]
 
 const puzzle = (name) => puzzles.find((p) => p.name === name)
-const replays = (name, steps) => runScript({ openTarget: openTarget(browser()), puzzle: puzzle(name), actions: scriptedList(steps) })
+const replays = (name, steps) => runActionList({ openTarget: openTarget(browser()), puzzle: puzzle(name), actions: scriptedList(steps) })
 
 async function boxesAround (name, steps) {
   const target = await openTarget(browser())(puzzle(name))
@@ -39,7 +39,6 @@ async function boxesAround (name, steps) {
 
 const bottom = (box) => box.y + box.height
 // The desk places cards in whole pixels and the boxes are read in fractional ones: this much apart is the same place.
-const SLACK_PX = 1
 const near = (actual, expected, what) => assert.ok(Math.abs(actual - expected) <= SLACK_PX, `${what}: ${actual}, expected ${expected}`)
 
 // Pinned dragged up and left, over Mode's column, and Mode dragged up to 10 px under it: the undo line's row reaches Mode.
@@ -48,8 +47,7 @@ const MODE_UNDER_PINNED = [drag('Pinned', -240, -240), drag('Mode', 0, -240), dr
 const RULES_DRAGGED = [drag('Rules', -240, -240), ['preset load', 1]]
 
 describe('a card that grows on a layout the solver changed', () => {
-  // The ticket's own steps no longer bring Mode near Pinned, since the fitted Mode now sits at the column's middle; they
-  // are kept as a guard, and the next test is the one that reaches the growth.
+  // The fitted Mode sits at the column's middle, so these steps never bring it near Pinned; the next test is the one that reaches the growth.
   it('the ticket\'s Pinned steps leave no two cards overlapping', async () => {
     await replays('akari', [
       drag('Pinned', -240, -240),
@@ -100,7 +98,7 @@ describe('a card that grows on a layout the solver changed', () => {
     assert.ok(bottom(after.Pinned) + CARD_GAP_PX <= after.Mode.y + SLACK_PX, `Pinned ends at ${bottom(after.Pinned)}, over Mode at ${after.Mode.y}`)
   })
 
-  // The ticket's steps: Mode dragged down and left, then a preset load grows Mode and Recent, which sits at the desk's bottom.
+  // A preset load grows Mode, dragged down and left, and Recent, which sits at the desk's bottom.
   const MODE_DRAGGED_DOWN = [['mode pick', 232], drag('Mode', -240, 240), ['preset star', 39], ['mode pick', 465], ['preset load', 273]]
 
   it('Recent and a Mode card dragged down and left, both grown by a preset load, stay clear (#391)', async () => {

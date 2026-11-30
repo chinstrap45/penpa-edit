@@ -3,7 +3,7 @@
 import fc from 'fast-check'
 import { CARDS, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
-import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, openCardsMenu, waitForDesk } from '../page.mjs'
+import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
 import { settle } from '../settle.mjs'
@@ -129,11 +129,9 @@ async function mouseDrag (page, from, dx, dy, midway) {
 }
 
 async function inSettings (page, inDialog) {
-  await button(page, 'Settings').click()
-  await settingsDialog(page).waitFor()
-  // The settings are the open dialog's own children, outside the shadow DOM's inner `dialog` that holds the role.
-  const result = await inDialog(page.locator('wa-dialog[open]'))
-  if (await settingsDialog(page).isVisible()) await page.keyboard.press('Escape')
+  const result = await inDialog(await openSettings(page))
+  // The callback may have closed the dialog itself, and an Escape then would reach the page.
+  if (await settingsDialog(page).isVisible()) await closeSettings(page)
   await settingsDialog(page).waitFor({ state: 'hidden' })
   return result
 }
@@ -529,13 +527,13 @@ function commandOf (k, arg) {
 
 export const REPLAY_PATH = /\/\*replayPath="([^"]*)"\*\//
 
-const DEFAULT_MAX_COMMANDS = 20
+const DEFAULT_MAX_ACTIONS = 20
 
 // The weights shape the lists, so a `replayPath` replays only with the focus it was found with.
-export const actionList = (puzzles, { maxCommands = DEFAULT_MAX_COMMANDS, replayPath, focus = [] } = {}) => fc.constantFrom(...puzzles).chain((puzzle) => {
+export const actionList = (puzzles, { maxActions = DEFAULT_MAX_ACTIONS, replayPath, focus = [] } = {}) => fc.constantFrom(...puzzles).chain((puzzle) => {
   const weight = (k) => k.weight * (focus.includes(k.area) ? FOCUS_FACTOR : 1)
   const action = fc.oneof(...KINDS.map((k) => ({ weight: weight(k), arbitrary: k.arg.map((arg) => commandOf(k, arg)) })))
-  return fc.commands([action], { maxCommands, size: 'max', replayPath }).map((commands) => ({ puzzle, commands, toString: () => String(commands) }))
+  return fc.commands([action], { maxCommands: maxActions, size: 'max', replayPath }).map((commands) => ({ puzzle, actions: commands, toString: () => String(commands) }))
 })
 
 // An action's argument as the tables above index it: a card by name, a resize handle, a move in pixels.

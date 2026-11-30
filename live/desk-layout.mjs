@@ -1,5 +1,6 @@
 // The layout constants and reads the live tests of solve.html's desk share. Not a check itself, so `live/**/*.live.mjs` skips it.
 import { afterChange } from './page.mjs'
+import assert from 'node:assert/strict'
 import { settle } from './settle.mjs'
 
 // Box edges may differ by rounding.
@@ -22,13 +23,13 @@ export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
 // frame and two reads can both land before the frame that moves the page.
 export async function steady (page, inPage, arg) {
   let last = null
-  await settle(async () => {
+  assert.equal(await settle(async () => {
     await afterChange(page)
     const now = JSON.stringify(await page.evaluate(inPage, arg))
     const same = now === last
     last = now
     return same
-  }, true)
+  }, true), true, 'two reads in a row agree')
   return JSON.parse(last)
 }
 
@@ -50,3 +51,11 @@ export async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x + dx, point.y + dy, { steps: 5 })
   await page.mouse.up()
 }
+
+const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+
+// The middle of a card's heading, where a drag picks the card up.
+export const headPoint = async (page, name) => centre(await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox())
+
+// The middle of one of a card's resize handles.
+export const handlePoint = async (page, name, handle = 'bottom-right') => centre(await page.getByRole('region', { name }).getByTestId(`resize-${handle}`).boundingBox())

@@ -1,13 +1,37 @@
 // Recordings as files (GLOSSARY.md; the format is described at the top of `live/replay.mjs`): their paths, how they are
 // read and written, and the helpers that put two canonical states side by side. It imports no browser library, so the
 // expected-file gate (`.github/scripts/expected-gate.mjs`) loads no Playwright.
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+// The one spelling of where recordings live. It stays a `new URL('...', import.meta.url)` of a string, which
+// `live/run-live.mjs` reads to count the directory among the engine side's inputs. `RECORDINGS_DIR` is the same place
+// from the repository root, ending in a slash. Every other file takes the directory from here, and `test/recordings.test.mjs` fails when
+// another file spells it.
 export const RECORDINGS = new URL('./recordings/', import.meta.url)
+export const RECORDINGS_DIR = relative(fileURLToPath(new URL('../', import.meta.url)), fileURLToPath(RECORDINGS)) + '/'
 export const STEPS_SUFFIX = '.steps.json'
 export const EXPECTED_SUFFIX = '.expected.json'
+
+const GIT_STATUS = { A: 'added', M: 'modified', D: 'deleted' }
+
+// Every expected file that differs between `base` and `head` (the PR gate's two shas, the nightly's `HEAD^1` and
+// `HEAD`), as `{ id, path, status }` with `status` `added`, `modified` or `deleted`, run in `cwd`'s git repository.
+// The one answer to which expected files changed, so a move of the files moves every check that asks with them.
+export function changedExpectedFiles (base, head, cwd = process.cwd()) {
+  const lines = execFileSync('git', [
+    '-c', 'core.quotePath=false', 'diff', '--name-status', '--no-renames', `${base}...${head}`, '--',
+    `:(top,glob)${RECORDINGS_DIR}**/*${EXPECTED_SUFFIX}`
+  ], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 })
+  return lines.split('\n').filter(Boolean).map((line) => {
+    const [code, path] = line.split('\t')
+    const status = GIT_STATUS[code]
+    if (!status) throw new Error(`git diff gave status ${code} for ${path}`)
+    return { id: path.slice(RECORDINGS_DIR.length, -EXPECTED_SUFFIX.length), path, status }
+  })
+}
 
 // A recording's file text, laid out as `docs/js/recorder.js` writes one: the header and the final board on a line
 // each, then one step per line.
@@ -61,6 +85,8 @@ export function expectedFile (checkpoints) {
 export async function writeExpected (id, checkpoints, root = RECORDINGS) {
   await writeFile(new URL(id + EXPECTED_SUFFIX, root), JSON.stringify(expectedFile(checkpoints), null, 1) + '\n')
 }
+
+export const removeExpected = (id, root = RECORDINGS) => rm(new URL(id + EXPECTED_SUFFIX, root), { force: true })
 
 // A step in words, for a failure report.
 export function stepWords (step) {

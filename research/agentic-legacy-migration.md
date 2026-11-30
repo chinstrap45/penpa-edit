@@ -364,7 +364,8 @@ Enter and Z/X/C/V are what the interaction contract will change, and their tests
     change, the inputs of its natural mode (Composite star, Composite edgex, Surface) until one makes it; changes to
     other layers or properties are refused until a link needs them. A Replay link carries no answer, so the solve's last
     board becomes it once it checks as a solved star battle or slitherlink; an unfinished solve is refused, and a
-    converted history's puzzle is fuzzed like the generated ones (`live/tier-c-puzzles.mjs`). Found on the way: saved progress keeps
+    converted history's puzzle is fuzzed like the generated ones (`live/tier-c-puzzles.mjs`). (Removed, Chris, 2026-11-29:
+    the Replay-link converter and `generate-tier-c.mjs --history` went with their test, #563.) Found on the way: saved progress keeps
     `command_replay`, and its reload reads solved; #83 does not show on these boards with a running or a paused clock,
     so it is not marked on them. #64 was a `todo` test until its fix. The 10x10 star battle runs below the replay's 720-pixel
     viewport; the UI driver scrolls a board into view before its first step (#80), so it is in the UI driver's sample.

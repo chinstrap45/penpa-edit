@@ -3,7 +3,7 @@
 // bullet per id. The fix started at the earliest author date of the PR's commits, which a rebase or an amend keeps. A
 // new expected file is not a re-approval and passes unlisted. Every change, listed or not, goes into the PR comment in
 // plain words. An upstream merge never gets here: the nightly refuses any merge that changes an expected file
-// (`.github/scripts/expected-unchanged.sh`), so Chris rules on it.
+// (`.github/scripts/expected-unchanged.mjs`), so Chris rules on it.
 //
 // Run by `.github/workflows/ci.yml` on a pull request:
 //   node .github/scripts/expected-gate.mjs <pr> <base-sha> <head-sha> <comment-file>
@@ -11,13 +11,11 @@
 // `changed=false` to GITHUB_OUTPUT, and exits 1 when an expected file changed unlisted.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, writeFileSync } from 'node:fs'
-import { relative } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { expectedDiff } from '../../live/expected-diff.mjs'
-import { EXPECTED_SUFFIX, RECORDINGS, STEPS_SUFFIX } from '../../live/recordings.mjs'
+import { EXPECTED_SUFFIX, STEPS_SUFFIX, changedExpectedFiles } from '../../live/recordings.mjs'
 
 const HEADING = /^## Expected changes\s*$/
-const RECORDINGS_DIR = relative(fileURLToPath(new URL('../../', import.meta.url)), fileURLToPath(RECORDINGS)) + '/'
 // Lines of one recording's diff the comment shows; GitHub refuses a comment over 65536 characters.
 export const DIFF_LINES = 40
 
@@ -82,18 +80,6 @@ const gh = (...args) => run('gh', ...args)
 function jsonAt (sha, path) {
   if (!git('ls-tree', '--name-only', sha, '--', path).trim()) return null
   return JSON.parse(git('show', `${sha}:${path}`))
-}
-
-const STATUS = { A: 'added', M: 'modified', D: 'deleted' }
-
-function changedExpectedFiles (base, head) {
-  const lines = git('diff', '--name-status', '--no-renames', `${base}...${head}`, '--', `:(glob)${RECORDINGS_DIR}**/*${EXPECTED_SUFFIX}`)
-  return lines.split('\n').filter(Boolean).map((line) => {
-    const [code, path] = line.split('\t')
-    const status = STATUS[code]
-    if (!status) throw new Error(`git diff gave status ${code} for ${path}`)
-    return { id: path.slice(RECORDINGS_DIR.length, -EXPECTED_SUFFIX.length), path, status }
-  })
 }
 
 function fixStart (base, head) {

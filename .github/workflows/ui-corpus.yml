@@ -1,7 +1,6 @@
 name: UI corpus
 
-# Every PR replays only a sample on the UI driver, inside the seam's budget; this run replays the rest. A recording that
-# still differs is `todo` against its ticket and fails nothing; a new difference fails the run.
+# Every PR replays only a sample on the UI driver, inside the seam's budget; this run replays the rest. A difference fails the run.
 on:
   schedule:
     - cron: '47 5 * * *'

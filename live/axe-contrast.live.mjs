@@ -4,8 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { animationsDone, contrastHelpersInPage, flipSettingsSwitch, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT } from './page.mjs'
-import { settle } from './settle.mjs'
+import { animationsDone, contrastHelpersInPage, flipSettingsSwitch, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT, setTheme } from './page.mjs'
 
 const browser = useBrowser()
 const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
@@ -16,8 +15,7 @@ async function openIn (theme, { welcome = false } = {}) {
   await opened.page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.
   await opened.page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
-  await opened.page.evaluate((t) => engine.setTheme(t), theme)
-  await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+  await setTheme(opened.page, theme)
   // The colours ease to the new theme's; axe reads them only once the easing is over.
   await animationsDone(opened.page)
   return opened
@@ -83,7 +81,7 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates.live.mjs)', async (t) => {
+    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates-selection.live.mjs)', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
       await flipSettingsSwitch(page, 'Show board coordinates')
