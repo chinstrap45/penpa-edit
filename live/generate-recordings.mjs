@@ -9,14 +9,13 @@
 //   of each grid class no import builds. A genre whose smallest import does not record (its solve link does not boot)
 //   takes its next smallest, and the header's `import` names the one taken.
 // The header's `tier` (`A` or `B`) marks a recording as generated.
-import { rm } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
-import { EXPECTED_SUFFIX, RECORDINGS, writeExpected, writeRecording } from './recordings.mjs'
+import { writeRecording } from './recordings.mjs'
 import {
-  ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pointPixel, replay
+  ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pointPixel, settleExpected
 } from './replay.mjs'
 import { settle } from './settle.mjs'
 
@@ -31,7 +30,7 @@ const CENTRE = [0]
 const CORNER = [1]
 const EDGE = [3, 2]
 
-const FAMILY = {
+const FOLDER = {
   sudoku: 'value',
   number: 'value',
   surface: 'paint',
@@ -196,7 +195,7 @@ async function tierA (browser) {
   const query = await makeSurfaceSolveLink(browser)
   const { context, page } = await openPenpa(browser, query)
   const pairs = await page.evaluate(tierAInPage, SHAPE_TOOLS).finally(() => context.close())
-  const idOf = (pair, ...more) => `${FAMILY[pair.mode]}/${slug([pair.mode, pair.name, ...more].filter(Boolean).join(' '))}`
+  const idOf = (pair, ...more) => `${FOLDER[pair.mode]}/${slug([pair.mode, pair.name, ...more].filter(Boolean).join(' '))}`
   return [
     ...pairs.map((pair) => ({ id: idOf(pair), tier: 'A', boards: [async () => ({ query })], act: (page) => inMode(page, pair) })),
     ...CLEAR_KEY_PAIRS.map((pair) => ({
@@ -333,13 +332,8 @@ try {
       continue
     }
     await writeRecording(id, recording)
-    const { checkpoints, report } = await replay(browser, recording, { id, fullRoundTrips: true })
-    if (report) {
-      refused.push(report)
-      await rm(new URL(id + EXPECTED_SUFFIX, RECORDINGS), { force: true })
-    } else {
-      await writeExpected(id, checkpoints)
-    }
+    const { checkpoints, report } = await settleExpected(browser, id, recording, { dropStale: true })
+    if (report) refused.push(report)
     console.log(`${id}: ${recording.steps.length} steps, ${report ? 'REFUSED' : `${checkpoints.length} checkpoints`}, ${((Date.now() - started) / 1000).toFixed(1)} s`)
   }
 } finally {

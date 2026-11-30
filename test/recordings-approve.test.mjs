@@ -21,7 +21,7 @@ describe('npm run recordings:approve', () => {
     assert.match(stderr, /usage: npm run recordings:approve -- <id> \.\.\./)
   })
 
-  for (const [what, id] of [['"all"', 'all'], ['a glob', 'genre/*'], ['a family', 'genre'], ['an unknown id', 'genre/no-such-puzzle']]) {
+  for (const [what, id] of [['"all"', 'all'], ['a glob', 'genre/*'], ['a folder', 'genre'], ['an unknown id', 'genre/no-such-puzzle']]) {
     it(`refuses ${what}, naming it, and writes nothing`, () => {
       const known = 'genre/box'
       const before = readFileSync(new URL(known + EXPECTED_SUFFIX, RECORDINGS), 'utf8')
