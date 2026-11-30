@@ -2,7 +2,7 @@
 // and the clamp only shows: the saved layout keeps the hand size, so a window grown back returns it (#528).
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { CARDS, dragFrom, handlePoint, overlaps } from './desk-layout.mjs'
+import { CARDS, dragFrom, handlePoint, headPoint, overlaps, readDeskInPage } from './desk-layout.mjs'
 import { LAYOUT_KEY, newBoardSolveLink, openSolvePage, useBrowser } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
 
@@ -12,15 +12,9 @@ const BIG = { width: 1400, height: 900 }
 const SMALL = { width: 1366, height: 768 }
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 
-const card = (page, name) => page.getByRole('region', { name })
-
 async function readBoxes (page) {
-  const boxes = {}
-  for (const name of CARDS) {
-    const box = await card(page, name).boundingBox()
-    boxes[name] = { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), h: Math.round(box.height) }
-  }
-  return boxes
+  const { cards } = await page.evaluate(readDeskInPage, CARDS)
+  return Object.fromEntries(Object.entries(cards).map(([name, { x, y, w, h }]) => [name, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }]))
 }
 
 const savedEntry = (page, id) => page.evaluate(([key, cardId]) => {
@@ -39,7 +33,7 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
 
   async function reload () {
     await page.reload()
-    await card(page, 'Board').waitFor()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
   }
 
   // Resizes `name` by hand at the big window, then shrinks the window; returns the card's hand box, and its saved entry.
@@ -61,11 +55,20 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
       it('is clamped clear of the other cards live, and a reload changes no card\'s box', async () => {
         const { hand } = await sizeThenShrink(name, handle, dx, dy)
         const shrunk = await stable(() => readBoxes(page))
-        const overlapping = CARDS.filter((other) => other !== name && overlaps(shrunk[name], shrunk[other]) && !overlaps(hand[name], hand[other]))
+        const overlapping = CARDS.filter((other) => other !== name && overlaps(shrunk[name], shrunk[other]))
         assert.deepEqual(overlapping, [], `${name} ${JSON.stringify(shrunk[name])} (hand ${JSON.stringify(hand[name])})`)
         assert.equal(shrunk[name].w <= hand[name].w && shrunk[name].h <= hand[name].h, true, `${name} grew: ${JSON.stringify(shrunk[name])} from ${JSON.stringify(hand[name])}`)
         await reload()
         await settleTo(() => readBoxes(page), shrunk)
+      })
+
+      it('comes back from a reload at the size it was moved at, when the solver moved it in the smaller window', async () => {
+        await sizeThenShrink(name, handle, dx, dy)
+        await stable(() => readBoxes(page))
+        await dragFrom(page, await headPoint(page, name), 6, 0)
+        const moved = await stable(() => readBoxes(page))
+        await reload()
+        await settleTo(() => readBoxes(page), moved)
       })
 
       it('keeps its hand size in the saved layout, and returns to it when the window grows back, live or after a reload', async () => {
@@ -85,4 +88,23 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
       })
     })
   }
+
+  it('keeps a card the solver placed over the Board in the smaller window where it was, after a reload', async () => {
+    await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -240)
+    await page.setViewportSize(SMALL)
+    await stable(() => readBoxes(page))
+    await dragFrom(page, await headPoint(page, 'Mouse'), 80, 80)
+    const placed = await stable(() => readBoxes(page))
+    assert.equal(overlaps(placed.Mouse, placed.Board), true, `Mouse was not placed over the Board: ${JSON.stringify(placed)}`)
+    await reload()
+    await settleTo(() => readBoxes(page), placed)
+  })
+
+  it('keeps a card sized over a fitted one where it was, when the window it was sized in is the window it opens in', async () => {
+    await dragFrom(page, await handlePoint(page, 'Board', 'top-right'), 20, -240)
+    const hand = await stable(() => readBoxes(page))
+    assert.equal(overlaps(hand.Board, hand.Pinned), true, `the Board was not sized over Pinned: ${JSON.stringify(hand)}`)
+    await reload()
+    await settleTo(() => readBoxes(page), hand)
+  })
 })

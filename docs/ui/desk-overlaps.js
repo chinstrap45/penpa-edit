@@ -21,7 +21,7 @@
   }
 
   // `keepDeskChange(id)` keeps a card's new box where the layout keeps it, and `writeKeptLayout()` writes the layout when one is kept.
-  // `deliberateOverlaps()` is the pairs the solver made, which no repair moves apart; `isSizedByHand(id)` says the solver sized the card.
+  // `deliberateOverlaps()` is the pairs the solver made, which no repair moves apart; a card's growth that `isSizedByHand(id)` is its hand size coming back.
   function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, setHeight, isDragging, keepDeskChange, writeKeptLayout, deliberateOverlaps, isSizedByHand }) {
     const overlappingPairs = () => meetingPairs(shownIds(), (id) => cards[id].node.getBoundingClientRect())
 
