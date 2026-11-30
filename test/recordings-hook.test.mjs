@@ -39,7 +39,7 @@ describe('the recordings hook in a worker session', () => {
   }
 
   it(`denies a relative path under ${RECORDINGS_DIR}, read against the cwd`, () => {
-    assert.equal(decide('Write', { file_path: 'recordings/genre/box.steps.json' }, { cwd: `${WORKER}/live` }), 'deny')
+    assert.equal(decide('Write', { file_path: `${RECORDINGS_DIR}genre/box.steps.json` }, { cwd: WORKER }), 'deny')
   })
 
   it('allows a write anywhere else', () => {

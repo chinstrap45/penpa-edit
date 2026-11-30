@@ -144,6 +144,9 @@ describe('the recordings directory', () => {
       !['live/recordings.mjs', 'test/recordings.test.mjs', 'package-lock.json'].includes(f))
     const code = (text) => text.split('\n').filter((line) => !/^\s*(\/\/|#|\*)/.test(line)).join('\n')
     assert.ok(files.length > 50, 'the walk reaches the repository\'s code')
-    assert.deepEqual(files.filter((f) => code(readFileSync(here(`../${f}`), 'utf8')).includes(RECORDINGS_DIR)), [])
+    // From the root (`live/recordings/`) or from beside it (`./recordings/`, `'recordings/`).
+    const leaf = RECORDINGS_DIR.slice(RECORDINGS_DIR.lastIndexOf('/', RECORDINGS_DIR.length - 2) + 1)
+    const spells = (text) => text.includes(RECORDINGS_DIR) || new RegExp(`(['"\`]|\\./)${leaf}`).test(text)
+    assert.deepEqual(files.filter((f) => spells(code(readFileSync(here(`../${f}`), 'utf8')))), [])
   })
 })
