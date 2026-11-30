@@ -11,7 +11,7 @@ import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { jsRequest, openPenpa } from './page.mjs'
 import { RECORDINGS, changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops, writeRecording } from './recordings.mjs'
 import { endsGroup, engineCommit, engineDriver, roundTrips } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { stable } from './settle.mjs'
 
 // Where a failing run's recording goes, as `fuzz/<puzzle>-seed-<seed>` among the recordings. It has no expected file
 // until the bug is fixed and `npm run recordings:approve` writes one, so `live/engine-replay-<k>.live.mjs` fails on it until then.
@@ -205,7 +205,7 @@ export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECOR
   })
   try {
     // The board loads after `pu` exists.
-    await settle(() => readRaw().then(canonicalState))
+    await stable(() => readRaw().then(canonicalState))
     await page.evaluate(countDrawsInPage)
     const modes = await page.evaluate(modeChoicesInPage, MODE_CHOICES)
     const apply = engineDriver.start(page)

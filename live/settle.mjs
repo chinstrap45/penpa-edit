@@ -37,3 +37,6 @@ export async function settle (read, expected, { patient = false } = {}) {
   }
   return value
 }
+
+// Reads until the value stops changing and returns it: a wait for the page to finish, with no value to check.
+export const stable = (read) => settle(read)

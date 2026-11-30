@@ -17,7 +17,7 @@ import { writeRecording } from './recordings.mjs'
 import {
   ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pointPixel, settleExpected
 } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { stable } from './settle.mjs'
 
 const COMMIT = engineCommit()
 
@@ -152,7 +152,7 @@ async function record (browser, query, act, header) {
   const opened = await openPenpa(browser, '?record=1' + query).catch((e) => { throw new NoBoot(e.message) })
   const { context, page } = opened
   try {
-    await settle(() => page.evaluate(readEngineState).then(canonicalState))
+    await stable(() => page.evaluate(readEngineState).then(canonicalState))
     // The recorder wraps `pu` on the first input event, so the first mode change must come after one.
     await page.mouse.move(1, 1)
     await act(page)
@@ -288,7 +288,7 @@ async function tierB (browser) {
   for (const [grid, size] of Object.entries(GRID_BOARDS)) {
     const query = await solveLink(browser, (p) => p.evaluate(newBoardInPage, { gridtype: grid === 'uniform' ? UNIFORM_TILING : grid, size }))
     const { context, page } = await openPenpa(browser, query)
-    const modes = await settle(() => page.evaluate(shownModesInPage)).finally(() => context.close())
+    const modes = await stable(() => page.evaluate(shownModesInPage)).finally(() => context.close())
     for (const mode of modes) {
       recordings.push({ id: `grid/${grid}-${mode}`, tier: 'B', boards: [async () => ({ query })], act: (p) => inMode(p, { mode }) })
     }
