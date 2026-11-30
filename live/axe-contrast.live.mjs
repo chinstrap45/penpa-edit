@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
 import { animationsDone, contrastHelpersInPage, flipSettingsSwitch, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT, setTheme } from './page.mjs'
+import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
@@ -91,7 +92,7 @@ for (const theme of ['light', 'dark']) {
       })
       await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
       await page.mouse.click(point.x, point.y)
-      assert.equal(await page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 4, 'a band is shown')
+      assert.equal(await settle(() => page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 4), 4, 'a band is shown')
       assert.deepEqual(await contrastViolations(page), [])
     })
 
