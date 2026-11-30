@@ -145,7 +145,9 @@ describe('window.uiKit', () => {
 // file off it when it stops reading `pu.`, never put one on.
 const SOLVE_LIVE_FILES_READING_PU = [
   'live/big-board.live.mjs',
-  'live/board-coordinates.live.mjs',
+  'live/board-coordinates-grids.live.mjs',
+  'live/board-coordinates-inner.live.mjs',
+  'live/board-coordinates-selection.live.mjs',
   'live/board-zoom.live.mjs',
   'live/change-size.live.mjs',
   'live/chip-click.live.mjs',

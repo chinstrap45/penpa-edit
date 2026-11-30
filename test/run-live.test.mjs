@@ -117,6 +117,14 @@ describe('partOf', () => {
     assert.equal(new Set(engineParts).size, 3)
   })
 
+  it('puts the three board-coordinates live files in different parts of the four CI runs (#561)', () => {
+    const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
+    const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-'))
+    assert.equal(files.length, 3)
+    const parts = files.map((file) => [1, 2, 3, 4].find((k) => partOf(onDisk, k, 4).includes(file)))
+    assert.equal(new Set(parts).size, 3, `the files ${files.join(', ')} ran in parts ${parts.join(', ')}`)
+  })
+
   it('leaves a part empty when there are fewer files than parts', () => {
     assert.deepEqual(partOf(['live/a.live.mjs'], 2, 2), [])
   })

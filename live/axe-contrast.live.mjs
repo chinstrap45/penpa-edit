@@ -81,7 +81,7 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates.live.mjs)', async (t) => {
+    it('holds with the board coordinates on and a selection band shown (#513; axe cannot judge a label with a pseudo-element band behind it, so the banded labels are read from pixels in board-coordinates-selection.live.mjs)', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
       await flipSettingsSwitch(page, 'Show board coordinates')
