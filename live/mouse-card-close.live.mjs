@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, cellSize } from './page.mjs'
 import { settle } from './settle.mjs'
-import { TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
+import { TOP_MARGIN_PX, dragFrom, headPoint, readDeskInPage } from './desk-layout.mjs'
 
 // The link carries rules: with none the Rules card is one line tall and keeps neither the column nor a control to focus.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
@@ -82,11 +82,7 @@ describe('The Mouse card closes and reopens', () => {
     const before = await read(page)
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
     assert.deepEqual(await settle(() => fillsColumn(page), true), true)
-    const head = await page.locator('section[aria-label="Board"] .ui-head h2').boundingBox()
-    await page.mouse.move(head.x + 5, head.y + 5)
-    await page.mouse.down()
-    await page.mouse.move(head.x + 35, head.y + 25, { steps: 4 })
-    await page.mouse.up()
+    await dragFrom(page, await headPoint(page, 'Board'), 30, 20)
     await reopenFromMenu(page)
     assertSameSplit(await read(page), before)
   })

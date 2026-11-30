@@ -204,6 +204,9 @@ export async function withPage (browser, query, act) {
 
 export const linkFromNewBoard = (browser, inPage, arg) => withPage(browser, '', (page) => page.evaluate(inPage, arg))
 
+// Every tab Penpa+ lists, for a link that shows the whole Mode tree.
+export const allTabs = (browser) => withPage(browser, '', (page) => page.evaluate(() => PenpaText.modes.EN.slice()))
+
 export const NURIKABE_IMPORT = 'https://puzz.link/p?nurikabe/v:/6/6/4j4p6h4p6j6'
 
 export const solveLinkOfImport = (browser, url) => linkFromNewBoard(browser, async (u) => {
@@ -308,6 +311,13 @@ export async function makeNumberSolveLink (browser) {
     return page.evaluate(solveLinkInPage)
   })
   return numberLink
+}
+
+// The solve page on the number board, the Number 1 tool picked. `options` are openSolvePage's.
+export async function openNumberBoard (browser, options) {
+  const opened = await openSolvePage(browser, await makeNumberSolveLink(browser), options)
+  await setTool(opened.page, { mode: 'number', submode: '1' })
+  return opened
 }
 
 // Runs in the page. The board's canvas in the Board card: the drawn one, since Penpa+ keeps a hidden pause canvas beside it.

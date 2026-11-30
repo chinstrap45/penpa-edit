@@ -3,7 +3,7 @@
 import fc from 'fast-check'
 import { CARDS, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
-import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, openCardsMenu, waitForDesk } from '../page.mjs'
+import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
 import { settle } from '../settle.mjs'
@@ -129,11 +129,9 @@ async function mouseDrag (page, from, dx, dy, midway) {
 }
 
 async function inSettings (page, inDialog) {
-  await button(page, 'Settings').click()
-  await settingsDialog(page).waitFor()
-  // The settings are the open dialog's own children, outside the shadow DOM's inner `dialog` that holds the role.
-  const result = await inDialog(page.locator('wa-dialog[open]'))
-  if (await settingsDialog(page).isVisible()) await page.keyboard.press('Escape')
+  const result = await inDialog(await openSettings(page))
+  // The callback may have closed the dialog itself, and an Escape then would reach the page.
+  if (await settingsDialog(page).isVisible()) await closeSettings(page)
   await settingsDialog(page).waitFor({ state: 'hidden' })
   return result
 }

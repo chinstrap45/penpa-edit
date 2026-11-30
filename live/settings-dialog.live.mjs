@@ -8,6 +8,7 @@ import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolv
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settle } from './settle.mjs'
+import { dragFrom, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -688,11 +689,7 @@ describe('the desk\'s own settings in the dialog', () => {
     t.after(() => context.close())
     const rules = page.getByRole('region', { name: 'Rules' })
     const start = await rules.boundingBox()
-    const head = await rules.getByRole('heading', { name: 'Rules' }).boundingBox()
-    await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(head.x + head.width / 2 + 120, head.y + head.height / 2 + 70, { steps: 5 })
-    await page.mouse.up()
+    await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
     assert.notDeepEqual(await rules.boundingBox(), start, 'the card moved')
     const dialog = await openSettings(page)
     await pageGroup(dialog).getByRole('button', { name: 'Reset layout' }).click()

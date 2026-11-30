@@ -3,7 +3,7 @@
 // engine saves it (`pu.pu_a.numberS`).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -16,8 +16,7 @@ const CELL = 12
 const SLOTS = 8
 
 async function typeCornerMarks (keys, { killer, saved = {} }) {
-  const { context, page } = await openPenpa(browser(), '')
-  try {
+  return withPage(browser(), '', async (page) => {
     await page.evaluate((u) => import_url(u), SUDOKU)
     if (killer) {
       await page.evaluate((i) => {
@@ -47,9 +46,7 @@ async function typeCornerMarks (keys, { killer, saved = {} }) {
       for (let j = 0; j < 4; j++) slots.push(pu.pu_a.numberS[4 * (k + 2 * pu.nx0 * pu.ny0) + j]?.[0] ?? '')
       return slots
     }, CELL)
-  } finally {
-    await context.close()
-  }
+  })
 }
 
 describe('Sudoku corner marks', () => {
