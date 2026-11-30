@@ -4,7 +4,7 @@
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle } from './settle.mjs'
 
@@ -70,9 +70,7 @@ describe('a pin picked in the frame a style is chosen', () => {
   // The engine reports the style button's change a frame later; a jump to the same pin before then keeps the new style.
   it('keeps the style just chosen', async () => {
     const { page } = opened
-    await setTool(page, { mode: 'line', submode: '1' })
-    await waitForTool(page, { mode: 'line', submode: '1' })
-    await afterChange(page)
+    await useTool(page, { mode: 'line', submode: '1' })
     const { chosen, now } = await page.evaluate(() => {
       const style = document.querySelector('section[aria-label="Mode"] .ui-stylebtn[aria-pressed="false"]')
       style.click()
