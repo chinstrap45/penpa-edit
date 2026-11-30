@@ -286,43 +286,99 @@ describe('the Mode card tree', () => {
     await opened.page.keyboard.press('Escape')
   })
 
-  it('finds a tool by an old Penpa+ name typed without spaces, and says which name matched', async () => {
+  const lineX = 'Line + edge × (Line x)'
+  const edgeSub = () => tree().locator('[role=treeitem][data-submode=edgesub]:visible')
+
+  it('finds a tool by an old Penpa+ name typed with other spacing and case', async () => {
     await reopen()
-    const hint = (name) => item(name).locator('.ui-tmatch')
     for (const typed of ['linex', 'line x', 'Line X', 'LineX']) {
       await search().fill(typed)
-      assert.equal(await item('Line + edge × (Line x)').count(), 1, `"${typed}" finds the Line x composite tool`)
+      assert.equal(await item(lineX).count(), 1, `"${typed}" finds the Line x composite tool`)
     }
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('says which old name matched, and adds no hint when the row\'s own label holds the typed name', async () => {
+    await reopen()
+    const hint = item(lineX).locator('.ui-tmatch')
     await search().fill('linex')
-    assert.equal(await hint('Line + edge × (Line x)').textContent(), 'Penpa+: linex', 'the row says which old name matched, here the internal one')
+    assert.equal(await hint.textContent(), 'Penpa+: linex', 'the row says which old name matched, here the internal one')
     await search().fill('line x')
-    assert.equal(await hint('Line + edge × (Line x)').isVisible(), false, 'the row\'s own label holds the typed name, so it needs no hint')
+    assert.equal(await hint.isVisible(), false, 'the row\'s own label holds the typed name, so it needs no hint')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('finds a label typed without its separators, with no hint', async () => {
+    await reopen()
     await search().fill('edgeauxline')
-    assert.equal(await tree().locator('[role=treeitem][data-submode=edgesub]:visible').count(), 1, 'a loose match finds the label')
-    assert.equal(await tree().locator('[role=treeitem][data-submode=edgesub]:visible .ui-tmatch').isVisible(), false, 'its own label holds it')
+    assert.equal(await edgeSub().count(), 1, 'a loose match finds the label')
+    assert.equal(await edgeSub().locator('.ui-tmatch').isVisible(), false, 'its own label holds it')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('finds a tool by the plain name of what Penpa+ labels otherwise', async () => {
+    await reopen()
     await search().fill('shade')
     assert.equal(await tree().locator('[role=treeitem][data-submode=blpo]:visible').count(), 1, '"shade" still finds the tool Penpa+ labels Black / dot')
     await search().fill('bridges')
     assert.equal(await tree().locator('[role=treeitem][data-submode=hashi]:visible').count(), 1, 'the plain name "Bridges" finds the tool Penpa+ labels Hashi')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('ignores punctuation inside a typed word', async () => {
+    await reopen()
     await search().fill('c(o)m-bi')
-    assert.equal(await item('Line + edge × (Line x)').count(), 1, 'punctuation inside a typed word is ignored')
+    assert.equal(await item(lineX).count(), 1, 'punctuation inside a typed word is ignored')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('finds the sub-modes of an internal mode name', async () => {
+    await reopen()
     await search().fill('combi')
-    assert.equal(await item('Line + edge × (Line x)').count(), 1, 'the internal mode name finds its sub-modes')
+    assert.equal(await item(lineX).count(), 1, 'the internal mode name finds its sub-modes')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('finds a sub-mode label without its space and brackets', async () => {
+    await reopen()
     await search().fill('helperx')
     await search().press('Enter')
     assert.deepEqual([(await currentTool(opened.page)).mode, (await currentTool(opened.page)).submode], ['line', '4'], 'the sub-mode label "Helper (x)" is found without its space and brackets')
+  })
+
+  it('finds a tool by an internal sub-mode name, and hints it', async () => {
     await reopen()
     await search().fill('edgesub')
-    assert.equal(await tree().locator('[role=treeitem][data-submode=edgesub]:visible').count(), 1, 'an internal sub-mode name (label "Edge/Aux line") finds its tool')
-    assert.equal(await tree().locator('[role=treeitem][data-submode=edgesub]:visible').locator('.ui-tmatch').textContent(), 'Penpa+: edgesub')
+    assert.equal(await edgeSub().count(), 1, 'an internal sub-mode name (label "Edge/Aux line") finds its tool')
+    assert.equal(await edgeSub().locator('.ui-tmatch').textContent(), 'Penpa+: edgesub')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('does not match a word across two names', async () => {
+    await reopen()
     await search().fill('compositelinex')
     assert.equal(await tree().getByRole('treeitem').count(), 0, 'a word does not match across two names')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('does not take a radio\'s bare digit value for a name', async () => {
+    await reopen()
     await search().fill('3')
     assert.equal(await tree().getByRole('treeitem').count(), 0, 'a radio\'s bare digit value is not a name')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('searches a word of symbols as typed', async () => {
+    await reopen()
     await search().fill('×')
-    assert.equal(await item('Line + edge × (Line x)').count(), 1, 'a word of symbols still searches as typed')
+    assert.equal(await item(lineX).count(), 1, 'a word of symbols still searches as typed')
     const shown = await tree().locator('[role=treeitem][data-mode]').evaluateAll((rows) => rows.filter((row) => !row.closest('[hidden]')).length)
     assert.equal(shown < 40, true, 'a word of symbols filters instead of showing every tool')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('shows no match hint when the row already shows the match, or when nothing is searched', async () => {
+    await reopen()
     await search().fill('Diagonal')
     assert.equal(await tree().locator('.ui-tmatch:not([hidden])').count(), 0, 'a match the row already shows adds no hint')
     await search().fill('')

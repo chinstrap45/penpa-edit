@@ -47,7 +47,7 @@ describe('sudoku import (PR 231)', () => {
 
   it('drops tabs and spaces between cells in non-square mode but keeps the line breaks', async () => {
     const { context, page } = await openPenpa(browser())
-    assert.equal((await runImport(page, '1\t2 3\n4 \t5', { nonSquare: true })).clues, 5)
+    assert.deepEqual((await runImport(page, '1\t2 3\n4 \t5', { nonSquare: true })).placed, ['0,0:1', '0,1:2', '0,2:3', '1,0:4', '1,1:5'])
     await context.close()
   })
 

@@ -638,7 +638,7 @@ describe('the desk holds together', () => {
     assert.deepEqual(await settle(() => cardsOf(page), fresh), fresh)
   })
 
-  it('keeps Mouse about 45% of the column when its tools need it, Rules scrolling past about 55%', async () => {
+  it('stops Rules at about 55% of the column, scrolling, when six pinned tools with many rows fill Mouse', async () => {
     const page = await open(LAPTOPS[1], LONG_RULES_FOURFOLD)
     await deskSettled(page)
     await page.evaluate(() => {
