@@ -3,7 +3,7 @@
 // Read through the cards' bounding boxes, the board canvas's drawn size and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { dragFrom, handlePoint, overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, useBrowser } from './page.mjs'
 import { settle } from './settle.mjs'
 
@@ -19,6 +19,8 @@ const LEFT_COLUMN_MIN_PX = 260
 const FIT_SLACK_PX = 12
 // The same for the Board card's width on a 30-column board, which widens 30 px per cell-size step, with its frame and rounding.
 const WIDE_BOARD_SLACK_PX = 50
+// How far the wide-board test narrows the Board card before Reset layout: well past the cap's slack.
+const NARROWED_BY_PX = 300
 const GAP_SLACK_PX = 2
 const MOUSE_SHARES = 8
 const SHORT_RULES = 'Put a digit from 1 to 9 in every cell.'
@@ -106,7 +108,13 @@ describe('Reset layout fits the desk to the puzzle', () => {
 
   it('caps the Board card for a wide board and keeps every card at its minimum width', async () => {
     const page = await open({ cols: 30, rows: 10 }, FULL_HD, { waitForFit: false })
-    const read = await reset(page, boardFitsWidth)
+    assert.deepEqual(await settle(() => boardFitsWidth(page), true), true)
+    const fitted = (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
+    // Narrowed by hand first, so only Reset layout can bring the card back to its cap.
+    await dragFrom(page, await handlePoint(page, 'Board', 'right'), -NARROWED_BY_PX, 0)
+    const narrowed = async () => (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
+    assert.equal(await settle(async () => fitted - await narrowed() >= NARROWED_BY_PX / 2, true), true, 'the drag narrowed the Board card')
+    const read = await reset(page, async () => await boardFitsWidth(page) && fitted - await narrowed() < NARROWED_BY_PX / 2)
     const right = read.cards.Pinned.w
     const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - right
     assert.equal(cap - read.cards.Board.w <= WIDE_BOARD_SLACK_PX && read.cards.Board.w <= cap, true, `the Board card is ${read.cards.Board.w}px wide, the cap ${cap}px`)

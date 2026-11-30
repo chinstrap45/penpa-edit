@@ -814,8 +814,9 @@ export async function replay (browser, recording, {
   }
 }
 
-// Replays `recording` as `id` with every round trip and writes its expected file from the checkpoints; returns `{ checkpoints,
-// report }`. A refused replay writes nothing, and with `dropStale` also removes the earlier expected file, which a recording just regenerated no longer matches.
+// Replays `recording` as `id` with every round trip and writes its expected file from the checkpoints; returns
+// `{ checkpoints, report }`. A refused replay writes nothing, and with `dropStale` also removes the earlier expected
+// file, which a recording just regenerated no longer matches.
 // `announce({ before, checkpoints })` runs just before the write, `before` the expected file it replaces (null when none).
 export async function settleExpected (browser, id, recording, { dropStale = false, announce } = {}) {
   const before = await readExpectedFile(id)
