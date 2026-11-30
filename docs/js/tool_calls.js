@@ -30,6 +30,10 @@ const PUZZLE_CALL_KINDS = Object.freeze({
 // MVP gap: patches Puzzle's methods until the engine API reports changes.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const PuzzleCalls = (function () {
+  // A grid class that defines a hooked method itself (`key_arrow` differs by grid) shadows the one on Puzzle, so it is hooked too.
+  // test/puzzle-calls.test.mjs checks each class in docs/js/class_*.js that does so is named here.
+  const OWN_METHOD_CLASSES = ['Puzzle_hex', 'Puzzle_pyramid', 'Puzzle_square', 'Puzzle_tri', 'Puzzle_truncated_square',
+    'Puzzle_tetrakis_square', 'Puzzle_penrose_P3']
   const subscribers = new Set()
   let current = null
 
@@ -45,9 +49,19 @@ const PuzzleCalls = (function () {
     }
   }
 
-  for (const [name, kind] of Object.entries(PUZZLE_CALL_KINDS)) {
-    const original = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function (...args) {
+  const prototypes = [Puzzle.prototype]
+  for (const className of OWN_METHOD_CLASSES) {
+    // A class a page does not load (the stand-in Puzzle of the Node test) is not hooked.
+    // eslint-disable-next-line no-new-func -- reads a global class by name; a class declaration is no property of `window`
+    const found = new Function(`return typeof ${className} === 'undefined' ? null : ${className}`)()
+    if (found) {
+      prototypes.push(found.prototype)
+    }
+  }
+
+  function hookMethod (prototype, name, kind) {
+    const original = prototype[name]
+    prototype[name] = function (...args) {
       if (current) {
         current.kinds.add(kind)
         return original.apply(this, args)
@@ -60,6 +74,14 @@ const PuzzleCalls = (function () {
       } finally {
         current = null
         notify('after', call)
+      }
+    }
+  }
+
+  for (const [name, kind] of Object.entries(PUZZLE_CALL_KINDS)) {
+    for (const prototype of prototypes) {
+      if (Object.hasOwn(prototype, name)) {
+        hookMethod(prototype, name, kind)
       }
     }
   }
