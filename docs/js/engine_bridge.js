@@ -384,6 +384,9 @@
   // A puzzle that opens already solved (a reload) is latched at the end of boot, with no event.
   // MVP gap: wraps Puzzle.check_solution, whose popup is a `Swal.fire` call 20 ms later, and the timer's start on the page.
   let latched = false
+  // Set at the end of a boot that found the tab hidden: the clock waits for the first show.
+  let startOnShow = false
+  const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
   // Set when a solve just happened: the next success popup is that solve's, and `announce` says whether the UI is told.
@@ -447,7 +450,7 @@
   const penpaShowPauseLayer = Puzzle.prototype.show_pause_layer
   let solverPausing = false
   Puzzle.prototype.show_pause_layer = function () {
-    const redrawWhileHidden = document.hidden && !solverPausing && document.getElementById('pause_canvas').style.display === 'none'
+    const redrawWhileHidden = document.hidden && !solverPausing && !coverShows()
     if (!latched && !redrawWhileHidden) {
       return penpaShowPauseLayer.apply(this, arguments)
     }
@@ -455,11 +458,10 @@
 
   // A page that loads hidden gets no visibilitychange before it is first shown, so main.js's listener never pauses its clock:
   // the bridge pauses it at the end of boot and starts it on the first show.
-  let startOnShow = false
   document.addEventListener('visibilitychange', () => {
     if (startOnShow && !document.hidden) {
       startOnShow = false
-      if (!latched && !engine.getTimer().covered) {
+      if (!latched && !coverShows()) {
         sw_timer.start({ precision: 'secondTenths' })
       }
     }
@@ -1263,7 +1265,7 @@
         paused: sw_timer.isPaused(),
         solved: latched,
         // MVP gap: read from Penpa+'s pause layer, which its Pause and Start buttons show and hide.
-        covered: document.getElementById('pause_canvas').style.display !== 'none'
+        covered: coverShows()
       }
     },
 

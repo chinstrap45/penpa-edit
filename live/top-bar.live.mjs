@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { afterChange, ANSWER_CELL, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, ANSWER_CELL, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -38,15 +38,11 @@ async function enterDigit (page, digit = '1', cell = DIGIT_CELL) {
 }
 
 const paused = (page) => page.getByRole('region', { name: 'Paused' })
-const boardWidth = (page) => page.evaluate(() => document.querySelector('section[aria-label="Board"]').getBoundingClientRect().width)
+const boardWidth = (page) => boardCard(page).evaluate((card) => card.getBoundingClientRect().width)
+const coverWidth = (page) => page.evaluate(() => document.getElementById('pause_canvas').style.width)
 
 // A solve page whose tab is hidden from before its first script: `document.hidden` is true and no visibilitychange has fired.
-const openHiddenSolve = async () => openSolvePage(browser(), await makeNumberSolveLink(browser()), {
-  setup: (context) => context.addInitScript(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
-  })
-})
+const openHiddenSolve = () => openSolve({ setup: (context) => context.addInitScript(pretendHidden, true) })
 
 describe('undo and redo', () => {
   it('Undo is disabled on a fresh puzzle, enabled after an entry, and Undo and Redo change the board', async (t) => {
@@ -285,8 +281,10 @@ describe('a hidden tab (#531)', () => {
     await paused(page).waitFor()
     await setPageHidden(page, true)
     const before = await boardWidth(page)
+    const coverBefore = await coverWidth(page)
     await page.setViewportSize({ width: 1700, height: 1000 })
     await settleTo(async () => (await boardWidth(page)) !== before, true, 'the desk fitted the board to the new size')
+    assert.notEqual(await coverWidth(page), coverBefore, 'the cover was resized to the fitted board')
     await setPageHidden(page, false)
     const back = await timer(page)
     assert.equal(back.paused, true, 'still paused')
@@ -298,6 +296,7 @@ describe('a hidden tab (#531)', () => {
     t.after(() => context.close())
     const held = await timer(page)
     assert.equal(held.paused, true, 'the clock is stopped')
+    assert.equal(held.seconds, 0, 'at zero')
     assert.equal(held.covered, false, 'with no cover')
     await sleep(HOLD_WATCH_MS) // a "nothing happened in N ms" check
     assert.equal((await timer(page)).seconds, held.seconds, 'the hidden stretch did not count')
