@@ -10,6 +10,6 @@ describe('settleTo', () => {
   })
 
   it('fails with the message and the last value when the read never gets there', async () => {
-    await assert.rejects(settleTo(async () => [1], [2], 'the pins'), (error) => error.message === 'the pins' && error.actual[0] === 1)
+    await assert.rejects(settleTo(async () => [1], [2], 'the pins'), { message: /^the pins/, actual: [1] })
   })
 })
