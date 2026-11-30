@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPenpa, openSolvePage, THEME_KEY, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -53,7 +53,7 @@ describe('solve.html with no puzzle data', () => {
       await bare.page.getByRole('region', { name: 'Board' }).waitFor()
       await bare.page.evaluate(() => engine.ready)
       assert.equal(await bare.page.evaluate(() => location.hash), hash)
-      assert.equal(await settle(() => bare.page.evaluate(() => engine.getInfo().title !== undefined), true), true)
+      await settleTo(() => bare.page.evaluate(() => engine.getInfo().title !== undefined), true)
       assert.equal(await bare.page.getByRole('textbox', { name: 'Penpa+ link' }).count(), 0, 'the box is gone')
     })
   }

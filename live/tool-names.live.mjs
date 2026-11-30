@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { animationsDone, chipName, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -27,7 +27,7 @@ const pickerName = async (page, tool) => {
 const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
 const recentChipOf = async (page, tool) => {
   const label = await labelOf(page, tool)
-  assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Recent')))[0], label), label)
+  await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], label)
   return region(page, 'Recent').locator('.ui-chip-main').first()
 }
 const chipTexts = async (card) => (await card.locator('.ui-chip-main').allInnerTexts()).map(chipName)
@@ -93,7 +93,7 @@ describe('one name per tool', () => {
       .map(({ submode }) => ({ submode, penpa: document.getElementById(`combisub_${submode}`).textContent.replace(/\s+/g, ' ').trim() })))
     assert.ok(composites.length > 15, `${composites.length} Composite tools listed`)
     await pin(page, composites.map(({ submode }) => ({ mode: 'combi', submode, style: null })))
-    assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, composites.length), composites.length)
+    await settleTo(async () => (await chipTexts(region(page, 'Pinned'))).length, composites.length)
     assert.deepEqual(await chipTexts(region(page, 'Pinned')), composites.map((c) => c.penpa))
     const leaves = []
     for (const { submode, penpa } of composites) leaves.push([penpa, await pickerPenpa(page, { mode: 'combi', submode })])
@@ -127,8 +127,8 @@ describe('one name per tool', () => {
     const { page } = opened
     await pin(page, [{ mode: 'line', submode: '1', style: null }])
     await setTool(page, { mode: 'line', submode: '1' })
-    assert.equal(await settle(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Line > Normal'), 'Line > Normal')
-    assert.equal(await settle(() => boardLabel(page).textContent(), 'Line > Normal'), 'Line > Normal')
+    await settleTo(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Line > Normal')
+    await settleTo(() => boardLabel(page).textContent(), 'Line > Normal')
   })
 
   it('keeps a hand name for the Number sub-modes whose Penpa+ label is an icon', async () => {
@@ -142,14 +142,14 @@ describe('one name per tool', () => {
     const [surface] = (await listedTools(page)).filter((t) => t.mode === 'surface')
     await pin(page, [{ ...surface, style: null }])
     await setTool(page, { mode: 'line', submode: '1' })
-    assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1), 1)
+    await settleTo(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
     const lineChip = await recentChipOf(page, { mode: 'line', submode: '1' })
     assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), 'Shade cells (Z)')
     assert.equal(await lineChip.getAttribute('title'), 'Line', 'a Recent chip too')
     const unknown = await page.evaluate(() => engine.listTools().find((t) => !window.toolGuide.tooltipAttrs(t).title))
     assert.ok(unknown, 'some listed tool has no plain name')
     await pin(page, [{ mode: unknown.mode, submode: unknown.submode, style: null }])
-    assert.deepEqual(await settle(async () => (await chipTexts(region(page, 'Pinned'))).length, 1), 1)
+    await settleTo(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
     const unknownLabel = await page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((l) => l.mode === t.mode && l.submode === t.submode)), unknown)
     assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), `${unknownLabel} (Z)`, 'the label, since a jump key is all it has to add')
     await pin(page, [])
@@ -171,7 +171,7 @@ describe('one name per tool', () => {
     const { page } = opened
     await pin(page, [{ mode: 'symbol', submode: 'ox_B', style: null }])
     const chip = region(page, 'Pinned').locator('.ui-chip').first()
-    assert.equal(await settle(async () => (await chip.locator('.ui-chip-main').innerText()).includes('×'), true), true, 'the chip\'s name holds a ×')
+    await settleTo(async () => (await chip.locator('.ui-chip-main').innerText()).includes('×'), true, 'the chip\'s name holds a ×')
     assert.equal(await chip.getByRole('button', { name: /^Unpin/ }).innerText(), '', 'the remove button has no × text')
     assert.equal(await chip.getByRole('button', { name: /^Unpin/ }).locator('svg').count(), 1, 'the remove button is an icon')
   })
@@ -216,7 +216,7 @@ describe('the Board card\'s colour cue', () => {
       await setTool(page, { mode: 'sudoku', submode })
       const fill = await currentChipFill(page, name)
       const want = { text: 'rgb(255, 255, 255)', pill: fill, frame: fill }
-      assert.deepEqual(await settle(() => cue(page), want), want, name)
+      await settleTo(() => cue(page), want, name)
       seen.push(fill)
     }
     assert.equal(new Set(seen).size, 3, `three pins, three colours: ${seen}`)
@@ -228,7 +228,7 @@ describe('the Board card\'s colour cue', () => {
     await useTool(page, { mode: 'sudoku', submode: '1' })
     await setTool(page, { mode: 'sudoku', submode: '1', style: green.style })
     const want = await rgbOf(page, green.swatch)
-    assert.equal(await settle(() => labelDot(page), want), want)
+    await settleTo(() => labelDot(page), want)
   })
 
   it('shows a neutral grey pill and frame for a tool that is not pinned', async () => {
@@ -236,7 +236,7 @@ describe('the Board card\'s colour cue', () => {
     await setTool(page, { mode: 'line', submode: '1' })
     const grey = await rgbOf(page, '#585d68')
     const want = { text: 'rgb(255, 255, 255)', pill: grey, frame: grey }
-    assert.deepEqual(await settle(() => cue(page), want), want)
+    await settleTo(() => cue(page), want)
   })
 })
 
@@ -255,7 +255,7 @@ describe('the style mark beside the tool name', () => {
     await useTool(page, { mode, submode })
     await setTool(page, { mode, submode, style: style.style })
     const pressed = region(page, 'Mode').getByRole('group', { name: 'Style' }).locator('.ui-stylebtn[aria-pressed=true]')
-    assert.equal(await settle(() => pressed.getAttribute('aria-label'), style.name), style.name)
+    await settleTo(() => pressed.getAttribute('aria-label'), style.name)
   }
   const mouseHeading = (page) => region(page, 'Mouse').getByRole('heading', { level: 3 })
   const places = (page) => [boardLabel(page), mouseHeading(page)]
@@ -275,7 +275,7 @@ describe('the style mark beside the tool name', () => {
       await chooseStyle(page, { mode, submode }, style)
       const want = await selectedSample(page)
       for (const [place, expected] of [[boardLabel(page), boardInk ? want.replace(...boardInk) : want], [mouseHeading(page), want]]) {
-        assert.equal(await settle(async () => (await markOf(place)).mark, expected), expected)
+        await settleTo(async () => (await markOf(place)).mark, expected)
         const { dots, drawn, text } = await markOf(place)
         assert.equal(dots, 0, 'no colour dot')
         assert.ok(Math.abs(drawn - text * MARK_EM) < 0.5, `the mark is ${drawn}px tall beside ${text}px text, not ${MARK_EM}em`)
@@ -339,7 +339,7 @@ describe('the Mouse headline at 1366x768', () => {
     await setTool(page, { mode: longest.mode, submode: longest.submode })
     const heading = region(page, 'Mouse').getByRole('heading', { level: 3 })
     const lines = () => heading.evaluate((h) => Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)))
-    assert.equal(await settle(lines, 1), 1)
+    await settleTo(lines, 1)
     await heading.evaluate((h) => { h.style.maxWidth = '60px' })
     assert.equal(await lines(), 1, 'a narrow headline stays on one line')
     assert.equal(await heading.getAttribute('title'), await heading.locator('.ui-hname').textContent())

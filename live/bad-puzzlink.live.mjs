@@ -1,8 +1,7 @@
 // A puzz.link import that fails (audit C10): the previous board stays, an error shows, and no clue is NaN or null.
-import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -55,8 +54,7 @@ describe('a failed puzz.link import', () => {
     it(`keeps the board and shows an error: ${name}`, async () => {
       const { context, page } = await openPenpa(browser(), '')
       await importLink(page, NURIKABE)
-      const before = await settle(async () => (await boardState(page)).numbers, 3)
-      assert.equal(before, 3, 'the nurikabe loaded')
+      await settleTo(async () => (await boardState(page)).numbers, 3, 'the nurikabe loaded')
       // A non-default grid-size input, so a failed import that zeroes them shows.
       await page.evaluate(() => {
         document.querySelector('.swal2-container')?.remove()
@@ -66,7 +64,7 @@ describe('a failed puzz.link import', () => {
 
       await importLink(page, `https://puzz.link/p?${link}`)
       const expected = { ...kept, importDialog: 'block', errorShown: true, badClues: 0 }
-      assert.deepEqual(await settle(() => boardState(page), expected), expected)
+      await settleTo(() => boardState(page), expected)
       await context.close()
     })
   }

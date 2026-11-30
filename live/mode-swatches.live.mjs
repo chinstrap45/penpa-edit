@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT, setTheme } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -56,8 +56,7 @@ describe('the Mode card swatches', () => {
     await afterChange(page)
     const small = await swatchWidth(page)
     await page.setViewportSize(HUGE)
-    const big = await settle(async () => (await swatchWidth(page)) / small >= MIN_GROWTH, true)
-    assert.equal(big, true, `the swatch stayed ${small}px at 2560x1440`)
+    await settleTo(async () => (await swatchWidth(page)) / small >= MIN_GROWTH, true, `the swatch stayed ${small}px at 2560x1440`)
   })
 })
 

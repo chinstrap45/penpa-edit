@@ -9,7 +9,7 @@ import {
   AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPenpa,
   openSolvePage, takePageErrors, typeDigitInPage, useBrowser
 } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -40,7 +40,7 @@ describe('solve.html on a solve link', () => {
   it('shows the board inside the Board card, fitted, with no Penpa+ chrome', async () => {
     const { page } = opened
     const read = async () => (await boardAgainstCard(page)).inside
-    assert.equal(await settle(read, true), true)
+    await settleTo(read, true)
     const { w, h, cardW, cardH } = await boardAgainstCard(page)
     assert.ok(w > cardW / 2 || h > cardH / 2, `the board fills its card (canvas ${w}x${h} in ${cardW}x${cardH})`)
     assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s toolbar is hidden')
@@ -68,11 +68,11 @@ describe('solve.html on a solve link', () => {
     const before = await settle(() => boardAgainstCard(page), null)
     await page.setViewportSize({ width: 900, height: 600 })
     const read = async () => { const r = await boardAgainstCard(page); return r.inside && r.w < before.w }
-    assert.equal(await settle(read, true), true, 'smaller window, smaller board that still fits')
+    await settleTo(read, true, 'smaller window, smaller board that still fits')
     const small = await boardAgainstCard(page)
     await page.setViewportSize({ width: 1400, height: 900 })
     const grown = async () => { const r = await boardAgainstCard(page); return r.inside && r.w > small.w }
-    assert.equal(await settle(grown, true), true, 'larger window, the board grows')
+    await settleTo(grown, true, 'larger window, the board grows')
   })
 })
 
@@ -84,7 +84,7 @@ describe('solve.html on an edit link', () => {
     await page.getByRole('region', { name: 'Board' }).waitFor()
     assert.equal(await page.getByRole('heading', { name: TITLE, level: 1 }).textContent(), TITLE)
     const read = async () => (await boardAgainstCard(page)).inside
-    assert.equal(await settle(read, true), true)
+    await settleTo(read, true)
     assert.equal(await page.evaluate(() => engine.getInfo().title), TITLE)
     // The engine API does not say which mode Penpa+ opened the link in, so Penpa+ is asked.
     assert.equal(await page.evaluate(() => pu.mmode), 'solve')
@@ -97,7 +97,7 @@ describe('solve.html on the sample puzzle link', () => {
     t.after(() => context.close())
     await page.getByRole('region', { name: 'Board' }).waitFor()
     const read = async () => (await boardAgainstCard(page)).inside
-    assert.equal(await settle(read, true), true)
+    await settleTo(read, true)
   })
 })
 
@@ -226,7 +226,7 @@ describe('getState on a solved board', () => {
     t.after(() => context.close())
     await page.evaluate(() => engine.ready)
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
-    assert.equal(await settle(() => page.evaluate(() => engine.getState().solved), true), true)
+    await settleTo(() => page.evaluate(() => engine.getState().solved), true)
   })
 })
 
@@ -278,7 +278,7 @@ describe('Multicolor', () => {
     await page.evaluate(() => engine.setTool({ mode: 'multicolor', submode: null }))
     await page.evaluate(() => engine.pauseTimer())
     try {
-      assert.equal(await settle(() => page.evaluate(() => engine.getTimer().covered), true), true, 'the board is covered')
+      await settleTo(() => page.evaluate(() => engine.getTimer().covered), true, 'the board is covered')
       // The Mode card is inert while paused, so even a forced press reaches nothing.
       await swatch('red').click({ force: true })
       assert.equal(await page.evaluate(() => engine.colourSelection(6)), false, 'colourSelection says it did nothing')
@@ -336,7 +336,7 @@ describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
     }))
     assert.match(String(message), /missed main\.js's key handlers/)
     // keys.js made the same call at boot, and its throw is a page error.
-    assert.equal(await settle(() => errors.length > 0, true), true, 'a page error')
+    await settleTo(() => errors.length > 0, true, 'a page error')
     const raised = takePageErrors()
     assert.ok(raised.every((e) => /missed main\.js's key handlers/.test(e)), raised.join('\n'))
   })

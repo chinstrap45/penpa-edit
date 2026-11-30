@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { ANSWER_CELL, makeNumberSolveLink, openPenpa, SAME_ROW_CELL, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { duplicateLinkInPage } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -39,7 +39,7 @@ describe('an OR answer check with an empty category', () => {
     const { context, page } = await openPenpa(browser(), author.query)
     t.after(() => context.close())
     await page.evaluate((cell) => { pu.pu_a.surface[cell] = 1; pu.redraw() }, author.cell)
-    assert.equal(await settle(() => page.evaluate(() => pu.sol_flag), 1), 1)
+    await settleTo(() => page.evaluate(() => pu.sol_flag), 1)
   })
 })
 
@@ -53,7 +53,7 @@ describe('the solved flag of a number answer check', () => {
     t.after(() => context.close())
     await page.evaluate(() => { pu.user_tags = ['classic'] })
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
-    assert.equal(await settle(() => page.evaluate(() => pu.sol_flag), 1), 1, 'the board is solved (the premise)')
+    await settleTo(() => page.evaluate(() => pu.sol_flag), 1, 'the board is solved (the premise)')
     // The given 1 shares row 0 with this cell.
     await page.evaluate(typeDigitInPage, { index: SAME_ROW_CELL, digit: '1' })
     assert.notEqual(await page.evaluate(() => pu.conflict_cells.length), 0, 'the move makes a conflict (the premise)')
@@ -64,10 +64,10 @@ describe('the solved flag of a number answer check', () => {
     const source = await openPenpa(browser(), query)
     t.after(() => source.context.close())
     await source.page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
-    assert.equal(await settle(() => source.page.evaluate(() => pu.sol_flag), 1), 1, 'the board is solved (the premise)')
+    await settleTo(() => source.page.evaluate(() => pu.sol_flag), 1, 'the board is solved (the premise)')
     const link = await source.page.evaluate(duplicateLinkInPage)
     const copy = await openPenpa(browser(), link.slice(link.indexOf('#')))
     t.after(() => copy.context.close())
-    assert.equal(await settle(() => copy.page.evaluate(() => pu.sol_flag), 1), 1)
+    await settleTo(() => copy.page.evaluate(() => pu.sol_flag), 1)
   })
 })

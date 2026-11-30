@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, markedForPenpa, openPenpa, useBrowser, waitForSettingsLoaded } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -30,7 +30,7 @@ describe('a changed setting', () => {
     const second = await openPenpa(browser(), '', { served: true, cookies: kept })
     const dark = await second.page.evaluate(() => THEME_DARK)
     const read = () => second.page.evaluate(() => UserSettings.color_theme)
-    assert.equal(await settle(read, dark), dark)
+    await settleTo(read, dark)
     await second.context.close()
   })
 })

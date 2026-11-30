@@ -24,7 +24,8 @@ seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
    before trusting the test.
 4. **No verdict rides on a wall-clock sleep; wait on a promise or a condition.** A
    fixed sleep passes on an idle box and flakes on a loaded one. A sleep is allowed
-   only for a "nothing happened in N ms" check, and says so.
+   only for a "nothing happened in N ms" check, and says so. A live check that asserts
+   the value it waited for uses `settleTo(read, want, message)`, which states it once.
 5. **Assert equality with `assert.equal` or `assert.deepEqual`, never
    `assert.ok(a === b)`.** `assert.ok` prints only `false`, so a red test does not
    say what it got.

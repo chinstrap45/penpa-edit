@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { UNPIN_SELECTOR } from './ui-fuzz/actions.mjs'
 import { currentTool, useBrowser, waitForDesk } from './page.mjs'
 import { choosePreset, PIN_TAB_SET, pinChips, pinChipTexts, pinnedCard, toolKeyOf, withPinnedPage } from './pin-card.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -24,7 +24,7 @@ describe('Unpin all', () => {
     const before = toolKeyOf(await currentTool(page))
     assert.equal((await pinChipTexts(page)).length, PIN_TAB_SET.length)
     await unpinAll(page).click()
-    assert.deepEqual(await settle(() => pinChipTexts(page), []), [])
+    await settleTo(() => pinChipTexts(page), [])
     assert.equal(toolKeyOf(await currentTool(page)), before, 'the current tool is unchanged')
     await page.keyboard.press('Tab')
     assert.equal(toolKeyOf(await currentTool(page)), before, 'Tab changes no tool')
@@ -33,19 +33,19 @@ describe('Unpin all', () => {
   it('is disabled when nothing is pinned', inPinnedPage(async (page) => {
     assert.equal(await unpinAll(page).isDisabled(), false, 'enabled with pins')
     await unpinAll(page).click()
-    assert.deepEqual(await settle(() => unpinAll(page).isDisabled(), true), true)
+    await settleTo(() => unpinAll(page).isDisabled(), true)
     assert.equal(await unpinAll(page).isDisabled(), true)
   }))
 
   it('stays empty after a reload, and Puzzle defaults brings the defaults back', inPinnedPage(async (page) => {
     const defaults = await pinChipTexts(page)
     await unpinAll(page).click()
-    assert.deepEqual(await settle(() => pinChipTexts(page), []), [])
+    await settleTo(() => pinChipTexts(page), [])
     await page.reload()
     await waitForDesk(page)
     assert.deepEqual(await pinChipTexts(page), [], 'still empty after the reload')
     await choosePreset(page, 'Puzzle defaults')
-    assert.deepEqual(await settle(() => pinChipTexts(page), defaults), defaults, 'the pins come back in the link\'s order')
+    await settleTo(() => pinChipTexts(page), defaults, 'the pins come back in the link\'s order')
     assert.equal(await unpinAll(page).isDisabled(), false, 'enabled again once the defaults are back')
   }))
 })

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -99,7 +99,7 @@ describe('a held Shift or Ctrl', () => {
     await waitForTool(page, CORNER, 'Shift+Tab from Normal lands on the pin before it, Corner')
     await page.keyboard.up('Shift')
     assert.equal(await page.evaluate(() => engine.getState().held), false)
-    assert.deepEqual(await settle(() => headlineText(page), 'Sudoku > Corner'), 'Sudoku > Corner')
+    await settleTo(() => headlineText(page), 'Sudoku > Corner')
     await waitForTool(page, CORNER)
   })
 })

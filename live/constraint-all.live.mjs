@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -31,6 +31,6 @@ describe('the All constraint', () => {
     })
     await page.keyboard.press('5')
     const digits = () => page.evaluate(() => Object.values(pu.pu_q.number).map((n) => n[0]))
-    assert.deepEqual(await settle(digits, ['5']), ['5'])
+    await settleTo(digits, ['5'])
   })
 })

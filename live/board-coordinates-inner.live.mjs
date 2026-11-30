@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird } from './board-coordinates.mjs'
 
@@ -266,7 +266,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     assert.equal(await isCropSwitchChecked(page), false, 'the switch is still off after a reload')
     await flipSwitch(page, CROP_SWITCH)
     await closeSettings(page)
-    assert.equal(await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), true), true, 'the ring is cropped again')
+    await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), true, 'the ring is cropped again')
     await context.close()
   })
 
@@ -276,7 +276,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     const zoomed = await page.evaluate(boardBoxesInPage)
     assert.ok(isCropped(zoomed), 'the ring is cropped while zoomed')
     await flipSettingsSwitch(page, CROP_SWITCH)
-    assert.equal(await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false), false, 'the ring is shown')
+    await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is shown')
     assert.equal((await page.evaluate(boardBoxesInPage)).cellPx, zoomed.cellPx, 'the zoom is kept')
     await context.close()
   })
@@ -296,13 +296,13 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('says the crop depth on getState().croppedCells, through an entry in the ring and the switch (#551)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     const depth = () => page.evaluate(() => engine.getState().croppedCells)
-    assert.equal(await settle(depth, 1), 1, 'the blank ring of 1 cell is cropped')
+    await settleTo(depth, 1, 'the blank ring of 1 cell is cropped')
     await page.evaluate((id) => { pu.pu_a.number[id] = ['5', 2, '1']; pu.redraw() }, RING_TOP_CELL)
-    assert.equal(await settle(depth, 0), 0, 'an entry in the ring ends the crop')
+    await settleTo(depth, 0, 'an entry in the ring ends the crop')
     await page.evaluate((id) => { delete pu.pu_a.number[id]; pu.redraw() }, RING_TOP_CELL)
-    assert.equal(await settle(depth, 1), 1, 'the crop is back once the entry is gone')
+    await settleTo(depth, 1, 'the crop is back once the entry is gone')
     await flipSettingsSwitch(page, CROP_SWITCH)
-    assert.equal(await settle(depth, 0), 0, 'the switch off crops nothing')
+    await settleTo(depth, 0, 'the switch off crops nothing')
     await context.close()
   })
 
@@ -310,7 +310,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('crops or grows the board back in the setCropWanted call itself (#551)', async (t) => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     t.after(() => context.close())
-    assert.equal(await settle(() => page.evaluate(() => engine.getState().croppedCells), 1), 1, 'the blank ring of 1 cell is cropped')
+    await settleTo(() => page.evaluate(() => engine.getState().croppedCells), 1, 'the blank ring of 1 cell is cropped')
     const depthRightAfter = (wanted) => page.evaluate((on) => { engine.setCropWanted(on); return engine.getState().croppedCells }, wanted)
     assert.equal(await depthRightAfter(false), 0, 'cropping off grows the board back at once')
     assert.equal(await depthRightAfter(true), 1, 'cropping on crops it again at once')
@@ -330,11 +330,10 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the empty ring is cropped at first')
     // The ring's top row, above the first framed column: the cell no framed cell is on.
     await page.evaluate((id) => { pu.pu_a.number[id] = ['5', 2, '1']; pu.redraw() }, RING_TOP_CELL)
-    const grown = await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false)
-    assert.equal(grown, false, 'the entry in the ring brings the board back')
+    await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), false, 'the entry in the ring brings the board back')
     await assertLabelsOffTheBoard(page, 'a solver entry in the ring')
     await page.evaluate((id) => { delete pu.pu_a.number[id]; pu.redraw() }, RING_TOP_CELL)
-    assert.equal(await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), true), true, 'the ring is cropped again once the entry is gone')
+    await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), true, 'the ring is cropped again once the entry is gone')
     await context.close()
   })
 
@@ -439,7 +438,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       const spot = await canvasSpot(page, centreOf(framed))
       await page.mouse.click(spot.x, spot.y)
       const id = String(framed.row * NX0 + framed.column)
-      assert.deepEqual(await settle(() => page.evaluate((want) => Object.keys(pu.pu_a.surface).includes(want), id), true), true, `the framed cell on the ${side} side is shaded`)
+      await settleTo(() => page.evaluate((want) => Object.keys(pu.pu_a.surface).includes(want), id), true, `the framed cell on the ${side} side is shaded`)
     }
     await context.close()
   })
@@ -450,7 +449,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await setTool(page, { mode: 'surface' })
     const spot = await canvasSpot(page, centreOf({ row: 4, column: 2 }))
     await page.mouse.click(spot.x, spot.y)
-    assert.deepEqual(await settle(() => page.evaluate(() => Object.keys(pu.pu_a.surface)), [String(4 * NX0 + 2)]), [String(4 * NX0 + 2)], 'the ring cell is shaded')
+    await settleTo(() => page.evaluate(() => Object.keys(pu.pu_a.surface)), [String(4 * NX0 + 2)], 'the ring cell is shaded')
     await context.close()
   })
 

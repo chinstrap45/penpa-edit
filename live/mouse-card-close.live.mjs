@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, cellSize } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { TOP_MARGIN_PX, dragFrom, headPoint, readDeskInPage } from './desk-layout.mjs'
 
 // The link carries rules: with none the Rules card is one line tall and keeps neither the column nor a control to focus.
@@ -37,7 +37,7 @@ describe('The Mouse card closes and reopens', () => {
 
   const reopenFromMenu = async (page) => {
     await toggleInCardsMenu(page, 'Mouse')
-    assert.deepEqual(await settle(async () => (await read(page)).cards.Mouse !== null, true), true)
+    await settleTo(async () => (await read(page)).cards.Mouse !== null, true)
   }
 
   it('closes with its x, stays closed after a reload with Rules filling the column, and reopens from the Cards menu', async () => {
@@ -48,24 +48,23 @@ describe('The Mouse card closes and reopens', () => {
 
     await page.getByRole('region', { name: 'Mouse' }).getByRole('button', { name: 'Close Mouse card' }).click()
     assert.equal((await read(page)).cards.Mouse, null, 'the x hides Mouse')
-    assert.equal(await settle(() => fillsColumn(page), true), true, 'Rules fills the column')
+    await settleTo(() => fillsColumn(page), true, 'Rules fills the column')
 
     await page.reload()
     await waitForDesk(page)
     assert.equal((await read(page)).cards.Mouse, null, 'Mouse is still closed after the reload')
-    assert.equal(await settle(() => fillsColumn(page), true), true, 'Rules still fills the column after the reload')
+    await settleTo(() => fillsColumn(page), true, 'Rules still fills the column after the reload')
 
     await openCardsMenu(page)
     assert.equal(await cardsMenuItem(page, 'Mouse').evaluate((node) => node.checked), false, 'the menu shows Mouse closed')
     await cardsMenuItem(page, 'Mouse').click()
     await closeCardsMenu(page)
-    const reopened = await settle(async () => (await read(page)).cards.Mouse !== null, true)
-    assert.equal(reopened, true, 'the menu shows Mouse')
+    await settleTo(async () => (await read(page)).cards.Mouse !== null, true, 'the menu shows Mouse')
     const after = await read(page)
     assertSameSplit(after, before)
 
     await toggleInCardsMenu(page, 'Mouse')
-    assert.equal(await settle(async () => (await read(page)).cards.Mouse === null, true), true, 'the menu hides Mouse again')
+    await settleTo(async () => (await read(page)).cards.Mouse === null, true, 'the menu hides Mouse again')
   })
 
   it('keeps Mouse closed through Reset layout', async () => {
@@ -81,7 +80,7 @@ describe('The Mouse card closes and reopens', () => {
     const { page } = opened
     const before = await read(page)
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
-    assert.deepEqual(await settle(() => fillsColumn(page), true), true)
+    await settleTo(() => fillsColumn(page), true)
     await dragFrom(page, await headPoint(page, 'Board'), 30, 20)
     await reopenFromMenu(page)
     assertSameSplit(await read(page), before)
@@ -92,7 +91,7 @@ describe('The Mouse card closes and reopens', () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
     await page.setViewportSize({ width: 1500, height: 900 })
-    assert.deepEqual(await settle(() => fillsColumn(page), true), true)
+    await settleTo(() => fillsColumn(page), true)
     await reopenFromMenu(page)
     const { cards } = await read(page)
     const mouseBody = await page.locator('section[aria-label="Mouse"] .ui-body').evaluate((body) => ({ over: body.scrollHeight - body.clientHeight, h: body.clientHeight }))
@@ -105,7 +104,7 @@ describe('The Mouse card closes and reopens', () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Close Mouse card' }).focus()
     await page.keyboard.press('Enter')
-    assert.equal(await settle(() => page.evaluate(() => document.activeElement.closest('wa-dropdown')?.querySelector('[slot="trigger"]') === document.activeElement), true), true)
+    await settleTo(() => page.evaluate(() => document.activeElement.closest('wa-dropdown')?.querySelector('[slot="trigger"]') === document.activeElement), true)
   })
 
   it('keeps a zoom the solver set when Mouse closes and opens', async () => {
@@ -116,7 +115,7 @@ describe('The Mouse card closes and reopens', () => {
     const zoomed = await cellSize(page)
     assert.notEqual(zoomed, fitted, 'Zoom in changes the cell size')
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
-    assert.deepEqual(await settle(() => fillsColumn(page), true), true)
+    await settleTo(() => fillsColumn(page), true)
     assert.equal(await cellSize(page), zoomed, 'closing Mouse keeps the zoom')
     await reopenFromMenu(page)
     assert.equal(await cellSize(page), zoomed, 'opening Mouse keeps the zoom')

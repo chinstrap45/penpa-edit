@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, DIGIT_CELL, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -37,14 +37,14 @@ describe('the Penpa+ button', () => {
     const { context, page, made } = await openWithEntries()
     await open(page).click()
     await waitForPenpa(page)
-    assert.deepEqual(await settle(() => entered(page), made), made, 'index.html shows what the solve page had')
+    await settleTo(() => entered(page), made, 'index.html shows what the solve page had')
 
     await page.evaluate(typeDigitInPage, { index: PENPA_CELL, digit: '5' })
     await page.evaluate(shadeInPage, DIGIT_CELL)
     const madeThere = await entered(page)
     await page.goBack()
     await waitForDesk(page)
-    assert.deepEqual(await settle(() => entered(page), madeThere), madeThere, 'the solve page shows what index.html had')
+    await settleTo(() => entered(page), madeThere, 'the solve page shows what index.html had')
     await context.close()
   })
 
@@ -77,7 +77,7 @@ describe('the Back to new UI button on index.html', () => {
     await waitForDesk(page)
     assert.equal(new URL(page.url()).pathname, '/solve.html', 'the page is the solve page')
     assert.equal(new URL(page.url()).hash, link, 'the address is the link, without the Penpa+ button\'s mark (#376)')
-    assert.deepEqual(await settle(() => entered(page), madeThere), madeThere, 'the solve page shows what index.html had')
+    await settleTo(() => entered(page), madeThere, 'the solve page shows what index.html had')
     await context.close()
   })
 
@@ -97,7 +97,7 @@ describe('the Back to new UI button on index.html', () => {
     await waitForPenpa(page)
     await chinStrap(page).click()
     await waitForDesk(page)
-    assert.deepEqual(await settle(() => entered(page), madeThere), madeThere, 'the solve page shows what the Clone had')
+    await settleTo(() => entered(page), madeThere, 'the solve page shows what the Clone had')
     await context.close()
   })
 

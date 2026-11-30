@@ -7,7 +7,7 @@ import { afterEach, describe, it } from 'node:test'
 import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
 import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
 import { readRecording } from './recordings.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const KILLER = (await readRecording('solve/killer')).header.source
 
@@ -320,8 +320,7 @@ describe('the desk on a laptop screen', () => {
     for (const [card, labels] of Object.entries(want)) {
       for (const [name, label] of Object.entries(labels)) {
         await page.getByRole('region', { name: card }).getByRole('button', { name, exact: true }).hover()
-        const shown = await settle(() => shownTooltips(page), [label])
-        assert.deepEqual(shown, [label], `hovering ${card}'s ${name}`)
+        await settleTo(() => shownTooltips(page), [label], `hovering ${card}'s ${name}`)
       }
     }
   })
@@ -463,9 +462,9 @@ describe('the desk holds together', () => {
     const page = await open(LAPTOPS[1])
     const fresh = (await deskSettled(page)).cards
     await page.setViewportSize(LAPTOPS[0])
-    assert.deepEqual(await settle(() => cardsOf(page), freshSmall), freshSmall)
+    await settleTo(() => cardsOf(page), freshSmall)
     await page.setViewportSize(LAPTOPS[1])
-    assert.deepEqual(await settle(() => cardsOf(page), fresh), fresh)
+    await settleTo(() => cardsOf(page), fresh)
   })
 
   it('keeps a zoom the solver set through the refit a window resize brings', async () => {
@@ -474,7 +473,7 @@ describe('the desk holds together', () => {
     await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
     const zoomed = await cellSize(page)
     await page.setViewportSize(LAPTOPS[0])
-    assert.deepEqual(await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true), true)
+    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
     assert.equal(await cellSize(page), zoomed)
   })
 
@@ -488,7 +487,7 @@ describe('the desk holds together', () => {
       await page.setViewportSize(LAPTOPS[1])
       // The resize event comes before the next frame.
       await afterChange(page)
-      assert.deepEqual(await settle(async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)), []), [])
+      await settleTo(async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)), [])
     })
   }
 
@@ -535,8 +534,7 @@ describe('the desk holds together', () => {
     await waitForDesk(page)
     // To the pixel: an empty Rules card's height is its text's, whole pixels while mended and a fraction after a reload.
     const whole = (cards) => JSON.stringify(cards, (key, value) => (typeof value === 'number' ? Math.round(value) : value))
-    const reloaded = await settle(async () => whole(await cardsOf(page)), whole(mended))
-    assert.equal(reloaded, whole(mended))
+    await settleTo(async () => whole(await cardsOf(page)), whole(mended))
   })
 
   it('lays the right column out again when nine pins make Pinned taller', async () => {
@@ -544,7 +542,7 @@ describe('the desk holds together', () => {
     await deskSettled(page)
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
     const pinnedMode = async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)).filter((pair) => pair === 'Mode/Pinned')
-    assert.deepEqual(await settle(pinnedMode, []), [])
+    await settleTo(pinnedMode, [])
     const read = await deskSettled(page)
     assert.equal(read.cards.Mode.y >= read.cards.Pinned.y + read.cards.Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${read.cards.Mode.y}, Pinned ends at ${read.cards.Pinned.y + read.cards.Pinned.h}`)
   })
@@ -555,7 +553,7 @@ describe('the desk holds together', () => {
     await dragFrom(page, await headPoint(page, 'Pinned'), -10, 0)
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
     const pinnedMode = async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)).filter((pair) => pair === 'Mode/Pinned' || pair === 'Mode/Recent')
-    assert.deepEqual(await settle(pinnedMode, []), [])
+    await settleTo(pinnedMode, [])
   })
 
   it('shows the Mode card\'s Style row at its smallest size', async () => {
@@ -633,9 +631,9 @@ describe('the desk holds together', () => {
     const fresh = (await deskSettled(page)).cards
     assert.equal(fresh.Mouse.h > lineOnly.Mouse.h, true, `Mouse is ${fresh.Mouse.h}px with the pin, ${lineOnly.Mouse.h}px without`)
     await page.setViewportSize(LAPTOPS[0])
-    assert.deepEqual(await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true), true)
+    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
     await page.setViewportSize(LAPTOPS[1])
-    assert.deepEqual(await settle(() => cardsOf(page), fresh), fresh)
+    await settleTo(() => cardsOf(page), fresh)
   })
 
   it('stops Rules at about 55% of the column, scrolling, when six pinned tools with many rows fill Mouse', async () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser, waitForSettingsLoaded } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -100,9 +100,9 @@ describe('long links and Load URL (PR 229)', () => {
     const { context, page } = await openPenpa(browser())
     const popup = () => page.evaluate(() => Boolean(document.querySelector('.swal2-popup.swal2-show')))
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
-    assert.equal(await settle(popup, true), true, 'popup with the setting on')
+    await settleTo(popup, true, 'popup with the setting on')
     await page.evaluate(() => { Swal.close(); UserSettings.warn_long_links = false })
-    assert.deepEqual(await settle(popup, false), false)
+    await settleTo(popup, false)
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
     assert.equal(await settle(popup, true), false, 'no popup with the setting off')
     await context.close()
@@ -115,12 +115,12 @@ describe('long links and Load URL (PR 229)', () => {
     await waitForSettingsLoaded(first.page)
     await first.page.evaluate(() => { UserSettings.warn_long_links = false })
     const savedOff = async () => (await first.context.cookies()).some((c) => c.name === 'warn_long_links' && c.value === 'false')
-    assert.equal(await settle(savedOff, true, { patient: true }), true, 'warn_long_links=false reached the cookie store')
+    await settleTo(savedOff, true, 'warn_long_links=false reached the cookie store', { patient: true })
     const kept = await first.context.cookies()
     await first.context.close()
     const second = await openPenpa(browser(), '', { served: true, cookies: kept })
     const read = () => second.page.evaluate(() => UserSettings.warn_long_links)
-    assert.equal(await settle(read, false), false)
+    await settleTo(read, false)
     await second.context.close()
   })
 
@@ -156,7 +156,7 @@ describe('long links and Load URL (PR 229)', () => {
     it(`loads ${name}`, async () => {
       const { context, page } = await openPenpa(browser())
       const read = await loadedClues(page, makeUrl)
-      assert.equal(await settle(read, 1), 1)
+      await settleTo(read, 1)
       await context.close()
     })
   }

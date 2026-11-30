@@ -4,7 +4,7 @@
 // the Mode card's style buttons.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
 
 const browser = useBrowser()
@@ -41,7 +41,7 @@ describe('the tool cards draw a sample for every style', () => {
       await setTool(page, { mode, submode })
       await waitForTool(page, { mode, submode })
       // The card redraws a frame after the tool changes.
-      assert.deepEqual(await settle(async () => (await page.evaluate(fallbackSamplesInPage)).map((d) => d.name), names), names)
+      await settleTo(async () => (await page.evaluate(fallbackSamplesInPage)).map((d) => d.name), names)
       const samples = await page.evaluate(fallbackSamplesInPage)
       assert.deepEqual(samples.map((s) => s.name), names, `${mode} ${submode}: the card draws a button for each style`)
       for (const s of samples) {

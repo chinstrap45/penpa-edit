@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { pinChipTexts, pinnedCard } from './pin-card.mjs'
 import { currentTool, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -45,7 +45,7 @@ describe('the picker pin toggles', () => {
   it('pins two tools by click, in order, without picking them or closing the picker', async () => {
     await toggleOf(WALL).click()
     await toggleOf(SURFACE).click()
-    assert.deepEqual(await settle(pinned, ['Wall', 'Surface']), ['Wall', 'Surface'])
+    await settleTo(pinned, ['Wall', 'Surface'])
     assert.deepEqual(await currentTool(page()).then(({ mode: m, submode }) => ({ mode: m, submode })), { mode: 'sudoku', submode: '1' }, 'the current tool did not change')
     assert.equal(await pickerIsOpen(), 'true', 'the picker stayed open')
     assert.equal(await toggleOf(WALL).getAttribute('aria-pressed'), 'true')
@@ -55,7 +55,7 @@ describe('the picker pin toggles', () => {
   it('pins a third by Shift+Enter on the focused row, which does not pick it', async () => {
     await row(LINE_NORMAL).focus()
     await page().keyboard.press('Shift+Enter')
-    assert.deepEqual(await settle(pinned, ['Wall', 'Surface', 'Line > Normal']), ['Wall', 'Surface', 'Line > Normal'])
+    await settleTo(pinned, ['Wall', 'Surface', 'Line > Normal'])
     assert.equal((await currentTool(page())).mode, 'sudoku', 'the current tool did not change')
     assert.equal(await pickerIsOpen(), 'true')
     assert.equal(await row(LINE_NORMAL).getAttribute('aria-selected'), 'false', 'Shift+Enter did not pick the row')
@@ -63,10 +63,10 @@ describe('the picker pin toggles', () => {
 
   it('unpins from the picker by click and by Shift+Enter, and the chip goes', async () => {
     await toggleOf(SURFACE).click()
-    assert.deepEqual(await settle(pinned, ['Wall', 'Line > Normal']), ['Wall', 'Line > Normal'])
+    await settleTo(pinned, ['Wall', 'Line > Normal'])
     await row(WALL).focus()
     await page().keyboard.press('Shift+Enter')
-    assert.deepEqual(await settle(pinned, ['Line > Normal']), ['Line > Normal'])
+    await settleTo(pinned, ['Line > Normal'])
     assert.equal(await pickerIsOpen(), 'true')
     assert.equal(await pinnedCard(page()).getByRole('button', { name: /^Unpin Wall/ }).count(), 0)
   })
@@ -75,10 +75,10 @@ describe('the picker pin toggles', () => {
     const undoLine = pinnedCard(page()).locator('.ui-preset-undo')
     await undoLine.getByText('Unpinned Wall.').waitFor()
     await undoLine.getByRole('button', { name: /^Undo/ }).click()
-    assert.deepEqual(await settle(pinned, ['Wall', 'Line > Normal']), ['Wall', 'Line > Normal'])
+    await settleTo(pinned, ['Wall', 'Line > Normal'])
     await row(WALL).focus()
     await page().keyboard.press('Shift+Enter')
-    assert.deepEqual(await settle(pinned, ['Line > Normal']), ['Line > Normal'])
+    await settleTo(pinned, ['Line > Normal'])
   })
 
   it('searches on a typed p from a focused row and pins nothing', async () => {
@@ -93,7 +93,7 @@ describe('the picker pin toggles', () => {
     await search().fill('surface')
     assert.equal(await toggleOf(SURFACE).isVisible(), true)
     await toggleOf(SURFACE).click()
-    assert.deepEqual(await settle(pinned, ['Line > Normal', 'Surface']), ['Line > Normal', 'Surface'])
+    await settleTo(pinned, ['Line > Normal', 'Surface'])
     assert.equal(await pickerIsOpen(), 'true')
   })
 
@@ -109,13 +109,13 @@ describe('the picker pin toggles', () => {
   it('pins with no style, though the current tool has one', async () => {
     await setTool(page(), { mode: 'line', submode: '2', style: 8 })
     await waitForTool(page(), { mode: 'line', submode: '2' })
-    assert.deepEqual(await settle(async () => (await currentTool(page())).style, 8), 8)
+    await settleTo(async () => (await currentTool(page())).style, 8)
     await search().click()
     await toggleOf(WALL).click()
     const wall = (await pinSnapshot()).find((pin) => pin.mode === 'wall')
     assert.equal(wall.style, null)
     await toggleOf(WALL).click()
-    assert.deepEqual(await settle(pinned, ['Line > Normal', 'Surface']), ['Line > Normal', 'Surface'])
+    await settleTo(pinned, ['Line > Normal', 'Surface'])
   })
 
   it('pins once on a held Shift+Enter, not on each key repeat', async () => {
@@ -126,7 +126,7 @@ describe('the picker pin toggles', () => {
     await page().keyboard.down('Enter')
     await page().keyboard.up('Enter')
     await page().keyboard.up('Shift')
-    assert.deepEqual(await settle(pinned, ['Line > Normal', 'Surface', 'Wall']), ['Line > Normal', 'Surface', 'Wall'])
+    await settleTo(pinned, ['Line > Normal', 'Surface', 'Wall'])
     await toggleOf(WALL).click()
   })
 

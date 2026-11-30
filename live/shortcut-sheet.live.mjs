@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, currentTool, newBoardSolveLink, openPenpa, openSolvePage, typedDigits, useBrowser } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -78,7 +78,7 @@ describe('the keyboard shortcut sheet', () => {
     await openWithQuestionMark(page)
     await closeSheet(page)
     await page.keyboard.press('7')
-    assert.deepEqual(await settle(() => typedDigits(page), ['7']), ['7'])
+    await settleTo(() => typedDigits(page), ['7'])
   })
 
   for (const [on, word] of [[true, 'On'], [false, 'Off']]) {
@@ -131,7 +131,7 @@ describe('the keyboard shortcut sheet', () => {
       assert.equal(await rowsOfGroup(page, 'Board').filter({ hasText: 'Digits' }).count(), 1)
       await closeSheet(page)
       await page.keyboard.press('5')
-      assert.deepEqual(await settle(() => typedDigits(page), ['5']), ['5'])
+      await settleTo(() => typedDigits(page), ['5'])
     })
 
     it('Tools: Tab steps to the next pin', async (t) => {
@@ -160,7 +160,7 @@ describe('the keyboard shortcut sheet', () => {
       assert.equal(await rowsOfGroup(page, 'Page').filter({ hasText: 'Ctrl+Z' }).count(), 1)
       await closeSheet(page)
       await page.keyboard.press('Control+z')
-      assert.deepEqual(await settle(() => board(page), blank), blank)
+      await settleTo(() => board(page), blank)
     })
 
     it('Page: F4 pauses', async (t) => {
@@ -170,7 +170,7 @@ describe('the keyboard shortcut sheet', () => {
       assert.equal(await rowsOfGroup(page, 'Page').filter({ hasText: 'F4' }).count(), 1)
       await closeSheet(page)
       await page.keyboard.press('F4')
-      assert.equal(await settle(() => page.evaluate(() => engine.getTimer().covered), true), true)
+      await settleTo(() => page.evaluate(() => engine.getTimer().covered), true)
     })
   })
 })

@@ -3,7 +3,7 @@ import { after, before, beforeEach } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { readPenpaLink } from './penpa-link.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const PENPA_URL = new URL('../docs/index.html', import.meta.url).href
 
@@ -471,7 +471,7 @@ export async function useTool (page, tool) {
 export async function setTheme (page, theme) {
   await page.evaluate((t) => engine.setTheme(t), theme)
   const dark = theme === 'dark'
-  assert.equal(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), dark), dark, `the page is in the ${theme} theme`)
+  await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), dark, `the page is in the ${theme} theme`)
 }
 
 export const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))

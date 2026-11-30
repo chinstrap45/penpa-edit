@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { boardAgainstCard, LAYOUT_KEY, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
@@ -35,7 +35,7 @@ describe('the desk', () => {
   beforeEach(async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES))
     page = opened.page
-    assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
+    await settleTo(async () => (await boardAgainstCard(page)).inside, true)
   })
   afterEach(async () => { await opened?.context.close() })
 
@@ -50,10 +50,10 @@ describe('the desk', () => {
 
     await page.reload()
     await card(page, 'Rules').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Rules'), changed), changed)
+    await settleTo(() => boxOf(page, 'Rules'), changed)
 
     await resetLayoutInSettings(page)
-    assert.deepEqual(await settle(() => boxOf(page, 'Rules'), start), start)
+    await settleTo(() => boxOf(page, 'Rules'), start)
   })
 
   const HANDLE_DRAGS = [
@@ -79,13 +79,13 @@ describe('the desk', () => {
 
       await page.reload()
       await card(page, 'Rules').waitFor()
-      assert.deepEqual(await settle(() => boxOf(page, 'Rules'), grown), grown)
+      await settleTo(() => boxOf(page, 'Rules'), grown)
     })
   }
 
   it('gives Mouse the height a reload gives it after a tool change beside a Rules card resized by hand (#466)', async () => {
     await page.setViewportSize({ width: 1400, height: 1100 })
-    assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
+    await settleTo(async () => (await boardAgainstCard(page)).inside, true)
     await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
     const field = card(page, 'Mode').getByRole('combobox', { name: 'Tool' })
     await field.click()
@@ -95,7 +95,7 @@ describe('the desk', () => {
     const mouse = await boxOf(page, 'Mouse')
     await page.reload()
     await card(page, 'Mouse').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Mouse'), mouse), mouse)
+    await settleTo(() => boxOf(page, 'Mouse'), mouse)
   })
 
   it('keeps the place of a card resized from its top edge that was never moved', async () => {
@@ -103,7 +103,7 @@ describe('the desk', () => {
     const grown = await boxOf(page, 'Rules')
     await page.reload()
     await card(page, 'Rules').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Rules'), grown), grown)
+    await settleTo(() => boxOf(page, 'Rules'), grown)
   })
 
   it('keeps the Board card\'s box to the pixel after a top-edge drag and a reload (#264)', async () => {
@@ -111,7 +111,7 @@ describe('the desk', () => {
     const resized = await boxOf(page, 'Board')
     await page.reload()
     await card(page, 'Board').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Board'), resized), resized)
+    await settleTo(() => boxOf(page, 'Board'), resized)
   })
 
   it('keeps the Board card\'s box when it fills the desk, edge to edge, after a reload (#264)', async () => {
@@ -122,7 +122,7 @@ describe('the desk', () => {
     const resized = await boxOf(page, 'Board')
     await page.reload()
     await card(page, 'Board').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Board'), resized), resized)
+    await settleTo(() => boxOf(page, 'Board'), resized)
   })
 
   it('leaves the Board card\'s Fit button clickable at its right end, under the top-right handle', async () => {
@@ -171,14 +171,14 @@ describe('the desk', () => {
     await page.evaluate(([k, w]) => localStorage.setItem(k, JSON.stringify({ rules: { w, h: null } })), [key, start.width + 200])
     await page.reload()
     await card(page, 'Rules').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Rules'), start), start, 'an entry with a value that is no number')
+    await settleTo(() => boxOf(page, 'Rules'), start, 'an entry with a value that is no number')
 
     const warnings = []
     page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
     await page.evaluate((k) => localStorage.setItem(k, '{"rules":'), key)
     await page.reload()
     await card(page, 'Rules').waitFor()
-    assert.deepEqual(await settle(() => boxOf(page, 'Rules'), start), start, 'a value that is no JSON')
+    await settleTo(() => boxOf(page, 'Rules'), start, 'a value that is no JSON')
     assert.equal(warnings.some((w) => w.includes(key) && w.includes('unreadable')), true, `the console says the layout was unreadable: ${warnings}`)
   })
 
@@ -205,10 +205,10 @@ describe('the desk', () => {
 
     await page.reload()
     await card(page, 'Rules').waitFor()
-    assert.equal(await settle(() => bodyFontSize('Rules'), 20), 20, 'the size survives a reload')
+    await settleTo(() => bodyFontSize('Rules'), 20, 'the size survives a reload')
 
     await resetLayoutInSettings(page)
-    assert.equal(await settle(() => bodyFontSize('Rules'), start), start, 'Reset layout restores the default')
+    await settleTo(() => bodyFontSize('Rules'), start, 'Reset layout restores the default')
     assert.equal(await bigger.isEnabled(), true)
 
     for (let i = 0; i < 20 && await smaller.isEnabled(); i++) await smaller.click()
@@ -224,7 +224,7 @@ describe('the desk', () => {
       await page.evaluate((v) => localStorage.setItem('chinstrap-solve-rules-text-v1', v), bad)
       await page.reload()
       await card(page, 'Rules').waitFor()
-      assert.equal(await settle(() => bodyFontSize('Rules'), start), start, `a kept size of ${bad}`)
+      await settleTo(() => bodyFontSize('Rules'), start, `a kept size of ${bad}`)
     }
     assert.equal(warnings.filter((w) => w.includes('chinstrap-solve-rules-text-v1')).length >= 3, true, `the console says each was unusable: ${warnings}`)
   })
@@ -233,14 +233,14 @@ describe('the desk', () => {
     await dragFrom(page, await headPoint(page, 'Rules'), 300, 400)
     for (const size of [{ width: 800, height: 520 }, { width: 640, height: 420 }]) {
       await page.setViewportSize(size)
-      assert.deepEqual(await settle(() => cardsOutside(page), []), [], `in ${size.width}x${size.height}`)
+      await settleTo(() => cardsOutside(page), [], `in ${size.width}x${size.height}`)
     }
   })
 
   it('keeps Recent inside the window, clear of Mode, when Pinned the solver moved down changes height (#294)', async () => {
     await dragFrom(page, await headPoint(page, 'Pinned'), -240, 240)
     await card(page, 'Mode').getByRole('button', { name: /^Pin / }).click()
-    assert.deepEqual(await settle(() => cardsOutside(page), []), [])
+    await settleTo(() => cardsOutside(page), [])
     const [pinned, mode, recent] = await Promise.all(['Pinned', 'Mode', 'Recent'].map((name) => boxOf(page, name)))
     assert.ok(mode.y >= pinned.y + pinned.height, `Mode (top ${mode.y}) clears Pinned (bottom ${pinned.y + pinned.height})`)
     assert.ok(recent.y >= mode.y + mode.height, `Recent (top ${recent.y}) clears Mode (bottom ${mode.y + mode.height})`)
@@ -267,7 +267,7 @@ describe('the desk', () => {
     const grown = (await boardAgainstCard(page)).w
 
     await page.getByRole('button', { name: 'Zoom out' }).click()
-    assert.equal(await settle(async () => { const w = (await boardAgainstCard(page)).w; return w < grown && w > small.w }, true), true)
+    await settleTo(async () => { const w = (await boardAgainstCard(page)).w; return w < grown && w > small.w }, true)
   })
 })
 
@@ -278,7 +278,7 @@ describe('the desk with a link that carries no rules', () => {
   beforeEach(async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     page = opened.page
-    assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
+    await settleTo(async () => (await boardAgainstCard(page)).inside, true)
   })
   afterEach(async () => { await opened?.context.close() })
 
@@ -294,7 +294,7 @@ describe('the desk with a link that carries no rules', () => {
       const resized = await boxOf(page, 'Rules')
       await page.reload()
       await card(page, 'Rules').waitFor()
-      assert.deepEqual(await settle(() => boxOf(page, 'Rules'), resized), resized)
+      await settleTo(() => boxOf(page, 'Rules'), resized)
     })
   }
 })

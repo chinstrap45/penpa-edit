@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { GIVEN_CELL, makeNumberSolveLink, openPenpa, openSolvePage, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -115,8 +115,7 @@ describe('the outline on board text of index.html', () => {
 
   it('is off by default and draws no white around a digit on a shaded cell', async () => {
     const { page } = opened
-    const loaded = await settle(() => page.evaluate((index) => Boolean(pu.pu_q.number[pu.centerlist[index]]), GIVEN_CELL), true)
-    assert.equal(loaded, true, 'the given digit is loaded (the premise)')
+    await settleTo(() => page.evaluate((index) => Boolean(pu.pu_q.number[pu.centerlist[index]]), GIVEN_CELL), true, 'the given digit is loaded (the premise)')
     assert.equal(await page.evaluate(() => UserSettings.outline_text), false)
     await shadeGiven(page)
     assert.equal(await whitePixels(page), 0)

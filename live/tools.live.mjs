@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, cardBodyButtons, chipName, currentTool, linkFromNewBoard, newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -372,7 +372,7 @@ describe('a link with a Tab set', () => {
     const chips = async ({ page }) => (await cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Pin current|Save pins)/ }).allInnerTexts())
       .map(chipName)
     assert.deepEqual((await withTabSet.page.evaluate(() => engine.tabSet())).map((t) => t.mode), ['surface', 'sudoku'])
-    assert.deepEqual(await settle(() => chips(withTabSet), ['Surface', 'Sudoku > Normal']), ['Surface', 'Sudoku > Normal'])
+    await settleTo(() => chips(withTabSet), ['Surface', 'Sudoku > Normal'])
     assert.deepEqual(await withoutTabSet.page.evaluate(() => engine.tabSet()), [])
     assert.deepEqual(await chips(withoutTabSet), [])
   })
@@ -446,20 +446,20 @@ describe('the Mode card', () => {
     await setTool(page, { mode: 'surface', style: 1 })
     const styles = page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' })
     const green = styles.getByRole('button', { name: 'green' })
-    assert.equal(await settle(() => green.getAttribute('aria-pressed'), 'false'), 'false')
+    await settleTo(() => green.getAttribute('aria-pressed'), 'false')
     await green.click()
-    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 2), 2)
+    await settleTo(async () => (await currentTool(page)).style, 2)
     assert.equal((await currentTool(page)).style, 2)
-    assert.equal(await settle(() => green.getAttribute('aria-pressed'), 'true'), 'true')
+    await settleTo(() => green.getAttribute('aria-pressed'), 'true')
     await setTool(page, { mode: 'combi', submode: 'akari' })
-    assert.deepEqual(await settle(() => styles.count(), 0), 0)
+    await settleTo(() => styles.count(), 0)
     assert.equal(await styles.count(), 0, 'a tool without styles shows none')
   })
 
   it('follows a tool set from outside', async () => {
     await setTool(opened.page, { mode: 'number', submode: '7' })
     const read = () => combobox().inputValue()
-    assert.equal(await settle(read, 'Number > Candidates'), 'Number > Candidates')
+    await settleTo(read, 'Number > Candidates')
   })
 })
 
@@ -475,32 +475,32 @@ describe('Number orientation', () => {
   it('offers the eight directions of a square grid, to the mouse, in Number mode only', async () => {
     await setTool(opened.page, { mode: 'number', submode: '1' })
     assert.deepEqual(await opened.page.evaluate(() => engine.listOrientations()), DIRECTIONS)
-    assert.equal(await settle(() => group().getByRole('button').count(), DIRECTIONS.length), DIRECTIONS.length)
+    await settleTo(() => group().getByRole('button').count(), DIRECTIONS.length)
     const names = ['right', 'up and right', 'up', 'up and left', 'left', 'down and left', 'down', 'down and right']
     for (const [i, direction] of DIRECTIONS.entries()) {
       await group().getByRole('button', { name: names[i], exact: true }).click()
-      assert.equal(await settle(orientation, direction), direction)
+      await settleTo(orientation, direction)
       const pressed = group().getByRole('button', { name: names[i], exact: true })
-      assert.equal(await settle(() => pressed.getAttribute('aria-pressed'), 'true'), 'true')
+      await settleTo(() => pressed.getAttribute('aria-pressed'), 'true')
     }
     await setTool(opened.page, { mode: 'surface', style: 1 })
-    assert.equal(await settle(() => group().count(), 0), 0)
+    await settleTo(() => group().count(), 0)
     assert.equal(await orientation(), null)
   })
 
   it('is set with the keyboard, on the Number sub-modes 1 and 7', async () => {
     for (const submode of ['1', '7']) {
       await setTool(opened.page, { mode: 'number', submode })
-      assert.deepEqual(await settle(() => group().count(), 1), 1)
+      await settleTo(() => group().count(), 1)
       // The card redraws in the frame after a change, and a redraw between focus and key press drops the focus.
       await afterChange(opened.page)
       await group().getByRole('button', { name: 'up', exact: true }).focus()
       await opened.page.keyboard.press('Enter')
-      assert.equal(await settle(orientation, 'U'), 'U')
+      await settleTo(orientation, 'U')
       await afterChange(opened.page)
       await group().getByRole('button', { name: 'right', exact: true }).focus()
       await opened.page.keyboard.press('Enter')
-      assert.equal(await settle(orientation, 'R'), 'R')
+      await settleTo(orientation, 'R')
     }
   })
 
@@ -525,7 +525,7 @@ describe('Number orientation', () => {
   it('follows an orientation set from outside, and the engine refuses a bad one', async () => {
     await setTool(opened.page, { mode: 'number', submode: '1' })
     await opened.page.evaluate(() => engine.setOrientation('DL'))
-    assert.equal(await settle(() => group().getByRole('button', { name: 'down and left', exact: true }).getAttribute('aria-pressed'), 'true'), 'true')
+    await settleTo(() => group().getByRole('button', { name: 'down and left', exact: true }).getAttribute('aria-pressed'), 'true')
     const bad = (d) => opened.page.evaluate((d) => { try { engine.setOrientation(d); return 'no throw' } catch (e) { return e.message } }, d)
     assert.match(await bad('X'), /no direction "X"/)
     await setTool(opened.page, { mode: 'surface', style: 1 })
@@ -543,11 +543,11 @@ describe('the Mouse card and the title bar', () => {
 
   it('gives the tool one name, in the card and in the title bar', async () => {
     await setTool(opened.page, { mode: 'line', submode: '4', style: 3 })
-    assert.equal(await settle(() => headline().textContent(), 'Line > Helper (x)'), 'Line > Helper (x)')
-    assert.equal(await settle(() => titleBarTool().textContent(), 'Line > Helper (x)'), 'Line > Helper (x)')
+    await settleTo(() => headline().textContent(), 'Line > Helper (x)')
+    await settleTo(() => titleBarTool().textContent(), 'Line > Helper (x)')
     await setTool(opened.page, { mode: 'combi', submode: 'akari' })
-    assert.equal(await settle(() => headline().textContent(), 'Akari'), 'Akari')
-    assert.equal(await settle(() => titleBarTool().textContent(), 'Akari'), 'Akari')
+    await settleTo(() => headline().textContent(), 'Akari')
+    await settleTo(() => titleBarTool().textContent(), 'Akari')
   })
 
   const rows = () => opened.page.getByRole('region', { name: 'Mouse' }).locator('.ui-mrow')
@@ -600,7 +600,7 @@ describe('the Mouse card and the title bar', () => {
   for (const [tool, name, expected] of WORDING) {
     it(`words ${tool.mode}/${tool.submode ?? ''} as agreed`, async () => {
       await setTool(opened.page, tool)
-      assert.equal(await settle(() => headline().textContent(), name), name)
+      await settleTo(() => headline().textContent(), name)
       assert.deepEqual(await rows(), expected)
     })
   }
@@ -765,7 +765,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
       await opened.page.evaluate((style) => engine.setSetting('secondcolor', style), style)
       const colour = await swatchOf(style)
       const expected = [['Right click', colour], ['Right drag', colour], ['Alt + right drag', colour]]
-      assert.deepEqual(await settle(dotsOf, expected), expected)
+      await settleTo(dotsOf, expected)
     }
   })
 
@@ -773,7 +773,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
     await opened.page.evaluate(() => engine.setSetting('secondcolor', 5))
     await setTool(opened.page, { mode: 'combi', submode: 'edgexoi' })
     const expected = await swatchOf(5)
-    assert.deepEqual(await settle(dotsOf, [['Left click', expected], ['Right click', expected]]), [['Left click', expected], ['Right click', expected]])
+    await settleTo(dotsOf, [['Left click', expected], ['Right click', expected]])
   })
 })
 
@@ -784,6 +784,6 @@ describe('a mode solve mode hides', () => {
     await opened.page.evaluate(() => pu.mode_set('board'))
     assert.equal((await currentTool(opened.page)).mode, 'board')
     const headline = opened.page.getByRole('region', { name: 'Mouse' }).getByRole('heading', { level: 3 })
-    assert.equal(await settle(() => headline.textContent(), 'board'), 'board')
+    await settleTo(() => headline.textContent(), 'board')
   })
 })

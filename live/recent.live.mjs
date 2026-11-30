@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { pinChips } from './pin-card.mjs'
 import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -38,14 +38,14 @@ describe('the Recent card', () => {
       await useTool(page, entry.tool)
     }
     const expected = TOOLS.slice(1, 6).map((t) => t.name).reverse()
-    assert.deepEqual(await settle(() => recentNames(page), expected), expected)
+    await settleTo(() => recentNames(page), expected)
   })
 
   it('puts a tool used again first and keeps it once', async () => {
     const { page } = opened
     await setTool(page, TOOLS[3].tool)
     const expected = [TOOLS[3], TOOLS[5], TOOLS[4], TOOLS[2], TOOLS[1]].map((t) => t.name)
-    assert.deepEqual(await settle(() => recentNames(page), expected), expected)
+    await settleTo(() => recentNames(page), expected)
   })
 
   it('with pins, Tab from the board steps them and lands on no entry; without pins, Tab reaches the entries (#377)', async () => {
@@ -103,14 +103,14 @@ describe('the Recent card and the pins', () => {
     }
     const names = (list) => list.map((t) => t.name)
     const full = names([TOOLS[6], TOOLS[5], TOOLS[4], TOOLS[3], TOOLS[2]])
-    assert.deepEqual(await settle(() => recentNames(page), full), full)
+    await settleTo(() => recentNames(page), full)
     const withoutWall = names([TOOLS[6], TOOLS[5], TOOLS[3], TOOLS[2], TOOLS[1]])
     assert.deepEqual(await recentNamesAfter(page, recentCard(page).getByRole('button', { name: 'Pin Wall' })), withoutWall)
     // A pinned tool that is used stays out, and is still the history's newest when it is unpinned later.
     await useTool(page, TOOLS[4].tool)
     await useTool(page, TOOLS[1].tool)
     const whilePinned = names([TOOLS[1], TOOLS[6], TOOLS[5], TOOLS[3], TOOLS[2]])
-    assert.deepEqual(await settle(() => recentNames(page), whilePinned), whilePinned)
+    await settleTo(() => recentNames(page), whilePinned)
     const wallBack = names([TOOLS[1], TOOLS[4], TOOLS[6], TOOLS[5], TOOLS[3]])
     const unpinWall = page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Wall' })
     assert.deepEqual(await recentNamesAfter(page, unpinWall), wallBack)
@@ -162,6 +162,6 @@ describe('a held key in Sudoku', () => {
     await dialog.waitFor({ state: 'hidden' })
     await setTool(page, { mode: 'line', submode: '1' })
     const expected = ['Line > Normal', 'Sudoku > Normal', 'Surface']
-    assert.deepEqual(await settle(() => recentNames(page), expected), expected)
+    await settleTo(() => recentNames(page), expected)
   })
 })

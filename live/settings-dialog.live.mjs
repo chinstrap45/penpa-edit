@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test'
 import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { dragFrom, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
@@ -87,7 +87,7 @@ async function typeDigit (page, index, digit) {
   await setTool(page, { mode: 'number', submode: '1' })
   await clickCell(page, index)
   await page.keyboard.press(digit)
-  assert.deepEqual(await settle(() => typedDigits(page), [digit]), [digit], 'the digit is on the board')
+  await settleTo(() => typedDigits(page), [digit], 'the digit is on the board')
 }
 
 // Runs Penpa+'s own save, as it does on leaving the page. Its storage write is issued, not awaited, but a later read of
@@ -155,7 +155,7 @@ describe('the Settings dialog', () => {
       const dialog = await openSettings(page)
       const group = dialog.getByRole('group', { name: control.group })
       await useControl(page, group, control)
-      assert.equal(await settle(async () => (await settings(page))[control.name], control.to), control.to)
+      await settleTo(async () => (await settings(page))[control.name], control.to)
       await closeSettings(page)
       await reload(page)
       assert.equal((await settings(page))[control.name], control.to, 'the value is back after a reload')
@@ -261,7 +261,7 @@ describe('conflict detection off for this puzzle only', () => {
     const dialog = await openSettings(page)
     await dialog.getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
-    assert.equal(await settle(async () => (await settings(page)).conflict_detection, 2), 2)
+    await settleTo(async () => (await settings(page)).conflict_detection, 2)
     assert.equal(await dialog.getByText('This puzzle only').isVisible(), true, 'the setting is tagged')
     await closeSettings(page)
 
@@ -287,7 +287,7 @@ describe('conflict detection off for this puzzle only', () => {
     const dialog = await openSettings(page)
     await dialog.getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
-    assert.equal(await settle(async () => (await settings(page)).conflict_detection, 2), 2)
+    await settleTo(async () => (await settings(page)).conflict_detection, 2)
     await closeSettings(page)
     await page.evaluate(() => engine.setSetting('auto_save_history', true))
     const before = await page.evaluate(() => location.hash)
@@ -307,7 +307,7 @@ describe('conflict detection off for this puzzle only', () => {
     await page.getByRole('option', { name: 'On', exact: true }).waitFor({ state: 'hidden' })
     await dialog.getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'On', exact: true }).click()
-    assert.equal(await settle(async () => (await settings(page)).conflict_detection, 1), 1)
+    await settleTo(async () => (await settings(page)).conflict_detection, 1)
     await closeSettings(page)
     await reload(page)
     assert.equal((await settings(page)).conflict_detection, 1)
@@ -322,21 +322,21 @@ describe('Clear saved progress', () => {
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, CELL)
     await page.keyboard.press('7')
-    assert.deepEqual(await settle(() => typedDigits(page), ['7']), ['7'], 'the digit is on the board')
+    await settleTo(() => typedDigits(page), ['7'], 'the digit is on the board')
 
     // Penpa+ saves on unload, and a reload can cut that write short: save now and wait until it is stored.
     await page.evaluate(() => PenpaProgress.save())
     const stored = () => page.evaluate(async () => Boolean(await localforage.getItem(PenpaProgress.getHash(pu.url))))
-    assert.equal(await settle(stored, true), true, 'the progress is stored before the reload')
+    await settleTo(stored, true, 'the progress is stored before the reload')
     await reload(page)
-    assert.deepEqual(await settle(() => typedDigits(page), ['7']), ['7'], 'the digit came back from the saved progress')
+    await settleTo(() => typedDigits(page), ['7'], 'the digit came back from the saved progress')
 
     const dialog = await openSettings(page)
     await dialog.getByRole('button', { name: CLEAR_BUTTON, exact: true }).click()
     await page.getByRole('button', { name: CONFIRM_CLEAR, exact: true }).click()
     await closeSettings(page)
     await reload(page)
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the saved progress is gone')
+    await settleTo(() => typedDigits(page), [], 'the saved progress is gone')
   })
 
   it('asks first: Cancel leaves the saved progress, and the question says it is this puzzle only', async (t) => {
@@ -399,7 +399,7 @@ describe('the Progress settings', () => {
     t.after(() => context.close())
     await openSettings(page)
     await flipSwitch(page, 'Save progress in this browser')
-    assert.equal(await settle(async () => (await settings(page)).local_storage, false), false)
+    await settleTo(async () => (await settings(page)).local_storage, false)
     await closeSettings(page)
     // Choosing the tool in `openSolve` was saved while the setting was still on; the store holds that and no digit.
     const before = await storedProgress(page)
@@ -423,7 +423,7 @@ describe('the Progress settings', () => {
 
     await openSettings(page)
     await flipSwitch(page, 'Save a copy to the browser history on every save')
-    assert.equal(await settle(async () => (await settings(page)).auto_save_history, true), true)
+    await settleTo(async () => (await settings(page)).auto_save_history, true)
     await closeSettings(page)
     await savePenpa(page)
     const after = await where()
@@ -449,7 +449,7 @@ describe('the Progress settings', () => {
 
     await openSettings(page)
     await flipSwitch(page, 'Ask before leaving the page')
-    assert.equal(await settle(async () => (await settings(page)).reload_button, true), true)
+    await settleTo(async () => (await settings(page)).reload_button, true)
     await closeSettings(page)
     await reloadCounting()
     assert.deepEqual(asked, ['beforeunload'], 'on: the page asked once')
@@ -476,7 +476,7 @@ describe('the keys', () => {
 
     await closeSettings(page)
     await page.keyboard.press('5')
-    assert.deepEqual(await settle(() => typedDigits(page), ['5']), ['5'], 'a digit after Escape reaches the board')
+    await settleTo(() => typedDigits(page), ['5'], 'a digit after Escape reaches the board')
   })
 
   it('make Z jump to the first pin with the shortcuts setting on, and do nothing with it off', async (t) => {
@@ -498,7 +498,7 @@ describe('the keys', () => {
     await flipSwitch(page, 'Z, X, C and V shortcuts')
     await closeSettings(page)
     await page.keyboard.press('z')
-    assert.equal(await settle(modeNow, firstPin.mode), firstPin.mode, 'Z jumps to the first pin with shortcuts on')
+    await settleTo(modeNow, firstPin.mode, 'Z jumps to the first pin with shortcuts on')
   })
 })
 
@@ -580,7 +580,7 @@ describe('each Board look and Checking setting, on a board where it applies', ()
       await setTool(page, { mode: 'sudoku', submode: '2' })
       await clickCell(page, 14)
       await page.keyboard.press('2')
-      assert.deepEqual(await settle(async () => Object.keys((await board(page)).entered.numberS ?? {}).length, 1), 1)
+      await settleTo(async () => Object.keys((await board(page)).entered.numberS ?? {}).length, 1)
       await assertRedrawn(page, 'check_pencil_marks', false, true)
     })
 
@@ -588,7 +588,7 @@ describe('each Board look and Checking setting, on a board where it applies', ()
       const { page } = opened
       await setTool(page, { mode: 'surface', submode: null, style: 4 })
       await clickCell(page, 0)
-      assert.deepEqual(await settle(async () => Object.keys((await board(page)).entered.surface ?? {}).length, 1), 1)
+      await settleTo(async () => Object.keys((await board(page)).entered.surface ?? {}).length, 1)
       await assertRedrawn(page, 'outline_text', true, false)
     })
 
@@ -600,11 +600,11 @@ describe('each Board look and Checking setting, on a board where it applies', ()
       await setSetting(page, 'sudoku_centre_size', 2)
       await clickCell(page, 5)
       await page.keyboard.press('4')
-      assert.equal(await settle(() => sizeAt(5), '6'), '6', 'Large: a large mark')
+      await settleTo(() => sizeAt(5), '6', 'Large: a large mark')
       await setSetting(page, 'sudoku_centre_size', 3)
       await clickCell(page, 6)
       await page.keyboard.press('4')
-      assert.equal(await settle(() => sizeAt(6), '5'), '5', 'Small: a small mark')
+      await settleTo(() => sizeAt(6), '5', 'Small: a small mark')
     })
 
     it('secondcolor is the colour a right click paints in Surface', async () => {
@@ -614,7 +614,7 @@ describe('each Board look and Checking setting, on a board where it applies', ()
       for (const [colour, index] of [[5, 9], [7, 10]]) {
         await setSetting(page, 'secondcolor', colour)
         await clickCell(page, index, { button: 'right' })
-        assert.equal(await settle(() => shadeAt(index), colour), colour, `second colour ${colour}`)
+        await settleTo(() => shadeAt(index), colour, `second colour ${colour}`)
       }
     })
 
@@ -630,7 +630,7 @@ describe('each Board look and Checking setting, on a board where it applies', ()
         const before = JSON.stringify(await placedSymbols(page))
         const { x, y } = await nearCorner()
         await page.mouse.click(x, y, { button: 'right' })
-        assert.deepEqual(await settle(async () => JSON.stringify(await placedSymbols(page)) !== before, true), true)
+        await settleTo(async () => JSON.stringify(await placedSymbols(page)) !== before, true)
         const placed = await placedSymbols(page)
         await page.evaluate(() => engine.undo())
         return placed
@@ -663,9 +663,9 @@ describe('each Board look and Checking setting, on a board where it applies', ()
       await page.mouse.down()
       await page.mouse.move(to.x, to.y, { steps: 5 })
       await page.mouse.up()
-      assert.deepEqual(await settle(async () => Object.keys((await board(page)).entered.line ?? {}).length, 1), 1)
+      await settleTo(async () => Object.keys((await board(page)).entered.line ?? {}).length, 1)
       const solved = () => page.evaluate(() => engine.getState().solved)
-      assert.equal(await settle(solved, on), on)
+      await settleTo(solved, on)
     })
   }
 })
@@ -677,7 +677,7 @@ describe('the desk\'s own settings in the dialog', () => {
     const dialog = await openSettings(page)
     await pageGroup(dialog).getByRole('combobox', { name: 'Theme' }).click()
     await page.getByRole('option', { name: 'Dark' }).click()
-    assert.equal(await settle(async () => (await settings(page)).theme, 'dark'), 'dark')
+    await settleTo(async () => (await settings(page)).theme, 'dark')
     await closeSettings(page)
     await reload(page)
     assert.equal((await settings(page)).theme, 'dark', 'dark after a reload')
@@ -693,7 +693,7 @@ describe('the desk\'s own settings in the dialog', () => {
     assert.notDeepEqual(await rules.boundingBox(), start, 'the card moved')
     const dialog = await openSettings(page)
     await pageGroup(dialog).getByRole('button', { name: 'Reset layout' }).click()
-    assert.deepEqual(await settle(() => rules.boundingBox(), start), start)
+    await settleTo(() => rules.boundingBox(), start)
   })
 
   it('has no preset delete group (a preset is deleted from the preset list)', async (t) => {
