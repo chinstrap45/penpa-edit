@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { after, before, beforeEach } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import vm from 'node:vm'
 import { chromium } from 'playwright'
+import { readPenpaLink } from './penpa-link.mjs'
 import { settle } from './settle.mjs'
 
 const PENPA_URL = new URL('../docs/index.html', import.meta.url).href
@@ -12,12 +11,11 @@ const SOLVE_URL = new URL('../docs/solve.html', import.meta.url).href
 
 export const PENPA_ORIGIN = 'https://penpa.test'
 
-// The solve page's Penpa+ mark and the function that adds it, read from the shipped script so a test marks a link as the page does.
-const solveForward = vm.runInNewContext(
-  readFileSync(new URL('../docs/js/solve_forward.js', import.meta.url), 'utf8') + ';({ PENPA_MARK, withPenpaMark, penpaLinkParams })', { URLSearchParams })
-export const PENPA_MARK = solveForward.PENPA_MARK
+// The solve page's Penpa+ mark and the function that adds it, so a test marks a link as the page does.
+const penpaLink = readPenpaLink()
+export const PENPA_MARK = penpaLink.MARK
 
-export const markedForPenpa = (query) => solveForward.penpaLinkParams(query).get('m') === 'solve' ? solveForward.withPenpaMark(query) : query
+export const markedForPenpa = (query) => penpaLink.isSolveLink(query) ? penpaLink.withMark(query) : query
 
 // `pu.maketext_solve()` after importing Akari 1 of `test/public/puzz_link_parser.js`, whose snapshot holds 13 numbers.
 export const AKARI_SOLVE = '#m=solve&p=1VTtb7pIEP7uX9Hs124QBC2SNBff2qRpvXq1P68SY1BRUHQtL63BtH97Z3bxcNE2l7vchwvszOwzy+zMss9Er4kTulRT8dVNChoeQzP5qJg1PtTs6ftx4FoXtJHEHgvB8OJ4G1nl8jZJh+lQCfzNqrz9zVk5oV/WVHwVZaF4iq8slZUSKLGqGfoE124p/f3mhs6dIHLp3cuy2V413juNP8vVoa4/d+eXy3bveTkb/NJ6ql8O1W5gbh4e283g8jYdPniNN7fj1h4jNvUC15k56XBwtws2N+bCm2utO69lzp2NGr2a/fpbs3d9XbKzGkYlm2iEkgoMjYw+yZStJz75tAnPmlB9VNqnf1j7dGzZow+aPuemmZtP1p7oKrEMSnRNKF2oGleGIVSdq6pQNeEzxawuPq+Lz+sVoTAKxO9m8W1yQegVT1XsJAOwWgZgBwnAPGQANpcAzE0CMEsJwHzh+A5TzNvW8ikmZeRTqMPW8ylmeFgMdWnWHuQLl304SprqXLa5VLmscnnP13S4HHDZ4tLgssbXXOHPKJVsXVxb+an+/zC8nE9JOHemLlzPFltvWeTHLoErSSIWjCPhG7s7ZxoTS5Dn2CNhm2Q9cUMJChjbAknPRTi4JNBfbFjonnUh6M4W34VC15lQExbOCjm9O0Eg18J7kgRN/XAayFAMZD2eO2HI3iVk7cSeBEycGPpX5PlbOZK7KRxm7MgpitYgxc6P46NEdoQPuPcVamD/qFtpg6a3wKOjXkPTHjSQBytrOdhEbELgr1OyToLYn7KAwb4ZBgTgX1fA7OTmgPvRaglQU8HuZjaYL2CK4xrfC+TRstM+JZhAk3+NJlmzN6hAJIhzkRQAR6cEzRDKTWZslWRLNSRx4x+UAZEOZaApykDrTBlY3b8u4692XqigPvoQf0z9m31edOP/qHftMmaz8Ady584ifIbigP7A8iPvOfwbQh95i/gJezHZUwIDeobDgBZpDNApkwE8ITNg3/AZoxYpjVkVWY1bnRAbtzrm9uEijUoc+AI='

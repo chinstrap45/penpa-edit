@@ -1,7 +1,7 @@
 // caneff: saves the progress first, because solve.html reads it back from the store.
 async function openInChinStrap () {
   // The Penpa+ mark only keeps a link on index.html, so the jump drops it.
-  const goToChinStrap = () => { location.href = `solve.html${withoutPenpaMark(location.search + location.hash)}` }
+  const goToChinStrap = () => { location.href = `solve.html${window.penpaLink.withoutMark(location.search + location.hash)}` }
   if (await saveProgressNow()) {
     goToChinStrap()
     return
@@ -20,8 +20,8 @@ async function openInChinStrap () {
 
 // Only a link Penpa+ opens as a solve gets the button, a solve's Clone (`l=solvedup`) included: solve.html has no setter.
 function addChinStrapButton () {
-  const params = penpaLinkParams(location.search + location.hash)
-  if (params.get('m') !== 'solve' && params.get('l') !== 'solvedup') {
+  const data = location.search + location.hash
+  if (!window.penpaLink.isSolveLink(data) && window.penpaLink.param(data, 'l') !== 'solvedup') {
     return
   }
   const button = document.createElement('button')

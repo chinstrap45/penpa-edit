@@ -6,31 +6,6 @@
     return
   }
 
-  // The last is the fork's address before the move, kept so a link shared then still opens.
-  const PENPA_ORIGINS = ['https://swaroopg92.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
-  const PENPA_PATH = '/penpa-edit/'
-  const HAS_PUZZLE = /(^|&)p=/
-
-  // The ? wins over the # when it has p=, the order boot reads them in.
-  function puzzleDataOf (text) {
-    let url
-    try {
-      url = new URL(text.trim())
-    } catch (error) {
-      return null
-    }
-    const isPenpa = PENPA_ORIGINS.includes(url.origin) && url.pathname.startsWith(PENPA_PATH)
-    if (!isPenpa) {
-      return null
-    }
-    for (const part of [url.search.substring(1), url.hash.substring(1)]) {
-      if (HAS_PUZZLE.test(part)) {
-        return '#' + part
-      }
-    }
-    return null
-  }
-
   const { el, setDark } = window.uiKit
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
   const input = el('wa-input', { id: 'paste-link-input', label: 'Penpa+ link', placeholder: EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
@@ -46,7 +21,7 @@
   ])
   form.addEventListener('submit', (event) => {
     event.preventDefault()
-    const data = puzzleDataOf(input.value)
+    const data = window.penpaLink.puzzleDataOfLink(input.value)
     error.hidden = data !== null
     if (data !== null) {
       location.hash = data

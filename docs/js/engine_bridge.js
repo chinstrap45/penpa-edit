@@ -116,9 +116,7 @@
   let linkDrawEdges = null
   // Field 19 of the link's header, decoded as general.js's load() does; a link without the field (older links) is off.
   const drawEdgesOfLink = () => {
-    const query = location.search.substring(1)
-    const data = /(^|&)p=/.test(query) ? query : location.hash.substring(1)
-    const p = data.split('&').map((item) => item.split('=')).find(([name]) => name === 'p')?.[1]
+    const p = window.penpaLink.param(location.search + location.hash, 'p')
     if (p === undefined || p.startsWith('http')) {
       return false
     }
