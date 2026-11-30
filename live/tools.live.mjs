@@ -57,6 +57,15 @@ describe('engine.listTools', () => {
     assert.deepEqual(wrong, [])
   })
 
+  it("words a Shape's Mouse card rows and tooltip by its onOff", async () => {
+    const words = await opened.page.evaluate(() => Object.fromEntries(['cross', 'circle_L'].map((submode) => {
+      const tool = engine.listTools().find((t) => t.mode === 'symbol' && t.submode === submode)
+      return [submode, { left: toolGuide.mouseRows(tool).left }]
+    })))
+    assert.equal(words.cross.left, 'cursor on the cell')
+    assert.match(words.circle_L.left, /^the shape's first variant/)
+  })
+
   it('lists sub-modes, Composite tools and Shapes, each tool once', async () => {
     const list = await tools(opened.page)
     const ids = list.map((t) => `${t.mode}/${t.submode}`)
