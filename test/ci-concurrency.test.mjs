@@ -1,6 +1,5 @@
 // CI's concurrency rule: a newer push to a PR cancels the PR's older run; a push to master and the nightly's call
-// are never cancelled. GitHub's behaviour on a real double push is proven only by one;
-// this reads the workflow's own lines, since no YAML parser is a dependency.
+// are never cancelled. GitHub's behaviour on a real double push is proven only by one; this reads the workflow's own lines, since no YAML parser is a dependency.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'

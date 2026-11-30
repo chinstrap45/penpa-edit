@@ -114,8 +114,7 @@ describe('the answer after a resize', () => {
     })
   }
 
-  // The edge answer once measured the board's bounds on its first read and kept them, so cells past the old
-  // bounds were left out; shading the far end of the resized board needs the bounds measured again.
+  // Shading the far end of the resized board needs the edge answer to measure the board's bounds again, not keep its first read.
   for (const [method, sign] of RESIZES.filter(([, sign]) => sign === 1)) {
     it(`${method}(${sign}) counts the edges at the far end of the resized board`, async () => {
       const edges = await opened.page.evaluate(edgesAfterResizeInPage, { tag: EDGE_GENRE, resize: [method, sign] })
