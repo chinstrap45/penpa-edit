@@ -30,7 +30,7 @@ only stops naming Swaroop or upstream as its owner, with no self-promotion (Chri
   `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html`, unless the link carries the mark the Penpa+ button adds (#376); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `chinstrap-solve-theme-v1` localStorage key
-  set to `light` or `dark` before the page loads (`THEME_KEY` in `live/page.mjs`; `setTheme` there does it). A visual PR's pre-merge
+  set to `light` or `dark` before the page loads (`THEME_KEY` in `live/page.mjs`; `setTheme` there switches a page that is already loaded). A visual PR's pre-merge
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it.
   Upstream's own phone support is left as it is. The one exception is routing: a phone-sized screen is checked to stay on
