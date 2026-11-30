@@ -95,7 +95,7 @@
     }
     if (tool.mode === 'symbol') {
       const plainName = capitalised(submodeLabel(tool))
-      const description = ON_OFF_SHAPES.includes(tool.submode)
+      const description = tool.onOff
         ? 'Shape at the cursor; digits switch its parts on and off.'
         : 'Shape at the cursor; digits pick its variant.'
       return { group: 'symbols', plainName, description }
@@ -395,9 +395,7 @@
     'move/3': move('a shape')
   }
 
-  // The two row sets of the Shape tools. Which one a shape gets is Penpa+'s `onoff_symbolmode_list`.
-  const ON_OFF_SHAPES = ['cross', 'arrow_cross', 'arrow_fourtip', 'arrow_eight', 'arrow_fouredge_B', 'arrow_fouredge_G', 'arrow_fouredge_E',
-    'degital_B', 'degital_G', 'degital_E', 'degital_f', 'dice', 'polyomino', 'polyhex']
+  // The two row sets of the Shape tools. Which one a shape gets is the tool's `onOff`, Penpa+'s `onoff_symbolmode_list`.
   const SHAPE_ROWS = {
     variants: {
       left: `the shape's first variant → ${CYCLE_END}; on another variant: the first variant`,
@@ -455,7 +453,7 @@
 
   function mouseRows (tool) {
     if (tool.mode === 'symbol') {
-      return ON_OFF_SHAPES.includes(tool.submode) ? SHAPE_ROWS.onOff : SHAPE_ROWS.variants
+      return tool.onOff ? SHAPE_ROWS.onOff : SHAPE_ROWS.variants
     }
     return ROWS[toolKey(tool)] ?? { left: NOTHING, right: NOTHING, drag: NOTHING, more: [] }
   }
@@ -476,10 +474,5 @@
     return plainName ? { title: plainName } : {}
   }
 
-  // The tools Penpa+'s Draw on Edges option changes, as its `type_set` lists them.
-  const NUMBER_SUBMODES_ON_CELLS = ['2', '3', '9']
-  const drawsOnEdges = (tool) => ['symbol', 'move', 'sudoku'].includes(tool.mode) ||
-    (tool.mode === 'number' && !NUMBER_SUBMODES_ON_CELLS.includes(tool.submode))
-
-  window.toolGuide = { drawsOnEdges, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  window.toolGuide = { tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

@@ -846,6 +846,22 @@
     })
   }
 
+  // Whether Penpa+'s Draw on Edges option changes where this tool draws: its own `type_set` answers differently with the option on and off.
+  // `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
+  function drawsOnEdgesOf (mode, submode) {
+    const stoodIn = { mode: { qa: 'pu_a', pu_a: { edit_mode: mode, [mode]: [submode] } } }
+    const typesWith = (draw) => {
+      const kept = UserSettings._draw_edges
+      UserSettings._draw_edges = draw
+      try {
+        return JSON.stringify(pu.type_set.call(stoodIn))
+      } finally {
+        UserSettings._draw_edges = kept
+      }
+    }
+    return typesWith(true) !== typesWith(false)
+  }
+
   function buildCatalog () {
     return penpa_modes[pu.gridtype].mode.flatMap((mode) => {
       const modeLabel = document.getElementById(`mo_${mode}_lb`)
@@ -862,6 +878,8 @@
         submodeName: sub.submodeName,
         name: [modeName, sub.submodeName].filter(Boolean).join(' · '),
         labels: [textOf(modeLabel), ...sub.labels],
+        onOff: mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[sub.submode]),
+        drawsOnEdges: drawsOnEdgesOf(mode, sub.submode),
         styles: stylesOf(mode, sub.submode)
       }))
     })
@@ -1296,12 +1314,11 @@
     },
 
     // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the names Penpa+'s own menus give it,
+    // `onOff` whether a Shape's digits switch its parts on and off, `drawsOnEdges` whether Penpa+'s Draw on Edges option changes where it draws,
     // `styles` its colours and line looks with a display name, the swatch colour (null where the style is no colour), the `key` that picks a Surface
     // or Multicolor colour (null elsewhere) and, for Number's text styles drawn as outline or on a disc, a `sample` of how Penpa+ paints the digit and its disc.
     listTools () {
-      return toolCatalog().map((tool) => ({
-        ...tool, labels: [...tool.labels], styles: tool.styles.map((style) => ({ ...style, sample: structuredClone(style.sample) }))
-      }))
+      return structuredClone(toolCatalog())
     },
 
     // The tool in use: Penpa+'s current mode with that mode's sub-mode and style.
