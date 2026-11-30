@@ -1,0 +1,138 @@
+// The reads the board-coordinates live files share: the New Grid form filled in page, the cells Penpa+ draws, the card's visible area, and the
+// contrast and sliding checks. Not a check itself, so `live/**/*.live.mjs` skips it.
+import assert from 'node:assert/strict'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme } from './page.mjs'
+
+export const SWITCH = 'Show board coordinates'
+
+export const FAR_SWITCH = 'Labels on all four sides'
+
+export const SELECTION_SWITCH = 'Highlight the selected row and column'
+
+// Cell centres and labels may differ by rounding.
+export const SLACK_PX = 1.5
+
+// The drawn box includes the grid's outer line, which is a few px thick.
+export const DRAWN_SLACK_PX = 4
+
+function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square' }) {
+  document.getElementById('gridtype').value = gridtype
+  UserSettings.gridtype = gridtype
+  document.getElementById('nb_size1').value = columns
+  document.getElementById('nb_size2').value = rows
+  document.getElementById('nb_space1').value = space
+  document.getElementById('nb_space3').value = space
+  create_newboard()
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
+function cellRectsInPage (canvas) {
+  const origin = canvas.getBoundingClientRect()
+  const cells = {}
+  for (const id of pu.centerlist) {
+    const corners = pu.point[id].surround.map((s) => pu.point[s])
+    const xs = corners.map((p) => p.x)
+    const ys = corners.map((p) => p.y)
+    cells[`${Math.floor(id / pu.nx0)},${id % pu.nx0}`] = { left: origin.left + Math.min(...xs), right: origin.left + Math.max(...xs), top: origin.top + Math.min(...ys), bottom: origin.top + Math.max(...ys) }
+  }
+  return { canvas: { left: origin.left, top: origin.top, right: origin.right, bottom: origin.bottom }, cells }
+}
+
+export const readCells = async (page) => {
+  const canvas = await page.evaluateHandle(boardCanvasInPage)
+  try { return await page.evaluate(cellRectsInPage, canvas) } finally { await canvas.dispose() }
+}
+
+// Runs in the page: the Board card's visible area (its padding box, viewport px), and how far its body scrolls. Measured here from the
+// DOM, apart from the desk's own reading of the same box, so the check does not agree with the code by construction.
+export function bodyViewInPage () {
+  const body = document.querySelector('section[aria-label="Board"] .ui-body')
+  const r = body.getBoundingClientRect()
+  const left = r.left + body.clientLeft
+  const top = r.top + body.clientTop
+  return { left, top, right: left + body.clientWidth, bottom: top + body.clientHeight, scrollsX: body.scrollWidth - body.clientWidth, scrollsY: body.scrollHeight - body.clientHeight }
+}
+
+// The width of the gutter the labels sit in, at text scale 1 (desk.css `--ui-coordinates-gutter`). A label whose centre is nearer the card's edge
+// than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
+export const GUTTER_PX = 30
+
+// The light theme's coordinate gutter, #e4e1d8 (desk.css), as the pixels drawn behind a label.
+export const GUTTER_TINT = [228, 225, 216]
+
+// Runs in the page, given a label's screenshot as base64 and `window.__helpers` from `contrastHelpersInPage`: the contrast of the digit
+// against what is drawn behind it, the ground being the colour most pixels have and the digit the pixel that differs most from it.
+async function contrastOfPngInPage (base64) {
+  const image = new Image()
+  image.src = `data:image/png;base64,${base64}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.width
+  canvas.height = image.height
+  const context = canvas.getContext('2d')
+  context.drawImage(image, 0, 0)
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+  const pixels = []
+  for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]])
+  const counts = new Map()
+  for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1)
+  const ground = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
+  const { ratio } = window.__helpers()
+  return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
+}
+
+// The contrast of each label as drawn: a screenshot of its box.
+export async function drawnContrasts (page) {
+  const labels = await page.evaluate(labelsInPage)
+  const contrasts = []
+  for (const { text, axis, side, left, top, right, bottom } of labels) {
+    const png = await page.screenshot({ clip: { x: left, y: top, width: right - left, height: bottom - top } })
+    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...await page.evaluate(contrastOfPngInPage, png.toString('base64')) })
+  }
+  return contrasts
+}
+
+// Turns the page to `theme` and waits until the desk shows it, and its colours have settled.
+export async function showTheme (page, theme) {
+  await setTheme(page, theme)
+  await animationsDone(page)
+}
+
+// Every label drawn on the open page reads at WCAG AA against what is drawn behind it, in both themes.
+export async function assertLabelsReadable (page) {
+  await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
+  for (const theme of ['light', 'dark']) {
+    await showTheme(page, theme)
+    const contrasts = await drawnContrasts(page)
+    assert.ok(contrasts.length > 0, 'labels are drawn')
+    if (theme === 'light') for (const { label, ground } of contrasts) assert.deepEqual(ground, GUTTER_TINT, `light: ${label} sits on the gutter tint`)
+    for (const { label, ratio } of contrasts) assert.ok(ratio >= WCAG_AA_TEXT, `${theme}: ${label} has contrast ${ratio.toFixed(2)}, wanted ${WCAG_AA_TEXT}`)
+  }
+}
+
+export async function zoomIn (page) {
+  const button = page.getByRole('button', { name: 'Zoom in' })
+  for (let i = 0; i < 8 && await button.isEnabled(); i++) await button.click()
+  const view = await page.evaluate(bodyViewInPage)
+  assert.ok(view.scrollsX > 100 && view.scrollsY > 100, `the zoomed board scrolls both ways (${view.scrollsX} x ${view.scrollsY})`)
+}
+
+// Runs in the page: how far the labels are slid to keep to the card's edges (desk.css reads these two variables).
+export const stickOffsetsInPage = () => {
+  const style = document.querySelector('.ui-grid-coordinates').style
+  return { x: style.getPropertyValue('--ui-stick-x'), y: style.getPropertyValue('--ui-stick-y') }
+}
+
+// Scrolls the Board card's body a third of the way along each axis and returns the slide the labels had when the scroll event ended. The
+// handler is added after the desk's own, so it runs second, before the next frame can redraw the labels (they are redrawn every frame
+// while the coordinates are on), which would hide a missing scroll listener.
+export const scrollThird = (page, read = stickOffsetsInPage) => page.evaluate((read) => new Promise((resolve) => {
+  const body = document.querySelector('section[aria-label="Board"] .ui-body')
+  // eslint-disable-next-line no-new-func -- runs a function's source in the page
+  body.addEventListener('scroll', () => resolve(new Function(`return (${read})()`)()), { once: true })
+  body.scrollLeft = (body.scrollWidth - body.clientWidth) / 3
+  body.scrollTop = (body.scrollHeight - body.clientHeight) / 3
+}), read.toString())
+
+export const boardLinkOf = (browser, options) => linkFromNewBoard(browser, newBoardInPage, options)
