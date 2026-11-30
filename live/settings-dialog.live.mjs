@@ -240,6 +240,19 @@ describe('the Settings dialog is readable', () => {
 })
 
 describe('conflict detection off for this puzzle only', () => {
+  // The Bridge keeps it: the dialog is never opened here.
+  it('survives a reload when set through the Bridge alone, under the existing key', async (t) => {
+    const { context, page } = await openSolve(AKARI_SOLVE)
+    t.after(() => context.close())
+    await page.evaluate(() => engine.setSetting('conflict_detection', 2))
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap.conflict-off:')))
+    assert.equal(keys.length, 1, 'one per-puzzle key, with the existing prefix')
+    await reload(page)
+    assert.equal((await settings(page)).conflict_detection, 2, 'off again after the reload')
+    await page.evaluate(() => engine.setSetting('conflict_detection', 1))
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('chinstrap.conflict-off:'))), false, 'the key is gone once it is on')
+  })
+
   it('is off again on reopening puzzle A and on for puzzle B', async (t) => {
     const linkB = await makeNumberSolveLink(browser())
     const { context, page } = await openSolve(AKARI_SOLVE)

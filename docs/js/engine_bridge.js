@@ -140,6 +140,12 @@
     }
   }
 
+  // conflict_detection 2 is "off for this puzzle". Penpa+ keeps it in memory and turns it back on for each puzzle it loads, so this
+  // browser keeps a flag per puzzle, under the key the Settings dialog first used, and boot() puts the setting back.
+  const CONFLICT_OFF_THIS_PUZZLE = 2
+  const CONFLICT_ON = 1
+  const conflictOffKey = () => `chinstrap.conflict-off:${engine.getOriginalPuzzleId()}`
+
   // MVP gap: the setters of these keep the new value but leave the board as it was drawn, so the bridge redraws it.
   const REDRAWN_SETTINGS = ['sudoku_normal_size']
 
@@ -366,6 +372,9 @@
         UserSettings.draw_edges = linkDrawEdges
       }
       bootDone = true
+      if (localStorage.getItem(conflictOffKey()) === '1' && UserSettings.conflict_detection === CONFLICT_ON) {
+        UserSettings.conflict_detection = CONFLICT_OFF_THIS_PUZZLE
+      }
       // The clock was started by the restore of the saved progress, with a time that is the solve time.
       if (solvedWhileBooting || localStorage.getItem(solvedKey())) {
         latchSolved()
@@ -1402,7 +1411,7 @@
 
     // Changes one setting and saves it where Penpa+ saves it, but for draw_edges, which a link sets and nothing saves. An unknown name or a value the setting does not take throws and
     // changes nothing. conflict_detection 2 is "off for this puzzle": Penpa+ keeps it in memory only and turns it back on for
-    // the next puzzle it loads, so the UI keeps it per puzzle.
+    // the next puzzle it loads, so the Bridge keeps it per puzzle.
     setSetting (name, value) {
       boardCanvas()
       if (!Object.hasOwn(SETTINGS, name)) {
@@ -1417,6 +1426,13 @@
       }
       UserSettings[name] = value
       SETTING_SAVERS[name]?.(value)
+      if (name === 'conflict_detection') {
+        if (value === CONFLICT_OFF_THIS_PUZZLE) {
+          localStorage.setItem(conflictOffKey(), '1')
+        } else {
+          localStorage.removeItem(conflictOffKey())
+        }
+      }
       if (REDRAWN_SETTINGS.includes(name)) {
         pu.redraw()
       }
