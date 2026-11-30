@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -89,12 +89,12 @@ describe('the pins', () => {
 
   it('seeds from the link\'s Tab set and survives a reload', async () => {
     const { page } = opened
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner']), ['Line > Normal', 'Sudoku > Corner'])
+    await settleTo(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner'])
     await page.getByRole('button', { name: 'Unpin Line > Normal' }).click()
-    assert.deepEqual(await settle(() => chipNames(page), ['Sudoku > Corner']), ['Sudoku > Corner'])
+    await settleTo(() => chipNames(page), ['Sudoku > Corner'])
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(await settle(() => chipNames(page), ['Sudoku > Corner']), ['Sudoku > Corner'], 'a pin removed stays removed, so the Tab set seeds once')
+    await settleTo(() => chipNames(page), ['Sudoku > Corner'], 'a pin removed stays removed, so the Tab set seeds once')
   })
 
   // Penpa+'s history copy rewrites the link's `#` part on every save, with the solver's progress in it; the pins are the
@@ -104,14 +104,14 @@ describe('the pins', () => {
     await setTool(page, { mode: 'line', submode: '1' })
     await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Line > Normal' }).click()
     const pinned = ['Sudoku > Corner', 'Line > Normal']
-    assert.deepEqual(await settle(() => chipNames(page), pinned), pinned)
+    await settleTo(() => chipNames(page), pinned)
     await page.evaluate(() => engine.setSetting('auto_save_history', true))
     const before = await page.evaluate(() => location.hash)
     await page.evaluate(() => PenpaProgress.save())
     assert.notEqual(await page.evaluate(() => location.hash), before, 'the save rewrote the link')
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(await settle(() => chipNames(page), pinned), pinned)
+    await settleTo(() => chipNames(page), pinned)
   })
 })
 
@@ -148,7 +148,7 @@ describe('a saved value the Pinned card did not write', () => {
     it(`is read as none, so the Tab set seeds again, and the console says so: ${JSON.stringify(value)}`, async () => {
       const { page } = opened
       const seeded = ['Line > Normal', 'Sudoku > Corner']
-      assert.deepEqual(await settle(() => chipNames(page), seeded), seeded)
+      await settleTo(() => chipNames(page), seeded)
       const key = await savedPinKey(page)
       await page.evaluate(([k, saved]) => localStorage.setItem(k, JSON.stringify(saved)), [key, value])
       const warnings = []
@@ -157,7 +157,7 @@ describe('a saved value the Pinned card did not write', () => {
       try {
         await page.reload()
         await waitForDesk(page)
-        assert.deepEqual(await settle(() => chipNames(page), seeded), seeded)
+        await settleTo(() => chipNames(page), seeded)
         assert.equal(warnings.some((w) => /does not hold pins/.test(w)), true, `a warning names the replaced value: ${warnings}`)
       } finally {
         page.off('console', onConsole)
@@ -171,7 +171,7 @@ describe('a saved value the Pinned card did not write', () => {
     await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ nextId: 7, pins: [{ id: 3, mode: 'line', submode: '1', style: null }] })), key)
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal']), ['Line > Normal'])
+    await settleTo(() => chipNames(page), ['Line > Normal'])
     assertSavedShape(await savedPins(page))
   })
 })
@@ -202,7 +202,7 @@ describe('Tab, Shift+Tab and Enter', () => {
     await waitForTool(page, { mode: 'surface', submode: null })
     await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Surface' }).focus()
     await page.keyboard.press('Enter')
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal']), ['Line > Normal'])
+    await settleTo(() => chipNames(page), ['Line > Normal'])
     assert.deepEqual(await currentTool(page).then(({ mode, submode }) => ({ mode, submode })), { mode: 'surface', submode: null })
   })
 })
@@ -246,13 +246,13 @@ describe('the mouse wheel on the page', () => {
     await page.mouse.wheel(0, 100)
     await waitForTool(page, { mode: 'surface', submode: null }, 'a notch down is Tab')
     await page.mouse.wheel(0, 100)
-    assert.equal(await settle(() => modeNow(page), 'special'), 'special', 'a second notch steps again')
+    await settleTo(() => modeNow(page), 'special', 'a second notch steps again')
     await page.mouse.wheel(0, -100)
     await waitForTool(page, { mode: 'surface', submode: null }, 'a notch up is Shift+Tab')
     await page.mouse.wheel(0, -100)
     await waitForTool(page, { mode: 'line', submode: '1' }, 'up again, back to pin 1')
     await page.mouse.wheel(0, -100)
-    assert.equal(await settle(() => modeNow(page), 'symbol'), 'symbol', 'up from the first pin wraps to the last')
+    await settleTo(() => modeNow(page), 'symbol', 'up from the first pin wraps to the last')
     assert.deepEqual(await page.evaluate(() => window.wheelPrevented), [true, true, true, true, true])
   })
 
@@ -360,12 +360,12 @@ describe('the mouse wheel over a zoomed board', () => {
     const { page } = opened
     const body = page.locator('section[aria-label="Board"] .ui-body')
     for (let i = 0; i < 12; i += 1) await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
-    assert.equal(await settle(() => body.evaluate((node) => node.scrollHeight > node.clientHeight), true), true, 'the zoomed board overflows')
+    await settleTo(() => body.evaluate((node) => node.scrollHeight > node.clientHeight), true, 'the zoomed board overflows')
     await setTool(page, { mode: 'line', submode: '1' })
     const box = await body.boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.wheel(0, 100)
-    assert.equal(await settle(() => body.evaluate((node) => node.scrollTop > 0), true), true, 'the board scrolled')
+    await settleTo(() => body.evaluate((node) => node.scrollTop > 0), true, 'the board scrolled')
     assert.equal((await currentTool(page)).mode, 'line')
   })
 })
@@ -386,7 +386,7 @@ describe('the mouse wheel over the Rules card', () => {
     const box = await body.boundingBox()
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.wheel(0, 100)
-    assert.equal(await settle(() => body.evaluate((node) => node.scrollTop > 0), true), true, 'the card scrolled')
+    await settleTo(() => body.evaluate((node) => node.scrollTop > 0), true, 'the card scrolled')
     assert.equal((await currentTool(page)).mode, 'line')
   })
 
@@ -433,7 +433,7 @@ describe('Z, X, C and V', () => {
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, CELL)
     await page.keyboard.press('z')
-    assert.deepEqual(await settle(() => typedDigits(page), ['z']), ['z'])
+    await settleTo(() => typedDigits(page), ['z'])
     assert.equal((await currentTool(page)).mode, 'number')
   })
 
@@ -459,7 +459,7 @@ describe('Z, X, C and V', () => {
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, CELL)
     await page.keyboard.press('Z')
-    assert.deepEqual(await settle(() => typedDigits(page), ['Z']), ['Z'])
+    await settleTo(() => typedDigits(page), ['Z'])
   })
 
   it('ends a held Shift on a jump, so the next Shift hold still lends Corner', async () => {
@@ -471,7 +471,7 @@ describe('Z, X, C and V', () => {
       await waitForTool(page, { mode: 'sudoku', submode: '2' })
       await page.keyboard.press('KeyX')
       await waitForTool(page, { mode: 'line', submode: '1' }, 'Shift+X jumps to pin 2')
-      assert.equal(await settle(held, false), false, 'the hold ended')
+      await settleTo(held, false, 'the hold ended')
     } finally {
       await page.keyboard.up('Shift')
     }
@@ -479,7 +479,7 @@ describe('Z, X, C and V', () => {
     await page.keyboard.down('Shift')
     try {
       await waitForTool(page, { mode: 'sudoku', submode: '2' }, 'the next hold lends Corner')
-      assert.equal(await settle(held, true), true)
+      await settleTo(held, true)
     } finally {
       await page.keyboard.up('Shift')
     }
@@ -498,11 +498,11 @@ describe('what a pin remembers', () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
     await styleButton('red').click()
-    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 8), 8)
+    await settleTo(async () => (await currentTool(page)).style, 8)
     await page.keyboard.press('Tab')
     await waitForTool(page, { mode: 'line', submode: '2' })
     await styleButton('blue').click()
-    assert.deepEqual(await settle(async () => (await currentTool(page)).style, 9), 9)
+    await settleTo(async () => (await currentTool(page)).style, 9)
     await page.keyboard.press('Shift+Tab')
     await waitForTool(page, { mode: 'line', submode: '1' })
     assert.equal((await currentTool(page)).style, 8, 'pin 1 is red again')
@@ -518,7 +518,7 @@ describe('what a pin remembers', () => {
     await page.getByRole('combobox', { name: 'Tool' }).fill('Drag through cell centres.')
     await page.locator('[role=treeitem][data-mode=line][data-submode="1"]').click()
     await waitForTool(page, { mode: 'line', submode: '1' })
-    assert.equal(await settle(async () => (await currentTool(page)).style, 8), 8, 'pin 1 is red again')
+    await settleTo(async () => (await currentTool(page)).style, 8, 'pin 1 is red again')
     const saved = await page.evaluate(() => window.pinList.list.snapshot())
     assert.equal(saved.find((pin) => pin.mode === 'line' && pin.submode === '1').style, 8, 'and still remembers red')
   })
@@ -548,7 +548,7 @@ describe('the board frame', () => {
   const pressedChip = (page) => page.getByRole('region', { name: 'Pinned' }).locator('[aria-pressed="true"]').allInnerTexts()
     .then((texts) => texts.map(chipName))
   const frameOnce = async (page, chips) => {
-    assert.deepEqual(await settle(() => pressedChip(page), chips), chips)
+    await settleTo(() => pressedChip(page), chips)
     return frameColour(page)
   }
 
@@ -599,14 +599,14 @@ describe('the pin toggles', () => {
     await pin.waitFor()
     assert.equal(await pin.getAttribute('aria-pressed'), 'false')
     await pin.click()
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner', 'Surface']), ['Line > Normal', 'Sudoku > Corner', 'Surface'])
+    await settleTo(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner', 'Surface'])
     assert.equal(await modeCard(page).getByRole('button', { name: 'Unpin Surface' }).getAttribute('aria-pressed'), 'true')
     await page.keyboard.press('Tab')
     await waitForTool(page, { mode: 'line', submode: '1' })
     await setTool(page, { mode: 'surface', submode: null })
     await waitForTool(page, { mode: 'surface', submode: null })
     await modeCard(page).getByRole('button', { name: 'Unpin Surface' }).click()
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner']), ['Line > Normal', 'Sudoku > Corner'])
+    await settleTo(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner'])
     assert.equal(await modeCard(page).getByRole('button', { name: 'Pin Surface' }).getAttribute('aria-pressed'), 'false')
   })
 
@@ -620,11 +620,11 @@ describe('the pin toggles', () => {
     await wall.waitFor()
     assert.equal(await wall.getAttribute('aria-pressed'), 'false')
     await wall.click()
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner', 'Wall']), ['Line > Normal', 'Sudoku > Corner', 'Wall'])
+    await settleTo(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner', 'Wall'])
     assert.equal(await recentCard(page).getByRole('button', { name: /Wall/ }).count(), 0)
     assert.equal((await currentTool(page)).mode, 'surface', 'the tool did not change')
     await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Wall' }).click()
-    assert.deepEqual(await settle(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner']), ['Line > Normal', 'Sudoku > Corner'])
+    await settleTo(() => chipNames(page), ['Line > Normal', 'Sudoku > Corner'])
     assert.equal((await currentTool(page)).mode, 'surface')
   })
 })

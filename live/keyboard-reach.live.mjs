@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { board, currentTool, openSolvePage, setTool, solveLinkOfImport, useBrowser, useTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
@@ -73,7 +73,7 @@ describe('keyboard reach on the solve page', () => {
       const chip = page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: /Surface/ }).first()
       await chip.focus()
       await page.keyboard.press(key)
-      assert.equal(await settle(async () => (await currentTool(page)).mode, 'surface'), 'surface')
+      await settleTo(async () => (await currentTool(page)).mode, 'surface')
       assert.deepEqual((await board(page)).entered, before)
     })
 
@@ -82,7 +82,7 @@ describe('keyboard reach on the solve page', () => {
       const card = key === 'Space' ? 'Rules' : 'Mouse'
       await page.getByRole('button', { name: `Close ${card} card` }).focus()
       await page.keyboard.press(key)
-      assert.equal(await settle(() => page.getByRole('region', { name: card }).isVisible(), false), false)
+      await settleTo(() => page.getByRole('region', { name: card }).isVisible(), false)
     })
   }
 

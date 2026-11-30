@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, closeSettings, waitForDesk, cellSize } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 import { dragFrom, handlePoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
@@ -307,10 +307,10 @@ describe('a resize keeps what the solver set on the puzzle', () => {
       assert.equal(await page.evaluate(() => engine.saveProgress()), true)
       await page.reload()
       await waitForDesk(page)
-      assert.deepEqual(await settle(() => pinned(page), ['Sudoku > Corner']), ['Sudoku > Corner'], 'the pin stays removed')
+      await settleTo(() => pinned(page), ['Sudoku > Corner'], 'the pin stays removed')
       assert.equal(await page.evaluate(() => engine.getSettings().conflict_detection), 2, 'conflicts stay off')
       assert.notEqual(await page.evaluate(() => engine.getPuzzleId()), idBefore, 'the reload kept the resized board')
-      assert.deepEqual(await settle(() => rulesSize(page), size), size, 'the Rules card keeps its width and height')
+      await settleTo(() => rulesSize(page), size, 'the Rules card keeps its width and height')
     })
   }
 
@@ -321,10 +321,10 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
-    assert.deepEqual(await settle(() => page.evaluate(() => engine.getTimer().paused), true), true)
+    await settleTo(() => page.evaluate(() => engine.getTimer().paused), true)
     await page.getByRole('button', { name: 'Close', exact: true }).first().click()
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the undo took the answer out')
+    await settleTo(() => typedDigits(page), [], 'the undo took the answer out')
     await page.evaluate(() => engine.changeSize('top', 1))
     assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     await page.reload()

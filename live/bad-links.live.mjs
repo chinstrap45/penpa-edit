@@ -1,8 +1,7 @@
 // Links that broke boot (audit C3, C4): each loads the puzzle, or opens the editor, or shows an error dialog.
-import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -23,14 +22,14 @@ describe('a bad link', () => {
     const source = 'https://example.com/puzzle'
     const link = await linkWithSource(source)
     const { context, page } = await openPenpa(browser(), `?fbclid=x${link}`)
-    assert.deepEqual(await settle(() => sourceOf(page), source), source)
+    await settleTo(() => sourceOf(page), source)
     await context.close()
   })
 
   it('opens the editor when the link is only a tracking parameter', async () => {
     const { context, page } = await openPenpa(browser(), '?utm_source=x')
     const state = () => page.evaluate(() => ({ dialog: Boolean(document.querySelector('.swal2-container')), mode: pu.mmode }))
-    assert.deepEqual(await settle(state, { dialog: false, mode: '' }), { dialog: false, mode: '' })
+    await settleTo(state, { dialog: false, mode: '' })
     await context.close()
   })
 
@@ -38,7 +37,7 @@ describe('a bad link', () => {
     const source = 'https://example.com/a,b'
     const link = await linkWithSource(source)
     const { context, page } = await openPenpa(browser(), link)
-    assert.deepEqual(await settle(() => sourceOf(page), source), source)
+    await settleTo(() => sourceOf(page), source)
     await context.close()
   })
 
@@ -46,7 +45,7 @@ describe('a bad link', () => {
     const link = await linkWithSource('')
     const { context, page } = await openPenpa(browser(), link.slice(0, link.length - 40))
     const shown = () => page.evaluate(() => Boolean(document.querySelector('.swal2-icon-error')))
-    assert.deepEqual(await settle(shown, true), true)
+    await settleTo(shown, true)
     await context.close()
   })
 })
@@ -74,7 +73,7 @@ describe('the solve link of a one-row Firefly', () => {
     })
     await first.close()
     const { context, page } = await openPenpa(browser(), `#${hash}`)
-    assert.deepEqual(await settle(() => page.evaluate(() => [pu.nx, pu.ny]), [11, 2]), [11, 2])
+    await settleTo(() => page.evaluate(() => [pu.nx, pu.ny]), [11, 2])
     await context.close()
   })
 })
@@ -84,7 +83,7 @@ describe('a link whose board cannot be built', () => {
     const link = await linkWithHeader("header[1] = '101'")
     const { context, page } = await openPenpa(browser(), link)
     const state = () => page.evaluate(() => ({ dialog: Boolean(document.querySelector('.swal2-icon-error')), size: [pu.nx, pu.ny] }))
-    assert.deepEqual(await settle(state, { dialog: true, size: [10, 10] }), { dialog: true, size: [10, 10] })
+    await settleTo(state, { dialog: true, size: [10, 10] })
     await context.close()
   })
 
@@ -98,7 +97,7 @@ describe('a link whose board cannot be built', () => {
     await context.close()
     const { context: second, page: reopened } = await openPenpa(browser(), hash)
     const shown = () => reopened.evaluate(() => Boolean(document.querySelector('.swal2-icon-error')))
-    assert.deepEqual(await settle(shown, true), true)
+    await settleTo(shown, true)
     await second.close()
   })
 })

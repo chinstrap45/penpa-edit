@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { dragFrom, handlePoint, overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -68,7 +68,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
   async function open (puzzle, contextOptions = FULL_HD, { waitForFit = true } = {}) {
     const link = await linkFromNewBoard(browser(), solveLinkInPage, { rules: RULES, ...puzzle })
     opened = await openSolvePage(browser(), link, { contextOptions })
-    if (waitForFit) assert.deepEqual(await settle(() => boardFills(opened.page), true), true)
+    if (waitForFit) await settleTo(() => boardFills(opened.page), true)
     return opened.page
   }
 
@@ -86,7 +86,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
   // `ready` is what the board shows once the refit is done: filling its room, or for a wide board fitting its width.
   const reset = async (page, ready = boardFills) => {
     await resetLayoutInSettings(page)
-    assert.deepEqual(await settle(() => ready(page), true), true)
+    await settleTo(() => ready(page), true)
     return page.evaluate(readDeskInPage, CARDS)
   }
 
@@ -108,12 +108,12 @@ describe('Reset layout fits the desk to the puzzle', () => {
 
   it('caps the Board card for a wide board and keeps every card at its minimum width', async () => {
     const page = await open({ cols: 30, rows: 10 }, FULL_HD, { waitForFit: false })
-    assert.deepEqual(await settle(() => boardFitsWidth(page), true), true)
+    await settleTo(() => boardFitsWidth(page), true)
     const fitted = (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
     // Narrowed by hand first, so only Reset layout can bring the card back to its cap.
     await dragFrom(page, await handlePoint(page, 'Board', 'right'), -NARROWED_BY_PX, 0)
     const narrowed = async () => (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
-    assert.equal(await settle(async () => fitted - await narrowed() >= NARROWED_BY_PX / 2, true), true, 'the drag narrowed the Board card')
+    await settleTo(async () => fitted - await narrowed() >= NARROWED_BY_PX / 2, true, 'the drag narrowed the Board card')
     const read = await reset(page, async () => await boardFitsWidth(page) && fitted - await narrowed() < NARROWED_BY_PX / 2)
     const right = read.cards.Pinned.w
     const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - right
@@ -167,7 +167,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
         return e.message
       }
     }
-    assert.equal(await settle(clear, true), true)
+    await settleTo(clear, true)
   })
 
   // Each share of the tools is its own test, so the loop over every tool and style stays inside the per-test timeout.

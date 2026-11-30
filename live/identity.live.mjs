@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPenpa, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -41,7 +41,7 @@ describe('a popup', () => {
         t.after(() => context.close())
         await page.evaluate((fn) => window[fn]('A message'), kind)
         const title = () => page.locator('.swal2-title').textContent()
-        assert.equal(await settle(title, 'ChinStrap says'), 'ChinStrap says')
+        await settleTo(title, 'ChinStrap says')
         assert.doesNotMatch(await page.locator('.swal2-popup').textContent(), /swaroop/i)
       })
     }

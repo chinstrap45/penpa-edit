@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { allTabs, currentTool, newBoardSolveLink, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
 import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets } from './pin-card.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -24,7 +24,7 @@ const star = (page, name) => presetList(page).getByRole('button', { name: `Favou
 async function tabToNextTool (page) {
   const before = toolKeyOf(await currentTool(page))
   await page.keyboard.press('Tab')
-  assert.deepEqual(await settle(async () => toolKeyOf(await currentTool(page)) !== before, true), true)
+  await settleTo(async () => toolKeyOf(await currentTool(page)) !== before, true)
   return toolKeyOf(await currentTool(page))
 }
 
@@ -50,8 +50,8 @@ const chipCount = (page) => pinChips(page).getByRole('button', { name: /^Unpin /
 // one of them without the focus returning to the card.
 const focusInPinnedCard = (page) => page.evaluate(() => document.activeElement?.closest('.ui-card-pins') !== null)
 const assertTabCyclesPins = async (page, keys) => {
-  assert.equal(await settle(() => focusInPinnedCard(page), false), false, 'focus left the Pinned card')
-  assert.equal(await settle(() => chipCount(page), keys.length), keys.length)
+  await settleTo(() => focusInPinnedCard(page), false, 'focus left the Pinned card')
+  await settleTo(() => chipCount(page), keys.length)
   assert.equal(keys.includes(await tabToNextTool(page)), true, `Tab lands on one of ${keys}`)
   assert.equal(await focusInPinnedCard(page), false, 'focus is still off the Pinned card after Tab')
 }
@@ -114,7 +114,7 @@ describe('the built-in presets', () => {
         assert.equal(listed.includes(key), true, `${name}: ${key} is a listed tool`)
       }
       await choosePreset(page, name)
-      assert.equal(await settle(() => chipCount(page), tools.length), tools.length, `${name}: one pin per tool`)
+      await settleTo(() => chipCount(page), tools.length, `${name}: one pin per tool`)
       assert.deepEqual(await walkPins(page, tools.length), tools, `${name}: the pins are its tools`)
     }
   })
@@ -127,9 +127,9 @@ describe('loading a built-in preset', () => {
 
   it('replaces the pins with its set', async () => {
     const { page } = opened
-    assert.equal(await settle(() => chipCount(page), 5), 5)
+    await settleTo(() => chipCount(page), 5)
     await choosePreset(page, 'Classic sudoku')
-    assert.equal(await settle(() => chipCount(page), 4), 4)
+    await settleTo(() => chipCount(page), 4)
     assert.deepEqual(await walkPins(page, 4), ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/'])
   })
 })
@@ -214,7 +214,7 @@ describe('typing in the preset field', () => {
     assert.equal(seeded > 0, true, 'the link seeds pins')
     await choosePreset(page, 'Classic sudoku')
     await choosePreset(page, 'Puzzle defaults')
-    assert.equal(await settle(() => chipCount(page), seeded), seeded)
+    await settleTo(() => chipCount(page), seeded)
     assert.deepEqual(await walkPins(page, seeded), tabSet, 'the link\'s own pins, in its order')
     await pinnedCard(page).locator('.ui-preset-undo').getByText('Loaded “Puzzle defaults”.').waitFor()
   })
@@ -294,7 +294,7 @@ describe('favourites', () => {
     await page.keyboard.press('Shift+Enter')
     await page.keyboard.press('Enter')
     await closed(page)
-    assert.equal(await settle(() => chipCount(page), 5), 5)
+    await settleTo(() => chipCount(page), 5)
     await openList(page)
     await star(page, 'Sudoku with lines and marks').click()
     await page.keyboard.press('Escape')
@@ -312,7 +312,7 @@ describe('the compact save flow', () => {
     const { page } = opened
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1' }, { mode: 'sudoku', submode: '2' }, { mode: 'sudoku', submode: '1' }]))
-    assert.equal(await settle(() => chipCount(page), 3), 3)
+    await settleTo(() => chipCount(page), 3)
     assert.equal(await nameField(page).count(), 0, 'no name field at rest')
     const height = await pinnedCard(page).evaluate((card) => card.getBoundingClientRect().height)
     assert.equal(height <= 140, true, `the Pinned card is ${height} px tall`)
@@ -336,9 +336,9 @@ describe('the compact save flow', () => {
     assert.equal(await nameField(page).isVisible(), false, 'it closes on save')
     assert.deepEqual(await storedNames(page), ['By enter'])
     await page.evaluate(() => window.pinList.list.replace([{ mode: 'wall', submode: null }]))
-    assert.equal(await settle(() => chipCount(page), 1), 1)
+    await settleTo(() => chipCount(page), 1)
     await choosePreset(page, 'By enter')
-    assert.equal(await settle(() => chipCount(page), 3), 3, 'the saved preset loads back')
+    await settleTo(() => chipCount(page), 3, 'the saved preset loads back')
     assert.deepEqual(await walkPins(page, 3), ['line/1', 'sudoku/2', 'sudoku/1'])
   })
 
@@ -351,7 +351,7 @@ describe('the compact save flow', () => {
     await pinnedCard(page).getByRole('button', { name: 'Save', exact: true }).focus()
     await page.keyboard.press('Escape')
     assert.equal(await nameField(page).isVisible(), false)
-    assert.equal(await settle(() => focusInPinnedCard(page), false), false, 'the focus left the card')
+    await settleTo(() => focusInPinnedCard(page), false, 'the focus left the card')
   })
 })
 
@@ -364,7 +364,7 @@ describe('saving a preset', () => {
     const { page } = opened
     // The role finds the button inside the web component, whose text is a slot; the host holds the text the solver reads.
     const host = pinnedCard(page).locator('wa-button.ui-preset-save')
-    assert.equal(await settle(async () => (await host.innerText()).trim(), 'Save pins…'), 'Save pins…')
+    await settleTo(async () => (await host.innerText()).trim(), 'Save pins…')
     const [button, field] = await Promise.all([saveButton(page).boundingBox(), presetField(page).boundingBox()])
     assert.ok(button.x >= field.x + field.width + 6, `the button starts ${button.x - (field.x + field.width)} px clear of the load field`)
     await saveButton(page).click()
@@ -383,7 +383,7 @@ describe('saving a preset', () => {
     assert.equal((await groupTitles(page)).at(-1), 'Your presets')
     await page.keyboard.press('Escape')
     await choosePreset(page, 'My pair')
-    assert.equal(await settle(() => chipCount(page), 2), 2)
+    await settleTo(() => chipCount(page), 2)
     assert.deepEqual(await walkPins(page, 2), ['line/1', 'sudoku/2'])
 
     const other = await link(['Line Normal', 'Sudoku Corner', 'Wall'])
@@ -392,7 +392,7 @@ describe('saving a preset', () => {
     await page.goto(base + other)
     await waitForDesk(page)
     await choosePreset(page, 'My pair')
-    assert.equal(await settle(() => chipCount(page), 2), 2)
+    await settleTo(() => chipCount(page), 2)
     assert.deepEqual(await walkPins(page, 2), ['line/1', 'sudoku/2'])
   })
 })
@@ -494,7 +494,7 @@ describe('a preset naming a tool the link lacks', () => {
   it('skips that tool and keeps the rest', async () => {
     const { page } = opened
     await choosePreset(page, 'Odd set')
-    assert.equal(await settle(() => chipCount(page), 1), 1)
+    await settleTo(() => chipCount(page), 1)
     assert.deepEqual(await walkPins(page, 1), ['line/1'])
   })
 })

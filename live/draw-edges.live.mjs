@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 import { afterChange, board, DIGIT_CELL, newBoardSolveLink, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { cellPixel, numberPlaces } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -61,12 +61,12 @@ describe('the Draw on edges control', () => {
     assert.equal((await pressedName(page)).trim(), 'On')
     await control(page).getByRole('button', { name: 'Off', exact: true }).click()
     assert.equal(await edgesState(page), false)
-    assert.equal(await settle(async () => (await pressedName(page)).trim(), 'Off'), 'Off', 'the control shows the flip')
+    await settleTo(async () => (await pressedName(page)).trim(), 'Off', 'the control shows the flip')
     assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress is saved after the flip')
     await page.reload()
     await page.evaluate(() => engine.ready)
     await setTool(page, { mode: 'number', submode: '1' })
-    assert.equal(await settle(() => edgesState(page), true), true, 'the link\'s value is back')
+    await settleTo(() => edgesState(page), true, 'the link\'s value is back')
     assert.equal((await pressedName(page)).trim(), 'On')
   })
 
@@ -95,7 +95,7 @@ describe('the Draw on edges control', () => {
       const [body, group] = await Promise.all([card.locator('.ui-body').boundingBox(), control(page).boundingBox()])
       return group !== null && group.y + group.height <= body.y + body.height + 1 && await card.locator('.ui-body').evaluate((b) => b.scrollHeight <= b.clientHeight)
     }
-    assert.equal(await settle(inside, true), true, 'the control and the whole card body show')
+    await settleTo(inside, true, 'the control and the whole card body show')
   })
 })
 
@@ -133,7 +133,7 @@ describe('the Draw on edges value index.html saved', () => {
     const want = await page.evaluate(() => !UserSettings.draw_edges)
     await page.evaluate(() => document.getElementById('edge_button').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })))
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
-    assert.equal(await settle(() => storedDrawEdges(page, link), want), want, 'index.html saved the flipped value')
+    await settleTo(() => storedDrawEdges(page, link), want, 'index.html saved the flipped value')
     await page.goto(PENPA_ORIGIN + '/solve.html' + link)
     await page.evaluate(() => engine.ready)
     return page

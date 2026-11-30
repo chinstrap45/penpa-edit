@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
@@ -41,7 +41,7 @@ describe('the Board card follows the cursor while zoomed', () => {
     for (let i = 0; i < 6; i++) await button(page, 'Zoom in').click()
     for (let i = 0; i < 8; i++) { await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown') }
     const gaps = () => cursorAgainstBody(page)
-    assert.equal(await settle(async () => isVisible(await gaps()), true), true, JSON.stringify(await gaps()))
+    await settleTo(async () => isVisible(await gaps()), true, JSON.stringify(await gaps()))
   })
 })
 
@@ -56,7 +56,7 @@ describe('+ and -', () => {
       const { left, right, top, bottom } = await cursorAgainstBody(page)
       return Math.max(Math.abs(left - right), Math.abs(top - bottom))
     }
-    assert.equal(await settle(async () => (await offCentre()) <= 3, true), true, `${await offCentre()} px off centre`)
+    await settleTo(async () => (await offCentre()) <= 3, true, `${await offCentre()} px off centre`)
   })
 
   it('keep the scroll of a board the solver has not touched the cursor of', async (t) => {
@@ -108,10 +108,10 @@ describe('a zoom the solver set', () => {
     await afterChange(page)
     assert.equal(await cellSize(page), zoomed, 'a smaller window keeps the zoom')
     await button(page, 'Fit').click()
-    assert.equal(await settle(async () => (await cellSize(page)) !== zoomed, true), true, 'Fit refits')
+    await settleTo(async () => (await cellSize(page)) !== zoomed, true, 'Fit refits')
     const refitted = await cellSize(page)
     await page.setViewportSize({ width: width - 300, height: height - 250 })
-    assert.equal(await settle(async () => (await cellSize(page)) < refitted, true), true, 'after Fit the board follows the card again')
+    await settleTo(async () => (await cellSize(page)) < refitted, true, 'after Fit the board follows the card again')
   })
 })
 

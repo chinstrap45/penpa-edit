@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT, showTheme, assertLabelsReadable, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
 
 const browser = useBrowser()
@@ -116,7 +116,7 @@ describe('board coordinates on a square-cell grid', () => {
     await assertAligned(page, 9, 9)
     await page.reload()
     await waitForDesk(page)
-    assert.equal(await settle(async () => (await page.evaluate(labelsInPage)).length, 36), 36, 'the labels are back after a reload')
+    await settleTo(async () => (await page.evaluate(labelsInPage)).length, 36, 'the labels are back after a reload')
     await assertAligned(page, 9, 9)
     assert.equal(await switchChecked(page), true, 'the switch is on after a reload')
     await context.close()

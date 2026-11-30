@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -48,7 +48,7 @@ for (const { name, editMode, id } of SUB_MODES) {
     it('shows the sub-mode as text, with no dialog', async () => {
       const { page, dialogs } = opened
       const read = () => page.evaluate((id) => document.getElementById(id).textContent, id)
-      assert.equal(await settle(read, IMG_ALERT), IMG_ALERT)
+      await settleTo(read, IMG_ALERT)
       assert.deepEqual(await onAttributes(page, id), [])
       // A "nothing happened in N ms" check (CODING_STANDARDS.md rule 4): no dialog can be awaited when none fires.
       await sleep(NO_DIALOG_MS)
@@ -78,7 +78,7 @@ describe('a contest link whose Source breaks out of the link quote', () => {
   it('adds no handler to the contest note and fires no dialog on mouseover', async () => {
     const { page, dialogs } = opened
     const read = () => page.evaluate(() => document.querySelector('#answer_key a') !== null)
-    assert.equal(await settle(read, true), true)
+    await settleTo(read, true)
     assert.deepEqual(await onAttributes(page, 'answer_key'), [])
     await page.dispatchEvent('#answer_key a', 'mouseover')
     assert.deepEqual(dialogs, [])

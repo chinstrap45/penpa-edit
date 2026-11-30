@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { board, currentTool, newBoardSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, useBrowser, openSettings } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
@@ -54,11 +54,11 @@ describe('the keyboard on the solve page', () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Pause' }).click()
     assert.equal(await page.evaluate(() => engine.getTimer().covered), true, 'paused')
-    assert.equal(await settle(() => pageBodyHasFocus(page), true), true)
+    await settleTo(() => pageBodyHasFocus(page), true)
     await page.keyboard.press('Enter')
     assert.equal(await page.evaluate(() => engine.getTimer().covered), true, 'still paused')
     await page.getByRole('button', { name: 'Resume' }).first().click() // the top bar's; the cover has one too
-    assert.equal(await settle(() => pageBodyHasFocus(page), true), true)
+    await settleTo(() => pageBodyHasFocus(page), true)
     await page.keyboard.press('Enter')
     assert.equal(await page.evaluate(() => engine.getTimer().covered), false, 'still running')
   })
@@ -68,7 +68,7 @@ describe('the keyboard on the solve page', () => {
     // Pause is last: a paused board is covered, and the zoom buttons come before it.
     for (const name of ['Zoom out', 'Zoom in', 'Fit', 'Pause']) {
       await page.getByRole('button', { name }).click()
-      assert.equal(await settle(() => pageBodyHasFocus(page), true), true, `${name} hands focus back`)
+      await settleTo(() => pageBodyHasFocus(page), true, `${name} hands focus back`)
     }
     await page.getByRole('button', { name: 'Resume' }).first().click()
   })
@@ -77,7 +77,7 @@ describe('the keyboard on the solve page', () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Pause' }).focus()
     await page.keyboard.press('Enter')
-    assert.deepEqual(await settle(() => page.evaluate(() => engine.getTimer().covered), true), true)
+    await settleTo(() => page.evaluate(() => engine.getTimer().covered), true)
     // A "nothing happened" check, so a wait: a hand-back would run as a timeout queued by the click.
     await afterTimeouts(page)
     assert.equal(await page.evaluate(() => document.activeElement.matches('.ui-bar wa-button') && document.activeElement.textContent.trim() === 'Resume'), true)
@@ -92,7 +92,7 @@ describe('the keyboard on the solve page', () => {
     await page.keyboard.type('abc')
     await page.keyboard.press('Escape')
     assert.equal(await field.isVisible(), false)
-    assert.equal(await settle(() => pageBodyHasFocus(page), true), true)
+    await settleTo(() => pageBodyHasFocus(page), true)
     await open()
     assert.equal(await field.inputValue(), '')
   })
@@ -115,7 +115,7 @@ describe('with Settings open', () => {
     // Each Tab queued a timeout that returns focus to the dialog; one still queued would refocus it after the next test blurs it.
     // The 150 ms timer always runs after those zero-delay ones, whatever the box's load: the wait is an ordering barrier, not a duration.
     await afterTimeouts(page)
-    assert.equal(await settle(() => focusIsInDialog(page), true), true, 'focus is still in the dialog')
+    await settleTo(() => focusIsInDialog(page), true, 'focus is still in the dialog')
     await page.keyboard.press('5')
     // X picks the second pin: the tool changes if the key leaks.
     await page.keyboard.press('x')

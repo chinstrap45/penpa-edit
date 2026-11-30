@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -38,7 +38,7 @@ async function solve (page) {
   await solvedDialog(page).waitFor()
   await button(page, 'Close').first().click()
   await solvedDialog(page).waitFor({ state: 'hidden' })
-  assert.equal(await settle(async () => (await timer(page)).paused, true), true, 'the solve stopped the clock')
+  await settleTo(async () => (await timer(page)).paused, true, 'the solve stopped the clock')
   return timer(page)
 }
 
@@ -61,9 +61,9 @@ describe('the solved message', () => {
     await countSolvedDialogs(page)
     const stopped = await solve(page)
     await button(page, 'Undo').click()
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the undo took the answer out')
+    await settleTo(() => typedDigits(page), [], 'the undo took the answer out')
     await button(page, 'Redo').click()
-    assert.deepEqual(await settle(() => typedDigits(page), ['2']), ['2'], 'the redo put it back')
+    await settleTo(() => typedDigits(page), ['2'], 'the redo put it back')
     await sleep(HOLD_WATCH_MS)
     assert.equal(await solvedDialog(page).isVisible(), false, 'no second dialog')
     assert.equal(await solvedDialogsShown(page), 1, 'one dialog in total')
@@ -84,7 +84,7 @@ describe('the clock after a solve', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const stopped = await solve(page)
-    assert.equal(await settle(() => button(page, 'Pause').isDisabled(), true), true, 'Pause is disabled')
+    await settleTo(() => button(page, 'Pause').isDisabled(), true, 'Pause is disabled')
     await button(page, 'Pause').click({ force: true })
     assert.equal(await page.evaluate(() => { engine.pauseTimer(); return engine.getTimer().covered }), false, 'engine.pauseTimer covers nothing either')
     await sleep(HOLD_WATCH_MS)
@@ -109,7 +109,7 @@ describe('the clock after a solve', () => {
     await solve(page)
     await button(page, 'Restart').click()
     await button(page, 'Restart puzzle').click()
-    assert.equal(await settle(async () => (await timer(page)).paused, false), false, 'the restart started the clock')
+    await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
     assert.equal(await button(page, 'Pause').isDisabled(), false, 'and Pause works again')
     assert.doesNotMatch(await clockText(page), /✓/)
   })
@@ -146,7 +146,7 @@ describe('a solved puzzle that was undone and reloaded', () => {
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     const stopped = await solve(page)
     await button(page, 'Undo').click()
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the undo took the answer out')
+    await settleTo(() => typedDigits(page), [], 'the undo took the answer out')
     // Penpa+ saves on unload without waiting for the write, so the reload would race it.
     assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress is saved')
     await page.reload()
@@ -159,7 +159,7 @@ describe('a solved puzzle that was undone and reloaded', () => {
     await setTool(page, { mode: 'number', submode: '1' })
     await waitForTool(page, { mode: 'number', submode: '1' })
     await enterAnswer(page)
-    assert.deepEqual(await settle(() => typedDigits(page), ['2']), ['2'], 'solved again')
+    await settleTo(() => typedDigits(page), ['2'], 'solved again')
     await sleep(HOLD_WATCH_MS)
     assert.equal(await solvedDialogsShown(page), 0, 'no dialog')
     assert.deepEqual(await timer(page), after, 'the clock held')
@@ -195,7 +195,7 @@ describe('a paused board', () => {
     await button(page, 'Pause').click()
     const cover = page.getByRole('region', { name: 'Paused' })
     await cover.waitFor()
-    assert.equal(await settle(() => button(page, 'Restart').isDisabled(), true), true, 'Restart is disabled')
+    await settleTo(() => button(page, 'Restart').isDisabled(), true, 'Restart is disabled')
     for (const card of ['Pinned', 'Mode', 'Recent']) {
       assert.equal(await cardIsInert(page, card), true, `${card} is disabled`)
     }

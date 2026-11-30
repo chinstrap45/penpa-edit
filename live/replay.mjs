@@ -24,14 +24,13 @@
 // and the seed of a generated solve) in place of `recorder`.
 // Beside it, `<name>.expected.json` holds the canonical state at each checkpoint, written from a replay by
 // `npm run recordings:approve`, `live/generate-recordings.mjs` or `live/generate-tier-c.mjs`, never by hand. A fuzz recording has none until its bug is fixed, and its replay test fails until then.
-import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { checkpointWords, changedKeys, diffLine, entries, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, writeExpected } from './recordings.mjs'
 import { jsRequest, linkFromNewBoard, openPenpa, openReloader } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 // The replay page's clock is installed and paused at this instant before the page opens, so the timer and every
 // replay timestamp read 0 (`research/replay-determinism-2026-11.md` § Recommended setup).
@@ -93,7 +92,7 @@ export async function makeSurfaceSolveLink (browser) {
 
 export async function openRecordingPage (browser, query) {
   const opened = await openPenpa(browser, '?record=1' + query)
-  assert.equal(await settle(() => opened.page.evaluate(() => Boolean(pu.solution)), true), true, 'the recording page has its solution')
+  await settleTo(() => opened.page.evaluate(() => Boolean(pu.solution)), true, 'the recording page has its solution')
   return opened
 }
 

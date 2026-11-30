@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { makeNumberSolveLink, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk, waitForTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -26,7 +26,7 @@ const TOOL_CHANGES = [
 async function openWithUnloadSaveOff (link, before) {
   const opened = await openSolvePage(browser(), link)
   await setTool(opened.page, before)
-  assert.deepEqual(await settle(() => opened.page.evaluate(() => engine.saveProgress()), true), true)
+  await settleTo(() => opened.page.evaluate(() => engine.saveProgress()), true)
   await opened.page.evaluate(() => { PenpaProgress.save = async () => {} })
   return opened
 }
@@ -38,7 +38,7 @@ const storedProgress = (page) => page.evaluate(async () => (await localforage.ge
 async function changeAndWaitForSave (page, change) {
   const stored = await storedProgress(page)
   await change()
-  assert.equal(await settle(async () => (await storedProgress(page)) !== stored, true), true, 'the change reached the store')
+  await settleTo(async () => (await storedProgress(page)) !== stored, true, 'the change reached the store')
 }
 
 describe('the tool across a reload', () => {
@@ -70,7 +70,7 @@ describe('the orientation across a reload', () => {
 
     await page.reload()
     await waitForDesk(page)
-    assert.equal(await settle(() => page.evaluate(() => engine.getOrientation()), want), want, 'the orientation is the one chosen last after the reload')
+    await settleTo(() => page.evaluate(() => engine.getOrientation()), want, 'the orientation is the one chosen last after the reload')
   })
 })
 
@@ -81,11 +81,11 @@ describe('a Restart across a reload', () => {
     t.after(() => context.close())
     await clickCell(page, FREE_CELL)
     await page.keyboard.press('7')
-    assert.deepEqual(await settle(() => typedDigits(page), ['7']), ['7'], 'a digit is on the board before the Restart')
+    await settleTo(() => typedDigits(page), ['7'], 'a digit is on the board before the Restart')
     await changeAndWaitForSave(page, () => page.evaluate(() => engine.restart()))
 
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the digit is not back after the reload')
+    await settleTo(() => typedDigits(page), [], 'the digit is not back after the reload')
   })
 })

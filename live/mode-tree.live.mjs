@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, currentTool, newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -393,7 +393,7 @@ describe('the Mode card tree', () => {
     await item('Line', 2).click()
     await item('Free line (Free)').click()
     assert.equal((await currentTool(page)).submode, '3')
-    assert.equal(await settle(() => page.evaluate(() => document.activeElement === document.body), true), true)
+    await settleTo(() => page.evaluate(() => document.activeElement === document.body), true)
     assert.equal(await search().getAttribute('aria-expanded'), 'false')
     assert.equal(await search().inputValue(), 'Line > Free', 'the field names the tool again')
   })
@@ -504,6 +504,6 @@ describe('the tree on a board with pins', () => {
     await search.press('ArrowDown')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
-    assert.equal(await settle(async () => (await currentTool(page)).mode, 'multicolor'), 'multicolor')
+    await settleTo(async () => (await currentTool(page)).mode, 'multicolor')
   })
 })

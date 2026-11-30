@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, DIGIT_CELL, makeNumberSolveLink, openPenpa, SHADED_CELL, shadeInPage, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
 import { duplicateLinkInPage } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -16,7 +16,7 @@ describe('index.html progress', () => {
     const stored = () => page.evaluate(async () => (await localforage.getItem(PenpaProgress.getHash(pu.url))) ?? '')
     const expectStored = async (message) => {
       const want = await page.evaluate(duplicateLinkInPage)
-      assert.equal(await settle(stored, want), want, message)
+      await settleTo(stored, want, message)
     }
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
     await expectStored('the digit reached the store')
@@ -46,7 +46,7 @@ describe('index.html progress', () => {
       const { number: shownNumber, surface: shownSurface } = (await board(page)).entered
       return { number: shownNumber, surface: shownSurface }
     }
-    assert.deepEqual(await settle(shown, { number, surface }), { number, surface }, 'solve.html shows what index.html had')
+    await settleTo(shown, { number, surface }, 'solve.html shows what index.html had')
     await context.close()
   })
 })

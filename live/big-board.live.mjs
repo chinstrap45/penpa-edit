@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardAgainstCard, newBoardSolveLink, openPenpa, openSolvePage, useBrowser, cellSize } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -21,14 +21,14 @@ describe('solve.html with a big Board card', () => {
     const { context, page } = await openBig()
     t.after(() => context.close())
     const fits = async () => { const r = await boardAgainstCard(page); return r.inside && r.h > 6 * PENPA_MAX && r.h > (await cardBodyHeight(page)) * 0.8 }
-    assert.equal(await settle(fits, true), true, 'the board fills the card')
+    await settleTo(fits, true, 'the board fills the card')
     assert.ok(await cellSize(page) > PENPA_MAX, 'the cell size is past 90')
     const before = await boardAgainstCard(page)
     await page.setViewportSize({ width: 1700, height: 1000 })
     const smaller = async () => { const r = await boardAgainstCard(page); return r.inside && r.h < before.h }
-    assert.equal(await settle(smaller, true), true, 'a smaller window, a smaller board')
+    await settleTo(smaller, true, 'a smaller window, a smaller board')
     await page.setViewportSize(BIG_DESK.viewport)
-    assert.equal(await settle(fits, true), true, 'the board fills the card again')
+    await settleTo(fits, true, 'the board fills the card again')
     assert.equal(await maxSizeMessages(page), 0, 'no max-size message')
   })
 
@@ -53,7 +53,7 @@ describe('solve.html with a big Board card', () => {
   it('leaves index.html a cell size of 12-90, no max-size message and the same board after a large fit', async (t) => {
     const { context, page } = await openBig()
     t.after(() => context.close())
-    assert.equal(await settle(async () => (await cellSize(page)) > PENPA_MAX, true), true, 'the fit is past 90')
+    await settleTo(async () => (await cellSize(page)) > PENPA_MAX, true, 'the fit is past 90')
     const cells = await boardWidthInCells(page)
     const saved = await page.evaluate(() => {
       UserSettings.attemptSave()
@@ -73,7 +73,7 @@ describe('solve.html with a big Board card', () => {
   it('opens a link written at a large size on index.html with no max-size message', async (t) => {
     const { context, page } = await openBig()
     t.after(() => context.close())
-    assert.equal(await settle(async () => (await cellSize(page)) > PENPA_MAX, true), true, 'the fit is past 90')
+    await settleTo(async () => (await cellSize(page)) > PENPA_MAX, true, 'the fit is past 90')
     const cells = await boardWidthInCells(page)
     const link = await page.evaluate(() => { const url = pu.maketext_solve(); return url.slice(url.indexOf('#')) })
     const opened = await openPenpa(browser(), link, { served: true })

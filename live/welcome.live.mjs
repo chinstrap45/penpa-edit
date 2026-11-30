@@ -2,7 +2,7 @@
 // replays it. It is found by role and name, as a solver sees it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { afterChange, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
@@ -79,7 +79,7 @@ describe('the welcome dialog on a first visit', () => {
     await welcomeBox(page).waitFor({ state: 'detached' })
     assert.deepEqual(await typedDigits(page), [], 'the board took no digit while the dialog was up')
     await page.keyboard.press('1')
-    assert.deepEqual(await settle(() => typedDigits(page), ['1']), ['1'], 'with the dialog gone the same key enters it on the still-selected cell')
+    await settleTo(() => typedDigits(page), ['1'], 'with the dialog gone the same key enters it on the still-selected cell')
   })
 })
 

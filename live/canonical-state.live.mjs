@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { canonicalState, readEngineState, REPLAY_TIMESTAMP } from './canonical-state.mjs'
 import { ANSWER_CELL, GIVEN_CELL, makeNumberSolveLink, openPenpa, typeDigitInPage, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -102,6 +102,6 @@ describe('canonical state on a live page', () => {
     const copy = await openPenpa(browser(), link.slice(link.indexOf('#')))
     t.after(() => copy.context.close())
     const expected = state.replace(/^selection = .*$/m, 'selection = []')
-    assert.equal(await settle(() => read(copy.page), expected), expected)
+    await settleTo(() => read(copy.page), expected)
   })
 })

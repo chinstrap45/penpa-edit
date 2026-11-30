@@ -8,7 +8,7 @@ import {
   AKARI_SOLVE, ANSWER_CELL, DESK_SIZE, board, makeNumberSolveLink, openPenpa, openSolvePage, typeDigitInPage, typedDigits, useBrowser, waitForDesk
 } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -166,7 +166,7 @@ describe('Escape', () => {
     assert.equal(await selected(page), 1, 'the selection stays')
 
     await page.keyboard.press('Escape')
-    assert.equal(await settle(() => selected(page), 0), 0, 'with nothing else open Escape reaches Penpa+')
+    await settleTo(() => selected(page), 0, 'with nothing else open Escape reaches Penpa+')
   })
 })
 
@@ -195,11 +195,11 @@ describe('Penpa+\'s own modal dialogs', () => {
     assert.equal(before.selection.length, 1, 'a cell is selected, so a digit would be entered')
     const showModal = (display) => page.evaluate((d) => { document.querySelector('.modal').style.display = d }, display)
     await showModal('block')
-    assert.equal(await settle(() => page.evaluate(() => engine.getState().penpaDialogOpen), true), true)
+    await settleTo(() => page.evaluate(() => engine.getState().penpaDialogOpen), true)
     await page.keyboard.press('5')
     assert.deepEqual(await board(page), before)
     await showModal('none')
-    assert.equal(await settle(() => page.evaluate(() => engine.getState().penpaDialogOpen), false), false)
+    await settleTo(() => page.evaluate(() => engine.getState().penpaDialogOpen), false)
     await page.keyboard.press('5')
     assert.deepEqual(await typedDigits(page), ['5'])
   })
@@ -246,7 +246,7 @@ describe('focus returns to the board', () => {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     // The UI blurs the control Web Awesome handed focus back to in a later timeout, so a key pressed at once can land first.
-    assert.equal(await settle(() => page.evaluate(() => document.activeElement === document.body), true), true)
+    await settleTo(() => page.evaluate(() => document.activeElement === document.body), true)
     await page.keyboard.press('6')
     assert.deepEqual(await typedDigits(page), ['6'])
   })
@@ -266,7 +266,7 @@ describe('focus returns to the board', () => {
     await clickCell(page, CELL)
     await page.getByRole('button', { name: 'Menu' }).click()
     await page.getByRole('menuitem', { name: 'Choice A' }).click()
-    assert.deepEqual(await settle(() => page.evaluate(() => document.querySelector('wa-dropdown').open), false), false)
+    await settleTo(() => page.evaluate(() => document.querySelector('wa-dropdown').open), false)
     await page.keyboard.press('8')
     assert.deepEqual(await typedDigits(page), ['8'])
   })

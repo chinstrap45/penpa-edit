@@ -1,7 +1,6 @@
 // The layout constants and reads the live tests of solve.html's desk share. Not a check itself, so `live/**/*.live.mjs` skips it.
 import { afterChange } from './page.mjs'
-import assert from 'node:assert/strict'
-import { settle } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 // Box edges may differ by rounding.
 export const SLACK_PX = 1
@@ -23,13 +22,13 @@ export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
 // frame and two reads can both land before the frame that moves the page.
 export async function steady (page, inPage, arg) {
   let last = null
-  assert.equal(await settle(async () => {
+  await settleTo(async () => {
     await afterChange(page)
     const now = JSON.stringify(await page.evaluate(inPage, arg))
     const same = now === last
     last = now
     return same
-  }, true), true, 'two reads in a row agree')
+  }, true, 'two reads in a row agree')
   return JSON.parse(last)
 }
 

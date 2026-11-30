@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -66,7 +66,7 @@ describe('a failed puzz.link import', () => {
 
       await importLink(page, `https://puzz.link/p?${link}`)
       const expected = { ...kept, importDialog: 'block', errorShown: true, badClues: 0 }
-      assert.deepEqual(await settle(() => boardState(page), expected), expected)
+      await settleTo(() => boardState(page), expected)
       await context.close()
     })
   }

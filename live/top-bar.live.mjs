@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { afterChange, ANSWER_CELL, DIGIT_CELL, openNumberBoard, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -26,7 +26,7 @@ const boardCard = (page) => page.getByRole('region', { name: 'Board' })
 const boardPicture = (page) => boardCard(page).locator('canvas:visible').screenshot({ animations: 'disabled' })
 
 async function assertDisabled (page, name, expected, message) {
-  assert.equal(await settle(() => button(page, name).isDisabled(), expected), expected, message)
+  await settleTo(() => button(page, name).isDisabled(), expected, message)
 }
 
 async function enterDigit (page, digit = '1', cell = DIGIT_CELL) {
@@ -34,7 +34,7 @@ async function enterDigit (page, digit = '1', cell = DIGIT_CELL) {
   await clickCell(page, cell)
   await page.keyboard.press(digit)
   const expected = [...before, digit]
-  assert.deepEqual(await settle(() => typedDigits(page), expected), expected, 'the digit is on the board')
+  await settleTo(() => typedDigits(page), expected, 'the digit is on the board')
 }
 
 const paused = (page) => page.getByRole('region', { name: 'Paused' })
@@ -49,14 +49,14 @@ describe('undo and redo', () => {
     await assertDisabled(page, 'Undo', false, 'undo after an entry')
 
     await button(page, 'Undo').click()
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'undo removes the entry')
-    assert.equal(await settle(() => canUndo(page), false), false)
-    assert.equal(await settle(() => canRedo(page), true), true)
+    await settleTo(() => typedDigits(page), [], 'undo removes the entry')
+    await settleTo(() => canUndo(page), false)
+    await settleTo(() => canRedo(page), true)
     await assertDisabled(page, 'Redo', false, 'redo after an undo')
 
     await button(page, 'Redo').click()
-    assert.deepEqual(await settle(() => typedDigits(page), ['1']), ['1'], 'redo brings the entry back')
-    assert.equal(await settle(() => canRedo(page), false), false)
+    await settleTo(() => typedDigits(page), ['1'], 'redo brings the entry back')
+    await settleTo(() => canRedo(page), false)
   })
 })
 
@@ -72,8 +72,8 @@ describe('Restart', () => {
     await button(page, 'Restart').click()
     await button(page, 'Restart puzzle').click()
 
-    assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the entries are gone')
-    assert.equal(await settle(() => canUndo(page), false), false, 'the undo history is gone')
+    await settleTo(() => typedDigits(page), [], 'the entries are gone')
+    await settleTo(() => canUndo(page), false, 'the undo history is gone')
     await assertDisabled(page, 'Undo', true, 'and the button says so')
     const { seconds, paused } = await timer(page)
     assert.equal(seconds < 1, true, `the timer restarted from zero, got ${seconds}`)
@@ -118,7 +118,7 @@ describe('Pause', () => {
     await covered.waitFor({ state: 'hidden' })
     assert.equal((await timer(page)).paused, false)
     await page.keyboard.press('1')
-    assert.deepEqual(await settle(() => typedDigits(page), ['1']), ['1'], 'after F4 the board takes the digit')
+    await settleTo(() => typedDigits(page), ['1'], 'after F4 the board takes the digit')
   })
 
   it('F4 resumes with the focus in a text field', async (t) => {
@@ -128,7 +128,7 @@ describe('Pause', () => {
     await paused(page).waitFor()
     await page.getByRole('combobox', { name: 'Tool' }).focus()
     await page.keyboard.press('F4')
-    assert.equal(await settle(async () => (await timer(page)).paused, false), false, 'F4 resumed the clock')
+    await settleTo(async () => (await timer(page)).paused, false, 'F4 resumed the clock')
     await paused(page).waitFor({ state: 'hidden' })
   })
 
@@ -138,7 +138,7 @@ describe('Pause', () => {
     await enterDigit(page, '1', DIGIT_CELL)
     await enterDigit(page, '2', DIGIT_CELL + 1)
     await button(page, 'Undo').click()
-    assert.deepEqual(await settle(() => typedDigits(page), ['1']), ['1'], 'one entry to undo and one to redo')
+    await settleTo(() => typedDigits(page), ['1'], 'one entry to undo and one to redo')
     await assertDisabled(page, 'Redo', false, 'redo before the pause')
     await button(page, 'Pause').click()
     await paused(page).waitFor()
@@ -205,7 +205,7 @@ describe('the clock while paused (#532)', () => {
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
-    assert.deepEqual(await settle(async () => (await timer(page)).paused, true), true)
+    await settleTo(async () => (await timer(page)).paused, true)
     assert.equal(await clockDimmed(page), false)
     assert.equal(await clockHas(page, 'is-solved'), true)
   })
@@ -260,7 +260,7 @@ describe('a hidden tab (#531)', () => {
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
-    assert.equal(await settle(async () => (await timer(page)).paused, true), true, 'the solve stopped the clock')
+    await settleTo(async () => (await timer(page)).paused, true, 'the solve stopped the clock')
     await setPageHidden(page, true)
     await setPageHidden(page, false)
     const back = await timer(page)
@@ -279,10 +279,10 @@ describe('light and dark', () => {
     assert.equal(await page.locator('.ui-bar').getByRole('button', { name: /theme/i }).count(), 0)
 
     await page.evaluate(() => engine.setTheme('dark'))
-    assert.equal(await settle(async () => (await ground()) !== light, true), true, 'the page changed')
+    await settleTo(async () => (await ground()) !== light, true, 'the page changed')
 
     await page.evaluate(() => engine.setTheme('light'))
-    assert.equal(await settle(ground, light), light, 'and back')
+    await settleTo(ground, light, 'and back')
   })
 })
 
@@ -292,14 +292,14 @@ describe('Trial', () => {
     return (await label.isVisible()) ? label.textContent() : null
   }
   const expectTrial = async (page, expected, message) => {
-    assert.equal(await settle(() => trialShown(page), expected), expected, message)
+    await settleTo(() => trialShown(page), expected, message)
   }
   const press = async (page, name) => {
     await button(page, name).click()
     await afterChange(page)
   }
   const expectDigits = async (page, expected, message) => {
-    assert.deepEqual(await settle(() => typedDigits(page), expected), expected, message)
+    await settleTo(() => typedDigits(page), expected, message)
   }
 
   it('Discard takes the board back to before Try, and redo brings the discarded entries back', async (t) => {
