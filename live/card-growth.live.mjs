@@ -1,12 +1,12 @@
 // A card whose content makes it taller on a layout the solver changed stays clear of its neighbours: the UI fuzz's
-// shrunk repros, and the rule's other cases, replayed as scripted lists on the solve page. `runScript` checks every UI
+// shrunk repros, and the rule's other cases, replayed as scripted lists on the solve page. `runActionList` checks every UI
 // fuzz rule after each step, cards-do-not-overlap among them; the other tests read the cards' boxes themselves.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { useBrowser } from './page.mjs'
 import { CARD_GAP_PX, SLACK_PX } from './desk-layout.mjs'
 import { dragAction as drag, resizeAction as resize, scriptedList } from './ui-fuzz/actions.mjs'
-import { runScript } from './ui-fuzz/engine.mjs'
+import { runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
 import { openTarget } from './ui-fuzz/target.mjs'
 
@@ -17,7 +17,7 @@ const puzzles = await uiFuzzPuzzles()
 const LOAD_DEFAULTS = ['preset load', 0]
 
 const puzzle = (name) => puzzles.find((p) => p.name === name)
-const replays = (name, steps) => runScript({ openTarget: openTarget(browser()), puzzle: puzzle(name), actions: scriptedList(steps) })
+const replays = (name, steps) => runActionList({ openTarget: openTarget(browser()), puzzle: puzzle(name), actions: scriptedList(steps) })
 
 async function boxesAround (name, steps) {
   const target = await openTarget(browser())(puzzle(name))

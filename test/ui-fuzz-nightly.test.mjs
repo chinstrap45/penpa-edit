@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TITLE_MAX, didNotRunIssue, failureTitle, fileIssue, filerFor, nightly, parseFuzzOutput } from '../live/ui-fuzz/nightly.mjs'
+import { noVerdictLine, parseVerdict, replayCommand, verdictLines } from '../live/ui-fuzz/command.mjs'
+import { TITLE_MAX, didNotRunIssue, failureTitle, fileIssue, filerFor, nightly } from '../live/ui-fuzz/nightly.mjs'
 
 const rule = (when, ...lines) => `${lines.length === 1 ? 'rule broken' : 'rules broken'} ${when}: ${lines.join('; ')}`
 
@@ -36,31 +37,45 @@ test('a step that threw is titled by its error alone, whatever the step, action 
   assert.equal(b, a)
 })
 
-const FAILED = [
-  'fuzz:ui FAILED on the Classic puzzle (seed 77) after 41 s',
-  'error: rule broken after step 2 (pin key): pin-keys-select-their-pin: pressing Z left no pin current',
-  '2 steps:',
-  '  1. open the Pinned card',
-  '  2. pin key Z',
-  'replay: npm run fuzz:ui -- --seed 77 --path 3:4@abc'
-].join('\n')
+const FAILURE = {
+  failed: true,
+  puzzle: 'Classic',
+  seed: 77,
+  error: 'rule broken after step 2 (pin key): pin-keys-select-their-pin: pressing Z left no pin current',
+  actions: ['open the Pinned card', 'pin key Z'],
+  huntActions: 9,
+  path: '3:4@abc',
+  focus: []
+}
+const printed = (result, context = {}) => verdictLines(result, { puzzleCount: 5, seconds: 41, ...context }).join('\n')
+const FAILED = printed(FAILURE)
 
-test('a failure is read as its puzzle, seed, error, actions and replay command', () => {
-  assert.deepEqual(parseFuzzOutput(FAILED), {
+test('a failure printed is read back as its puzzle, seed, error, actions and replay command', () => {
+  assert.deepEqual(parseVerdict(FAILED), {
     failed: true,
     puzzle: 'Classic',
     seed: 77,
-    error: 'rule broken after step 2 (pin key): pin-keys-select-their-pin: pressing Z left no pin current',
-    actions: ['open the Pinned card', 'pin key Z'],
-    replay: 'npm run fuzz:ui -- --seed 77 --path 3:4@abc'
+    error: FAILURE.error,
+    actions: FAILURE.actions,
+    replay: replayCommand(FAILURE)
   })
+  assert.match(parseVerdict(FAILED).replay, /^npm run fuzz:ui -- --seed 77 --puzzle Classic --path 3:4@abc$/)
 })
 
-test('a pass is a verdict only when it ran an action list; no output is none', () => {
-  assert.deepEqual(parseFuzzOutput('fuzz:ui passed: 120 action lists over 5 puzzles in 1800 s (seed 1)'), { passed: true })
-  assert.equal(parseFuzzOutput('fuzz:ui passed: 0 action lists over 5 puzzles in 1800 s (seed 1)'), null)
-  assert.equal(parseFuzzOutput('browserType.launch: Executable does not exist'), null)
+test('a failure of one step, and one that spans lines, is read back whole', () => {
+  const one = { ...FAILURE, actions: ['reload'], huntActions: 1, error: 'crash signal after step 1 (reload): page error: boom\nat line 3' }
+  assert.deepEqual(parseVerdict(printed(one)), { failed: true, puzzle: 'Classic', seed: 77, error: one.error, actions: ['reload'], replay: replayCommand(one) })
 })
+
+test('a pass printed is a verdict only when it ran an action list; no output is none', () => {
+  assert.deepEqual(parseVerdict(printed({ failed: false, runs: 120, seed: 1 })), { passed: true })
+  assert.deepEqual(parseVerdict(printed({ failed: false, runs: 1, seed: 1 }, { puzzle: 'killer' })), { passed: true })
+  assert.equal(parseVerdict(printed({ failed: false, runs: 0, seed: 1 })), null)
+  assert.equal(parseVerdict('browserType.launch: Executable does not exist'), null)
+  assert.equal(parseVerdict(noVerdictLine('bad arguments')), null)
+})
+
+const PASSED = printed({ failed: false, runs: 5, seed: 3 })
 
 async function night (outputs) {
   const filed = []
@@ -81,18 +96,18 @@ async function night (outputs) {
 }
 
 test('the same failure on two runs of one night is filed once', async () => {
-  const other = FAILED.replace('seed 77', 'seed 78').replace('after 41 s', 'after 90 s')
-  const { outcome, filed } = await night([FAILED, other, 'fuzz:ui passed: 5 action lists over 1 puzzles in 1 s (seed 3)'])
+  const other = printed({ ...FAILURE, seed: 78 }, { seconds: 90 })
+  const { outcome, filed } = await night([FAILED, other, PASSED])
   assert.equal(outcome, 'red')
   assert.equal(filed.length, 1)
   assert.equal(filed[0].title, 'UI fuzz: rule broken: pin-keys-select-their-pin')
   assert.match(filed[0].body, /seed 77/)
-  assert.match(filed[0].body, /npm run fuzz:ui -- --seed 77 --path 3:4@abc/)
+  assert.match(filed[0].body, /npm run fuzz:ui -- --seed 77 --puzzle Classic --path 3:4@abc/)
   assert.match(filed[0].body, /1\. open the Pinned card/)
 })
 
 test('a clean night files nothing', async () => {
-  const { outcome, filed } = await night(['fuzz:ui passed: 5 action lists over 1 puzzles in 1 s (seed 3)'])
+  const { outcome, filed } = await night([PASSED])
   assert.equal(outcome, 'green')
   assert.deepEqual(filed, [])
 })
@@ -107,19 +122,19 @@ test('a run that cannot start, or prints no verdict, files one did-not-run issue
 })
 
 test('a pass line from a run that exited non-zero is no verdict', async () => {
-  const { outcome, filed } = await night([{ ok: false, output: 'fuzz:ui passed: 5 action lists over 1 puzzles in 1 s (seed 3)' }])
+  const { outcome, filed } = await night([{ ok: false, output: PASSED }])
   assert.equal(outcome, 'did-not-run')
   assert.match(filed[0].body, /exit non-zero/)
 })
 
 test('a night whose run passed with no action list did not run', async () => {
-  const { outcome, filed } = await night(['fuzz:ui passed: 0 action lists over 5 puzzles in 1800 s (seed 1)'])
+  const { outcome, filed } = await night([printed({ failed: false, runs: 0, seed: 1 })])
   assert.equal(outcome, 'did-not-run')
   assert.deepEqual(filed.map((i) => i.title), [didNotRunIssue('x').title])
 })
 
 test('a filed issue body ends with a Blocked by section', async () => {
-  const { filed } = await night([FAILED, 'fuzz:ui passed: 5 action lists over 1 puzzles in 1 s (seed 3)'])
+  const { filed } = await night([FAILED, PASSED])
   assert.match(filed[0].body, /\n## Blocked by\n\n- None — can start immediately\.$/)
 })
 

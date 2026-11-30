@@ -5,14 +5,16 @@ scripts=$(dirname "$0")
 title='UI corpus failed'
 log=$1 result=$2 url=$3
 body=$(mktemp)
+# The corpus test's title, from the one function the test is named by.
+title_pattern=$(node "$scripts/../../live/ui-corpus-title.mjs")
 
 compared=0
 ids=
 if [[ -f $log ]]; then
   # Alternation, not a bracket: a multibyte character in a bracket expression matches nothing under LC_ALL=C.
   # Nested lines are the per-recording results; the top-level "failing tests:" block repeats the failures.
-  compared=$(grep -cE '^\s+(✔|✖) replays ' "$log" || true)
-  ids=$(sed -nE 's/^\s*✖ replays (\S+) through .*/\1/p' "$log" | sort -u)
+  compared=$(grep -cE "^\s+(✔|✖) $title_pattern" "$log" || true)
+  ids=$(sed -nE "s/^\s*✖ $title_pattern.*/\1/p" "$log" | sort -u)
 fi
 
 if [[ $result == success && $compared -gt 0 ]]; then

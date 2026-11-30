@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { corpusTestTitle } from '../live/ui-corpus-title.mjs'
 import { stubGh } from './stub-gh.mjs'
 
 const script = (name) => fileURLToPath(new URL(`../.github/scripts/${name}`, import.meta.url))
@@ -16,7 +17,7 @@ const REPORT = script('ui-corpus-issue.sh')
 const RAN = script('ui-corpus-ran.sh')
 const TITLE = 'UI corpus failed'
 const RUN_URL = 'https://github.com/owner/repo/actions/runs/9'
-const TEST = (id) => `replays ${id} through mouse and keyboard to the engine driver's states`
+const TEST = corpusTestTitle
 const PASSING_LOG = `  ✔ ${TEST('genre/a')} (8ms)\n  ✔ ${TEST('genre/b')} (9ms)\n`
 const DIFFERING_LOG = [
   PASSING_LOG,

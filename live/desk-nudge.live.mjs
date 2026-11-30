@@ -5,7 +5,7 @@
 import { describe, it } from 'node:test'
 import { useBrowser } from './page.mjs'
 import { dragAction as drag, interruptedDragAction as interrupted, resizeAction as resize, scriptedList, WINDOW_SIZES } from './ui-fuzz/actions.mjs'
-import { runScript } from './ui-fuzz/engine.mjs'
+import { runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
 import { openTarget } from './ui-fuzz/target.mjs'
 
@@ -59,7 +59,7 @@ const LISTS = [
 describe('the desk nudges cards back, never refits (#344, #369)', () => {
   for (const [title, name, steps] of LISTS) {
     it(title, async () => {
-      await runScript({ openTarget: openTarget(browser()), puzzle: puzzleNamed(name), actions: scriptedList(steps) })
+      await runActionList({ openTarget: openTarget(browser()), puzzle: puzzleNamed(name), actions: scriptedList(steps) })
     })
   }
 })
