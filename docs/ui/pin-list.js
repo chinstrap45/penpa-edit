@@ -62,7 +62,6 @@
     const listeners = []
     // The last pin the solver was on, for stepping from a tool that is not one.
     let cursor = -1
-    // An older save gave each pin an `id`; `toolRef` keeps only the tool and its style, so the next save drops it.
     let pins = (saved ? saved.pins : seed).filter(isOffered).map(toolRef)
     // A colour number is kept after its tool is unpinned, so pinning it again finds its own.
     const colours = Object.fromEntries(Object.entries(saved?.colours ?? {}).filter(([, n]) => Number.isInteger(n) && n >= 0))
@@ -126,7 +125,6 @@
       state: () => ({ pins: list.snapshot(), colours: { ...colours } }),
       colourNumber: (tool) => colours[toolKey(tool)],
       replace,
-      // The pins the link's Tab set seeds, as on the puzzle's first visit.
       reseed: (offerUndo) => replace(seed, offerUndo),
       remove,
       toggle (tool, offerUndo) {

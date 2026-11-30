@@ -103,7 +103,7 @@
     return { group: 'symbols', plainName: tool.name, description: '' }
   }
 
-  // A symbol in sizes or colours is one entry with them under it (Chris, 2026-11-16). A tool under no subgroup goes to the last one.
+  // A symbol in sizes or colours is one entry with them under it (Chris, 2026-11-16).
   const sizes = (name, prefix, suffixes) => [name, suffixes.map((suffix) => `symbol/${prefix}_${suffix}`)]
   const blackGreyWhite = (name, prefix) => [name, ['B', 'G', 'W'].map((suffix) => `symbol/${prefix}_${suffix}`)]
   const alone = (...keys) => keys.map((key) => [null, [key]])
@@ -476,7 +476,7 @@
     return plainName ? { title: plainName } : {}
   }
 
-  // The tools Penpa+'s Draw on Edges option changes (`type_set`): Number but for its sub-modes 2, 3 and 9, Symbol, Move and Sudoku.
+  // The tools Penpa+'s Draw on Edges option changes, as its `type_set` lists them.
   const NUMBER_SUBMODES_ON_CELLS = ['2', '3', '9']
   const drawsOnEdges = (tool) => ['symbol', 'move', 'sudoku'].includes(tool.mode) ||
     (tool.mode === 'number' && !NUMBER_SUBMODES_ON_CELLS.includes(tool.submode))

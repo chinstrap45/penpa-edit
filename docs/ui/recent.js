@@ -1,4 +1,5 @@
-// Kept for this visit only, and outside the Tab cycle. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Kept for this visit only, and outside the pins' Tab cycle.
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 

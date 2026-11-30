@@ -1,8 +1,5 @@
-// The review page: lists GALLERY_PUZZLES (`gallery-puzzles.js`), opens the chosen one in `solve.html` inside an iframe of
-// the chosen size, and keeps both in the page's address, as `?puzzle=<id>&size=<size>`.
 (function () {
   const FILL = 'fill'
-  // The sizes the solve page is laid out at, besides filling the window.
   const SIZES = ['1366x768', '1920x1080', FILL]
 
   const list = document.getElementById('puzzle-list')
@@ -13,7 +10,6 @@
 
   const indexOfId = (id) => GALLERY_PUZZLES.findIndex((p) => p.id === id)
 
-  // A puzzle or size the address names that the page does not know falls back to the first puzzle and to filling.
   const params = new URLSearchParams(location.search)
   let current = Math.max(0, indexOfId(params.get('puzzle')))
   let size = SIZES.includes(params.get('size')) ? params.get('size') : FILL
@@ -61,7 +57,6 @@
     history.replaceState(null, '', `?puzzle=${GALLERY_PUZZLES[current].id}&size=${size}`)
   }
 
-  // Moves the selection one entry along (`by` is 1 or -1) and keeps focus on the entry chosen.
   function step (by) {
     const index = current + by
     if (index < 0 || index >= GALLERY_PUZZLES.length) return

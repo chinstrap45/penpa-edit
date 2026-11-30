@@ -193,7 +193,6 @@
     const toolOptions = el('div', { class: 'ui-toolopts' })
     const picker = el('div', { class: 'ui-picker' }, [input, list])
     window.floatList(input, list)
-    // pins.js adds the pin toggle to the row.
     body.replaceChildren(el('div', { class: 'ui-picker-row' }, [picker]), toolOptions)
 
     let open = false
@@ -279,7 +278,6 @@
 
     function styleGroup (tool, style) {
       const group = el('div', { role: 'group', 'aria-label': 'Style', class: 'ui-styles' })
-      // Twelve swatches make two even rows.
       if (tool.styles.length === SWATCHES_IN_TWO_ROWS) {
         group.classList.add('is-grid')
         group.style.setProperty('--ui-swatch-columns', String(SWATCHES_IN_TWO_ROWS / TWO_ROWS))
@@ -321,7 +319,6 @@
       return [el('div', { class: 'ui-sub' }, ['Draw on edges']), group]
     }
 
-    // The Draw on edges group shows only for a tool the option changes.
     function renderToolOptions (target, tool, style, orientation, edges) {
       const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(orientation ? orientationGroup(orientation) : []),
         ...(drawsOnEdges(tool) ? drawEdgesGroup(edges) : [])]
@@ -384,8 +381,9 @@
       cards.mouse.body.style.height = `${measureMouseBody(cards.mouse.body, sizedTools()) + MOUSE_BODY_SLACK_PX}px`
     }
 
-    // The engine's `change` also fires for this file's own DOM changes, so a render that would draw the same tool
-    // again does nothing: drawing it would fire `change` again.
+    // `change` fires on every write Penpa+ makes to its page, the timer's tick and a board redraw included, and most find the
+    // same tool as the last: drawing the cards again for those is wasted work. (The UI's own writes fire none: `desk.js` has the
+    // engine ignore its root.)
     let drawn = ''
     function render () {
       const current = engine.getTool()

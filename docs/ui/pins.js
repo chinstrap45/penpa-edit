@@ -238,9 +238,9 @@
             `stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
     // A pin icon button for whatever tool `toolNow()` returns: pressed while that tool is pinned, hidden for a tool the link
-    // does not list. `sync()` redraws it, and only touches the DOM when what it shows changed: a write to the DOM makes the
-    // engine report a `change`, which would call `sync()` again, every frame. A `shortcut` names its key in the label, where the
-    // tool's name would be.
+    // does not list. `sync()` redraws it, and only touches the DOM when what it shows changed: `change` fires on every write
+    // Penpa+ makes to its page, the timer's tick and a board redraw included, and most leave the pin as it was. A `shortcut`
+    // names its key in the label, where the tool's name would be.
     function pinToggle (toolNow, shortcut = null) {
       const button = el('button', { type: 'button', class: 'ui-pin-toggle' })
       let drawn = ''
@@ -269,7 +269,6 @@
       return { node: button, sync }
     }
 
-    // The Mode card's pin sits beside its tool picker, in the row the card leaves for it.
     const modePin = pinToggle(() => engine.getTool())
     cards.mode.body.querySelector('.ui-picker-row').append(modePin.node)
 

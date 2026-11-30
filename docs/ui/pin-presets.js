@@ -57,13 +57,11 @@
     ['Objects and placement', 'Pencils', ['symbol/pencils', 'line/4']],
     ['Objects and placement', 'Darts', ['symbol/darts', 'number/1']]
   ]
-  // The genre groups, in the order BUILT_IN lists them.
   const GENRE_GROUPS = [...new Set(BUILT_IN.map(([genreGroup]) => genreGroup))]
 
   const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
   const savedPresets = () => readStored(STORAGE_KEY, isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
   const writePresets = (presets) => localStorage.setItem(STORAGE_KEY, JSON.stringify(presets))
-  // Preset keys: `builtInKey(name)` or `savedKey(name)`.
   // A star on a built-in preset this page no longer lists is left out, so the next write drops it from storage.
   const starredKeys = () => readStored(STARS_KEY, isListOf((key) => typeof key === 'string'), [], 'favourites')
     .filter((key) => !key.startsWith(BUILT_IN_PREFIX) || BUILT_IN.some(([, name]) => builtInKey(name) === key))
@@ -93,7 +91,6 @@
   }
 
   onDeskReady(({ cards }) => {
-    // The name form is closed on the resting card; the Save pins… button opens it.
     const nameInput = el('wa-input', { class: 'ui-preset-name', label: 'Preset name', placeholder: 'Name this pin set', size: 's' })
     const saveName = el('wa-button', { appearance: 'filled', variant: 'brand', size: 's' }, ['Save'])
     const cancelName = el('wa-button', { appearance: 'plain', variant: 'neutral', size: 's' }, ['Cancel'])
@@ -103,7 +100,6 @@
     save.addEventListener('click', openForm)
 
     function openForm () {
-      // Another click on the button while the form is open keeps what was typed.
       if (nameForm.hidden) {
         nameForm.hidden = false
         nameInput.value = ''

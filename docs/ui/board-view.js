@@ -25,33 +25,24 @@
   // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
   const LABEL_MATCH_PX = 1
 
-  // The Board card's body, which holds the board and scrolls it.
   let body = null
 
-  // The cell size the board is drawn at; the - and + buttons step it from here.
   let cellPx = null
   // True from the solver's first - or + until Fit (or a layout reset) refits the board.
   let isZoomed = false
-  // The Board card's - and + buttons, which are disabled at the cell-size limits.
   let zoomButtons = null
   // The cursor's cell as the last change saw it (read when the desk opens, so the starting cell is not a move), and
   // whether it has moved since (until it has, the cursor is Penpa+'s starting cell, not a place the solver chose).
   let cursorCell = null
   let hasCursorMoved = false
 
-  // The Board card's box that holds the canvas, and the layer in it that carries the board coordinates (desk.css gives the
-  // box the gutter they sit in, while `ui-coordinates-on` is set).
   let boardBox = null
   let coordinatesLayer = null
-  // The labels drawn as `{ node, axis, side, at, text }` (`at`: their centre along the axis, px in the layer), and whether they are a square-cell grid's, the only kind that gets a selection band.
   let drawnLabels = []
   let hasSquareLabels = false
-  // The labels of the marked rows and columns, which carry a selection band, and the cell pitch their band is as wide as.
   let markedLabels = []
   let bandPitch = 0
-  // How far stickCoordinates last slid each side's labels, which a selection band rides.
   let slides = { x: 0, y: 0, endX: 0, endY: 0 }
-  // How many cells of blank ring the engine has cropped from every side of the board (see `engine.cropBlankRing`).
   let croppedCells = 0
 
   // Whether the option is on: an option that saves its on state is off until it is saved, the others are on until their off is.
@@ -60,19 +51,14 @@
     return (localStorage.getItem(key) === stored) === storedIsOn
   }
 
-  // The width of one gutter the coordinates sit in.
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
-  // The room the coordinates take on one axis, which the fit leaves out: a gutter on each side when the labels are on all four
-  // sides, else one.
   const coordinatesRoom = () => coordinatesGutter() * (isWanted('farLabels') ? 2 : 1)
 
   // So a band is one to two cells wide whatever the grid's shape.
   const BAND_CELLS = 1.5
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-  // A, B, ... Z, AA, AB, ...: a grid wider than 26 bands runs on as a spreadsheet's columns do.
   const bandName = (i) => (i < LETTERS.length ? '' : bandName(Math.floor(i / LETTERS.length) - 1)) + LETTERS[i % LETTERS.length]
 
-  // 1, 2, 3... at each of `ats` (the labels of a numbered axis), and A, B, C... at each of `ats` (a band axis).
   const numbered = (ats) => ats.map((at, i) => ({ at, text: i + 1, band: false }))
   const lettered = (ats) => ats.map((at, i) => ({ at, text: bandName(i), band: true }))
 
@@ -92,7 +78,6 @@
     return { columns: lettered(bandMiddles(area.left, area.right, area)), rows: numbered(rows) }
   }
 
-  // The labels of a square-cell grid: its own column and row numbers, on the centre lines of the cells.
   function numberLabels (axes) {
     return { columns: numbered(axes.columns), rows: numbered(axes.rows) }
   }
@@ -135,7 +120,6 @@
     markSelectedLabels()
   }
 
-  // Marks the column and row labels, on every side drawn, of the rows and columns the engine marks (the selection's, or the last press's) for desk.css to put a selection band behind.
   function markSelectedLabels () {
     for (const { node } of drawnLabels) {
       node.classList.remove('ui-grid-coordinate-selected')
@@ -160,7 +144,7 @@
     snapSelectionBands()
   }
 
-  // Gives each selection band whole-pixel edges: its cell's span along the axis, and the gutter's depth across it from the layer's edge, slid with the label. The edge on the board's border rounds inward, so the border pixel stays untouched.
+  // The edge on the board's border rounds inward, so the border pixel stays untouched.
   function snapSelectionBands () {
     const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
@@ -182,16 +166,12 @@
     }
   }
 
-  // Slides the column labels down and the row labels right by how far the board has scrolled past the card's top and left
-  // edges (desk.css reads the two variables), so they stay in view while the cells scroll under them.
   function stickCoordinates () {
     const view = visibleBox(boardBox.parentElement)
-    // The layer's box, as the labels are placed from it, which lies inside the board box's border.
     const box = coordinatesLayer.getBoundingClientRect()
     slides = { x: Math.max(0, view.left - box.left), y: Math.max(0, view.top - box.top), endX: Math.min(0, view.right - box.right), endY: Math.min(0, view.bottom - box.bottom) }
     coordinatesLayer.style.setProperty('--ui-stick-x', `${slides.x}px`)
     coordinatesLayer.style.setProperty('--ui-stick-y', `${slides.y}px`)
-    // The far labels slide the other way, up and left, when the board's right and bottom edges are past the card's.
     coordinatesLayer.style.setProperty('--ui-stick-end-x', `${slides.endX}px`)
     coordinatesLayer.style.setProperty('--ui-stick-end-y', `${slides.endY}px`)
   }
@@ -221,7 +201,6 @@
     }
   }
 
-  // The box inside the body's padding (desk.css), which is the room the board has.
   function bodyRoom () {
     const style = getComputedStyle(body)
     return {
@@ -259,7 +238,6 @@
     drawCoordinates()
   }
 
-  // Scrolls the body so the cursor's cell is in view: only when it is not, or always (centred) with `centre`.
   function showCursor (centre) {
     const focus = engine.getFocusRect()
     if (!focus) {
@@ -274,7 +252,6 @@
     body.scrollTop += (focus.top + focus.bottom - visible.top - visible.bottom) / 2
   }
 
-  // Follows the cursor when it moves to a cell the card does not show.
   function followCursor () {
     const focus = engine.getFocusRect()
     const cell = focus ? focus.cell : null
@@ -305,7 +282,6 @@
     }
   }
 
-  // Puts the board in the Board card's `body` and lays the coordinates layer over it.
   function mount (boardBody) {
     body = boardBody
     engine.mount(body)
@@ -354,7 +330,6 @@
     watch,
     fitBoard,
     bodyRoom,
-    // The cell size of a board the solver zoomed, else null.
     zoomedCellPx: () => (isZoomed ? cellPx : null),
     zoomBoardTo,
     forgetZoom: () => { isZoomed = false },

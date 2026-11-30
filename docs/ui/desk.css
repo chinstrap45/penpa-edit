@@ -7,7 +7,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     --ui-bar-height: 60px;
     --ui-bar-padding: 14px;
     --ui-bar-z: 950;
-    /* The colour of a tool off the pins: the Board label, frame and flash, and the current Recent chip. White on it is 6.6:1. */
+    /* White on it is 6.6:1. */
     --ui-neutral-colour: #585d68;
     position: fixed;
     inset: 0;
@@ -76,7 +76,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     border-radius: 9px 9px 0 0;
     cursor: grab;
 }
-/* The small-caps label of a card's title bar and of a Settings group. */
 .ui-head, .ui-settings-group legend { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b6656; }
 .ui-card.is-sized .ui-body { flex: 1 1 auto; min-height: 0; }
 .ui-card-rules.is-sized .ui-body { max-height: none; }
@@ -148,7 +147,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-headline { font-size: calc(22px * var(--ui-text-scale, 1)); font-weight: 700; line-height: 1.2; color: #17305f; margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-held { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: #e8a33d; color: #3a2600; font-size: calc(11px * var(--ui-text-scale, 1)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
 .ui-dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .25); }
-/* A line sample takes the label's colour, a text style Penpa+'s own. */
 .ui-mark { display: inline-block; margin-right: 5px; vertical-align: -.2em; line-height: 0; }
 .ui-mark svg { width: 1.1em; height: 1.1em; }
 .ui-mrows { display: grid; gap: 4px; }
@@ -241,8 +239,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-chip-unpin:hover { opacity: 1; }
 .ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 1px; }
 
-/* The flash: the tool's name over the top of the board for a moment on each change, in the tool's colour; it never takes a click.
-   `pins.js` sets its left and top from the board's visible part. */
 .ui-flash { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none;
     padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: #fff; font-size: 22px; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
 
@@ -250,7 +246,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 
-/* The depth is bold white text on the bar, as the timer is. */
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 6px; }
 .ui-trial-depth { font: 700 13px system-ui, sans-serif; color: #fff; white-space: nowrap; }
 
@@ -352,7 +347,6 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-paste-error { margin: 0; padding: 10px 12px; border-radius: 6px; border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
 
-/* A refused button stays pressable, to say why. */
 .ui-size-grid { display: grid; grid-template-columns: auto 132px auto; grid-template-rows: auto 88px auto; gap: 8px; place-items: center; }
 .ui-size-top { grid-area: 1 / 2; }
 .ui-size-left { grid-area: 2 / 1; }
@@ -362,6 +356,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-size-bottom { grid-area: 3 / 2; }
 .ui-size-side { display: flex; gap: 4px; }
 .ui-size-left, .ui-size-right { flex-direction: column-reverse; }
+/* A refused button stays pressable, to say why. */
 :is(.ui-size-side wa-button, .ui-change-size)[data-refused] { opacity: .45; }
 .ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: #5f5b4c; font-size: 13px; }
 .wa-dark .ui-size-board { border-color: #a9b0bd; background: #23262d; color: #e6e8ec; }

@@ -12,8 +12,7 @@
   }
   let tooltipCount = 0
 
-  // Shows `text` while the pointer is over `node`; returns the tooltip, whose text can be changed. Web Awesome finds the
-  // node by id, so the tooltip lives in the body and the node stays the one element its callers append.
+  // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
   function addTooltip (node, text) {
     node.id ||= `ui-tooltip-target-${++tooltipCount}`
     const tooltip = el('wa-tooltip', { for: node.id }, [text])
@@ -22,9 +21,8 @@
     return tooltip
   }
 
-  // A button showing a 16x16 line icon (`icon` is its SVG markup, drawn in currentColor), naming itself `label` to
-  // screen readers and on hover, the hover label with its keyboard `shortcut` when it has one. `show(icon, label)`
-  // swaps the icon and both labels, and does nothing when that icon is already shown.
+  // `icon` is 16x16 SVG markup drawn in currentColor. `show(icon, label)` does nothing when that icon is already shown, even with
+  // a new label.
   function iconButton (icon, label, onClick, shortcut = null) {
     const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' })
     const text = el('span', { class: 'ui-sr-only' })
@@ -54,7 +52,7 @@
     return { node }
   }
 
-  // Runs `build(desk)` once the desk is built. A desk that never got built is reported once, where `deskReady` is made.
+  // A desk that never got built is reported once, where `deskReady` is made.
   function onDeskReady (build) {
     return window.deskReady.then(build, () => {})
   }
@@ -69,7 +67,6 @@
     return dialog
   }
 
-  // The dark theme is a `wa-dark` class on the page, for Web Awesome, and a `ui-dark` class on the root of what the UI draws.
   function setDark (root, dark) {
     document.documentElement.classList.toggle('wa-dark', dark)
     root.classList.toggle('ui-dark', dark)

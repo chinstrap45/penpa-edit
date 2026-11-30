@@ -11,7 +11,7 @@
   const PENPA_PATH = '/penpa-edit/'
   const HAS_PUZZLE = /(^|&)p=/
 
-  // The `#...` that opens `text`'s puzzle on this page, or null. The `?` wins when it has `p=`, then the `#`: boot's order.
+  // The ? wins over the # when it has p=, the order boot reads them in.
   function puzzleDataOf (text) {
     let url
     try {
