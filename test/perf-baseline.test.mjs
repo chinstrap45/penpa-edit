@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { median, METRICS } from '../live/time-solve.mjs'
+import { median, METRICS, summarize } from '../live/time-solve.mjs'
 
 const baseline = JSON.parse(readFileSync(new URL('../perf-baseline.json', import.meta.url), 'utf8'))
 const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -16,15 +16,22 @@ test('the baseline names exactly the metrics the script declares, each a positiv
   }
 })
 
-test('the baseline script is a direct command that leaves stdout to the script: no bare npm run', () => {
-  assert.equal(baseline.script, 'node live/time-solve.mjs')
+test('the baseline script is the npm alias\'s command, run directly so stdout holds the JSON alone', () => {
+  assert.equal(baseline.script, scripts['time:solve'])
+  assert.match(baseline.script, /^node live\//)
 })
 
-test('the npm alias runs the same script without npm\'s header lines', () => {
-  assert.equal(scripts['time:solve'], 'node live/time-solve.mjs')
-})
-
-test('median takes the middle run, and the mean of the middle two for an even count', () => {
+test('median takes the middle run, and the mean of the middle two for an even count, ordering numbers by value', () => {
   assert.equal(median([5, 1, 3]), 3)
   assert.equal(median([4, 1, 3, 2]), 2.5)
+  assert.equal(median([10, 9, 1]), 9)
+})
+
+test('summarize prints exactly the declared metrics, and refuses a run whose step is missing or not a time', () => {
+  const run = Object.fromEntries(METRICS.map((name) => [name, 0.5]))
+  assert.deepEqual(Object.keys(summarize([run, run, run])), METRICS)
+  const renamed = { ...run, type_digits: run.type_digit }
+  delete renamed.type_digit
+  assert.throws(() => summarize([run, renamed, run]), /type_digit/)
+  assert.throws(() => summarize([run, { ...run, tab_step: NaN }, run]), /tab_step/)
 })
