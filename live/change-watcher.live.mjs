@@ -43,7 +43,9 @@ describe('the engine while the solve UI redraws itself', () => {
     const box = await page.locator('#canvas').boundingBox()
     for (let i = 0; i < 30; i++) await page.mouse.move(box.x + box.width * (0.3 + i / 100), box.y + box.height / 2)
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    assert.equal(await page.evaluate(() => window.changes), 0)
+    // Penpa+'s clock rewrites its text once a second, which is a change of its own; a change per move would be about 30.
+    const changes = await page.evaluate(() => window.changes)
+    assert.ok(changes < 5, `${changes} engine changes over 30 pointer moves`)
   })
 
   it('still wakes when one of Penpa+\'s popups opens', async () => {
