@@ -31,10 +31,10 @@ function assertClean (snapshot, rules, when, step) {
   if (broken.length) throw failure(`${broken.length === 1 ? 'rule broken' : 'rules broken'} ${when}: ${broken.join('; ')}`, step)
 }
 
-// Runs `actions` (a hunted list's commands, or a hand-written `scriptedList`) on a page of `puzzle` of its own, and
+// Runs `actions` (a hunted list, or a hand-written `scriptedList`) on a page of `puzzle` of its own, and
 // rejects on the first crash signal or broken rule. A page is never reused between lists, so a list's run depends on no
 // other's and replays alone.
-export async function runScript ({ openTarget, puzzle, actions }) {
+export async function runActionList ({ openTarget, puzzle, actions }) {
   const target = await openTarget(puzzle)
   try {
     // What the rules read besides the page now: the snapshot before the first step (the undo-to-start rule's, until a
@@ -67,7 +67,7 @@ export async function runScript ({ openTarget, puzzle, actions }) {
   }
 }
 
-// The generator of `{ puzzle, commands }`. The puzzle is drawn as a number apart from the commands, which are drawn the same
+// The generator of `{ puzzle, actions }`. The puzzle is drawn as a number apart from the actions, which are drawn the same
 // for any puzzle, and is never shrunk; so a path replays the same steps on `named` (a puzzle's name) whatever the
 // puzzle list holds then, and on `puzzles` picks by index.
 function listsOn (puzzles, named, options) {
@@ -78,15 +78,15 @@ function listsOn (puzzles, named, options) {
 
 // Fuzzes with `seed` over `puzzles` (each list picks one, or `puzzle`, a name, for every list) until `minutes` pass or
 // `runs` lists have run, then shrinks a failure for at most `SHRINK_MINUTES`. `path`, as a failure prints it, replays that
-// one list with no hunt and no shrink; `maxCommands` and `focus` (the areas whose actions are drawn more often) shape the
+// one list with no hunt and no shrink; `maxActions` and `focus` (the areas whose actions are drawn more often) shape the
 // lists, so a replay needs the ones it was found with. Returns `{ failed: false, seed, runs }` or the failure: `error`,
 // `step` (the count of steps run when it was read), `puzzle` (its name), `actions` (the actions, in words), `huntActions`
-// (the actions the list had run when the hunt found it, before the shrink), `seed`, `path`, `maxCommands`, `focus` and
+// (the actions the list had run when the hunt found it, before the shrink), `seed`, `path`, `maxActions`, `focus` and
 // `runs`. Rejects when no list ran (the time limit fired before the first): a run that checked nothing is no pass.
-export async function runFuzz ({ openTarget, puzzles, puzzle, seed, runs, minutes = DEFAULT_MINUTES, path, maxCommands, focus = [] }) {
+export async function runFuzz ({ openTarget, puzzles, puzzle, seed, runs, minutes = DEFAULT_MINUTES, path, maxActions, focus = [] }) {
   const [fcPath, replayPath] = path == null ? [] : path.split('@')
-  const lists = listsOn(puzzles, puzzle, { maxCommands, replayPath, focus })
-  const property = fc.asyncProperty(lists, (list) => runScript({ openTarget, puzzle: list.puzzle, actions: list.commands }))
+  const lists = listsOn(puzzles, puzzle, { maxActions, replayPath, focus })
+  const property = fc.asyncProperty(lists, (list) => runActionList({ openTarget, puzzle: list.puzzle, actions: list.actions }))
   const replaying = fcPath != null
   // A path names its list by index, so a run limit one past it runs that list alone.
   const upTo = (p) => Number(p.split(':')[0]) + 1
@@ -119,7 +119,7 @@ export async function runFuzz ({ openTarget, puzzles, puzzle, seed, runs, minute
     huntActions,
     seed: found.seed,
     path: `${found.counterexamplePath}@${REPLAY_PATH.exec(shown)[1]}`,
-    maxCommands,
+    maxActions,
     focus,
     runs: hunt.numRuns
   }

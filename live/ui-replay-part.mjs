@@ -7,6 +7,7 @@ import { shareOf, useBrowser } from './page.mjs'
 import { listRecordings, readRecording } from './recordings.mjs'
 import { compareDrivers } from './replay.mjs'
 import { TIER_C_FOLDER } from './tier-c.mjs'
+import { corpusTestTitle } from './ui-corpus-title.mjs'
 
 export const UI_REPLAY_PARTS = 4
 
@@ -53,7 +54,7 @@ export async function uiReplayPart (fileUrl) {
   for (const { name, solve } of TARGETS) {
     describe(`the UI driver on ${name}, recordings part ${part + 1} of ${UI_REPLAY_PARTS}`, () => {
       for (const id of ids) {
-        it(`replays ${id} through mouse and keyboard to the engine driver's states`, async () => {
+        it(corpusTestTitle(id), async () => {
           assert.equal(await compareDrivers(browser(), await readRecording(id), { id, solve }), null)
         })
       }
