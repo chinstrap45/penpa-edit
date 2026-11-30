@@ -21,7 +21,8 @@
   }
 
   // `keepDeskChange(id)` keeps a card's new box where the layout keeps it, and `writeKeptLayout()` writes the layout when one is kept.
-  function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, setHeight, isDragging, keepDeskChange, writeKeptLayout }) {
+  // `deliberateOverlaps()` is the pairs the solver made, which no repair moves apart; `isSizedByHand(id)` says the solver sized the card.
+  function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, setHeight, isDragging, keepDeskChange, writeKeptLayout, deliberateOverlaps, isSizedByHand }) {
     const overlappingPairs = () => meetingPairs(shownIds(), (id) => cards[id].node.getBoundingClientRect())
 
     // Each shown card's height when the cards last changed size, so a card that grows can tell which cards it newly covers.
@@ -130,7 +131,8 @@
     // A card the solver moved or sized moves too, its size kept: the growth, not the solver, closed the gap (ruled 2026-11-17).
     function clearBelow (id, was) {
       const grown = cards[id].node
-      shownIds().filter((other) => other !== id).forEach((other) => {
+      const deliberate = isSizedByHand(id) ? deliberateOverlaps() : new Map()
+      shownIds().filter((other) => other !== id && !deliberate.has(`${id}/${other}`) && !deliberate.has(`${other}/${id}`)).forEach((other) => {
         const { node } = cards[other]
         const box = boxOf(node)
         const now = boxOf(grown)
@@ -190,6 +192,10 @@
         return
       }
       const before = pairsBeforeGrowth(grown)
+      // The growth of a card the solver sized is the hand size coming back, which clears no card it was sized over.
+      if (grown.some(([id]) => isSizedByHand(id))) {
+        deliberateOverlaps().forEach((pair, key) => before.set(key, pair))
+      }
       grown.forEach(([id, height]) => {
         const { node } = cards[id]
         clearBelow(id, { ...boxOf(node), bottom: node.offsetTop + height })
