@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { afterChange, ANSWER_CELL, DIGIT_CELL, openNumberBoard, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, ANSWER_CELL, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -38,6 +38,11 @@ async function enterDigit (page, digit = '1', cell = DIGIT_CELL) {
 }
 
 const paused = (page) => page.getByRole('region', { name: 'Paused' })
+const boardWidth = (page) => boardCard(page).evaluate((card) => card.getBoundingClientRect().width)
+const coverWidth = (page) => page.evaluate(() => document.getElementById('pause_canvas').style.width)
+
+// A solve page whose tab is hidden from before its first script: `document.hidden` is true and no visibilitychange has fired.
+const openHiddenSolve = () => openSolve({ setup: (context) => context.addInitScript(pretendHidden, true) })
 
 describe('undo and redo', () => {
   it('Undo is disabled on a fresh puzzle, enabled after an entry, and Undo and Redo change the board', async (t) => {
@@ -252,6 +257,52 @@ describe('a hidden tab (#531)', () => {
     const back = await timer(page)
     assert.equal(back.paused, true, 'still paused')
     assert.equal(back.covered, true, 'and covered')
+  })
+
+  it('runs the clock again on return after a resize while hidden, with no cover (#535)', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await page.waitForFunction(() => engine.getTimer().seconds >= 1)
+    await setPageHidden(page, true)
+    const before = await boardWidth(page)
+    await page.setViewportSize({ width: 1700, height: 1000 })
+    await settleTo(async () => (await boardWidth(page)) !== before, true, 'the desk fitted the board to the new size')
+    await setPageHidden(page, false)
+    const back = await timer(page)
+    assert.equal(back.paused, false, 'the clock runs again')
+    assert.equal(back.covered, false, 'with no cover')
+    await page.waitForFunction((s) => engine.getTimer().seconds > s, back.seconds)
+  })
+
+  it('keeps a clock the solver paused paused and covered after a resize while hidden (#535)', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await button(page, 'Pause').click()
+    await paused(page).waitFor()
+    await setPageHidden(page, true)
+    const before = await boardWidth(page)
+    const coverBefore = await coverWidth(page)
+    await page.setViewportSize({ width: 1700, height: 1000 })
+    await settleTo(async () => (await boardWidth(page)) !== before, true, 'the desk fitted the board to the new size')
+    assert.notEqual(await coverWidth(page), coverBefore, 'the cover was resized to the fitted board')
+    await setPageHidden(page, false)
+    const back = await timer(page)
+    assert.equal(back.paused, true, 'still paused')
+    assert.equal(back.covered, true, 'and covered')
+  })
+
+  it('keeps the clock of a link opened while hidden at zero until the tab is first shown (#535)', async (t) => {
+    const { context, page } = await openHiddenSolve()
+    t.after(() => context.close())
+    const held = await timer(page)
+    assert.equal(held.paused, true, 'the clock is stopped')
+    assert.equal(held.seconds, 0, 'at zero')
+    assert.equal(held.covered, false, 'with no cover')
+    await sleep(HOLD_WATCH_MS) // a "nothing happened in N ms" check
+    assert.equal((await timer(page)).seconds, held.seconds, 'the hidden stretch did not count')
+    await setPageHidden(page, false)
+    assert.equal((await timer(page)).paused, false, 'the clock runs once shown')
+    await page.waitForFunction((s) => engine.getTimer().seconds > s, held.seconds)
   })
 
   it('leaves a solved clock stopped on return', async (t) => {

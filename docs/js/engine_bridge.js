@@ -366,6 +366,10 @@
         latchSolved()
         sw_timer.pause()
       }
+      if (document.hidden && sw_timer.isRunning()) {
+        sw_timer.pause()
+        startOnShow = true
+      }
       resolveBoot()
     }, rejectBoot).catch((error) => {
       errorMsg(DOMPurify.sanitize(String(error)))
@@ -380,6 +384,9 @@
   // A puzzle that opens already solved (a reload) is latched at the end of boot, with no event.
   // MVP gap: wraps Puzzle.check_solution, whose popup is a `Swal.fire` call 20 ms later, and the timer's start on the page.
   let latched = false
+  // Set at the end of a boot that found the tab hidden: the clock waits for the first show.
+  let startOnShow = false
+  const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
   // Set when a solve just happened: the next success popup is that solve's, and `announce` says whether the UI is told.
@@ -438,12 +445,27 @@
   // Penpa+ covers the board whenever it redraws the grid with a paused clock (general.js redraw_grid, which the desk's fit and
   // zoom call), and a solved clock is paused: so a solved board would be covered by its first resize. A solved board is never
   // covered (`pauseTimer` does nothing then).
+  // A tab that is hidden is paused by main.js's own listener, which on return restarts the clock only while no cover shows. So a
+  // redraw while hidden raises no cover of its own: only the solver's pause (`engine.pauseTimer`) does.
   const penpaShowPauseLayer = Puzzle.prototype.show_pause_layer
+  let solverPausing = false
   Puzzle.prototype.show_pause_layer = function () {
-    if (!latched) {
+    const redrawWhileHidden = document.hidden && !solverPausing && !coverShows()
+    if (!latched && !redrawWhileHidden) {
       return penpaShowPauseLayer.apply(this, arguments)
     }
   }
+
+  // A page that loads hidden gets no visibilitychange before it is first shown, so main.js's listener never pauses its clock:
+  // the bridge pauses it at the end of boot and starts it on the first show.
+  document.addEventListener('visibilitychange', () => {
+    if (startOnShow && !document.hidden) {
+      startOnShow = false
+      if (!latched && !coverShows()) {
+        sw_timer.start({ precision: 'secondTenths' })
+      }
+    }
+  })
 
   function holdClockWhenSolved () {
     const penpaStart = sw_timer.start
@@ -1243,7 +1265,7 @@
         paused: sw_timer.isPaused(),
         solved: latched,
         // MVP gap: read from Penpa+'s pause layer, which its Pause and Start buttons show and hide.
-        covered: document.getElementById('pause_canvas').style.display !== 'none'
+        covered: coverShows()
       }
     },
 
@@ -1252,7 +1274,12 @@
     pauseTimer () {
       boardCanvas()
       if (!latched && !engine.getTimer().covered) {
-        pressTimerButton('sw_pause')
+        solverPausing = true
+        try {
+          pressTimerButton('sw_pause')
+        } finally {
+          solverPausing = false
+        }
       }
     },
 
