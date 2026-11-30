@@ -561,9 +561,8 @@
     return EventTarget.prototype.addEventListener.call(this, type, listener, options)
   }
 
-  // The Puzzle methods whose calls can change what the UI shows. Hooked on the prototype, so a `pu` that load() replaces
-  // stays hooked, and a wrapper on the instance (recorder.js) calls through to the hook.
-  const HOOKED_PUZZLE_METHODS = ['redraw', ...TOOL_CALLS]
+  // The Puzzle calls that can change what the UI shows come from the PuzzleCalls hook (tool_calls.js), replay included. The hook
+  // patches the prototype, so a `pu` that load() replaces stays hooked.
   const changeHandlers = new Set()
   let changeQueued = false
   function queueChange () {
@@ -576,16 +575,7 @@
       changeHandlers.forEach((handler) => handler())
     })
   }
-  HOOKED_PUZZLE_METHODS.forEach((name) => {
-    const original = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function () {
-      try {
-        return original.apply(this, arguments)
-      } finally {
-        queueChange()
-      }
-    }
-  })
+  PuzzleCalls.subscribe({ after: queueChange, replay: true })
 
   // MVP gap: `mouseevent` gets the point the tool snapped a press to, as `num`. Every press clears the mark first (the canvas's
   // pointerdown comes before Penpa+'s mousedown), so a press Penpa+ ignores, off every cell, leaves none.

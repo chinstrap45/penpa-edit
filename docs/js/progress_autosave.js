@@ -12,11 +12,11 @@ async function saveProgressNow () {
   return true
 }
 
-// MVP gap: patches Puzzle's methods until the engine API reports changes. Puzzle.record logs every edit; undo and redo move the log without calling it,
-// and reset_board (Restart) clears it without calling it either.
-// The tool and its orientation are part of the saved text, and a reload restores them only from a save made after they changed. The save waits one
-// task so the change's own call has finished, and several changes in that task make one save.
-const AUTOSAVE_TRIGGERS = ['record', 'undo', 'redo', 'reset_board', ...TOOL_CALLS]
+// A save follows each call kind the PuzzleCalls hook reports (tool_calls.js): an edit (`record`), an undo or redo, a restart (`reset_board`, which
+// clears the log without calling `record`) and a tool change, alone or inside a press. The tool and its orientation are part of the saved text,
+// and a reload restores them only from a save made after they changed. The save waits one task so the change's own call has finished, and
+// several changes in that task make one save.
+const AUTOSAVE_KINDS = ['edit', 'undo', 'restart', 'tool']
 function startProgressAutosave () {
   let saveQueued = false
   const saveSoon = () => {
@@ -33,14 +33,13 @@ function startProgressAutosave () {
       }
     }, 0)
   }
-  for (const name of AUTOSAVE_TRIGGERS) {
-    const original = Puzzle.prototype[name]
-    Puzzle.prototype[name] = function (...args) {
-      const result = original.apply(this, args)
-      saveSoon()
-      return result
+  PuzzleCalls.subscribe({
+    after: (call) => {
+      if (AUTOSAVE_KINDS.some((kind) => call.kinds.has(kind))) {
+        saveSoon()
+      }
     }
-  }
+  })
 }
 
 startProgressAutosave()

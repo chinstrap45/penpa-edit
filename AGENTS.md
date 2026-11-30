@@ -21,8 +21,8 @@ only stops naming Swaroop or upstream as its owner, with no self-promotion (Chri
   `test/upstream-merge.test.mjs` read it. Every owned file not named below is only such a line. The ones that need prose:
   `.agents/` holds the skills' tracker, label and domain docs (upstream already has a `docs/agents.md`, so ours cannot be `docs/agents/`);
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
-  and the name the pages speak in; `docs/js/tool_calls.js` is the Puzzle calls that change the tool, one list for the bridge, the autosave and
-  the recorder (#422); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
+  and the name the pages speak in; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
+  change notice, the autosave and the recorder subscribe to, none patching `Puzzle` itself (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
   (the nightly upstream merge runs it, and the script's header says how, #431); `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
