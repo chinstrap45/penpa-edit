@@ -41,7 +41,7 @@ describe('the tool cards draw a sample for every style', () => {
       await setTool(page, { mode, submode })
       await waitForTool(page, { mode, submode })
       // The card redraws a frame after the tool changes.
-      await settle(async () => (await page.evaluate(fallbackSamplesInPage)).map((d) => d.name), names)
+      assert.deepEqual(await settle(async () => (await page.evaluate(fallbackSamplesInPage)).map((d) => d.name), names), names)
       const samples = await page.evaluate(fallbackSamplesInPage)
       assert.deepEqual(samples.map((s) => s.name), names, `${mode} ${submode}: the card draws a button for each style`)
       for (const s of samples) {

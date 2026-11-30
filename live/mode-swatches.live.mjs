@@ -42,7 +42,7 @@ describe('the Mode card swatches', () => {
       const { page } = opened
       await page.setViewportSize(LAPTOP)
       await page.evaluate((t) => engine.setTheme(t), theme)
-      await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+      assert.deepEqual(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
       await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__swatches = ${swatchContrastsInPage}` })
       const swatches = await page.evaluate(() => window.__swatches())
       assert.ok(swatches.length >= 12, `${swatches.length} swatches with a digit`)

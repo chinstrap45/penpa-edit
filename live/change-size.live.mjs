@@ -325,7 +325,7 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
-    await settle(() => page.evaluate(() => engine.getTimer().paused), true)
+    assert.deepEqual(await settle(() => page.evaluate(() => engine.getTimer().paused), true), true)
     await page.getByRole('button', { name: 'Close', exact: true }).first().click()
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
     assert.deepEqual(await settle(() => typedDigits(page), []), [], 'the undo took the answer out')

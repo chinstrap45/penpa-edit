@@ -27,7 +27,7 @@ describe('the Mouse card looks like its neighbours', () => {
       opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, 'Put a digit in every cell.'))
       const { page } = opened
       await page.evaluate((t) => engine.setTheme(t), theme)
-      await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+      assert.deepEqual(await settle(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
       await animationsDone(page)
       const mouse = await page.evaluate(readLookInPage, 'Mouse')
       const rules = await page.evaluate(readLookInPage, 'Rules')

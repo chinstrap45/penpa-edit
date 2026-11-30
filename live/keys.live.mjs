@@ -266,7 +266,7 @@ describe('focus returns to the board', () => {
     await clickCell(page, CELL)
     await page.getByRole('button', { name: 'Menu' }).click()
     await page.getByRole('menuitem', { name: 'Choice A' }).click()
-    await settle(() => page.evaluate(() => document.querySelector('wa-dropdown').open), false)
+    assert.deepEqual(await settle(() => page.evaluate(() => document.querySelector('wa-dropdown').open), false), false)
     await page.keyboard.press('8')
     assert.deepEqual(await typedDigits(page), ['8'])
   })

@@ -33,7 +33,7 @@ const star = (page, name) => presetList(page).getByRole('button', { name: `Favou
 async function tabToNextTool (page) {
   const before = toolKeyOf(await currentTool(page))
   await page.keyboard.press('Tab')
-  await settle(async () => toolKeyOf(await currentTool(page)) !== before, true)
+  assert.deepEqual(await settle(async () => toolKeyOf(await currentTool(page)) !== before, true), true)
   return toolKeyOf(await currentTool(page))
 }
 

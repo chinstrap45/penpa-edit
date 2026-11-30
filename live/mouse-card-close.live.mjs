@@ -37,7 +37,7 @@ describe('The Mouse card closes and reopens', () => {
 
   const reopenFromMenu = async (page) => {
     await toggleInCardsMenu(page, 'Mouse')
-    await settle(async () => (await read(page)).cards.Mouse !== null, true)
+    assert.deepEqual(await settle(async () => (await read(page)).cards.Mouse !== null, true), true)
   }
 
   it('closes with its x, stays closed after a reload with Rules filling the column, and reopens from the Cards menu', async () => {
@@ -81,7 +81,7 @@ describe('The Mouse card closes and reopens', () => {
     const { page } = opened
     const before = await read(page)
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
-    await settle(() => fillsColumn(page), true)
+    assert.deepEqual(await settle(() => fillsColumn(page), true), true)
     const head = await page.locator('section[aria-label="Board"] .ui-head h2').boundingBox()
     await page.mouse.move(head.x + 5, head.y + 5)
     await page.mouse.down()
@@ -96,7 +96,7 @@ describe('The Mouse card closes and reopens', () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
     await page.setViewportSize({ width: 1500, height: 900 })
-    await settle(() => fillsColumn(page), true)
+    assert.deepEqual(await settle(() => fillsColumn(page), true), true)
     await reopenFromMenu(page)
     const { cards } = await read(page)
     const mouseBody = await page.locator('section[aria-label="Mouse"] .ui-body').evaluate((body) => ({ over: body.scrollHeight - body.clientHeight, h: body.clientHeight }))
@@ -120,7 +120,7 @@ describe('The Mouse card closes and reopens', () => {
     const zoomed = await cellSize(page)
     assert.notEqual(zoomed, fitted, 'Zoom in changes the cell size')
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
-    await settle(() => fillsColumn(page), true)
+    assert.deepEqual(await settle(() => fillsColumn(page), true), true)
     assert.equal(await cellSize(page), zoomed, 'closing Mouse keeps the zoom')
     await reopenFromMenu(page)
     assert.equal(await cellSize(page), zoomed, 'opening Mouse keeps the zoom')

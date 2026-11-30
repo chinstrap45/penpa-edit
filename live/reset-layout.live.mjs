@@ -65,7 +65,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
   async function open (puzzle, contextOptions = FULL_HD) {
     const link = await linkFromNewBoard(browser(), solveLinkInPage, { rules: RULES, ...puzzle })
     opened = await openSolvePage(browser(), link, { contextOptions })
-    await settle(() => boardFills(opened.page), true)
+    assert.deepEqual(await settle(() => boardFills(opened.page), true), true)
     return opened.page
   }
 
@@ -77,7 +77,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
 
   const reset = async (page) => {
     await resetLayoutInSettings(page)
-    await settle(() => boardFills(page), true)
+    assert.deepEqual(await settle(() => boardFills(page), true), true)
     return page.evaluate(readDeskInPage, CARDS)
   }
 

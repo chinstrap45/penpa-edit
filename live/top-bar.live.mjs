@@ -211,7 +211,7 @@ describe('the clock while paused (#532)', () => {
     await clickCell(page, ANSWER_CELL)
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
-    await settle(async () => (await timer(page)).paused, true)
+    assert.deepEqual(await settle(async () => (await timer(page)).paused, true), true)
     assert.equal(await clockDimmed(page), false)
     assert.equal(await clockHas(page, 'is-solved'), true)
   })

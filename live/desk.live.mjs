@@ -52,7 +52,7 @@ describe('the desk', () => {
   beforeEach(async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES))
     page = opened.page
-    await settle(async () => (await boardAgainstCard(page)).inside, true)
+    assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
   })
   afterEach(async () => { await opened?.context.close() })
 
@@ -104,7 +104,7 @@ describe('the desk', () => {
 
   it('gives Mouse the height a reload gives it after a tool change beside a Rules card resized by hand (#466)', async () => {
     await page.setViewportSize({ width: 1400, height: 1100 })
-    await settle(async () => (await boardAgainstCard(page)).inside, true)
+    assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
     await drag(page, await handleCentre(page, 'Rules', 'bottom'), 0, -60)
     const field = card(page, 'Mode').getByRole('combobox', { name: 'Tool' })
     await field.click()
@@ -297,7 +297,7 @@ describe('the desk with a link that carries no rules', () => {
   beforeEach(async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
     page = opened.page
-    await settle(async () => (await boardAgainstCard(page)).inside, true)
+    assert.deepEqual(await settle(async () => (await boardAgainstCard(page)).inside, true), true)
   })
   afterEach(async () => { await opened?.context.close() })
 

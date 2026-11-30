@@ -109,7 +109,7 @@ describe('the picker pin toggles', () => {
   it('pins with no style, though the current tool has one', async () => {
     await setTool(page(), { mode: 'line', submode: '2', style: 8 })
     await waitForTool(page(), { mode: 'line', submode: '2' })
-    await settle(async () => (await currentTool(page())).style, 8)
+    assert.deepEqual(await settle(async () => (await currentTool(page())).style, 8), 8)
     await search().click()
     await toggleOf(WALL).click()
     const wall = (await pinSnapshot()).find((pin) => pin.mode === 'wall')

@@ -17,7 +17,7 @@ async function openIn (theme, { welcome = false } = {}) {
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.
   await opened.page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
   await opened.page.evaluate((t) => engine.setTheme(t), theme)
-  await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
+  assert.deepEqual(await settle(() => opened.page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark'), theme === 'dark')
   // The colours ease to the new theme's; axe reads them only once the easing is over.
   await animationsDone(opened.page)
   return opened
