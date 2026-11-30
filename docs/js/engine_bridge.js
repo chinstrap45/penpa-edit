@@ -223,9 +223,11 @@
     return value
   }
 
+  const isPuzzleOpen = () => Boolean(document.getElementById('canvas')) && typeof pu !== 'undefined'
+
   function boardCanvas () {
     const canvas = document.getElementById('canvas')
-    if (!canvas || typeof pu === 'undefined') {
+    if (!isPuzzleOpen()) {
       throw new Error('engine: no puzzle is open')
     }
     return canvas
@@ -573,7 +575,9 @@
     requestAnimationFrame(() => {
       changeQueued = false
       // A redraw resets the crop, and a solver's entry can make a ring blank or not, so it is cropped again before anyone reads it.
-      cropBlankRing()
+      if (isPuzzleOpen()) {
+        cropBlankRing()
+      }
       changeHandlers.forEach((handler) => handler())
     })
   }
