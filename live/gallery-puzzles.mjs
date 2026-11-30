@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readRecording } from './recordings.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './page.mjs'
 
 const LONG_RULES_REVIEWED = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n'), outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] }
@@ -26,12 +26,10 @@ const SPEC = [
   { id: 'no-rules', name: 'Blank board', genre: 'None', shape: '6x6, no rules text', gridtype: 'square', build: (browser) => linkFromNewBoard(browser, newBoardSolveLinkInPage, {}) }
 ]
 
-const recordedHeader = (recording) => JSON.parse(readFileSync(new URL(`./recordings/${recording}.steps.json`, import.meta.url), 'utf8')).header
-
 export async function galleryEntries (browser) {
   return Promise.all(SPEC.map(async ({ recording, build, ...entry }) => {
     if (!recording) return { ...entry, link: await build(browser) }
-    const { source, gridtype } = recordedHeader(recording)
+    const { source, gridtype } = (await readRecording(recording)).header
     return { ...entry, gridtype, link: source }
   }))
 }

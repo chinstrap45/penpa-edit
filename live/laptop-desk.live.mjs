@@ -3,11 +3,13 @@
 // over Mouse with no card over another and the right column in order down to the desk's bottom. Read through bounding boxes
 // and scroll sizes.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom } from './desk-layout.mjs'
 import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { readRecording } from './recordings.mjs'
 import { settle } from './settle.mjs'
+
+const KILLER = (await readRecording('solve/killer')).header.source
 
 const browser = useBrowser()
 
@@ -498,8 +500,6 @@ describe('the desk holds together', () => {
     await settle(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
     assert.equal(await cellSize(page), zoomed)
   })
-
-  const KILLER = JSON.parse(readFileSync(new URL('./recordings/solve/killer.steps.json', import.meta.url))).header.source
 
   for (const [card, dx, dy] of [['Recent', 0, 20], ['Board', 0, 20], ['Rules', -10, 0]]) {
     it(`puts no card over another after ${card} is moved at 1920x1080 and the window shrinks to 1366x768`, async () => {

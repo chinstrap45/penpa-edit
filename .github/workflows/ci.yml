@@ -100,11 +100,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      # The gate loads no package (`test/recordings.test.mjs` walks its imports), so nothing is installed or cached.
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
       - id: gate
         name: Check expected files against the tickets' lists
         env:

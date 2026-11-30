@@ -1,13 +1,14 @@
 // `live/recordings.mjs`: reading and writing recordings with no browser library, and the helpers the replay, the
 // fuzz and the expected-file gate share. The gate's own import chain is walked for Playwright.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
-  diffLine, entries, expectedFile, readExpected, recordingText, withoutDuplicateDrops, writeExpected, writeRecording
+  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, readExpected, recordingText, withoutDuplicateDrops, writeExpected, writeRecording
 } from '../live/recordings.mjs'
 
 // What `source` imports or re-exports, statically or not: an `import`/`export ... from` over any number of lines, a bare
@@ -77,5 +78,72 @@ describe('writing recordings', () => {
       assert.deepEqual(await readExpected('fam/name', dir), [{ step: 0, state: 'a = 1\n' }])
       assert.deepEqual(expectedFile([{ step: 0, state: 'a = 1\n' }]), { checkpoints: [{ step: 0, state: ['a = 1'] }] })
     } finally { rmSync(dir, { recursive: true }) }
+  })
+})
+
+describe('changedExpectedFiles', () => {
+  // A scratch repo with recordings `genre/box` and `genre/gone`, each with a steps and an expected file, then a commit
+  // that modifies box's, deletes gone's, adds new's, and changes things that are no expected file.
+  function changedRepo () {
+    const root = mkdtempSync(resolve(tmpdir(), 'changed-'))
+    const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, encoding: 'utf8' })
+    const write = (path, text) => {
+      mkdirSync(dirname(resolve(root, path)), { recursive: true })
+      writeFileSync(resolve(root, path), text)
+    }
+    const at = (id, suffix) => `${RECORDINGS_DIR}${id}${suffix}`
+    git('init', '-q', '-b', 'master')
+    for (const id of ['genre/box', 'genre/gone']) {
+      write(at(id, STEPS_SUFFIX), '{}')
+      write(at(id, EXPECTED_SUFFIX), '1')
+    }
+    git('add', '.')
+    git('commit', '-q', '-m', 'base')
+    write(at('genre/box', EXPECTED_SUFFIX), '2')
+    write(at('genre/box', STEPS_SUFFIX), '{"changed":1}')
+    write(at('genre/new', EXPECTED_SUFFIX), '1')
+    write(`elsewhere/genre/other${EXPECTED_SUFFIX}`, '1')
+    git('rm', '-q', at('genre/gone', EXPECTED_SUFFIX))
+    git('add', '-A')
+    git('commit', '-q', '-m', 'head')
+    return root
+  }
+
+  it('lists each changed expected file by id and status, and no other changed file', () => {
+    const root = changedRepo()
+    try {
+      const got = changedExpectedFiles('HEAD~1', 'HEAD', root).sort((a, b) => a.id.localeCompare(b.id))
+      assert.deepEqual(got, [
+        { id: 'genre/box', path: `${RECORDINGS_DIR}genre/box${EXPECTED_SUFFIX}`, status: 'modified' },
+        { id: 'genre/gone', path: `${RECORDINGS_DIR}genre/gone${EXPECTED_SUFFIX}`, status: 'deleted' },
+        { id: 'genre/new', path: `${RECORDINGS_DIR}genre/new${EXPECTED_SUFFIX}`, status: 'added' }
+      ])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('reads the repository from the root, whatever directory it runs in', () => {
+    const root = changedRepo()
+    try {
+      const sub = resolve(root, RECORDINGS_DIR, 'genre')
+      assert.equal(changedExpectedFiles('HEAD~1', 'HEAD', sub).length, 3)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
+// The directory is spelled once, in `live/recordings.mjs`; every other file takes it from there, so moving it is one
+// edit, and the two checks of expected files cannot be left reading the old place. Documents, the vendored bundle and
+// the recordings themselves are not code; a comment may name the directory.
+describe('the recordings directory', () => {
+  it('is spelled by no code file but the recordings module', () => {
+    const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: here('..'), encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean)
+    const files = tracked.filter((f) => /\.(mjs|js|sh|yml|json)$/.test(f) && !/^(docs|research|node_modules)\//.test(f) && !f.startsWith(RECORDINGS_DIR) &&
+      !['live/recordings.mjs', 'test/recordings.test.mjs', 'package-lock.json'].includes(f))
+    const code = (text) => text.split('\n').filter((line) => !/^\s*(\/\/|#|\*)/.test(line)).join('\n')
+    assert.ok(files.length > 50, 'the walk reaches the repository\'s code')
+    assert.deepEqual(files.filter((f) => code(readFileSync(here(`../${f}`), 'utf8')).includes(RECORDINGS_DIR)), [])
   })
 })

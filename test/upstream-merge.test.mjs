@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
+import { EXPECTED_SUFFIX, RECORDINGS_DIR } from '../live/recordings.mjs'
 import { stubGh } from './stub-gh.mjs'
 
 const script = (name) => fileURLToPath(new URL(`../.github/scripts/${name}`, import.meta.url))
@@ -13,7 +14,7 @@ const MERGE_SCRIPT = script('upstream-merge.sh')
 const FILE_ISSUE_SCRIPT = script('file-issue-once.sh')
 const FILE_TRIAGE_SCRIPT = script('file-upstream-triage.sh')
 const FAILING_TESTS_SCRIPT = script('failing-tests.sh')
-const EXPECTED_UNCHANGED_SCRIPT = script('expected-unchanged.sh')
+const EXPECTED_UNCHANGED_SCRIPT = script('expected-unchanged.mjs')
 const UPSTREAM = 'upstream-master'
 const SEP = '\x1f'
 
@@ -500,7 +501,7 @@ describe('the failing-test extractor', () => {
 function runExpectedUnchanged (dir) {
   const report = `${dir}-report.md`
   writeFileSync(report, '')
-  const { status, stderr } = spawnSync('bash', [EXPECTED_UNCHANGED_SCRIPT, 'HEAD^1', report], { cwd: dir, env: GIT_ENV, encoding: 'utf8' })
+  const { status, stderr } = spawnSync('node', [EXPECTED_UNCHANGED_SCRIPT, 'HEAD^1', 'HEAD', report], { cwd: dir, env: GIT_ENV, encoding: 'utf8' })
   return { status, stderr, report: readFileSync(report, 'utf8') }
 }
 
@@ -510,7 +511,8 @@ function mergedRepo (theirs) {
   return dir
 }
 
-const EXPECTED = 'live/recordings/genre/box.expected.json'
+// Built from the recordings module's own names, so a move of the files that the nightly check did not follow fails here.
+const EXPECTED = `${RECORDINGS_DIR}genre/box${EXPECTED_SUFFIX}`
 
 describe('expected-unchanged', () => {
   it('passes a merge that changes no expected file', () => {

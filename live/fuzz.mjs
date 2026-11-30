@@ -11,13 +11,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { jsRequest, openPenpa } from './page.mjs'
-import { changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops, writeRecording } from './recordings.mjs'
+import { RECORDINGS, changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops, writeRecording } from './recordings.mjs'
 import { endsGroup, engineDriver, roundTrips } from './replay.mjs'
 import { settle } from './settle.mjs'
 
 // Where a failing run's recording goes, as `fuzz/<puzzle>-seed-<seed>` among the recordings. It has no expected file
 // until the bug is fixed and `npm run recordings:approve` writes one, so `live/engine-replay-<k>.live.mjs` fails on it until then.
-const FUZZ_RECORDINGS = fileURLToPath(new URL('./recordings/fuzz/', import.meta.url))
+const FUZZ_RECORDINGS = fileURLToPath(new URL('fuzz/', RECORDINGS))
 export const FUZZ_SEEDS = [1, 2, 3]
 export const FUZZ_STEPS = 60
 

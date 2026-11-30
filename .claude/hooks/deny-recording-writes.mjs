@@ -1,22 +1,23 @@
-// PreToolUse hook (#33): an implement-lane worker cannot write `live/recordings/**`, so a worker whose replay goes red can
+// PreToolUse hook (#33): an implement-lane worker cannot write the recordings directory, so a worker whose replay goes red can
 // only change code or stop and report; the controller, or Chris, runs `npm run recordings:approve` after reading the
 // diff. A worker is a session whose project is a workspace under `.claude/worktrees/`. Bash is read for the common
-// write forms aimed at `live/recordings/` (a redirection, `tee`, `cp`, `rm`, `sed -i`, a `git checkout` or `git restore`
+// write forms aimed at it (a redirection, `tee`, `cp`, `rm`, `sed -i`, a `git checkout` or `git restore`
 // of it or a directory above it), following `cd`, and for a run of the approve command; anything subtler, such as a
 // script that writes the files itself, is not seen, and CI's expected-file gate still fails the change. The generator
 // and the test runs, which write recordings as their job, are allowed. A worker's call the hook cannot read is denied.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { RECORDINGS_DIR } from '../../live/recordings.mjs'
 import { parseCall, someSegment, unquote, writeDeny } from './command-parser.mjs'
 
-const REASON = 'Implement-lane workers cannot write live/recordings/** (#33). Change code, or stop and report the red ' +
+const REASON = `Implement-lane workers cannot write ${RECORDINGS_DIR}** (#33). Change code, or stop and report the red ` +
   'replay to your controller; the controller or Chris runs npm run recordings:approve for the ids the ticket lists.'
 const WRITERS = new Set(['cp', 'mv', 'rm', 'touch', 'truncate', 'ln', 'install', 'rsync', 'tee'])
 const GIT_WRITERS = new Set(['checkout', 'restore', 'rm', 'mv'])
-// Whether `path` is under `live/recordings/`, or, when `above` is set, a directory that holds it.
+// Whether `path` is under the recordings directory, or, when `above` is set, a directory that holds it.
 function touches (cwd, recordings, path, above = false) {
   const at = resolve(cwd, path)
-  return `${at}/`.includes('/live/recordings/') || (above && `${recordings}/`.startsWith(`${at}/`))
+  return `${at}/`.includes(`/${RECORDINGS_DIR}`) || (above && `${recordings}/`.startsWith(`${at}/`))
 }
 
 function runsApprove ([name, ...args]) {
@@ -43,7 +44,7 @@ function denied (raw) {
   if (!worker) return false
   const call = parseCall(raw)
   if (!call) return true // a worker's call this hook cannot read is denied, not let through
-  const recordings = resolve(process.env.CLAUDE_PROJECT_DIR, 'live/recordings')
+  const recordings = resolve(process.env.CLAUDE_PROJECT_DIR, RECORDINGS_DIR)
   if (call.tool === 'Bash') return bashWrites(call.cwd, recordings, call.args.command ?? '')
   const path = call.args.file_path ?? call.args.notebook_path
   return path !== undefined && touches(call.cwd, recordings, path)

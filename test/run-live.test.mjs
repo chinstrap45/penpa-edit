@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
 import { chooseLiveFiles, ENGINE_FILES, engineInputs, pageReach, partOf, SAFETY_NET_FILES } from '../live/run-live.mjs'
 
@@ -34,7 +35,7 @@ describe('chooseLiveFiles', () => {
 
   for (const path of ['docs/index.html', 'docs/js/class_p.js', 'docs/js/progress_autosave.js', 'docs/js/libs/gif.worker.js',
     'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png', 'docs/js/images/new_year.jpg',
-    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/recordings/value/a.json', 'live/replay.mjs',
+    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', `${RECORDINGS_DIR}value/a.json`, 'live/replay.mjs',
     'live/fuzz.mjs', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs', 'live/plants.mjs', 'live/canonical-state.mjs',
     'live/page.mjs', 'live/settle.mjs', 'live/engine-replay-0.live.mjs', 'live/fuzz.live.mjs', 'live/run-live.mjs',
     'package.json', 'package-lock.json', '.github/workflows/ci.yml', '.github/actions/setup-tests/action.yml']) {
