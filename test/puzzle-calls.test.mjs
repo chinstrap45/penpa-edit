@@ -7,6 +7,11 @@ import vm from 'node:vm'
 
 const source = readFileSync(new URL('../docs/js/tool_calls.js', import.meta.url), 'utf8')
 
+// The hooked call names, read from the hook's own table in a context with no Puzzle methods to hook.
+const HOOKED = Object.keys(vm.runInContext(`${source}; PUZZLE_CALL_KINDS`, vm.createContext({ Puzzle: class {}, console })))
+// OWN_METHOD_CLASSES as the file writes it: the names in its array literal, nothing else of the file.
+const OWN_METHOD_CLASSES = source.match(/const OWN_METHOD_CLASSES = \[([^\]]*)\]/)[1].match(/'(\w+)'/g).map((name) => name.slice(1, -1))
+
 // A Puzzle whose hooked methods log their calls and run `inside[name]` when one is set, to make a nested call.
 function makeWorld () {
   const log = []
@@ -14,9 +19,7 @@ function makeWorld () {
   class Puzzle {
     constructor () { this.replay = false }
   }
-  const names = ['record', 'undo', 'redo', 'reset_board', 'mouseevent', 'dblmouseevent', 'key_number', 'key_space', 'key_shiftspace',
-    'key_backspace', 'key_arrow', 'redraw', 'mode_set', 'submode_check', 'stylemode_check', 'subsymbolmode', 'subcombimode', 'set_orientation']
-  for (const name of names) {
+  for (const name of HOOKED) {
     Puzzle.prototype[name] = function (...args) {
       log.push(`run ${name}`)
       inside[name]?.call(this, ...args)
@@ -124,10 +127,10 @@ describe('PuzzleCalls', () => {
   it('hooks a grid class that defines the method itself, as key_arrow differs by grid, and the classes it inherits it to', () => {
     const seenHere = []
     const context = vm.createContext({ console })
+    context.hooked = HOOKED.filter((name) => name !== 'key_arrow')
     vm.runInContext(`
       class Puzzle { key_arrow () { return 'base' } }
-      for (const name of ['record', 'undo', 'redo', 'reset_board', 'mouseevent', 'dblmouseevent', 'key_number', 'key_space', 'key_shiftspace',
-        'key_backspace', 'redraw', 'mode_set', 'submode_check', 'stylemode_check', 'subsymbolmode', 'subcombimode', 'set_orientation']) {
+      for (const name of hooked) {
         Puzzle.prototype[name] = () => name
       }
       class Puzzle_square extends Puzzle { key_arrow () { return 'square' } }
@@ -142,20 +145,16 @@ describe('PuzzleCalls', () => {
   })
 
   it('names every grid class of docs/js that defines a hooked method itself', () => {
-    const hooked = [...world.TOOL_CALLS, 'record', 'undo', 'redo', 'reset_board', 'mouseevent', 'dblmouseevent', 'key_number', 'key_space',
-      'key_shiftspace', 'key_backspace', 'key_arrow', 'redraw']
     const owners = []
     for (const file of readdirSync(new URL('../docs/js/', import.meta.url)).filter((f) => /^class_.*\.js$/.test(f))) {
       let current = null
       for (const line of readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8').split('\n')) {
         current = line.match(/^class (\w+) extends Puzzle/)?.[1] ?? (/^class /.test(line) ? null : current)
         const method = line.match(/^ {4}(\w+)\(/)?.[1]
-        if (current && hooked.includes(method)) owners.push(current)
+        if (current && HOOKED.includes(method)) owners.push(current)
       }
     }
     assert.ok(owners.includes('Puzzle_square'), 'the scan finds key_arrow on Puzzle_square (the premise)')
-    for (const owner of new Set(owners)) {
-      assert.ok(source.includes(`'${owner}'`), `${owner} defines a hooked method; name it in OWN_METHOD_CLASSES (tool_calls.js)`)
-    }
+    assert.deepEqual([...new Set(owners)].sort(), [...OWN_METHOD_CLASSES].sort(), 'OWN_METHOD_CLASSES (tool_calls.js) names exactly the grid classes that define a hooked method')
   })
 })

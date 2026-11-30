@@ -744,6 +744,16 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
+  // The depth is read in the same task as the call, before any change frame could crop the board (a zoomed board is never refitted).
+  it('crops or grows the board back in the setCropWanted call itself (#551)', async (t) => {
+    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    t.after(() => context.close())
+    assert.equal(await settle(() => page.evaluate(() => engine.getState().croppedCells), 1), 1, 'the blank ring of 1 cell is cropped')
+    const depthRightAfter = (wanted) => page.evaluate((on) => { engine.setCropWanted(on); return engine.getState().croppedCells }, wanted)
+    assert.equal(await depthRightAfter(false), 0, 'cropping off grows the board back at once')
+    assert.equal(await depthRightAfter(true), 1, 'cropping on crops it again at once')
+  })
+
   it('crops the same depth from every side: a given in the second row of a 2-cell ring leaves one cell cropped (#502)', async () => {
     const { context, page } = await openBoard({ columns: 13, rows: 13, ring: 2, clue: [1, 2] })
     const boxes = await page.evaluate(boardBoxesInPage)

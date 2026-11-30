@@ -71,13 +71,16 @@
   // The Penpa+ settings the solve UI shows, by name. A boolean setting takes `true` or `false`; the others take one of the
   // whole numbers listed, which are the values of Penpa+'s own controls.
   const BOOLEAN = 'boolean'
+  const CONFLICT_ON = 1
+  const CONFLICT_OFF_THIS_PUZZLE = 2
+  const CONFLICT_OFF_ALL = 3
   const SETTINGS = {
     sudoku_centre_size: [1, 2, 3],
     sudoku_normal_size: [1, 2],
     outline_text: BOOLEAN,
     secondcolor: SURFACE_COLOURS.map(([style]) => style),
     custom_colors_on: BOOLEAN,
-    conflict_detection: [1, 2, 3],
+    conflict_detection: [CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE, CONFLICT_OFF_ALL],
     check_pencil_marks: BOOLEAN,
     ignore_line_style: BOOLEAN,
     starbattle_dots: [1, 2, 3],
@@ -134,9 +137,8 @@
   }
 
   // conflict_detection 2 is "off for this puzzle". Penpa+ keeps it in memory and turns it back on for each puzzle it loads, so this
-  // browser keeps a flag per puzzle, under the key the Settings dialog first used, and boot() puts the setting back.
-  const CONFLICT_OFF_THIS_PUZZLE = 2
-  const CONFLICT_ON = 1
+  // browser keeps a flag per puzzle and boot() puts the setting back. The key's prefix stays as it is, so a flag saved before still reads.
+  const CONFLICT_OFF_FLAG = '1'
   const conflictOffKey = () => `chinstrap.conflict-off:${engine.getOriginalPuzzleId()}`
 
   // MVP gap: the setters of these keep the new value but leave the board as it was drawn, so the bridge redraws it.
@@ -261,7 +263,6 @@
     return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
   }
 
-  // The box, in canvas px, round the corners of the cell with point id `id`.
   function cellBox (id) {
     const corners = pu.point[id].surround.map((s) => pu.point[s])
     const xs = corners.map((p) => p.x)
@@ -357,7 +358,7 @@
         UserSettings.draw_edges = linkDrawEdges
       }
       bootDone = true
-      if (localStorage.getItem(conflictOffKey()) === '1' && UserSettings.conflict_detection === CONFLICT_ON) {
+      if (localStorage.getItem(conflictOffKey()) === CONFLICT_OFF_FLAG && UserSettings.conflict_detection === CONFLICT_ON) {
         UserSettings.conflict_detection = CONFLICT_OFF_THIS_PUZZLE
       }
       // The clock was started by the restore of the saved progress, with a time that is the solve time.
@@ -556,7 +557,8 @@
     return EventTarget.prototype.addEventListener.call(this, type, listener, options)
   }
 
-  // The Puzzle calls that can change what the UI shows come from the PuzzleCalls hook (tool_calls.js), replay included. The hook
+  // The Puzzle calls that change what the UI shows come from the PuzzleCalls hook (tool_calls.js), replay included: a call that
+  // redrew the board or changed the tool. A press that did neither (the pointer moving over the board) changes nothing. The hook
   // patches the prototype, so a `pu` that load() replaces stays hooked.
   const changeHandlers = new Set()
   let changeQueued = false
@@ -574,7 +576,7 @@
       changeHandlers.forEach((handler) => handler())
     })
   }
-  PuzzleCalls.subscribe({ after: queueChange, replay: true })
+  PuzzleCalls.subscribe({ after: (call) => { if (call.kinds.has('redraw') || call.kinds.has('tool')) queueChange() }, replay: true })
 
   // MVP gap: `mouseevent` gets the point the tool snapped a press to, as `num`. Every press clears the mark first (the canvas's
   // pointerdown comes before Penpa+'s mousedown), so a press Penpa+ ignores, off every cell, leaves none.
@@ -640,7 +642,7 @@
   // ---- The tool catalog: what the link offers, read once from Penpa+'s mode radios and menus. A tool is a mode, a
   // sub-mode (null where the mode has none) and a style (null where the tool has none).
 
-  // Style names, checked against the legacy labels' computed backgrounds on 2026-11-13 (the prototype's tables).
+  // Style names, as the colours of Penpa+'s own style labels show them.
   const PATH_STYLE = {
     3: 'green',
     2: 'black',
@@ -840,7 +842,7 @@
   }
 
   // Whether Penpa+'s Draw on Edges option changes where this tool draws: its own `type_set` answers differently with the option on and off.
-  // `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
+  // MVP gap: `type_set` reads only the mode record of `this` for the modes that matter here, so a record naming the tool stands in for putting Penpa+ on it.
   function drawsOnEdgesOf (mode, submode) {
     const stoodIn = { mode: { qa: 'pu_a', pu_a: { edit_mode: mode, [mode]: [submode] } } }
     const typesWith = (draw) => withFields(UserSettings, { _draw_edges: draw }, () => JSON.stringify(pu.type_set.call(stoodIn)))
@@ -863,6 +865,7 @@
         submodeName: sub.submodeName,
         name: [modeName, sub.submodeName].filter(Boolean).join(' · '),
         labels: [textOf(modeLabel), ...sub.labels],
+        // MVP gap: whether a Shape's digits switch its parts on and off is Penpa+'s `onoff_symbolmode_list`, one per grid type.
         onOff: mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[sub.submode]),
         drawsOnEdges: drawsOnEdgesOf(mode, sub.submode),
         styles: stylesOf(mode, sub.submode)
@@ -1042,13 +1045,11 @@
     }
   }
 
-  // The width of one cell of the grid, in canvas px.
   const cellWidth = () => {
     const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
     return cell.right - cell.left
   }
 
-  // False while the solver has turned cropping off (`engine.setCropWanted`): no ring is then cropped.
   let isCropWanted = true
 
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
@@ -1071,7 +1072,7 @@
 
   // Hides the blank ring round the board: the board's box is made as big as what is left, and the canvas is moved and clipped inside
   // it. The canvas keeps its size, its points and its place in the page, so a click still finds its cell. Penpa+ resets the box
-  // whenever it resizes the canvas, so this is made again after each resize. Says how many cells deep the crop is.
+  // whenever it resizes the canvas, so this is made again after each resize.
   function cropBlankRing () {
     const canvas = boardCanvas()
     const box = document.getElementById('dvique')
@@ -1085,10 +1086,8 @@
     const visible = visibleBoardSize(canvas)
     box.style.width = `${visible.width}px`
     box.style.height = `${visible.height}px`
-    return croppedCells
   }
 
-  // The size of the board the solver sees, in px: the canvas less what is cropped from it.
   function visibleBoardSize (canvas) {
     const r = canvas.getBoundingClientRect()
     return { width: r.width - 2 * croppedPx, height: r.height - 2 * croppedPx }
@@ -1395,7 +1394,7 @@
       SETTING_SAVERS[name]?.(value)
       if (name === 'conflict_detection') {
         if (value === CONFLICT_OFF_THIS_PUZZLE) {
-          localStorage.setItem(conflictOffKey(), '1')
+          localStorage.setItem(conflictOffKey(), CONFLICT_OFF_FLAG)
         } else {
           localStorage.removeItem(conflictOffKey())
         }

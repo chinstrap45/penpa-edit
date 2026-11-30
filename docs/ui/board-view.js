@@ -224,6 +224,8 @@
         return
       }
       cellPx = engine.fitBoard(w, h)
+      // The fit crops the board again, which can change the depth.
+      fittedCells = engine.getState().croppedCells
       const after = bodyRoom()
       if (after.w === room.w && after.h === room.h) {
         break

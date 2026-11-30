@@ -22,13 +22,12 @@ only stops naming Swaroop or upstream as its owner, with no self-promotion (Chri
   `.agents/` holds the skills' tracker, label and domain docs (upstream already has a `docs/agents.md`, so ours cannot be `docs/agents/`);
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
   and the name the pages speak in; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
-  change notice, the autosave and the recorder subscribe to, none patching `Puzzle` itself (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
+  change notice, the autosave and the recorder subscribe to, none of them patching `Puzzle` for it (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
   (the nightly upstream merge runs it, and the script's header says how, #431); `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's ChinStrap button back to `solve.html` (#364);
-  `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550), and forwards a desktop solve link from index.html to `solve.html`, and the mark the Penpa+ button adds so it does
-  not (#376); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
+  `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html`, unless the link carries the mark the Penpa+ button adds (#376); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it.
   Upstream's own phone support is left as it is. The one exception is routing: a phone-sized screen is checked to stay on

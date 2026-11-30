@@ -51,11 +51,14 @@ const PuzzleCalls = (function () {
 
   const prototypes = [Puzzle.prototype]
   for (const className of OWN_METHOD_CLASSES) {
-    // A class a page does not load (the stand-in Puzzle of the Node test) is not hooked.
     // eslint-disable-next-line no-new-func -- reads a global class by name; a class declaration is no property of `window`
     const found = new Function(`return typeof ${className} === 'undefined' ? null : ${className}`)()
     if (found) {
       prototypes.push(found.prototype)
+    } else if (typeof document !== 'undefined') {
+      // Every grid class loads before this file, so a page that lacks one has a misspelt or renamed name here, and that grid's own
+      // method would reach no subscriber. The Node test's stand-in Puzzle has no page and no grid classes.
+      console.error(`PuzzleCalls: no grid class ${className}; its own hooked methods are not hooked`)
     }
   }
 
