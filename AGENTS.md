@@ -79,16 +79,13 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   the shared box.
 - **Narrowed**: `node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
-- **CI**: `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`,
-  `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `master`, behind job `test`, which fails unless both
-  passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the
-  expected-file gate on every PR (job `expected-files`, below). `.github/workflows/nightly.yml` runs CI's jobs on
-  `master` every night with the full set and files one issue on a failure, or comments on the open one (#268). `.github/workflows/ui-corpus.yml` replays every recording on the UI driver
-  nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324). `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) for 30 minutes on a fresh seed each night, and files one `bug` + `needs-info` issue per new failure title or comments on the open one (#234); its manual dispatch has a `dry_run` input that prints the issues instead. `.github/workflows/upstream-merge.yml` merges upstream nightly and pushes
-  only when both pass on the merged tree and it changes no expected file; it also files one `needs-triage` issue per upstream
-  commit that touched an owned file (Chris, 2026-11-14). `.github/scripts/require-checks.sh` makes both
-  jobs required on `master` and strict (#221: a PR must contain the current master, else GitHub reports it BEHIND), with the admin role able to bypass; the nightly posts their statuses on the commit it
-  tested before it pushes.
+- **CI**:
+  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `master`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `master` every night with the full set and files one issue on a failure, or comments on the open one (#268).
+  - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324).
+  - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) for 30 minutes on a fresh seed each night, and files one `bug` + `needs-info` issue per new failure title or comments on the open one (#234); its manual dispatch has a `dry_run` input that prints the issues instead.
+  - `.github/workflows/upstream-merge.yml` merges upstream nightly and pushes only when both pass on the merged tree and it changes no expected file; it also files one `needs-triage` issue per upstream commit that touched an owned file (Chris, 2026-11-14).
+  - `.github/scripts/require-checks.sh` makes both jobs required on `master` and strict (#221: a PR must contain the current master, else GitHub reports it BEHIND), with the admin role able to bypass; the nightly posts their statuses on the commit it tested before it pushes.
 - **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
   fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
   controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update
