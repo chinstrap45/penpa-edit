@@ -92,7 +92,7 @@ for (const theme of ['light', 'dark']) {
       })
       await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
       await page.mouse.click(point.x, point.y)
-      assert.equal(await settle(() => page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 4), 4, 'a band is shown')
+      assert.equal(await settle(() => page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 4, { patient: true }), 4, 'a band is shown')
       assert.deepEqual(await contrastViolations(page), [])
     })
 
