@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { chipLabel, tooltipAttrs, toolKey, findTool, toolCall } = window.toolGuide
+  const { chipLabel, chipFaces, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel } = window.pinList
   const { el, iconButton, luminance, onDeskReady, readStored, visibleBox } = window.uiKit
 
@@ -164,22 +164,26 @@
     let dragged = null
 
     // The hold key works only in Sudoku, where `holdTools` lists it. Every chip has a title, since a long label is cut off.
-    function chipTitle (pin, slot) {
-      const tool = toolOf(pin)
-      const plainName = tooltipAttrs(tool).title
+    function chipTitle (pin, face, slot) {
       const jumpKey = engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined
       const holdKey = engine.holdTools().find((hold) => toolKey(hold.tool) === toolKey(pin))?.key
       const keys = [...(jumpKey ? [jumpKey] : []), ...(holdKey ? [`hold ${holdKey}`] : [])]
-      const name = plainName ?? chipLabel(tool)
+      const name = face.title ?? face.label
       return keys.length ? `${name} (${keys.join(', ')})` : name
     }
 
-    function chip (pin, slot, current) {
-      const label = chipLabel(toolOf(pin))
+    function chip (pin, face, slot, current) {
+      const { label } = face
       const shortcut = SHORTCUT_LABELS[slot]
-      // The space is not drawn (flex items drop it); it keeps the chip's text and name readable as "Z Line > Normal".
-      const main = el('button', { type: 'button', class: 'ui-chip-main', 'aria-pressed': String(current), title: chipTitle(pin, slot) },
-        [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', el('span', { class: 'ui-chip-label' }, [label])])
+      const fullName = face.fullName && [shortcut, face.fullName].filter(Boolean).join(' ')
+      // The space is not drawn (flex items drop it); it keeps the chip's text and name readable as "Z Wall".
+      const main = el('button', {
+        type: 'button',
+        class: 'ui-chip-main',
+        'aria-pressed': String(current),
+        title: chipTitle(pin, face, slot),
+        'aria-label': fullName
+      }, [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', el('span', { class: 'ui-chip-label' }, [face.text])])
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
       const choose = () => {
@@ -188,7 +192,7 @@
       }
       main.addEventListener('click', choose)
       // Turning shortcuts on or off changes no chip and fires no engine `change`, so the title is read again as the chip is reached.
-      const refreshTitle = () => main.setAttribute('title', chipTitle(pin, slot))
+      const refreshTitle = () => main.setAttribute('title', chipTitle(pin, face, slot))
       main.addEventListener('pointerenter', refreshTitle)
       main.addEventListener('focus', refreshTitle)
       unpin.addEventListener('click', () => {
@@ -355,7 +359,8 @@
       }
       drawn = signature
       unpinAll.node.disabled = !list.length
-      strip.replaceChildren(...(pins.length ? pins.map((pin, i) => chip(pin, i, i === index)) : [el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT])]))
+      const faces = chipFaces(pins.map(toolOf))
+      strip.replaceChildren(...(pins.length ? pins.map((pin, i) => chip(pin, faces[i], i, i === index)) : [el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT])]))
       cards.board.node.style.setProperty('--ui-tool-colour', index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
     }
 

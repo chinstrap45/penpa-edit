@@ -372,7 +372,7 @@ describe('a link with a Tab set', () => {
     const chips = async ({ page }) => (await cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Pin current|Save pins)/ }).allInnerTexts())
       .map(chipName)
     assert.deepEqual((await withTabSet.page.evaluate(() => engine.tabSet())).map((t) => t.mode), ['surface', 'sudoku'])
-    await settleTo(() => chips(withTabSet), ['Surface', 'Sudoku > Normal'])
+    await settleTo(() => chips(withTabSet), ['Surface', 'Sudoku'])
     assert.deepEqual(await withoutTabSet.page.evaluate(() => engine.tabSet()), [])
     assert.deepEqual(await chips(withoutTabSet), [])
   })

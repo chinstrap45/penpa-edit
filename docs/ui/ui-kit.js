@@ -6,7 +6,7 @@
 
   function el (tag, attrs = {}, children = []) {
     const node = document.createElement(tag)
-    Object.entries(attrs).forEach(([name, value]) => node.setAttribute(name, value))
+    Object.entries(attrs).filter(([, value]) => value !== undefined).forEach(([name, value]) => node.setAttribute(name, value))
     node.append(...children)
     return node
   }

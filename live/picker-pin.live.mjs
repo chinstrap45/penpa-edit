@@ -55,7 +55,7 @@ describe('the picker pin toggles', () => {
   it('pins a third by Shift+Enter on the focused row, which does not pick it', async () => {
     await row(LINE_NORMAL).focus()
     await page().keyboard.press('Shift+Enter')
-    await settleTo(pinned, ['Wall', 'Surface', 'Line > Normal'])
+    await settleTo(pinned, ['Wall', 'Surface', 'Line'])
     assert.equal((await currentTool(page())).mode, 'sudoku', 'the current tool did not change')
     assert.equal(await pickerIsOpen(), 'true')
     assert.equal(await row(LINE_NORMAL).getAttribute('aria-selected'), 'false', 'Shift+Enter did not pick the row')
@@ -63,10 +63,10 @@ describe('the picker pin toggles', () => {
 
   it('unpins from the picker by click and by Shift+Enter, and the chip goes', async () => {
     await toggleOf(SURFACE).click()
-    await settleTo(pinned, ['Wall', 'Line > Normal'])
+    await settleTo(pinned, ['Wall', 'Line'])
     await row(WALL).focus()
     await page().keyboard.press('Shift+Enter')
-    await settleTo(pinned, ['Line > Normal'])
+    await settleTo(pinned, ['Line'])
     assert.equal(await pickerIsOpen(), 'true')
     assert.equal(await pinnedCard(page()).getByRole('button', { name: /^Unpin Wall/ }).count(), 0)
   })
@@ -75,17 +75,17 @@ describe('the picker pin toggles', () => {
     const undoLine = pinnedCard(page()).locator('.ui-preset-undo')
     await undoLine.getByText('Unpinned Wall.').waitFor()
     await undoLine.getByRole('button', { name: /^Undo/ }).click()
-    await settleTo(pinned, ['Wall', 'Line > Normal'])
+    await settleTo(pinned, ['Wall', 'Line'])
     await row(WALL).focus()
     await page().keyboard.press('Shift+Enter')
-    await settleTo(pinned, ['Line > Normal'])
+    await settleTo(pinned, ['Line'])
   })
 
   it('searches on a typed p from a focused row and pins nothing', async () => {
     await row(WALL).focus()
     await page().keyboard.press('p')
     assert.equal(await search().inputValue(), 'p')
-    assert.deepEqual(await pinned(), ['Line > Normal'])
+    assert.deepEqual(await pinned(), ['Line'])
     await search().fill('')
   })
 
@@ -93,7 +93,7 @@ describe('the picker pin toggles', () => {
     await search().fill('surface')
     assert.equal(await toggleOf(SURFACE).isVisible(), true)
     await toggleOf(SURFACE).click()
-    await settleTo(pinned, ['Line > Normal', 'Surface'])
+    await settleTo(pinned, ['Line', 'Surface'])
     assert.equal(await pickerIsOpen(), 'true')
   })
 
@@ -101,7 +101,7 @@ describe('the picker pin toggles', () => {
     await search().fill('')
     await row(WALL).click()
     await waitForTool(page(), { mode: 'wall', submode: null })
-    assert.deepEqual(await pinned(), ['Line > Normal', 'Surface'], 'picking pins nothing')
+    assert.deepEqual(await pinned(), ['Line', 'Surface'], 'picking pins nothing')
   })
 
   const pinSnapshot = () => page().evaluate(() => window.pinList.list.snapshot())
@@ -115,7 +115,7 @@ describe('the picker pin toggles', () => {
     const wall = (await pinSnapshot()).find((pin) => pin.mode === 'wall')
     assert.equal(wall.style, null)
     await toggleOf(WALL).click()
-    await settleTo(pinned, ['Line > Normal', 'Surface'])
+    await settleTo(pinned, ['Line', 'Surface'])
   })
 
   it('pins once on a held Shift+Enter, not on each key repeat', async () => {
@@ -126,7 +126,7 @@ describe('the picker pin toggles', () => {
     await page().keyboard.down('Enter')
     await page().keyboard.up('Enter')
     await page().keyboard.up('Shift')
-    await settleTo(pinned, ['Line > Normal', 'Surface', 'Wall'])
+    await settleTo(pinned, ['Line', 'Surface', 'Wall'])
     await toggleOf(WALL).click()
   })
 
@@ -135,6 +135,6 @@ describe('the picker pin toggles', () => {
     await page().keyboard.press('Control+Shift+Enter')
     // Nothing is meant to happen: the pins are read once the key has been handled, by a later frame.
     await page().evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    assert.deepEqual(await pinned(), ['Line > Normal', 'Surface'])
+    assert.deepEqual(await pinned(), ['Line', 'Surface'])
   })
 })

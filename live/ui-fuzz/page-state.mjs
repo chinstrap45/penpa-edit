@@ -20,7 +20,9 @@ function pageStateInPage () {
     const shortcut = chip.querySelector('.ui-chip-num')
     return {
       shortcut: shortcut?.textContent.trim() || null,
-      label: [...chip.childNodes].filter((n) => n !== shortcut).map((n) => n.textContent).join('').trim(),
+      // The tool's full label, which a shortened chip carries as its accessible name.
+      label: chip.getAttribute('aria-label')?.slice(shortcut ? shortcut.textContent.trim().length : 0).trim() ??
+        [...chip.childNodes].filter((n) => n !== shortcut).map((n) => n.textContent).join('').trim(),
       current: chip.getAttribute('aria-pressed') === 'true'
     }
   })
