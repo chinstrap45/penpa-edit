@@ -205,13 +205,15 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
 .ui-card-recent .ui-body { min-height: 0; }
-.ui-chip { display: flex; align-items: stretch; min-width: 0; min-height: calc(35px * var(--ui-text-scale, 1)); overflow: hidden; font-size: calc(14px * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid #d9d4c7; border-radius: 7px; background: #fff; color: #2b2a26; white-space: nowrap; user-select: none; }
+/* The empty note is as tall as a chip: the room the desk reserves under Pinned is measured off whichever the strip holds. */
+.ui-chip, .ui-pins-empty { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
+.ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(14px * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid #d9d4c7; border-radius: 7px; background: #fff; color: #2b2a26; white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
 .ui-chip:hover { background: #f6f4ee; }
 .ui-chip.is-current { border-color: var(--ui-pin-colour); box-shadow: inset 0 0 0 1px var(--ui-pin-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, #fff); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
-.ui-pins-empty { grid-column: 1 / -1; margin: 0; font-size: 12px; color: #6b6656; }
+.ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: 12px; color: #6b6656; }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
