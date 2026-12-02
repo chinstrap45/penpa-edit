@@ -163,7 +163,7 @@
 
     let dragged = null
 
-    // The hold key works only in Sudoku, where `holdTools` lists it. Every chip has a title, since its column may cut the label.
+    // The hold key works only in Sudoku, where `holdTools` lists it. Every chip has a title, since a long label is cut off.
     function chipTitle (pin, slot) {
       const tool = toolOf(pin)
       const plainName = tooltipAttrs(tool).title

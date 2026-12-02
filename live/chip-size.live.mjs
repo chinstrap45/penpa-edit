@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, DESK_SIZE, listedTools, newBoardSolveLink, openSolvePage, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
+import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
 import { PIN_TAB_SET, pinChips, pinnedCard } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -12,6 +12,7 @@ const LABEL_FONT = '14px'
 const GAP_PX = 6
 const PINNED_CARD_WIDTH_PX = 410
 const EDGE_PX = 2
+const NEUTRAL_COLOUR = '#585d68'
 const RECENT_TOOLS = [{ mode: 'wall', submode: null }, { mode: 'surface', submode: null }]
 
 const readChipsInPage = (card) => [...document.querySelectorAll(`section[aria-label="${card}"] .ui-chip`)].map((chip) => {
@@ -20,7 +21,12 @@ const readChipsInPage = (card) => [...document.querySelectorAll(`section[aria-la
   const tab = chip.querySelector('.ui-chip-num')
   const label = chip.querySelector('.ui-chip-label')
   const last = chip.lastElementChild.getBoundingClientRect()
+  const style = getComputedStyle(chip)
   return {
+    current: chip.classList.contains('is-current'),
+    border: style.borderTopColor,
+    ring: style.boxShadow,
+    ground: style.backgroundColor,
     x: box.x,
     y: box.y,
     width: box.width,
@@ -38,15 +44,6 @@ const readChipsInPage = (card) => [...document.querySelectorAll(`section[aria-la
     lastRight: last.right
   }
 })
-
-// The colour a CSS value paints, as computed styles report it.
-const paintedInPage = (value) => {
-  const probe = document.body.appendChild(document.createElement('i'))
-  probe.style.color = value
-  const painted = getComputedStyle(probe).color
-  probe.remove()
-  return painted
-}
 
 const readChips = (page, card) => page.evaluate(readChipsInPage, card)
 
@@ -95,7 +92,7 @@ for (const [desk, size] of [['the desk', DESK_SIZE], ['the laptop desk', LAPTOP]
       assert.equal(new Set(chips.map((c) => c.tab.width)).size, 1, 'the labels\' left edges line up')
       for (const { tab, pinColour } of chips) {
         assert.equal(tab.height, tab.inner)
-        assert.equal(tab.fill, await opened.page.evaluate(paintedInPage, pinColour))
+        assert.equal(tab.fill, await computedColour(opened.page, pinColour))
       }
     })
 
@@ -160,6 +157,28 @@ describe('a chip', () => {
     await pinFirst(page, tools)
     assert.equal(await pinChips(page).nth(4).locator('.ui-chip-main').getAttribute('title'), unplain)
   })
+
+  for (const theme of ['light', 'dark']) {
+    it(`rings and tints the current chip, in the pin's colour or the neutral one, in the ${theme} theme`, async () => {
+      const { page } = opened
+      await setTheme(page, theme)
+      const [first, second] = (await listedTools(page)).slice(0, 2)
+      await pinFirst(page, [first, second])
+      for (const [card, tool] of [['Pinned', first], ['Recent', { mode: 'wall', submode: null }]]) {
+        await useTool(page, tool)
+        await settleTo(async () => (await readChips(page, card)).filter((c) => c.current).length, 1, `${card} marks the current tool`)
+        await animationsDone(page)
+        const chips = await readChips(page, card)
+        const marked = chips.find((c) => c.current)
+        const colour = await computedColour(page, card === 'Pinned' ? marked.pinColour : NEUTRAL_COLOUR)
+        assert.equal(marked.border, colour, `${card} border`)
+        assert.equal(marked.ring, `${colour} 0px 0px 0px 1px inset`, `${card} inner ring`)
+        for (const other of chips.filter((c) => !c.current)) {
+          assert.notEqual(marked.ground, other.ground, `${card} tint`)
+        }
+      }
+    })
+  }
 
   it(`sits in a Pinned card ${PINNED_CARD_WIDTH_PX}px wide on the desk`, async () => {
     assert.equal(Math.round((await pinnedCard(opened.page).boundingBox()).width), PINNED_CARD_WIDTH_PX)
