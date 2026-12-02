@@ -153,7 +153,7 @@ const PIN_MIN_LUMINANCE = 0.14
 
 describe('pin colours', () => {
   for (const theme of ['light', 'dark']) {
-    it(`are mid-light, hold white text when filled, and tint each chip readably, for 24 pins in the ${theme} theme`, async () => {
+    it(`are mid-light, hold white text on their tabs, and leave each chip's text readable, for 24 pins in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
       await page.evaluate(() => {
         const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
@@ -173,15 +173,14 @@ describe('pin colours', () => {
           const colour = parse(value)
           const ground = window.__groundOf(chip, parse, over)
           const text = over(parse(getComputedStyle(chip.querySelector('.ui-chip-main')).color), ground)
-          return { name: chip.innerText, current: chip.classList.contains('is-current'), luminance: luminance(colour), white: ratio([255, 255, 255, 255], colour), text: ratio(text, ground), ground: ground.join() }
+          return { name: chip.innerText, luminance: luminance(colour), white: ratio([255, 255, 255, 255], colour), text: ratio(text, ground), tab: getComputedStyle(chip.querySelector('.ui-chip-num')).backgroundColor }
         })
       })
       assert.equal(chips.length, 24, 'every pin has a chip')
-      assert.deepEqual(chips.filter((c) => c.white < WCAG_AA_TEXT).map((c) => c.name), [], 'white text on each pin colour, as a filled chip and the Board label show it')
+      assert.deepEqual(chips.filter((c) => c.white < WCAG_AA_TEXT).map((c) => c.name), [], 'white text on each pin colour, as a chip\'s tab and the Board label show it')
       assert.deepEqual(chips.filter((c) => c.luminance < PIN_MIN_LUMINANCE).map((c) => `${c.name} ${c.luminance.toFixed(3)}`), [], 'no pin colour is dark')
       assert.deepEqual(chips.filter((c) => c.text < WCAG_AA_TEXT).map((c) => `${c.name} ${c.text.toFixed(2)}`), [], 'each chip\'s text on its own ground')
-      const resting = chips.filter((c) => !c.current)
-      assert.equal(new Set(resting.map((c) => c.ground)).size, resting.length, 'each resting chip is tinted with its own colour')
+      assert.equal(new Set(chips.map((c) => c.tab)).size, chips.length, 'each chip\'s tab is its own colour')
       await context.close()
     })
   }

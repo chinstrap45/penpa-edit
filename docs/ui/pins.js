@@ -13,7 +13,7 @@
   const NUMBER_MODE = 'number'
   const EMPTY_NOTE_TEXT = 'Nothing pinned. Use the pin button beside the Mode picker, on a row of its list, or on a Recent chip, to pin a tool.'
   // Colour number `n` is the golden angle times `n` around the hue wheel, so each new colour lands in the widest gap left and no
-  // count of pins runs out. Every hue is lit to one luminance: white on 0.16 is 5:1, past WCAG's 4.5:1 for a filled chip and the
+  // count of pins runs out. Every hue is lit to one luminance: white on 0.16 is 5:1, past WCAG's 4.5:1 for a chip's tab and the
   // Board label, while as light as that allows, so hues are told apart at chip size.
   const GOLDEN_ANGLE_DEG = 137.508
   const PIN_HUE_OFFSET_DEG = 220

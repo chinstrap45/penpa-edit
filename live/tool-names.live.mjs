@@ -194,11 +194,11 @@ describe('the Board card\'s colour cue', () => {
     const dot = label.querySelector('.ui-dot')
     return dot && getComputedStyle(dot).backgroundColor
   })
-  const currentChipFill = async (page, name) => {
+  const currentTabFill = async (page, name) => {
     const chip = region(page, 'Pinned').locator('.ui-chip.is-current', { hasText: name })
     await chip.waitFor()
     await animationsDone(page)
-    return chip.evaluate((node) => getComputedStyle(node).backgroundColor)
+    return chip.locator('.ui-chip-num').evaluate((node) => getComputedStyle(node).backgroundColor)
   }
   const rgbOf = (page, css) => page.evaluate((c) => {
     const probe = document.createElement('i')
@@ -214,7 +214,7 @@ describe('the Board card\'s colour cue', () => {
     const seen = []
     for (const [submode, name] of [['1', 'Sudoku > Normal'], ['2', 'Sudoku > Corner'], ['3', 'Sudoku > Centre']]) {
       await setTool(page, { mode: 'sudoku', submode })
-      const fill = await currentChipFill(page, name)
+      const fill = await currentTabFill(page, name)
       const want = { text: 'rgb(255, 255, 255)', pill: fill, frame: fill }
       await settleTo(() => cue(page), want, name)
       seen.push(fill)
