@@ -441,6 +441,23 @@ export const cardBodyButtons = (page, name, options) => page.getByRole('region',
 // A chip's text is its shortcut key (Z, X, C or V) and then the tool's name; a later chip has no key.
 export const chipName = (text) => text.replace(/^[ZXCV]\s+/, '').trim()
 
+// The tools whose chip text is not their full label, by 'mode/sub-mode' (docs/ui/tool-guide.js).
+const SHORT_CHIP_TEXT = {
+  'line/1': 'Line',
+  'lineE/1': 'Edge',
+  'number/1': 'Number',
+  'number/7': 'Candidates',
+  'sudoku/1': 'Sudoku',
+  'sudoku/2': 'Corner',
+  'sudoku/3': 'Centre'
+}
+// The text of a tool's chip, given its full label and the texts of the other chips in its card: the symbol tool "Sudoku"
+// and Sudoku > Normal both read in full side by side.
+export const chipTextOf = ({ mode, submode }, label, otherTexts = []) => {
+  const short = SHORT_CHIP_TEXT[`${mode}/${submode ?? ''}`]
+  return short === undefined || otherTexts.includes(short) ? label : short
+}
+
 export const currentTool = (page) => page.evaluate(() => engine.getTool())
 export const listedTools = (page) => page.evaluate(() => engine.listTools().map(({ mode, submode }) => ({ mode, submode })))
 

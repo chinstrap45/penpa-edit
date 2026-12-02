@@ -474,5 +474,30 @@
     return plainName ? { title: plainName } : {}
   }
 
-  window.toolGuide = { tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  // Chip text shortened by meaning (Chris, 2026-12-02): "> Normal" goes, and a sub-mode that names itself drops its mode.
+  const SHORT_CHIP_TEXT = {
+    'sudoku/1': (tool) => tool.modeName,
+    'number/1': (tool) => tool.modeName,
+    'line/1': (tool) => tool.modeName,
+    'lineE/1': (tool) => tool.modeName,
+    'sudoku/2': (tool) => capitalised(tool.submodeName),
+    'sudoku/3': (tool) => capitalised(tool.submodeName),
+    'number/7': (tool) => capitalised(tool.submodeName)
+  }
+  const shortChipText = (tool) => SHORT_CHIP_TEXT[toolKey(tool)]?.(tool) ?? chipLabel(tool)
+
+  // The chips of one card, told apart together: two that would read the same both read in full. `fullName` is set only on a
+  // shortened chip, whose text no longer names it.
+  function chipFaces (tools) {
+    const shorts = tools.map(shortChipText)
+    return tools.map((tool, i) => {
+      const label = chipLabel(tool)
+      const text = shorts.indexOf(shorts[i]) === shorts.lastIndexOf(shorts[i]) ? shorts[i] : label
+      const fullName = text === label ? undefined : label
+      const plainName = tooltipAttrs(tool).title
+      return { text, label, fullName, title: fullName ? [plainName, fullName].filter(Boolean).join(': ') : plainName }
+    })
+  }
+
+  window.toolGuide = { chipFaces, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()
