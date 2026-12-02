@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { chipLabel, tooltipAttrs, toolKey, findTool, toolRef, toolCall } = window.toolGuide
+  const { chipFaces, toolKey, findTool, toolRef, toolCall } = window.toolGuide
   const { el, onDeskReady } = window.uiKit
 
   const MAX_ENTRIES = 5
@@ -25,10 +25,14 @@
       entries = [toolRef(current), ...entries.filter((entry) => toolKey(entry) !== toolKey(current))]
     }
 
-    function chip (entry, current) {
+    function chip (entry, face, current) {
       const main = el('button', {
-        type: 'button', class: 'ui-chip-main', 'aria-pressed': String(current), ...tooltipAttrs(toolOf(entry))
-      }, [chipLabel(toolOf(entry))])
+        type: 'button',
+        class: 'ui-chip-main',
+        'aria-pressed': String(current),
+        title: face.title,
+        'aria-label': face.fullName
+      }, [face.text])
       main.addEventListener('click', () => {
         engine.setTool(toolCall(entry))
         main.blur()
@@ -48,7 +52,8 @@
       if (signature !== drawn) {
         const isFirstDraw = drawn === ''
         drawn = signature
-        strip.replaceChildren(...shown.map((entry) => chip(entry, toolKey(entry) === currentKey)))
+        const faces = chipFaces(shown.map(toolOf))
+        strip.replaceChildren(...shown.map((entry, i) => chip(entry, faces[i], toolKey(entry) === currentKey)))
         // Recent is as tall as its chips, so the desk fits it again; the first draw comes before the tool cards
         // give the desk their sizes, and the desk's first layout fits it.
         if (!isFirstDraw) {

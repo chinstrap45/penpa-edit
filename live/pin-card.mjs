@@ -36,6 +36,9 @@ export const savePreset = async (page, name) => {
 
 export const pinChips = (page) => pinnedCard(page).locator('.ui-chip')
 export const pinChipTexts = async (page) => (await pinChips(page).locator('.ui-chip-main').allInnerTexts()).map(chipName)
+// Each pin's full label, which its minus names whatever the chip's text.
+export const pinLabels = async (page) => (await pinChips(page).locator('.ui-chip-unpin').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label'))))
+  .map((name) => name.replace(/^Unpin /, ''))
 export const toolKeyOf = ({ mode, submode }) => `${mode}/${submode ?? ''}`
 
 export const PIN_TAB_SET = ['Line Normal', 'Sudoku Corner', 'Surface']
