@@ -30,9 +30,9 @@
         type: 'button',
         class: 'ui-chip-main',
         'aria-pressed': String(current),
-        title: face.title,
+        title: face.title ?? face.label,
         'aria-label': face.fullName
-      }, [face.text])
+      }, [el('span', { class: 'ui-chip-label' }, [face.text])])
       main.addEventListener('click', () => {
         engine.setTool(toolCall(entry))
         main.blur()

@@ -467,6 +467,15 @@ export const shareOf = (items, index, count) => items.filter((_, i) => i % count
 
 export const setTool = (page, tool) => page.evaluate((t) => engine.setTool(t), tool)
 
+// A CSS colour as computed styles report it.
+export const computedColour = (page, css) => page.evaluate((value) => {
+  const probe = document.body.appendChild(document.createElement('i'))
+  probe.style.color = value
+  const colour = getComputedStyle(probe).color
+  probe.remove()
+  return colour
+}, css)
+
 export async function waitForTool (page, want, message = 'the tool settles') {
   const tool = await settle(async () => {
     const { mode, submode } = await currentTool(page)

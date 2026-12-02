@@ -199,23 +199,24 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 
 .ui-card-board { outline: 5px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
 
-.ui-pins, .ui-recent { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
+.ui-pins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ui-recent { display: flex; flex-wrap: wrap; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
 .ui-card-recent .ui-body { min-height: 0; }
-.ui-chip { display: flex; align-items: center; font-size: calc(12px * var(--ui-text-scale, 1)); border: 1px solid #cfcabd; border-left: 5px solid var(--ui-pin-colour, #cfcabd); border-radius: 6px; background: #fff; white-space: nowrap; user-select: none; }
-.ui-chip.is-current { background: var(--ui-pin-colour); border-color: var(--ui-pin-colour); color: #fff; }
+.ui-chip { display: flex; align-items: stretch; min-width: 0; min-height: calc(35px * var(--ui-text-scale, 1)); overflow: hidden; font-size: calc(14px * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid #d9d4c7; border-radius: 7px; background: #fff; color: #2b2a26; white-space: nowrap; user-select: none; }
+.ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
+.ui-chip:hover { background: #f6f4ee; }
+.ui-chip.is-current { border-color: var(--ui-pin-colour); box-shadow: inset 0 0 0 1px var(--ui-pin-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, #fff); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
-.ui-recent .ui-chip.is-current { --ui-pin-colour: var(--ui-neutral-colour); }
-.ui-recent .ui-chip { border-left-width: 1px; }
-.ui-chip:not(.is-current):hover { background: #f3f0e6; }
-.ui-pins .ui-chip:not(.is-current) { background: color-mix(in srgb, var(--ui-pin-colour) 14%, #fff); }
-.ui-pins .ui-chip:not(.is-current):hover { background: color-mix(in srgb, var(--ui-pin-colour) 28%, #fff); }
-.ui-chip.is-current:hover { filter: brightness(1.12); }
 .ui-chip[draggable="true"] { cursor: grab; }
-.ui-pins-empty { margin: 0; font-size: 12px; color: #6b6656; }
-.ui-chip-main { display: flex; gap: 5px; padding: 1px 2px 1px 6px; }
-.ui-chip-num { font: 700 calc(11px * var(--ui-text-scale, 1)) ui-monospace, monospace; opacity: .7; align-self: center; }
+.ui-pins-empty { grid-column: 1 / -1; margin: 0; font-size: 12px; color: #6b6656; }
+.ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
+.ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
+/* One width, lettered or blank, so the labels line up. */
+.ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: #fff; font: 700 calc(12px * var(--ui-text-scale, 1)) ui-monospace, monospace; }
+.ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
 .ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
@@ -235,9 +236,12 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-preset-undo:empty { display: none; }
 .ui-preset-undo-btn { margin-left: 6px; border: 0; background: transparent; color: #3b6fd4; text-decoration: underline; cursor: pointer; font: inherit; }
 /* The margin keeps the minus off the label's end, where a click aimed at the label would land on it. */
-.ui-chip-unpin { padding: 2px 6px; margin-left: 4px; opacity: .55; }
-.ui-chip-unpin:hover { opacity: 1; }
-.ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 1px; }
+.ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
+.ui-chip .ui-pin-toggle { padding: 0 8px; }
+.ui-chip .ui-chip-unpin, .ui-chip .ui-pin-toggle { opacity: .35; }
+.ui-chip .ui-chip-unpin:hover, .ui-chip .ui-pin-toggle:hover { opacity: 1; }
+/* Inside the button: the chip clips what is drawn past its edge. */
+.ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: -3px; }
 
 .ui-flash { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none;
     padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: #fff; font-size: 22px; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
@@ -287,12 +291,9 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-group-title { color: #a9b0bd; }
 .ui-dark .ui-stylebtn, .ui-dark .ui-edgebtn { background: #2f333d; color: #eef0f4; border-color: #4a5060; }
 .ui-dark .ui-stylebtn[aria-pressed="true"], .ui-dark .ui-edgebtn[aria-pressed="true"] { background: #2c3d5e; }
-.ui-dark .ui-chip { background: #2a2e37; border-color: #4a5060; border-left-color: var(--ui-pin-colour, #4a5060); }
-.ui-dark .ui-chip.is-current { background: var(--ui-pin-colour); border-color: var(--ui-pin-colour); }
-.ui-dark .ui-recent .ui-chip:not(.is-current) { border-left-color: #4a5060; }
-.ui-dark .ui-chip:not(.is-current):hover { background: #343946; }
-.ui-dark .ui-pins .ui-chip:not(.is-current) { background: color-mix(in srgb, var(--ui-pin-colour) 22%, #2a2e37); }
-.ui-dark .ui-pins .ui-chip:not(.is-current):hover { background: color-mix(in srgb, var(--ui-pin-colour) 36%, #2a2e37); }
+.ui-dark .ui-chip { background: #262a32; border-color: #3d4350; color: #e3e6eb; }
+.ui-dark .ui-chip:hover { background: #2f343e; }
+.ui-dark .ui-chip.is-current { border-color: var(--ui-pin-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, #262a32); }
 .ui-dark .ui-pins-empty { color: #a9b0bd; }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */

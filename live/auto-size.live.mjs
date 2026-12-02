@@ -137,6 +137,7 @@ describe('the Mode card on a tall desk', () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport: HUGE } })
     const { page } = opened
+    await page.evaluate(pinByNameInPage, { names: ['Surface'] })
     const before = await steady(page, readCardsInPage, CARDS)
     await pinUntilTwoRows(page)
     const after = await steady(page, readCardsInPage, CARDS)

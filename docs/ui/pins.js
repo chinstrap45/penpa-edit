@@ -13,7 +13,7 @@
   const NUMBER_MODE = 'number'
   const EMPTY_NOTE_TEXT = 'Nothing pinned. Use the pin button beside the Mode picker, on a row of its list, or on a Recent chip, to pin a tool.'
   // Colour number `n` is the golden angle times `n` around the hue wheel, so each new colour lands in the widest gap left and no
-  // count of pins runs out. Every hue is lit to one luminance: white on 0.16 is 5:1, past WCAG's 4.5:1 for a filled chip and the
+  // count of pins runs out. Every hue is lit to one luminance: white on 0.16 is 5:1, past WCAG's 4.5:1 for a chip's tab and the
   // Board label, while as light as that allows, so hues are told apart at chip size.
   const GOLDEN_ANGLE_DEG = 137.508
   const PIN_HUE_OFFSET_DEG = 220
@@ -163,12 +163,13 @@
 
     let dragged = null
 
-    // The hold key works only in Sudoku, where `holdTools` lists it; a tool with no plain name gets a title only to carry a key.
+    // The hold key works only in Sudoku, where `holdTools` lists it. Every chip has a title, since a long label is cut off.
     function chipTitle (pin, face, slot) {
       const jumpKey = engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined
       const holdKey = engine.holdTools().find((hold) => toolKey(hold.tool) === toolKey(pin))?.key
       const keys = [...(jumpKey ? [jumpKey] : []), ...(holdKey ? [`hold ${holdKey}`] : [])]
-      return keys.length ? `${face.title ?? face.label} (${keys.join(', ')})` : face.title
+      const name = face.title ?? face.label
+      return keys.length ? `${name} (${keys.join(', ')})` : name
     }
 
     function chip (pin, face, slot, current) {
@@ -182,7 +183,7 @@
         'aria-pressed': String(current),
         title: chipTitle(pin, face, slot),
         'aria-label': fullName
-      }, [...(shortcut ? [el('span', { class: 'ui-chip-num' }, [shortcut]), ' '] : []), face.text])
+      }, [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', el('span', { class: 'ui-chip-label' }, [face.text])])
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
       const choose = () => {
@@ -191,10 +192,7 @@
       }
       main.addEventListener('click', choose)
       // Turning shortcuts on or off changes no chip and fires no engine `change`, so the title is read again as the chip is reached.
-      const refreshTitle = () => {
-        const title = chipTitle(pin, face, slot)
-        title === undefined ? main.removeAttribute('title') : main.setAttribute('title', title)
-      }
+      const refreshTitle = () => main.setAttribute('title', chipTitle(pin, face, slot))
       main.addEventListener('pointerenter', refreshTitle)
       main.addEventListener('focus', refreshTitle)
       unpin.addEventListener('click', () => {

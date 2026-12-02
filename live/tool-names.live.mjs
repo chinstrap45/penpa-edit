@@ -2,7 +2,7 @@
 // the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip; a chip shortens that name by meaning. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { animationsDone, chipName, chipTextOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForDesk, WCAG_AA_TEXT, useTool } from './page.mjs'
+import { animationsDone, chipName, chipTextOf, computedColour, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForDesk, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -141,7 +141,7 @@ describe('one name per tool', () => {
     assert.deepEqual(names, ['quarter', 'side'])
   })
 
-  it('gives a chip the tool\'s plain name as its tooltip, and only its keys when the plain names do not know the tool', async () => {
+  it('gives a chip the tool\'s plain name as its tooltip, or its label when the plain names do not know the tool', async () => {
     const { page } = opened
     const [surface] = (await listedTools(page)).filter((t) => t.mode === 'surface')
     await pin(page, [{ ...surface, style: null }])
@@ -159,7 +159,7 @@ describe('one name per tool', () => {
     await pin(page, [])
     await setTool(page, { mode: unknown.mode, submode: unknown.submode })
     const unknownChip = await recentChipOf(page, unknown)
-    assert.equal(await unknownChip.getAttribute('title'), null, 'a Recent chip too')
+    assert.equal(await unknownChip.getAttribute('title'), unknownLabel, 'a Recent chip too')
   })
 
   it('shows the same name in the tool-change banner', async () => {
@@ -274,27 +274,19 @@ describe('the Board card\'s colour cue', () => {
     const dot = label.querySelector('.ui-dot')
     return dot && getComputedStyle(dot).backgroundColor
   })
-  const currentChipFill = async (page, name) => {
+  const currentTabFill = async (page, name) => {
     const chip = region(page, 'Pinned').locator('.ui-chip.is-current', { hasText: name })
     await chip.waitFor()
     await animationsDone(page)
-    return chip.evaluate((node) => getComputedStyle(node).backgroundColor)
+    return chip.locator('.ui-chip-num').evaluate((node) => getComputedStyle(node).backgroundColor)
   }
-  const rgbOf = (page, css) => page.evaluate((c) => {
-    const probe = document.createElement('i')
-    probe.style.color = c
-    document.body.append(probe)
-    const rgb = getComputedStyle(probe).color
-    probe.remove()
-    return rgb
-  }, css)
 
   it('takes the current pin\'s chip colour for the label\'s pill and the frame, with white text, for each of three Sudoku pins', async () => {
     const { page } = opened
     const seen = []
     for (const [submode, name] of [['1', 'Sudoku'], ['2', 'Corner'], ['3', 'Centre']]) {
       await setTool(page, { mode: 'sudoku', submode })
-      const fill = await currentChipFill(page, name)
+      const fill = await currentTabFill(page, name)
       const want = { text: 'rgb(255, 255, 255)', pill: fill, frame: fill }
       await settleTo(() => cue(page), want, name)
       seen.push(fill)
@@ -307,14 +299,14 @@ describe('the Board card\'s colour cue', () => {
     const green = await page.evaluate(() => engine.listTools().find((x) => x.mode === 'sudoku' && x.submode === '1').styles.find((s) => s.name === 'green'))
     await useTool(page, { mode: 'sudoku', submode: '1' })
     await setTool(page, { mode: 'sudoku', submode: '1', style: green.style })
-    const want = await rgbOf(page, green.swatch)
+    const want = await computedColour(page, green.swatch)
     await settleTo(() => labelDot(page), want)
   })
 
   it('shows a neutral grey pill and frame for a tool that is not pinned', async () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
-    const grey = await rgbOf(page, '#585d68')
+    const grey = await computedColour(page, '#585d68')
     const want = { text: 'rgb(255, 255, 255)', pill: grey, frame: grey }
     await settleTo(() => cue(page), want)
   })

@@ -233,11 +233,11 @@ describe('pin colours', () => {
 })
 
 describe('the chips', () => {
-  it('label the first four Z, X, C and V and later ones with no key', inPinnedPage(async (page) => {
+  it('label the first four Z, X, C and V and later ones with a blank tab', inPinnedPage(async (page) => {
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
     await settleTo(async () => (await pinChips(page).count()), 6)
     const keys = await pinChips(page).locator('.ui-chip-num').allInnerTexts()
-    assert.deepEqual(keys, ['Z', 'X', 'C', 'V'])
+    assert.deepEqual(keys, ['Z', 'X', 'C', 'V', '', ''])
   }))
 
   it('say Pin or Unpin in a title', inPinnedPage(async (page) => {
