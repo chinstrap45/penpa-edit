@@ -17,9 +17,9 @@ const HUGE = { width: 2560, height: 1440 }
 const LONG_RULES_PINS = ['Surface', 'Line > Normal', 'Line x']
 // Line > Normal, and Number > Normal, whose Style and Orientation rows need more than the Mode card's smallest height.
 const TALL_PINS = ['Line > Normal', 'Number > Normal']
-// A window too short for Mode at the right column's middle once Pinned holds one row: Mode sits under where two rows
+// A window too short for Mode at the right column's middle once Pinned holds one row: Mode sits under where three rows
 // of pins would end.
-const SHORT = { width: 1366, height: 500 }
+const SHORT = { width: 1366, height: 560 }
 const FIT_TOOLTIP = 'Double-click to fit automatically'
 
 function readCardsInPage (names) {
@@ -114,15 +114,23 @@ describe('the side columns end at the desk\'s bottom', () => {
 
 const rowsOfChips = (page) => page.evaluate(() => new Set([...document.querySelectorAll('.ui-pins > *')].map((chip) => chip.offsetTop)).size)
 
-async function pinUntilTwoRows (page) {
-  assert.equal(await rowsOfChips(page), 1, 'the pins start in one row')
-  while (await rowsOfChips(page) < 2) {
-    await page.evaluate(() => {
-      const { toolKey } = window.toolGuide
-      const pinned = new Set(window.pinList.list.snapshot().map(toolKey))
-      window.pinList.list.replace([...window.pinList.list.snapshot(), engine.listTools().find((t) => !pinned.has(toolKey(t)))])
-    })
+const pinUpTo = (page, count) => page.evaluate((count) => {
+  const { toolKey } = window.toolGuide
+  const pins = window.pinList.list.snapshot()
+  const pinned = new Set(pins.map(toolKey))
+  window.pinList.list.replace([...pins, ...engine.listTools().filter((t) => !pinned.has(toolKey(t))).slice(0, count - pins.length)])
+}, count)
+
+// Pins one tool up to six, three rows of the two-column grid, and asserts Mode and Recent stay where they were.
+async function assertSixPinsMoveNothing (page, before) {
+  let read = before
+  for (const [count, rows] of [[4, 2], [5, 3], [6, 3]]) {
+    await pinUpTo(page, count)
+    read = await steady(page, readCardsInPage, CARDS)
+    assert.equal(await rowsOfChips(page), rows, `rows of ${count} pins`)
+    assert.deepEqual({ Mode: box(read.Mode), Recent: box(read.Recent) }, { Mode: box(before.Mode), Recent: box(before.Recent) }, `with ${count} pins`)
   }
+  assert.equal(read.Pinned.h > before.Pinned.h, true, `Pinned grew: ${before.Pinned.h} to ${read.Pinned.h}`)
 }
 
 const box = ({ x, y, w, h }) => ({ x, y, w, h })
@@ -133,21 +141,18 @@ describe('the Mode card on a tall desk', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
-  it('sits at the column\'s middle, so pins wrapping to a second row move neither Mode nor Recent', async () => {
+  it('sits at the column\'s middle, so pinning up to six tools moves neither Mode nor Recent', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport: HUGE } })
     const { page } = opened
     await page.evaluate(pinByNameInPage, { names: ['Surface'] })
     const before = await steady(page, readCardsInPage, CARDS)
-    await pinUntilTwoRows(page)
-    const after = await steady(page, readCardsInPage, CARDS)
-    assert.equal(after.Pinned.h > before.Pinned.h, true, `Pinned grew: ${before.Pinned.h} to ${after.Pinned.h}`)
-    assert.deepEqual({ Mode: box(after.Mode), Recent: box(after.Recent) }, { Mode: box(before.Mode), Recent: box(before.Recent) })
     const columnMiddle = (before.Pinned.y + before.Recent.bottom) / 2
     assert.equal(Math.abs(before.Mode.y + before.Mode.h / 2 - columnMiddle) <= SLACK_PX, true, `Mode's middle ${before.Mode.y + before.Mode.h / 2}, the column's ${columnMiddle}`)
+    await assertSixPinsMoveNothing(page, before)
   })
 
-  it('sits under where two rows of pins would end on a short desk, so the second row still moves nothing', async () => {
+  it('sits under where three rows of pins would end on a short desk, so pinning up to six tools still moves nothing', async () => {
     const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport: SHORT } })
     const { page } = opened
@@ -155,9 +160,9 @@ describe('the Mode card on a tall desk', () => {
     const before = await steady(page, readCardsInPage, CARDS)
     const columnMiddle = (before.Pinned.y + before.Recent.bottom) / 2
     assert.equal(before.Mode.y + before.Mode.h / 2 > columnMiddle + SLACK_PX, true, `Mode's middle ${before.Mode.y + before.Mode.h / 2} is below the column's ${columnMiddle}`)
-    await pinUntilTwoRows(page)
-    const after = await steady(page, readCardsInPage, CARDS)
-    assert.deepEqual({ Mode: box(after.Mode), Recent: box(after.Recent) }, { Mode: box(before.Mode), Recent: box(before.Recent) })
+    await assertSixPinsMoveNothing(page, before)
+    const full = await steady(page, readCardsInPage, CARDS)
+    assert.equal(Math.abs(full.Mode.y - full.Pinned.bottom - CARD_GAP_PX) <= SLACK_PX, true, `Mode's top ${full.Mode.y}, six pins end at ${full.Pinned.bottom}`)
   })
 })
 

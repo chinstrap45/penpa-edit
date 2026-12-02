@@ -230,10 +230,10 @@
     }
 
     // `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are sized for at
-    // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtTwoRows`: the Pinned
-    // card's height with its chips in two rows, or its own height when they already take more. Each set by whoever knows
+    // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtThreeRows`: the Pinned
+    // card's height with its chips in three rows, or its own height when they already take more. Each set by whoever knows
     // the card's content. Until `mouseCardHeight` is set the desk keeps variant L's fixed layout.
-    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtTwoRows: null }
+    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null }
     let fitPending = true
 
     // Fits the desk afresh: nothing of the kept layout is read, and the cards take the place the fit gives them.
@@ -400,8 +400,9 @@
       return clamp(Math.max(room - fit.mouseCardHeight(width), kept), MIN_SIZE.rules[1], room - MIN_SIZE.mouse[1])
     }
 
-    // Where the column has room, Mode sits at its middle, never higher than under a two-row Pinned card, so a second row of pins
-    // moves neither Mode nor Recent (Chris, 2026-11-17); with Pinned closed Mode sits at the top (ruled 2026-11-18).
+    // Where the column has room, Mode sits at its middle, never higher than under a three-row Pinned card, so pinning up to six
+    // tools moves neither Mode nor Recent (Chris, 2026-11-17; three rows 2026-12-02); with Pinned closed Mode sits at the top
+    // (ruled 2026-11-18).
     function placeRightColumn (x, width, columnHeight) {
       const bottom = TOP_MARGIN_PX + columnHeight
       const hasPins = isShown('pins')
@@ -417,8 +418,8 @@
       if (isShown('mode')) {
         const modeHeight = Math.max(MIN_SIZE.mode[1], Math.min(fit.modeCardHeight(width), bottom - top - recentRoom))
         const middle = TOP_MARGIN_PX + Math.round((columnHeight - modeHeight) / 2)
-        const underTwoRows = TOP_MARGIN_PX + fit.pinsCardHeightAtTwoRows() + CARD_GAP_PX
-        const wanted = hasPins ? Math.max(middle, underTwoRows) : TOP_MARGIN_PX
+        const underThreeRows = TOP_MARGIN_PX + fit.pinsCardHeightAtThreeRows() + CARD_GAP_PX
+        const wanted = hasPins ? Math.max(middle, underThreeRows) : TOP_MARGIN_PX
         const modeTop = Math.max(top, Math.min(wanted, bottom - recentRoom - modeHeight))
         place('mode', x, modeTop, width, modeHeight)
         top = modeTop + modeHeight + CARD_GAP_PX

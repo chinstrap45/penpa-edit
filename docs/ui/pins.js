@@ -147,12 +147,12 @@
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
     // The strip's rows are told apart by their tops; with no pin, its one row is the empty note.
-    fit.pinsCardHeightAtTwoRows = () => {
+    fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
       const rows = new Set(items.map((item) => item.offsetTop)).size
       // A strip with no gap set reads `normal`, which is none.
       const rowHeight = Math.max(0, ...items.map((item) => item.offsetHeight)) + (parseFloat(getComputedStyle(strip).rowGap) || 0)
-      return cards.pins.node.offsetHeight + Math.max(0, 2 - rows) * rowHeight
+      return cards.pins.node.offsetHeight + Math.max(0, 3 - rows) * rowHeight
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
