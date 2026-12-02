@@ -28,7 +28,7 @@
     function chip (entry, current) {
       const main = el('button', {
         type: 'button', class: 'ui-chip-main', 'aria-pressed': String(current), ...tooltipAttrs(toolOf(entry))
-      }, [chipLabel(toolOf(entry))])
+      }, [el('span', { class: 'ui-chip-label' }, [chipLabel(toolOf(entry))])])
       main.addEventListener('click', () => {
         engine.setTool(toolCall(entry))
         main.blur()

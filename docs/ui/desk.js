@@ -6,7 +6,9 @@
   const { boardView, rulesCard, deskOverlaps } = window
   const { CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, boxOf, meetingPairs } = deskOverlaps
 
-  const COLUMN_WIDTH_PX = 380
+  const LEFT_COLUMN_WIDTH_PX = 380
+  // Wide enough for the Pinned card's two columns of chips.
+  const RIGHT_COLUMN_WIDTH_PX = 410
   const MIN_COLUMN_WIDTH_PX = 240
   const MIN_BOARD_WIDTH_PX = 300
   const TOP_MARGIN_PX = 12
@@ -141,8 +143,8 @@
     node.classList.add('is-sized')
   }
 
-  const columnWidthFor = (deskWidth) => Math.max(MIN_COLUMN_WIDTH_PX,
-    Math.min(COLUMN_WIDTH_PX, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MIN_BOARD_WIDTH_PX) / 2)))
+  const columnWidthFor = (deskWidth, widest) => Math.max(MIN_COLUMN_WIDTH_PX,
+    Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MIN_BOARD_WIDTH_PX) / 2)))
 
   const columnMinWidth = (ids) => Math.max(MIN_COLUMN_WIDTH_PX, ...ids.map((id) => MIN_SIZE[id][0]))
 
@@ -284,11 +286,12 @@
         }
         return
       }
-      const columnWidth = columnWidthFor(width)
-      const rightX = width - DESK_MARGIN_PX - columnWidth
-      const boardX = DESK_MARGIN_PX + columnWidth + DESK_MARGIN_PX
-      stack(LEFT_COLUMN, DESK_MARGIN_PX, columnWidth)
-      stack(RIGHT_COLUMN, rightX, columnWidth)
+      const leftWidth = columnWidthFor(width, LEFT_COLUMN_WIDTH_PX)
+      const rightWidth = columnWidthFor(width, RIGHT_COLUMN_WIDTH_PX)
+      const rightX = width - DESK_MARGIN_PX - rightWidth
+      const boardX = DESK_MARGIN_PX + leftWidth + DESK_MARGIN_PX
+      stack(LEFT_COLUMN, DESK_MARGIN_PX, leftWidth)
+      stack(RIGHT_COLUMN, rightX, rightWidth)
       position('board', boardX, TOP_MARGIN_PX, rightX - DESK_MARGIN_PX - boardX)
       if (!saved.board?.h) {
         setHeight(cards.board.node, Math.max(MIN_SIZE.board[1], height - 2 * TOP_MARGIN_PX))
@@ -557,7 +560,7 @@
       const hasRight = shownIds(RIGHT_COLUMN).length > 0
       const gapCount = 2 + Number(hasLeft) + Number(hasRight)
       const leftMin = hasLeft ? columnMinWidth(LEFT_COLUMN) : 0
-      let rightWidth = hasRight ? Math.max(columnWidthFor(width), columnMinWidth(RIGHT_COLUMN)) : 0
+      let rightWidth = hasRight ? Math.max(columnWidthFor(width, RIGHT_COLUMN_WIDTH_PX), columnMinWidth(RIGHT_COLUMN)) : 0
 
       const boardMax = Math.max(MIN_SIZE.board[0], width - gapCount * DESK_MARGIN_PX - leftMin - rightWidth)
       const board = cards.board

@@ -19,7 +19,7 @@ function pageStateInPage () {
   const chips = (strip) => [...document.querySelectorAll(`${strip} .ui-chip-main`)].map((chip) => {
     const shortcut = chip.querySelector('.ui-chip-num')
     return {
-      shortcut: shortcut?.textContent.trim() ?? null,
+      shortcut: shortcut?.textContent.trim() || null,
       label: [...chip.childNodes].filter((n) => n !== shortcut).map((n) => n.textContent).join('').trim(),
       current: chip.getAttribute('aria-pressed') === 'true'
     }
