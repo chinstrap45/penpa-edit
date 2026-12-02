@@ -307,7 +307,7 @@ describe('a resize keeps what the solver set on the puzzle', () => {
       assert.equal(await page.evaluate(() => engine.saveProgress()), true)
       await page.reload()
       await waitForDesk(page)
-      await settleTo(() => pinned(page), ['Sudoku > Corner'], 'the pin stays removed')
+      await settleTo(() => pinned(page), ['Corner'], 'the pin stays removed')
       assert.equal(await page.evaluate(() => engine.getSettings().conflict_detection), 2, 'conflicts stay off')
       assert.notEqual(await page.evaluate(() => engine.getPuzzleId()), idBefore, 'the reload kept the resized board')
       await settleTo(() => rulesSize(page), size, 'the Rules card keeps its width and height')
