@@ -1,5 +1,5 @@
 // One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Board card's label, the Mouse card's headline, the Pinned chips and the Recent chips,
-// the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
+// the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip; a chip shortens that name by meaning. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { animationsDone, chipName, chipTextOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForDesk, WCAG_AA_TEXT, useTool } from './page.mjs'
