@@ -171,8 +171,6 @@
       return keys.length ? `${face.title ?? face.label} (${keys.join(', ')})` : face.title
     }
 
-    const titleAttrs = (title) => (title === undefined ? {} : { title })
-
     function chip (pin, face, slot, current) {
       const { label } = face
       const shortcut = SHORTCUT_LABELS[slot]
@@ -182,8 +180,8 @@
         type: 'button',
         class: 'ui-chip-main',
         'aria-pressed': String(current),
-        ...titleAttrs(chipTitle(pin, face, slot)),
-        ...(fullName ? { 'aria-label': fullName } : {})
+        title: chipTitle(pin, face, slot),
+        'aria-label': fullName
       }, [...(shortcut ? [el('span', { class: 'ui-chip-num' }, [shortcut]), ' '] : []), face.text])
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
@@ -194,7 +192,7 @@
       main.addEventListener('click', choose)
       // Turning shortcuts on or off changes no chip and fires no engine `change`, so the title is read again as the chip is reached.
       const refreshTitle = () => {
-        const { title } = titleAttrs(chipTitle(pin, face, slot))
+        const title = chipTitle(pin, face, slot)
         title === undefined ? main.removeAttribute('title') : main.setAttribute('title', title)
       }
       main.addEventListener('pointerenter', refreshTitle)

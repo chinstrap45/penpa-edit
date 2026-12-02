@@ -15,7 +15,7 @@
     ['move', 'Moving things']
   ]
 
-  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip and the first name of the tree's row, with `chipLabel` after it in parentheses.
+  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip (followed by the full label on a shortened chip) and the first name of the tree's row, with `chipLabel` after it in parentheses.
   const TOOL_WORDING = {
     'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the 2nd colour; drag paints many.'],
     'multicolor/': ['shade', 'Colour selected cells', 'Select cells, then type a digit or pick a colour.'],

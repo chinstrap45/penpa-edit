@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { animationsDone, chipName, chipTextOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForDesk, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { readPageState } from './ui-fuzz/page-state.mjs'
 
 const browser = useBrowser()
 
@@ -206,6 +207,16 @@ describe('chip text shortened by meaning', () => {
     const titles = await mains(page, 'Pinned').evaluateAll((nodes) => nodes.map((n) => n.title))
     assert.deepEqual(titles, ['Digits: Sudoku > Normal (Z)', 'Corner marks: Sudoku > Corner (X, hold Shift)', 'Line: Line > Normal (C)', 'Wall (V)',
       'Number: Number > Normal', 'Shade cells'])
+  })
+
+  it('gives the UI fuzz each chip\'s full label, so two tools that read the same stay apart', async () => {
+    const { page } = opened
+    await pinTools(page, [SUDOKU_SYMBOL, { mode: 'line', submode: '1' }])
+    await setTool(page, { mode: 'sudoku', submode: '1' })
+    await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], 'Sudoku')
+    const { pins, recent } = await readPageState(page, [])
+    assert.deepEqual(pins.map((chip) => [chip.shortcut, chip.label]), [['Z', 'Sudoku'], ['X', 'Line > Normal']])
+    assert.equal(recent[0].label, 'Sudoku > Normal')
   })
 
   it('keeps the mode of a sub-mode that needs it', async () => {

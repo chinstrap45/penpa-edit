@@ -30,8 +30,8 @@
         type: 'button',
         class: 'ui-chip-main',
         'aria-pressed': String(current),
-        ...(face.title === undefined ? {} : { title: face.title }),
-        ...(face.fullName === undefined ? {} : { 'aria-label': face.fullName })
+        title: face.title,
+        'aria-label': face.fullName
       }, [face.text])
       main.addEventListener('click', () => {
         engine.setTool(toolCall(entry))

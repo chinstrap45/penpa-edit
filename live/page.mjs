@@ -438,10 +438,11 @@ export async function toggleInCardsMenu (page, name) {
 
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
-// A chip's text is its shortcut key (Z, X, C or V) and then the tool's name; a later chip has no key.
+// A chip's text is its shortcut key (Z, X, C or V) and then the tool's name, in full or shortened; a later chip has no key.
 export const chipName = (text) => text.replace(/^[ZXCV]\s+/, '').trim()
 
-// The tools whose chip text is not their full label, by 'mode/sub-mode' (docs/ui/tool-guide.js).
+// The tools whose chip text is not their full label, by 'mode/sub-mode'. Written out here, not read from docs/ui/tool-guide.js,
+// so the live tests can disagree with it.
 const SHORT_CHIP_TEXT = {
   'line/1': 'Line',
   'lineE/1': 'Edge',
