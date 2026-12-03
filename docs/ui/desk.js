@@ -4,14 +4,13 @@
 
   const { el, addTooltip, readStored, storeFlag, clamp } = window.uiKit
   const { boardView, rulesCard, deskOverlaps } = window
-  const { CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, boxOf, meetingPairs } = deskOverlaps
+  const { CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, TOP_MARGIN_PX, boxOf, meetingPairs } = deskOverlaps
 
   const LEFT_COLUMN_WIDTH_PX = 380
   // Wide enough for the Pinned card's two columns of chips.
   const RIGHT_COLUMN_WIDTH_PX = 410
   const MIN_COLUMN_WIDTH_PX = 240
   const MIN_BOARD_WIDTH_PX = 300
-  const TOP_MARGIN_PX = 12
   const MIDDLE_ROUNDING_PX = 1
   const LEFT_WIDTH_STEP_PX = 8
   const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
@@ -337,7 +336,7 @@
       shownIds().forEach(keepInside)
     }
 
-    const { overlappingPairs, repairOverlaps, keepGrowthClear } = deskOverlaps.create({
+    const { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear } = deskOverlaps.create({
       desk,
       cards,
       minBoardWidth: MIN_SIZE.board[0],
@@ -673,14 +672,13 @@
           const { node } = cards[id]
           const pushes = above && (!first || saved[above.id]?.fitted)
           const clear = pushes && above.node.offsetTop + above.node.offsetHeight + CARD_GAP_PX
-          // Below the desk's bottom it would leave the window, so the card the solver put it under stays over it.
-          const fits = clear + minHeightOf(id) <= desk.clientHeight - EDGE_MARGIN_PX
-          if (saved[id]?.fitted && clear && node.offsetTop < clear && fits) {
+          // With less room than its least height it would leave the column, so the card the solver put it under stays over it.
+          const room = columnBottom() - clear
+          if (saved[id]?.fitted && clear && node.offsetTop < clear && room >= minHeightOf(id)) {
             node.style.top = `${clear}px`
-            // Setting `top` alone leaves the card's height running past the desk's bottom.
-            const room = desk.clientHeight - EDGE_MARGIN_PX - clear
+            // Setting `top` alone leaves the card's height running past the column's bottom.
             if (node.offsetHeight > room) {
-              setHeight(node, Math.max(minHeightOf(id), room))
+              setHeight(node, room)
             }
             keepFitted([id])
           }
@@ -1075,7 +1073,7 @@
       setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
-  // A failed load needs no second report: main.js shows its error dialog. Anything else that stopped the desk is thrown
+  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk is thrown
   // again, so it shows as a page error.
   window.deskReady.catch((error) => engine.ready.then(() => { throw error }, () => {}))
 })()

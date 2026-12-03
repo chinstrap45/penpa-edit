@@ -1,8 +1,11 @@
-body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4dc; }
+body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(--ui-desk-ground); }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
-:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; }
+:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-height: 60px; }
 .wa-dark { --ui-ink: #e3e6eb; }
+/* The desk, its cards and its bar; the loading screen and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
+:root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
+.wa-dark, .boot-dark .boot { --ui-desk-ground: #16181d; --ui-card-fill: #22252c; --ui-head-fill: #2b2f38; --ui-card-edge: #3a3f4b; --ui-board-fill: var(--ui-card-fill); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
 
 /* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, pills, circles and Web Awesome's own. */
@@ -14,7 +17,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* Web Awesome's brand blue, named again on each theme class, where its own theme sets it. */
 :root, .wa-light, .wa-dark { --wa-color-brand-fill-loud: var(--ui-accent); --wa-color-brand-border-loud: var(--ui-accent); --wa-color-brand-on-loud: oklch(1 0 0); --wa-color-focus: var(--ui-accent-ring); }
 .ui-root {
-    --ui-bar-height: 60px;
     --ui-bar-padding: 14px;
     --ui-bar-z: 950;
     /* White on it is 6.6:1. */
@@ -40,7 +42,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     /* A faint white laid over the bar's own ground. */
     --ui-bar-lift: oklch(1 0 0 / .1);
     padding: 0 var(--ui-bar-padding);
-    background: #2b2f38;
+    background: var(--ui-bar-fill);
     color: #eef0f4;
     box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
     z-index: var(--ui-bar-z);
@@ -62,7 +64,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     left: 0; right: 0; top: var(--ui-bar-height); bottom: 0;
     background:
         radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .09) 1px, transparent 0) 0 0 / 22px 22px,
-        #e7e4dc;
+        var(--ui-desk-ground);
     overflow: hidden;
 }
 
@@ -71,8 +73,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    background: #fbfaf7;
-    border: 1px solid var(--ui-field-edge);
+    background: var(--ui-card-fill);
+    border: 1px solid var(--ui-card-edge);
     border-radius: var(--ui-radius-l);
     box-shadow: 0 2px 10px rgba(40, 35, 20, .14);
     z-index: 20;
@@ -86,7 +88,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     height: 28px;
     flex: none;
     padding: 0 10px;
-    background: #ece8de;
+    background: var(--ui-head-fill);
     border-bottom: 1px solid #ddd7c8;
     border-radius: var(--ui-radius-l) var(--ui-radius-l) 0 0;
     cursor: grab;
@@ -96,7 +98,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-rules.is-sized .ui-body { max-height: none; }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
-.ui-head:has(.ui-unpin-all) .ui-close { margin-left: 0; }
+.ui-head:has(.ui-unpin-all:not([hidden])) .ui-close { margin-left: 0; }
+.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-pins-hint-icon svg { vertical-align: -2px; }
 .ui-card.is-dragging { box-shadow: 0 12px 32px rgba(40, 35, 20, .32); }
 .ui-card.is-dragging .ui-head { cursor: grabbing; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
@@ -131,7 +135,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); }
 
 /* White, so the white canvas shows no box; the coordinates keep their tinted gutter. */
-.ui-card-board { background: oklch(1 0 0); }
+.ui-card-board { background: var(--ui-board-fill); }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
    board outgrows the card it starts at the top left and the body scrolls. */
@@ -247,26 +251,28 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
 .ui-card-recent .ui-body { min-height: 0; }
-/* The empty note is at least as tall as a chip; the room the desk reserves under Pinned counts it as one chip. */
-.ui-chip, .ui-pins-empty { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
+/* An empty slot is as tall as a chip: the room the desk reserves under Pinned is measured off whichever the strip holds. */
+.ui-chip, .ui-slot { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
 .ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(var(--ui-text-m) * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
 .ui-chip:hover { background: #f6f4ee; }
 .ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
-.ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: var(--ui-text-s); color: var(--ui-label-ink); }
+.ui-slot { display: flex; overflow: hidden; border: 1px dashed oklch(0.82 0.018 90); border-radius: var(--ui-radius-m); }
+.ui-slot .ui-chip-num { background: oklch(0.93 0.01 90); color: oklch(0.48 0.015 90); }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
 .ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale, 1)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-.ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale, 1) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
 .ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
-.ui-preset-row > wa-button::part(base) { height: 28px; min-height: 0; padding: 0 8px; }
+.ui-preset-row > wa-button::part(base) { height: var(--ui-preset-row-height); min-height: 0; padding: 0 8px; }
+.ui-preset-name-row wa-input { --wa-form-control-height: var(--ui-preset-row-height); }
 /* The name field's label is for assistive tech: the placeholder says what to type. */
 .ui-preset-name::part(form-control-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ui-entry-row { display: flex; align-items: center; gap: 2px; }
@@ -312,11 +318,10 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-solved-message { white-space: pre-wrap; }
 .ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: var(--ui-label-ink); }
 
-body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { background: #16181d; }
-.ui-dark .ui-desk { background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px, #16181d; }
-.ui-dark .ui-card { background: #22252c; border-color: #3a3f4b; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.ui-dark .ui-desk { background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px, var(--ui-desk-ground); }
+.ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
 .ui-root.ui-dark { --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
-.ui-dark .ui-head { background: #2b2f38; border-bottom-color: #3a3f4b; color: #b9bfcb; }
+.ui-dark .ui-head { background: var(--ui-head-fill); border-bottom-color: var(--ui-card-edge); color: #b9bfcb; }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
 .ui-dark .ui-rules-line a { color: #8fb4ff; }
 .ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
@@ -351,7 +356,8 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, var(--ui-chip-ground)); }
 /* A white ring, so a style dot still shows on the dark label. */
 .ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
-.ui-dark .ui-pins-empty { color: #a9b0bd; }
+.ui-dark .ui-slot { border-color: oklch(0.42 0.022 264); }
+.ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); color: oklch(0.72 0.015 264); }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background-color: #000; }
@@ -446,11 +452,11 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-pin-toggle:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
 .ui-dark .ui-picker-row > .ui-pin-toggle { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); color: oklch(0.9241 0.0075 260.73); }
 
-.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
+.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--ui-desk-ground); font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
 .ui-paste { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
 .ui-paste h1 { font-size: var(--ui-text-xl); margin: 0; }
-.ui-paste .ui-help { margin: 0 0 8px; }
-.ui-paste code { overflow-wrap: anywhere; }
+.ui-paste-note { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
+.ui-dark .ui-paste-note { color: oklch(0.8 0.012 264); }
 .ui-paste .ui-paste-open { align-self: flex-start; }
 .ui-paste-error { margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
@@ -473,11 +479,18 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-shortcut kbd { display: inline-block; min-width: 2.2em; padding: 1px 6px; margin-right: 4px; border: 1px solid oklch(0.8798 0.0213 88.73); border-radius: var(--ui-radius-s); font: var(--ui-text-s) ui-monospace, monospace; text-align: center; }
 .ui-dark .ui-shortcut kbd { border-color: #3a3f4b; }
 
-/* Penpa's SweetAlert popups (the answer check's, a link error's) take the page dialog's look. solve.html alone loads this
+/* Penpa's SweetAlert popups (the answer check's among them) take the page dialog's look. solve.html alone loads this
    sheet, so index.html's popups keep SweetAlert's own. */
-.swal2-container .swal2-popup { font-family: var(--ui-font); background: var(--wa-color-surface-raised); color: var(--ui-ink); border-radius: var(--wa-border-radius-l); }
-.swal2-container .swal2-title, .swal2-container .swal2-html-container { color: inherit; }
-.swal2-container .swal2-styled.swal2-confirm { font-family: var(--ui-font); background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud); border-radius: var(--wa-border-radius-m); }
+/* `!important` beats the sheet SweetAlert adds after this one, and the inline styles it sets on a popup's parts. */
+.swal2-container .swal2-popup { display: block !important; width: 420px; padding: 20px 22px 18px; text-align: left; font-family: var(--ui-font); background: var(--wa-color-surface-raised); color: var(--ui-ink); border-radius: var(--wa-border-radius-l); }
+.swal2-container .swal2-icon { display: none !important; }
+.swal2-container .swal2-title, .swal2-container .swal2-html-container { padding: 0; color: inherit; text-align: left; }
+.swal2-container .swal2-title { font-size: var(--ui-text-l); font-weight: 700; }
+.swal2-container .swal2-html-container { margin: 12px 0 0; font-size: var(--ui-text-m); line-height: 1.45; }
+.swal2-container .swal2-html-container * { text-align: left !important; }
+.swal2-container .swal2-html-container :is(h1, h2, h3) { margin: 6px 0 0; font-size: var(--ui-text-m); font-weight: 600; color: inherit; }
+.swal2-container .swal2-actions { justify-content: flex-end; width: 100%; margin: 18px 0 0; }
+.swal2-container .swal2-styled.swal2-confirm { margin: 0; padding: 8px 16px; font-size: var(--ui-text-m); font-family: var(--ui-font); background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud); border-radius: var(--wa-border-radius-m); }
 /* SweetAlert rings a focused button in its purple; a wa-button rings only a keyboard focus, in the page's focus colour. */
 .swal2-container .swal2-styled:is(:focus, :focus-visible) { box-shadow: none; }
 .swal2-container .swal2-styled:focus-visible { outline: var(--wa-focus-ring); outline-offset: var(--wa-focus-ring-offset); }
@@ -490,3 +503,18 @@ wa-dialog.ui-welcome { --width: 660px; }
 .ui-welcome .ui-welcome-more { margin-top: 18px; }
 .ui-dark .ui-welcome-columns { --ui-pic-ground: oklch(0.22 0.012 264); --ui-pic-paper: oklch(0.34 0.018 264); --ui-pic-line: oklch(0.46 0.02 264); --ui-pic-ink: oklch(0.92 0.008 264); }
 .ui-dark .ui-welcome p { color: oklch(0.8 0.012 264); }
+
+/* The loading screen (live/build-solve.mjs puts it first in the body): the default layout's outlines in the cards' own
+   colours, over Penpa+'s page until the desk or the paste page is there. A page with no link shows the ground alone. */
+body { overflow: hidden; }
+.boot { position: fixed; inset: 0; z-index: 1000; background: var(--ui-desk-ground); }
+.boot > * { display: none; position: absolute; box-sizing: border-box; }
+.boot-link .boot > * { display: block; }
+.boot-bar { left: 0; right: 0; top: 0; height: var(--ui-bar-height); background: var(--ui-bar-fill); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.boot-card { border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-l); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-card-fill) 28px); }
+.boot-card[data-card="mouse"] { left: 14px; top: 72px; bottom: 12px; width: 19%; }
+.boot-card[data-card="board"] { left: calc(19% + 26px); right: calc(30% + 26px); top: 70px; bottom: 12px; background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }
+.boot-card[data-card="pins"] { right: 14px; top: 72px; width: 30%; height: 112px; }
+.boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
+body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
+

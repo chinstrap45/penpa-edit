@@ -4,7 +4,7 @@
 // and scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
+import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, placedEntry } from './desk-layout.mjs'
 import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -16,6 +16,8 @@ const browser = useBrowser()
 const LAPTOPS = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1536, height: 864 }]
 const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
+// desk.js's gap between the Board and a card beside it.
+const DESK_MARGIN_PX = 14
 const TRIAL_NARROW = { width: 1100, height: 720 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
@@ -542,6 +544,44 @@ describe('the desk holds together', () => {
     assert.deepEqual(gaps(read), gaps(before), 'Recent needed no move, and keeps its gaps and size')
   })
 
+  const APART_WHEN_WIDE = [
+    // In the smaller window Mouse comes up over the Board, too far across for the Board to narrow clear, and Pinned comes in over the
+    // Board with Mode in its way beside it.
+    ['narrows the Board clear of one card once another that kept it from narrowing has moved (#617)', {
+      board: { x: 50, y: 40, w: 700, h: 790 },
+      mouse: { x: 300, y: 856, w: 460, h: 146 },
+      pins: { x: 830, y: 415, w: 560, h: 356 },
+      mode: { x: 1400, y: 300, w: 374, h: 190 }
+    }, ({ Board, Pinned }) => assert.equal(Board.x + Board.w + DESK_MARGIN_PX, Pinned.x, 'the Board ends beside Pinned')],
+    // In the smaller window Mouse lies over both Mode and the Board, and has room beside the Board only once it is under Mode.
+    ['moves a card beside the Board once it has moved down from under another (#617)', {
+      board: { x: 970, y: 8, w: 320, h: 950 },
+      mouse: { x: 390, y: 300, w: 530, h: 580 },
+      pins: { x: 1500, y: 230, w: 370, h: 310 },
+      mode: { x: 190, y: 10, w: 430, h: 275 }
+    }, ({ Board, Mouse, Mode }) => {
+      assert.equal(Mouse.y, Mode.y + Mode.h + CARD_GAP_PX, 'Mouse is under Mode')
+      assert.equal(Mouse.x + Mouse.w + CARD_GAP_PX, Board.x, 'and beside the Board')
+    }]
+  ]
+  const shrinksClear = async (apart, checkPlaces) => {
+    opened = await openSolvePage(browser(), KILLER, { contextOptions: { viewport: WIDE } })
+    const { page } = opened
+    const { desk } = await deskSettled(page)
+    await dragFrom(page, await headPoint(page, 'Mode'), -20, 0)
+    await keepEntries(page, Object.fromEntries(Object.entries(apart).map(([id, box]) => [id, placedEntry(box, { width: desk.w, height: desk.h })])))
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(cardOverlaps(await deskSettled(page)), [], 'the cards start apart')
+    await page.setViewportSize({ width: 1600, height: 900 })
+    const read = await deskSettled(page)
+    assert.deepEqual(cardOverlaps(read), [], JSON.stringify(read.cards))
+    checkPlaces(read.cards)
+  }
+  for (const [title, apart, checkPlaces] of APART_WHEN_WIDE) {
+    it(title, () => shrinksClear(apart, checkPlaces))
+  }
+
   it('keeps the solver\'s layout when a smaller window puts a card over another: nudged apart, never refitted (#344)', async () => {
     const page = await open(LAPTOPS[2])
     await deskSettled(page)
@@ -570,7 +610,14 @@ describe('the desk holds together', () => {
     await waitForDesk(page)
     // To the pixel: a card's own height is whole pixels while mended and may be a fraction after a reload.
     const whole = (cards) => JSON.stringify(cards, (key, value) => (typeof value === 'number' ? Math.round(value) : value))
-    await settleTo(async () => whole(await cardsOf(page)), whole(mended))
+    const kept = ({ Board, Mouse, Pinned }) => ({ Board, Mouse, Pinned })
+    await settleTo(async () => whole(kept(await cardsOf(page))), whole(kept(mended)))
+    // Recent's history lasts the visit, so the reloaded column is fitted without it, and it comes back where the solver put it.
+    await useUnpinnedTool(page)
+    const back = await deskSettled(page)
+    assert.deepEqual(cardOverlaps(back), [])
+    const anchor = ({ x, y, h }) => ({ x: Math.round(x), bottom: Math.round(y + h) })
+    assert.deepEqual(anchor(back.cards.Recent), anchor(mended.Recent))
   })
 
   it('lays the right column out again when nine pins make Pinned taller', async () => {

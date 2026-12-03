@@ -2,16 +2,16 @@ const Identity = {
   // For messages speaking in the first person
   appOwner: 'ChinStrap',
   // For dismissing popups
-  okButtonText: 'ok 🙂',
+  okButtonText: 'OK',
   // Titles specific to popup types
-  errorTitle: 'ChinStrap says',
-  infoTitle: 'ChinStrap says',
+  errorTitle: 'That didn’t work',
+  infoTitle: 'Good to know',
 
   solveTitle: undefined,
   solveDefaultMessage: 'Congratulations 🙂', // Default - Congratulations 🙂
   solveOKButtonText: 'Hurray!',
 
-  incorrectMessage: 'Keep trying 🙂',
+  incorrectMessage: 'Keep trying.',
 
   // Usage Button Amendments
   addUsageButtons: {

@@ -29,7 +29,7 @@ const DRAG_MOVES = 5
 const INTERRUPTIONS = ['Escape', 'resize', 'blur']
 const RELOAD_TIMEOUT_MS = 30000
 const PAUSE_KEY = 'F4'
-// The pins' own unpin buttons (docs/ui/pins.js): a role-and-name match on "Unpin " also takes the disabled "Unpin all" button.
+// The pins' own unpin buttons (docs/ui/pins.js): a role-and-name match on "Unpin " also takes the "Unpin all" button.
 // `live/unpin-all.live.mjs` checks it finds one per pin on the real page.
 export const UNPIN_SELECTOR = '.ui-pins .ui-chip-unpin'
 
