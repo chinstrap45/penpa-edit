@@ -1,7 +1,7 @@
-// A change of tool, however it is made, draws nothing over the board of `solve.html`.
+// A change of tool on `solve.html`, made in each way below, draws nothing over the board.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, animationsDone, newBoardSolveLink, openSolvePage, recentCard, useBrowser, useTool, waitForTool } from './page.mjs'
+import { afterChange, animationsDone, boardCanvasInPage, newBoardSolveLink, openSolvePage, recentCard, useBrowser, useTool, waitForTool } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -12,11 +12,11 @@ const SURFACE = { mode: 'surface', submode: null }
 
 // Runs in the page: from now until `__stopWatch()`, notes in every frame each element drawn over the visible grid that was not
 // drawn there when the watch began. A frame is read, not the settled page, so something that fades out again is seen.
-function watchOverBoardInPage () {
+function watchOverBoardInPage (canvas) {
   const body = document.querySelector('section[aria-label="Board"] .ui-body')
   const drawnOver = () => {
     const view = body.getBoundingClientRect()
-    const grid = [...body.querySelectorAll('canvas')].find((c) => c.offsetWidth > 0).getBoundingClientRect()
+    const grid = canvas.getBoundingClientRect()
     const [left, right] = [Math.max(view.left, grid.left), Math.min(view.right, grid.right)]
     const [top, bottom] = [Math.max(view.top, grid.top), Math.min(view.bottom, grid.bottom)]
     return [...document.body.querySelectorAll('*')].filter((node) => {
@@ -48,7 +48,7 @@ describe('a tool change', () => {
 
   async function assertNothingDrawn (change, want) {
     const { page } = opened
-    await page.evaluate(watchOverBoardInPage)
+    await page.evaluate(watchOverBoardInPage, await page.evaluateHandle(boardCanvasInPage))
     await change(page)
     await waitForTool(page, want)
     await afterChange(page)

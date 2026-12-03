@@ -1,5 +1,5 @@
 // The pin colours the checks expect: Chris's six (2026-12-02), by colour number, each with its keycap tab's letter.
-export const WHITE_LETTER = 'oklch(1 0 0)'
+const WHITE_LETTER = 'oklch(1 0 0)'
 // #14171c.
 const DARK_LETTER = 'oklch(0.2037 0.011 260.67)'
 export const FIRST_SIX = [

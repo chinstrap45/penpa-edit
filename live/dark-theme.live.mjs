@@ -85,7 +85,11 @@ for (const theme of ['light', 'dark']) {
     it('the Board label and every card text meet 4.5:1, for each style of three tools', async () => {
       const { context, page } = await openIn(theme)
       await page.addScriptTag({ content: `window.__lowContrast = ${lowContrastTextInPage}` })
-      const lowContrast = () => settle(() => page.evaluate((min) => window.__lowContrast(min), WCAG_AA_TEXT), [])
+      const lowContrast = async () => {
+        // The Board label eases to a new tool's colour; its text is read once it has arrived.
+        await animationsDone(page)
+        return settle(() => page.evaluate((min) => window.__lowContrast(min), WCAG_AA_TEXT), [])
+      }
       assert.deepEqual(await lowContrast(), [], 'on opening')
       for (const tool of TOOLS) {
         await page.evaluate((t) => engine.setTool(t), tool)
