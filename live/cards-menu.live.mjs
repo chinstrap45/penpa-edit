@@ -8,13 +8,13 @@ import {
   cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, DESK_SIZE, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool,
   toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
 } from './page.mjs'
-import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
 const FULL_HD = { viewport: { width: 1920, height: 1080 } }
-// The link carries rules, so the Rules card is more than its one-line note, and pins, so Z, X, C and V and Tab have tools.
+// The link carries rules, so there is a Rules card, and pins, so Z, X, C and V and Tab have tools.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 const PINS = ['Sudoku Normal', 'Line Normal', 'Wall']
 const LEFT = ['Rules', 'Mouse']
@@ -26,7 +26,6 @@ const open = (contextOptions = FULL_HD) => newBoardSolveLink(browser(), PINS, SO
   .then((link) => openSolvePage(browser(), link, { served: true, contextOptions }))
 
 const near = (a, b) => Math.abs(a - b) <= ROUNDING_PX
-const sameBox = (a, b) => ['x', 'y', 'w', 'h'].every((edge) => near(a[edge], b[edge]))
 const boxesMeet = (b, c) => b.x + ROUNDING_PX < c.x + c.w && c.x + ROUNDING_PX < b.x + b.w && b.y + ROUNDING_PX < c.y + c.h && c.y + ROUNDING_PX < b.y + b.h
 
 function assertTidy ({ desk, cards }, what) {
@@ -55,7 +54,7 @@ function assertTidy ({ desk, cards }, what) {
 
 function assertSamePlaces (now, was, what, names = CARDS) {
   names.forEach((name) => {
-    assert.equal(sameBox(now.cards[name], was.cards[name]), true,
+    assert.equal(sameBox(now.cards[name], was.cards[name], ROUNDING_PX), true,
       `${what}: ${name} keeps its place: ${JSON.stringify(now.cards)} against ${JSON.stringify(was.cards)}`)
   })
 }

@@ -3,7 +3,7 @@
 // fuzz rule after each step, cards-do-not-overlap among them; the other tests read the cards' boxes themselves.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { useBrowser } from './page.mjs'
+import { useBrowser, newBoardSolveLink } from './page.mjs'
 import { CARD_GAP_PX, SLACK_PX } from './desk-layout.mjs'
 import { dragAction as drag, resizeAction as resize, scriptedList } from './ui-fuzz/actions.mjs'
 import { runActionList } from './ui-fuzz/engine.mjs'
@@ -71,7 +71,8 @@ describe('a card that grows on a layout the solver changed', () => {
 
   it('a card the growth pushes moves on whatever it then covers', async () => {
     // Recent dragged up to 10 px under Mode, so Mode's move reaches it.
-    await replays('akari', [...MODE_UNDER_PINNED, drag('Recent', 0, -240), drag('Recent', 0, 20), LOAD_DEFAULTS])
+    // A pick first, so Recent has a chip and is on the page to drag.
+    await replays('akari', [['mode pick', 232], ...MODE_UNDER_PINNED, drag('Recent', 0, -240), drag('Recent', 0, 20), LOAD_DEFAULTS])
   })
 
   it('a card the solver put over the growing one stays where it is', async () => {
@@ -115,11 +116,8 @@ describe('a card that grows on a layout the solver changed', () => {
   })
 
   it('Rules, dragged by hand, stays clear of Mouse on a preset load', async () => {
-    await replays('starbattle', RULES_DRAGGED)
-  })
-
-  it('Rules with no rules text keeps its one-line height on a preset load after a drag', async () => {
-    const { before, after } = await boxesAround('starbattle', RULES_DRAGGED)
-    assert.equal(after.Rules.height, before.Rules.height)
+    // None of the fuzz's puzzles has rules, so this one runs on a board that does.
+    const ruled = { name: 'ruled board', source: await newBoardSolveLink(browser(), undefined, 'Shade some cells.') }
+    await runActionList({ openTarget: openTarget(browser()), puzzle: ruled, actions: scriptedList(RULES_DRAGGED) })
   })
 })

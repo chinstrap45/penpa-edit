@@ -687,13 +687,13 @@ describe('the desk\'s own settings in the dialog', () => {
   it('resets the layout', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const rules = page.getByRole('region', { name: 'Rules' })
-    const start = await rules.boundingBox()
-    await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
-    assert.notDeepEqual(await rules.boundingBox(), start, 'the card moved')
+    const mouse = page.getByRole('region', { name: 'Mouse' })
+    const start = await mouse.boundingBox()
+    await dragFrom(page, await headPoint(page, 'Mouse'), 120, 70)
+    assert.notDeepEqual(await mouse.boundingBox(), start, 'the card moved')
     const dialog = await openSettings(page)
     await pageGroup(dialog).getByRole('button', { name: 'Reset layout' }).click()
-    await settleTo(() => rules.boundingBox(), start)
+    await settleTo(() => mouse.boundingBox(), start)
   })
 
   it('has no preset delete group (a preset is deleted from the preset list)', async (t) => {

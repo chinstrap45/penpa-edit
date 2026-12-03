@@ -212,6 +212,20 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: [card('Recent', 1005, 300, 380, 98)] }, { action: action('reload'), before }),
         ['the reload moved Recent from 1005,326 380x136 to 1005,300 380x98'])
     })
+    const withRecent = (shown) => [card('Recent', 1005, 326, 380, 136, { shown })]
+    const reloaded = (was, is, extra = {}) => check('reload-keeps-layout-and-pins', { cards: withRecent(is.length > 0), recent: is, ...extra },
+      { action: action('reload'), before: { cards: withRecent(was.length > 0), recent: was } })
+    const LINE = [pin(null, 'Line > Normal')]
+    it('holds when a reload empties Recent and hides it, and fails when it hides a Recent with chips', () => {
+      assert.deepEqual(reloaded(LINE, []), [])
+      const hidden = { cards: withRecent(false), recent: LINE }
+      assert.deepEqual(check('reload-keeps-layout-and-pins', hidden, { action: action('reload'), before: { cards: withRecent(true), recent: LINE } }),
+        ['the reload closed Recent'])
+    })
+    it('holds when a reload on another tool brings Recent, and fails on the same tool', () => {
+      assert.deepEqual(reloaded([], LINE, { tool: { mode: 'line', submode: '1', style: 5 } }), [])
+      assert.deepEqual(reloaded([], LINE), ['the reload opened Recent'])
+    })
     describe('when Pinned shrinks and Recent shrinks with its bottom on the desk\'s bottom (#392)', () => {
       const column = (pinnedHeight, recentY, recentHeight) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Recent', 1006, recentY, 380, recentHeight)]
       const before = { undoLine: true, cards: column(124.375, 808, 80), recent: [pin(null, 'Line Normal')] }

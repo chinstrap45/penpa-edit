@@ -438,10 +438,11 @@ export const KINDS = [
     run: async (page, c) => {
       await openCardsMenu(page)
       const item = cardsMenuItem(page, CLOSEABLE_CARDS[c])
-      const shown = await item.evaluate((node) => node.checked)
-      if (!shown) await item.click()
+      const { checked, disabled } = await item.evaluate((node) => ({ checked: node.checked, disabled: node.disabled }))
+      if (!checked && !disabled) await item.click()
       await closeCardsMenu(page)
-      if (shown) return 'already shown'
+      if (disabled) return 'nothing to show in this puzzle'
+      if (checked) return 'already shown'
     }
   },
   {

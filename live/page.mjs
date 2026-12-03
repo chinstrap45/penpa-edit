@@ -178,6 +178,8 @@ export function shadeInPage (cell) {
 }
 
 export const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
+// The end of the key desk.js keeps each closed card under.
+export const CLOSED_KEY_SUFFIX = '-closed-v1'
 
 export const THEME_KEY = 'chinstrap-solve-theme-v1'
 // The localStorage key ui/welcome.js marks the welcome seen under. Its string is the old tour's, so a visitor who has seen the tour is not welcomed.
@@ -367,6 +369,13 @@ export async function waitForDesk (page) {
   await page.evaluate(() => engine.ready)
 }
 
+// Opens `link` on a page already open: the address changes only after the `#`, so a reload is what loads it.
+export async function loadLink (page, link) {
+  await page.goto(page.url().split('#')[0] + link)
+  await page.reload()
+  await waitForDesk(page)
+}
+
 export async function openSolvePage (browser, query, options = {}) {
   const opened = await openPenpa(browser, query, { solve: true, contextOptions: DESK_SIZE, ...options })
   await waitForDesk(opened.page)
@@ -477,6 +486,16 @@ export async function useTool (page, tool) {
   await setTool(page, tool)
   await waitForTool(page, tool)
   await afterChange(page)
+}
+
+// Uses the link's first tool that is neither pinned nor current, so the Recent card, hidden while empty, has a chip.
+export async function useUnpinnedTool (page) {
+  await useTool(page, await page.evaluate(() => {
+    const { toolKey } = window.toolGuide
+    const current = toolKey(engine.getTool())
+    const { mode, submode } = engine.listTools().find((t) => !window.pinList.list.has(t) && toolKey(t) !== current)
+    return { mode, submode }
+  }))
 }
 
 export async function setTheme (page, theme) {
