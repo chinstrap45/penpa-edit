@@ -34,10 +34,31 @@
       if (!isNew().length) {
         return
       }
+      const nudged = new Set()
+      // A card that moved may have been all that kept the Board from narrowing, or another card from moving, so the pairs still
+      // left are tried again. It ends: a card is moved below another or squeezed once, and one moved beside the Board lands clear of every card.
+      const pushed = new Set()
+      let didMove
+      do {
+        if (narrowBoard(isNew())) {
+          nudged.add('board')
+        }
+        const moved = isNew().flatMap((pair) => moveApart(pair, pushed))
+        moved.forEach((id) => nudged.add(id))
+        didMove = moved.length > 0
+      } while (didMove)
+      nudged.forEach((id) => keepDeskChange(id))
+      // A fitted card's place is kept in memory only; with a layout kept, the nudge is written too.
+      if (nudged.size) {
+        writeKeptLayout()
+      }
+    }
+
+    function narrowBoard (pairs) {
       const board = cards.board.node
       let left = board.offsetLeft
       let right = left + board.offsetWidth
-      isNew().filter((pair) => pair.includes('board')).forEach((pair) => {
+      pairs.filter((pair) => pair.includes('board')).forEach((pair) => {
         const other = cards[pair.find((id) => id !== 'board')].node
         if (other.offsetLeft + other.offsetWidth / 2 < (left + right) / 2) {
           left = Math.max(left, other.offsetLeft + other.offsetWidth + DESK_MARGIN_PX)
@@ -45,41 +66,37 @@
           right = Math.min(right, other.offsetLeft - DESK_MARGIN_PX)
         }
       })
-      const nudged = []
-      if (right - left >= minBoardWidth) {
-        Object.assign(board.style, { left: `${left}px`, width: `${right - left}px` })
-        nudged.push('board')
+      if (right - left < minBoardWidth) {
+        return false
       }
-      const moved = new Set()
+      Object.assign(board.style, { left: `${left}px`, width: `${right - left}px` })
+      return true
+    }
+
+    // The ids it moved. The Board only narrows; with no room below it a card it could not narrow clear of moves aside, and with no
+    // room to move either of two other cards they are squeezed apart, else the overlap stays (the desk is too small).
+    function moveApart ([a, b], pushed) {
+      if (!boxesMeet(boxOf(cards[a].node), boxOf(cards[b].node))) {
+        return []
+      }
       const roomBelow = (id, anchor) => lowestBottomOf(id) - (boxOf(cards[anchor].node).bottom + CARD_GAP_PX) - minHeightOf(id)
-      isNew().forEach(([a, b]) => {
-        if (!boxesMeet(boxOf(cards[a].node), boxOf(cards[b].node))) {
-          return
-        }
-        // The Board only narrows; with no room below it a card it could not narrow clear of moves aside, and with no room to move
-        // either of two other cards they are squeezed apart, else the overlap stays (the desk is too small).
-        const lowerFirst = cards[a].node.offsetTop > cards[b].node.offsetTop ? [[a, b], [b, a]] : [[b, a], [a, b]]
-        const found = lowerFirst.filter(([id]) => id !== 'board' && !moved.has(id)).find(([id, other]) => roomBelow(id, other) >= 0)
-        if (found) {
-          moved.add(found[0])
-          moveClear(...found)
-          nudged.push(found[0])
-        } else if (lowerFirst[1].includes('board')) {
-          const id = lowerFirst[0].find((card) => card !== 'board')
-          if (!moved.has(id) && moveBeside(id, 'board')) {
-            moved.add(id)
-            nudged.push(id)
-          }
-        } else if (!lowerFirst[1].some((id) => moved.has(id)) && squeezeApart(...lowerFirst[1])) {
-          lowerFirst[1].forEach((id) => moved.add(id))
-          nudged.push(...lowerFirst[1])
-        }
-      })
-      nudged.forEach((id) => keepDeskChange(id))
-      // A fitted card's place is kept in memory only; with a layout kept, the nudge is written too.
-      if (nudged.length) {
-        writeKeptLayout()
+      const lowerFirst = cards[a].node.offsetTop > cards[b].node.offsetTop ? [[a, b], [b, a]] : [[b, a], [a, b]]
+      const found = lowerFirst.filter(([id]) => id !== 'board' && !pushed.has(id)).find(([id, other]) => roomBelow(id, other) >= 0)
+      if (found) {
+        pushed.add(found[0])
+        moveClear(...found)
+        return [found[0]]
       }
+      const upperFirst = lowerFirst[1]
+      if (upperFirst.includes('board')) {
+        const id = upperFirst.find((card) => card !== 'board')
+        return moveBeside(id, 'board') ? [id] : []
+      }
+      if (upperFirst.some((id) => pushed.has(id)) || !squeezeApart(...upperFirst)) {
+        return []
+      }
+      upperFirst.forEach((id) => pushed.add(id))
+      return upperFirst
     }
 
     // False, with nothing changed, when `lower` has no room for its least height either.

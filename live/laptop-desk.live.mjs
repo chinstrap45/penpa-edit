@@ -518,6 +518,44 @@ describe('the desk holds together', () => {
     assert.deepEqual(gaps(read), gaps(before), 'Recent needed no move, and keeps its gaps and size')
   })
 
+  const APART_WHEN_WIDE = [
+    // In the smaller window Mouse comes up over the Board, too far across for the Board to narrow clear, and Pinned comes in over the
+    // Board with Mode in its way beside it.
+    ['narrows the Board clear of one card once another that kept it from narrowing has moved (#617)', {
+      board: { x: 50, y: 40, w: 700, h: 790 },
+      mouse: { x: 300, y: 856, w: 460, h: 146 },
+      pins: { x: 830, y: 415, w: 560, h: 356 },
+      mode: { x: 1400, y: 300, w: 374, h: 190 }
+    }],
+    // In the smaller window Mouse lies over both Mode and the Board, and has room beside the Board only once it is under Mode.
+    ['moves a card beside the Board once it has moved down from under another (#617)', {
+      board: { x: 970, y: 8, w: 320, h: 950 },
+      mouse: { x: 390, y: 300, w: 530, h: 580 },
+      pins: { x: 1500, y: 230, w: 370, h: 310 },
+      mode: { x: 190, y: 10, w: 430, h: 275 }
+    }]
+  ]
+  const shrinksClear = async (apart) => {
+    opened = await openSolvePage(browser(), KILLER, { contextOptions: { viewport: WIDE } })
+    const { page } = opened
+    const { desk } = await deskSettled(page)
+    // The first drag writes the layout with the puzzle it is kept for.
+    await dragFrom(page, await headPoint(page, 'Mode'), -20, 0)
+    await page.evaluate(([key, cards, vw, vh]) => {
+      const placed = Object.entries(cards).map(([id, box]) => [id, { ...box, vw, vh, hw: 1, hh: 1, placed: 1 }])
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...Object.fromEntries(placed) }))
+    }, [LAYOUT_KEY, apart, desk.w, desk.h])
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(cardOverlaps(await deskSettled(page)), [], 'the cards start apart')
+    await page.setViewportSize({ width: 1600, height: 900 })
+    const read = await deskSettled(page)
+    assert.deepEqual(cardOverlaps(read), [], JSON.stringify(read.cards))
+  }
+  for (const [title, apart] of APART_WHEN_WIDE) {
+    it(title, () => shrinksClear(apart))
+  }
+
   it('keeps the solver\'s layout when a smaller window puts a card over another: nudged apart, never refitted (#344)', async () => {
     const page = await open(LAPTOPS[2])
     await deskSettled(page)

@@ -144,9 +144,11 @@ describe('a card that grows on a layout the solver changed', () => {
   })
 
   it('Recent, opening over a Pinned card that leaves it 3 px too little, squeezes Pinned and keeps its own least height', async () => {
-    const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), drag('Pinned', 0, 20), ['mode pick', 232]])
-    const room = bottom(after.Board) - bottom(before.Pinned) - CARD_GAP_PX
-    assert.ok(room < RECENT_MIN_HEIGHT_PX && room > RECENT_MIN_HEIGHT_PX - 4, `${room} px under Pinned`)
+    // A tool that leaves Mode's height as it is, so nothing is sized again after the squeeze.
+    const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), drag('Pinned', 0, 20), ['mode pick', 465]])
+    near(bottom(after.Board) - bottom(before.Pinned) - CARD_GAP_PX, RECENT_MIN_HEIGHT_PX - 3, 'the room under Pinned')
+    assert.ok(after.Pinned.height < before.Pinned.height, 'Pinned was squeezed')
+    near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
     near(after.Recent.height, RECENT_MIN_HEIGHT_PX, 'Recent\'s height')
     near(bottom(after.Recent), bottom(after.Board), 'Recent\'s bottom')
   })
