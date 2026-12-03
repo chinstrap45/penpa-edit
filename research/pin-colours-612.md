@@ -17,3 +17,5 @@ Colour numbers 0 to 5 are Chris's six. `research/pin-colours-612.png` shows numb
 - Light-theme ring: at most L 0.6, which a sweep of all 360 hues puts at 3.01:1 or more against the Board header
   (#ece8de) and a chip's 10% tint, so it holds past the 24 pins the live checks measure.
 - Rose (4) and the orchid of number 6 share a lightness and are 28° of hue apart: both read as pink in the picture.
+
+`research/pin-flash-612.png`: the flashed name on gold, dusty rose and blue, light theme above dark.
