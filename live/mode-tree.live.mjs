@@ -207,9 +207,9 @@ describe('the Mode card tree', () => {
     await opened.page.keyboard.press('Escape')
   })
 
-  it('finds the row under Line, which reads without "Line >", by the full name "line > normal", which only the full Penpa+ name holds', async () => {
+  it('finds the row under Line, which reads without "Line", by the full name "line normal"', async () => {
     await reopen()
-    await search().fill('line > normal')
+    await search().fill('line normal')
     const row = tree().locator('[role=treeitem][data-mode=line][data-submode="1"]:visible')
     assert.equal(await row.count(), 1)
     assert.equal(await row.locator('.ui-tname').textContent(), 'Normal', 'the plain name "Line" is the branch\'s own, so the row shows only Normal')

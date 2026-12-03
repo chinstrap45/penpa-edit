@@ -115,7 +115,7 @@ describe('the picker pin toggles', () => {
     const wall = (await pinSnapshot()).find((pin) => pin.mode === 'wall')
     assert.equal(wall.style, null)
     await toggleOf(WALL).click()
-    await settleTo(pinned, ['Line', 'Surface'])
+    await settleTo(pinned, ['Line Normal', 'Surface'])
   })
 
   it('pins once on a held Shift+Enter, not on each key repeat', async () => {
@@ -126,7 +126,7 @@ describe('the picker pin toggles', () => {
     await page().keyboard.down('Enter')
     await page().keyboard.up('Enter')
     await page().keyboard.up('Shift')
-    await settleTo(pinned, ['Line', 'Surface', 'Wall'])
+    await settleTo(pinned, ['Line Normal', 'Surface', 'Wall'])
     await toggleOf(WALL).click()
   })
 
@@ -135,6 +135,6 @@ describe('the picker pin toggles', () => {
     await page().keyboard.press('Control+Shift+Enter')
     // Nothing is meant to happen: the pins are read once the key has been handled, by a later frame.
     await page().evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    assert.deepEqual(await pinned(), ['Line', 'Surface'])
+    assert.deepEqual(await pinned(), ['Line Normal', 'Surface'])
   })
 })

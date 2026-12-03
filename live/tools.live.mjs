@@ -715,7 +715,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
 
   it('words no tool with "erase" (bar Penpa+\'s own Edge Erase) or a bare "n"', () => {
     const bad = Object.entries(cards).flatMap(([key, { headline, rows }]) => [headline, ...rows.flatMap((r) => [r.gesture, r.effect])]
-      .filter((text) => (/erase/i.test(text) && !text.endsWith(' > Erase')) || /\bn\b/.test(text)).map((text) => `${key}: ${text}`))
+      .filter((text) => (/erase/i.test(text) && !text.endsWith('Edge Erase')) || /\bn\b/.test(text)).map((text) => `${key}: ${text}`))
     assert.deepEqual(bad, [])
   })
 
