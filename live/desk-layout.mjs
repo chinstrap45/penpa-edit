@@ -1,5 +1,5 @@
 // The layout constants and reads the live tests of solve.html's desk share. Not a check itself, so `live/**/*.live.mjs` skips it.
-import { afterChange } from './page.mjs'
+import { afterChange, LAYOUT_KEY } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 // Box edges may differ by rounding.
@@ -10,6 +10,7 @@ export const CARD_GAP_PX = 10
 export const MOUSE_SLACK_PX = 3
 export const MOUSE_MIN_HEIGHT_PX = 140
 export const MODE_MIN_HEIGHT_PX = 170
+export const RECENT_MIN_HEIGHT_PX = 56
 
 // The desk's cards, by name, in the order the fuzz's card actions index them.
 export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']
@@ -45,6 +46,14 @@ export function readDeskInPage (names) {
     }))
   }
 }
+
+// A card's saved entry as a solver who placed and sized it by hand in a desk of `width` x `height` leaves it.
+export const placedEntry = (box, { width, height }) => ({ ...box, vw: width, vh: height, hw: 1, hh: 1, placed: 1 })
+
+// Puts entries over the page's kept layout, which the first card the solver drags writes, with the puzzle it is kept for.
+export const keepEntries = (page, entries) => page.evaluate(([key, kept]) => {
+  localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...kept }))
+}, [LAYOUT_KEY, entries])
 
 export async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x, point.y)

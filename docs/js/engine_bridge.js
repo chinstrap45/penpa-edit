@@ -1486,6 +1486,8 @@
       if (REDRAWN_SETTINGS.includes(name)) {
         pu.redraw()
       }
+      // Most settings redraw nothing of Penpa+'s, and the UI draws from some of them.
+      queueChange()
     },
 
     // Writes the open puzzle's progress to the store where Penpa+ reads it back at boot, and resolves true once the write

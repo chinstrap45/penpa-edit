@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import {
   AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
-  openSolvePage, takePageErrors, typeDigitInPage, useBrowser
+  openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
 } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -57,6 +57,7 @@ describe('solve.html on a solve link', () => {
   })
 
   it('has a Mode, Mouse, Pinned and Recent card on the desk', async () => {
+    await useUnpinnedTool(opened.page)
     for (const name of ['Mode', 'Mouse', 'Pinned', 'Recent']) {
       assert.equal(await opened.page.getByRole('region', { name }).count(), 1, name)
     }
