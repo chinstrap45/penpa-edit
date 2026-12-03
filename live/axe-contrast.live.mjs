@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPenpa, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -153,9 +153,7 @@ describe('the contrast check', () => {
 for (const theme of ['light', 'dark']) {
   describe(`WCAG AA contrast without a desk, ${theme} theme`, () => {
     async function openBrokenIn (t) {
-      const { context, page } = await openPenpa(browser(), '#m=solve&p=!!!notbase64', {
-        solve: true,
-        welcome: true,
+      const { context, page } = await openPastePage(browser(), '#m=solve&p=!!!notbase64', {
         setup: (context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, theme])
       })
       t.after(() => context.close())

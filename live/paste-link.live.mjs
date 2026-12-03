@@ -90,7 +90,13 @@ describe('solve.html with no puzzle data', () => {
 describe('the paste page\'s look (#193)', () => {
   const lookInPage = () => {
     const card = document.querySelector('.ui-paste')
-    const parse = (css) => css.match(/[\d.]+/g).map(Number)
+    // Read off a canvas, so any colour syntax comes back as 0-255 channels.
+    const parse = (css) => {
+      const canvas = document.createElement('canvas').getContext('2d')
+      canvas.fillStyle = css
+      canvas.fillRect(0, 0, 1, 1)
+      return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3)
+    }
     return {
       inputTag: document.querySelector('#paste-link-input')?.tagName,
       buttonTag: card.querySelector('[type=submit]')?.tagName,

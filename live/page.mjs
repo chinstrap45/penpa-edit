@@ -369,6 +369,23 @@ export async function waitForDesk (page) {
   await page.evaluate(() => engine.ready)
 }
 
+// The solve page at `query` where it ends on the paste page (no link, or one that does not load), so no desk and no
+// welcome are waited for; a board opened from it afterwards finds the welcome seen. `setup` is `openPenpa`'s.
+export async function openPastePage (browser, query, { setup, contextOptions } = {}) {
+  const opened = await openPenpa(browser, query, {
+    solve: true,
+    welcome: true,
+    contextOptions,
+    setup: async (context) => {
+      await context.addInitScript(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
+      await setup?.(context)
+    }
+  })
+  const box = opened.page.getByRole('textbox', { name: 'Penpa+ link' })
+  await box.waitFor()
+  return { ...opened, box }
+}
+
 // Opens `link` on a page already open: the address changes only after the `#`, so a reload is what loads it.
 export async function loadLink (page, link) {
   await page.goto(page.url().split('#')[0] + link)
@@ -533,6 +550,16 @@ export const WCAG_GRAPHIC = 3
 
 // The ring and tint of a tool that is not pinned, as desk.css's `--ui-neutral-colour` has it.
 export const NEUTRAL_COLOUR = '#585d68'
+
+// The board selection's blue, which is also the page's accent.
+export const SELECTION_BLUE = 'oklch(0.55 0.13 255)'
+
+// A node's text colour against the ground under it; the page needs `addContrastHelpers`.
+export const textRatio = (locator) => locator.evaluate((node) => {
+  const { parse, over, ratio } = window.__helpers()
+  const ground = window.__groundOf(node, parse, over)
+  return ratio(over(parse(getComputedStyle(node).color), ground), ground)
+})
 
 // WCAG AA's least contrast for text under 24 px (18.66 px bold).
 export const WCAG_AA_TEXT = 4.5

@@ -4,15 +4,14 @@
 
   const { el, setDark } = window.uiKit
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
-  // `broken` is a page whose link's puzzle did not load.
-  function show (broken) {
+  function show (linkFailed) {
     const input = el('wa-input', { id: 'paste-link-input', label: 'Penpa+ link', placeholder: EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
     const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [
       'That is not a Penpa+ link with its puzzle after the ? or the #. Paste the whole link, such as one ending in ?m=solve&p=… or #m=solve&p=…'
     ])
     const form = el('form', { class: 'ui-paste' }, [
-      el('h1', {}, [broken ? 'This link didn’t open' : 'ChinStrap solve page']),
-      el('p', { class: 'ui-paste-note' }, [broken
+      el('h1', {}, [linkFailed ? 'This link didn’t open' : 'ChinStrap solve page']),
+      el('p', { class: 'ui-paste-note' }, [linkFailed
         ? 'Part of it is missing or damaged. Copy the whole link again and paste it here.'
         : 'Paste a Penpa+ link to solve its puzzle here.']),
       input,

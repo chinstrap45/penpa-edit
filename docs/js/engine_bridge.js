@@ -321,8 +321,6 @@
   // SweetAlert2's popups (1060).
   const chromeStyle = document.createElement('style')
   chromeStyle.textContent =
-        // Hidden from the start: the paste page shows before boot() has run.
-        '#header, #app-container { visibility: hidden; }\n' +
         'body.engine-mounted #header, body.engine-mounted #app-container, body.engine-no-puzzle #header, body.engine-no-puzzle #app-container { visibility: hidden; height: 0; overflow: hidden; }\n' +
         'body.engine-mounted #app-container .modal { visibility: visible; z-index: 1000; }\n' +
         'body.engine-mounted #float-key { display: none !important; }\n'
@@ -365,15 +363,20 @@
   // The UI answers a rejected `ready` with its paste page, so no popup and none of Penpa+'s page may stay.
   function dropFailedLink (error) {
     console.warn('engine: the link did not load', error)
-    Swal.close()
+    const popup = Swal.getPopup()
+    if (popup) {
+      // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
+      popup.style.animation = 'none'
+      Swal.close()
+    }
     document.body.classList.add('engine-no-puzzle')
   }
   // MVP gap: main.js hands boot()'s error to this global, which shows it in a popup and then makes the blank board
-  // Penpa+'s own handlers need. Only the popup is kept out, its words sent to the console.
+  // Penpa+'s own handlers need.
   const penpaBootFailed = window.bootFailed
   window.bootFailed = function (error) {
     try {
-      withFields(window, { errorMsg: (message) => console.warn('engine:', message) }, () => penpaBootFailed(error))
+      penpaBootFailed(error)
     } finally {
       dropFailedLink(error)
     }
@@ -419,6 +422,10 @@
       }
       resolveBoot()
     }, rejectBoot).catch((error) => {
+      // A throw with the puzzle already in solve mode is a bug in what follows boot(), not a damaged link.
+      if (pu.mmode === 'solve') {
+        console.error(error)
+      }
       dropFailedLink(error)
       rejectBoot(error)
     })

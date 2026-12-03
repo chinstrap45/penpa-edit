@@ -2,7 +2,7 @@
 // Frames are watched by an init script that hit-tests the viewport on every animation frame.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, PENPA_ORIGIN, serveDocs, THEME_KEY, useBrowser, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { AKARI_SOLVE, openPastePage, openPenpa, PENPA_ORIGIN, serveDocs, takePageErrors, THEME_KEY, useBrowser, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -10,8 +10,9 @@ const browser = useBrowser()
 const VIEWPORT = { width: 1400, height: 900 }
 const CUT_LINK = AKARI_SOLVE.slice(0, -40)
 const GARBAGE_LINK = '#m=solve&p=!!!notbase64'
-// A puzz.link inside a link, of a genre Penpa+ lacks: the load ends outside solve mode, past boot()'s own failure.
-const BAD_IMPORT_LINK = '#m=solve&p=https://puzz.link/p?nosuchgenre/5/5/x'
+// A puzz.link inside a link, whose decoder throws: upstream's import shows the raw error, and the load ends outside solve
+// mode, past boot()'s own failure.
+const BAD_IMPORT_LINK = '#m=solve&p=https://puzz.link/p?starbattle/10/10/'
 
 // Runs in the page before its scripts: on every frame, records each grid point where Penpa+'s header or tools can be hit.
 function watchFramesInPage () {
@@ -90,12 +91,14 @@ describe('solve.html while it loads', () => {
       const { page, errors, release } = await openHeld(t, AKARI_SOLVE, theme)
       const { ground, card, head } = COLOURS[theme]
       const band = `linear-gradient(${head} 28px, ${card} 28px)`
+      const boardBand = theme === 'light' ? `linear-gradient(${head} 28px, oklch(1 0 0) 28px)` : band
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'Penpa+\'s page under it gives no scrollbar')
       const look = await page.evaluate(loadingLookInPage)
       assert.equal(look.ground, ground)
       assert.deepEqual(look.bar, [[[0, 0, 1400, 60], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
         ['mouse', [14, 72, 266, 816], band],
-        ['board', [292, 70, 662, 818], band],
+        ['board', [292, 70, 662, 818], boardBand],
         ['pins', [966, 72, 420, 112], band],
         ['mode', [966, 318, 420, 188], band]
       ])
@@ -123,27 +126,26 @@ describe('solve.html while it loads', () => {
   }
 })
 
-async function openBroken (t, query) {
+async function openWatched (t, query, setup) {
   const warnings = []
-  const { context, page } = await openPenpa(browser(), query, {
-    solve: true,
+  const opened = await openPastePage(browser(), query, {
     contextOptions: { viewport: VIEWPORT },
-    // No desk is built, so there is no welcome to wait out; the board opened afterwards finds it already seen.
-    welcome: true,
     setup: async (context) => {
-      await context.addInitScript(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
       await context.addInitScript(watchFramesInPage)
       context.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
+      await setup?.(context)
     }
   })
-  t.after(() => context.close())
-  const box = page.getByRole('textbox', { name: 'Penpa+ link' })
-  await box.waitFor()
-  return { page, warnings, box }
+  t.after(() => opened.context.close())
+  return { ...opened, warnings }
+}
+
+// Runs in the page before its scripts: raises a popup of Penpa+'s own as the page loads, ahead of the link's failure.
+function popupWhileLoadingInPage () {
+  window.addEventListener('load', () => window.infoMsg('raised while loading'))
 }
 
 const rejectionInPage = () => engine.ready.then(() => 'resolved', (error) => String(error))
-const popups = (page) => () => page.locator('.swal2-popup').count()
 
 describe('solve.html on a link whose puzzle cannot be loaded', () => {
   for (const [why, query, failure] of [
@@ -153,15 +155,14 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     ['a link that loads outside solve mode', BAD_IMPORT_LINK, /did not open in solve mode/]
   ]) {
     it(`ends on the paste page for ${why}, keeps the failure in the console, and opens a good link pasted there`, async (t) => {
-      const { page, warnings, box } = await openBroken(t, query)
+      const { page, warnings, box } = await openWatched(t, query)
       assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
       assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
-      await settleTo(popups(page), 0, 'no popup is left over the paste page')
+      await settleTo(() => page.locator('.swal2-popup').count(), 0, 'no popup is left over the paste page')
       await settleTo(() => page.evaluate(() => document.activeElement.id), 'paste-link-input', 'the field is focused')
       assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s page is hidden')
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
-      // A load that gets past boot() raises upstream's own import popup before the failure is known; the others raise none.
-      if (query !== BAD_IMPORT_LINK) assert.equal(await page.evaluate(() => window.popupFrames), 0, 'no popup flashed')
+      assert.equal(await page.evaluate(() => window.popupFrames), 0, 'no popup, and so no raw error text, was ever painted')
       assert.match(await page.evaluate(rejectionInPage), failure)
       assert.match(warnings.join('\n'), failure)
       assert.doesNotMatch(await page.locator('body').innerText(), /Error/, 'no raw error text on the page')
@@ -174,8 +175,30 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     })
   }
 
+  it('closes a popup that was up before the failure, and leaves the focus in the field', async (t) => {
+    const { page } = await openWatched(t, GARBAGE_LINK, (context) => context.addInitScript(popupWhileLoadingInPage))
+    await settleTo(() => page.locator('.swal2-popup').count(), 0)
+    // SweetAlert hands the focus back 100 ms after a popup closes; this sleep only checks that nothing moved it.
+    await page.waitForTimeout(300)
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'paste-link-input')
+  })
+
+  it('reports a throw in what follows a good load as a console error, not only as a link that did not open', async (t) => {
+    const { page, errors } = await openWatched(t, AKARI_SOLVE, (context) => context.addInitScript(() => {
+      const getItem = Storage.prototype.getItem
+      Storage.prototype.getItem = function (key) {
+        if (key.startsWith('chinstrap-solved-v1-')) throw new Error('planted after the load')
+        return getItem.call(this, key)
+      }
+    }))
+    await settleTo(() => errors.some((e) => e.startsWith('console.error') && e.includes('planted after the load')), true)
+    assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
+    // The planted error is this test's own; the harness would fail the test on it.
+    takePageErrors()
+  })
+
   it('ends on the paste page again when the broken link is reloaded', async (t) => {
-    const { page, box } = await openBroken(t, CUT_LINK)
+    const { page, box } = await openWatched(t, CUT_LINK)
     await page.reload()
     await box.waitFor()
     assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
@@ -184,7 +207,7 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
 
 describe('the plain paste page', () => {
   it('keeps its heading, says what to paste, and leaves the example to the field', async (t) => {
-    const { page, box } = await openBroken(t, '')
+    const { page, box } = await openWatched(t, '')
     assert.equal(await page.getByRole('heading', { name: 'ChinStrap solve page' }).count(), 1)
     assert.equal(await page.locator('.ui-paste p:visible').innerText(), 'Paste a Penpa+ link to solve its puzzle here.')
     assert.equal(await box.count(), 1)
@@ -214,7 +237,7 @@ describe('a Penpa+ popup on solve.html', () => {
       const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, contextOptions: { viewport: VIEWPORT } })
       t.after(() => context.close())
       await page.evaluate(() => engine.ready)
-      await page.evaluate((call) => window[call]('<h2 class="info">A message</h2>'), call)
+      await page.evaluate((call) => window[call]('<h2 class="info" style="text-align: center">A message</h2>'), call)
       await page.locator('.swal2-popup').waitFor()
       await settleTo(() => page.evaluate(popupLookInPage), {
         width: 420, icon: false, title, titleAlign: 'left', textAligns: ['left', 'left'], button: 'OK', buttonFromRight: 22, buttonFromBottom: 18

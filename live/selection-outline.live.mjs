@@ -1,11 +1,10 @@
 // The outlines of a selected cell and of the cursor, made with the mouse and read as pixels off the board's canvas.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, BLACK_SURFACE, boardCanvasInPage, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser } from './page.mjs'
+import { afterChange, BLACK_SURFACE, boardCanvasInPage, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser, SELECTION_BLUE } from './page.mjs'
 
 const browser = useBrowser()
 
-const SELECTION_BLUE = 'oklch(0.55 0.13 255)'
 // Wide enough that the white rim round the blue covers whole pixels.
 const CELL_PX = 120
 // Penpa+'s normal cell size, which index.html draws at.
