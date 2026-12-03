@@ -4,7 +4,7 @@
 // every page is served over https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest } from './page.mjs'
+import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
@@ -317,6 +317,43 @@ describe('the Settings dialog', () => {
       assert.deepEqual(got, want)
     })
   }
+
+  for (const [theme, colour] of [['light', 'oklch(0.48 0.13 255)'], ['dark', 'oklch(0.74 0.09 255)']]) {
+    it(`draws the About links in the page's accent, underlined and readable, in the ${theme} theme`, async (t) => {
+      const { context, page } = await openSolve()
+      t.after(() => context.close())
+      await setTheme(page, theme)
+      await openSettings(page)
+      const about = await showSection(page, 'About')
+      await animationsDone(page)
+      await addContrastHelpers(page)
+      const links = await about.getByRole('link').evaluateAll((nodes) => nodes.map((node) => {
+        const { parse, over, ratio } = window.__helpers()
+        const style = getComputedStyle(node)
+        const ground = window.__groundOf(node, parse, over)
+        return { colour: style.color, underlined: style.textDecorationLine, ratio: ratio(over(parse(style.color), ground), ground) }
+      }))
+      assert.equal(links.length, 5)
+      assert.deepEqual(links.map((link) => [link.colour, link.underlined]), links.map(() => [colour, 'underline']))
+      assert.deepEqual(links.filter((link) => link.ratio < WCAG_AA_TEXT), [])
+    })
+  }
+
+  it('gives About the same space under the header line as the first row of another section', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const dialog = await openSettings(page)
+    await dialogAtRest(page)
+    // How far under the section area's top line the first thing drawn in the section starts, inside any padding of its own.
+    const space = async (section, selector) => {
+      await showSection(page, section)
+      return dialog.evaluate((host, selector) => {
+        const node = [...host.querySelectorAll(`[role="tabpanel"]:not([hidden]) ${selector}`)][0]
+        return Math.round(node.getBoundingClientRect().top + parseFloat(getComputedStyle(node).paddingTop) - host.querySelector('.ui-set').getBoundingClientRect().top)
+      }, selector)
+    }
+    assert.equal(await space('About', 'p'), await space('Board', '.ui-setting:not([hidden])'))
+  })
 
   it('has soft plain buttons in the light theme, and leaves the danger button red', async (t) => {
     const { context, page } = await openSolve()

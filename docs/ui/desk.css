@@ -384,6 +384,7 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
     --ui-set-chosen-fill: var(--ui-accent-tint);
     --ui-set-line: oklch(0.92 0.01 90);
     --ui-set-hover: oklch(0.36 0.02 90 / .07);
+    --ui-set-row-space: 11px;
     display: grid;
     grid-template-columns: 156px 1fr;
     box-sizing: border-box;
@@ -405,7 +406,10 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-set-rail [role="tab"][aria-selected="true"] { background: var(--ui-set-chosen-fill); color: var(--ui-set-chosen); font-weight: 600; }
 .ui-set-rail [role="tab"]:focus-visible { outline: var(--wa-focus-ring); outline-offset: -2px; }
 .ui-set-pane { overflow: auto; padding: 8px 24px 16px; }
-.ui-setting { padding: 11px 0; }
+.ui-setting { padding: var(--ui-set-row-space) 0; }
+.ui-set-pane .ui-settings-about:first-child { padding-top: var(--ui-set-row-space); }
+.ui-set-pane .ui-settings-about a { color: var(--ui-accent-deep); text-decoration: underline; }
+.ui-dark .ui-set-pane .ui-settings-about a { color: var(--ui-accent-pale); }
 .ui-setting:not([hidden]) ~ .ui-setting:not([hidden]) { border-top: 1px solid var(--ui-set-line); }
 .ui-setting-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-setting :is(wa-switch, wa-select) { font-size: var(--ui-text-m); }
