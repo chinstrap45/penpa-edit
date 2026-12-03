@@ -1,13 +1,11 @@
 // The outline is read as white pixels around a black digit on a black cell, where nothing else on the board is white.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch } from './page.mjs'
+import { BLACK_SURFACE, GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-// Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which index.html does not have).
-const BLACK_SURFACE = 4
 // How much of the cell, from its centre, the pixel count covers, in cell widths: clear of the grid lines.
 const CELL_REACH = 0.4
 const NEAR_WHITE = 200

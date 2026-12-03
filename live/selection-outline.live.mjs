@@ -1,26 +1,22 @@
-// The marks of a selected cell and of the cursor, read as pixels off the board's canvas.
+// The outlines of a selected cell and of the cursor, read as pixels off the board's canvas.
 import assert from 'node:assert/strict'
-import { before, describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, useBrowser } from './page.mjs'
+import { describe, it } from 'node:test'
+import { BLACK_SURFACE, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const MARK_BLUE = 'oklch(0.55 0.13 255)'
-// Penpa+'s dark blue for the cursor of a Shape while its panel is shown.
-const PANEL_CURSOR_BLUE = '#00008b'
-// Penpa+'s surface style 4 is black.
-const BLACK_SURFACE = 4
+const SELECTION_BLUE = 'oklch(0.55 0.13 255)'
 // Wide enough that the white rim round the blue covers whole pixels.
 const CELL_PX = 120
 // A cell clear of the frame on a 9x9 board, and its left neighbour.
 const CELL = 40
 const LEFT_OF_CELL = 39
 
-// Runs in the page: puts the marks on the board as the tool in use keeps them, and redraws. `at` is the point marked.
-function markInPage ({ cell, left, px, shade, at }) {
+// Runs in the page: puts the selection and the cursor on the board as the tool in use keeps them, and redraws. `at` is the
+// point outlined.
+function selectInPage ({ cell, px, at }) {
   if (typeof engine !== 'undefined') engine.setCellSize(px)
-  for (const index of shade === null ? [] : [cell, left]) pu.pu_q.surface[pu.centerlist[index]] = shade
   const centre = pu.centerlist[cell]
   const point = at === 'cell' ? centre : pu.point[centre].surround[0]
   pu.cursol = point
@@ -29,7 +25,7 @@ function markInPage ({ cell, left, px, shade, at }) {
   pu.redraw()
 }
 
-// Runs in the page: how many pixels of a square round `at` are the mark's blue and how many are red or orange, and the
+// Runs in the page: how many pixels of a square round `at` are of the colour `blue` and how many are red or orange, and the
 // pixels of a row from the left neighbour into the cell, each as 'blue', 'white' or 'other'.
 function readInPage ({ cell, blue, at }) {
   const scratch = document.createElement('canvas').getContext('2d')
@@ -55,10 +51,13 @@ function readInPage ({ cell, blue, at }) {
   return { blues, warm, across }
 }
 
-async function marked (page, { tool, shade = null, at = 'cell' }) {
+async function selected (page, { tool, shaded = false, at = 'cell', blue = SELECTION_BLUE }) {
+  if (shaded) {
+    for (const index of [CELL, LEFT_OF_CELL]) await page.evaluate(shadeInPage, { index, style: BLACK_SURFACE })
+  }
   if (tool) await setTool(page, tool)
-  await page.evaluate(markInPage, { cell: CELL, left: LEFT_OF_CELL, px: CELL_PX, shade, at })
-  return page.evaluate(readInPage, { cell: CELL, blue: MARK_BLUE, at })
+  await page.evaluate(selectInPage, { cell: CELL, px: CELL_PX, at })
+  return page.evaluate(readInPage, { cell: CELL, blue, at })
 }
 
 const SUDOKU_TOOL = { mode: 'sudoku', submode: '1' }
@@ -67,27 +66,25 @@ const NUMBER_SIDE = { mode: 'number', submode: '9' }
 const NUMBER_QUARTER = { mode: 'number', submode: '3' }
 const NUMBER_NORMAL = { mode: 'number', submode: '1' }
 
-describe('the selection and cursor marks of solve.html', () => {
-  let link
-  before(async () => {
-    link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: '', author: '', rules: '', size: 9 })
-  })
+let boardLink
+const link = () => (boardLink ??= linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: '', author: '', rules: '', size: 9 }))
 
-  const open = async (t) => {
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    t.after(() => context.close())
-    return page
-  }
+const open = async (t) => {
+  const { context, page } = await openSolvePage(browser(), await link(), { served: true })
+  t.after(() => context.close())
+  return page
+}
 
+describe('the selection and cursor outlines of solve.html', () => {
   for (const [name, tool] of [['a selected cell, with a Sudoku tool', SUDOKU_TOOL], ['Number\'s cursor', NUMBER_SIDE]]) {
     it(`outline ${name}, in the blue with no red or orange round it`, async (t) => {
-      const read = await marked(await open(t), { tool })
+      const read = await selected(await open(t), { tool })
       assert.ok(read.blues > CELL_PX, `blue outline pixels, got ${read.blues}`)
       assert.equal(read.warm, 0, 'red or orange pixels round the cell')
     })
 
     it(`show white on both sides of the blue round ${name} on a dark-shaded cell`, async (t) => {
-      const { across } = await marked(await open(t), { tool, shade: BLACK_SURFACE })
+      const { across } = await selected(await open(t), { tool, shaded: true })
       const first = across.indexOf('blue')
       const last = across.lastIndexOf('blue')
       assert.notEqual(first, -1, 'the row crosses the blue outline')
@@ -102,7 +99,7 @@ describe('the selection and cursor marks of solve.html', () => {
   ]) {
     it(`draw the small ${name} in the blue with no red or orange round it`, async (t) => {
       const page = await open(t)
-      const read = await marked(page, { tool, at })
+      const read = await selected(page, { tool, at })
       assert.ok(read.blues > 0, `blue pixels, got ${read.blues}`)
       assert.equal(read.warm, 0, 'red or orange pixels round the corner')
     })
@@ -111,25 +108,22 @@ describe('the selection and cursor marks of solve.html', () => {
 
 describe('the cursor of a Shape with the panel shown, on solve.html', () => {
   it('stays in Penpa+\'s dark blue', async (t) => {
-    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: '', author: '', rules: '', size: 9 })
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
-    t.after(() => context.close())
+    const page = await open(t)
     await setTool(page, { mode: 'symbol', submode: 'circle_L' })
     await page.evaluate(() => { UserSettings.panel_shown = true })
-    await page.evaluate(markInPage, { cell: CELL, left: LEFT_OF_CELL, px: CELL_PX, shade: null, at: 'cell' })
-    assert.ok((await page.evaluate(readInPage, { cell: CELL, blue: PANEL_CURSOR_BLUE, at: 'cell' })).blues > 0, 'dark blue pixels')
-    assert.equal((await page.evaluate(readInPage, { cell: CELL, blue: MARK_BLUE, at: 'cell' })).blues, 0, 'pixels of the mark\'s blue')
+    const darkBlue = await page.evaluate(() => Color.BLUE_DARK_VERY)
+    assert.ok((await selected(page, { blue: darkBlue })).blues > 0, 'dark blue pixels')
+    assert.equal((await selected(page, {})).blues, 0, 'pixels of the selection\'s blue')
   })
 })
 
 describe('the selection of index.html', () => {
   it('is still Penpa+\'s red', async (t) => {
-    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: '', author: '', rules: '', size: 9 })
-    const { context, page } = await openPenpa(browser(), link, { served: true })
+    const { context, page } = await openPenpa(browser(), await link(), { served: true })
     t.after(() => context.close())
     await settleTo(() => page.evaluate(() => pu.centerlist.length), 81, 'the board is loaded (the premise)')
     await page.evaluate(() => pu.mode_set('sudoku'))
-    const read = await marked(page, {})
+    const read = await selected(page, {})
     assert.ok(read.warm > 0, 'red pixels round the cell')
     assert.equal(read.blues, 0, 'no pixel of the solve page\'s blue')
   })

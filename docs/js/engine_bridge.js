@@ -39,29 +39,29 @@
     }
   }
 
-  // ---- The selection and cursor marks: blue over a white hairline, with no glow, since red means a cell that breaks a rule.
-  const MARK_COLOUR = 'oklch(0.55 0.13 255)'
+  // ---- The selection and cursor outlines: blue over a white hairline, with no glow, since red means a cell that breaks a rule.
+  const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
   const HAIRLINE_COLOUR = 'oklch(1 0 0)'
-  // The hairline's stroke width in mark widths: what shows past the mark is the rim on each side, and it grows with the cell.
-  const HAIRLINE_WIDTH_PER_MARK_WIDTH = 1.37
-  // MVP gap: draw_selection and draw_cursol stroke every mark on `pu.ctx`, in red except draw_cursol's dark blue for a Shape
+  // The hairline's stroke width in blue stroke widths: what shows past the blue is the rim on each side, and it grows with the cell.
+  const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
+  // MVP gap: draw_selection and draw_cursol stroke every outline on `pu.ctx`, in red except draw_cursol's dark blue for a Shape
   // with the panel shown, which keeps its stroke.
   for (const name of ['draw_selection', 'draw_cursol']) {
     const penpaDraw = Puzzle.prototype[name]
     Puzzle.prototype[name] = function () {
       const penpaStroke = this.ctx.stroke
-      function strokeMark (...path) {
+      function strokeSelection (...path) {
         if (this.strokeStyle === Color.BLUE_DARK_VERY) {
           return penpaStroke.apply(this, path)
         }
         for (const pass of [
-          { strokeStyle: HAIRLINE_COLOUR, lineWidth: this.lineWidth * HAIRLINE_WIDTH_PER_MARK_WIDTH },
-          { strokeStyle: MARK_COLOUR }
+          { strokeStyle: HAIRLINE_COLOUR, lineWidth: this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH },
+          { strokeStyle: SELECTION_COLOUR }
         ]) {
           withFields(this, { ...pass, shadowColor: Color.TRANSPARENTBLACK }, () => penpaStroke.apply(this, path))
         }
       }
-      return withFields(this.ctx, { stroke: strokeMark }, () => penpaDraw.apply(this, arguments))
+      return withFields(this.ctx, { stroke: strokeSelection }, () => penpaDraw.apply(this, arguments))
     }
   }
 
@@ -812,12 +812,14 @@
 
   // MVP gap: calls Penpa+'s `set_font_style` and `set_circle_style` on a scratch canvas to read how it paints a digit of text
   // style `style` and the disc behind it, so the Mode card's sample is the board's own drawing. The sample is a full-size
-  // digit; `outlineWidth`, which `set_font_style` leaves in the module, only says whether its outline is on.
+  // digit, so its outline is read at that font size and scaled down; `text()` strokes at `outlineWidth` when the outline is
+  // on, which `set_font_style` leaves in the module, not on the context.
   function textSampleOf (style) {
     const scratch = document.createElement('canvas').getContext('2d')
     const paint = () => ({ fill: scratch.fillStyle, stroke: scratch.strokeStyle, lineWidth: scratch.lineWidth })
-    set_font_style(scratch, SAMPLE_FONT_PX, style)
-    const lineWidth = outlineWidth === null ? scratch.lineWidth : SAMPLE_FONT_PX * FULL_SIZE_OUTLINE_WIDTH_PER_FONT_PX
+    const fullSizePx = pu.size * FULL_SIZE_FONT_PER_CELL
+    set_font_style(scratch, fullSizePx, style)
+    const lineWidth = outlineWidth === null ? scratch.lineWidth : outlineWidth * SAMPLE_FONT_PX / fullSizePx
     const text = { ...paint(), lineWidth }
     const discStyle = TEXT_STYLE_DISC[style]
     if (discStyle === null) {
