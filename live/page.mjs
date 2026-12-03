@@ -553,6 +553,9 @@ export function groundOfInPage (node, parse, over) {
   return layers.reduceRight((under, top) => over(top, under), [255, 255, 255, 255])
 }
 
+// Puts `contrastHelpersInPage`, `groundOfInPage` and `opacityOfInPage` on the page's `window`.
+export const addContrastHelpers = (page) => page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
+
 // Runs in the page, so it names nothing outside itself. Makes `document.hidden` and `visibilityState` (which Penpa+'s own listener reads) say `hidden`.
 export const pretendHidden = (hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })

@@ -2,13 +2,14 @@
 // greys and keycaps, the title, the soft colour change, the joined On/Off and the timer. Colours are read as computed.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, newBoardSolveLink, opacityOfInPage, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { pinChips } from './pin-card.mjs'
+import { afterChange, addContrastHelpers, animationsDone, boardCanvasInPage, computedColour, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
 const SUDOKU = { mode: 'sudoku', submode: '1' }
+const LINE = { mode: 'line', submode: '1' }
 const CLEAR = 'rgba(0, 0, 0, 0)'
 
 const THEMES = {
@@ -46,7 +47,6 @@ const THEMES = {
   }
 }
 
-const region = (page, name) => page.getByRole('region', { name })
 const coloursOf = async (page, theme) => {
   const entries = await Promise.all(Object.entries(THEMES[theme]).map(async ([key, value]) =>
     [key, typeof value === 'string' ? await computedColour(page, value) : value]))
@@ -54,8 +54,6 @@ const coloursOf = async (page, theme) => {
 }
 
 const open = async (drawEdges) => openSolvePage(browser(), await newBoardSolveLink(browser(), ['Sudoku Normal', 'Line Normal'], undefined, drawEdges))
-
-const addContrastHelpers = (page) => page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
 
 // The drawn box of a head button: its shadow `base` part.
 const partLook = (button) => button.evaluate((node) => {
@@ -108,12 +106,12 @@ for (const theme of ['light', 'dark']) {
     it('draws a header button with no box and a faint icon, full while the card or the button is pointed at or focused', async () => {
       const { page } = opened
       const want = await coloursOf(page, theme)
-      const close = region(page, 'Rules').getByRole('button', { name: 'Close Rules card' })
+      const close = page.getByRole('region', { name: 'Rules' }).getByRole('button', { name: 'Close Rules card' })
       const button = page.locator('section[aria-label="Rules"] wa-button.ui-close')
       const look = async () => { await animationsDone(page); return partLook(button) }
       await away(page)
       await settleTo(look, { colour: want.faint, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'at rest')
-      await region(page, 'Rules').locator('.ui-body').hover()
+      await page.getByRole('region', { name: 'Rules' }).locator('.ui-body').hover()
       await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the card pointed at')
       await button.hover()
       await settleTo(look, { colour: want.strong, ground: want.ground, edges: [CLEAR, CLEAR] }, 'the button pointed at')
@@ -133,7 +131,7 @@ for (const theme of ['light', 'dark']) {
       const full = Array(4).fill(want.strong)
       await away(page)
       await settleTo(colours, full, 'the pointer away')
-      await region(page, 'Board').locator('.ui-body').hover()
+      await page.getByRole('region', { name: 'Board' }).locator('.ui-body').hover()
       await settleTo(colours, full, 'the pointer on the card')
       await away(page)
       const boxes = await Promise.all((await group.all()).map(partLook))
@@ -247,12 +245,12 @@ describe('the quiet look in either theme', () => {
     assert.equal(rest.opacity, '0')
     const shownAs = async (opacity, how) => assert.deepEqual(await read(), { opacity, label: rest.label }, how)
     await chip.locator('.ui-chip-main').hover()
-    await shownAs('0.6', 'the pin hovered')
+    await shownAs(SHOWN_MINUS_OPACITY, 'the pin hovered')
     await minus.hover()
     await shownAs('1', 'the minus hovered')
     await away(page)
     await chip.locator('.ui-chip-main').focus()
-    await shownAs('0.6', 'the pin focused')
+    await shownAs(SHOWN_MINUS_OPACITY, 'the pin focused')
     await page.keyboard.press('Tab')
     await shownAs('1', 'the minus focused from the keyboard')
   })
@@ -267,8 +265,9 @@ describe('the quiet look in either theme', () => {
     })
     assert.deepEqual(quiet, { width: '1px', colour: CLEAR, groundUnderIt: false, shadow: 'none' })
     const before = await box()
-    await page.addStyleTag({ content: '.ui-card-board .ui-body > #dvique { border: 1px solid black !important; box-shadow: 0 1px 3px black !important; }' })
+    const planted = await page.addStyleTag({ content: '.ui-card-board .ui-body > #dvique { border: 1px solid black !important; box-shadow: 0 1px 3px black !important; }' })
     assert.deepEqual(await box(), before)
+    await planted.evaluate((node) => node.remove())
     await canvas.dispose()
   })
 
@@ -291,16 +290,30 @@ describe('the quiet look in either theme', () => {
       ['outline-color', '0.12s'],
       ['background-color, border-color, box-shadow', '0.12s'],
       ['background-color', '0.12s']])
+    // Which of the three start a transition as the tool changes between two pins of different colours.
+    await page.evaluate((tools) => window.pinList.list.replace(tools), [{ ...SUDOKU, style: null }, { ...LINE, style: null }])
+    await useTool(page, SUDOKU)
+    await page.evaluate(() => {
+      window.__eased = new Set()
+      document.addEventListener('transitionrun', (e) => {
+        const selector = ['.ui-card-board', '.ui-tool-name', '.ui-tool-name > .ui-chip-num'].find((s) => e.target.matches(s))
+        if (selector) window.__eased.add(selector)
+      })
+    })
+    const eased = () => page.evaluate(() => [...window.__eased].sort())
+    await useTool(page, LINE)
+    await settleTo(eased, ['.ui-card-board', '.ui-tool-name', '.ui-tool-name > .ui-chip-num'], 'all three ease', { patient: true })
+    await animationsDone(page)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.deepEqual((await read()).map(([, duration]) => duration), ['0s', '0s', '0s'])
-    await animationsDone(page)
-    // The change and the read share one task but for the frame the page draws in, so a running transition would still be listed.
-    const running = await page.evaluate(() => new Promise((resolve) => {
-      engine.setTool({ mode: 'line', submode: '1' })
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.getAnimations()
-        .filter((a) => a.effect.target.matches('.ui-card-board, .ui-tool-name, .ui-tool-name > .ui-chip-num')).length)))
-    }))
-    assert.equal(running, 0)
+    await page.evaluate(() => window.__eased.clear())
+    const frame = () => page.locator('.ui-card-board').evaluate((node) => getComputedStyle(node).outlineColor)
+    const before = await frame()
+    await useTool(page, SUDOKU)
+    assert.notEqual(await frame(), before, 'the frame changed colour')
+    // A transition's events are sent in the frame after the one that started it.
+    await afterChange(page)
+    assert.deepEqual(await eased(), [])
     await page.emulateMedia({ reducedMotion: null })
   })
 

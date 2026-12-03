@@ -13,6 +13,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   on it. The same mode can be pinned with different sub-modes.
 - **Keycap tab**: the strip in a pin's colour at the start of its Pinned chip, and of the Board card's label while that
   pin is current, holding its jump key, blank for a pin with none. Not the Tab key, nor the Tab set or Tab cycle.
+- **Keycap**: a modifier key's name drawn as a key (`<kbd>`) in a Mouse card gesture. Not the Keycap tab.
 - **Genre group**: one of the headings the Pinned card's preset list files its built-in presets under (Number placement,
   Loops and paths, Shading, Regions, Objects and placement); each preset is one puzzle genre's pins. Not a Mode family or a Tool group.
 - **Tab cycle**: Tab and Shift+Tab stepping through the pins in the new solve UI. Not the Tab set, which only seeds them.

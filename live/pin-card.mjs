@@ -41,6 +41,9 @@ export const pinLabels = async (page) => (await pinChips(page).locator('.ui-chip
   .map((name) => name.replace(/^Unpin /, ''))
 export const toolKeyOf = ({ mode, submode }) => `${mode}/${submode ?? ''}`
 
+// A pin's minus is drawn only on a pin that is pointed at or focused, this faint until it is itself.
+export const SHOWN_MINUS_OPACITY = '0.6'
+
 export const PIN_TAB_SET = ['Line Normal', 'Sudoku Corner', 'Surface']
 
 export const withPinnedPage = (browser, body) => async () => {

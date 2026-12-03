@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { animationsDone, contrastHelpersInPage, flipSettingsSwitch, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT, setTheme } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT, setTheme } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -13,7 +13,7 @@ const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 async function openIn (theme, { welcome = false } = {}) {
   const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome })
   await opened.page.addScriptTag({ path: AXE_SOURCE })
-  await opened.page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
+  await addContrastHelpers(opened.page)
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.
   await opened.page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
   await setTheme(opened.page, theme)

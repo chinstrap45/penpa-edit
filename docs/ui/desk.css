@@ -35,8 +35,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 }
 .ui-heading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
-.ui-root .ui-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.1; color: #fff; }
-.ui-author { font-size: 15px; color: #c9cfda; }
+.ui-root .ui-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
+.ui-author { font-size: 15px; color: oklch(0.8532 0.0166 262.75); }
 .ui-bar.is-compact { gap: 4px; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: 13px; }
@@ -91,7 +91,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-head wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-head-faint); }
 /* The zoom group is used while solving, so it is never faint. */
 .ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-head .ui-zoom wa-button::part(base) { color: var(--ui-head-ink); }
-.ui-head wa-button:not([disabled]):hover::part(base) { background: var(--ui-head-ground); }
+.ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
 .ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
 
 /* The edges a card is resized by: inside the card, over its border. The top edge is a thin strip, so the rest of the
@@ -204,19 +204,20 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
 .ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: 8px; background: oklch(0.91 0.012 90); }
 .ui-styles.is-grid { display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
-.ui-stylebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid #cfcabd; border-radius: 6px; background: #fff; color: #23262c; cursor: pointer; }
+.ui-stylebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: 6px; background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
 .ui-stylebtn svg { display: block; width: 100%; height: 100%; }
-.ui-stylebtn:hover { border-color: #8aa6e0; }
-.ui-stylebtn[aria-pressed="true"] { border-color: #3b6fd4; box-shadow: 0 0 0 2px #3b6fd4; background: #eef3fd; }
+.ui-stylebtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
+.ui-stylebtn[aria-pressed="true"] { border-color: oklch(0.5602 0.1655 262.03); box-shadow: 0 0 0 2px oklch(0.5602 0.1655 262.03); background: oklch(0.9633 0.0144 264.50); }
 .ui-edgebtn { box-sizing: border-box; height: calc(24px * var(--ui-text-scale, 1)); padding: 0 10px; font: inherit; border: 0; border-radius: 6px; background: transparent; color: oklch(0.42 0.015 90); cursor: pointer; }
 .ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 2px; }
 
 .ui-card-board { outline: 5px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
 @media (prefers-reduced-motion: no-preference) {
-    .ui-card-board { transition: outline-color 120ms; }
-    .ui-tool-name { transition-property: background-color, border-color, box-shadow; transition-duration: 120ms; }
-    .ui-tool-name > .ui-chip-num { transition: background-color 120ms; }
+    .ui-root { --ui-colour-ease: 120ms; }
+    .ui-card-board { transition: outline-color var(--ui-colour-ease); }
+    .ui-tool-name { transition-property: background-color, border-color, box-shadow; transition-duration: var(--ui-colour-ease); }
+    .ui-tool-name > .ui-chip-num { transition: background-color var(--ui-colour-ease); }
 }
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
@@ -273,7 +274,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* Not muted: the flash's ground is a solid colour. */
 .ui-flash .ui-mode { opacity: 1; }
 
-.ui-timer { font: 600 15px var(--ui-font); font-variant-numeric: tabular-nums; color: #fff; min-width: 3.4em; text-align: center; }
+.ui-timer { font: 600 15px var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 
@@ -317,8 +318,8 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-preset-undo { background: #343946; }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: #2c3d5e; }
 .ui-dark .ui-group-title { color: #a9b0bd; }
-.ui-dark .ui-stylebtn { background: #2f333d; color: #eef0f4; border-color: #4a5060; }
-.ui-dark .ui-stylebtn[aria-pressed="true"] { background: #2c3d5e; }
+.ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: oklch(0.4321 0.0276 269.03); }
+.ui-dark .ui-stylebtn[aria-pressed="true"] { background: oklch(0.3615 0.0616 262.88); }
 .ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
 .ui-dark .ui-edgebtn { color: oklch(0.76 0.012 264); }
 .ui-dark .ui-edgebtn[aria-pressed="true"] { background: oklch(0.42 0.02 264); color: oklch(0.96 0.006 264); box-shadow: none; }
