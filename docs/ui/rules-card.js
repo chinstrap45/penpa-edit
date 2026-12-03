@@ -47,8 +47,6 @@
     })
   }
 
-  const isEmpty = (rulesCard) => rulesCard.querySelector('.ui-body').classList.contains('ui-rules-empty')
-
   // Every node is made with textContent and setAttribute, so the rules never become HTML.
   function appendParts (parent, parts) {
     for (const { text, url } of parts) {
@@ -63,11 +61,6 @@
   }
 
   function show (body, rules) {
-    body.classList.toggle('ui-rules-empty', !hasRules(rules))
-    if (!hasRules(rules)) {
-      body.textContent = 'No rules in this link.'
-      return
-    }
     body.replaceChildren(...parseRules(rules).map(({ marker, parts }) => {
       const line = el('div', { class: 'ui-rules-line' })
       if (marker === null) {
@@ -99,13 +92,11 @@
   // The default lives in the stylesheet, so the buttons read it back from the page rather than from a constant.
   const textSize = (body) => parseFloat(getComputedStyle(body).getPropertyValue('--ui-rules-text'))
 
-  function showTextSize ({ node, body }, { smaller, bigger }) {
+  function showTextSize ({ body }, { smaller, bigger }) {
     const { min, max } = TEXT_RANGE_PX
     const kept = readStored(TEXT_KEY, (size) => Number.isFinite(size) && size >= min && size <= max, null, `a size from ${min} to ${max}`)
     body.style.setProperty('--ui-rules-text', kept === null ? '' : `${kept}px`)
     const shown = textSize(body)
-    // Hidden, not just disabled: a link with no rules has no text to size, and a disabled button fails the contrast check.
-    smaller.parentElement.hidden = isEmpty(node)
     smaller.disabled = shown <= min
     bigger.disabled = shown >= max
   }
@@ -118,5 +109,5 @@
 
   const forgetTextSize = () => localStorage.removeItem(TEXT_KEY)
 
-  window.rulesCard = { parseRules, show, isEmpty, height, showTextSize, stepTextSize, forgetTextSize }
+  window.rulesCard = { parseRules, hasRules, show, height, showTextSize, stepTextSize, forgetTextSize }
 })()
