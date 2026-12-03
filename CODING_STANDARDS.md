@@ -74,3 +74,10 @@ which are ours to rewrite.
     reformat or reorder upstream code (`docs/agents.md` rule 1 says the same).
 15. **Mark each change to an upstream file with a `// caneff:` comment** naming why, so a
     merge conflict shows at a glance which side is ours.
+
+## Colour
+
+16. **Choose and write our own colours in OKLCH** (`oklch(L C H)`), never hex, RGB or HSL (Chris, 2026-12-02). Its
+    lightness and distances follow the eye, so a palette is spaced and softened by its numbers. WCAG contrast is still
+    measured on the rendered colour. A colour that must equal one Penpa+ draws keeps Penpa+'s value, and an old
+    colour is converted when its line is changed for another reason.
