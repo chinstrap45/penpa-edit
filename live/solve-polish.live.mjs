@@ -53,7 +53,7 @@ const coloursOf = async (page, theme) => {
   return Object.fromEntries(entries)
 }
 
-const open = async (drawEdges) => openSolvePage(browser(), await newBoardSolveLink(browser(), ['Sudoku Normal', 'Line Normal'], undefined, drawEdges))
+const open = async (drawEdges) => openSolvePage(browser(), await newBoardSolveLink(browser(), ['Sudoku Normal', 'Line Normal'], 'Put a digit in every cell.', drawEdges))
 
 // The drawn box of a head button: its shadow `base` part.
 const partLook = (button) => button.evaluate((node) => {
