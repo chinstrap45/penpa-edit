@@ -904,6 +904,10 @@
     }
     const setCardClosed = (id, closed) => {
       storeFlag(closedKey(id), CARD_CLOSED, closed)
+      if (id === 'recent' && !closed && away.recent && !emptyCards.has(id)) {
+        showRecent()
+        return
+      }
       const before = overlappingPairs()
       cards[id].node.hidden = closed || emptyCards.has(id)
       if (id === 'mouse' && !closed) {
@@ -945,17 +949,20 @@
     }
 
     function showRecent () {
+      // A closed card keeps its kept entry for when it opens.
+      if (isCardClosed('recent')) {
+        return
+      }
       const kept = away.recent
       delete away.recent
-      // Before the tool cards have given their sizes the desk is not laid out yet, and its first layout places the card;
-      // a closed card is placed when it opens.
-      if (!fit.mouseCardHeight || isCardClosed('recent')) {
+      // Before the tool cards have given their sizes the desk is not laid out yet, and its first layout places the card.
+      if (!fit.mouseCardHeight) {
         if (kept && kept.w === undefined) {
           placesKept = { ...placesKept, recent: kept }
         } else if (kept) {
           saved.recent = kept
         }
-        cards.recent.node.hidden = isCardClosed('recent')
+        cards.recent.node.hidden = false
         return
       }
       const before = new Map([...overlappingPairs(), ...deliberateOverlaps()])

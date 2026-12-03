@@ -194,6 +194,18 @@ describe('what a link leaves empty is hidden', () => {
     assert.deepEqual({ x: cards.Recent.x, bottom: Math.round(cards.Recent.y + cards.Recent.h) }, { x: kept.cards.Recent.x, bottom: Math.round(kept.cards.Recent.y + kept.cards.Recent.h) })
   })
 
+  it('opens a closed Recent at the place the solver gave it on another puzzle', async () => {
+    const page = await open(await withRules())
+    await useUnpinnedTool(page)
+    await dragFrom(page, await headPoint(page, 'Recent'), -420, -100)
+    const kept = await read(page)
+    await loadLink(page, await sudoku9x9())
+    await toggleInCardsMenu(page, 'Recent')
+    await useUnpinnedTool(page)
+    await toggleInCardsMenu(page, 'Recent')
+    assert.equal((await read(page)).cards.Recent.x, kept.cards.Recent.x)
+  })
+
   it('leaves a Rules card closed by hand closed on links with and without rules', async () => {
     const rules = await withRules()
     const page = await open(rules)
