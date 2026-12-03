@@ -488,11 +488,11 @@ describe('Trial', () => {
   })
 })
 
-// The bar's controls in DOM order, each by its accessible text, a rule as '|'. The trial box is read as its own entry.
+// The bar's controls in DOM order, each by its accessible text, a divider as '|'. The trial box is read as its own entry.
 const barOrder = () => [...document.querySelector('.ui-bar').children]
   .filter((node) => !node.matches('.ui-heading, .ui-spacer'))
   .map((node) => {
-    if (node.matches('.ui-bar-rule')) return '|'
+    if (node.matches('.ui-bar-divider')) return '|'
     if (node.matches('.ui-trial')) return '[trial]'
     if (node.matches('.ui-timer')) return 'clock'
     const button = node.matches('wa-dropdown') ? node.querySelector('wa-button') : node
@@ -524,6 +524,9 @@ function barButtonLookInPage (node) {
   return { fill: parse(style.backgroundColor), edge: parse(style.borderTopColor)[3], ink: parse(style.color) }
 }
 
+// desk.css's --ui-bar-lift, as the ticket gives it.
+const BAR_LIFT = 'oklch(1 0 0 / .1)'
+
 const paintOf = (page, css) => page.evaluate((c) => window.__helpers().parse(c), css)
 
 describe('the grouped bar (#624)', () => {
@@ -541,17 +544,17 @@ describe('the grouped bar (#624)', () => {
     assert.deepEqual(visited, DEEP_TRIAL_TAB_ORDER)
   })
 
-  it('draws each rule 1px by 24px with 10px on each side, hidden from assistive tech, and the bar\'s gap at 2px', async (t) => {
+  it('draws each divider 1px by 24px with 10px on each side, hidden from assistive tech, and the bar\'s gap at 2px', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await addContrastHelpers(page)
-    const read = await page.locator('.ui-bar-rule').evaluateAll((rules) => rules.map((rule) => {
-      const style = getComputedStyle(rule)
-      const box = rule.getBoundingClientRect()
-      return { w: box.width, h: box.height, margins: `${style.marginLeft} ${style.marginRight}`, fill: window.__helpers().parse(style.backgroundColor), hidden: rule.getAttribute('aria-hidden') }
+    const read = await page.locator('.ui-bar-divider').evaluateAll((dividers) => dividers.map((divider) => {
+      const style = getComputedStyle(divider)
+      const box = divider.getBoundingClientRect()
+      return { w: box.width, h: box.height, margins: `${style.marginLeft} ${style.marginRight}`, fill: window.__helpers().parse(style.backgroundColor), hidden: divider.getAttribute('aria-hidden') }
     }))
-    const rule = { w: 1, h: 24, margins: '10px 10px', fill: await paintOf(page, 'oklch(1 0 0 / .16)'), hidden: 'true' }
-    assert.deepEqual(read, [rule, rule])
+    const divider = { w: 1, h: 24, margins: '10px 10px', fill: await paintOf(page, 'oklch(1 0 0 / .16)'), hidden: 'true' }
+    assert.deepEqual(read, [divider, divider])
     assert.equal(await page.locator('.ui-bar').evaluate((bar) => getComputedStyle(bar).columnGap), '2px')
   })
 
@@ -568,7 +571,7 @@ describe('the grouped bar (#624)', () => {
       }
       const restart = page.locator('.ui-bar wa-button', { hasText: 'Restart' })
       await restart.hover()
-      await settleTo(async () => (await restart.evaluate(barButtonLookInPage)).fill, await paintOf(page, 'oklch(1 0 0 / .1)'), 'the hover fill')
+      await settleTo(async () => (await restart.evaluate(barButtonLookInPage)).fill, await paintOf(page, BAR_LIFT), 'the hover fill')
 
       const undo = page.locator('.ui-bar wa-button', { hasText: 'Undo' })
       await undo.hover({ force: true })
@@ -620,7 +623,7 @@ describe('the grouped bar (#624)', () => {
     })
     assert.deepEqual(read, {
       h: 36,
-      fill: await paintOf(page, 'oklch(1 0 0 / .1)'),
+      fill: await paintOf(page, BAR_LIFT),
       radius: '6px',
       padding: '0px 4px 0px 12px',
       marginLeft: '6px',

@@ -17,6 +17,8 @@ const LAPTOPS = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { w
 const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
 const TRIAL_NARROW = { width: 1100, height: 720 }
+// desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
+const HEADING_GAP_PX = 12
 // desk.css's --ui-bar-padding.
 const BAR_PADDING_PX = 14
 // The Board card's smallest width (desk.js's MIN_SIZE).
@@ -185,6 +187,9 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(await growTitleUntilCompact(page), true, 'a long enough title makes the bar compact')
     const read = await steady(page, readBarInPage)
     assert.equal(near(read.heading.x, read.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(read.heading)}`)
+    // The title stopped growing where the full-size buttons came within the gap, so only smaller buttons restore it.
+    const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
+    assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the compact buttons stand ${clearance}px off the title`)
     assert.deepEqual(overlapping(read), [])
     assert.deepEqual(read.controls.filter((c) => c.x + c.w > read.bar.x + read.bar.w + SLACK_PX).map((c) => c.name), [], 'and every control is on screen')
     assert.equal(read.titleCut, false, 'the title is whole')

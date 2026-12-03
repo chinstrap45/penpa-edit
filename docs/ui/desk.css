@@ -27,7 +27,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     display: flex;
     align-items: center;
     gap: 2px;
-    /* The fill of a hovered button and of the trial box. */
+    /* A faint white laid over the bar's own ground. */
     --ui-bar-lift: oklch(1 0 0 / .1);
     padding: 0 var(--ui-bar-padding);
     background: #2b2f38;
@@ -42,7 +42,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: 13px; }
 .ui-spacer { flex: 1; }
-.ui-bar-rule { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
+.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
@@ -339,14 +339,16 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
-/* The top bar is dark in both themes. A disabled icon is 3.1:1 on it. Web Awesome dims a disabled button on the host
-   (`:host([disabled])`), so the host's opacity is reset there, not on the part. */
+/* The button greys of the dark theme's dialogs; the top bar writes in their ink. */
+:root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: oklch(0.4321 0.0276 269.03); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
+/* The top bar is dark in both themes. A disabled icon keeps at least 3:1 on it. Web Awesome dims a disabled button on the host
+   (`:host([disabled])`), so the host's opacity is reset there, not on the part; it also gives that part no pointer events, so it
+   never hovers. */
 .ui-bar wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
-.ui-bar wa-button:not([disabled])::part(base):hover { background: var(--ui-bar-lift); }
+.ui-bar wa-button::part(base):hover { background: var(--ui-bar-lift); }
 .ui-bar wa-button[disabled] { opacity: 1; }
 .ui-bar wa-button[disabled]::part(base) { color: oklch(0.58 0.015 264); }
 /* Web Awesome fills the Settings dialog's buttons light in the dark theme. */
-:root { --ui-btn-fill: #3a3f4b; --ui-btn-hover: #4a5060; --ui-btn-edge: #4a5060; --ui-btn-ink: #eef0f4; }
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"])::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"]):not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
 

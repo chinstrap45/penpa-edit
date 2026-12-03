@@ -1,5 +1,5 @@
 // The solve page in both themes: the board's ground is dark in the dark theme, the Board label and every card's text
-// meet WCAG AA (4.5:1), and the top-bar buttons keep a visible shape, disabled ones included. Colours are read from the
+// meet WCAG AA (4.5:1), and the top-bar buttons keep a findable icon, disabled ones included, and a hover change. Colours are read from the
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
