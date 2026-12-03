@@ -1,4 +1,4 @@
-// The Pin model and the wheel accumulator, with no DOM and no engine: test/pin-list.test.mjs loads this file in Node.
+// The Pin model, a pin's colours and the wheel accumulator, with no DOM and no engine: test/pin-list.test.mjs loads this file in Node.
 (function () {
   'use strict'
 
@@ -51,6 +51,77 @@
         }
         return steps
       }
+    }
+  }
+
+  const WHITE_LETTER = 'oklch(1 0 0)'
+  // #14171c.
+  const DARK_LETTER = 'oklch(0.2037 0.011 260.67)'
+  // Each colour is an OKLCH lightness, chroma and hue in degrees, and each softness a lightness and chroma. Numbers 0 to 11,
+  // two rows each: blue, plum, gold, leaf green, dusty rose, terracotta (Chris, 2026-12-02), then teal, khaki, periwinkle,
+  // emerald, tan, orchid (the order Chris chose, 2026-12-03).
+  const LISTED_PIN_COLOURS = [
+    [0.55, 0.13, 255], [0.53, 0.13, 320], [0.64, 0.13, 82], [0.53, 0.13, 140], [0.65, 0.11, 0], [0.54, 0.13, 45],
+    [0.54, 0.093, 211.65], [0.65, 0.07, 91.33], [0.65, 0.13, 286.01], [0.54, 0.112, 165.69], [0.65, 0.07, 45.37], [0.65, 0.13, 331.97]
+  ]
+  // Numbers past the list step the golden ratio round the arc from terracotta on to rose, so none is red and each lands in a
+  // wide gap left, and take these softnesses in turn. The steps are counted from number 6: 6 to 11 as listed are the first six
+  // of them, reordered. How the start was picked: research/pin-colours-612.md.
+  const GENERATED_SOFTNESSES = [[0.65, 0.13], [0.54, 0.13], [0.65, 0.07]]
+  const FIRST_STEPPED_NUMBER = 6
+  const ARC_FROM_DEG = 45
+  const ARC_SPAN_DEG = 315
+  const ARC_START_TURN = 0.911
+  const GOLDEN_TURN = (Math.sqrt(5) - 1) / 2
+  // White is 4.5:1 on a colour up to lightness 0.55 and the dark letter from 0.64; between them neither is sure to be.
+  const DARK_LETTER_ABOVE_L = 0.6
+  // The light theme's ring: at this lightness or under, any hue is 3:1 against its chip's tint and the Board card's header.
+  const LIGHT_RING_MAX_L = 0.6
+  const CHROMA_SEARCH_STEPS = 20
+
+  // Whether sRGB holds the OKLCH colour, by Björn Ottosson's OKLab matrices.
+  function isInSrgb (lightness, chroma, hue) {
+    const a = chroma * Math.cos(hue * Math.PI / 180)
+    const b = chroma * Math.sin(hue * Math.PI / 180)
+    const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
+    return [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+    ].every((channel) => channel >= 0 && channel <= 1)
+  }
+
+  // The colour in CSS, its chroma lowered, where need be, to what sRGB holds at that lightness and hue.
+  function oklchInSrgb (lightness, chroma, hue) {
+    let fits = chroma
+    if (!isInSrgb(lightness, chroma, hue)) {
+      let [low, high] = [0, chroma]
+      for (let i = 0; i < CHROMA_SEARCH_STEPS; i++) {
+        const mid = (low + high) / 2;
+        [low, high] = isInSrgb(lightness, mid, hue) ? [mid, high] : [low, mid]
+      }
+      fits = Math.floor(low * 1000) / 1000
+    }
+    return `oklch(${lightness} ${fits} ${hue})`
+  }
+
+  function generatedColour (index) {
+    const turn = (ARC_START_TURN + index * GOLDEN_TURN) % 1
+    return [...GENERATED_SOFTNESSES[index % GENERATED_SOFTNESSES.length], Number((ARC_FROM_DEG + ARC_SPAN_DEG * turn).toFixed(2))]
+  }
+
+  // What colour number `n` draws: the pin's colour, the letter on its keycap tab, its ring in the light theme, and the shadow
+  // under its flashed name ('' for desk.css's own, which only a white name wants).
+  function pinPaint (n) {
+    const [lightness, chroma, hue] = LISTED_PIN_COLOURS[n] ?? generatedColour(n - FIRST_STEPPED_NUMBER)
+    const darkLetter = lightness > DARK_LETTER_ABOVE_L
+    return {
+      colour: oklchInSrgb(lightness, chroma, hue),
+      ink: darkLetter ? DARK_LETTER : WHITE_LETTER,
+      ring: oklchInSrgb(Math.min(lightness, LIGHT_RING_MAX_L), chroma, hue),
+      flashShadow: darkLetter ? 'transparent' : ''
     }
   }
 
@@ -175,5 +246,5 @@
     return list
   }
 
-  window.pinList = { createPinList, createWheel, list: null }
+  window.pinList = { createPinList, createWheel, pinPaint, list: null }
 })()

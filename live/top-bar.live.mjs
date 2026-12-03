@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { afterChange, ANSWER_CELL, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { addContrastHelpers, afterChange, animationsDone, ANSWER_CELL, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -485,5 +485,149 @@ describe('Trial', () => {
     await waitForDesk(page)
     await expectDigits(page, ['3'], 'the saved progress holds the board after the Discard')
     await expectTrial(page, null, 'a reload keeps the entries and drops the stages')
+  })
+})
+
+// The bar's controls in DOM order, each by its accessible text, a divider as '|'. The trial box is read as its own entry.
+const barOrder = () => [...document.querySelector('.ui-bar').children]
+  .filter((node) => !node.matches('.ui-heading, .ui-spacer'))
+  .map((node) => {
+    if (node.matches('.ui-bar-divider')) return '|'
+    if (node.matches('.ui-trial')) return '[trial]'
+    if (node.matches('.ui-timer')) return 'clock'
+    const button = node.matches('wa-dropdown') ? node.querySelector('wa-button') : node
+    return button.querySelector('.ui-sr-only')?.textContent ?? button.textContent.trim()
+  })
+
+// Two trials on, with an entry to undo and one to redo, so every bar button is enabled.
+async function openDeepTrial (options) {
+  const opened = await openSolve(options)
+  const { page } = opened
+  await button(page, 'Try').click()
+  await enterDigit(page, '1', DIGIT_CELL)
+  await button(page, 'Try').click()
+  await enterDigit(page, '2', DIGIT_CELL + 1)
+  await enterDigit(page, '3', DIGIT_CELL + 2)
+  await button(page, 'Undo').click()
+  await assertDisabled(page, 'Redo', false, 'there is an entry to redo')
+  await page.getByText('Trial 2', { exact: true }).waitFor()
+  return opened
+}
+
+const DEEP_TRIAL_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Keep', 'Discard', 'Keep all', 'Discard all', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
+
+// A bar button's drawn parts, each colour as the RGBA bytes it paints.
+function barButtonLookInPage (node) {
+  const { parse } = window.__helpers()
+  const base = node.shadowRoot.querySelector('[part~="base"]')
+  const style = getComputedStyle(base)
+  return { fill: parse(style.backgroundColor), edge: parse(style.borderTopColor)[3], ink: parse(style.color) }
+}
+
+// desk.css's --ui-bar-lift, as the ticket gives it.
+const BAR_LIFT = 'oklch(1 0 0 / .1)'
+
+const paintOf = (page, css) => page.evaluate((c) => window.__helpers().parse(c), css)
+
+describe('the grouped bar (#624)', () => {
+  it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
+    const { context, page } = await openDeepTrial()
+    t.after(() => context.close())
+    assert.deepEqual(await page.evaluate(barOrder), ['Undo', 'Redo', 'Try', '[trial]', '|', 'clock', 'Pause', '|', 'Restart', 'Penpa+', 'Cards', 'Settings'])
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).focus()
+    const visited = []
+    for (let i = 0; i < DEEP_TRIAL_TAB_ORDER.length; i++) {
+      visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
+      await page.keyboard.press('Tab')
+    }
+    assert.deepEqual(visited, DEEP_TRIAL_TAB_ORDER)
+  })
+
+  it('draws each divider 1px by 24px with 10px on each side, hidden from assistive tech, and the bar\'s gap at 2px', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await addContrastHelpers(page)
+    const read = await page.locator('.ui-bar-divider').evaluateAll((dividers) => dividers.map((divider) => {
+      const style = getComputedStyle(divider)
+      const box = divider.getBoundingClientRect()
+      return { w: box.width, h: box.height, margins: `${style.marginLeft} ${style.marginRight}`, fill: window.__helpers().parse(style.backgroundColor), hidden: divider.getAttribute('aria-hidden') }
+    }))
+    const divider = { w: 1, h: 24, margins: '10px 10px', fill: await paintOf(page, 'oklch(1 0 0 / .16)'), hidden: 'true' }
+    assert.deepEqual(read, [divider, divider])
+    assert.equal(await page.locator('.ui-bar').evaluate((bar) => getComputedStyle(bar).columnGap), '2px')
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`has no fill or border at rest, a faint fill on hover, and a dim unfilled disabled icon, in the ${theme} theme`, async (t) => {
+      const { context, page } = await openSolve()
+      t.after(() => context.close())
+      await setTheme(page, theme)
+      await addContrastHelpers(page)
+      const hosts = page.locator('.ui-bar wa-button:visible')
+      for (const host of await hosts.all()) {
+        const { fill, edge } = await host.evaluate(barButtonLookInPage)
+        assert.deepEqual([fill[3], edge], [0, 0], `${await host.textContent()}: fill and border alpha at rest`)
+      }
+      const restart = page.locator('.ui-bar wa-button', { hasText: 'Restart' })
+      await restart.hover()
+      await settleTo(async () => (await restart.evaluate(barButtonLookInPage)).fill, await paintOf(page, BAR_LIFT), 'the hover fill')
+
+      const undo = page.locator('.ui-bar wa-button', { hasText: 'Undo' })
+      await undo.hover({ force: true })
+      await animationsDone(page)
+      const { fill, ink } = await undo.evaluate(barButtonLookInPage)
+      assert.equal(fill[3], 0, 'a disabled button gets no hover fill')
+      assert.deepEqual(ink, await paintOf(page, 'oklch(0.58 0.015 264)'), 'its icon')
+    })
+
+    it(`rings every bar button at ${WCAG_GRAPHIC}:1 or more against the bar on keyboard focus, in the ${theme} theme`, async (t) => {
+      const { context, page } = await openDeepTrial()
+      t.after(() => context.close())
+      await setTheme(page, theme)
+      await addContrastHelpers(page)
+      await page.getByRole('button', { name: 'Redo', exact: true }).focus()
+      await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
+      for (const name of DEEP_TRIAL_TAB_ORDER) {
+        await animationsDone(page)
+        const ring = await page.evaluate(() => {
+          const { parse, over, ratio } = window.__helpers()
+          const host = document.activeElement
+          const style = getComputedStyle(host.shadowRoot.querySelector('[part~="base"]'))
+          // What the ring is drawn on: the bar, under the trial box's own fill for a button inside it.
+          const ground = window.__groundOf(host.parentElement.closest('.ui-trial') ?? document.querySelector('.ui-bar'), parse, over)
+          return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }
+        })
+        assert.notEqual(ring.style, 'none', `${name} shows a ring`)
+        assert.equal(ring.width >= 2, true, `${name}: ring ${ring.width}px wide`)
+        assert.equal(ring.ratio >= WCAG_GRAPHIC, true, `${name}: ring ${ring.ratio.toFixed(2)}:1`)
+        await page.keyboard.press('Tab')
+      }
+    })
+  }
+
+  it('boxes a running trial\'s label and buttons together', async (t) => {
+    const { context, page } = await openDeepTrial()
+    t.after(() => context.close())
+    await addContrastHelpers(page)
+    const read = await page.locator('.ui-trial').evaluate((box) => {
+      const style = getComputedStyle(box)
+      return {
+        h: box.getBoundingClientRect().height,
+        fill: window.__helpers().parse(style.backgroundColor),
+        radius: style.borderTopLeftRadius,
+        padding: style.padding,
+        marginLeft: style.marginLeft,
+        text: [...box.querySelectorAll('.ui-trial-depth, wa-button')].map((node) => node.textContent.trim())
+      }
+    })
+    assert.deepEqual(read, {
+      h: 36,
+      fill: await paintOf(page, BAR_LIFT),
+      radius: '6px',
+      padding: '0px 4px 0px 12px',
+      marginLeft: '6px',
+      text: ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all']
+    })
   })
 })

@@ -110,12 +110,15 @@
     root.classList.toggle('ui-dark', dark)
   }
 
-  // WCAG's relative luminance of an opaque CSS colour. A canvas reads any such colour back as #rrggbb.
-  const colourReader = document.createElement('canvas').getContext('2d')
+  // WCAG's relative luminance of an opaque CSS colour, in any syntax. It is read off a painted pixel, since a canvas reads an
+  // oklch() `fillStyle` back as written.
+  const colourReader = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
   function luminance (colour) {
+    colourReader.clearRect(0, 0, 1, 1)
     colourReader.fillStyle = colour
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const s = parseInt(colourReader.fillStyle.slice(i, i + 2), 16) / 255
+    colourReader.fillRect(0, 0, 1, 1)
+    const [r, g, b] = [...colourReader.getImageData(0, 0, 1, 1).data].slice(0, 3).map((byte) => {
+      const s = byte / 255
       return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
     })
     return 0.2126 * r + 0.7152 * g + 0.0722 * b

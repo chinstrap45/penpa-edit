@@ -26,7 +26,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     height: var(--ui-bar-height);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
+    /* A faint white laid over the bar's own ground. */
+    --ui-bar-lift: oklch(1 0 0 / .1);
     padding: 0 var(--ui-bar-padding);
     background: #2b2f38;
     color: #eef0f4;
@@ -37,10 +39,10 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
 .ui-root .ui-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
 .ui-author { font-size: 15px; color: oklch(0.8532 0.0166 262.75); }
-.ui-bar.is-compact { gap: 4px; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: 13px; }
 .ui-spacer { flex: 1; }
+.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
@@ -148,7 +150,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-mode { font-size: .86em; opacity: .72; }
 
 /* The current pin's chip, 24px tall in the 28px header; a tool that is not pinned has the neutral colour and no keycap tab. */
-.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); display: flex; align-items: center; box-sizing: border-box; height: 24px; margin-left: auto; padding-right: 10px; font-size: 14px; line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
+.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); --ui-pin-ink: var(--ui-tool-ink, oklch(1 0 0)); --ui-pin-ring: var(--ui-tool-ring, var(--ui-pin-colour)); display: flex; align-items: center; box-sizing: border-box; height: 24px; margin-left: auto; padding-right: 10px; font-size: 14px; line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
     /* One line with the whole name as its tooltip, so a long name never makes the header taller. */
     min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: 7px; }
 .ui-tool-name > .ui-chip-num { width: 24px; font-size: 12px; }
@@ -231,14 +233,14 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(14px * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: 7px; background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
 .ui-chip:hover { background: #f6f4ee; }
-.ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-colour); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
+.ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
 .ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: 12px; color: #6b6656; }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
-.ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: #fff; font: 700 calc(12px * var(--ui-text-scale, 1)) ui-monospace, monospace; }
+.ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(12px * var(--ui-text-scale, 1)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
 .ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
@@ -270,7 +272,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: -3px; }
 
 .ui-flash { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none;
-    padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: #fff; font-size: 22px; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
+    padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: var(--ui-flash-ink, oklch(1 0 0)); font-size: 22px; text-shadow: 0 1px 2px var(--ui-flash-shadow, oklch(0 0 0 / 45%)); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
 /* Not muted: the flash's ground is a solid colour. */
 .ui-flash .ui-mode { opacity: 1; }
 
@@ -278,7 +280,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 
-.ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 6px; }
+.ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
+.ui-trial { box-sizing: border-box; height: 36px; margin-left: 6px; padding: 0 4px 0 12px; border-radius: 6px; background: var(--ui-bar-lift); }
 .ui-trial-depth { font: 700 13px system-ui, sans-serif; color: #fff; white-space: nowrap; }
 
 .ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -316,7 +319,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-preset-undo-btn { color: #8aa6e0; }
 .ui-dark .ui-preset-undo { background: #343946; }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: #2c3d5e; }
-.ui-dark .ui-group-title { color: #a9b0bd; }
+.ui-dark .ui-group-title, .ui-dark .ui-entry-note { color: oklch(0.7557 0.0202 262.99); }
 .ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: oklch(0.4321 0.0276 269.03); }
 .ui-dark .ui-stylebtn[aria-pressed="true"] { background: oklch(0.3615 0.0616 262.88); }
 .ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
@@ -336,14 +339,15 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
-/* The top bar is dark in both themes, so its buttons are too: a fill clear of the bar, a clearer one on hover, and a disabled
-   button dimmed but still shaped, its icon at 3:1. Web Awesome dims a disabled button on the host (`:host([disabled])`), so
-   the host's opacity is reset there, not on the part. */
-:root { --ui-btn-fill: #3a3f4b; --ui-btn-hover: #4a5060; --ui-btn-edge: #4a5060; --ui-btn-ink: #eef0f4; }
-.ui-bar wa-button::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
-.ui-bar wa-button:not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
+/* The button greys of the dark theme's dialogs; the top bar writes in their ink. */
+:root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: oklch(0.4321 0.0276 269.03); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
+/* The top bar is dark in both themes. A disabled icon keeps at least 3:1 on it. Web Awesome dims a disabled button on the host
+   (`:host([disabled])`), so the host's opacity is reset there, not on the part; it also gives that part no pointer events, so it
+   never hovers. */
+.ui-bar wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
+.ui-bar wa-button::part(base):hover { background: var(--ui-bar-lift); }
 .ui-bar wa-button[disabled] { opacity: 1; }
-.ui-bar wa-button[disabled]::part(base) { color: #8d94a1; }
+.ui-bar wa-button[disabled]::part(base) { color: oklch(0.58 0.015 264); }
 /* Web Awesome fills the Settings dialog's buttons light in the dark theme. */
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"])::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"]):not([disabled])::part(base):hover { background: var(--ui-btn-hover); }

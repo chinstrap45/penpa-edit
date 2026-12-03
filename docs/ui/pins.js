@@ -3,8 +3,8 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { createPinList, createWheel } = window.pinList
-  const { el, iconButton, luminance, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, chipStrip } = window.uiKit
+  const { createPinList, createWheel, pinPaint } = window.pinList
+  const { el, iconButton, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, chipStrip } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
@@ -12,30 +12,12 @@
   const STEP_KEYS = ['Tab', 'Enter']
   const NUMBER_MODE = 'number'
   const EMPTY_NOTE_TEXT = 'Nothing pinned. Use the pin button beside the Mode picker, on a row of its list, or on a Recent chip, to pin a tool.'
-  // Colour number `n` is the golden angle times `n` around the hue wheel, so each new colour lands in the widest gap left and no
-  // count of pins runs out. Every hue is lit to one luminance: white on 0.16 is 5:1, past WCAG's 4.5:1 for a chip's tab and the
-  // Board label, while as light as that allows, so hues are told apart at chip size.
-  const GOLDEN_ANGLE_DEG = 137.508
-  const PIN_HUE_OFFSET_DEG = 220
-  const PIN_SATURATION_PERCENT = 80
-  const PIN_LUMINANCE = 0.16
-  const LIGHTNESS_STEPS = 20
   const NEUTRAL_COLOUR = 'var(--ui-neutral-colour)'
   const PIN_SHAPE = '<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>'
   const UNPIN_ALL_ICON = `${PIN_SHAPE}<path d="M2 2l12 12"/>`
   // A circled minus, not a ×: a tool's name can end in one ("○ △ □ ×, black").
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
         'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
-
-  function pinColourOfHue (h) {
-    const hsl = (lightness) => `hsl(${h} ${PIN_SATURATION_PERCENT}% ${lightness}%)`
-    let [dark, light] = [0, 100]
-    for (let i = 0; i < LIGHTNESS_STEPS; i++) {
-      const mid = (dark + light) / 2;
-      [dark, light] = luminance(hsl(mid)) < PIN_LUMINANCE ? [mid, light] : [dark, mid]
-    }
-    return hsl(Math.floor(dark * 10) / 10)
-  }
 
   // Penpa+ tells Caps Lock by the letter's case against Shift, so a keyboard with it on is read the same here.
   function capsLockIsOn (e) {
@@ -56,7 +38,7 @@
     // Set by the preset row (`window.pinBoard.offerUndoWith`), which owns the Undo line.
     let offerUndo = null
 
-    const pinColour = (pin) => pinColourOfHue((PIN_HUE_OFFSET_DEG + list.colourNumber(pin) * GOLDEN_ANGLE_DEG) % 360)
+    const paintOf = (pin) => pinPaint(list.colourNumber(pin))
 
     function save () {
       localStorage.setItem(storageKey, JSON.stringify(list.state()))
@@ -204,7 +186,9 @@
         removePin(pin)
         unpin.blur()
       })
-      const node = el('div', { class: `ui-chip${current ? ' is-current' : ''}`, style: `--ui-pin-colour:${pinColour(pin)}`, draggable: 'true' }, [main, unpin])
+      const { colour, ink, ring } = paintOf(pin)
+      const style = `--ui-pin-colour:${colour};--ui-pin-ink:${ink};--ui-pin-ring:${ring}`
+      const node = el('div', { class: `ui-chip${current ? ' is-current' : ''}`, style, draggable: 'true' }, [main, unpin])
       node.addEventListener('dragstart', (e) => {
         dragged = pin
         e.dataTransfer.effectAllowed = 'move'
@@ -311,10 +295,12 @@
     const FLASH_KEYFRAMES = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 1 }]
     const FLASH_MS = 800
 
-    // Each call starts the fade again; the name fades out on its own.
-    function flashTool (tool, colour) {
+    // Each call starts the fade again; the name fades out on its own. `paint` is null for a tool that is not pinned.
+    function flashTool (tool, paint) {
       flash.replaceChildren(...toolNameNodes(nameParts(tool)))
-      flash.style.setProperty('--ui-flash-colour', colour)
+      flash.style.setProperty('--ui-flash-colour', paint?.colour ?? NEUTRAL_COLOUR)
+      flash.style.setProperty('--ui-flash-ink', paint?.ink ?? '')
+      flash.style.setProperty('--ui-flash-shadow', paint?.flashShadow ?? '')
       placeFlash()
       flash.getAnimations().forEach((animation) => animation.cancel())
       flash.animate(FLASH_KEYFRAMES, { duration: FLASH_MS, easing: 'ease-out' })
@@ -336,7 +322,7 @@
       lastKey = toolKey(current)
       const tool = findTool(tools, current)
       if (landed && tool) {
-        flashTool(tool, index >= 0 ? pinColour(current) : NEUTRAL_COLOUR)
+        flashTool(tool, index >= 0 ? paintOf(current) : null)
       }
       if (index < 0) {
         return
@@ -349,6 +335,14 @@
         list.setStyle(current, current.style)
         save()
       }
+    }
+
+    // The Board card's frame and label wear the current pin's colours; with none, desk.css's neutral ones.
+    function paintBoard (paint) {
+      const { style } = cards.board.node
+      style.setProperty('--ui-tool-colour', paint?.colour ?? NEUTRAL_COLOUR)
+      style.setProperty('--ui-tool-ink', paint?.ink ?? '')
+      style.setProperty('--ui-tool-ring', paint?.ring ?? '')
     }
 
     function render () {
@@ -365,7 +359,7 @@
       drawn = signature
       unpinAll.node.disabled = !list.length
       drawChips(pins.map((pin, i) => chip(pin, i, i === index)), el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT]))
-      cards.board.node.style.setProperty('--ui-tool-colour', index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
+      paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : SHORTCUT_LABELS[index] ?? '')
     }
 
