@@ -8,14 +8,45 @@
   const WELCOME_KEY = 'chinstrap-solve-tour-v1'
   const WELCOME_SEEN = 'seen'
 
-  // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
-  const LINES = [
-    'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
-    'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
-    'Mode lists every tool this grid has.',
-    'Try starts a trial. Keep or Discard it later.',
-    'Penpa+ opens this puzzle in Penpa+; its Back to new UI button brings you back.'
+  const BLUE = 'oklch(0.55 0.13 255)'
+  const WHITE = 'oklch(1 0 0)'
+
+  // A pinned tool's chip: its colour down the left edge under its key, the chosen one ringed in that colour.
+  const chip = (x, y, colour, key, chosen) => `<rect x="${x}" y="${y}" width="72" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="${chosen ? colour : 'var(--ui-pic-line)'}" stroke-width="${chosen ? 2 : 1}"/>` +
+    `<path d="M${x + 5} ${y}h15v24h-15a5 5 0 0 1-5-5v-14a5 5 0 0 1 5-5z" fill="${colour}"/>` +
+    `<text x="${x + 10}" y="${y + 16}" font-size="11" font-weight="700" text-anchor="middle" fill="${WHITE}">${key}</text>` +
+    `<rect x="${x + 28}" y="${y + 9}" width="34" height="6" rx="3" fill="var(--ui-pic-line)"/>`
+
+  const PINNING = chip(14, 24, BLUE, 'Z', true) + chip(94, 24, 'oklch(0.52 0.15 320)', 'X') +
+    chip(14, 56, 'oklch(0.55 0.12 145)', 'C') + chip(94, 56, 'oklch(0.58 0.13 45)', 'V')
+
+  const GUESSING = '<rect x="18" y="22" width="60" height="60" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-ink)" stroke-width="2"/>' +
+    '<path d="M48 22v60M18 52h60" stroke="var(--ui-pic-line)"/>' +
+    '<text x="33" y="44" font-size="18" text-anchor="middle" fill="var(--ui-pic-ink)">4</text>' +
+    '<text x="63" y="74" font-size="18" text-anchor="middle" fill="oklch(0.6 0.13 255)">7?</text>' +
+    `<rect x="98" y="24" width="64" height="24" rx="5" fill="${BLUE}"/>` +
+    `<text x="130" y="40" font-size="12" font-weight="600" text-anchor="middle" fill="${WHITE}">Keep</text>` +
+    '<rect x="98" y="56" width="64" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    '<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ui-pic-ink)">Discard</text>'
+
+  const ARRANGING = '<rect x="14" y="16" width="40" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    '<rect x="62" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    '<rect x="130" y="16" width="36" height="28" rx="5" fill="none" stroke="var(--ui-pic-line)" stroke-dasharray="3 3"/>' +
+    '<g transform="rotate(-4 146 66)"><rect x="126" y="50" width="42" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="oklch(0.6 0.13 255)" stroke-width="2"/>' +
+    '<path d="M126 60h42" stroke="var(--ui-pic-line)"/></g>' +
+    '<path d="M146 54l0 15 4-4 3 6 3-1.5-3-6 5-.5z" fill="var(--ui-pic-ink)" stroke="var(--ui-pic-paper)"/>'
+
+  const COLUMNS = [
+    [PINNING, 'Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
+    [GUESSING, 'Try a guess', 'Press Try, then keep or discard everything you entered since.'],
+    [ARRANGING, 'Make it yours', 'Drag a card by its title, resize it from any edge, close it with ×.']
   ]
+
+  function column ([picture, heading, line]) {
+    const node = el('div', { class: 'ui-welcome-column' }, [el('h3', {}, [heading]), el('p', {}, [line])])
+    node.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 180 104" aria-hidden="true">${picture}</svg>`)
+    return node
+  }
 
   onDeskReady(() => {
     const root = document.querySelector('.ui-root')
@@ -23,8 +54,8 @@
     // Built afresh and removed on wa-after-hide, the end of its closing animation.
     function start () {
       const dialog = el('wa-dialog', { class: 'ui-welcome', label: 'Welcome to ChinStrap' }, [
-        el('p', { class: 'ui-welcome-lead' }, ['What\'s different from Penpa+:']),
-        el('ul', { class: 'ui-welcome-list' }, LINES.map((line) => el('li', {}, [line]))),
+        el('div', { class: 'ui-welcome-columns' }, COLUMNS.map(column)),
+        el('p', { class: 'ui-welcome-more' }, ['More tips are in Settings, under Help.']),
         el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, ['Start solving'])])
       dialog.addEventListener('wa-after-hide', (e) => {
         if (e.target === dialog) {

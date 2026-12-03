@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { settleTo } from './settle.mjs'
-import { afterChange, animationsDone, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, showSection, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, showSection, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -34,7 +34,7 @@ describe('the welcome dialog on a first visit', () => {
     const { context, page } = await openFirstVisit()
     t.after(() => context.close())
     await welcome(page).waitFor()
-    await animationsDone(page)
+    await dialogAtRest(page, 'wa-dialog.ui-welcome')
     const columns = await welcomeBox(page).locator('.ui-welcome-column').evaluateAll((nodes) => nodes.map((node) => ({
       parts: [...node.children].map((child) => child.tagName.toLowerCase()),
       hidden: node.querySelector('svg').getAttribute('aria-hidden'),

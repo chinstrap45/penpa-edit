@@ -438,6 +438,12 @@ export async function resetLayoutInSettings (page) {
   await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
 }
 
+// Waits out the opening zoom of the open dialog `selector`, whose animation is in its shadow tree, so its boxes measure full size.
+export const dialogAtRest = (page, selector = 'wa-dialog[open]') => page.waitForFunction((selector) => {
+  const panel = document.querySelector(selector).shadowRoot.querySelector('[part~="dialog"]')
+  return panel.getAnimations().length === 0 && Math.abs(panel.getBoundingClientRect().width - panel.offsetWidth) < 0.5
+}, selector)
+
 export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)
 
 export const recentCard = (page) => page.getByRole('region', { name: 'Recent' })

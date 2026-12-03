@@ -4,7 +4,7 @@
 // every page is served over https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone } from './page.mjs'
+import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
@@ -199,7 +199,7 @@ describe('the Settings dialog', () => {
     const { context, page } = await openSolve(AKARI_SOLVE, { contextOptions: { viewport: LAPTOP } })
     t.after(() => context.close())
     await openSettings(page)
-    await animationsDone(page)
+    await dialogAtRest(page)
     const first = await page.evaluate(dialogBoxInPage)
     assert.deepEqual([first.panel.width, first.content.height, first.rail.width], [680, 430, 156])
     assert.ok(first.panel.top >= 0 && first.panel.bottom <= LAPTOP.height, `the dialog fits the window: ${JSON.stringify(first.panel)}`)
@@ -207,8 +207,8 @@ describe('the Settings dialog', () => {
       await showSection(page, section)
       assert.deepEqual(await page.evaluate(dialogBoxInPage), first, `${section} leaves the dialog as it was`)
     }
-    await page.setViewportSize({ width: LAPTOP.width, height: 500 })
-    await settleTo(() => page.evaluate(() => Math.round(document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect().height)), 350, '70vh in a short window')
+    await page.setViewportSize({ width: LAPTOP.width, height: 360 })
+    await settleTo(() => page.evaluate(() => Math.round(document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect().height)), 252, '70vh in a short window')
     const panel = await showSection(page, 'Help')
     const scrolled = await panel.evaluate((node) => {
       const rail = () => document.querySelector('wa-dialog[open] [role="tablist"]').getBoundingClientRect().top
@@ -254,7 +254,7 @@ describe('the Settings dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const dialog = await openSettings(page)
-    await animationsDone(page)
+    await dialogAtRest(page)
     const boxes = await dialog.evaluate((host) => {
       const rect = (node) => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: Math.round(r.width) } }
       const row = (selector) => host.querySelector(selector).closest('.ui-setting')
@@ -276,6 +276,20 @@ describe('the Settings dialog', () => {
       assert.ok(Math.abs(control.right - boxes.row.right) <= 1, `the control ends it: ${JSON.stringify([boxes.row, control])}`)
     }
     assert.ok(boxes.help.top >= boxes.switchLabel.bottom && Math.abs(boxes.help.left - boxes.row.left) <= 1 && boxes.help.width <= 340, `help under the label: ${JSON.stringify(boxes.help)}`)
+  })
+
+  it('brings focus that fell out of the dialog back to the chosen section\'s name, not to another\'s', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    await showSection(page, 'Page')
+    // A Tab keydown with no focus to move, as where headless Chromium's own Tab leaves an open dialog.
+    await page.evaluate(() => {
+      document.activeElement.blur()
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      return new Promise((resolve) => setTimeout(resolve))
+    })
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Page')
   })
 
   const COLOURS = {
@@ -463,7 +477,7 @@ describe('conflict detection off for this puzzle only', () => {
   it('is off again after a reload of a link the history copy rewrote', async (t) => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())
-    const dialog = await openSettings(page)
+    await openSettings(page)
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     await settleTo(async () => (await settings(page)).conflict_detection, 2)
@@ -648,7 +662,7 @@ describe('the keys', () => {
     const before = await board(page)
     assert.equal(before.selection.length, 1, 'a cell is selected, so a digit would be entered')
 
-    const dialog = await openSettings(page)
+    await openSettings(page)
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).focus()
     await page.keyboard.press('7')
     await (await showSection(page, 'Board')).getByRole('switch', { name: 'Outline on text' }).focus()
@@ -742,7 +756,7 @@ async function assertRedrawn (page, name, from, to) {
 
 const placedSymbols = (page) => page.evaluate(() => readEngineState().pu_a.symbol)
 
-describe('each Board look and Checking setting, on a board where it applies', () => {
+describe('each Board and Checking setting, on a board where it applies', () => {
   describe('on a classic sudoku', () => {
     let opened
     before(async () => { opened = await openSolve(await settingLink('sudoku')) })
