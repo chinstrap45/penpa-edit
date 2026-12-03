@@ -35,8 +35,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 }
 .ui-heading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
-.ui-root .ui-title { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.1; color: #fff; }
-.ui-author { font-size: 19px; color: #c9cfda; }
+.ui-root .ui-title { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
+.ui-author { font-size: 15px; color: oklch(0.8532 0.0166 262.75); }
 .ui-bar.is-compact { gap: 4px; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: 13px; }
@@ -87,8 +87,13 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card.is-dragging .ui-head { cursor: grabbing; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
 .ui-head wa-button { cursor: pointer; font-size: 12px; --wa-form-control-height: 22px; --wa-form-control-padding-inline: .65em; }
+.ui-root { --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
+.ui-head wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-head-faint); }
+/* The zoom group is used while solving, so it is never faint. */
+.ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-head .ui-zoom wa-button::part(base) { color: var(--ui-head-ink); }
+.ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
 .ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
-:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid rgba(0, 0, 0, .12); }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 /* The edges a card is resized by: inside the card, over its border. The top edge is a thin strip, so the rest of the
@@ -114,9 +119,11 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
    board outgrows the card it starts at the top left and the body scrolls. */
-.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+/* The coloured frame is the one line round the board. Penpa+'s 1px border on the mounted board stays, unseen, so the board does
+   not move; the ground stops inside it, or it would draw the line again. */
+.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; background: #e4e1d8; }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; background-color: oklch(0.9096 0.0125 91.53); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
 .ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale, 1)); line-height: 1; color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
@@ -149,16 +156,17 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-tool-mark { display: flex; flex: none; align-items: center; }
 .ui-tool-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.ui-headline { font-size: calc(22px * var(--ui-text-scale, 1)); font-weight: 700; line-height: 1.2; color: #17305f; margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-headline { font-size: calc(22px * var(--ui-text-scale, 1)); font-weight: 700; line-height: 1.2; color: oklch(0.27 0.015 90); margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-held { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: #e8a33d; color: #3a2600; font-size: calc(11px * var(--ui-text-scale, 1)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
 .ui-dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .25); }
 .ui-mark { display: inline-block; margin-right: 5px; vertical-align: -.2em; line-height: 0; }
 .ui-mark svg { width: 1.1em; height: 1.1em; }
 .ui-mrows { display: grid; gap: 4px; }
 .ui-mrow { display: grid; grid-template-columns: calc(86px * var(--ui-text-scale, 1)) 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; font-size: calc(14px * var(--ui-text-scale, 1)); }
-.ui-mrow.is-more { font-size: calc(12.5px * var(--ui-text-scale, 1)); padding: 2px 8px; color: #555; }
+.ui-mrow.is-more { font-size: calc(12.5px * var(--ui-text-scale, 1)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
 .ui-mg { font-weight: 700; }
-.ui-mrow.is-more .ui-mg { font-weight: 600; color: #5d6985; }
+.ui-mrow.is-more .ui-mg { font-weight: 600; color: oklch(0.45 0.02 90); }
+.ui-mg kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: 4px; background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
 .ui-keypad { display: grid; grid-template-columns: repeat(3, max-content); gap: 2px 12px; margin-top: 4px; font-family: monospace; }
 .ui-mrow .ui-dot { width: 10px; height: 10px; margin: 0 0 0 4px; vertical-align: -1px; }
 
@@ -193,16 +201,24 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-none { padding: 6px 8px; color: #6f6a5a; }
 .ui-toolopts { margin-top: 10px; display: grid; gap: 4px; }
 .ui-sub { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6f6a5a; }
-.ui-styles, .ui-edges { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
+.ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
+.ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: 8px; background: oklch(0.91 0.012 90); }
 .ui-styles.is-grid { display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
-.ui-stylebtn, .ui-edgebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid #cfcabd; border-radius: 6px; background: #fff; color: #23262c; cursor: pointer; }
-.ui-edgebtn { width: auto; padding: 3px 10px; font: inherit; }
+.ui-stylebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: 6px; background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
 .ui-stylebtn svg { display: block; width: 100%; height: 100%; }
-.ui-stylebtn:hover, .ui-edgebtn:hover { border-color: #8aa6e0; }
-.ui-stylebtn[aria-pressed="true"], .ui-edgebtn[aria-pressed="true"] { border-color: #3b6fd4; box-shadow: 0 0 0 2px #3b6fd4; background: #eef3fd; }
+.ui-stylebtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
+.ui-stylebtn[aria-pressed="true"] { border-color: oklch(0.5602 0.1655 262.03); box-shadow: 0 0 0 2px oklch(0.5602 0.1655 262.03); background: oklch(0.9633 0.0144 264.50); }
+.ui-edgebtn { box-sizing: border-box; height: calc(24px * var(--ui-text-scale, 1)); padding: 0 10px; font: inherit; border: 0; border-radius: 6px; background: transparent; color: oklch(0.42 0.015 90); cursor: pointer; }
+.ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 2px; }
 
 .ui-card-board { outline: 5px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
+@media (prefers-reduced-motion: no-preference) {
+    .ui-root { --ui-colour-ease: 120ms; }
+    .ui-card-board { transition: outline-color var(--ui-colour-ease); }
+    .ui-tool-name { transition-property: background-color, border-color, box-shadow; transition-duration: var(--ui-colour-ease); }
+    .ui-tool-name > .ui-chip-num { transition: background-color var(--ui-colour-ease); }
+}
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
 .ui-pins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -245,8 +261,11 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* The margin keeps the minus off the label's end, where a click aimed at the label would land on it. */
 .ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
 .ui-chip .ui-pin-toggle { padding: 0 8px; }
-.ui-chip .ui-chip-unpin, .ui-chip .ui-pin-toggle { opacity: .55; }
-.ui-chip .ui-chip-unpin:hover, .ui-chip .ui-pin-toggle:hover { opacity: 1; }
+.ui-chip .ui-pin-toggle { opacity: .55; }
+/* A pin's minus keeps its room while unseen, so no label moves. */
+.ui-pins .ui-chip-unpin { opacity: 0; }
+.ui-pins .ui-chip:is(:hover, :focus-within) .ui-chip-unpin { opacity: .6; }
+.ui-chip .ui-pin-toggle:hover, .ui-pins .ui-chip .ui-chip-unpin:is(:hover, :focus) { opacity: 1; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: -3px; }
 
@@ -255,7 +274,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* Not muted: the flash's ground is a solid colour. */
 .ui-flash .ui-mode { opacity: 1; }
 
-.ui-timer { font: 700 15px ui-monospace, monospace; font-variant-numeric: tabular-nums; color: #fff; min-width: 3.4em; text-align: center; }
+.ui-timer { font: 600 15px var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 
@@ -274,14 +293,15 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { background: #16181d; }
 .ui-dark .ui-desk { background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px, #16181d; }
 .ui-dark .ui-card { background: #22252c; border-color: #3a3f4b; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.ui-root.ui-dark { --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
 .ui-dark .ui-head { background: #2b2f38; border-bottom-color: #3a3f4b; color: #b9bfcb; }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
 .ui-dark .ui-rules-line a { color: #8fb4ff; }
 .ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
 .ui-dark .ui-paused-hint { color: #a9b0bd; }
-.ui-dark .ui-headline { color: #e3eaff; }
-.ui-dark .ui-mrow.is-more { color: #c3c8d2; }
-.ui-dark .ui-mrow.is-more .ui-mg { color: #a5b2cc; }
+.ui-dark .ui-headline { color: oklch(0.93 0.008 264); }
+.ui-dark .ui-mrow.is-more, .ui-dark .ui-mrow.is-more .ui-mg { color: oklch(0.8 0.012 264); }
+.ui-dark .ui-mg kbd { border-color: oklch(0.46 0.02 264); background: oklch(0.32 0.016 264); color: oklch(0.9 0.008 264); }
 .ui-dark .ui-search { background: #1b1e24; color: #e3e6eb; border-color: #4a5060; }
 .ui-dark .ui-list { background: #262a32; border-color: #4a5060; }
 .ui-dark .ui-trow:hover, .ui-dark .ui-levelbtn:hover { background: #30343e; }
@@ -297,8 +317,11 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-preset-undo { background: #343946; }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: #2c3d5e; }
 .ui-dark .ui-group-title, .ui-dark .ui-entry-note { color: oklch(0.7557 0.0202 262.99); }
-.ui-dark .ui-stylebtn, .ui-dark .ui-edgebtn { background: #2f333d; color: #eef0f4; border-color: #4a5060; }
-.ui-dark .ui-stylebtn[aria-pressed="true"], .ui-dark .ui-edgebtn[aria-pressed="true"] { background: #2c3d5e; }
+.ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: oklch(0.4321 0.0276 269.03); }
+.ui-dark .ui-stylebtn[aria-pressed="true"] { background: oklch(0.3615 0.0616 262.88); }
+.ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
+.ui-dark .ui-edgebtn { color: oklch(0.76 0.012 264); }
+.ui-dark .ui-edgebtn[aria-pressed="true"] { background: oklch(0.42 0.02 264); color: oklch(0.96 0.006 264); box-shadow: none; }
 .ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); --ui-chip-ground: oklch(0.2844 0.0158 264.28); }
 .ui-dark .ui-chip { background: var(--ui-chip-ground); border-color: oklch(0.3825 0.0236 265.69); }
 .ui-dark .ui-chip:hover { background: #2f343e; }
@@ -309,7 +332,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-pins-empty { color: #a9b0bd; }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
-.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background: #000; }
+.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background-color: #000; }
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 

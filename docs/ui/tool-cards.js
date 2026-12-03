@@ -67,12 +67,19 @@
     return effect.split(SECOND_COLOUR_DOT).flatMap((text, i) => (i === 0 || !secondColour ? [text] : [dot(secondColour), text]))
   }
 
+  // Split on the capture, so the modifiers are the odd parts.
+  const MODIFIERS = /(Ctrl|Shift|Alt)/
+
+  function gestureNodes (gesture) {
+    return gesture.split(MODIFIERS).map((part, i) => (i % 2 ? el('kbd', {}, [part]) : part.replace(/^ \+ /, ' ')))
+  }
+
   const keypad = (keys) => el('div', { class: 'ui-keypad' }, keys.map((key) => el('span', {}, [key])))
 
   function renderMouse (target, tool, style, held = false, secondColour = null) {
     const rows = mouseRows(tool)
     const row = (gesture, effect, cls, extra = []) => el('div', { class: `ui-mrow ${cls}` }, [
-      el('span', { class: 'ui-mg' }, [gesture]), el('span', { class: 'ui-md' }, [...effectNodes(effect, secondColour), ...extra])
+      el('span', { class: 'ui-mg' }, gestureNodes(gesture)), el('span', { class: 'ui-md' }, [...effectNodes(effect, secondColour), ...extra])
     ])
     // A gesture that does nothing gets no row, nor does one that only repeats its click row: a tool with few
     // actions takes little of a short screen.

@@ -187,6 +187,8 @@ export const WELCOME_KEY = 'chinstrap-solve-tour-v1'
 export const WELCOME_SEEN = 'seen'
 
 export const GIVEN_CELL = 0
+// Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which index.html does not have).
+export const BLACK_SURFACE = 4
 export const ANSWER_CELL = 1
 export const SAME_ROW_CELL = 2
 
@@ -571,6 +573,9 @@ export function groundOfInPage (node, parse, over) {
   }
   return layers.reduceRight((under, top) => over(top, under), [255, 255, 255, 255])
 }
+
+// Puts `contrastHelpersInPage`, `groundOfInPage` and `opacityOfInPage` on the page's `window`.
+export const addContrastHelpers = (page) => page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
 
 // Runs in the page, so it names nothing outside itself. Makes `document.hidden` and `visibilityState` (which Penpa+'s own listener reads) say `hidden`.
 export const pretendHidden = (hidden) => {
