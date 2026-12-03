@@ -2,7 +2,7 @@
 // cells Penpa+ draws. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { contrastHelpersInPage, WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_TINT, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
@@ -496,7 +496,6 @@ describe('the selection band behind the labels of the selected rows and columns 
   for (const theme of ['light', 'dark']) {
     it(`keeps the banded labels readable at WCAG AA in the ${theme} theme, and paints the band over the gutter`, async () => {
       const { context, page } = await openNineByNine()
-      await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const marked = new Set(await bandedAs(page, labelNames(5, 3)))

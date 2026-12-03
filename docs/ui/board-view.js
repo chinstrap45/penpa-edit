@@ -32,7 +32,6 @@
   // whether it has moved since (until it has, the cursor is Penpa+'s starting cell, not a place the solver chose).
   let cursorCell = null
   let hasCursorMoved = false
-  // Whether the solver's last press was of a key, not a pointer.
   let isKeyboardInput = false
 
   let boardBox = null
