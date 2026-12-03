@@ -12,6 +12,7 @@
   const MIN_COLUMN_WIDTH_PX = 240
   const MIN_BOARD_WIDTH_PX = 300
   const TOP_MARGIN_PX = 12
+  const MIDDLE_ROUNDING_PX = 1
   const LEFT_WIDTH_STEP_PX = 8
   const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
   const DRAG_THRESHOLD_PX = 4
@@ -692,7 +693,9 @@
         x = anchoredLeft(entry, deskWidth, node.offsetWidth)
         y = entry.y
         const savedHeight = entry.h ?? node.offsetHeight
-        if (entry.y + savedHeight / 2 > entry.vh / 2) {
+        // The fit centres Mode, whose middle is then the desk's to a rounding: such a card keeps its top edge, not whichever
+        // edge the rounding picks.
+        if (entry.y + savedHeight / 2 > entry.vh / 2 + MIDDLE_ROUNDING_PX) {
           y = deskHeight - (entry.vh - entry.y - savedHeight) - node.offsetHeight
         }
       }

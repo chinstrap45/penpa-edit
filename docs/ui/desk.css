@@ -93,6 +93,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-head .ui-zoom wa-button::part(base) { color: var(--ui-head-ink); }
 .ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
 .ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 /* The edges a card is resized by: inside the card, over its border. The top edge is a thin strip, so the rest of the
    title bar still moves the card, and the top corners are narrower than the others so they stay clear of the title bar's
