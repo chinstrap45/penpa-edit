@@ -184,10 +184,11 @@ describe('the top bar on a laptop screen', () => {
     await barButton(page, 'Try').click()
     await page.getByText('Trial 2', { exact: true }).waitFor()
     assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.matches('.is-compact')), false, 'the short title leaves the buttons full size (the premise)')
+    const full = (await steady(page, readBarInPage)).buttonHeight
     assert.equal(await growTitleUntilCompact(page), true, 'a long enough title makes the bar compact')
     const read = await steady(page, readBarInPage)
     assert.equal(near(read.heading.x, read.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(read.heading)}`)
-    // The title stopped growing where the full-size buttons came within the gap, so only smaller buttons restore it.
+    assert.equal(read.buttonHeight < full, true, `buttons ${read.buttonHeight}px compact, ${full}px before`)
     const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
     assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the compact buttons stand ${clearance}px off the title`)
     assert.deepEqual(overlapping(read), [])
