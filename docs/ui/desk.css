@@ -5,7 +5,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .wa-dark { --ui-ink: #e3e6eb; }
 /* The desk, its cards and its bar; the loading screen and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
 :root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
-.wa-dark, .boot-dark { --ui-desk-ground: #16181d; --ui-card-fill: #22252c; --ui-head-fill: #2b2f38; --ui-card-edge: #3a3f4b; --ui-board-fill: var(--ui-card-fill); }
+.wa-dark, .boot-dark .boot { --ui-desk-ground: #16181d; --ui-card-fill: #22252c; --ui-head-fill: #2b2f38; --ui-card-edge: #3a3f4b; --ui-board-fill: var(--ui-card-fill); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
 
 /* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, pills, circles and Web Awesome's own. */

@@ -2,7 +2,7 @@
 // Frames are watched by an init script that hit-tests the viewport on every animation frame.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPastePage, openPenpa, PENPA_ORIGIN, serveDocs, takePageErrors, THEME_KEY, useBrowser, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { AKARI_SOLVE, openPastePage, openPenpa, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, THEME_KEY, useBrowser, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -107,6 +107,10 @@ describe('solve.html while it loads', () => {
       await page.getByRole('region', { name: 'Board' }).waitFor()
       await page.evaluate(() => engine.ready)
       assert.equal(await page.locator('.boot').isVisible(), false, 'the outlines are gone')
+      // The loading screen's theme mark stays on the page, so it must not hold the desk to the theme it loaded in.
+      const other = theme === 'dark' ? 'light' : 'dark'
+      await setTheme(page, other)
+      await settleTo(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-mode')).backgroundColor), COLOURS[other].card)
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       assert.deepEqual(errors, [])
     })
