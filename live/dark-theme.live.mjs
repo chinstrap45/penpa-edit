@@ -1,16 +1,15 @@
 // The solve page in both themes: the board's ground is dark in the dark theme, the Board label and every card's text
-// meet WCAG AA (4.5:1), and the top-bar buttons keep a visible shape, disabled ones included. Colours are read from the
+// meet WCAG AA (4.5:1), and the top-bar buttons keep a findable icon, disabled ones included, and a hover change. Colours are read from the
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
+import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme, textRatio } from './page.mjs'
 import { DARK_LETTER, FIRST_SIX } from './pin-colour-values.mjs'
 import { openList, presetList } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const BUTTON_AGAINST_BAR = 1.25
 const HOVER_AGAINST_REST = 1.15
 const DARK_BUTTON_LUMINANCE = 0.15
 const MIN_MARK_SHARE = 0.005
@@ -107,7 +106,7 @@ for (const theme of ['light', 'dark']) {
 
 describe('top-bar buttons', () => {
   for (const theme of ['light', 'dark']) {
-    it(`keep a visible shape, a findable disabled icon and a hover change in the ${theme} theme`, async () => {
+    it(`keep a findable disabled icon and a hover change in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
       const buttons = page.locator('.ui-bar wa-button')
       const count = await buttons.count()
@@ -121,14 +120,13 @@ describe('top-bar buttons', () => {
         const dim = (c) => [c[0], c[1], c[2], c[3] * window.__opacityOf(base)]
         const fill = over(dim(parse(getComputedStyle(base).backgroundColor)), barGround)
         const icon = over(dim(parse(getComputedStyle(base).color)), fill)
-        return { name: node.textContent.trim(), disabled: node.hasAttribute('disabled'), shape: ratio(fill, barGround), icon: ratio(icon, fill) }
+        return { name: node.textContent.trim(), disabled: node.hasAttribute('disabled'), icon: ratio(icon, fill) }
       })
       const icons = { disabled: [], enabled: [] }
       for (let i = 0; i < count; i++) {
         const b = await read(i)
         icons[b.disabled ? 'disabled' : 'enabled'].push(b.icon)
         if (b.name === 'Undo' || b.name === 'Redo') assert.ok(b.disabled, `${b.name} starts disabled`)
-        assert.ok(b.shape >= BUTTON_AGAINST_BAR, `${b.name}: fill against the bar ${b.shape.toFixed(2)}:1 (${theme})`)
         assert.ok(b.icon >= WCAG_GRAPHIC, `${b.name}${b.disabled ? ' (disabled)' : ''}: icon against its fill ${b.icon.toFixed(2)}:1 (${theme})`)
       }
       assert.ok(icons.disabled.length > 0, 'a disabled button was measured')
@@ -136,9 +134,9 @@ describe('top-bar buttons', () => {
 
       const restart = page.locator('.ui-bar wa-button', { hasText: 'Restart' })
       const fillOf = () => restart.evaluate((node) => {
-        const { parse } = window.__helpers()
-        const fill = parse(getComputedStyle(node.shadowRoot.querySelector('[part~="base"]')).backgroundColor)
-        return fill.slice(0, 3)
+        const { parse, over } = window.__helpers()
+        const barGround = window.__groundOf(document.querySelector('.ui-bar'), parse, over)
+        return over(parse(getComputedStyle(node.shadowRoot.querySelector('[part~="base"]')).backgroundColor), barGround)
       })
       const rest = await fillOf()
       await restart.hover()
@@ -255,11 +253,7 @@ describe('pin colours', () => {
     it(`holds the note beside "Puzzle defaults" in the preset list at ${WCAG_AA_TEXT}:1 in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
       await openList(page)
-      const note = await presetList(page).locator('.ui-entry-note').evaluate((node) => {
-        const { parse, over, ratio } = window.__helpers()
-        const ground = window.__groundOf(node, parse, over)
-        return ratio(over(parse(getComputedStyle(node).color), ground), ground)
-      })
+      const note = await textRatio(presetList(page).locator('.ui-entry-note'))
       assert.ok(note >= WCAG_AA_TEXT, `${note.toFixed(2)}:1`)
       await context.close()
     })

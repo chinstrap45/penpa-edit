@@ -78,7 +78,7 @@
 
   onDeskReady(({ cards }) => {
     const nameInput = el('wa-input', { class: 'ui-preset-name', label: 'Preset name', placeholder: 'Name this pin set', size: 's' })
-    const saveName = el('wa-button', { appearance: 'filled', variant: 'brand', size: 's' }, ['Save'])
+    const saveName = el('wa-button', { variant: 'brand', size: 's' }, ['Save'])
     const cancelName = el('wa-button', { appearance: 'plain', variant: 'neutral', size: 's' }, ['Cancel'])
     const nameForm = el('div', { class: 'ui-preset-row ui-preset-name-row', hidden: '' }, [nameInput, saveName, cancelName])
     // A text button, so saving your own pins is not mistaken for saving the preset in the field; Web Awesome's small size (s), to sit level with it.
@@ -233,6 +233,8 @@
       listLabel: 'Presets',
       placeholder: 'Load a preset…',
       noMatch: 'No preset matches.',
+      // As wide as the whole row, Save pins included.
+      listSpan: () => picker.node.parentElement,
       groups,
       renderEntry: ({ preset }) => preset.isPuzzleDefaults
         ? [preset.name, ' ', el('span', { class: 'ui-entry-note', 'aria-hidden': 'true' }, [PUZZLE_DEFAULTS_NOTE])]

@@ -538,6 +538,16 @@ export const WCAG_GRAPHIC = 3
 // The ring and tint of a tool that is not pinned, as desk.css's `--ui-neutral-colour` has it.
 export const NEUTRAL_COLOUR = '#585d68'
 
+// The board selection's blue, which is also the page's accent.
+export const SELECTION_BLUE = 'oklch(0.55 0.13 255)'
+
+// A node's text colour against the ground under it; the page needs `addContrastHelpers`.
+export const textRatio = (locator) => locator.evaluate((node) => {
+  const { parse, over, ratio } = window.__helpers()
+  const ground = window.__groundOf(node, parse, over)
+  return ratio(over(parse(getComputedStyle(node).color), ground), ground)
+})
+
 // WCAG AA's least contrast for text under 24 px (18.66 px bold).
 export const WCAG_AA_TEXT = 4.5
 
