@@ -423,7 +423,6 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 /* The loading screen (live/build-solve.mjs puts it first in the body): the default layout's outlines in the cards' own
    colours, over Penpa+'s page until the desk or the paste page is there. A page with no link shows the ground alone. */
 body { overflow: hidden; }
-body #header, body #app-container { visibility: hidden; }
 .boot { position: fixed; inset: 0; z-index: 1000; background: #e7e4dc; --boot-card: #fbfaf7; --boot-head: #ece8de; --boot-edge: #cfcabd; }
 .boot-dark .boot { background: #16181d; --boot-card: #22252c; --boot-head: #2b2f38; --boot-edge: #3a3f4b; }
 .boot > * { display: none; position: absolute; box-sizing: border-box; }

@@ -321,6 +321,8 @@
   // SweetAlert2's popups (1060).
   const chromeStyle = document.createElement('style')
   chromeStyle.textContent =
+        // Hidden from the start: the paste page shows before boot() has run.
+        '#header, #app-container { visibility: hidden; }\n' +
         'body.engine-mounted #header, body.engine-mounted #app-container, body.engine-no-puzzle #header, body.engine-no-puzzle #app-container { visibility: hidden; height: 0; overflow: hidden; }\n' +
         'body.engine-mounted #app-container .modal { visibility: visible; z-index: 1000; }\n' +
         'body.engine-mounted #float-key { display: none !important; }\n'

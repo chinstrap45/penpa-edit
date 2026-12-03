@@ -17,9 +17,11 @@ const BAD_IMPORT_LINK = '#m=solve&p=https://puzz.link/p?nosuchgenre/5/5/x'
 function watchFramesInPage () {
   window.penpaSeen = []
   window.framesLooked = 0
+  window.popupFrames = 0
   const look = () => {
     if (document.body) {
       window.framesLooked++
+      if (document.querySelector('.swal2-popup')) window.popupFrames++
       for (let x = 5; x < window.innerWidth; x += 60) {
         for (let y = 5; y < window.innerHeight; y += 40) {
           const hit = document.elementFromPoint(x, y)?.closest('#header, #app-container, #float-key')
@@ -158,6 +160,8 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
       await settleTo(() => page.evaluate(() => document.activeElement.id), 'paste-link-input', 'the field is focused')
       assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s page is hidden')
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
+      // A load that gets past boot() raises upstream's own import popup before the failure is known; the others raise none.
+      if (query !== BAD_IMPORT_LINK) assert.equal(await page.evaluate(() => window.popupFrames), 0, 'no popup flashed')
       assert.match(await page.evaluate(rejectionInPage), failure)
       assert.match(warnings.join('\n'), failure)
       assert.doesNotMatch(await page.locator('body').innerText(), /Error/, 'no raw error text on the page')
