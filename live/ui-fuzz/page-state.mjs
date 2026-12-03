@@ -26,8 +26,7 @@ function pageStateInPage () {
     return {
       shortcut: shortcut?.textContent.trim() || null,
       // The tool's full label, which every chip carries as its accessible name.
-      label: chip.getAttribute('aria-label')?.slice(shortcut ? shortcut.textContent.trim().length : 0).trim() ??
-        [...chip.childNodes].filter((n) => n !== shortcut).map((n) => n.textContent).join('').trim(),
+      label: chip.getAttribute('aria-label').slice(shortcut ? shortcut.textContent.trim().length : 0).trim(),
       current: chip.getAttribute('aria-pressed') === 'true'
     }
   })

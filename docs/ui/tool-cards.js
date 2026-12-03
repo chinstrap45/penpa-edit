@@ -359,11 +359,16 @@
             { mode: current.mode, modeName: current.mode, submode: current.submode, submodeName: null, name: current.mode, labels: [], styles: [] }
 
     const titleBarName = el('span', { class: 'ui-tool-name', 'data-testid': 'board-tool-name' })
-    // A small copy of the current pin's chip: pins.js, which holds the pins, fills and shows the tab.
-    cards.board.toolTab = el('span', { class: 'ui-chip-num', hidden: '' })
+    // A small copy of the current pin's chip, whose keycap tab only whoever holds the pins can letter.
+    const keycapTab = el('span', { class: 'ui-chip-num', hidden: '' })
+    // `letter` null: no pin, so no keycap tab; '' is a pin with no jump key.
+    cards.board.showKeycapTab = (letter) => {
+      keycapTab.hidden = letter === null
+      keycapTab.textContent = letter ?? ''
+    }
     const titleBarMark = el('span', { class: 'ui-tool-mark' })
     const titleBarText = el('span', { class: 'ui-tool-text' })
-    titleBarName.append(cards.board.toolTab, titleBarMark, titleBarText)
+    titleBarName.append(keycapTab, titleBarMark, titleBarText)
     cards.board.head.append(titleBarName)
 
     const mode = buildModeCard(cards.mode.body, tools)

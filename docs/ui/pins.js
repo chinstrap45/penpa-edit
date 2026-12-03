@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel } = window.pinList
-  const { el, iconButton, luminance, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, onResize } = window.uiKit
+  const { el, iconButton, luminance, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, chipStrip } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
@@ -146,9 +146,7 @@
 
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
-    let chips = []
-    const fitChips = () => chips.forEach((each) => each.fitName())
-    onResize(strip, fitChips)
+    const drawChips = chipStrip(strip)
     // The strip's rows are told apart by their tops; with no pin, its one row is the empty note.
     fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
@@ -366,13 +364,9 @@
       }
       drawn = signature
       unpinAll.node.disabled = !list.length
-      chips = pins.map((pin, i) => chip(pin, i, i === index))
-      strip.replaceChildren(...(chips.length ? chips.map((each) => each.node) : [el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT])]))
-      fitChips()
+      drawChips(pins.map((pin, i) => chip(pin, i, i === index)), el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT]))
       cards.board.node.style.setProperty('--ui-tool-colour', index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
-      // The Board label's tab, drawn only for a pinned tool; blank for a pin past the shortcut keys.
-      cards.board.toolTab.hidden = index < 0
-      cards.board.toolTab.textContent = SHORTCUT_LABELS[index] ?? ''
+      cards.board.showKeycapTab(index < 0 ? null : SHORTCUT_LABELS[index] ?? '')
     }
 
     // The pin buttons are drawn here; the pins themselves are `window.pinList.list`.

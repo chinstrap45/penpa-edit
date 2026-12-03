@@ -2,7 +2,7 @@
 // the tool-change banner and the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, isChipText, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
+import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, NEUTRAL_COLOUR, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -37,6 +37,10 @@ const chipTexts = async (card) => (await card.locator('.ui-chip-main').allInnerT
 
 const pin = (page, entries) => page.evaluate((e) => window.pinList.list.replace(e), entries)
 
+// A Pinned chip's column at the default size is too narrow for "Number Candidates", the one name with a short form; a Recent
+// chip, as wide as its text, holds it.
+const pinnedText = ({ mode, submode }, label) => (mode === 'number' && submode === '7' ? 'Candidates' : label)
+
 const BOARD_SHARES = 8
 const RECENT_SHARES = 4
 
@@ -70,7 +74,7 @@ describe('one name per tool', () => {
         const label = await labelOf(page, tool)
         const seen = await settle(async () => [await boardName(page).textContent(), await mouseName(page).textContent(), await modeName(page), await pickerName(page, tool)],
           [label, label, label, label])
-        if (!isChipText(tool, label, texts[i]) || label.includes(' > ') || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
+        if (texts[i] !== pinnedText(tool, label) || label.includes(' > ') || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
       }
       assert.deepEqual(unequal, [])
     })
@@ -84,8 +88,8 @@ describe('one name per tool', () => {
       for (const tool of shareOf(await listedTools(page), share, RECENT_SHARES)) {
         await setTool(page, tool)
         const label = await labelOf(page, tool)
-        const first = await settle(async () => isChipText(tool, label, (await chipTexts(region(page, 'Recent')))[0] ?? ''), true)
-        if (!first) unequal.push({ tool, name: label, recent: await chipTexts(region(page, 'Recent')) })
+        const first = await settle(async () => (await chipTexts(region(page, 'Recent')))[0], label)
+        if (first !== label) unequal.push({ tool, name: label, recent: await chipTexts(region(page, 'Recent')) })
       }
       assert.deepEqual(unequal, [])
     })
@@ -272,7 +276,7 @@ describe('the Board card\'s colour cue', () => {
   it('shows a neutral grey ring and frame for a tool that is not pinned', async () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
-    const grey = await computedColour(page, '#585d68')
+    const grey = await computedColour(page, NEUTRAL_COLOUR)
     await settleTo(() => cue(page), { ring: grey, frame: grey })
   })
 })

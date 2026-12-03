@@ -4,7 +4,7 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolRef, toolCall } = window.toolGuide
-  const { el, onDeskReady, fitToolName, onResize } = window.uiKit
+  const { el, onDeskReady, fitToolName, chipStrip } = window.uiKit
 
   const MAX_ENTRIES = 5
 
@@ -40,9 +40,7 @@
 
     const strip = el('div', { class: 'ui-recent' })
     cards.recent.body.replaceChildren(strip)
-    let chips = []
-    const fitChips = () => chips.forEach((each) => each.fitName())
-    onResize(strip, fitChips)
+    const drawChips = chipStrip(strip)
 
     function render () {
       noteCurrentTool()
@@ -52,9 +50,7 @@
       if (signature !== drawn) {
         const isFirstDraw = drawn === ''
         drawn = signature
-        chips = shown.map((entry) => chip(entry, toolKey(entry) === currentKey))
-        strip.replaceChildren(...chips.map((each) => each.node))
-        fitChips()
+        drawChips(shown.map((entry) => chip(entry, toolKey(entry) === currentKey)))
         // Recent is as tall as its chips, so the desk fits it again; the first draw comes before the tool cards
         // give the desk their sizes, and the desk's first layout fits it.
         if (!isFirstDraw) {

@@ -141,7 +141,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* A two-part name's mode, beside its sub-mode. */
 .ui-mode { font-size: .86em; opacity: .72; }
 
-/* The current pin's chip, 24px tall in the 28px header; a tool that is not pinned has the neutral colour and no tab. */
+/* The current pin's chip, 24px tall in the 28px header; a tool that is not pinned has the neutral colour and no keycap tab. */
 .ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); display: flex; align-items: center; box-sizing: border-box; height: 24px; margin-left: auto; padding-right: 10px; font-size: 14px; line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
     /* One line with the whole name as its tooltip, so a long name never makes the header taller. */
     min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: 7px; }
@@ -301,11 +301,11 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-group-title { color: #a9b0bd; }
 .ui-dark .ui-stylebtn, .ui-dark .ui-edgebtn { background: #2f333d; color: #eef0f4; border-color: #4a5060; }
 .ui-dark .ui-stylebtn[aria-pressed="true"], .ui-dark .ui-edgebtn[aria-pressed="true"] { background: #2c3d5e; }
-.ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); }
-.ui-dark .ui-chip { background: oklch(0.2844 0.0158 264.28); border-color: oklch(0.3825 0.0236 265.69); }
+.ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); --ui-chip-ground: oklch(0.2844 0.0158 264.28); }
+.ui-dark .ui-chip { background: var(--ui-chip-ground); border-color: oklch(0.3825 0.0236 265.69); }
 .ui-dark .ui-chip:hover { background: #2f343e; }
 /* The ring is lightened: the pin's own colour is under 3:1 against its dark tint, and the neutral grey further under. */
-.ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, oklch(0.2844 0.0158 264.28)); }
+.ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, var(--ui-chip-ground)); }
 /* A white ring, so a style dot still shows on the dark label. */
 .ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
 .ui-dark .ui-pins-empty { color: #a9b0bd; }

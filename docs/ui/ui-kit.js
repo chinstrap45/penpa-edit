@@ -34,10 +34,18 @@
     return isCut(label)
   }
 
-  // `fit` runs again whenever `node` changes size: a card resized, shown again, or its text scale changed. In the next frame,
-  // since a fit that changes the size inside the observer's own callback is reported as a page error.
-  function onResize (node, fit) {
-    new ResizeObserver(() => requestAnimationFrame(fit)).observe(node)
+  // Returns the draw of a strip of chips, each `{ node, fitName }`, with `empty` in their place when there are none. Names are
+  // fitted as drawn and again whenever the strip changes size: a card resized, shown again, or its text scale changed. The
+  // latter in the next frame, since a fit that changes the size inside the observer's own callback is reported as a page error.
+  function chipStrip (strip) {
+    let chips = []
+    const fit = () => chips.forEach((chip) => chip.fitName())
+    new ResizeObserver(() => requestAnimationFrame(fit)).observe(strip)
+    return (next, ...empty) => {
+      chips = next
+      strip.replaceChildren(...(chips.length ? chips.map((chip) => chip.node) : empty))
+      fit()
+    }
   }
 
   let tooltipCount = 0
@@ -151,5 +159,5 @@
     }
   }
 
-  window.uiKit = { clamp, el, addTooltip, iconButton, textButton, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, onResize }
+  window.uiKit = { clamp, el, addTooltip, iconButton, textButton, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
 })()

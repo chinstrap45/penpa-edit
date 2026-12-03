@@ -44,6 +44,10 @@ describe('a chip\'s tooltip', () => {
     assert.equal(chipTooltip(tool('x', '1', 'New', 'thing'), false), 'New Thing')
   })
 
+  it('always holds the full name of a tool with a short one', () => {
+    assert.equal(chipTooltip(CANDIDATES, false), 'Candidates: Number Candidates')
+  })
+
   it('adds the full name once the chip is shortened or cut', () => {
     assert.equal(chipTooltip(CANDIDATES, true), 'Candidates: Number Candidates')
     assert.equal(chipTooltip(tool('x', '1', 'New', 'thing'), true), 'New Thing')

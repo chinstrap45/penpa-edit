@@ -487,11 +487,12 @@
     return plainName ? { title: plainName } : {}
   }
 
-  // A chip that no longer shows its full name (`hidden`: shortened or cut) says it after the plain name.
+  // The full name follows the plain name on a chip that no longer shows it (`hidden`: shortened or cut), and always on a
+  // tool with a short name, whose plain name reads like it.
   function chipTooltip (tool, hidden) {
     const plainName = tooltipAttrs(tool).title
     const label = chipLabel(tool)
-    if (!hidden) {
+    if (!hidden && !nameParts(tool).short) {
       return plainName ?? label
     }
     return plainName && plainName !== label ? `${plainName}: ${label}` : label

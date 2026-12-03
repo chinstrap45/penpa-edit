@@ -2,13 +2,15 @@
 // the Board card's label as a small copy of the current pin's chip, and the contrast of all of it in both themes.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { animationsDone, computedColour, contrastHelpersInPage, DESK_SIZE, groundOfInPage, newBoardSolveLink, opacityOfInPage, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT } from './page.mjs'
+import { animationsDone, computedColour, contrastHelpersInPage, DESK_SIZE, groundOfInPage, NEUTRAL_COLOUR, newBoardSolveLink, opacityOfInPage, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { readPageState } from './ui-fuzz/page-state.mjs'
 
 const browser = useBrowser()
 
-const WCAG_GRAPHIC = 3
+// Under any text that fits: a range's box and its label's differ by less where nothing is cut.
+const CUT_SLACK_PX = 0.01
 const HEADER_PX = 28
 const LABEL_PX = 24
 const ICON_OPACITY = '0.55'
@@ -32,21 +34,21 @@ const pin = async (page, tools) => {
 const open = async () => openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal']), { contextOptions: DESK_SIZE })
 
 // What a chip's label draws: its text, whether the ellipsis cuts it, and the sizes of its two parts.
-const readChips = (page, card) => mains(page, card).evaluateAll((nodes) => nodes.map((main) => {
+const readChips = (page, card) => mains(page, card).evaluateAll((nodes, slack) => nodes.map((main) => {
   const label = main.querySelector('.ui-chip-label')
   const mode = label.querySelector('.ui-mode')
   const range = document.createRange()
   range.selectNodeContents(label)
   return {
     text: label.textContent,
-    cut: range.getBoundingClientRect().width > label.getBoundingClientRect().width + 0.01,
+    cut: range.getBoundingClientRect().width > label.getBoundingClientRect().width + slack,
     mode: mode && mode.textContent,
     modeSize: mode && parseFloat(getComputedStyle(mode).fontSize),
     size: parseFloat(getComputedStyle(label).fontSize),
     title: main.title,
     name: main.getAttribute('aria-label')
   }
-}))
+}), CUT_SLACK_PX)
 
 describe('a tool\'s name on the page', () => {
   let opened
@@ -58,8 +60,8 @@ describe('a tool\'s name on the page', () => {
     await pin(page, SIX)
     await useTool(page, UNPINNED)
     await useTool(page, SIX[1])
-    await page.getByRole('button', { name: 'Unpin Sudoku Normal', exact: true }).click()
-    await region(page, 'Pinned').getByText('Unpinned Sudoku Normal.').waitFor()
+    await region(page, 'Pinned').getByRole('button', { name: /^Unpin Sudoku/ }).first().click()
+    await region(page, 'Pinned').getByText(/^Unpinned Sudoku/).waitFor()
     const found = await page.evaluate(() => {
       const root = document.querySelector('.ui-root')
       const names = new Set(engine.listTools().map((t) => window.toolGuide.chipLabel(t)))
@@ -113,13 +115,29 @@ describe('a chip\'s name', () => {
     assert.deepEqual(chips.map((c) => c.title.includes(':')), SIX_NAMES.map(() => false), 'a chip that shows its name adds none to its tooltip')
   })
 
+  const texts = async (page, card) => (await readChips(page, card)).map((c) => c.text)
+
+  it('is filled in by a redraw that leaves the strip its size, on Pinned and on Recent', async () => {
+    const { page } = opened
+    await pin(page, [SIX[0], SIX[3]])
+    await settleTo(() => texts(page, 'Pinned'), ['Sudoku Normal', 'Line Normal'])
+    await pin(page, [SIX[3], SIX[0]])
+    await settleTo(() => texts(page, 'Pinned'), ['Line Normal', 'Sudoku Normal'])
+    await pin(page, [])
+    await useTool(page, SIX[1])
+    await useTool(page, SIX[2])
+    await settleTo(async () => (await texts(page, 'Recent')).slice(0, 2), ['Sudoku Centre', 'Sudoku Corner'])
+    await useTool(page, SIX[1])
+    await settleTo(async () => (await texts(page, 'Recent')).slice(0, 2), ['Sudoku Corner', 'Sudoku Centre'])
+  })
+
   const resizePinned = (page, width) => region(page, 'Pinned').evaluate((card, w) => { card.style.width = w }, width)
   const scaleText = (page, scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
   const candidates = async (page) => {
     const [{ text, cut, title, name }] = await readChips(page, 'Pinned')
     return { text, cut, title, name }
   }
-  const FULL = { text: 'Number Candidates', cut: false, title: 'Candidates (Z)', name: 'Z Number Candidates' }
+  const FULL = { text: 'Number Candidates', cut: false, title: 'Candidates: Number Candidates (Z)', name: 'Z Number Candidates' }
   const SHORT = { text: 'Candidates', cut: false, title: 'Candidates: Number Candidates (Z)', name: 'Z Number Candidates' }
 
   it('says "Candidates" for Number Candidates only while the full name does not fit, as the card is resized', async () => {
@@ -175,6 +193,15 @@ describe('a chip\'s name', () => {
 
 // Runs in the page: the Board label as drawn, beside the current Pinned chip.
 const readLabel = () => {
+  // From the end of the mode's box to the start of the sub-mode's letters, in whole tenths of a pixel.
+  const gapOf = (name) => {
+    const [mode, rest] = [name.querySelector('.ui-mode'), name.querySelector('.ui-mode')?.nextSibling]
+    if (!mode) return null
+    const range = document.createRange()
+    range.setStart(rest, rest.textContent.search(/\S/))
+    range.setEnd(rest, rest.textContent.length)
+    return Math.round((range.getBoundingClientRect().left - mode.getBoundingClientRect().right) * 10) / 10
+  }
   const label = document.querySelector('[data-testid="board-tool-name"]')
   const tab = label.querySelector('.ui-chip-num')
   const chip = document.querySelector('.ui-pins .ui-chip.is-current')
@@ -190,8 +217,8 @@ const readLabel = () => {
     header: label.closest('.ui-head').getBoundingClientRect().height,
     text: label.querySelector('.ui-tool-text').textContent,
     dotBeforeName: dot ? Boolean(dot.compareDocumentPosition(label.querySelector('.ui-tool-text')) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
-    gap: label.querySelector('.ui-tool-text').childNodes[1]?.textContent,
-    font: style.fontSize
+    gap: gapOf(label.querySelector('.ui-tool-text')),
+    chipGap: chip && gapOf(chip.querySelector('.ui-chip-label'))
   }
 }
 
@@ -204,8 +231,8 @@ describe('the Board card\'s label', () => {
     await animationsDone(page)
     return page.evaluate(readLabel)
   }
-  // Waits for the tab to read `want` (null: no tab), then returns the whole label.
-  const withTab = async (page, want) => {
+  // Waits for the keycap tab to read `want` (null: none), then returns the whole label.
+  const withKeycapTab = async (page, want) => {
     await settleTo(async () => (await label(page)).tab?.text ?? null, want)
     return label(page)
   }
@@ -216,17 +243,19 @@ describe('the Board card\'s label', () => {
       await setTheme(page, theme)
       await pin(page, SIX)
       await useTool(page, SIX[1])
-      const lettered = await withTab(page, 'X')
+      const lettered = await withKeycapTab(page, 'X')
       assert.deepEqual(lettered.tab, lettered.chipTab, 'the pin\'s letter on its colour')
       assert.deepEqual(lettered.sameAsChip, [], 'ring, tint and ink')
       assert.deepEqual([lettered.height, lettered.header, lettered.text, lettered.dotBeforeName], [LABEL_PX, HEADER_PX, 'Sudoku Corner', true])
+      assert.ok(lettered.gap > 0, `a gap between the words: ${lettered.gap}`)
+      assert.equal(lettered.gap, lettered.chipGap, 'as wide as the chip\'s')
       await useTool(page, SIX[5])
-      const blank = await withTab(page, '')
-      assert.deepEqual(blank.tab, blank.chipTab, 'a pin past the keys has a blank tab')
+      const blank = await withKeycapTab(page, '')
+      assert.deepEqual(blank.tab, blank.chipTab, 'a pin past the keys has a blank keycap tab')
       assert.deepEqual(blank.sameAsChip, [])
       await useTool(page, UNPINNED)
-      const loose = await withTab(page, null)
-      const neutral = await computedColour(page, '#585d68')
+      const loose = await withKeycapTab(page, null)
+      const neutral = await computedColour(page, NEUTRAL_COLOUR)
       assert.equal(loose.ring === neutral, theme === 'light', `the neutral ring, lightened in dark: ${loose.ring}`)
       assert.equal(loose.shadow, `${loose.ring} 0px 0px 0px 1px inset`)
       assert.deepEqual([loose.height, loose.header], [LABEL_PX, HEADER_PX])
@@ -237,14 +266,25 @@ describe('the Board card\'s label', () => {
     const { page } = opened
     await pin(page, [SIX[0]])
     await useTool(page, UNPINNED)
-    await withTab(page, null)
+    await withKeycapTab(page, null)
     await region(page, 'Mode').getByRole('button', { name: 'Pin Line Diagonal', exact: true }).click()
-    await withTab(page, 'X')
+    await withKeycapTab(page, 'X')
     await page.evaluate(([a, b]) => window.pinList.list.move(a, b, true), [UNPINNED, SIX[0]])
-    const moved = await withTab(page, 'Z')
+    const moved = await withKeycapTab(page, 'Z')
     assert.deepEqual(moved.tab, moved.chipTab)
     await region(page, 'Pinned').getByRole('button', { name: 'Unpin Line Diagonal', exact: true }).click()
-    await withTab(page, null)
+    await withKeycapTab(page, null)
+  })
+
+  it('is counted by the UI fuzz as one line, its smaller mode included, and as two once wrapped', async () => {
+    const { page } = opened
+    await useTool(page, SIX[1])
+    const lines = async () => (await readPageState(page, [])).boardLabel.lines
+    assert.equal(await lines(), 1)
+    const text = boardLabel(page).locator('.ui-tool-text')
+    await text.evaluate((node) => { node.style.cssText = 'display:block; white-space:normal; width:1px' })
+    assert.equal(await lines(), 2)
+    await text.evaluate((node) => { node.style.cssText = '' })
   })
 
   it('stays one header tall for the longest name', async () => {
@@ -286,7 +326,9 @@ describe('contrast', () => {
       const { context, page } = await open()
       await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
       await setTheme(page, theme)
-      const tools = await page.evaluate((n) => engine.listTools().filter((t) => window.toolGuide.nameParts(t).mode && !(t.mode === 'line' && t.submode === '2')).slice(0, n).map(({ mode, submode }) => ({ mode, submode })), PIN_HUES)
+      const tools = await page.evaluate(([n, loose]) => engine.listTools()
+        .filter((t) => window.toolGuide.nameParts(t).mode && window.toolGuide.toolKey(t) !== window.toolGuide.toolKey(loose))
+        .slice(0, n).map(({ mode, submode }) => ({ mode, submode })), [PIN_HUES, UNPINNED])
       assert.equal(tools.length, PIN_HUES)
       await pin(page, tools)
       const low = []
