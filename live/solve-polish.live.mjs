@@ -263,9 +263,9 @@ describe('the quiet look in either theme', () => {
     const box = () => canvas.evaluate((node) => { const r = node.getBoundingClientRect(); return [r.x, r.y, r.width, r.height] })
     const quiet = await page.locator('.ui-card-board .ui-body > #dvique').evaluate((node) => {
       const s = getComputedStyle(node)
-      return { width: s.borderTopWidth, colour: s.borderTopColor, shadow: s.boxShadow }
+      return { width: s.borderTopWidth, colour: s.borderTopColor, groundUnderIt: s.backgroundClip === 'border-box', shadow: s.boxShadow }
     })
-    assert.deepEqual(quiet, { width: '1px', colour: CLEAR, shadow: 'none' })
+    assert.deepEqual(quiet, { width: '1px', colour: CLEAR, groundUnderIt: false, shadow: 'none' })
     const before = await box()
     await page.addStyleTag({ content: '.ui-card-board .ui-body > #dvique { border: 1px solid black !important; box-shadow: 0 1px 3px black !important; }' })
     assert.deepEqual(await box(), before)
