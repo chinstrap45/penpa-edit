@@ -7,6 +7,8 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 
 const MARK_BLUE = 'oklch(0.55 0.13 255)'
+// Penpa+'s dark blue for the cursor of a Shape while its panel is shown.
+const PANEL_CURSOR_BLUE = '#00008b'
 // Penpa+'s surface style 4 is black.
 const BLACK_SURFACE = 4
 // Wide enough that the white rim round the blue covers whole pixels.
@@ -105,6 +107,19 @@ describe('the selection and cursor marks of solve.html', () => {
       assert.equal(read.warm, 0, 'red or orange pixels round the corner')
     })
   }
+})
+
+describe('the cursor of a Shape with the panel shown, on solve.html', () => {
+  it('stays in Penpa+\'s dark blue', async (t) => {
+    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { title: '', author: '', rules: '', size: 9 })
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
+    t.after(() => context.close())
+    await setTool(page, { mode: 'symbol', submode: 'circle_L' })
+    await page.evaluate(() => { UserSettings.panel_shown = true })
+    await page.evaluate(markInPage, { cell: CELL, left: LEFT_OF_CELL, px: CELL_PX, shade: null, at: 'cell' })
+    assert.ok((await page.evaluate(readInPage, { cell: CELL, blue: PANEL_CURSOR_BLUE, at: 'cell' })).blues > 0, 'dark blue pixels')
+    assert.equal((await page.evaluate(readInPage, { cell: CELL, blue: MARK_BLUE, at: 'cell' })).blues, 0, 'pixels of the mark\'s blue')
+  })
 })
 
 describe('the selection of index.html', () => {
