@@ -133,7 +133,9 @@
 
     const pausedOff = [cards.pins.body, cards.mode.body, cards.recent.body]
 
-    bar.append(undo.node, redo.node, tryButton.node, trialBox, restartButton.node, clock, pause.node, openInPenpa.node)
+    const rule = () => el('span', { class: 'ui-bar-rule', 'aria-hidden': 'true' })
+    // Restart clears everything, so a rule and the clock keep it off undo, redo and Try.
+    bar.append(undo.node, redo.node, tryButton.node, trialBox, rule(), clock, pause.node, rule(), restartButton.node, openInPenpa.node)
     bar.after(restartDialog, notSavedDialog, solvedDialog)
 
     function renderTimer () {

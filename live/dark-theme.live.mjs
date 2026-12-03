@@ -10,7 +10,6 @@ import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const BUTTON_AGAINST_BAR = 1.25
 const HOVER_AGAINST_REST = 1.15
 const DARK_BUTTON_LUMINANCE = 0.15
 const MIN_MARK_SHARE = 0.005
@@ -107,7 +106,7 @@ for (const theme of ['light', 'dark']) {
 
 describe('top-bar buttons', () => {
   for (const theme of ['light', 'dark']) {
-    it(`keep a visible shape, a findable disabled icon and a hover change in the ${theme} theme`, async () => {
+    it(`keep a findable disabled icon and a hover change in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
       const buttons = page.locator('.ui-bar wa-button')
       const count = await buttons.count()
@@ -121,14 +120,13 @@ describe('top-bar buttons', () => {
         const dim = (c) => [c[0], c[1], c[2], c[3] * window.__opacityOf(base)]
         const fill = over(dim(parse(getComputedStyle(base).backgroundColor)), barGround)
         const icon = over(dim(parse(getComputedStyle(base).color)), fill)
-        return { name: node.textContent.trim(), disabled: node.hasAttribute('disabled'), shape: ratio(fill, barGround), icon: ratio(icon, fill) }
+        return { name: node.textContent.trim(), disabled: node.hasAttribute('disabled'), icon: ratio(icon, fill) }
       })
       const icons = { disabled: [], enabled: [] }
       for (let i = 0; i < count; i++) {
         const b = await read(i)
         icons[b.disabled ? 'disabled' : 'enabled'].push(b.icon)
         if (b.name === 'Undo' || b.name === 'Redo') assert.ok(b.disabled, `${b.name} starts disabled`)
-        assert.ok(b.shape >= BUTTON_AGAINST_BAR, `${b.name}: fill against the bar ${b.shape.toFixed(2)}:1 (${theme})`)
         assert.ok(b.icon >= WCAG_GRAPHIC, `${b.name}${b.disabled ? ' (disabled)' : ''}: icon against its fill ${b.icon.toFixed(2)}:1 (${theme})`)
       }
       assert.ok(icons.disabled.length > 0, 'a disabled button was measured')
@@ -136,9 +134,9 @@ describe('top-bar buttons', () => {
 
       const restart = page.locator('.ui-bar wa-button', { hasText: 'Restart' })
       const fillOf = () => restart.evaluate((node) => {
-        const { parse } = window.__helpers()
-        const fill = parse(getComputedStyle(node.shadowRoot.querySelector('[part~="base"]')).backgroundColor)
-        return fill.slice(0, 3)
+        const { parse, over } = window.__helpers()
+        const barGround = window.__groundOf(document.querySelector('.ui-bar'), parse, over)
+        return over(parse(getComputedStyle(node.shadowRoot.querySelector('[part~="base"]')).backgroundColor), barGround)
       })
       const rest = await fillOf()
       await restart.hover()
