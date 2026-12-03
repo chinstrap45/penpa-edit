@@ -3,7 +3,7 @@
 // dragging. The UI is found by role and accessible name; colours and storage are read as the page holds them.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { newBoardSolveLink, openSolvePage, setShortcuts, setTool, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { choosePreset, openList, PIN_TAB_SET, pinChips, pinChipTexts, pinLabels, pinnedCard, presetField, presetList, savePreset, withPinnedPage } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -247,7 +247,8 @@ describe('the chips', () => {
   }))
 
   it('Recent chips have no tan bar', inPinnedPage(async (page) => {
-    await setTool(page, { mode: 'wall', submode: null })
+    await useTool(page, { mode: 'wall', submode: null })
+    await useTool(page, { mode: 'surface', submode: null })
     await recentCard(page).getByRole('button', { name: 'Pin Wall' }).waitFor()
     const bar = await recentCard(page).locator('.ui-chip').first().evaluate((n) => getComputedStyle(n).borderLeftWidth)
     assert.equal(bar, '1px')
@@ -325,7 +326,6 @@ describe('dragging a chip', () => {
 })
 
 describe('a pin chip\'s tooltip', () => {
-  const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
   const titles = (page) => pinChips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
   // The titles of PIN_TAB_SET's chips with no key to name: each shows its full name, so the plain name alone.
   const TITLES = ['Line', 'Corner marks', 'Shade cells']

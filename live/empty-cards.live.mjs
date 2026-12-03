@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  cardsMenuItem, CLOSED_KEY_SUFFIX, closeCardsMenu, LAYOUT_KEY, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
+  cardsMenuItem, CLOSED_KEY_SUFFIX, closeCardsMenu, currentTool, LAYOUT_KEY, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
   openSolvePage, puzzleSolveLinkInPage, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
   useUnpinnedTool, waitForDesk
 } from './page.mjs'
@@ -111,16 +111,14 @@ describe('what a link leaves empty is hidden', () => {
     // Pinned dragged down over Mode.
     await dragFrom(page, await headPoint(page, 'Pinned'), -240, 240)
     const before = await read(page)
+    const opening = await currentTool(page)
     await useUnpinnedTool(page)
     assertSame(await read(page), before, ['Board', 'Mouse', 'Pinned', 'Mode'])
-    // The current tool and the ones Recent lists, as the only pins: it loses every chip and Pinned keeps its one row.
-    const listed = await recentCard(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
-    await page.evaluate((labels) => {
-      const { chipLabel, findTool } = window.toolGuide
-      const tools = engine.listTools()
-      const current = findTool(tools, engine.getTool())
-      window.pinList.list.replace([...new Set([current, ...labels.map((label) => tools.find((t) => chipLabel(t) === label))])])
-    }, listed)
+    // The two tools used, as the only pins: Recent loses both chips and Pinned keeps its one row.
+    await page.evaluate((tools) => {
+      const { toolKey } = window.toolGuide
+      window.pinList.list.replace(tools.map((tool) => engine.listTools().find((t) => toolKey(t) === toolKey(tool))))
+    }, [opening, await currentTool(page)])
     const gone = await read(page)
     assert.equal(gone.cards.Recent, null)
     assertSame(gone, before, ['Board', 'Mouse', 'Pinned', 'Mode'])

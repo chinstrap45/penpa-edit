@@ -173,8 +173,9 @@ export const RULES = [
         rect.y >= c.rect.y + c.rect.height)
       const moved = before.cards.flatMap((was) => {
         const is = now.cards.find((c) => c.name === was.name)
-        // Recent shows only while it has a chip, and a reload can bring back another tool than the one in use.
-        const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.length === 0)
+        // Recent's history lasts the visit: a reload leaves it nothing but the current tool to list, which hides it, and can
+        // bring back another tool than the one in use.
+        const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.every((r) => r.current))
         if (recentFollowsChips && is.shown !== was.shown) return []
         if (!is || is.shown !== was.shown) return [`the reload ${was.shown ? 'closed' : 'opened'} ${was.name}`]
         // Recent's bottom stays on the desk's bottom, so a Recent that gets shorter ends lower, and the cards above it

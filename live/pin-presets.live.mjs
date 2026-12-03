@@ -428,6 +428,22 @@ describe('the save form', () => {
     assert.equal(await focusInPinnedCard(page), false, 'the focus left the card')
   })
 
+  // The preset field's text grows with the desk's size, and the row and the form that takes its place grow with it.
+  it('holds the preset field, and a name form as tall, on a large desk', async (t) => {
+    const large = await openSolvePage(browser(), await link(['Line Normal']), { contextOptions: { viewport: { width: 2400, height: 1350 } } })
+    t.after(() => large.context.close())
+    const { page } = large
+    const heightOf = async (locator) => (await locator.boundingBox()).height
+    const row = pinnedCard(page).locator('.ui-preset-row:not([hidden])')
+    const field = await heightOf(presetField(page))
+    assert.ok(field > 30, `the field is scaled up: ${field}`)
+    assert.ok(field <= await heightOf(row) + 0.5, `the field ${field} fits its row ${await heightOf(row)}`)
+    await saveButton(page).click()
+    await nameField(page).waitFor()
+    const named = await heightOf(pinnedCard(page).locator('wa-input.ui-preset-name'))
+    assert.ok(Math.abs(named - field) <= 1, `the name field is ${named} tall, the preset field ${field}`)
+  })
+
   it('brings the preset row back on saving', async () => {
     const { page } = opened
     await savePreset(page, 'Row')
@@ -436,8 +452,10 @@ describe('the save form', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`draws Save as the filled brand button, white on it at 4.5:1 or more, in the ${theme} theme`, async () => {
+    it(`draws Save as the filled brand button, white on it at 4.5:1 or more, in the ${theme} theme`, async (t) => {
       const { page } = opened
+      // Shut whatever the test did, or the next one finds no Save pins button.
+      t.after(async () => { if (await nameField(page).isVisible()) await cancel(page).click() })
       await setTheme(page, theme)
       await saveButton(page).click()
       await nameField(page).waitFor()
@@ -454,7 +472,6 @@ describe('the save form', () => {
       assert.equal(drawn.backgroundColor, await computedColour(page, brand))
       assert.equal(drawn.color, await computedColour(page, 'oklch(1 0 0)'))
       assert.ok(drawn.ratio >= WCAG_AA_TEXT, `${drawn.ratio}:1`)
-      await cancel(page).click()
     })
   }
 })

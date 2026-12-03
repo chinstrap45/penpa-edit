@@ -570,7 +570,14 @@ describe('the desk holds together', () => {
     await waitForDesk(page)
     // To the pixel: a card's own height is whole pixels while mended and may be a fraction after a reload.
     const whole = (cards) => JSON.stringify(cards, (key, value) => (typeof value === 'number' ? Math.round(value) : value))
-    await settleTo(async () => whole(await cardsOf(page)), whole(mended))
+    const kept = ({ Board, Mouse, Pinned }) => ({ Board, Mouse, Pinned })
+    await settleTo(async () => whole(kept(await cardsOf(page))), whole(kept(mended)))
+    // Recent's history lasts the visit, so the reloaded column is fitted without it, and it comes back where the solver put it.
+    await useUnpinnedTool(page)
+    const back = await deskSettled(page)
+    assert.deepEqual(cardOverlaps(back), [])
+    const anchor = ({ x, y, h }) => ({ x: Math.round(x), bottom: Math.round(y + h) })
+    assert.deepEqual(anchor(back.cards.Recent), anchor(mended.Recent))
   })
 
   it('lays the right column out again when nine pins make Pinned taller', async () => {

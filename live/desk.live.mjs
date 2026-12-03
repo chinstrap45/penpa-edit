@@ -230,6 +230,7 @@ describe('the desk', () => {
   })
 
   it('keeps every card inside the window after it shrinks', async () => {
+    await useUnpinnedTool(page)
     await dragFrom(page, await headPoint(page, 'Rules'), 300, 400)
     for (const size of [{ width: 800, height: 520 }, { width: 640, height: 420 }]) {
       await page.setViewportSize(size)
@@ -240,8 +241,8 @@ describe('the desk', () => {
   it('keeps Recent inside the window, clear of Mode, when Pinned the solver moved down changes height (#294)', async () => {
     await useUnpinnedTool(page)
     await dragFrom(page, await headPoint(page, 'Pinned'), -240, 240)
-    // Three pins take a second row, and Surface, the tool the page opened on, stays in Recent.
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().filter((t) => t.mode !== 'surface').slice(0, 3)))
+    // Five pins take a third row, one more than the empty card's two, and Surface, the tool the page opened on, stays in Recent.
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().filter((t) => t.mode !== 'surface').slice(0, 5)))
     await settleTo(() => cardsOutside(page), [])
     const [pinned, mode, recent] = await Promise.all(['Pinned', 'Mode', 'Recent'].map((name) => boxOf(page, name)))
     assert.ok(mode.y >= pinned.y + pinned.height, `Mode (top ${mode.y}) clears Pinned (bottom ${pinned.y + pinned.height})`)

@@ -3,7 +3,7 @@
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, openPenpa, openSolvePage, typedDigits, useBrowser } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, openPenpa, openSolvePage, typedDigits, useBrowser, setShortcuts } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -85,7 +85,7 @@ describe('the keyboard shortcut sheet', () => {
     it(`the Z X C V row says ${word} with the setting ${word.toLowerCase()}`, async (t) => {
       const { context, page } = await openSolve()
       t.after(() => context.close())
-      await page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
+      await setShortcuts(page, on)
       await openWithQuestionMark(page)
       const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V' })
       assert.equal(await row.count(), 1)

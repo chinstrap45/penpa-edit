@@ -66,7 +66,6 @@
         ]
       : []))
 
-    // The key a pin slot shows, none with the shortcuts off.
     const slotKey = (slot) => (engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined)
 
     const setPinTool = (pin) => engine.setTool(toolCall(pin))
@@ -134,7 +133,6 @@
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
     const drawChips = chipStrip(strip)
-    // The strip's rows are told apart by their tops.
     fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
       const rows = new Set(items.map((item) => item.offsetTop)).size

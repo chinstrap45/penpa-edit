@@ -3,7 +3,7 @@
 // Found by role and accessible name; the slots, which are only a picture, are read by their boxes and computed styles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, cardBodyButtons, computedColour, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
+import { addContrastHelpers, animationsDone, afterChange, cardBodyButtons, computedColour, setShortcuts, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
 import { pinChips, pinnedCard, withPinnedPage } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -52,7 +52,7 @@ describe('the Pinned card with nothing pinned', () => {
         transform: style.textTransform,
         isHeadColour: style.color === head.color,
         icon: [icon.getBoundingClientRect().width, icon.getBoundingClientRect().height],
-        isModeIcon: icon.innerHTML === modeIcon.innerHTML,
+        isModeIcon: icon.innerHTML === modeIcon.innerHTML && icon.getAttribute('fill') === modeIcon.getAttribute('fill'),
         read: [...node.childNodes].filter((n) => !n.querySelector?.('svg')).map((n) => n.textContent).join('')
       }
     })
@@ -135,7 +135,6 @@ describe('the Pinned card with nothing pinned', () => {
 })
 
 describe('with the Z X C V shortcuts off in Settings', () => {
-  const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
   const pinTabs = (page) => pinChips(page).locator('.ui-chip-num').evaluateAll((nodes) => nodes.map((n) => ({ text: n.textContent, shown: n.getBoundingClientRect().width > 0 })))
   const pinNames = (page) => cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Save pins)/ }).evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
   const boardTab = (page) => page.evaluate(() => {
@@ -155,6 +154,18 @@ describe('with the Z X C V shortcuts off in Settings', () => {
     assert.deepEqual((await pinTabs(page)).map((t) => t.shown), [true, true, true], 'the blank tabs keep their room')
     await setShortcuts(page, true)
     await settleTo(() => letters(page), ON)
+  }))
+
+  // A running clock rewrites the page every second, which wakes a `change` of its own; paused, only the setting can.
+  it('takes the letters off within two frames with the clock paused', inPinnedPage(async (page) => {
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
+    await page.getByRole('region', { name: 'Paused' }).waitFor()
+    await afterChange(page)
+    const tabs = () => page.locator('.ui-pins .ui-chip-num').allTextContents()
+    assert.deepEqual(await tabs(), ['Z', 'X', 'C'])
+    await setShortcuts(page, false)
+    await afterChange(page)
+    assert.deepEqual(await tabs(), ['', '', ''])
   }))
 
   it('takes the letters off the empty slots at once, and puts them back', inPinnedPage(async (page) => {

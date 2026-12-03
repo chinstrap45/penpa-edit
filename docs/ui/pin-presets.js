@@ -84,6 +84,8 @@
     // A text button, so saving your own pins is not mistaken for saving the preset in the field; Web Awesome's small size (s), to sit level with it.
     const save = el('wa-button', { class: 'ui-preset-save', appearance: 'outlined', variant: 'neutral', size: 's' }, [SAVE_LABEL])
     save.addEventListener('click', openForm)
+    // The preset field goes in front of the button once it is made.
+    const pickRow = el('div', { class: 'ui-preset-row' }, [save])
 
     // The name form takes the preset row's place, so the card keeps its height.
     function showForm (shown) {
@@ -286,7 +288,7 @@
       }
     })
 
-    const pickRow = el('div', { class: 'ui-preset-row' }, [picker.node, save])
+    pickRow.prepend(picker.node)
     cards.pins.body.append(pickRow, nameForm, undoRow)
 
     window.pinBoard.offerUndoWith(showUndo)

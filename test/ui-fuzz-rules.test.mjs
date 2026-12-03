@@ -220,8 +220,10 @@ describe('the UI fuzz rules', () => {
     const reloaded = (was, is, extra = {}) => check('reload-keeps-layout-and-pins', { cards: withRecent(is.length > 0), recent: is, ...extra },
       { action: action('reload'), before: { cards: withRecent(was.length > 0), recent: was } })
     const LINE = [pin(null, 'Line > Normal')]
-    it('holds when a reload empties Recent and hides it, and fails when it hides a Recent with chips', () => {
+    it('holds when a reload leaves Recent nothing but the current tool and hides it, and fails when it hides one with another', () => {
       assert.deepEqual(reloaded(LINE, []), [])
+      const currentOnly = { cards: withRecent(false), recent: [pin(null, 'Line > Normal', true)] }
+      assert.deepEqual(check('reload-keeps-layout-and-pins', currentOnly, { action: action('reload'), before: { cards: withRecent(true), recent: LINE } }), [])
       const hidden = { cards: withRecent(false), recent: LINE }
       assert.deepEqual(check('reload-keeps-layout-and-pins', hidden, { action: action('reload'), before: { cards: withRecent(true), recent: LINE } }),
         ['the reload closed Recent'])
