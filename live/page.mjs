@@ -187,6 +187,8 @@ export const WELCOME_KEY = 'chinstrap-solve-tour-v1'
 export const WELCOME_SEEN = 'seen'
 
 export const GIVEN_CELL = 0
+// Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which index.html does not have).
+export const BLACK_SURFACE = 4
 export const ANSWER_CELL = 1
 export const SAME_ROW_CELL = 2
 
