@@ -70,7 +70,7 @@ describe('what a link leaves empty is hidden', () => {
   it('disables Rules in the Cards menu for a link with no rules, and writes no closed state', async () => {
     const page = await open(await noRules())
     await openCardsMenu(page)
-    assert.equal(await cardsMenuItem(page, 'Rules').evaluate((item) => item.disabled), true)
+    assert.deepEqual(await cardsMenuItem(page, 'Rules').evaluate((item) => [item.disabled, item.checked]), [true, false])
     assert.equal(await cardsMenuItem(page, 'Recent').evaluate((item) => item.disabled), false)
     await closeCardsMenu(page)
     assert.deepEqual(await closedKeys(page), [])

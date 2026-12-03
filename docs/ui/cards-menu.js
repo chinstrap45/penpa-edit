@@ -15,7 +15,7 @@
     const menu = el('wa-dropdown', {}, [trigger.node, ...items, el('wa-divider'),
       el('wa-dropdown-item', { value: RESET_VALUE }, ['Reset layout'])])
     items.forEach((item) => { item.disabled = isCardNeverFilled(item.value) })
-    menu.addEventListener('wa-show', () => items.forEach((item) => { item.checked = !isCardClosed(item.value) }))
+    menu.addEventListener('wa-show', () => items.forEach((item) => { item.checked = !item.disabled && !isCardClosed(item.value) }))
     menu.addEventListener('wa-select', (e) => {
       const { item } = e.detail
       if (item.value === RESET_VALUE) {
