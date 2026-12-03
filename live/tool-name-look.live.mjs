@@ -318,7 +318,7 @@ const readContrast = () => {
   return { muted, icons, rings }
 }
 
-const PIN_HUES = 12
+const PIN_HUES = 24
 
 describe('contrast', () => {
   for (const theme of ['light', 'dark']) {

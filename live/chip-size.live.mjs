@@ -36,6 +36,7 @@ const readChipsInPage = (card) => [...document.querySelectorAll(`section[aria-la
     mainGap: chip.clientHeight - main.getBoundingClientRect().height,
     tab: tab && { text: tab.textContent, width: tab.getBoundingClientRect().width, height: tab.getBoundingClientRect().height, fill: getComputedStyle(tab).backgroundColor, inner: chip.clientHeight },
     pinColour: chip.style.getPropertyValue('--ui-pin-colour'),
+    pinRing: chip.style.getPropertyValue('--ui-pin-ring'),
     cut: label.scrollWidth > label.clientWidth,
     overflow: getComputedStyle(label).textOverflow,
     labelRight: label.getBoundingClientRect().right,
@@ -158,7 +159,7 @@ describe('a chip', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`rings and tints the current chip, in the pin's colour or the neutral one, in the ${theme} theme`, async () => {
+    it(`rings and tints the current chip, in the pin's ring colour or the neutral one, in the ${theme} theme`, async () => {
       const { page } = opened
       await setTheme(page, theme)
       const [first, second] = (await listedTools(page)).slice(0, 2)
@@ -169,8 +170,8 @@ describe('a chip', () => {
         await animationsDone(page)
         const chips = await readChips(page, card)
         const marked = chips.find((c) => c.current)
-        const colour = await computedColour(page, card === 'Pinned' ? marked.pinColour : NEUTRAL_COLOUR)
-        // The dark ring is lightened from the colour; live/tool-name-look.live.mjs measures its contrast.
+        const colour = await computedColour(page, card === 'Pinned' ? marked.pinRing : NEUTRAL_COLOUR)
+        // The dark ring is lightened from the pin's colour; live/tool-name-look.live.mjs measures its contrast.
         assert.equal(marked.border === colour, theme === 'light', `${card} border is ${marked.border}, the colour is ${colour}`)
         assert.equal(marked.ring, `${marked.border} 0px 0px 0px 1px inset`, `${card} inner ring`)
         for (const other of chips.filter((c) => !c.current)) {

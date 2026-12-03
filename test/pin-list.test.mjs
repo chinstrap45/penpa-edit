@@ -10,7 +10,7 @@ const sandbox = { window: {} }
 vm.createContext(sandbox)
 vm.runInContext(read('tool-guide.js'), sandbox)
 vm.runInContext(read('pin-list.js'), sandbox)
-const { createPinList, createWheel } = sandbox.window.pinList
+const { createPinList, createWheel, pinPaint } = sandbox.window.pinList
 
 const tool = (mode, submode = null, style = null) => ({ mode, submode, style })
 const A = tool('line', '1')
@@ -23,7 +23,32 @@ const plain = (value) => JSON.parse(JSON.stringify(value))
 const keys = (list) => list.snapshot().map((p) => `${p.mode}/${p.submode ?? ''}`)
 const newList = (pinned, saved = null) => createPinList({ tools: TOOLS, saved: saved ?? { pins: pinned, colours: {} }, seed: () => [A, B] })
 
+const oklchOf = (css) => css.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/).slice(1).map(Number)
+const WHITE_LETTER = 'oklch(1 0 0)'
+// #14171c.
+const DARK_LETTER = 'oklch(0.2037 0.011 260.67)'
+const MANY = 200
+
 describe('colours', () => {
+  it('draws the first six numbers as blue, plum, gold, leaf green, dusty rose and terracotta, each with its letter', () => {
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => [pinPaint(n).colour, pinPaint(n).ink]), [
+      ['oklch(0.55 0.13 255)', WHITE_LETTER], ['oklch(0.53 0.13 320)', WHITE_LETTER], ['oklch(0.64 0.13 82)', DARK_LETTER],
+      ['oklch(0.53 0.13 140)', WHITE_LETTER], ['oklch(0.65 0.11 0)', DARK_LETTER], ['oklch(0.54 0.13 45)', WHITE_LETTER]])
+  })
+
+  it('gives every number its own colour, none stronger than chroma 0.13 and none between rose and terracotta, where red is', () => {
+    const colours = Array.from({ length: MANY }, (_, n) => pinPaint(n).colour)
+    assert.equal(new Set(colours).size, MANY)
+    assert.deepEqual(colours.filter((c) => oklchOf(c)[1] > 0.13), [])
+    assert.deepEqual(colours.filter((c) => { const hue = oklchOf(c)[2]; return hue > 0 && hue < 45 }), [])
+  })
+
+  it('darkens only the ring of a colour too light for one, keeping its hue and what chroma sRGB then holds', () => {
+    const [blue, gold, rose] = [0, 2, 4].map(pinPaint)
+    assert.equal(blue.ring, blue.colour)
+    assert.deepEqual([gold.ring, rose.ring], ['oklch(0.6 0.123 82)', 'oklch(0.6 0.11 0)'])
+  })
+
   it('gives each pin its own number', () => {
     const list = newList([A, B, C])
     assert.deepEqual([A, B, C].map(list.colourNumber), [0, 1, 2])
