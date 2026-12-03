@@ -178,6 +178,8 @@ export function shadeInPage (cell) {
 }
 
 export const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
+// The end of the key desk.js keeps each closed card under.
+export const CLOSED_KEY_SUFFIX = '-closed-v1'
 
 export const THEME_KEY = 'chinstrap-solve-theme-v1'
 // The localStorage key ui/welcome.js marks the welcome seen under. Its string is the old tour's, so a visitor who has seen the tour is not welcomed.
@@ -363,6 +365,13 @@ export function newBoardSolveLink (browser, names, rules, drawEdges) {
 export async function waitForDesk (page) {
   await page.getByRole('region', { name: 'Board' }).waitFor()
   await page.evaluate(() => engine.ready)
+}
+
+// Opens `link` on a page already open: the address changes only after the `#`, so a reload is what loads it.
+export async function loadLink (page, link) {
+  await page.goto(page.url().split('#')[0] + link)
+  await page.reload()
+  await waitForDesk(page)
 }
 
 export async function openSolvePage (browser, query, options = {}) {

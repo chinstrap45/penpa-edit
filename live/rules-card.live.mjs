@@ -2,7 +2,7 @@
 // as links that open in a new tab, rules text that stays text, and no card when the link has no rules.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { newBoardSolveLink, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
+import { loadLink, newBoardSolveLink, openSolvePage, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { dragFrom, headPoint } from './desk-layout.mjs'
 
@@ -78,12 +78,6 @@ describe('the Rules card', () => {
   it('sizes the Rules card for the link it opens, whatever layout another link kept', async () => {
     const withRules = await newBoardSolveLink(browser(), undefined, SIX_LINES)
     const without = await newBoardSolveLink(browser())
-    // The address changes only after the `#`, so a reload is what opens the link.
-    const loadLink = async (page, link) => {
-      await page.goto(page.url().split('#')[0] + link)
-      await page.reload()
-      await waitForDesk(page)
-    }
     for (const [first, second] of [[withRules, without], [without, withRules]]) {
       const page = await open(SIX_LINES)
       await loadLink(page, first)

@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  cardsMenuItem, closeCardsMenu, currentTool, LAYOUT_KEY, linkFromNewBoard, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
+  cardsMenuItem, CLOSED_KEY_SUFFIX, closeCardsMenu, currentTool, LAYOUT_KEY, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
   openSolvePage, puzzleSolveLinkInPage, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
   useUnpinnedTool, waitForDesk
 } from './page.mjs'
-import { CARDS, dragFrom, handlePoint, headPoint, overlaps, readDeskInPage, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, dragFrom, handlePoint, headPoint, overlaps, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -19,18 +19,10 @@ const withRules = () => linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_
 const noRules = () => newBoardSolveLink(browser())
 
 const read = (page) => steady(page, readDeskInPage, CARDS)
-const sameBox = (a, b) => ['x', 'y', 'w', 'h'].every((edge) => Math.abs(a[edge] - b[edge]) <= SLACK_PX)
 const assertSame = (now, was, names) => names.forEach((name) =>
   assert.equal(sameBox(now.cards[name], was.cards[name]), true, `${name}: ${JSON.stringify(now.cards[name])} against ${JSON.stringify(was.cards[name])}`))
 
-// The address changes only after the `#`, so a reload is what opens the link.
-async function loadLink (page, link) {
-  await page.goto(page.url().split('#')[0] + link)
-  await page.reload()
-  await waitForDesk(page)
-}
-
-const closedKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter((key) => key.endsWith('-closed-v1')))
+const closedKeys = (page) => page.evaluate((suffix) => Object.keys(localStorage).filter((key) => key.endsWith(suffix)), CLOSED_KEY_SUFFIX)
 const storedLayout = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LAYOUT_KEY)
 
 const pinRecent = async (page) => {
