@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { afterChange, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk } from './page.mjs'
+import { readRecording } from './recordings.mjs'
+import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
 
-function checkInPage ({ size, tag, givens, symbols = [], boxes, bands, solve }) {
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
+// `space` is the blank margin outside the grid: rows above, rows below, columns on the left, columns on the right.
+function checkInPage ({ size, tag, givens, symbols = [], boxes, bands, regions, space = [0, 0, 0, 0], boardCells = [], solverLine, solve }) {
+  document.getElementById('nb_size1').value = size + space[2] + space[3]
+  document.getElementById('nb_size2').value = size + space[0] + space[1]
+  space.forEach((count, side) => { document.getElementById(`nb_space${side + 1}`).value = count })
   create_newboard()
   pu.user_tags = [tag]
   const cell = (x, y) => pu.conflicts.xy_to_index(x, y)
@@ -17,10 +21,10 @@ function checkInPage ({ size, tag, givens, symbols = [], boxes, bands, solve }) 
     if (edge === undefined) throw new Error(`no edge between cells (${x1}, ${y1}) and (${x2}, ${y2})`)
     pu.pu_q.symbol[edge] = symbol
   }
+  // A line is keyed by its two vertices; a vertex (vx, vy) counts from the grid's top left corner.
+  const vertex = (vx, vy) => pu.nx0 * pu.ny0 + (vy + space[0] + 1) * pu.nx0 + vx + space[2] + 1
+  const draw = (a, b) => { pu.pu_q.lineE[`${a},${b}`] = 2 }
   if (boxes) {
-    // A line is keyed by its two vertices; a vertex (vx, vy) counts from the grid's top left corner.
-    const vertex = (vx, vy) => pu.nx0 * pu.ny0 + (vy + 1) * pu.nx0 + vx + 1
-    const draw = (a, b) => { pu.pu_q.lineE[`${a},${b}`] = 2 }
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         if (y > 0 && y % boxes[0] === 0) draw(vertex(x, y), vertex(x + 1, y))
@@ -29,10 +33,23 @@ function checkInPage ({ size, tag, givens, symbols = [], boxes, bands, solve }) 
     }
   }
   if (bands) {
-    const vertex = (vx, vy) => pu.nx0 * pu.ny0 + (vy + 1) * pu.nx0 + vx + 1
     for (let y = bands; y < size; y += bands) {
-      for (let x = 0; x < size; x++) pu.pu_q.lineE[`${vertex(x, y)},${vertex(x + 1, y)}`] = 2
+      for (let x = 0; x < size; x++) draw(vertex(x, y), vertex(x + 1, y))
     }
+  }
+  if (regions) {
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (y > 0 && regions[y][x] !== regions[y - 1][x]) draw(vertex(x, y), vertex(x + 1, y))
+        if (x > 0 && regions[y][x] !== regions[y][x - 1]) draw(vertex(x, y), vertex(x, y + 1))
+      }
+    }
+  }
+  if (solverLine) pu.pu_a.lineE[solverLine.map(([vx, vy]) => vertex(vx, vy)).join(',')] = 3
+  if (boardCells.length) {
+    // As Penpa+'s Box mode adds a margin cell to the board.
+    pu.centerlist.push(...boardCells.map(([x, y]) => cell(x, y)))
+    pu.make_frameline()
   }
   if (solve) {
     // The givens become the answer, which is also the author's solution: `check_solution` then solves unless a conflict stops it.
@@ -136,4 +153,156 @@ describe('conflict checks', () => {
       assert.deepEqual(cells, [[0, 0], [0, 1]])
     })
   })
+
+  describe('a margin the setter built', () => {
+    const IRREGULAR = ['AAAB', 'ACBB', 'CCBD', 'CDDD']
+    const MARGINS = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [2, 1, 1, 2]]
+    for (const space of MARGINS) {
+      const at = `with ${space.join(', ')} blank lines above, below, left and right`
+      it(`reads the drawn 3x2 boxes of a 6x6 ${at}`, async () => {
+        assert.deepEqual(await check({ size: 6, tag: 'classic', givens: [[0, 0, 1], [1, 2, 1]], boxes: [3, 2], space }), [[0, 0], [1, 2]])
+        assert.deepEqual(await check({ size: 6, tag: 'classic', givens: [[0, 0, 1], [2, 1, 1]], boxes: [3, 2], space }), [])
+      })
+
+      it(`reads the irregular regions of a 4x4 ${at}`, async () => {
+        // (3, 0) and (2, 2) are both in region B; (1, 2) and (2, 3) are in C and D.
+        assert.deepEqual(await check({ size: 4, tag: 'irregular', givens: [[3, 0, 1], [2, 2, 1]], regions: IRREGULAR, space }), [[3, 0], [2, 2]])
+        assert.deepEqual(await check({ size: 4, tag: 'irregular', givens: [[1, 2, 1], [2, 3, 1]], regions: IRREGULAR, space }), [])
+      })
+    }
+
+    it('keeps the drawn boxes apart when margin cells are part of the board', async () => {
+      const row = [0, 1, 2, 3, 4, 5].map((x) => [x, -1])
+      assert.deepEqual(await check({ size: 6, tag: 'classic', givens: [[0, 0, 1], [1, 2, 1]], boxes: [3, 2], space: [1, 0, 0, 0], boardCells: row }), [[0, 0], [1, 2]])
+      assert.deepEqual(await check({ size: 6, tag: 'classic', givens: [[0, 0, 1], [2, 1, 1]], boxes: [3, 2], space: [1, 0, 0, 0], boardCells: row }), [])
+    })
+
+    for (const [name, solverLine] of Object.entries({ above: [[0, -2], [1, -2]], below: [[0, 8], [1, 8]], left: [[-2, 0], [-2, 1]], right: [[8, 0], [8, 1]] })) {
+      it(`leaves out a line the solver draws in the margin ${name}`, async () => {
+        assert.deepEqual(await check({ size: 6, tag: 'classic', givens: [[0, 0, 1], [1, 2, 1]], boxes: [3, 2], space: [2, 2, 2, 2], solverLine }), [[0, 0], [1, 2]])
+      })
+    }
+  })
+})
+
+// What the page marks, each cell as [column, row] from the sudoku's own corner: the pink cells, and the red digits in `pencilled`
+// cells, read off the text calls of one redraw. Other cells are left out: Penpa+ also checks a killer's one-digit cage totals.
+function marksInPage (pencilled) {
+  const nearest = (x, y) => pu.centerlist.reduce((best, id) => {
+    const far = (i) => Math.hypot(pu.point[i].x - x, pu.point[i].y - y)
+    return far(id) < far(best) ? id : best
+  })
+  const { ctx } = pu
+  ctx.save()
+  ctx.fillStyle = Color.RED
+  const red = ctx.fillStyle
+  ctx.restore()
+  const digits = new Map()
+  const { text } = ctx
+  ctx.text = function (drawn, x, y, ...rest) {
+    if (ctx.fillStyle === red) {
+      const id = nearest(x, y)
+      digits.set(id, [...(digits.get(id) ?? []), drawn].sort())
+    }
+    return text.call(this, drawn, x, y, ...rest)
+  }
+  try {
+    pu.redraw()
+  } finally {
+    ctx.text = text
+  }
+  return {
+    pink: pu.conflict_cells.map((id) => pu.conflicts.index_to_xy(id)).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+    red: pencilled.map((cell) => [cell, (digits.get(pu.conflicts.xy_to_index(...cell)) ?? []).join('')])
+  }
+}
+
+// `digit` goes in `cells`, and pencil marks in two more empty cells. Every cell is [column, row].
+const SUDOKUS = {
+  'solve/sudoku-9x9': {
+    size: 9,
+    digit: '5',
+    cells: [[2, 4], [7, 4]],
+    corner: { cell: [3, 0], digits: '125' },
+    centre: { cell: [5, 2], digits: '589' },
+    want: { pink: [[7, 3], [2, 4], [7, 4]], red: [[[3, 0], '15'], [[5, 2], '59']] }
+  },
+  'solve/sudoku-6x6': {
+    size: 6,
+    digit: '5',
+    // Only its box clashes with this 5: the row and the column hold no other.
+    cells: [[2, 0]],
+    corner: { cell: [3, 2], digits: '134' },
+    // Only its box holds the 4.
+    centre: { cell: [4, 2], digits: '1346' },
+    want: { pink: [[2, 0], [0, 1]], red: [[[3, 2], '14'], [[4, 2], '14']] }
+  },
+  'solve/killer': {
+    size: 9,
+    digit: '5',
+    cells: [[0, 4], [2, 4]],
+    corner: { cell: [3, 1], digits: '235' },
+    centre: { cell: [4, 3], digits: '467' },
+    want: { pink: [[0, 4], [2, 4], [0, 8]], red: [[[3, 1], '23'], [[4, 3], '47']] }
+  }
+}
+
+const SIDES = ['top', 'bottom', 'left', 'right']
+const BLANKS = [
+  ...SIDES.flatMap((side) => [[side], [side, side]]),
+  ['top', 'left'], ['top', 'bottom'], ['left', 'right'], ['bottom', 'right'], ['top', 'top', 'right'], ['bottom', 'left', 'left'],
+  SIDES
+]
+
+describe('a sudoku with blank rows and columns added on the solve page', () => {
+  for (const [id, { size, digit, cells, corner, centre, want }] of Object.entries(SUDOKUS)) {
+    const pick = (page, submode) => setTool(page, { mode: 'sudoku', submode })
+    const type = async (page, [x, y], digits) => {
+      await clickCell(page, y * size + x)
+      for (const key of digits) await page.keyboard.press(key)
+    }
+    const resize = (page, sides, change) => page.evaluate(([list, by]) => list.forEach((side) => engine.changeSize(side, by)), [sides, change])
+    const marks = (page) => page.evaluate(marksInPage, [corner.cell, centre.cell])
+    async function openMarked (t, options) {
+      const opened = await openSolvePage(browser(), (await readRecording(id)).header.source, options)
+      t.after(() => opened.context.close())
+      const { page } = opened
+      await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
+      await pick(page, '2')
+      await type(page, corner.cell, corner.digits)
+      await pick(page, '3')
+      await type(page, centre.cell, centre.digits)
+      await pick(page, '1')
+      for (const cell of cells) await type(page, cell, digit)
+      assert.deepEqual(await marks(page), want, 'with none added')
+      return opened
+    }
+
+    it(`${id}: marks the same cells and pencil marks wherever they are added, and after they are removed`, async (t) => {
+      const { page, errors } = await openMarked(t)
+      for (const sides of BLANKS) {
+        await resize(page, sides, 1)
+        assert.deepEqual(await marks(page), want, `added: ${sides}`)
+        await type(page, cells[0], ['Delete'])
+        assert.notDeepEqual((await marks(page)).pink, want.pink, `an entry taken out: ${sides}`)
+        await type(page, cells[0], digit)
+        assert.deepEqual(await marks(page), want, `an entry typed again: ${sides}`)
+        await resize(page, sides, -1)
+        assert.deepEqual(await marks(page), want, `removed: ${sides}`)
+      }
+      assert.deepEqual(errors, [])
+    })
+
+    it(`${id}: marks the same after a reload of the saved progress`, async (t) => {
+      const { page, errors } = await openMarked(t, { served: true })
+      await resize(page, ['top', 'top', 'left'], 1)
+      assert.equal(await page.evaluate(() => engine.saveProgress()), true)
+      await page.reload()
+      await waitForDesk(page)
+      await afterChange(page)
+      assert.deepEqual(await page.evaluate(() => pu.space), [2, 0, 1, 0], 'the reload keeps the blank lines')
+      assert.deepEqual(await marks(page), want)
+      assert.deepEqual(errors, [])
+    })
+  }
 })
