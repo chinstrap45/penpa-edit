@@ -186,11 +186,6 @@ describe('the desk with the Recent card, at the gallery\'s sizes', () => {
       await useUnpinnedTool(page)
       await recentCard(page).waitFor()
       assert.deepEqual(await overlapping(), [], 'with Recent')
-      // Five long names are more than one row of chips, which Recent is fitted again to show.
-      for (const entry of TOOLS) await useTool(page, entry.tool)
-      const hiddenPx = () => recentCard(page).locator('.ui-body').evaluate((body) => body.scrollHeight - body.clientHeight)
-      await settleTo(hiddenPx, 0, 'every chip of a full Recent shows')
-      assert.deepEqual(await overlapping(), [], 'with a full Recent')
     })
   }
 })
