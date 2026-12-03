@@ -42,7 +42,9 @@ Tools that store the same thing with their default style, so a set needs only on
   seeded from names commented out in Penpa+'s own list (`docs/js/constraints.js`).
 - **Missing**: Yin-Yang, which has a tool of its own (`combi/blwh`).
 
-## Proposal, not ruled on
+## The new list (Chris, 2026-12-02: yes)
+
+Chris took all three recommendations: genres share rows, Sun and moon and Darts go, and Slitherlink is `combi/edgexoi` alone.
 
 Rule: no tool in a set is covered by another tool in it, and no two sets are equal. Genres solved with the same tools share one row
 that names them, and typing any of the names finds it. It replaces one row per genre (#159). 28 rows become 14.
@@ -51,7 +53,7 @@ that names them, and typing any of the names finds it. It replaces one row per g
 |---|---|---|
 | Number placement | Sudoku, Kakuro, Skyscrapers | `sudoku/1`, `sudoku/2`, `sudoku/3`, `surface/` |
 | Number placement | Sudoku with lines and marks | the same and `combi/linex` |
-| Loops and paths | Masyu and other loops or paths (Anglers, Hotaru beam, Pencils, Paths with walls) | `combi/linex`, `surface/` |
+| Loops and paths | Masyu, Anglers, Hotaru beam, Pencils, Paths with walls | `combi/linex`, `surface/` |
 | Loops and paths | Slitherlink | `combi/edgexoi` |
 | Loops and paths | Yajilin | `combi/yajilin` |
 | Loops and paths | Hashi | `combi/hashi` |
