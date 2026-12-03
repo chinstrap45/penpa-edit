@@ -2,9 +2,9 @@
 (function () {
   'use strict'
 
-  const { chipLabel, chipFaces, toolKey, findTool, toolCall } = window.toolGuide
+  const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel } = window.pinList
-  const { el, iconButton, luminance, onDeskReady, readStored, visibleBox } = window.uiKit
+  const { el, iconButton, luminance, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, chipStrip } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
@@ -146,6 +146,7 @@
 
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
+    const drawChips = chipStrip(strip)
     // The strip's rows are told apart by their tops; with no pin, its one row is the empty note.
     fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
@@ -163,27 +164,32 @@
 
     let dragged = null
 
-    // The hold key works only in Sudoku, where `holdTools` lists it. Every chip has a title, since a long label is cut off.
-    function chipTitle (pin, face, slot) {
+    // The hold key works only in Sudoku, where `holdTools` lists it.
+    function chipTitle (pin, slot, hidden) {
       const jumpKey = engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined
       const holdKey = engine.holdTools().find((hold) => toolKey(hold.tool) === toolKey(pin))?.key
       const keys = [...(jumpKey ? [jumpKey] : []), ...(holdKey ? [`hold ${holdKey}`] : [])]
-      const name = face.title ?? face.label
+      const name = chipTooltip(toolOf(pin), hidden)
       return keys.length ? `${name} (${keys.join(', ')})` : name
     }
 
-    function chip (pin, face, slot, current) {
-      const { label } = face
+    function chip (pin, slot, current) {
+      const label = chipLabel(toolOf(pin))
       const shortcut = SHORTCUT_LABELS[slot]
-      const fullName = face.fullName && [shortcut, face.fullName].filter(Boolean).join(' ')
-      // The space is not drawn (flex items drop it); it keeps the chip's text and name readable as "Z Wall".
+      const text = el('span', { class: 'ui-chip-label' })
+      // The space is not drawn (flex items drop it); it keeps the chip's text readable as "Z Wall".
       const main = el('button', {
         type: 'button',
         class: 'ui-chip-main',
         'aria-pressed': String(current),
-        title: chipTitle(pin, face, slot),
-        'aria-label': fullName
-      }, [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', el('span', { class: 'ui-chip-label' }, [face.text])])
+        'aria-label': [shortcut, label].filter(Boolean).join(' ')
+      }, [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', text])
+      let hidden = false
+      const refreshTitle = () => main.setAttribute('title', chipTitle(pin, slot, hidden))
+      const fitName = () => {
+        hidden = fitToolName(text, nameParts(toolOf(pin)))
+        refreshTitle()
+      }
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
       const choose = () => {
@@ -192,7 +198,6 @@
       }
       main.addEventListener('click', choose)
       // Turning shortcuts on or off changes no chip and fires no engine `change`, so the title is read again as the chip is reached.
-      const refreshTitle = () => main.setAttribute('title', chipTitle(pin, face, slot))
       main.addEventListener('pointerenter', refreshTitle)
       main.addEventListener('focus', refreshTitle)
       unpin.addEventListener('click', () => {
@@ -226,7 +231,7 @@
           list.move(dragged, pin, e.clientX < left + width / 2)
         }
       })
-      return node
+      return { node, fitName }
     }
 
     const unpinUndoOffer = (tool) => {
@@ -308,7 +313,7 @@
 
     // Each call starts the fade again; the name fades out on its own.
     function flashTool (tool, colour) {
-      flash.replaceChildren(chipLabel(tool))
+      flash.replaceChildren(...toolNameNodes(nameParts(tool)))
       flash.style.setProperty('--ui-flash-colour', colour)
       placeFlash()
       flash.getAnimations().forEach((animation) => animation.cancel())
@@ -359,9 +364,9 @@
       }
       drawn = signature
       unpinAll.node.disabled = !list.length
-      const faces = chipFaces(pins.map(toolOf))
-      strip.replaceChildren(...(pins.length ? pins.map((pin, i) => chip(pin, faces[i], i, i === index)) : [el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT])]))
+      drawChips(pins.map((pin, i) => chip(pin, i, i === index)), el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT]))
       cards.board.node.style.setProperty('--ui-tool-colour', index >= 0 ? pinColour(pins[index]) : NEUTRAL_COLOUR)
+      cards.board.showKeycapTab(index < 0 ? null : SHORTCUT_LABELS[index] ?? '')
     }
 
     // The pin buttons are drawn here; the pins themselves are `window.pinList.list`.

@@ -89,12 +89,12 @@ describe('the pins', () => {
 
   it('seeds from the link\'s Tab set and survives a reload', async () => {
     const { page } = opened
-    await settleTo(() => chipNames(page), ['Line', 'Corner'])
-    await page.getByRole('button', { name: 'Unpin Line > Normal' }).click()
-    await settleTo(() => chipNames(page), ['Corner'])
+    await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
+    await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+    await settleTo(() => chipNames(page), ['Sudoku Corner'])
     await page.reload()
     await waitForDesk(page)
-    await settleTo(() => chipNames(page), ['Corner'], 'a pin removed stays removed, so the Tab set seeds once')
+    await settleTo(() => chipNames(page), ['Sudoku Corner'], 'a pin removed stays removed, so the Tab set seeds once')
   })
 
   // Penpa+'s history copy rewrites the link's `#` part on every save, with the solver's progress in it; the pins are the
@@ -102,8 +102,8 @@ describe('the pins', () => {
   it('survive a reload of a link the history copy rewrote', async () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
-    await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Line > Normal' }).click()
-    const pinned = ['Corner', 'Line']
+    await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Line Normal' }).click()
+    const pinned = ['Sudoku Corner', 'Line Normal']
     await settleTo(() => chipNames(page), pinned)
     await page.evaluate(() => engine.setSetting('auto_save_history', true))
     const before = await page.evaluate(() => location.hash)
@@ -147,7 +147,7 @@ describe('a saved value the Pinned card did not write', () => {
   for (const value of BAD_VALUES) {
     it(`is read as none, so the Tab set seeds again, and the console says so: ${JSON.stringify(value)}`, async () => {
       const { page } = opened
-      const seeded = ['Line', 'Corner']
+      const seeded = ['Line Normal', 'Sudoku Corner']
       await settleTo(() => chipNames(page), seeded)
       const key = await savedPinKey(page)
       await page.evaluate(([k, saved]) => localStorage.setItem(k, JSON.stringify(saved)), [key, value])
@@ -171,7 +171,7 @@ describe('a saved value the Pinned card did not write', () => {
     await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ nextId: 7, pins: [{ id: 3, mode: 'line', submode: '1', style: null }] })), key)
     await page.reload()
     await waitForDesk(page)
-    await settleTo(() => chipNames(page), ['Line'])
+    await settleTo(() => chipNames(page), ['Line Normal'])
     assertSavedShape(await savedPins(page))
   })
 })
@@ -202,7 +202,7 @@ describe('Tab, Shift+Tab and Enter', () => {
     await waitForTool(page, { mode: 'surface', submode: null })
     await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Surface' }).focus()
     await page.keyboard.press('Enter')
-    await settleTo(() => chipNames(page), ['Line'])
+    await settleTo(() => chipNames(page), ['Line Normal'])
     assert.deepEqual(await currentTool(page).then(({ mode, submode }) => ({ mode, submode })), { mode: 'surface', submode: null })
   })
 })
@@ -593,21 +593,21 @@ describe('the pin toggles', () => {
   it('shows the Mode card\'s pin pressed exactly when the current tool is pinned, and toggles it', async () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
-    await modeCard(page).getByRole('button', { name: 'Unpin Line > Normal' }).waitFor()
-    assert.equal(await modeCard(page).getByRole('button', { name: 'Unpin Line > Normal' }).getAttribute('aria-pressed'), 'true')
+    await modeCard(page).getByRole('button', { name: 'Unpin Line Normal' }).waitFor()
+    assert.equal(await modeCard(page).getByRole('button', { name: 'Unpin Line Normal' }).getAttribute('aria-pressed'), 'true')
     await setTool(page, { mode: 'surface', submode: null })
     const pin = modeCard(page).getByRole('button', { name: 'Pin Surface' })
     await pin.waitFor()
     assert.equal(await pin.getAttribute('aria-pressed'), 'false')
     await pin.click()
-    await settleTo(() => chipNames(page), ['Line', 'Corner', 'Surface'])
+    await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner', 'Surface'])
     assert.equal(await modeCard(page).getByRole('button', { name: 'Unpin Surface' }).getAttribute('aria-pressed'), 'true')
     await page.keyboard.press('Tab')
     await waitForTool(page, { mode: 'line', submode: '1' })
     await setTool(page, { mode: 'surface', submode: null })
     await waitForTool(page, { mode: 'surface', submode: null })
     await modeCard(page).getByRole('button', { name: 'Unpin Surface' }).click()
-    await settleTo(() => chipNames(page), ['Line', 'Corner'])
+    await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
     assert.equal(await modeCard(page).getByRole('button', { name: 'Pin Surface' }).getAttribute('aria-pressed'), 'false')
   })
 
@@ -621,11 +621,11 @@ describe('the pin toggles', () => {
     await wall.waitFor()
     assert.equal(await wall.getAttribute('aria-pressed'), 'false')
     await wall.click()
-    await settleTo(() => chipNames(page), ['Line', 'Corner', 'Wall'])
+    await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner', 'Wall'])
     assert.equal(await recentCard(page).getByRole('button', { name: /Wall/ }).count(), 0)
     assert.equal((await currentTool(page)).mode, 'surface', 'the tool did not change')
     await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Wall' }).click()
-    await settleTo(() => chipNames(page), ['Line', 'Corner'])
+    await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
     assert.equal((await currentTool(page)).mode, 'surface')
   })
 })

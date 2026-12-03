@@ -46,8 +46,8 @@ async function pressAlternately (page, chipOf, tools, count, movePx, between) {
 }
 
 const PINNED = [
-  { name: 'Line', tool: { mode: 'line', submode: '1' } },
-  { name: 'Corner', tool: { mode: 'sudoku', submode: '2' } }
+  { name: 'Line Normal', tool: { mode: 'line', submode: '1' } },
+  { name: 'Sudoku Corner', tool: { mode: 'sudoku', submode: '2' } }
 ]
 const RECENT = [
   { name: 'Wall', tool: { mode: 'wall', submode: null } },

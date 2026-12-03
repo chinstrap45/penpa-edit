@@ -372,7 +372,7 @@ describe('a link with a Tab set', () => {
     const chips = async ({ page }) => (await cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Pin current|Save pins)/ }).allInnerTexts())
       .map(chipName)
     assert.deepEqual((await withTabSet.page.evaluate(() => engine.tabSet())).map((t) => t.mode), ['surface', 'sudoku'])
-    await settleTo(() => chips(withTabSet), ['Surface', 'Sudoku'])
+    await settleTo(() => chips(withTabSet), ['Surface', 'Sudoku Normal'])
     assert.deepEqual(await withoutTabSet.page.evaluate(() => engine.tabSet()), [])
     assert.deepEqual(await chips(withoutTabSet), [])
   })
@@ -459,7 +459,7 @@ describe('the Mode card', () => {
   it('follows a tool set from outside', async () => {
     await setTool(opened.page, { mode: 'number', submode: '7' })
     const read = () => combobox().inputValue()
-    await settleTo(read, 'Number > Candidates')
+    await settleTo(read, 'Number Candidates')
   })
 })
 
@@ -539,12 +539,12 @@ describe('the Mouse card and the title bar', () => {
   after(async () => { await opened?.context.close() })
 
   const headline = () => opened.page.getByRole('region', { name: 'Mouse' }).getByRole('heading', { level: 3 })
-  const titleBarTool = () => opened.page.getByTestId('board-tool-name')
+  const titleBarTool = () => opened.page.getByTestId('board-tool-name').locator('.ui-tool-text')
 
   it('gives the tool one name, in the card and in the title bar', async () => {
     await setTool(opened.page, { mode: 'line', submode: '4', style: 3 })
-    await settleTo(() => headline().textContent(), 'Line > Helper (x)')
-    await settleTo(() => titleBarTool().textContent(), 'Line > Helper (x)')
+    await settleTo(() => headline().textContent(), 'Line Helper (x)')
+    await settleTo(() => titleBarTool().textContent(), 'Line Helper (x)')
     await setTool(opened.page, { mode: 'combi', submode: 'akari' })
     await settleTo(() => headline().textContent(), 'Akari')
     await settleTo(() => titleBarTool().textContent(), 'Akari')
@@ -561,17 +561,17 @@ describe('the Mouse card and the title bar', () => {
       ['Right drag', '2nd colour on many cells; starting on one: clear many'],
       ['Alt + drag', 'colour in a rectangle; starting on the colour: clear it (square grids only)'],
       ['Alt + right drag', '2nd colour in a rectangle (square grids only)']]],
-    [{ mode: 'line', submode: '1' }, 'Line > Normal', [['Drag', 'line through cell centres; starting on a line: clear it']]],
-    [{ mode: 'lineE', submode: '4' }, 'Edge > Helper (x)', [['Left click', '× on the grid line → clear']]],
+    [{ mode: 'line', submode: '1' }, 'Line Normal', [['Drag', 'line through cell centres; starting on a line: clear it']]],
+    [{ mode: 'lineE', submode: '4' }, 'Edge Helper (x)', [['Left click', '× on the grid line → clear']]],
     [{ mode: 'wall' }, 'Wall', [['Drag', 'from the middle of an edge, across cells: a straight wall through their centres; it does not turn within a drag; starting on a wall: clear it']]],
-    [{ mode: 'number', submode: '3' }, 'Number > Quarter', [['Left click', 'cursor on the nearest cell corner spot; cell selected'],
+    [{ mode: 'number', submode: '3' }, 'Number Quarter', [['Left click', 'cursor on the nearest cell corner spot; cell selected'],
       ['Right click', 'cursor on the nearest cell corner spot'], ['Digit', 'number at the cursor']]],
     [{ mode: 'combi', submode: 'blwh' }, 'Yin-Yang', [['Left click', 'white ○ → black ● → clear'],
       ['Right click', 'black ● → white ○ → clear'], ['Drag', 'the first cell\'s change repeated on each cell'], ['Given circles', 'left alone']]],
     [{ mode: 'special', submode: 'thermo' }, 'Thermo', [['Left click', 'on the bulb: clear the thermometer'],
       ['Drag', 'thermometer from the bulb cell through cells, diagonals too; drag back to undo a step']]],
-    [{ mode: 'cage', submode: '2' }, 'Cage > Free', [['Drag', 'cage line through points a quarter cell in from the corners; starting on a cage line: clear it']]],
-    [{ mode: 'move', submode: '2' }, 'Move > Numbers', [['Drag', 'a number you entered, moved to an empty cell']]],
+    [{ mode: 'cage', submode: '2' }, 'Cage Free', [['Drag', 'cage line through points a quarter cell in from the corners; starting on a cage line: clear it']]],
+    [{ mode: 'move', submode: '2' }, 'Move Numbers', [['Drag', 'a number you entered, moved to an empty cell']]],
     [{ mode: 'symbol', submode: 'circle_L' }, 'Circle L', [['Left click', 'the shape\'s first variant → clear; on another variant: the first variant'],
       ['Right click', 'cursor on the cell'], ['Digit', 'that variant (1–9) at the cursor → clear (same digit)']]],
     [{ mode: 'symbol', submode: 'cross' }, 'Cross arms', [['Left click', 'cursor on the cell'], ['Right click', 'cursor on the cell'],
@@ -582,16 +582,16 @@ describe('the Mouse card and the title bar', () => {
     [{ mode: 'combi', submode: 'linedir' }, 'Line x<>', [['Right click', 'edge: × → arrowhead one way → the other way → clear'], ['Drag', 'line through cell centres; starting on a line: clear it'],
       ['Right drag', 'from a cell toward an edge: arrowhead on that edge pointing that way → clear (same way); ' +
         'from an edge: × on each edge it passes (starting on a mark: as a right click there; starting on the last arrowhead: clear the marks it passes)']]],
-    [{ mode: 'number', submode: '7' }, 'Number > Candidates', [['Left click', 'only that cell selected'],
+    [{ mode: 'number', submode: '7' }, 'Number Candidates', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'candidate in the selected cells, again: removed'], ['Ctrl/Shift + click', 'cell added to the selection, again: removed'],
       ['Alt + drag', 'rectangle of cells selected (square grids only)'],
       ['Double click', 'every cell with the same number selected; on candidates: only that cell selected']]],
-    [{ mode: 'sudoku', submode: '1' }, 'Sudoku > Normal', [['Left click', 'only that cell selected'],
+    [{ mode: 'sudoku', submode: '1' }, 'Sudoku Normal', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'digit in the selected cells'], ['Ctrl/Shift + click', 'cell added to the selection, again: removed'],
       ['Ctrl/Shift + drag', 'from a selected cell: those cells leave the selection'],
       ['Alt + drag', 'rectangle of cells selected (square grids only)'], ['Double click', 'every cell with the same digit selected'],
       ['Shift + digit', 'corner mark in the selected cells (square grids only)'], ['Ctrl + digit', 'centre mark in the selected cells']]],
-    [{ mode: 'sudoku', submode: '2' }, 'Sudoku > Corner', [['Left click', 'only that cell selected'],
+    [{ mode: 'sudoku', submode: '2' }, 'Sudoku Corner', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'corner mark in the selected cells'], ['Ctrl/Shift + click', 'cell added to the selection, again: removed'],
       ['Ctrl/Shift + drag', 'from a selected cell: those cells leave the selection'],
       ['Alt + drag', 'rectangle of cells selected (square grids only)'], ['Double click', 'every cell with the same digit selected; on corner marks only: selection cleared']]]
@@ -713,9 +713,9 @@ describe('the Mouse card reads at a glance (#203)', () => {
   let cards
   before(async () => { cards = await sweep() })
 
-  it('words no tool with "erase" (bar Penpa+\'s own Edge > Erase) or a bare "n"', () => {
+  it('words no tool with "erase" (bar Penpa+\'s own Edge Erase) or a bare "n"', () => {
     const bad = Object.entries(cards).flatMap(([key, { headline, rows }]) => [headline, ...rows.flatMap((r) => [r.gesture, r.effect])]
-      .filter((text) => (/erase/i.test(text) && !text.endsWith(' > Erase')) || /\bn\b/.test(text)).map((text) => `${key}: ${text}`))
+      .filter((text) => (/erase/i.test(text) && !text.endsWith('Edge Erase')) || /\bn\b/.test(text)).map((text) => `${key}: ${text}`))
     assert.deepEqual(bad, [])
   })
 
