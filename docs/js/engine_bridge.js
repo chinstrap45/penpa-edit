@@ -39,6 +39,32 @@
     }
   }
 
+  // ---- The selection and cursor marks: blue over a white hairline, with no glow, since red means a cell that breaks a rule.
+  const MARK_COLOUR = 'oklch(0.55 0.13 255)'
+  const HAIRLINE_COLOUR = 'oklch(1 0 0)'
+  // The hairline's stroke width in mark widths: what shows past the mark is the rim on each side, and it grows with the cell.
+  const HAIRLINE_WIDTH_PER_MARK_WIDTH = 1.37
+  // MVP gap: draw_selection and draw_cursol stroke every mark on `pu.ctx`, in red except draw_cursol's dark blue for a Shape
+  // with the panel shown, which keeps its stroke.
+  for (const name of ['draw_selection', 'draw_cursol']) {
+    const penpaDraw = Puzzle.prototype[name]
+    Puzzle.prototype[name] = function () {
+      const penpaStroke = this.ctx.stroke
+      function strokeMark (...path) {
+        if (this.strokeStyle === Color.BLUE_DARK_VERY) {
+          return penpaStroke.apply(this, path)
+        }
+        for (const pass of [
+          { strokeStyle: HAIRLINE_COLOUR, lineWidth: this.lineWidth * HAIRLINE_WIDTH_PER_MARK_WIDTH },
+          { strokeStyle: MARK_COLOUR }
+        ]) {
+          withFields(this, { ...pass, shadowColor: Color.TRANSPARENTBLACK }, () => penpaStroke.apply(this, path))
+        }
+      }
+      return withFields(this.ctx, { stroke: strokeMark }, () => penpaDraw.apply(this, arguments))
+    }
+  }
+
   // What index.html reads back is a puzzle link, the progress store and the `displaysize` cookie. Each is written as Penpa+
   // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
   // board's canvas from `canvasx / size`.
@@ -148,7 +174,11 @@
   // stroke white, at whatever width the last style left (often 1 px, whatever the font size). So the bridge scales the
   // width to the font and rounds the joins while a text is drawn. The setting is on until the visitor turns it off, and,
   // like the theme, is kept out of the cookies Penpa+'s own page shares.
-  const OUTLINE_WIDTH_PER_FONT_PX = 0.1
+  // A full-size digit takes the thinner outline; smaller text (corner and centre marks, candidates) needs the wider one.
+  const FULL_SIZE_OUTLINE_WIDTH_PER_FONT_PX = 0.06
+  const SMALL_TEXT_OUTLINE_WIDTH_PER_FONT_PX = 0.1
+  // The font size, as a share of the cell, from which a text is a full-size digit.
+  const FULL_SIZE_FONT_PER_CELL = 0.55
   // Penpa+'s style 0 is hollow text: a black stroke round a transparent fill, which a white stroke would hide.
   const HOLLOW_TEXT_STYLE = 0
   UserSettings.can_save = UserSettings.can_save.filter((name) => name !== 'outline_text')
@@ -165,7 +195,9 @@
     if (type === HOLLOW_TEXT_STYLE) {
       ctx.strokeStyle = Color.BLACK
     } else {
-      outlineWidth = parseFloat(size) * OUTLINE_WIDTH_PER_FONT_PX
+      const fontPx = parseFloat(size)
+      const fullSize = fontPx >= pu.size * FULL_SIZE_FONT_PER_CELL
+      outlineWidth = fontPx * (fullSize ? FULL_SIZE_OUTLINE_WIDTH_PER_FONT_PX : SMALL_TEXT_OUTLINE_WIDTH_PER_FONT_PX)
     }
   }
 
@@ -779,13 +811,14 @@
   const TEXT_STYLE_DISC = { 0: null, 6: 1, 7: 2, 11: 11 }
 
   // MVP gap: calls Penpa+'s `set_font_style` and `set_circle_style` on a scratch canvas to read how it paints a digit of text
-  // style `style` and the disc behind it, so the Mode card's sample is the board's own drawing. `text()` strokes at
-  // `outlineWidth` when the outline is on, which `set_font_style` leaves in the module, not on the context.
+  // style `style` and the disc behind it, so the Mode card's sample is the board's own drawing. The sample is a full-size
+  // digit; `outlineWidth`, which `set_font_style` leaves in the module, only says whether its outline is on.
   function textSampleOf (style) {
     const scratch = document.createElement('canvas').getContext('2d')
     const paint = () => ({ fill: scratch.fillStyle, stroke: scratch.strokeStyle, lineWidth: scratch.lineWidth })
     set_font_style(scratch, SAMPLE_FONT_PX, style)
-    const text = { ...paint(), lineWidth: outlineWidth ?? scratch.lineWidth }
+    const lineWidth = outlineWidth === null ? scratch.lineWidth : SAMPLE_FONT_PX * FULL_SIZE_OUTLINE_WIDTH_PER_FONT_PX
+    const text = { ...paint(), lineWidth }
     const discStyle = TEXT_STYLE_DISC[style]
     if (discStyle === null) {
       return { fontSize: SAMPLE_FONT_PX, text, disc: null }
