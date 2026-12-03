@@ -45,7 +45,7 @@ const LISTS = [
   // The loaded preset's pins make Mode taller (it is sized for the pins), so the reload must open on that height.
   ['a reload after a Pinned resize and a preset load opens Mode at the height the pins gave it', 'slitherlink', [
     resize('Pinned', 'top', -240, -240),
-    ['preset load', 9],
+    ['preset load', 1],
     ['reload', null]
   ]],
   // The re-fitted Board takes in the Pinned card the solver placed, which has no room below it, so the card moves beside it.
