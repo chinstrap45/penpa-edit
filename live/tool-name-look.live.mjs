@@ -13,7 +13,8 @@ const browser = useBrowser()
 const CUT_SLACK_PX = 0.01
 const HEADER_PX = 28
 const LABEL_PX = 24
-const ICON_OPACITY = '0.55'
+// A pin's minus is drawn only on a pin that is pointed at or focused.
+const SHOWN_MINUS_OPACITY = '0.6'
 
 const tool = (mode, submode = null) => ({ mode, submode })
 const SIX = [tool('sudoku', '1'), tool('sudoku', '2'), tool('sudoku', '3'), tool('line', '1'), tool('number', '1'), tool('surface')]
@@ -308,7 +309,7 @@ const readContrast = () => {
   const where = (node) => `${node.closest('section').getAttribute('aria-label')} ${node.closest('.ui-chip, .ui-tool-name, .ui-headline').textContent}`
   const muted = [...document.querySelectorAll('.ui-chip .ui-mode, .ui-tool-name .ui-mode, .ui-headline .ui-mode')]
     .map((node) => ({ what: `mode of ${where(node)}`, got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))
-  const icons = [...document.querySelectorAll('.ui-chip-unpin, .ui-chip .ui-pin-toggle')]
+  const icons = [...document.querySelectorAll('.ui-chip:is(:hover, :focus-within) .ui-chip-unpin, .ui-chip .ui-pin-toggle')]
     .map((node) => ({ what: `icon of ${where(node)}`, got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))
   const rings = [...document.querySelectorAll('.ui-chip.is-current, .ui-tool-name')].flatMap((node) => {
     const ring = parse(getComputedStyle(node).borderTopColor)
@@ -358,7 +359,8 @@ describe('contrast', () => {
       assert.deepEqual(low, [])
       assert.ok(Object.values(seen).every((n) => n > 0), JSON.stringify(seen))
       assert.equal(hues.size, PIN_HUES + 1, 'every pin\'s own ring, and the neutral one')
-      assert.equal(await page.locator('.ui-chip-unpin').first().evaluate((node) => getComputedStyle(node).opacity), ICON_OPACITY)
+      await mains(page, 'Pinned').first().hover()
+      assert.equal(await page.locator('.ui-chip-unpin').first().evaluate((node) => getComputedStyle(node).opacity), SHOWN_MINUS_OPACITY)
       await context.close()
     })
   }
