@@ -57,13 +57,18 @@
   const WHITE_LETTER = 'oklch(1 0 0)'
   // #14171c.
   const DARK_LETTER = 'oklch(0.2037 0.011 260.67)'
-  // Each softness is an OKLCH lightness and chroma; a hue is in degrees. The first colour numbers are Chris's six (2026-12-02):
-  // blue, plum, gold, leaf green, dusty rose and terracotta.
-  const FIRST_PIN_COLOURS = [[0.55, 0.13, 255], [0.53, 0.13, 320], [0.64, 0.13, 82], [0.53, 0.13, 140], [0.65, 0.11, 0], [0.54, 0.13, 45]]
-  // Later numbers step the golden ratio round the arc from terracotta on to rose, so none is red and each lands in a wide gap
-  // left, and take these softnesses in turn. The start was picked by searching for the widest least OKLab distance among the
-  // first 12 and the first 24 colours (research/pin-colours-612.md).
+  // Each colour is an OKLCH lightness, chroma and hue in degrees, and each softness a lightness and chroma. Numbers 0 to 11,
+  // two rows each: blue, plum, gold, leaf green, dusty rose, terracotta (Chris, 2026-12-02), then teal, khaki, periwinkle,
+  // emerald, tan, orchid (the order Chris chose, 2026-12-03).
+  const LISTED_PIN_COLOURS = [
+    [0.55, 0.13, 255], [0.53, 0.13, 320], [0.64, 0.13, 82], [0.53, 0.13, 140], [0.65, 0.11, 0], [0.54, 0.13, 45],
+    [0.54, 0.093, 211.65], [0.65, 0.07, 91.33], [0.65, 0.13, 286.01], [0.54, 0.112, 165.69], [0.65, 0.07, 45.37], [0.65, 0.13, 331.97]
+  ]
+  // Numbers past the list step the golden ratio round the arc from terracotta on to rose, so none is red and each lands in a
+  // wide gap left, and take these softnesses in turn. The steps are counted from number 6: 6 to 11 as listed are the first six
+  // of them, reordered. How the start was picked: research/pin-colours-612.md.
   const GENERATED_SOFTNESSES = [[0.65, 0.13], [0.54, 0.13], [0.65, 0.07]]
+  const FIRST_STEPPED_NUMBER = 6
   const ARC_FROM_DEG = 45
   const ARC_SPAN_DEG = 315
   const ARC_START_TURN = 0.911
@@ -110,7 +115,7 @@
   // What colour number `n` draws: the pin's colour, the letter on its keycap tab, its ring in the light theme, and the shadow
   // under its flashed name ('' for desk.css's own, which only a white name wants).
   function pinPaint (n) {
-    const [lightness, chroma, hue] = FIRST_PIN_COLOURS[n] ?? generatedColour(n - FIRST_PIN_COLOURS.length)
+    const [lightness, chroma, hue] = LISTED_PIN_COLOURS[n] ?? generatedColour(n - FIRST_STEPPED_NUMBER)
     const darkLetter = lightness > DARK_LETTER_ABOVE_L
     return {
       colour: oklchInSrgb(lightness, chroma, hue),

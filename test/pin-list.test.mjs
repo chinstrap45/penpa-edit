@@ -32,6 +32,12 @@ describe('colours', () => {
     assert.deepEqual(FIRST_SIX.map((_, n) => [pinPaint(n).colour, pinPaint(n).ink]), FIRST_SIX)
   })
 
+  it('draws numbers 6 to 11 as teal, khaki, periwinkle, emerald, tan and orchid, and steps on from 12', () => {
+    assert.deepEqual([6, 7, 8, 9, 10, 11, 12, 13].map((n) => pinPaint(n).colour), [
+      'oklch(0.54 0.093 211.65)', 'oklch(0.65 0.07 91.33)', 'oklch(0.65 0.13 286.01)', 'oklch(0.54 0.112 165.69)',
+      'oklch(0.65 0.07 45.37)', 'oklch(0.65 0.13 331.97)', 'oklch(0.65 0.13 240.05)', 'oklch(0.54 0.127 119.73)'])
+  })
+
   it('gives every number its own colour, none stronger than chroma 0.13 and none between rose and terracotta, where red is', () => {
     const colours = Array.from({ length: MANY }, (_, n) => pinPaint(n).colour)
     assert.equal(new Set(colours).size, MANY)
