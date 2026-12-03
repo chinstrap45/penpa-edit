@@ -438,26 +438,8 @@ export async function toggleInCardsMenu (page, name) {
 
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
-// A chip's text is its shortcut key (Z, X, C or V) and then the tool's name, in full or shortened; a later chip has no key.
+// A chip's text is its shortcut key (Z, X, C or V) and then the tool's name; a later chip has no key.
 export const chipName = (text) => text.replace(/^[ZXCV]\s+/, '').trim()
-
-// The tools whose chip text is not their full label, by 'mode/sub-mode'. Written out here, not read from docs/ui/tool-guide.js,
-// so the live tests can disagree with it.
-const SHORT_CHIP_TEXT = {
-  'line/1': 'Line',
-  'lineE/1': 'Edge',
-  'number/1': 'Number',
-  'number/7': 'Candidates',
-  'sudoku/1': 'Sudoku',
-  'sudoku/2': 'Corner',
-  'sudoku/3': 'Centre'
-}
-// The text of a tool's chip, given its full label and the texts of the other chips in its card: the symbol tool "Sudoku"
-// and Sudoku > Normal both read in full side by side.
-export const chipTextOf = ({ mode, submode }, label, otherTexts = []) => {
-  const short = SHORT_CHIP_TEXT[`${mode}/${submode ?? ''}`]
-  return short === undefined || otherTexts.includes(short) ? label : short
-}
 
 export const currentTool = (page) => page.evaluate(() => engine.getTool())
 export const listedTools = (page) => page.evaluate(() => engine.listTools().map(({ mode, submode }) => ({ mode, submode })))
@@ -524,6 +506,12 @@ export const board = (page) => page.evaluate(() => {
 export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
 
 export const typedDigits = async (page) => Object.values((await board(page)).entered.number ?? {}).map(([digit]) => digit)
+
+// WCAG AA's least contrast for a graphic that is no text.
+export const WCAG_GRAPHIC = 3
+
+// The ring and tint of a tool that is not pinned, as desk.css's `--ui-neutral-colour` has it.
+export const NEUTRAL_COLOUR = '#585d68'
 
 // WCAG AA's least contrast for text under 24 px (18.66 px bold).
 export const WCAG_AA_TEXT = 4.5

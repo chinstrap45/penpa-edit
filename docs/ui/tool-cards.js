@@ -5,8 +5,8 @@
   const MULTICOLOR_MODE = 'multicolor'
   const SWATCHES_IN_TWO_ROWS = 12
   const TWO_ROWS = 2
-  const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel } = window.toolGuide
-  const { el, luminance, onDeskReady } = window.uiKit
+  const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel, nameParts } = window.toolGuide
+  const { el, luminance, onDeskReady, toolNameNodes } = window.uiKit
 
   const MOUSE_BODY_SLACK_PX = 2
 
@@ -25,9 +25,9 @@
 
   const dot = (colour) => el('i', { class: 'ui-dot', style: `background:${colour}` })
 
-  // A text sample with no disc inked dark would vanish on the Board chip's coloured pill: it takes the label's colour there. A disc
-  // sample is its own background, so it stays.
-  function readableOnPill (sample) {
+  // A text sample with no disc inked dark would vanish on the Board label's dark-theme ground: it takes the label's colour there. A
+  // disc sample is its own background, so it stays.
+  function readableOnLabel (sample) {
     if (!sample || sample.disc) {
       return sample
     }
@@ -37,7 +37,7 @@
     return inkOn(sample.text[inkKey]) === '#ffffff' ? { ...sample, text: { ...sample.text, [inkKey]: 'currentColor' } } : sample
   }
 
-  function styleMark (tool, style, onPill = false) {
+  function styleMark (tool, style, onLabel = false) {
     const entry = styleOf(tool, style)
     if (!entry) {
       return null
@@ -46,7 +46,7 @@
       return dot(entry.swatch)
     }
     const mark = el('i', { class: 'ui-mark' })
-    mark.innerHTML = styleSample(entry.name, null, onPill ? readableOnPill(entry.sample) : entry.sample, null)
+    mark.innerHTML = styleSample(entry.name, null, onLabel ? readableOnLabel(entry.sample) : entry.sample, null)
     return mark
   }
 
@@ -55,7 +55,7 @@
     const mark = styleMark(tool, style)
     const h3 = el('h3', { class: 'ui-headline', title: name }, [
       ...(mark ? [mark] : []),
-      el('span', { class: 'ui-hname' }, [name])
+      el('span', { class: 'ui-hname' }, toolNameNodes(nameParts(tool)))
     ])
     if (held) {
       h3.append(el('span', { class: 'ui-held' }, ['held']))
@@ -359,6 +359,16 @@
             { mode: current.mode, modeName: current.mode, submode: current.submode, submodeName: null, name: current.mode, labels: [], styles: [] }
 
     const titleBarName = el('span', { class: 'ui-tool-name', 'data-testid': 'board-tool-name' })
+    // A small copy of the current pin's chip, whose keycap tab only whoever holds the pins can letter.
+    const keycapTab = el('span', { class: 'ui-chip-num', hidden: '' })
+    // `letter` null: no pin, so no keycap tab; '' is a pin with no jump key.
+    cards.board.showKeycapTab = (letter) => {
+      keycapTab.hidden = letter === null
+      keycapTab.textContent = letter ?? ''
+    }
+    const titleBarMark = el('span', { class: 'ui-tool-mark' })
+    const titleBarText = el('span', { class: 'ui-tool-text' })
+    titleBarName.append(keycapTab, titleBarMark, titleBarText)
     cards.board.head.append(titleBarName)
 
     const mode = buildModeCard(cards.mode.body, tools)
@@ -399,7 +409,8 @@
       const tool = toolFor(current)
       renderMouse(cards.mouse.body, tool, current.style, held, secondColour)
       const mark = styleMark(tool, current.style, true)
-      titleBarName.replaceChildren(...(mark ? [mark] : []), chipLabel(tool))
+      titleBarMark.replaceChildren(...(mark ? [mark] : []))
+      titleBarText.replaceChildren(...toolNameNodes(nameParts(tool)))
       // The label keeps to one line and may be cut short (desk.css), so its whole text is its tooltip.
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)

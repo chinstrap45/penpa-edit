@@ -4,12 +4,50 @@
 
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
+  const CUT_SLACK_PX = 0.01
+
   function el (tag, attrs = {}, children = []) {
     const node = document.createElement(tag)
     Object.entries(attrs).filter(([, value]) => value !== undefined).forEach(([name, value]) => node.setAttribute(name, value))
     node.append(...children)
     return node
   }
+
+  // A tool's name as page text, from `toolGuide.nameParts`: the mode apart, for desk.css to draw smaller. Its text stays the full name.
+  const toolNameNodes = ({ mode, name }) => (mode ? [el('span', { class: 'ui-mode' }, [mode]), ` ${name}`] : [name])
+
+  // Whether `node`'s ellipsis is cutting its text. Measured in fractions of a pixel, which `scrollWidth` rounds away.
+  function isCut (node) {
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    return range.getBoundingClientRect().width > node.getBoundingClientRect().width + CUT_SLACK_PX
+  }
+
+  // Puts the tool's full name in `label`, or its short one where the full one does not fit. Returns whether the label now
+  // shows less than the full name.
+  function fitToolName (label, parts) {
+    label.replaceChildren(...toolNameNodes(parts))
+    if (parts.short && isCut(label)) {
+      label.replaceChildren(parts.short)
+      return true
+    }
+    return isCut(label)
+  }
+
+  // Returns the draw of a strip of chips, each `{ node, fitName }`, with `empty` in their place when there are none. Names are
+  // fitted as drawn and again whenever the strip changes size: a card resized, shown again, or its text scale changed. The
+  // latter in the next frame, since a fit that changes the size inside the observer's own callback is reported as a page error.
+  function chipStrip (strip) {
+    let chips = []
+    const fit = () => chips.forEach((chip) => chip.fitName())
+    new ResizeObserver(() => requestAnimationFrame(fit)).observe(strip)
+    return (next, ...empty) => {
+      chips = next
+      strip.replaceChildren(...(chips.length ? chips.map((chip) => chip.node) : empty))
+      fit()
+    }
+  }
+
   let tooltipCount = 0
 
   // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
@@ -121,5 +159,5 @@
     }
   }
 
-  window.uiKit = { clamp, el, addTooltip, iconButton, textButton, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag }
+  window.uiKit = { clamp, el, addTooltip, iconButton, textButton, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
 })()
