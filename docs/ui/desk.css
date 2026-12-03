@@ -243,12 +243,15 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* One width, lettered or blank, so the labels line up. */
 .ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(12px * var(--ui-text-scale, 1)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-.ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.ui-preset-row { display: flex; gap: 6px; align-items: center; height: 28px; margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid #cfcabd; }
 .ui-dark .ui-preset-save { border-left-color: #4a5060; }
 .ui-preset-row > wa-button::part(base) { height: 28px; min-height: 0; padding: 0 8px; }
+.ui-preset-name-row wa-input { --wa-form-control-height: 28px; }
+.ui-preset-name-row wa-button[variant="brand"]::part(base) { background: oklch(0.55 0.13 255); border-color: transparent; color: oklch(1 0 0); }
+.ui-preset-name-row wa-button[variant="brand"]::part(base):hover { background: oklch(0.5 0.13 255); }
 /* The name field's label is for assistive tech: the placeholder says what to type. */
 .ui-preset-name::part(form-control-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ui-entry-row { display: flex; align-items: center; gap: 2px; }

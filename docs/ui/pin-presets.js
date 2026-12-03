@@ -80,22 +80,26 @@
     const nameInput = el('wa-input', { class: 'ui-preset-name', label: 'Preset name', placeholder: 'Name this pin set', size: 's' })
     const saveName = el('wa-button', { appearance: 'filled', variant: 'brand', size: 's' }, ['Save'])
     const cancelName = el('wa-button', { appearance: 'plain', variant: 'neutral', size: 's' }, ['Cancel'])
-    const nameForm = el('div', { class: 'ui-preset-row', hidden: '' }, [nameInput, saveName, cancelName])
+    const nameForm = el('div', { class: 'ui-preset-row ui-preset-name-row', hidden: '' }, [nameInput, saveName, cancelName])
     // A text button, so saving your own pins is not mistaken for saving the preset in the field; Web Awesome's small size (s), to sit level with it.
     const save = el('wa-button', { class: 'ui-preset-save', appearance: 'outlined', variant: 'neutral', size: 's' }, [SAVE_LABEL])
     save.addEventListener('click', openForm)
 
+    // The name form takes the preset row's place, so the card keeps its height.
+    function showForm (shown) {
+      nameForm.hidden = !shown
+      pickRow.hidden = shown
+    }
+
     function openForm () {
-      if (nameForm.hidden) {
-        nameForm.hidden = false
-        nameInput.value = ''
-      }
+      showForm(true)
+      nameInput.value = ''
       nameInput.focus()
     }
 
     // However it closes, the focus leaves the form (a hidden control can keep it), so the next key goes to the board and not to the save icon.
     function closeForm () {
-      nameForm.hidden = true
+      showForm(false)
       if (nameForm.contains(document.activeElement)) {
         document.activeElement.blur()
       }
@@ -280,7 +284,8 @@
       }
     })
 
-    cards.pins.body.append(el('div', { class: 'ui-preset-row' }, [picker.node, save]), nameForm, undoRow)
+    const pickRow = el('div', { class: 'ui-preset-row' }, [picker.node, save])
+    cards.pins.body.append(pickRow, nameForm, undoRow)
 
     window.pinBoard.offerUndoWith(showUndo)
   })
