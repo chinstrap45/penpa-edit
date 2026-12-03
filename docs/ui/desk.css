@@ -117,12 +117,11 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
    board outgrows the card it starts at the top left and the body scrolls. */
-.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; }
-/* The coloured frame is the one line round the board. Penpa+'s 1px border stays, unseen, so the board does not move; the ground
-   stops inside it, or it would draw the line again. */
-.ui-card-board .ui-body > #dvique { border-color: transparent; background-clip: padding-box; box-shadow: none; }
+/* The coloured frame is the one line round the board. Penpa+'s 1px border on the mounted board stays, unseen, so the board does
+   not move; the ground stops inside it, or it would draw the line again. */
+.ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; background: #e4e1d8; }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; background-color: oklch(0.9096 0.0125 91.53); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
 .ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale, 1)); line-height: 1; color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
@@ -333,7 +332,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-pins-empty { color: #a9b0bd; }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
-.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background: #000; }
+.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background-color: #000; }
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 

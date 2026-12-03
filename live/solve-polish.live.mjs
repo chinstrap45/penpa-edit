@@ -265,7 +265,7 @@ describe('the quiet look in either theme', () => {
     })
     assert.deepEqual(quiet, { width: '1px', colour: CLEAR, groundUnderIt: false, shadow: 'none' })
     const before = await box()
-    const planted = await page.addStyleTag({ content: '.ui-card-board .ui-body > #dvique { border: 1px solid black !important; box-shadow: 0 1px 3px black !important; }' })
+    const planted = await page.addStyleTag({ content: '.ui-card-board .ui-body > * { border: 1px solid black !important; box-shadow: 0 1px 3px black !important; }' })
     assert.deepEqual(await box(), before)
     await planted.evaluate((node) => node.remove())
     await canvas.dispose()
