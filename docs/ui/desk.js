@@ -185,9 +185,8 @@
 
     // The kept layout as this puzzle opens it: whole when its sizes were set on this puzzle, else only the places the solver
     // gave cards, the sizes left to the fit.
-    const placeOf = ({ x, y, vw, vh }) => ({ x, y, vw, vh })
     const solverPlaces = (entries) => Object.fromEntries(Object.entries(entries)
-      .filter(([, entry]) => entry.x !== undefined && !entry.fitted).map(([id, entry]) => [id, placeOf(entry)]))
+      .filter(([, entry]) => entry.x !== undefined && !entry.fitted).map(([id, { x, y, vw, vh }]) => [id, { x, y, vw, vh }]))
 
     function openLayout () {
       const { layout, puzzle } = readLayout()
@@ -977,7 +976,6 @@
       refitColumn(rightColumn)
     }
 
-    // Recent is empty until its chips say otherwise.
     function setRecentEmpty (empty) {
       if (empty === emptyCards.has('recent')) {
         return false
@@ -1027,13 +1025,14 @@
 
   const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardUnavailable, setCardClosed, setRecentEmpty }`
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
     const info = engine.getInfo()
     const desk = build(info)
     const hasRules = rulesCard.hasRules(info.rules)
+    // Recent is empty until its chips say otherwise.
     const emptyCards = new Set(hasRules ? ['recent'] : ['recent', 'rules'])
     CLOSEABLE_CARDS.forEach((id) => {
       desk.cards[id].node.hidden = isCardClosed(id) || emptyCards.has(id)
@@ -1061,8 +1060,7 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      // A card the open puzzle can never fill.
-      isCardUnavailable: (id) => id === 'rules' && !hasRules,
+      isCardNeverFilled: (id) => id === 'rules' && !hasRules,
       setCardClosed: deskLayout.setCardClosed,
       setRecentEmpty: deskLayout.setRecentEmpty
     }
