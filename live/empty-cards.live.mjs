@@ -121,6 +121,14 @@ describe('what a link leaves empty is hidden', () => {
     assertSame(gone, before, ['Board', 'Mouse', 'Pinned', 'Mode'])
   })
 
+  it('keeps an empty Recent hidden when it is unticked and ticked again', async () => {
+    const page = await open(await sudoku9x9())
+    await toggleInCardsMenu(page, 'Recent')
+    await toggleInCardsMenu(page, 'Recent')
+    assert.equal((await read(page)).cards.Recent, null)
+    assert.deepEqual(await closedKeys(page), [])
+  })
+
   it('keeps Recent closed once unticked, even with chips', async () => {
     const page = await open(await sudoku9x9())
     await toggleInCardsMenu(page, 'Recent')
