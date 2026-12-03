@@ -5,9 +5,11 @@
   const FIELD_GAP = 4
   const EDGE_GAP = 8
 
-  function floatList (field, list) {
+  function floatList (field, list, spanOf = () => field) {
     const barBottom = () => document.querySelector('.ui-bar')?.getBoundingClientRect().bottom ?? 0
 
+    const markMore = () => list.classList.toggle('has-more', list.scrollHeight - list.clientHeight - list.scrollTop >= 1)
+    list.addEventListener('scroll', markMore)
     function place () {
       if (list.hidden) {
         return
@@ -24,12 +26,14 @@
       const goesBelow = natural <= below || below >= above
       const height = Math.max(0, Math.min(natural, goesBelow ? below : above, bottomLimit - topLimit))
       const top = goesBelow ? at.bottom + FIELD_GAP : at.top - FIELD_GAP - height
-      const width = Math.min(at.width, window.innerWidth - 2 * EDGE_GAP)
+      const span = spanOf().getBoundingClientRect()
+      const width = Math.min(span.width, window.innerWidth - 2 * EDGE_GAP)
       list.style.maxHeight = `${height}px`
       list.style.width = `${width}px`
-      list.style.left = `${Math.max(EDGE_GAP, Math.min(window.innerWidth - EDGE_GAP - width, at.left))}px`
+      list.style.left = `${Math.max(EDGE_GAP, Math.min(window.innerWidth - EDGE_GAP - width, span.left))}px`
       list.style.top = `${Math.max(topLimit, Math.min(bottomLimit - height, top))}px`
       list.scrollTop = scrolled
+      markMore()
     }
 
     new MutationObserver(place).observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] })
