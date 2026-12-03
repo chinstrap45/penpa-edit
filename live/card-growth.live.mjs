@@ -116,9 +116,4 @@ describe('a card that grows on a layout the solver changed', () => {
   it('Rules, dragged by hand, stays clear of Mouse on a preset load', async () => {
     await replays('starbattle', RULES_DRAGGED)
   })
-
-  it('Rules with no rules text keeps its one-line height on a preset load after a drag', async () => {
-    const { before, after } = await boxesAround('starbattle', RULES_DRAGGED)
-    assert.equal(after.Rules.height, before.Rules.height)
-  })
 })

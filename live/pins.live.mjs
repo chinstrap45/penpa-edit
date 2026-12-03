@@ -208,6 +208,7 @@ describe('Tab, Shift+Tab and Enter', () => {
 })
 
 const BOARD_BODY = 'section[aria-label="Board"] .ui-body'
+const PINNED_BODY = 'section[aria-label="Pinned"] .ui-body'
 const RULES_BODY = 'section[aria-label="Rules"] .ui-body'
 const overCentre = async (page, selector) => {
   const box = await page.locator(selector).boundingBox()
@@ -319,11 +320,11 @@ describe('the mouse wheel on the page', () => {
     await freshSwipe(page)
     await watchPrevented(page)
     await toLine(page)
-    const body = page.locator(RULES_BODY)
-    assert.equal(await body.evaluate((node) => node.scrollHeight > node.clientHeight), false, 'the short rules fit their card')
-    await overCentre(page, RULES_BODY)
+    const body = page.locator(PINNED_BODY)
+    assert.equal(await body.evaluate((node) => node.scrollHeight > node.clientHeight), false, 'the four pins fit their card')
+    await overCentre(page, PINNED_BODY)
     await page.mouse.wheel(0, 100)
-    await waitForTool(page, { mode: 'surface', submode: null }, 'a notch over the Rules card is Tab')
+    await waitForTool(page, { mode: 'surface', submode: null }, 'a notch over the Pinned card is Tab')
     assert.deepEqual(await page.evaluate(() => window.wheelPrevented), [true])
   })
 

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
-import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -231,7 +231,9 @@ describe('the desk on a laptop screen', () => {
   for (const viewport of LAPTOPS) {
     describe(`at ${viewport.width}x${viewport.height}`, () => {
       it('puts no card over another, and keeps the right column in order, Recent below Mode, down to the desk\'s bottom', async () => {
-        const read = await deskSettled(await open(viewport))
+        const page = await open(viewport)
+        await useUnpinnedTool(page)
+        const read = await deskSettled(page)
         assert.deepEqual(cardOverlaps(read), [])
         const { Pinned, Mode, Recent } = read.cards
         assert.equal(near(Pinned.y, read.desk.y + TOP_MARGIN_PX), true, `Pinned at ${Pinned.y}`)
@@ -249,7 +251,9 @@ describe('the desk on a laptop screen', () => {
       })
 
       it('gives every card one slim header height, and the Rules card\'s - and + the Board card\'s header button size', async () => {
-        const read = await deskSettled(await open(viewport))
+        const page = await open(viewport)
+        await useUnpinnedTool(page)
+        const read = await deskSettled(page)
         assert.equal(read.rulesButtons.length, 2)
         for (const button of read.rulesButtons) {
           assert.deepEqual({ w: button.w, h: button.h }, { w: read.zoomButtons[0].w, h: read.zoomButtons[0].h })
@@ -411,6 +415,7 @@ describe('the desk holds together', () => {
 
   it('treats a header press that moves a pixel or three as a click: nothing is kept', async () => {
     const page = await open(LAPTOPS[1])
+    await useUnpinnedTool(page)
     const before = (await deskSettled(page)).cards
     await dragFrom(page, await headPoint(page, 'Recent'), 1, 0)
     await dragFrom(page, await headPoint(page, 'Rules'), 2, 2)
@@ -420,6 +425,7 @@ describe('the desk holds together', () => {
 
   it('stops a right-edge and a bottom-edge resize at the window', async () => {
     const page = await open(LAPTOPS[1])
+    await useUnpinnedTool(page)
     await deskSettled(page)
     await dragFrom(page, await handlePoint(page, 'Pinned', 'right'), 600, 0)
     await dragFrom(page, await handlePoint(page, 'Recent', 'bottom'), 0, 600)
@@ -479,8 +485,10 @@ describe('the desk holds together', () => {
 
   for (const [card, dx, dy] of [['Recent', 0, 20], ['Board', 0, 20], ['Rules', -10, 0]]) {
     it(`puts no card over another after ${card} is moved at 1920x1080 and the window shrinks to 1366x768`, async () => {
-      opened = await openSolvePage(browser(), KILLER, { contextOptions: { viewport: WIDE } })
+      // The killer link carries no rules, so Rules is moved on a link that has them.
+      opened = await openSolvePage(browser(), card === 'Rules' ? await linkFor(LONG_RULES_PUZZLE) : KILLER, { contextOptions: { viewport: WIDE } })
       const { page } = opened
+      if (card === 'Recent') await useUnpinnedTool(page)
       await deskSettled(page)
       await dragFrom(page, await headPoint(page, card), dx, dy)
       assert.deepEqual(cardOverlaps(await deskSettled(page)), [], 'the move puts the card over none')
@@ -493,6 +501,7 @@ describe('the desk holds together', () => {
 
   it('nudges a laptop-sized custom layout into a smaller window: no card over another or outside it, and a card that fit stays put (#344)', async () => {
     const page = await open(LAPTOPS[2])
+    await useUnpinnedTool(page)
     await deskSettled(page)
     await dragFrom(page, await headPoint(page, 'Recent'), 0, -60)
     const before = await deskSettled(page)
@@ -525,6 +534,7 @@ describe('the desk holds together', () => {
   it('opens on the mended layout after a reload, once a smaller window had it fitted again', async () => {
     opened = await openSolvePage(browser(), KILLER, { contextOptions: { viewport: WIDE } })
     const { page } = opened
+    await useUnpinnedTool(page)
     await deskSettled(page)
     await dragFrom(page, await headPoint(page, 'Recent'), 0, 20)
     await page.setViewportSize(LAPTOPS[1])
@@ -532,7 +542,7 @@ describe('the desk holds together', () => {
     const mended = (await deskSettled(page)).cards
     await page.reload()
     await waitForDesk(page)
-    // To the pixel: an empty Rules card's height is its text's, whole pixels while mended and a fraction after a reload.
+    // To the pixel: a card's own height is whole pixels while mended and may be a fraction after a reload.
     const whole = (cards) => JSON.stringify(cards, (key, value) => (typeof value === 'number' ? Math.round(value) : value))
     await settleTo(async () => whole(await cardsOf(page)), whole(mended))
   })
@@ -652,13 +662,16 @@ describe('the desk holds together', () => {
 
   it('keeps a card the solver moved where it was on another puzzle, and fits the sizes to that puzzle', async () => {
     const page = await open(LAPTOPS[1])
+    await useUnpinnedTool(page)
     await deskSettled(page)
     await dragFrom(page, await headPoint(page, 'Recent'), 0, 40)
     const moved = (await deskSettled(page)).cards.Recent
     const other = await openBeside(OTHER_PUZZLE)
+    await useUnpinnedTool(other)
     const there = (await deskSettled(other)).cards
     await other.close()
     const fresh = await openSolvePage(browser(), await linkFor(OTHER_PUZZLE), { contextOptions: { viewport: LAPTOPS[1] } })
+    await useUnpinnedTool(fresh.page)
     const fitted = (await deskSettled(fresh.page)).cards
     await fresh.context.close()
     assert.deepEqual({ x: there.Recent.x, y: there.Recent.y }, { x: moved.x, y: moved.y }, 'Recent keeps its place')

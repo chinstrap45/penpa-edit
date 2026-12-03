@@ -1,5 +1,5 @@
 // The Rules card of `solve.html`: one block per line, list items that hang, long strings and URLs that wrap, URLs
-// as links that open in a new tab, rules text that stays text, and a card of one line when the link has no rules.
+// as links that open in a new tab, rules text that stays text, and no card when the link has no rules.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
@@ -72,8 +72,7 @@ describe('the Rules card', () => {
 
   it('counts rules made only of spaces and line breaks as none', async () => {
     const page = await open(' \n  \n')
-    assert.equal(await body(page).textContent(), 'No rules in this link.')
-    assert.equal(await page.getByRole('button', { name: 'Bigger rules text' }).isHidden(), true)
+    assert.equal(await page.getByRole('region', { name: 'Rules' }).count(), 0)
   })
 
   it('sizes the Rules card for the link it opens, whatever layout another link kept', async () => {
@@ -91,8 +90,7 @@ describe('the Rules card', () => {
       await dragFrom(page, await headPoint(page, 'Pinned'), 0, 30)
       await loadLink(page, second)
       if (second === without) {
-        const height = (await page.getByRole('region', { name: 'Rules' }).boundingBox()).height
-        assert.equal(height < 70, true, `a link with no rules: ${height} px`)
+        assert.equal(await page.getByRole('region', { name: 'Rules' }).count(), 0, 'a link with no rules shows no Rules card')
       } else {
         const overflow = await settle(() => body(page).evaluate((b) => b.scrollHeight - b.clientHeight), 0)
         assert.equal(overflow, 0, 'a link with rules shows all of them')
@@ -100,22 +98,5 @@ describe('the Rules card', () => {
       await opened.context.close()
       opened = undefined
     }
-  })
-
-  it('is one line tall, with − and + hidden, when the link has no rules', async () => {
-    const page = await open('')
-    const note = body(page)
-    assert.equal(await note.textContent(), 'No rules in this link.')
-    const card = page.getByRole('region', { name: 'Rules' })
-    // The body is its padding plus one line of text, not the 48 px minimum other cards keep.
-    const isOneLine = () => note.evaluate((b) => {
-      const style = getComputedStyle(b)
-      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
-      return b.getBoundingClientRect().height < padding + 1.5 * parseFloat(style.lineHeight)
-    })
-    await settleTo(isOneLine, true, async () => `the card's body is one line: ${(await note.boundingBox()).height} px`)
-    assert.equal((await card.boundingBox()).height < 70, true, `and the card is its title bar and that line: ${(await card.boundingBox()).height} px`)
-    assert.equal(await page.getByRole('button', { name: 'Smaller rules text' }).isHidden(), true)
-    assert.equal(await page.getByRole('button', { name: 'Bigger rules text' }).isHidden(), true)
   })
 })

@@ -8,12 +8,13 @@
         '<rect x="9" y="9.2" width="5.2" height="4.6" rx="1.2"/>'
   const RESET_VALUE = 'reset-layout'
 
-  onDeskReady(({ bar, closeButtons, closeableCards, isCardClosed, setCardClosed, resetLayout }) => {
+  onDeskReady(({ bar, closeButtons, closeableCards, isCardClosed, isCardUnavailable, setCardClosed, resetLayout }) => {
     const trigger = iconButton(CARDS_ICON, 'Cards', () => {})
     trigger.node.setAttribute('slot', 'trigger')
     const items = closeableCards.map(([id, title]) => el('wa-dropdown-item', { type: 'checkbox', value: id }, [title]))
     const menu = el('wa-dropdown', {}, [trigger.node, ...items, el('wa-divider'),
       el('wa-dropdown-item', { value: RESET_VALUE }, ['Reset layout'])])
+    items.forEach((item) => { item.disabled = isCardUnavailable(item.value) })
     menu.addEventListener('wa-show', () => items.forEach((item) => { item.checked = !isCardClosed(item.value) }))
     menu.addEventListener('wa-select', (e) => {
       const { item } = e.detail

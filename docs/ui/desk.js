@@ -45,15 +45,13 @@
   const RIGHT_COLUMN = ['pins', 'mode', 'recent']
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
 
-  // A card's height is kept when the solver sized it, except the Rules card of a link with no rules: its one-line height
-  // belongs to that link, and the layout is shared by every puzzle.
-  const isEmptyRulesCard = (id, node) => id === 'rules' && rulesCard.isEmpty(node)
-  const keepsHeight = (id, node) => node.classList.contains('is-sized') && !isEmptyRulesCard(id, node)
+  const keepsHeight = (node) => node.classList.contains('is-sized')
 
   function build (info) {
     const bar = el('header', { class: 'ui-bar' }, [
       el('div', { class: 'ui-heading' }, [
-        el('h1', { class: 'ui-title' }, [info.title || 'Untitled']),
+        // A page keeps its h1 for screen readers, whether or not the link names the puzzle.
+        el('h1', { class: info.title ? 'ui-title' : 'ui-title ui-sr-only' }, [info.title || 'Untitled puzzle']),
         el('span', { class: 'ui-author' }, [info.author ? `by ${info.author}` : ''])
       ]),
       el('span', { class: 'ui-spacer' })
@@ -95,7 +93,9 @@
       return [id, button]
     }))
     cards.rules.head.append(el('span', { class: 'ui-rules-text' }, [rulesText.smaller, rulesText.bigger]))
-    rulesCard.show(cards.rules.body, info.rules)
+    if (rulesCard.hasRules(info.rules)) {
+      rulesCard.show(cards.rules.body, info.rules)
+    }
     const root = el('div', { class: 'ui-root' }, [bar, desk])
     engine.ignoreChangesIn(root)
     document.body.append(root)
@@ -162,18 +162,19 @@
 
   const axesOf = (edges) => [...(edges.some((e) => e === 'left' || e === 'right') ? ['w'] : []), ...(edges.some((e) => e === 'top' || e === 'bottom') ? ['h'] : [])]
 
-  function createLayout (desk, cards, bar) {
+  // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
+  function createLayout (desk, cards, bar, emptyCards) {
     let saved = {}
     let placesKept = null
+    // The entries the solver made for empty cards, out of the layout's way and written back with it: whole when set on this
+    // puzzle, else only the place.
+    let away = {}
 
-    // For Rules at least one line of its text at the size it shows; with no rules, exactly the one line a reload gives it.
+    // For Rules at least one line of its text at the size it shows.
     function minHeightOf (id) {
       const { node, body } = cards[id]
       if (id !== 'rules') {
         return MIN_SIZE[id][1]
-      }
-      if (rulesCard.isEmpty(node)) {
-        return rulesCard.height({ node, body }, node.offsetWidth)
       }
       const style = getComputedStyle(body)
       // A rules line's own least height (desk.css's .ui-rules-line) can exceed the line height.
@@ -184,19 +185,39 @@
 
     // The kept layout as this puzzle opens it: whole when its sizes were set on this puzzle, else only the places the solver
     // gave cards, the sizes left to the fit.
+    const placeOf = ({ x, y, vw, vh }) => ({ x, y, vw, vh })
+    const solverPlaces = (entries) => Object.fromEntries(Object.entries(entries)
+      .filter(([, entry]) => entry.x !== undefined && !entry.fitted).map(([id, entry]) => [id, placeOf(entry)]))
+
     function openLayout () {
       const { layout, puzzle } = readLayout()
-      if (puzzle === engine.getOriginalPuzzleId()) {
-        saved = layout
-        return
+      const isSamePuzzle = puzzle === engine.getOriginalPuzzleId()
+      const kept = isSamePuzzle ? layout : solverPlaces(layout)
+      emptyCards.forEach((id) => {
+        if (kept[id] && !kept[id].fitted) {
+          away[id] = kept[id]
+          delete kept[id]
+        }
+      })
+      if (isSamePuzzle) {
+        saved = kept
+      } else {
+        placesKept = Object.keys(kept).length ? kept : null
       }
-      const places = Object.entries(layout).filter(([, entry]) => entry.x !== undefined && !entry.fitted)
-        .map(([id, { x, y, vw, vh }]) => [id, { x, y, vw, vh }])
-      placesKept = places.length ? Object.fromEntries(places) : null
     }
 
     function writeLayout () {
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...saved, puzzle: engine.getOriginalPuzzleId() }))
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...away, ...saved, puzzle: engine.getOriginalPuzzleId() }))
+    }
+
+    // The kept layout goes, but the places of the empty cards stay, as places that hold for any puzzle.
+    function dropLayout () {
+      const places = solverPlaces(away)
+      if (Object.keys(places).length) {
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(places))
+      } else {
+        localStorage.removeItem(LAYOUT_KEY)
+      }
     }
 
     const isMoved = (id) => saved[id]?.x !== undefined
@@ -214,7 +235,7 @@
         hh: Number(resized.includes('h') || isByHand(before, 'hh')),
         placed: Number(placed || isByHand(before, 'placed'))
       }
-      if (keepsHeight(id, node)) {
+      if (keepsHeight(node)) {
         entry.h = keptSize('h', node.offsetHeight)
       }
       if (isMoved(id)) {
@@ -229,11 +250,12 @@
       saved[id] = { ...saved[id], x: node.offsetLeft, y: node.offsetTop }
     }
 
+    // `recentCardHeightAtOneRow`: the Recent card's height with one row of chips, the room kept for it while it is empty.
     // `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are sized for at
     // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtThreeRows`: the Pinned
     // card's height with its chips in three rows, or its own height when they already take more. Each set by whoever knows
     // the card's content. Until `mouseCardHeight` is set the desk keeps variant L's fixed layout.
-    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null }
+    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, recentCardHeightAtOneRow: null }
     let fitPending = true
 
     // Fits the desk afresh: nothing of the kept layout is read, and the cards take the place the fit gives them.
@@ -271,7 +293,7 @@
         const { node } = cards[id]
         node.style.height = ''
         node.classList.remove('is-sized')
-        if (saved[id]?.h && !isEmptyRulesCard(id, node)) {
+        if (saved[id]?.h) {
           setHeight(node, saved[id].h)
         }
       })
@@ -295,6 +317,10 @@
       position('board', boardX, TOP_MARGIN_PX, rightX - DESK_MARGIN_PX - boardX)
       if (!saved.board?.h) {
         setHeight(cards.board.node, Math.max(MIN_SIZE.board[1], height - 2 * TOP_MARGIN_PX))
+      }
+      // A Recent that was empty when the layout was kept has no entry: it takes its place, the column's bottom.
+      if (!fitPending && isShown('recent') && !saved.recent) {
+        placeRecentAlone()
       }
       keepShownInside()
     }
@@ -389,9 +415,6 @@
     // Rules takes all the room Mouse leaves when Mouse shows its rows, so neither card leaves a gap; where that is less than its
     // text, Rules keeps up to RULES_SHARE of the column (Chris, 2026-11-17). With Mouse closed, the whole column.
     function rulesHeightFor (width, columnHeight) {
-      if (rulesCard.isEmpty(cards.rules.node)) {
-        return rulesCard.height(cards.rules, width)
-      }
       if (!isShown('mouse')) {
         return columnHeight
       }
@@ -399,6 +422,10 @@
       const kept = Math.min(rulesCard.height(cards.rules, width), Math.floor(RULES_SHARE * columnHeight))
       return clamp(Math.max(room - fit.mouseCardHeight(width), kept), MIN_SIZE.rules[1], room - MIN_SIZE.mouse[1])
     }
+
+    // An empty Recent card keeps its room, so its arrival and departure move no other card.
+    const awaitsRecent = () => emptyCards.has('recent') && !isCardClosed('recent')
+    const holdsRightColumn = () => shownIds(RIGHT_COLUMN).length > 0 || awaitsRecent()
 
     // Where the column has room, Mode sits at its middle, never higher than under a three-row Pinned card, so pinning up to six
     // tools moves neither Mode nor Recent (Chris, 2026-11-17; three rows 2026-12-02); with Pinned closed Mode sits at the top
@@ -413,8 +440,9 @@
         top += pins.offsetHeight + CARD_GAP_PX
       }
       const hasRecent = isShown('recent')
-      const recentNeeds = hasRecent ? Math.max(MIN_SIZE.recent[1], naturalHeight(cards.recent.node)) : 0
-      const recentRoom = hasRecent ? recentNeeds + CARD_GAP_PX : 0
+      const recentHeightWanted = () => (hasRecent ? naturalHeight(cards.recent.node) : fit.recentCardHeightAtOneRow())
+      const recentNeeds = hasRecent || awaitsRecent() ? Math.max(MIN_SIZE.recent[1], recentHeightWanted()) : 0
+      const recentRoom = recentNeeds ? recentNeeds + CARD_GAP_PX : 0
       if (isShown('mode')) {
         const modeHeight = Math.max(MIN_SIZE.mode[1], Math.min(fit.modeCardHeight(width), bottom - top - recentRoom))
         const middle = TOP_MARGIN_PX + Math.round((columnHeight - modeHeight) / 2)
@@ -545,7 +573,7 @@
       const byHand = Object.entries(saved).filter(([cardId, other]) => isShown(cardId) && !isAutomatic(other))
       refit()
       if (!byHand.length) {
-        localStorage.removeItem(LAYOUT_KEY)
+        dropLayout()
         return
       }
       byHand.forEach(([cardId, kept]) => putByHand(cardId, kept))
@@ -558,7 +586,7 @@
       const height = desk.clientHeight
       const columnHeight = height - 2 * TOP_MARGIN_PX
       const hasLeft = shownIds(LEFT_COLUMN).length > 0
-      const hasRight = shownIds(RIGHT_COLUMN).length > 0
+      const hasRight = holdsRightColumn()
       const gapCount = 2 + Number(hasLeft) + Number(hasRight)
       const leftMin = hasLeft ? columnMinWidth(LEFT_COLUMN) : 0
       let rightWidth = hasRight ? Math.max(columnWidthFor(width, RIGHT_COLUMN_WIDTH_PX), columnMinWidth(RIGHT_COLUMN)) : 0
@@ -620,7 +648,7 @@
       ids.forEach((id) => {
         const node = cards[id].node
         saved[id] = { w: node.offsetWidth, x: node.offsetLeft, y: node.offsetTop, vw: desk.clientWidth, vh: desk.clientHeight, fitted: 1 }
-        if (keepsHeight(id, node)) {
+        if (keepsHeight(node)) {
           saved[id].h = node.offsetHeight
         }
       })
@@ -779,14 +807,12 @@
             }
             const from = { x: node.offsetLeft, y: node.offsetTop, w: node.offsetWidth, h: node.offsetHeight }
             const minHeight = minHeightOf(id)
-            // An empty Rules card's height is not kept, so a resize leaves it its one line.
-            const maxHeight = isEmptyRulesCard(id, node) ? minHeight : Infinity
             trackPointer(e, handle, (dx, dy) => {
               if (edges.includes('right')) {
                 node.style.width = `${Math.max(minWidth, Math.min(desk.clientWidth - from.x, from.w + dx))}px`
               }
               if (edges.includes('bottom')) {
-                setHeight(node, Math.max(minHeight, Math.min(maxHeight, desk.clientHeight - from.y, from.h + dy)))
+                setHeight(node, Math.max(minHeight, Math.min(desk.clientHeight - from.y, from.h + dy)))
               }
               if (edges.includes('left')) {
                 const width = Math.min(from.x + from.w, Math.max(minWidth, from.w - dx))
@@ -794,18 +820,16 @@
                 node.style.left = `${from.x + from.w - width}px`
               }
               if (edges.includes('top')) {
-                const height = Math.min(maxHeight, from.y + from.h, Math.max(minHeight, from.h - dy))
+                const height = Math.min(from.y + from.h, Math.max(minHeight, from.h - dy))
                 setHeight(node, height)
                 node.style.top = `${from.y + from.h - height}px`
               }
             }, (didMove) => {
-              // An empty Rules card keeps its one line, so a drag that leaves its height unchanged did not resize it.
-              const resized = axesOf(edges).filter((axis) => axis !== 'h' || node.offsetHeight !== from.h || !isEmptyRulesCard(id, node))
-              if (didMove && resized.length) {
+              if (didMove) {
                 if (edges.includes('left') || edges.includes('top')) {
                   keepPlace(id)
                 }
-                saveCard(id, { resized })
+                saveCard(id, { resized: axesOf(edges) })
               }
             })
           })
@@ -852,10 +876,22 @@
     // A card's first report is the size it opened with; restacking on it under a card the solver dragged over this one would move
     // it out from under, and a reload would not open on the saved layout.
     const reported = new Set()
+    // Recent coming or going moves no other card, so that report restacks nothing.
+    let recentReportedShown = false
+    const cameOrWent = ({ target }) => {
+      if (target !== cards.recent.node || recentReportedShown === !target.hidden) {
+        return false
+      }
+      recentReportedShown = !target.hidden
+      return true
+    }
     const restack = new ResizeObserver((entries) => {
-      const first = entries.some(({ target }) => !reported.has(target))
+      const resized = entries.filter((entry) => !cameOrWent(entry))
+      const first = resized.some(({ target }) => !reported.has(target))
       entries.forEach(({ target }) => reported.add(target))
-      restackRight({ first })
+      if (resized.length) {
+        restackRight({ first })
+      }
     })
     RIGHT_COLUMN.forEach((id) => restack.observe(cards[id].node))
     const growth = new ResizeObserver(() => keepGrowthClear())
@@ -863,13 +899,14 @@
 
     const resetLayout = () => {
       placesKept = null
+      away = {}
       localStorage.removeItem(LAYOUT_KEY)
       refit()
     }
     const setCardClosed = (id, closed) => {
       storeFlag(closedKey(id), CARD_CLOSED, closed)
       const before = overlappingPairs()
-      cards[id].node.hidden = closed
+      cards[id].node.hidden = closed || emptyCards.has(id)
       if (id === 'mouse' && !closed) {
         fit.sizeMouseBody?.()
       }
@@ -884,7 +921,79 @@
       // the layout) comes back at the default place, which can be over the Board: mended as a window resize mends it.
       repairOverlaps(before)
     }
+    // Where the right column sits: a card of it the solver has not dragged away, else the default column.
+    function rightColumnBox () {
+      const anchor = shownIds(['mode', 'pins']).find((id) => !isByHand(saved[id], 'placed'))
+      if (anchor) {
+        return { x: cards[anchor].node.offsetLeft, w: cards[anchor].node.offsetWidth }
+      }
+      const w = columnWidthFor(desk.clientWidth, RIGHT_COLUMN_WIDTH_PX)
+      return { x: desk.clientWidth - DESK_MARGIN_PX - w, w }
+    }
+
+    // Into a column the solver changed, or back to the place the solver gave it: only Recent is placed.
+    function placeRecentAlone (kept) {
+      const { node } = cards.recent
+      const { x, w } = rightColumnBox()
+      const h = kept?.hh && kept.h ? kept.h : Math.max(MIN_SIZE.recent[1], naturalHeight(node))
+      place('recent', x, desk.clientHeight - TOP_MARGIN_PX - h, kept?.hw ? kept.w : w, h)
+      if (!kept) {
+        keepFitted(['recent'])
+        return
+      }
+      saved.recent = { w: node.offsetWidth, h, ...kept, hw: kept.hw ?? 0, hh: kept.hh ?? 0, placed: kept.placed ?? 1 }
+      keepInside('recent')
+    }
+
+    function showRecent () {
+      const kept = away.recent
+      delete away.recent
+      // Before the tool cards have given their sizes the desk is not laid out yet, and its first layout places the card;
+      // a closed card is placed when it opens.
+      if (!fit.mouseCardHeight || isCardClosed('recent')) {
+        if (kept && kept.w === undefined) {
+          placesKept = { ...placesKept, recent: kept }
+        } else if (kept) {
+          saved.recent = kept
+        }
+        cards.recent.node.hidden = isCardClosed('recent')
+        return
+      }
+      const before = new Map([...overlappingPairs(), ...deliberateOverlaps()])
+      cards.recent.node.hidden = false
+      if (kept || !refitColumn(rightColumn, 'recent')) {
+        placeRecentAlone(kept)
+      }
+      // Where the solver put Recent, it may lie over what it was put over; elsewhere a card sized into its room makes way.
+      repairOverlaps(kept ? new Map([...before, ...deliberateOverlaps()]) : before)
+    }
+
+    function hideRecent () {
+      if (saved.recent && !saved.recent.fitted) {
+        away.recent = saved.recent
+        delete saved.recent
+      }
+      cards.recent.node.hidden = true
+      refitColumn(rightColumn)
+    }
+
+    // Recent is empty until its chips say otherwise.
+    function setRecentEmpty (empty) {
+      if (empty === emptyCards.has('recent')) {
+        return false
+      }
+      if (empty) {
+        emptyCards.add('recent')
+        hideRecent()
+      } else {
+        emptyCards.delete('recent')
+        showRecent()
+      }
+      return true
+    }
+
     return {
+      setRecentEmpty,
       relayout,
       resetLayout,
       fit,
@@ -918,16 +1027,19 @@
 
   const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, setCardClosed }`
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardUnavailable, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
-    const desk = build(engine.getInfo())
+    const info = engine.getInfo()
+    const desk = build(info)
+    const hasRules = rulesCard.hasRules(info.rules)
+    const emptyCards = new Set(hasRules ? ['recent'] : ['recent', 'rules'])
     CLOSEABLE_CARDS.forEach((id) => {
-      desk.cards[id].node.hidden = isCardClosed(id)
+      desk.cards[id].node.hidden = isCardClosed(id) || emptyCards.has(id)
     })
     boardView.mount(desk.cards.board.body)
-    const deskLayout = createLayout(desk.desk, desk.cards, desk.bar)
+    const deskLayout = createLayout(desk.desk, desk.cards, desk.bar, emptyCards)
     watchHeading(desk.bar)
     const resetLayout = () => {
       boardView.forgetZoom()
@@ -949,7 +1061,10 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      setCardClosed: deskLayout.setCardClosed
+      // A card the open puzzle can never fill.
+      isCardUnavailable: (id) => id === 'rules' && !hasRules,
+      setCardClosed: deskLayout.setCardClosed,
+      setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
   // A failed load needs no second report: main.js shows its error dialog. Anything else that stopped the desk is thrown

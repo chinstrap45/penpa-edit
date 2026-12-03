@@ -135,7 +135,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-rules-marker { flex: none; white-space: pre; }
 .ui-rules-item-text { min-width: 0; }
 .ui-rules-line a { color: #2f5bb2; }
-.ui-card-rules .ui-body.ui-rules-empty { min-height: 0; padding: 6px 12px; font-style: italic; color: #5a5d66; }
 
 .ui-tool-name { margin-left: auto; font-size: 15px; line-height: 1.2; font-weight: 700; letter-spacing: 0; text-transform: none; color: #fff;
     /* One line with the whole name as its tooltip, so a long name never makes the header taller. */
@@ -270,7 +269,6 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-head { background: #2b2f38; border-bottom-color: #3a3f4b; color: #b9bfcb; }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
 .ui-dark .ui-rules-line a { color: #8fb4ff; }
-.ui-dark .ui-card-rules .ui-body.ui-rules-empty { color: #9a9ea8; }
 .ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
 .ui-dark .ui-paused-hint { color: #a9b0bd; }
 .ui-dark .ui-headline { color: #e3eaff; }

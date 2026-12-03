@@ -495,6 +495,16 @@ export async function useTool (page, tool) {
   await afterChange(page)
 }
 
+// Uses the link's first tool that is neither pinned nor current, so the Recent card, hidden while empty, has a chip.
+export async function useUnpinnedTool (page) {
+  await useTool(page, await page.evaluate(() => {
+    const { toolKey } = window.toolGuide
+    const current = toolKey(engine.getTool())
+    const { mode, submode } = engine.listTools().find((t) => !window.pinList.list.has(t) && toolKey(t) !== current)
+    return { mode, submode }
+  }))
+}
+
 export async function setTheme (page, theme) {
   await page.evaluate((t) => engine.setTheme(t), theme)
   const dark = theme === 'dark'
