@@ -36,7 +36,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     height: var(--ui-bar-height);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
+    /* A faint white laid over the bar's own ground. */
+    --ui-bar-lift: oklch(1 0 0 / .1);
     padding: 0 var(--ui-bar-padding);
     background: #2b2f38;
     color: #eef0f4;
@@ -49,10 +51,10 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
 .ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
 .ui-author { font-size: var(--ui-text-m); color: oklch(0.8532 0.0166 262.75); }
-.ui-bar.is-compact { gap: 4px; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
 .ui-spacer { flex: 1; }
+.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
@@ -297,7 +299,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 
-.ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 6px; }
+.ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
+.ui-trial { box-sizing: border-box; height: 36px; margin-left: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
 .ui-trial-depth { font: 700 var(--ui-text-s) system-ui, sans-serif; color: oklch(1 0 0); white-space: nowrap; }
 
 .ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -355,14 +358,15 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
-/* The top bar is dark in both themes, so its buttons are too: a fill clear of the bar, a clearer one on hover, and a disabled
-   button dimmed but still shaped, its icon at 3:1. Web Awesome dims a disabled button on the host (`:host([disabled])`), so
-   the host's opacity is reset there, not on the part. */
-:root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: var(--ui-dark-edge); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
-.ui-bar wa-button::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
-.ui-bar wa-button:not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
+/* The button greys of the dark theme's dialogs; the top bar writes in their ink. */
+:root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: oklch(0.4321 0.0276 269.03); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
+/* The top bar is dark in both themes. A disabled icon keeps at least 3:1 on it. Web Awesome dims a disabled button on the host
+   (`:host([disabled])`), so the host's opacity is reset there, not on the part; it also gives that part no pointer events, so it
+   never hovers. */
+.ui-bar wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
+.ui-bar wa-button::part(base):hover { background: var(--ui-bar-lift); }
 .ui-bar wa-button[disabled] { opacity: 1; }
-.ui-bar wa-button[disabled]::part(base) { color: #8d94a1; }
+.ui-bar wa-button[disabled]::part(base) { color: oklch(0.58 0.015 264); }
 /* Web Awesome fills the Settings dialog's buttons light in the dark theme. */
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"])::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"]):not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
