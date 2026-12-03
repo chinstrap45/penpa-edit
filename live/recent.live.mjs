@@ -18,13 +18,13 @@ const recentNames = async (page) => (await recentChips(page).allInnerTexts()).ma
 
 // Tools of the tests, with the text of each one's Recent chip: six to overflow five, and one more.
 const TOOLS = [
-  { tool: { mode: 'line', submode: '1' }, name: 'Line' },
-  { tool: { mode: 'line', submode: '2' }, name: 'Line > Diagonal' },
-  { tool: { mode: 'sudoku', submode: '1' }, name: 'Sudoku' },
-  { tool: { mode: 'number', submode: '1' }, name: 'Number' },
+  { tool: { mode: 'line', submode: '1' }, name: 'Line Normal' },
+  { tool: { mode: 'line', submode: '2' }, name: 'Line Diagonal' },
+  { tool: { mode: 'sudoku', submode: '1' }, name: 'Sudoku Normal' },
+  { tool: { mode: 'number', submode: '1' }, name: 'Number Normal' },
   { tool: { mode: 'wall', submode: null }, name: 'Wall' },
   { tool: { mode: 'surface', submode: null }, name: 'Surface' },
-  { tool: { mode: 'line', submode: '4' }, name: 'Line > Helper (x)' }
+  { tool: { mode: 'line', submode: '4' }, name: 'Line Helper (x)' }
 ]
 
 describe('the Recent card', () => {
@@ -75,12 +75,12 @@ describe('the Recent card', () => {
     const { page } = opened
     await useTool(page, TOOLS[2].tool)
     await useTool(page, TOOLS[6].tool)
-    await recentChips(page).filter({ hasText: 'Sudoku' }).click()
+    await recentChips(page).filter({ hasText: 'Sudoku Normal' }).click()
     await waitForTool(page, { mode: 'sudoku', submode: '1' })
     const boardHasFocus = () => page.evaluate(() => document.activeElement === document.body)
     assert.equal(await boardHasFocus(), true, 'focus is on the board, not the chip')
     // The current tool's chip is not redrawn by the click, so only an explicit blur takes focus off it.
-    await recentChips(page).filter({ hasText: 'Sudoku' }).click()
+    await recentChips(page).filter({ hasText: 'Sudoku Normal' }).click()
     assert.equal(await boardHasFocus(), true, 'focus is on the board after a click on the current tool')
   })
 })
@@ -135,8 +135,8 @@ describe('a held key in Sudoku', () => {
       await afterChange(page)
       await setTool(page, { mode: 'sudoku', submode: '1' })
       // Surface, the tool the page opens on, is a tool of the link whatever its Tab set, so Recent lists it.
-      const before = await settle(() => recentNames(page), ['Sudoku', 'Line', 'Surface'])
-      assert.deepEqual(before, ['Sudoku', 'Line', 'Surface'], 'before the hold')
+      const before = await settle(() => recentNames(page), ['Sudoku Normal', 'Line Normal', 'Surface'])
+      assert.deepEqual(before, ['Sudoku Normal', 'Line Normal', 'Surface'], 'before the hold')
       await page.keyboard.down(key)
       await waitForTool(page, { mode: 'sudoku', submode: lent })
       // A change shows on the next frame; two frames after the hold began, a recorded hold would be drawn.
@@ -161,7 +161,7 @@ describe('a held key in Sudoku', () => {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
     await setTool(page, { mode: 'line', submode: '1' })
-    const expected = ['Line', 'Sudoku', 'Surface']
+    const expected = ['Line Normal', 'Sudoku Normal', 'Surface']
     await settleTo(() => recentNames(page), expected)
   })
 })

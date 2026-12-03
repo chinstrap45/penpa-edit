@@ -16,10 +16,10 @@ function quietPage (overrides = {}) {
   return {
     window: { width: 1400, height: 900 },
     cards: [card('Board', 290, 72, 700, 816), card('Rules', 15, 72, 260, 61), card('Mouse', 15, 143, 260, 745), card('Pinned', 1005, 72, 380, 96)],
-    boardLabel: { text: 'Sudoku > Normal', lines: 1 },
-    toolName: 'Sudoku > Normal',
+    boardLabel: { text: 'Sudoku Normal', lines: 1 },
+    toolName: 'Sudoku Normal',
     boardScroll: { width: 698, clientWidth: 698, height: 786, clientHeight: 786 },
-    pins: [pin('Z', 'Surface'), pin('X', 'Sudoku > Normal', true)],
+    pins: [pin('Z', 'Surface'), pin('X', 'Sudoku Normal', true)],
     recent: [],
     undoLine: false,
     tool: { mode: 'sudoku', submode: '1', style: 9 },
@@ -47,7 +47,7 @@ describe('the UI fuzz rules', () => {
   it('a quiet page breaks none, and a violation is reported with its rule name', () => {
     assert.deepEqual(ruleViolations({ now: quietPage(), before: quietPage(), action: null, opened: quietPage(), history: [] }), [])
     assert.deepEqual(ruleViolations({ now: quietPage({ toolName: 'Surface' }), before: quietPage(), action: null, opened: quietPage(), history: [] }),
-      ['board-label-names-tool: the Board label reads "Sudoku > Normal" but the tool is Surface'])
+      ['board-label-names-tool: the Board label reads "Sudoku Normal" but the tool is Surface'])
   })
 
   describe('cards-do-not-overlap', () => {
@@ -124,8 +124,8 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(check('headings-on-one-line', {}), [])
     })
     it('fails for a Board label on two lines', () => {
-      assert.deepEqual(check('headings-on-one-line', { boardLabel: { text: 'Sudoku > Normal', lines: 2 } }),
-        ['the Board label "Sudoku > Normal" takes 2 lines'])
+      assert.deepEqual(check('headings-on-one-line', { boardLabel: { text: 'Sudoku Normal', lines: 2 } }),
+        ['the Board label "Sudoku Normal" takes 2 lines'])
     })
     it('fails for a card heading on two lines, and leaves a closed card out', () => {
       const cards = [card('Pinned', 0, 0, 10, 10, { heading: { text: 'Pinned', lines: 2 } }), card('Mouse', 0, 0, 10, 10, { shown: false, heading: { text: 'Mouse', lines: 0 } })]
@@ -135,10 +135,10 @@ describe('the UI fuzz rules', () => {
 
   describe('recent-lists-no-pin', () => {
     it('holds when Recent and the pins share no tool', () => {
-      assert.deepEqual(check('recent-lists-no-pin', { recent: [pin(null, 'Line > Normal')] }), [])
+      assert.deepEqual(check('recent-lists-no-pin', { recent: [pin(null, 'Line Normal')] }), [])
     })
     it('fails when Recent lists a pinned tool', () => {
-      assert.deepEqual(check('recent-lists-no-pin', { recent: [pin(null, 'Line > Normal'), pin(null, 'Surface')] }),
+      assert.deepEqual(check('recent-lists-no-pin', { recent: [pin(null, 'Line Normal'), pin(null, 'Surface')] }),
         ['Recent lists Surface, which is pinned'])
     })
   })
@@ -149,15 +149,15 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(check('pin-keys-select-their-pin', { pins }), [])
     })
     it('fails for a pin labelled with the wrong key', () => {
-      assert.deepEqual(check('pin-keys-select-their-pin', { pins: [pin('X', 'Surface'), pin('Z', 'Sudoku > Normal', true)] }),
-        ['pin 1 (Surface) shows key X, not Z', 'pin 2 (Sudoku > Normal) shows key Z, not X'])
+      assert.deepEqual(check('pin-keys-select-their-pin', { pins: [pin('X', 'Surface'), pin('Z', 'Sudoku Normal', true)] }),
+        ['pin 1 (Surface) shows key X, not Z', 'pin 2 (Sudoku Normal) shows key Z, not X'])
     })
     it('holds when pressing a pin\'s key makes that pin current', () => {
-      assert.deepEqual(check('pin-keys-select-their-pin', { pins: [pin('Z', 'Surface', true), pin('X', 'Sudoku > Normal')] }, { action: action('pin key', 'z') }), [])
+      assert.deepEqual(check('pin-keys-select-their-pin', { pins: [pin('Z', 'Surface', true), pin('X', 'Sudoku Normal')] }, { action: action('pin key', 'z') }), [])
     })
     it('fails when pressing a pin\'s key leaves another pin current', () => {
       assert.deepEqual(check('pin-keys-select-their-pin', {}, { action: action('pin key', 'z') }),
-        ['pressing Z left Sudoku > Normal current, not the pin it labels, Surface'])
+        ['pressing Z left Sudoku Normal current, not the pin it labels, Surface'])
     })
     it('asks nothing of a key no pin shows, a key pressed in Number mode, or one pressed with the shortcuts off', () => {
       assert.deepEqual(check('pin-keys-select-their-pin', {}, { action: action('pin key', 'c') }), [])
@@ -172,7 +172,7 @@ describe('the UI fuzz rules', () => {
     })
     it('fails when the label names another tool', () => {
       assert.deepEqual(check('board-label-names-tool', { boardLabel: { text: 'Surface', lines: 1 } }),
-        ['the Board label reads "Surface" but the tool is Sudoku > Normal'])
+        ['the Board label reads "Surface" but the tool is Sudoku Normal'])
     })
   })
 
@@ -207,14 +207,14 @@ describe('the UI fuzz rules', () => {
         ['the reload moved Pinned from 1005,72 380x96 to 1005,300 380x96'])
     })
     it('holds when a reload empties Recent and its card gets shorter with its bottom where it was, but fails when it moves', () => {
-      const before = { cards: [card('Recent', 1005, 326, 380, 136)], recent: [pin(null, 'Line > Normal')] }
+      const before = { cards: [card('Recent', 1005, 326, 380, 136)], recent: [pin(null, 'Line Normal')] }
       assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: [card('Recent', 1005, 364, 380, 98)] }, { action: action('reload'), before }), [])
       assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: [card('Recent', 1005, 300, 380, 98)] }, { action: action('reload'), before }),
         ['the reload moved Recent from 1005,326 380x136 to 1005,300 380x98'])
     })
     describe('when Pinned shrinks and Recent shrinks with its bottom on the desk\'s bottom (#392)', () => {
       const column = (pinnedHeight, recentY, recentHeight) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Recent', 1006, recentY, 380, recentHeight)]
-      const before = { undoLine: true, cards: column(124.375, 808, 80), recent: [pin(null, 'Line > Normal')] }
+      const before = { undoLine: true, cards: column(124.375, 808, 80), recent: [pin(null, 'Line Normal')] }
       it('holds when Recent\'s bottom stays put while Pinned gets shorter', () => {
         assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 832, 56) }, { action: action('reload'), before }), [])
       })
@@ -259,7 +259,7 @@ describe('the UI fuzz rules', () => {
     })
     it('fails when a reload drops a pin', () => {
       assert.deepEqual(check('reload-keeps-layout-and-pins', { pins: [pin('Z', 'Surface')] }, { action: action('reload') }),
-        ['the reload changed the pins from Surface, Sudoku > Normal to Surface'])
+        ['the reload changed the pins from Surface, Sudoku Normal to Surface'])
     })
     it('asks nothing of a step that is not a reload', () => {
       assert.deepEqual(check('reload-keeps-layout-and-pins', { pins: [] }, { action: action('click') }), [])

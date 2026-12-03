@@ -14,9 +14,9 @@ const browser = useBrowser()
 const LAPTOP = { width: 1366, height: 768 }
 const FULL_HD = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
-const LONG_RULES_PINS = ['Surface', 'Line > Normal', 'Line x']
-// Line > Normal, and Number > Normal, whose Style and Orientation rows need more than the Mode card's smallest height.
-const TALL_PINS = ['Line > Normal', 'Number > Normal']
+const LONG_RULES_PINS = ['Surface', 'Line Normal', 'Line x']
+// Line Normal, and Number Normal, whose Style and Orientation rows need more than the Mode card's smallest height.
+const TALL_PINS = ['Line Normal', 'Number Normal']
 // A window too short for Mode at the right column's middle once Pinned holds one row: Mode sits under where three rows
 // of pins would end.
 const SHORT = { width: 1366, height: 580 }
@@ -63,7 +63,7 @@ describe('the Mode card while stepping through the pins', () => {
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     // Fitted while the pin with the fewest Mode rows is current, so a card sized for the current tool alone is too short.
-    await page.evaluate(pinByNameInPage, { names: LONG_RULES_PINS, current: 'Line > Normal' })
+    await page.evaluate(pinByNameInPage, { names: LONG_RULES_PINS, current: 'Line Normal' })
     await resetLayoutInSettings(page)
     const reads = await stepThroughPins(page)
     assert.deepEqual(reads.map(({ mode, recentTop }) => ({ mode, recentTop })), reads.map(() => ({ mode: { ...reads[0].mode, overflow: 0 }, recentTop: reads[0].recentTop })), JSON.stringify(reads))
@@ -74,9 +74,9 @@ describe('the Mode card while stepping through the pins', () => {
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
     // No Reset layout, and a Pinned card that keeps its height: the change of pins alone resizes Mode.
-    await page.evaluate(pinByNameInPage, { names: ['Line > Normal', 'Surface'], current: 'Line > Normal' })
+    await page.evaluate(pinByNameInPage, { names: ['Line Normal', 'Surface'], current: 'Line Normal' })
     const pinnedBefore = (await steady(page, readCardsInPage, CARDS)).Pinned.h
-    await page.evaluate(pinByNameInPage, { names: TALL_PINS, current: 'Line > Normal' })
+    await page.evaluate(pinByNameInPage, { names: TALL_PINS, current: 'Line Normal' })
     assert.equal((await steady(page, readCardsInPage, CARDS)).Pinned.h, pinnedBefore, 'Pinned keeps its height')
     const reads = await stepThroughPins(page)
     assert.equal(reads[0].mode.h > MODE_MIN_HEIGHT_PX, true, `Mode is ${reads[0].mode.h}px, more than its smallest height`)
@@ -240,8 +240,8 @@ describe('a double-click on a dragged edge', () => {
     await drag(page, 'Mode', 'bottom', 0, 40)
     const dragged = (await cards(page)).Mode
     assert.equal(Math.abs(dragged.h - (auto.h + 40)) <= SLACK_PX, true, `dragged from ${auto.h} to ${dragged.h}`)
-    // Number > Normal, not pinned, needs a taller card than the dragged one.
-    await page.evaluate(pinByNameInPage, { names: LONG_RULES_PINS, current: 'Number > Normal' })
+    // Number Normal, not pinned, needs a taller card than the dragged one.
+    await page.evaluate(pinByNameInPage, { names: LONG_RULES_PINS, current: 'Number Normal' })
     assert.equal((await cards(page)).Mode.h, dragged.h, 'a hand-set height ignores the current tool')
     await handleOf(page, 'Mode', 'bottom').dblclick()
     const fitted = (await cards(page)).Mode
@@ -309,7 +309,7 @@ describe('a layout the solver changed', () => {
     const opening = await steady(page, readCardsInPage, CARDS)
     const columnMiddle = (opening.Pinned.y + opening.Recent.bottom) / 2
     assert.equal(columnMiddle - (opening.Mode.y + opening.Mode.h / 2) > CARD_GAP_PX, true, `Mode kept above the column's middle: ${JSON.stringify(opening.Mode)}`)
-    await page.evaluate(pinByNameInPage, { names: TALL_PINS, current: 'Number > Normal' })
+    await page.evaluate(pinByNameInPage, { names: TALL_PINS, current: 'Number Normal' })
     const read = await steady(page, readCardsInPage, CARDS)
     assert.deepEqual({ taller: read.Mode.h > MODE_MIN_HEIGHT_PX, overflow: read.Mode.overflow }, { taller: true, overflow: 0 }, JSON.stringify(read.Mode))
   })

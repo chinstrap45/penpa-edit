@@ -31,7 +31,7 @@ test('an error that is neither is titled by its first line, and a long title is 
 })
 
 test('a step that threw is titled by its error alone, whatever the step, action or tool', () => {
-  const a = failureTitle('step 3 (pick tool 40 in the Mode card (Sudoku > Normal)) threw: locator.click: Timeout 5000ms exceeded.')
+  const a = failureTitle('step 3 (pick tool 40 in the Mode card (Sudoku Normal)) threw: locator.click: Timeout 5000ms exceeded.')
   const b = failureTitle('step 11 (Reset layout from the top bar) threw: locator.click: Timeout 30000ms exceeded.')
   assert.equal(a, 'UI fuzz: error: locator.click: Timeout Nms exceeded.')
   assert.equal(b, a)

@@ -117,8 +117,8 @@ describe('the keyboard shortcut sheet', () => {
     t.after(() => context.close())
     await openWithQuestionMark(page)
     const texts = await rowsOfGroup(page, 'Tools').allInnerTexts()
-    assert.equal(texts.some((text) => /^Shift \(hold\)\s+In Sudoku, Sudoku > Corner while held/.test(text)), true, texts.join(' | '))
-    assert.equal(texts.some((text) => /^Ctrl \(hold\)\s+In Sudoku, Sudoku > Centre while held/.test(text)), true, texts.join(' | '))
+    assert.equal(texts.some((text) => /^Shift \(hold\)\s+In Sudoku, Sudoku Corner while held/.test(text)), true, texts.join(' | '))
+    assert.equal(texts.some((text) => /^Ctrl \(hold\)\s+In Sudoku, Sudoku Centre while held/.test(text)), true, texts.join(' | '))
   })
 
   describe('every group\'s keys do what the sheet says', () => {

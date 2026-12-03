@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
+import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
 import { PIN_TAB_SET, pinChips, pinnedCard } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -12,7 +12,6 @@ const LABEL_FONT = '14px'
 const GAP_PX = 6
 const PINNED_CARD_WIDTH_PX = 410
 const EDGE_PX = 2
-const NEUTRAL_COLOUR = '#585d68'
 const RECENT_TOOLS = [{ mode: 'wall', submode: null }, { mode: 'surface', submode: null }]
 
 const readChipsInPage = (card) => [...document.querySelectorAll(`section[aria-label="${card}"] .ui-chip`)].map((chip) => {
@@ -171,8 +170,9 @@ describe('a chip', () => {
         const chips = await readChips(page, card)
         const marked = chips.find((c) => c.current)
         const colour = await computedColour(page, card === 'Pinned' ? marked.pinColour : NEUTRAL_COLOUR)
-        assert.equal(marked.border, colour, `${card} border`)
-        assert.equal(marked.ring, `${colour} 0px 0px 0px 1px inset`, `${card} inner ring`)
+        // The dark ring is lightened from the colour; live/tool-name-look.live.mjs measures its contrast.
+        assert.equal(marked.border === colour, theme === 'light', `${card} border is ${marked.border}, the colour is ${colour}`)
+        assert.equal(marked.ring, `${marked.border} 0px 0px 0px 1px inset`, `${card} inner ring`)
         for (const other of chips.filter((c) => !c.current)) {
           assert.notEqual(marked.ground, other.ground, `${card} tint`)
         }

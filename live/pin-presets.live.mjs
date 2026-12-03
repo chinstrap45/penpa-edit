@@ -426,7 +426,7 @@ describe('saving a preset', () => {
     await savePreset(page, 'My pair')
     await page.reload()
     await waitForDesk(page)
-    await page.getByRole('button', { name: 'Unpin Line > Normal' }).click()
+    await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
     await openList(page)
     assert.deepEqual(await optionsOfGroup(page, 'Your presets'), ['My pair'])
     assert.equal((await groupTitles(page)).at(-1), 'Your presets')
