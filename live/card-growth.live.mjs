@@ -99,7 +99,7 @@ describe('a card that grows on a layout the solver changed', () => {
   })
 
   // A preset load grows Mode, dragged down and left, and Recent, which sits at the desk's bottom.
-  const MODE_DRAGGED_DOWN = [['mode pick', 232], drag('Mode', -240, 240), ['preset star', 39], ['mode pick', 465], ['preset load', 273]]
+  const MODE_DRAGGED_DOWN = [['mode pick', 232], drag('Mode', -240, 240), ['preset star', 39], ['mode pick', 465], ['preset load', 4]]
 
   it('Recent and a Mode card dragged down and left, both grown by a preset load, stay clear (#391)', async () => {
     await replays('slitherlink', MODE_DRAGGED_DOWN)
