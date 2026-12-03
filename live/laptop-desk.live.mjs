@@ -16,6 +16,9 @@ const browser = useBrowser()
 const LAPTOPS = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1536, height: 864 }]
 const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
+const TRIAL_NARROW = { width: 1100, height: 720 }
+// desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
+const HEADING_GAP_PX = 12
 // desk.css's --ui-bar-padding.
 const BAR_PADDING_PX = 14
 // The Board card's smallest width (desk.js's MIN_SIZE).
@@ -45,6 +48,19 @@ function readBarInPage () {
     buttonHeight: Math.max(...controls.filter((node) => node.matches('wa-button')).map((node) => node.getBoundingClientRect().height))
   }
 }
+
+// Runs in the page. The title grows one narrow letter at a time until the bar goes compact, so the title is the longest the left end takes beside full-size buttons whatever the font.
+async function growTitleUntilCompactInPage () {
+  const bar = document.querySelector('.ui-bar')
+  const title = bar.querySelector('.ui-title')
+  const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  for (let letters = 0; letters < 80 && !bar.classList.contains('is-compact'); letters++) {
+    title.textContent += 'i'
+    await frames()
+  }
+  return bar.classList.contains('is-compact')
+}
+const growTitleUntilCompact = (page) => page.evaluate(growTitleUntilCompactInPage)
 
 function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
@@ -152,17 +168,7 @@ describe('the top bar on a laptop screen', () => {
 
   it('makes the buttons smaller only when the title still overlaps them at the left end', async () => {
     const page = await open(LONG_HEADING, LAPTOPS[0])
-    // The title grows one narrow letter at a time until the bar goes compact, so the title is the longest the left end takes beside full-size buttons whatever the font.
-    const grown = await page.evaluate(async () => {
-      const bar = document.querySelector('.ui-bar')
-      const title = bar.querySelector('.ui-title')
-      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      for (let letters = 0; letters < 80 && !bar.classList.contains('is-compact'); letters++) {
-        title.textContent += 'i'
-        await frames()
-      }
-      return bar.classList.contains('is-compact')
-    })
+    const grown = await growTitleUntilCompact(page)
     assert.equal(grown, true, 'a long enough title makes the bar compact')
     const small = await steady(page, readBarInPage)
     const full = await barAt(page, WIDE)
@@ -170,6 +176,24 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(near(small.heading.x, small.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(small.heading)}`)
     assert.deepEqual(overlapping(small), [])
     assert.equal(small.titleCut, false, 'the title is whole')
+  })
+
+  it('goes compact without overlap beside a two-deep trial at 1100px wide (#624)', async () => {
+    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
+    await barButton(page, 'Try').click()
+    await barButton(page, 'Try').click()
+    await page.getByText('Trial 2', { exact: true }).waitFor()
+    assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.matches('.is-compact')), false, 'the short title leaves the buttons full size (the premise)')
+    const full = (await steady(page, readBarInPage)).buttonHeight
+    assert.equal(await growTitleUntilCompact(page), true, 'a long enough title makes the bar compact')
+    const read = await steady(page, readBarInPage)
+    assert.equal(near(read.heading.x, read.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(read.heading)}`)
+    assert.equal(read.buttonHeight < full, true, `buttons ${read.buttonHeight}px compact, ${full}px before`)
+    const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
+    assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the compact buttons stand ${clearance}px off the title`)
+    assert.deepEqual(overlapping(read), [])
+    assert.deepEqual(read.controls.filter((c) => c.x + c.w > read.bar.x + read.bar.w + SLACK_PX).map((c) => c.name), [], 'and every control is on screen')
+    assert.equal(read.titleCut, false, 'the title is whole')
   })
 
   it('has no theme button and no Reset layout button, and Penpa+ is a text button', async () => {
