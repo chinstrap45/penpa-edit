@@ -13,14 +13,19 @@ function pageStateInPage () {
     if (!node) return null
     const range = document.createRange()
     range.selectNodeContents(node)
-    const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))
-    return { text: node.textContent.trim(), lines: new Set(tops).size }
+    // A line is a run of boxes that overlap down the page: a name's smaller mode starts lower than the rest of its line.
+    let [lines, bottom] = [0, -Infinity]
+    for (const r of [...range.getClientRects()].filter((r) => r.width > 0).sort((a, b) => a.top - b.top)) {
+      if (r.top >= bottom - 1) lines++
+      bottom = Math.max(bottom, r.bottom)
+    }
+    return { text: node.textContent.trim(), lines }
   }
   const chips = (strip) => [...document.querySelectorAll(`${strip} .ui-chip-main`)].map((chip) => {
     const shortcut = chip.querySelector('.ui-chip-num')
     return {
       shortcut: shortcut?.textContent.trim() || null,
-      // The tool's full label, which a shortened chip carries as its accessible name.
+      // The tool's full label, which every chip carries as its accessible name.
       label: chip.getAttribute('aria-label')?.slice(shortcut ? shortcut.textContent.trim().length : 0).trim() ??
         [...chip.childNodes].filter((n) => n !== shortcut).map((n) => n.textContent).join('').trim(),
       current: chip.getAttribute('aria-pressed') === 'true'
@@ -44,7 +49,7 @@ function pageStateInPage () {
       heading: line(card.querySelector('.ui-head h2')),
       background: getComputedStyle(card).backgroundColor
     })),
-    boardLabel: line(document.querySelector('[data-testid="board-tool-name"]')),
+    boardLabel: line(document.querySelector('[data-testid="board-tool-name"] .ui-tool-text')),
     toolName: listed ? chipLabel(listed) : tool.mode,
     boardScroll: { width: boardBody.scrollWidth, clientWidth: boardBody.clientWidth, height: boardBody.scrollHeight, clientHeight: boardBody.clientHeight },
     pins: chips('.ui-pins'),

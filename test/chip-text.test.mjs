@@ -1,4 +1,4 @@
-// The text of the Pinned and Recent chips (docs/ui/tool-guide.js), run in Node with no page.
+// A tool's name and what its chip says beside it (docs/ui/tool-guide.js), run in Node with no page.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -7,52 +7,46 @@ import vm from 'node:vm'
 const sandbox = { window: {} }
 vm.createContext(sandbox)
 vm.runInContext(readFileSync(new URL('../docs/ui/tool-guide.js', import.meta.url), 'utf8'), sandbox)
-const { chipFaces } = sandbox.window.toolGuide
+const { chipLabel, nameParts, chipTooltip } = sandbox.window.toolGuide
 
 // Names as `engine.listTools()` gives them.
 const tool = (mode, submode, modeName, submodeName) => ({ mode, submode, modeName, submodeName })
 const SUDOKU_NORMAL = tool('sudoku', '1', 'Sudoku', 'normal')
 const SUDOKU_CORNER = tool('sudoku', '2', 'Sudoku', 'corner')
-const SUDOKU_CENTRE = tool('sudoku', '3', 'Sudoku', 'centre')
-const NUMBER_NORMAL = tool('number', '1', 'Number', 'normal')
 const CANDIDATES = tool('number', '7', 'Number', 'candidates')
-const LINE_NORMAL = tool('line', '1', 'Line', 'Normal')
 const LINE_DIAGONAL = tool('line', '2', 'Line', 'Diagonal')
-const EDGE_NORMAL = tool('lineE', '1', 'Edge', 'Normal')
-const EDGE_DIAGONAL = tool('lineE', '2', 'Edge', 'Diagonal')
-const WALL = tool('wall', null, 'Wall', null)
-const SUDOKU_SYMBOL = tool('symbol', 'sudokuetc', 'Shape', 'Sudoku')
+const SURFACE = tool('surface', null, 'Surface', null)
+const COMPOSITE = tool('combi', 'blpo', 'Composite', 'Black / dot')
 
 // Objects made inside the vm have another realm's prototype, which deepStrictEqual tells apart.
-const texts = (...tools) => [...chipFaces(tools).map((face) => face.text)]
+const parts = (t) => ({ ...nameParts(t) })
 
-describe('chip text', () => {
-  it('drops "> Normal" from Sudoku, Number, Line and Edge', () => {
-    assert.deepEqual(texts(SUDOKU_NORMAL, NUMBER_NORMAL, LINE_NORMAL, EDGE_NORMAL), ['Sudoku', 'Number', 'Line', 'Edge'])
+describe('a tool\'s name', () => {
+  it('joins a two-part name by a space', () => {
+    assert.deepEqual([SUDOKU_NORMAL, SUDOKU_CORNER, CANDIDATES, LINE_DIAGONAL].map(chipLabel), ['Sudoku Normal', 'Sudoku Corner', 'Number Candidates', 'Line Diagonal'])
   })
 
-  it('drops the mode of Corner, Centre and Candidates', () => {
-    assert.deepEqual(texts(SUDOKU_CORNER, SUDOKU_CENTRE, CANDIDATES), ['Corner', 'Centre', 'Candidates'])
+  it('splits a two-part name into the mode and the sub-mode, and gives a one-part name no mode', () => {
+    assert.deepEqual(parts(SUDOKU_CORNER), { mode: 'Sudoku', name: 'Corner', short: undefined })
+    assert.deepEqual(parts(SURFACE), { mode: null, name: 'Surface', short: undefined })
+    assert.deepEqual(parts(COMPOSITE), { mode: null, name: 'Black / dot', short: undefined })
   })
 
-  it('keeps the mode of every other sub-mode, and a mode with none', () => {
-    assert.deepEqual(texts(LINE_DIAGONAL, EDGE_DIAGONAL, WALL), ['Line > Diagonal', 'Edge > Diagonal', 'Wall'])
-  })
-
-  it('shows both full labels when two chips of a card would read the same, and leaves the others short', () => {
-    assert.deepEqual(texts(SUDOKU_SYMBOL, SUDOKU_NORMAL, SUDOKU_CORNER), ['Sudoku', 'Sudoku > Normal', 'Corner'])
+  it('shortens Number Candidates alone', () => {
+    assert.deepEqual(parts(CANDIDATES), { mode: 'Number', name: 'Candidates', short: 'Candidates' })
+    assert.deepEqual([SUDOKU_NORMAL, SUDOKU_CORNER, LINE_DIAGONAL, SURFACE].map((t) => nameParts(t).short), [undefined, undefined, undefined, undefined])
   })
 })
 
-describe('what a chip says beside its text', () => {
-  const face = (...tools) => ({ ...chipFaces(tools)[0] })
-
-  it('gives a shortened chip its full label as its name, and after the plain name in its tooltip', () => {
-    assert.deepEqual(face(SUDOKU_NORMAL), { text: 'Sudoku', label: 'Sudoku > Normal', fullName: 'Sudoku > Normal', title: 'Digits: Sudoku > Normal' })
+describe('a chip\'s tooltip', () => {
+  it('is the plain name while the chip shows the full name, or the full name for a tool with no plain name', () => {
+    assert.equal(chipTooltip(SUDOKU_NORMAL, false), 'Digits')
+    assert.equal(chipTooltip(tool('x', '1', 'New', 'thing'), false), 'New Thing')
   })
 
-  it('gives a chip that reads in full no name of its own, and its plain name as its tooltip', () => {
-    assert.deepEqual(face(LINE_DIAGONAL), { text: 'Line > Diagonal', label: 'Line > Diagonal', fullName: undefined, title: 'Diagonal line' })
-    assert.deepEqual(face(SUDOKU_NORMAL, SUDOKU_SYMBOL), { text: 'Sudoku > Normal', label: 'Sudoku > Normal', fullName: undefined, title: 'Digits' })
+  it('adds the full name once the chip is shortened or cut', () => {
+    assert.equal(chipTooltip(CANDIDATES, true), 'Candidates: Number Candidates')
+    assert.equal(chipTooltip(tool('x', '1', 'New', 'thing'), true), 'New Thing')
+    assert.equal(chipTooltip(SURFACE, true), 'Shade cells: Surface')
   })
 })

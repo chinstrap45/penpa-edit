@@ -328,6 +328,7 @@ describe('the desk on a laptop screen', () => {
   it('keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card dragged to its narrowest', async () => {
     const page = await open(LAPTOPS[0])
     const label = page.getByTestId('board-tool-name')
+    const text = label.locator('.ui-tool-text')
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
@@ -335,8 +336,8 @@ describe('the desk on a laptop screen', () => {
     const read = await deskSettled(page)
     assert.equal(read.cards.Board.w <= MIN_BOARD_WIDTH_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
-    assert.equal(await label.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
-    assert.equal(await label.getAttribute('title'), await label.textContent(), 'its whole text is its tooltip')
+    assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
+    assert.equal(await label.getAttribute('title'), await text.textContent(), 'its whole text is its tooltip')
     assert.equal(read.overflowY.Board, 0, 'the board body does not scroll')
   })
 
@@ -344,6 +345,7 @@ describe('the desk on a laptop screen', () => {
     it(`keeps the Board card's tool label on one line at ${viewport.width}x${viewport.height}, so a Composite tool never makes the board scroll`, async () => {
       const page = await open(viewport)
       const label = page.getByTestId('board-tool-name')
+      const name = label.locator('.ui-tool-text')
       await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
       const oneLine = (await label.boundingBox()).height
       const composites = await page.evaluate(() => {
@@ -354,7 +356,7 @@ describe('the desk on a laptop screen', () => {
       for (const submode of composites) {
         await page.evaluate((sub) => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === sub)), submode)
         const read = await deskSettled(page)
-        const text = await label.textContent()
+        const text = await name.textContent()
         const want = await page.evaluate((sub) => toolGuide.chipLabel(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === sub)), submode)
         assert.equal(text, want, 'the label names the Composite tool')
         assert.equal(read.overflowY.Board, 0, `${text}: the board body does not scroll`)

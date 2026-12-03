@@ -225,8 +225,8 @@ describe('the Mode card tree', () => {
       const tool = await currentTool(opened.page)
       return [tool.mode, tool.submode]
     }
-    assert.deepEqual(await picked('sudoku corner'), ['sudoku', '2'], '"sudoku corner" picks Sudoku > Corner marks')
-    assert.deepEqual(await picked('centre'), ['sudoku', '3'], '"centre" picks Sudoku > Centre marks, not a tool that only mentions centres')
+    assert.deepEqual(await picked('sudoku corner'), ['sudoku', '2'], '"sudoku corner" picks Sudoku Corner marks')
+    assert.deepEqual(await picked('centre'), ['sudoku', '3'], '"centre" picks Sudoku Centre marks, not a tool that only mentions centres')
     assert.deepEqual(await picked('center'), ['sudoku', '3'], '"center" is "centre"')
     await reopen()
     await search().fill('pencil')
@@ -395,7 +395,7 @@ describe('the Mode card tree', () => {
     assert.equal((await currentTool(page)).submode, '3')
     await settleTo(() => page.evaluate(() => document.activeElement === document.body), true)
     assert.equal(await search().getAttribute('aria-expanded'), 'false')
-    assert.equal(await search().inputValue(), 'Line > Free', 'the field names the tool again')
+    assert.equal(await search().inputValue(), 'Line Free', 'the field names the tool again')
   })
 
   it('picks with the keyboard: Enter on a row, and Enter in the field picks the best match', async () => {

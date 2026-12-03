@@ -51,7 +51,7 @@ describe('preset undo', () => {
     await undoLine(page).getByText(/Replaced/).waitFor()
     await undoLine(page).getByRole('button', { name: /^Undo/ }).click()
     await choosePreset(page, 'Mine')
-    await settleTo(() => pinChipTexts(page), ['Line', 'Corner', 'Surface'])
+    await settleTo(() => pinChipTexts(page), ['Line Normal', 'Sudoku Corner', 'Surface'])
   }))
 
   it('the Deleted line clears when the list closes', inPinnedPage(async (page) => {
@@ -327,8 +327,8 @@ describe('dragging a chip', () => {
 describe('a pin chip\'s tooltip', () => {
   const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
   const titles = (page) => pinChips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
-  // The titles of PIN_TAB_SET's chips with no key to name: a shortened chip adds its full label to the plain name.
-  const TITLES = ['Line: Line > Normal', 'Corner marks: Sudoku > Corner', 'Shade cells']
+  // The titles of PIN_TAB_SET's chips with no key to name: each shows its full name, so the plain name alone.
+  const TITLES = ['Line', 'Corner marks', 'Shade cells']
 
   it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {
     await setShortcuts(page, true)

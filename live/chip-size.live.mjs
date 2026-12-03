@@ -171,8 +171,9 @@ describe('a chip', () => {
         const chips = await readChips(page, card)
         const marked = chips.find((c) => c.current)
         const colour = await computedColour(page, card === 'Pinned' ? marked.pinColour : NEUTRAL_COLOUR)
-        assert.equal(marked.border, colour, `${card} border`)
-        assert.equal(marked.ring, `${colour} 0px 0px 0px 1px inset`, `${card} inner ring`)
+        // The dark ring is lightened from the colour; live/tool-name-look.live.mjs measures its contrast.
+        assert.equal(marked.border === colour, theme === 'light', `${card} border is ${marked.border}, the colour is ${colour}`)
+        assert.equal(marked.ring, `${marked.border} 0px 0px 0px 1px inset`, `${card} inner ring`)
         for (const other of chips.filter((c) => !c.current)) {
           assert.notEqual(marked.ground, other.ground, `${card} tint`)
         }

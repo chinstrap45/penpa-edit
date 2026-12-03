@@ -55,7 +55,7 @@ describe('the picker pin toggles', () => {
   it('pins a third by Shift+Enter on the focused row, which does not pick it', async () => {
     await row(LINE_NORMAL).focus()
     await page().keyboard.press('Shift+Enter')
-    await settleTo(pinned, ['Wall', 'Surface', 'Line'])
+    await settleTo(pinned, ['Wall', 'Surface', 'Line Normal'])
     assert.equal((await currentTool(page())).mode, 'sudoku', 'the current tool did not change')
     assert.equal(await pickerIsOpen(), 'true')
     assert.equal(await row(LINE_NORMAL).getAttribute('aria-selected'), 'false', 'Shift+Enter did not pick the row')
@@ -63,10 +63,10 @@ describe('the picker pin toggles', () => {
 
   it('unpins from the picker by click and by Shift+Enter, and the chip goes', async () => {
     await toggleOf(SURFACE).click()
-    await settleTo(pinned, ['Wall', 'Line'])
+    await settleTo(pinned, ['Wall', 'Line Normal'])
     await row(WALL).focus()
     await page().keyboard.press('Shift+Enter')
-    await settleTo(pinned, ['Line'])
+    await settleTo(pinned, ['Line Normal'])
     assert.equal(await pickerIsOpen(), 'true')
     assert.equal(await pinnedCard(page()).getByRole('button', { name: /^Unpin Wall/ }).count(), 0)
   })
@@ -75,17 +75,17 @@ describe('the picker pin toggles', () => {
     const undoLine = pinnedCard(page()).locator('.ui-preset-undo')
     await undoLine.getByText('Unpinned Wall.').waitFor()
     await undoLine.getByRole('button', { name: /^Undo/ }).click()
-    await settleTo(pinned, ['Wall', 'Line'])
+    await settleTo(pinned, ['Wall', 'Line Normal'])
     await row(WALL).focus()
     await page().keyboard.press('Shift+Enter')
-    await settleTo(pinned, ['Line'])
+    await settleTo(pinned, ['Line Normal'])
   })
 
   it('searches on a typed p from a focused row and pins nothing', async () => {
     await row(WALL).focus()
     await page().keyboard.press('p')
     assert.equal(await search().inputValue(), 'p')
-    assert.deepEqual(await pinned(), ['Line'])
+    assert.deepEqual(await pinned(), ['Line Normal'])
     await search().fill('')
   })
 
@@ -93,7 +93,7 @@ describe('the picker pin toggles', () => {
     await search().fill('surface')
     assert.equal(await toggleOf(SURFACE).isVisible(), true)
     await toggleOf(SURFACE).click()
-    await settleTo(pinned, ['Line', 'Surface'])
+    await settleTo(pinned, ['Line Normal', 'Surface'])
     assert.equal(await pickerIsOpen(), 'true')
   })
 
@@ -101,7 +101,7 @@ describe('the picker pin toggles', () => {
     await search().fill('')
     await row(WALL).click()
     await waitForTool(page(), { mode: 'wall', submode: null })
-    assert.deepEqual(await pinned(), ['Line', 'Surface'], 'picking pins nothing')
+    assert.deepEqual(await pinned(), ['Line Normal', 'Surface'], 'picking pins nothing')
   })
 
   const pinSnapshot = () => page().evaluate(() => window.pinList.list.snapshot())

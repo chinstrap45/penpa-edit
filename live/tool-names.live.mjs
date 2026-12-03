@@ -1,8 +1,8 @@
 // One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Board card's label, the Mouse card's headline, the Pinned chips and the Recent chips,
-// the tool-change banner and the Board card's colour cue, which mirrors the current pin's chip; a chip shortens that name by meaning. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
+// the tool-change banner and the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { animationsDone, chipName, chipTextOf, computedColour, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, waitForDesk, WCAG_AA_TEXT, useTool } from './page.mjs'
+import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, isChipText, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -10,10 +10,11 @@ const browser = useBrowser()
 
 const region = (page, name) => page.getByRole('region', { name })
 const boardLabel = (page) => page.getByTestId('board-tool-name')
+const boardName = (page) => boardLabel(page).locator('.ui-tool-text')
 const mouseName = (page) => region(page, 'Mouse').getByRole('heading', { level: 3 }).locator('.ui-hname')
 const modeName = (page) => region(page, 'Mode').getByRole('combobox', { name: 'Tool' }).inputValue()
 const pickerRow = (page, { mode, submode }) => page.locator(`[role=tree] [role=treeitem][data-mode="${mode}"][data-submode="${submode ?? ''}"]`)
-// The Penpa+ name a picker row shows: the part in parentheses, or the whole name when the row shows one name. It drops the "Mode > " the
+// The Penpa+ name a picker row shows: the part in parentheses, or the whole name when the row shows one name. It drops the mode the
 // row's branch shows, which `pickerName` puts back when the tool's shared name has it.
 const pickerPenpa = async (page, tool) => {
   const row = pickerRow(page, tool)
@@ -23,12 +24,13 @@ const pickerPenpa = async (page, tool) => {
 const pickerName = async (page, tool) => {
   const penpa = await pickerPenpa(page, tool)
   const branch = await pickerRow(page, tool).evaluate((row) => row.parentElement.parentElement.previousElementSibling?.querySelector('.ui-tname')?.textContent)
-  return (await labelOf(page, tool)).startsWith(`${branch} > `) ? `${branch} > ${penpa}` : penpa
+  const mode = await page.evaluate((t) => window.toolGuide.nameParts(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)).mode, tool)
+  return mode !== null && mode === branch ? `${branch} ${penpa}` : penpa
 }
 const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
 const recentChipOf = async (page, tool) => {
-  const text = chipTextOf(tool, await labelOf(page, tool))
-  await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], text)
+  const label = await labelOf(page, tool)
+  await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], label)
   return region(page, 'Recent').locator('.ui-chip-main').first()
 }
 const chipTexts = async (card) => (await card.locator('.ui-chip-main').allInnerTexts()).map(chipName)
@@ -66,10 +68,9 @@ describe('one name per tool', () => {
       for (const [i, tool] of tools.entries()) {
         await setTool(page, tool)
         const label = await labelOf(page, tool)
-        const want = chipTextOf(tool, label, texts.toSpliced(i, 1))
-        const seen = await settle(async () => [await boardLabel(page).textContent(), await mouseName(page).textContent(), await modeName(page), await pickerName(page, tool)],
+        const seen = await settle(async () => [await boardName(page).textContent(), await mouseName(page).textContent(), await modeName(page), await pickerName(page, tool)],
           [label, label, label, label])
-        if (texts[i] !== want || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
+        if (!isChipText(tool, label, texts[i]) || label.includes(' > ') || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
       }
       assert.deepEqual(unequal, [])
     })
@@ -83,8 +84,7 @@ describe('one name per tool', () => {
       for (const tool of shareOf(await listedTools(page), share, RECENT_SHARES)) {
         await setTool(page, tool)
         const label = await labelOf(page, tool)
-        const want = async () => chipTextOf(tool, label, (await chipTexts(region(page, 'Recent'))).slice(1))
-        const first = await settle(async () => (await chipTexts(region(page, 'Recent')))[0] === await want(), true)
+        const first = await settle(async () => isChipText(tool, label, (await chipTexts(region(page, 'Recent')))[0] ?? ''), true)
         if (!first) unequal.push({ tool, name: label, recent: await chipTexts(region(page, 'Recent')) })
       }
       assert.deepEqual(unequal, [])
@@ -127,12 +127,12 @@ describe('one name per tool', () => {
     assert.equal(await pickerRow(page, { mode: 'surface' }).getAttribute('title'), 'Click paints the chosen colour, right the 2nd colour; drag paints many.')
   })
 
-  it('keeps Penpa+\'s name, shortened on the Pinned chip, on a tool the picker shows by its plain name', async () => {
+  it('keeps Penpa+\'s name on the chip and the Board label of a tool the picker shows by its plain name', async () => {
     const { page } = opened
     await pin(page, [{ mode: 'line', submode: '1', style: null }])
     await setTool(page, { mode: 'line', submode: '1' })
-    await settleTo(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Line')
-    await settleTo(() => boardLabel(page).textContent(), 'Line > Normal')
+    await settleTo(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Line Normal')
+    await settleTo(() => boardName(page).textContent(), 'Line Normal')
   })
 
   it('keeps a hand name for the Number sub-modes whose Penpa+ label is an icon', async () => {
@@ -149,7 +149,7 @@ describe('one name per tool', () => {
     await settleTo(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
     const lineChip = await recentChipOf(page, { mode: 'line', submode: '1' })
     assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), 'Shade cells (Z)')
-    assert.equal(await lineChip.getAttribute('title'), 'Line: Line > Normal', 'a shortened Recent chip adds its full label')
+    assert.equal(await lineChip.getAttribute('title'), 'Line', 'a Recent chip that shows its full name has the plain name alone')
     const unknown = await page.evaluate(() => engine.listTools().find((t) => !window.toolGuide.tooltipAttrs(t).title))
     assert.ok(unknown, 'some listed tool has no plain name')
     await pin(page, [{ mode: unknown.mode, submode: unknown.submode, style: null }])
@@ -167,8 +167,7 @@ describe('one name per tool', () => {
     await pin(page, [])
     await setTool(page, { mode: 'line', submode: '1' })
     await setTool(page, { mode: 'sudoku', submode: '2' })
-    const banner = await settle(() => page.locator('.ui-flash').textContent(), 'Sudoku > Corner')
-    assert.equal(banner, 'Sudoku > Corner')
+    await settleTo(() => page.locator('.ui-flash').textContent(), 'Sudoku Corner')
   })
 
   it('keeps a name\'s × apart from the chip\'s remove button', async () => {
@@ -181,23 +180,21 @@ describe('one name per tool', () => {
   })
 })
 
-describe('chip text shortened by meaning', () => {
+describe('chip text', () => {
   let opened
   before(async () => { opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal'])) })
   after(async () => { await opened?.context.close() })
 
   const SIX = [['sudoku', '1'], ['sudoku', '2'], ['line', '1'], ['wall', null], ['number', '1'], ['surface', null]]
     .map(([mode, submode]) => ({ mode, submode }))
-  const SIX_LABELS = ['Sudoku > Normal', 'Sudoku > Corner', 'Line > Normal', 'Wall', 'Number > Normal', 'Surface']
-  const SIX_TEXTS = ['Sudoku', 'Corner', 'Line', 'Wall', 'Number', 'Surface']
-  const SUDOKU_SYMBOL = { mode: 'symbol', submode: 'sudokuetc' }
+  const SIX_LABELS = ['Sudoku Normal', 'Sudoku Corner', 'Line Normal', 'Wall', 'Number Normal', 'Surface']
   const pinTools = (page, tools) => pin(page, tools.map((t) => ({ ...t, style: null })))
   const mains = (page, card) => region(page, card).locator('.ui-chip-main')
 
-  it('shortens the Pinned chips, and keeps the full label as each one\'s name, tooltip and unpin label', async () => {
+  it('is the full name on the Pinned chips, as each one\'s accessible name and unpin label too, with the plain name and keys as its tooltip', async () => {
     const { page } = opened
     await pinTools(page, SIX)
-    await settleTo(() => chipTexts(region(page, 'Pinned')), SIX_TEXTS)
+    await settleTo(() => chipTexts(region(page, 'Pinned')), SIX_LABELS)
     const keys = ['Z ', 'X ', 'C ', 'V ', '', '']
     for (const [i, label] of SIX_LABELS.entries()) {
       const named = region(page, 'Pinned').getByRole('button', { name: `${keys[i]}${label}`, exact: true })
@@ -205,55 +202,26 @@ describe('chip text shortened by meaning', () => {
       assert.equal(await region(page, 'Pinned').getByRole('button', { name: `Unpin ${label}`, exact: true }).getAttribute('title'), `Unpin ${label}`)
     }
     const titles = await mains(page, 'Pinned').evaluateAll((nodes) => nodes.map((n) => n.title))
-    assert.deepEqual(titles, ['Digits: Sudoku > Normal (Z)', 'Corner marks: Sudoku > Corner (X, hold Shift)', 'Line: Line > Normal (C)', 'Wall (V)',
-      'Number: Number > Normal', 'Shade cells'])
+    assert.deepEqual(titles, ['Digits (Z)', 'Corner marks (X, hold Shift)', 'Line (C)', 'Wall (V)', 'Number', 'Shade cells'])
   })
 
-  it('gives the UI fuzz each chip\'s full label, so two tools that read the same stay apart', async () => {
+  it('is the full name on a Recent chip, as its accessible name and pin label too', async () => {
     const { page } = opened
-    await pinTools(page, [SUDOKU_SYMBOL, { mode: 'line', submode: '1' }])
+    await pinTools(page, [])
     await setTool(page, { mode: 'sudoku', submode: '1' })
-    await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], 'Sudoku')
-    const { pins, recent } = await readPageState(page, [])
-    assert.deepEqual(pins.map((chip) => [chip.shortcut, chip.label]), [['Z', 'Sudoku'], ['X', 'Line > Normal']])
-    assert.equal(recent[0].label, 'Sudoku > Normal')
+    await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], 'Sudoku Normal')
+    const normal = region(page, 'Recent').getByRole('button', { name: 'Sudoku Normal', exact: true })
+    assert.equal(await normal.getAttribute('title'), 'Digits')
+    assert.equal(await region(page, 'Recent').getByRole('button', { name: 'Pin Sudoku Normal', exact: true }).count(), 1)
   })
 
-  it('keeps the mode of a sub-mode that needs it', async () => {
+  it('gives the UI fuzz each chip\'s full label, a shortened chip\'s too', async () => {
     const { page } = opened
-    await pinTools(page, [{ mode: 'line', submode: '2' }])
-    await settleTo(() => chipTexts(region(page, 'Pinned')), ['Line > Diagonal'])
-    assert.equal(await mains(page, 'Pinned').getAttribute('aria-label'), null, 'its text names it')
-  })
-
-  it('shows both full labels when two Pinned chips would read the same', async () => {
-    const { page } = opened
-    await pinTools(page, [SUDOKU_SYMBOL, { mode: 'sudoku', submode: '1' }])
-    await settleTo(() => chipTexts(region(page, 'Pinned')), ['Sudoku', 'Sudoku > Normal'])
-    await pinTools(page, [{ mode: 'sudoku', submode: '1' }])
-    await settleTo(() => chipTexts(region(page, 'Pinned')), ['Sudoku'])
-  })
-
-  it('applies the same rules among the Recent chips, a clash with a Pinned chip aside', async () => {
-    const { page } = opened
-    await pinTools(page, [])
-    await page.reload()
-    await waitForDesk(page)
-    await pinTools(page, [])
-    const use = async (tool, first) => {
-      await setTool(page, tool)
-      await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], first)
-    }
-    await use({ mode: 'sudoku', submode: '2' }, 'Corner')
-    await use({ mode: 'sudoku', submode: '1' }, 'Sudoku')
-    const normal = region(page, 'Recent').getByRole('button', { name: 'Sudoku > Normal', exact: true })
-    assert.equal(await normal.getAttribute('title'), 'Digits: Sudoku > Normal')
-    assert.equal(await region(page, 'Recent').getByRole('button', { name: 'Pin Sudoku > Normal', exact: true }).count(), 1)
-    await use(SUDOKU_SYMBOL, 'Sudoku')
-    await settleTo(async () => (await chipTexts(region(page, 'Recent'))).slice(0, 3), ['Sudoku', 'Sudoku > Normal', 'Corner'])
-    await pinTools(page, [SUDOKU_SYMBOL])
-    await settleTo(async () => (await chipTexts(region(page, 'Recent'))).slice(0, 2), ['Sudoku', 'Corner'])
-    await settleTo(() => chipTexts(region(page, 'Pinned')), ['Sudoku'])
+    await pinTools(page, [{ mode: 'number', submode: '7' }, { mode: 'line', submode: '1' }])
+    await region(page, 'Pinned').evaluate((card) => { card.style.width = '360px' })
+    await settleTo(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Candidates')
+    const { pins } = await readPageState(page, [])
+    assert.deepEqual(pins.map((chip) => [chip.shortcut, chip.label]), [['Z', 'Number Candidates'], ['X', 'Line Normal']])
   })
 })
 
@@ -265,8 +233,7 @@ describe('the Board card\'s colour cue', () => {
   const cue = (page) => page.evaluate(() => {
     const label = document.querySelector('[data-testid="board-tool-name"]')
     return {
-      text: getComputedStyle(label).color,
-      pill: getComputedStyle(label).backgroundColor,
+      ring: getComputedStyle(label).borderTopColor,
       frame: getComputedStyle(label.closest('section, [role=region]')).outlineColor
     }
   })
@@ -281,14 +248,13 @@ describe('the Board card\'s colour cue', () => {
     return chip.locator('.ui-chip-num').evaluate((node) => getComputedStyle(node).backgroundColor)
   }
 
-  it('takes the current pin\'s chip colour for the label\'s pill and the frame, with white text, for each of three Sudoku pins', async () => {
+  it('takes the current pin\'s chip colour for the label\'s ring and the frame, for each of three Sudoku pins', async () => {
     const { page } = opened
     const seen = []
-    for (const [submode, name] of [['1', 'Sudoku'], ['2', 'Corner'], ['3', 'Centre']]) {
+    for (const [submode, name] of [['1', 'Sudoku Normal'], ['2', 'Sudoku Corner'], ['3', 'Sudoku Centre']]) {
       await setTool(page, { mode: 'sudoku', submode })
       const fill = await currentTabFill(page, name)
-      const want = { text: 'rgb(255, 255, 255)', pill: fill, frame: fill }
-      await settleTo(() => cue(page), want, name)
+      await settleTo(() => cue(page), { ring: fill, frame: fill }, name)
       seen.push(fill)
     }
     assert.equal(new Set(seen).size, 3, `three pins, three colours: ${seen}`)
@@ -303,12 +269,11 @@ describe('the Board card\'s colour cue', () => {
     await settleTo(() => labelDot(page), want)
   })
 
-  it('shows a neutral grey pill and frame for a tool that is not pinned', async () => {
+  it('shows a neutral grey ring and frame for a tool that is not pinned', async () => {
     const { page } = opened
     await setTool(page, { mode: 'line', submode: '1' })
     const grey = await computedColour(page, '#585d68')
-    const want = { text: 'rgb(255, 255, 255)', pill: grey, frame: grey }
-    await settleTo(() => cue(page), want)
+    await settleTo(() => cue(page), { ring: grey, frame: grey })
   })
 })
 
@@ -340,7 +305,7 @@ describe('the style mark beside the tool name', () => {
   const selectedSample = (page) => region(page, 'Mode').getByRole('group', { name: 'Style' }).locator('.ui-stylebtn[aria-pressed=true] svg').innerHTML()
 
   for (const [title, mode, submode, name, boardInk] of [['a dotted line style', 'line', '1', 'dotted', null], ['a number text style', 'number', '1', 'outline', ['stroke="#000000"', 'stroke="currentColor"']]]) {
-    it(`shows ${title} as the Mode card's sample (a dark text ink in the label's colour on the Board chip), scaled to the label's text, with no dot, and a tooltip of the name alone`, async () => {
+    it(`shows ${title} as the Mode card's sample (a dark text ink in the label's colour on the Board label), scaled to the label's text, with no dot, and a tooltip of the name alone`, async () => {
       const { page } = opened
       const style = await plainStyle(page, mode, submode, name)
       assert.ok(style, `${mode} > ${submode} has the style`)
@@ -356,26 +321,23 @@ describe('the style mark beside the tool name', () => {
     })
   }
 
-  // WCAG's contrast ratio of two `rgb(r, g, b)` colours.
-  const contrast = (a, b) => {
-    const lum = (rgb) => rgb.match(/\d+/g).slice(0, 3).map(Number).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
-    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
-    return (hi + 0.05) / (lo + 0.05)
-  }
-
-  it('inks every disc-less text sample clearly against the Board chip\'s pill', async () => {
+  it('inks every disc-less text sample clearly against the Board label\'s ground', async () => {
     const { page } = opened
     const names = await page.evaluate(() => engine.listTools().find((t) => t.mode === 'number' && t.submode === '1').styles.filter((s) => s.sample && !s.sample.disc).map((s) => s.name))
     assert.ok(names.length > 0, 'Number has a text sample with no disc')
+    await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}` })
     for (const name of names) {
       await chooseStyle(page, { mode: 'number', submode: '1' }, await plainStyle(page, 'number', '1', name))
       await animationsDone(page)
-      const { pill, ink } = await boardLabel(page).evaluate((label) => {
+      const { ground, ink, got } = await boardLabel(page).evaluate((label) => {
+        const { parse, over, ratio } = window.__helpers()
         const glyph = getComputedStyle(label.querySelector('.ui-mark svg text'))
         // A clear fill leaves the stroke as the glyph's ink.
-        return { pill: getComputedStyle(label).backgroundColor, ink: /, 0\)$/.test(glyph.fill) ? glyph.stroke : glyph.fill }
+        const ink = /, 0\)$/.test(glyph.fill) ? glyph.stroke : glyph.fill
+        const ground = window.__groundOf(label, parse, over)
+        return { ground: ground.join(), ink, got: ratio(over(parse(ink), ground), ground) }
       })
-      assert.ok(contrast(ink, pill) >= WCAG_AA_TEXT, `${name}: ink ${ink} on pill ${pill} is ${contrast(ink, pill).toFixed(2)}:1`)
+      assert.ok(got >= WCAG_AA_TEXT, `${name}: ink ${ink} on ${ground} is ${got.toFixed(2)}:1`)
     }
   })
 

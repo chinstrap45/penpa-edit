@@ -3,8 +3,8 @@
 (function () {
   'use strict'
 
-  const { chipFaces, toolKey, findTool, toolRef, toolCall } = window.toolGuide
-  const { el, onDeskReady } = window.uiKit
+  const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolRef, toolCall } = window.toolGuide
+  const { el, onDeskReady, fitToolName, onResize } = window.uiKit
 
   const MAX_ENTRIES = 5
 
@@ -25,24 +25,24 @@
       entries = [toolRef(current), ...entries.filter((entry) => toolKey(entry) !== toolKey(current))]
     }
 
-    function chip (entry, face, current) {
-      const main = el('button', {
-        type: 'button',
-        class: 'ui-chip-main',
-        'aria-pressed': String(current),
-        title: face.title ?? face.label,
-        'aria-label': face.fullName
-      }, [el('span', { class: 'ui-chip-label' }, [face.text])])
+    function chip (entry, current) {
+      const tool = toolOf(entry)
+      const text = el('span', { class: 'ui-chip-label' })
+      const main = el('button', { type: 'button', class: 'ui-chip-main', 'aria-pressed': String(current), 'aria-label': chipLabel(tool) }, [text])
+      const fitName = () => main.setAttribute('title', chipTooltip(tool, fitToolName(text, nameParts(tool))))
       main.addEventListener('click', () => {
         engine.setTool(toolCall(entry))
         main.blur()
       })
       const pin = window.pinBoard.toggleButton(() => entry).node
-      return el('div', { class: `ui-chip${current ? ' is-current' : ''}` }, [main, pin])
+      return { node: el('div', { class: `ui-chip${current ? ' is-current' : ''}` }, [main, pin]), fitName }
     }
 
     const strip = el('div', { class: 'ui-recent' })
     cards.recent.body.replaceChildren(strip)
+    let chips = []
+    const fitChips = () => chips.forEach((each) => each.fitName())
+    onResize(strip, fitChips)
 
     function render () {
       noteCurrentTool()
@@ -52,8 +52,9 @@
       if (signature !== drawn) {
         const isFirstDraw = drawn === ''
         drawn = signature
-        const faces = chipFaces(shown.map(toolOf))
-        strip.replaceChildren(...shown.map((entry, i) => chip(entry, faces[i], toolKey(entry) === currentKey)))
+        chips = shown.map((entry) => chip(entry, toolKey(entry) === currentKey))
+        strip.replaceChildren(...chips.map((each) => each.node))
+        fitChips()
         // Recent is as tall as its chips, so the desk fits it again; the first draw comes before the tool cards
         // give the desk their sizes, and the desk's first layout fits it.
         if (!isFirstDraw) {
