@@ -488,15 +488,27 @@ export async function useTool (page, tool) {
   await afterChange(page)
 }
 
-// Uses the link's first tool that is neither pinned nor current, so the Recent card, hidden while empty, has a chip.
+// Leaves the page on the link's first tool that is neither pinned nor current, with the Recent card listing it: Recent
+// stays hidden until it has listed a tool to switch to, so the tool is used, left and used again.
 export async function useUnpinnedTool (page) {
-  await useTool(page, await page.evaluate(() => {
+  const { opening, unpinned } = await page.evaluate(() => {
     const { toolKey } = window.toolGuide
-    const current = toolKey(engine.getTool())
-    const { mode, submode } = engine.listTools().find((t) => !window.pinList.list.has(t) && toolKey(t) !== current)
-    return { mode, submode }
-  }))
+    const current = engine.getTool()
+    const found = engine.listTools().find((t) => !window.pinList.list.has(t) && toolKey(t) !== toolKey(current))
+    const named = ({ mode, submode }) => ({ mode, submode })
+    return { opening: named(current), unpinned: named(found) }
+  })
+  for (const tool of [unpinned, opening, unpinned]) await useTool(page, tool)
 }
+
+// The Recent card on the desk, and the tool in use as it was.
+export async function showRecent (page) {
+  const { mode, submode } = await currentTool(page)
+  await useUnpinnedTool(page)
+  await useTool(page, { mode, submode })
+}
+
+export const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
 
 export async function setTheme (page, theme) {
   await page.evaluate((t) => engine.setTheme(t), theme)

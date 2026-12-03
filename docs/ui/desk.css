@@ -96,7 +96,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-rules.is-sized .ui-body { max-height: none; }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
-.ui-head:has(.ui-unpin-all) .ui-close { margin-left: 0; }
+.ui-head:has(.ui-unpin-all:not([hidden])) .ui-close { margin-left: 0; }
+.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-pins-hint-icon svg { vertical-align: -2px; }
 .ui-card.is-dragging { box-shadow: 0 12px 32px rgba(40, 35, 20, .32); }
 .ui-card.is-dragging .ui-head { cursor: grabbing; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
@@ -247,26 +249,28 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
 .ui-card-recent .ui-body { min-height: 0; }
-/* The empty note is at least as tall as a chip; the room the desk reserves under Pinned counts it as one chip. */
-.ui-chip, .ui-pins-empty { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
+/* An empty slot is as tall as a chip: the room the desk reserves under Pinned is measured off whichever the strip holds. */
+.ui-chip, .ui-slot { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
 .ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(var(--ui-text-m) * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
 .ui-chip:hover { background: #f6f4ee; }
 .ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
-.ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: var(--ui-text-s); color: var(--ui-label-ink); }
+.ui-slot { display: flex; overflow: hidden; border: 1px dashed oklch(0.82 0.018 90); border-radius: var(--ui-radius-m); }
+.ui-slot .ui-chip-num { background: oklch(0.93 0.01 90); color: oklch(0.48 0.015 90); }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
 .ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale, 1)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-.ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+.ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale, 1) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
 .ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
-.ui-preset-row > wa-button::part(base) { height: 28px; min-height: 0; padding: 0 8px; }
+.ui-preset-row > wa-button::part(base) { height: var(--ui-preset-row-height); min-height: 0; padding: 0 8px; }
+.ui-preset-name-row wa-input { --wa-form-control-height: var(--ui-preset-row-height); }
 /* The name field's label is for assistive tech: the placeholder says what to type. */
 .ui-preset-name::part(form-control-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ui-entry-row { display: flex; align-items: center; gap: 2px; }
@@ -351,7 +355,8 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, var(--ui-chip-ground)); }
 /* A white ring, so a style dot still shows on the dark label. */
 .ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
-.ui-dark .ui-pins-empty { color: #a9b0bd; }
+.ui-dark .ui-slot { border-color: oklch(0.42 0.022 264); }
+.ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); color: oklch(0.72 0.015 264); }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background-color: #000; }

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, DESK_SIZE, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool,
+  cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, DESK_SIZE, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool,
   toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
 } from './page.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
@@ -22,8 +22,12 @@ const RIGHT = ['Pinned', 'Mode', 'Recent']
 const ROUNDING_PX = 2
 
 const read = (page) => steady(page, readDeskInPage, CARDS)
-const open = (contextOptions = FULL_HD) => newBoardSolveLink(browser(), PINS, SOME_RULES)
-  .then((link) => openSolvePage(browser(), link, { served: true, contextOptions }))
+// A tool is used and left, so the desk has its Recent card.
+const open = async (contextOptions = FULL_HD) => {
+  const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), PINS, SOME_RULES), { served: true, contextOptions })
+  await useUnpinnedTool(opened.page)
+  return opened
+}
 
 const near = (a, b) => Math.abs(a - b) <= ROUNDING_PX
 const boxesMeet = (b, c) => b.x + ROUNDING_PX < c.x + c.w && c.x + ROUNDING_PX < b.x + b.w && b.y + ROUNDING_PX < c.y + c.h && c.y + ROUNDING_PX < b.y + b.h
@@ -109,6 +113,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
 
       await page.reload()
       await waitForDesk(page)
+      await useUnpinnedTool(page)
       const reloaded = await read(page)
       assert.equal(reloaded.cards[name], null, `${name} is still closed after a reload`)
       assertTidy(reloaded, `${name} closed, reloaded`)
