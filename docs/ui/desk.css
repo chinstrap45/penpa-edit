@@ -3,11 +3,12 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
 :root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; }
 .wa-dark { --ui-ink: #e3e6eb; }
+:root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
 
-/* The cards' text sizes and corners. Outside them: the board's coordinate labels, `em` sizes, pills, circles and Web Awesome's own. */
+/* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, pills, circles and Web Awesome's own. */
 :root { --ui-text-xs: 11px; --ui-text-s: 13px; --ui-text-m: 14px; --ui-text-l: 16px; --ui-text-xl: 22px; --ui-radius-s: 4px; --ui-radius-m: 6px; --ui-radius-l: 10px; }
 
-/* One accent blue, the board selection's. Filled controls keep `--ui-accent` in both themes; rings and outlines lighten on a dark ground. */
+/* One accent blue, the board selection's (`SELECTION_COLOUR` in `engine_bridge.js`). Filled controls keep `--ui-accent` in both themes; rings and outlines lighten on a dark ground. */
 :root { --ui-accent: oklch(0.55 0.13 255); --ui-accent-light: oklch(0.7 0.11 255); --ui-accent-deep: oklch(0.48 0.13 255); --ui-accent-pale: oklch(0.74 0.09 255); --ui-accent-tint: oklch(0.94 0.025 255); --ui-accent-shade: oklch(0.36 0.055 255); --ui-accent-ring: var(--ui-accent); }
 .wa-dark { --ui-accent-ring: var(--ui-accent-light); }
 /* Web Awesome's brand blue, named again on each theme class, where its own theme sets it. */
@@ -42,8 +43,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
     z-index: var(--ui-bar-z);
 }
-/* Dark in both themes, so its rings are the dark ground's. Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
-.ui-bar { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
+/* The bar's buttons are on a dark ground in both themes (a menu opened from it is not). Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
+.ui-bar wa-button { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
 .ui-heading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
 .ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
@@ -69,7 +70,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     display: flex;
     flex-direction: column;
     background: #fbfaf7;
-    border: 1px solid #cfcabd;
+    border: 1px solid var(--ui-field-edge);
     border-radius: var(--ui-radius-l);
     box-shadow: 0 2px 10px rgba(40, 35, 20, .14);
     z-index: 20;
@@ -88,7 +89,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     border-radius: var(--ui-radius-l) var(--ui-radius-l) 0 0;
     cursor: grab;
 }
-.ui-head, .ui-settings-group legend { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: oklch(0.5101 0.0252 92.69); }
+.ui-head, .ui-settings-group legend { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
 .ui-card.is-sized .ui-body { flex: 1 1 auto; min-height: 0; }
 .ui-card-rules.is-sized .ui-body { max-height: none; }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
@@ -128,7 +129,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); }
 
 /* White, so the white canvas shows no box; the coordinates keep their tinted gutter. */
-.ui-root:not(.ui-dark) .ui-card-board { background: oklch(1 0 0); }
+.ui-card-board { background: oklch(1 0 0); }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
    board outgrows the card it starts at the top left and the body scrolls. */
@@ -184,9 +185,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-mrow .ui-dot { width: 10px; height: 10px; margin: 0 0 0 4px; vertical-align: -1px; }
 
 .ui-picker { position: relative; }
-.ui-search { box-sizing: border-box; width: 100%; font: inherit; padding: 4px 8px; border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: inherit; }
+.ui-search { box-sizing: border-box; width: 100%; font: inherit; padding: 4px 8px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: inherit; }
 .ui-search:focus { outline: 2px solid var(--ui-accent-ring); outline-offset: -1px; }
-.ui-list { position: fixed; z-index: 4; box-sizing: border-box; max-height: 360px; overflow: auto; border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: var(--ui-radius-m); background: var(--ui-list-ground); padding: 4px; box-shadow: 0 8px 24px var(--ui-list-shadow); }
+.ui-list { position: fixed; z-index: 4; box-sizing: border-box; max-height: 360px; overflow: auto; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-list-ground); padding: 4px; box-shadow: 0 8px 24px var(--ui-list-shadow); }
 .ui-root { --ui-list-ground: oklch(1 0 0); --ui-list-shadow: oklch(0.3 0.02 90 / .22); }
 .ui-root.ui-dark { --ui-list-ground: oklch(0.2844 0.0158 264.28); --ui-list-shadow: oklch(0 0 0 / .5); }
 /* Sticky at the list's foot, over the padding, taking no room and no clicks. */
@@ -194,14 +195,14 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-pins .ui-list.has-more::after { content: ''; display: block; position: sticky; bottom: -4px; height: var(--ui-fade); margin: calc(-1 * var(--ui-fade)) -4px 0; pointer-events: none; background: linear-gradient(transparent, var(--ui-list-ground) 85%); }
 /* A card's stacking context holds its floating list, so the card with an open list stacks above every card, even a raised one (desk.js stops raising one below this). */
 .ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-bar-z) - 1) !important; }
-.ui-group-title { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: oklch(0.5241 0.0250 92.68); margin: 8px 4px 3px; }
+.ui-group-title { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); margin: 8px 4px 3px; }
 .ui-entry { padding: 4px 8px; border-radius: var(--ui-radius-m); cursor: pointer; }
 .ui-entry:hover { background: #f0ede4; }
-.ui-entry-note { margin-left: 4px; font-size: var(--ui-text-xs); color: oklch(0.5241 0.0250 92.68); }
+.ui-entry-note { margin-left: 4px; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
 .ui-entry[aria-selected="true"], .ui-searching .ui-trow.ui-tbest { background: var(--ui-accent-tint); outline: 2px solid var(--ui-accent-pale); outline-offset: -2px; }
-.ui-levels { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: var(--ui-text-xs); color: oklch(0.5241 0.0250 92.68); }
+.ui-levels { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
 .ui-levels-buttons { display: flex; gap: 4px; }
-.ui-levelbtn { font: inherit; font-size: var(--ui-text-xs); padding: 2px 8px; border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: 999px; background: oklch(0.9605 0.0108 95.16); color: inherit; cursor: pointer; }
+.ui-levelbtn { font: inherit; font-size: var(--ui-text-xs); padding: 2px 8px; border: 1px solid var(--ui-field-edge); border-radius: 999px; background: oklch(0.9605 0.0108 95.16); color: inherit; cursor: pointer; }
 .ui-levelbtn:hover { background: #ebe8dc; }
 .ui-levelbtn:focus-visible, .ui-trow:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -2px; }
 .ui-tgroup { margin-left: 14px; }
@@ -210,19 +211,19 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-trow[aria-selected="true"] { background: var(--ui-accent-tint); font-weight: 700; }
 .ui-searching .ui-trow[aria-selected="true"]:not(.ui-tbest) { background: none; }
 .ui-tl1 > .ui-trow { font-weight: 700; font-size: var(--ui-text-xs); letter-spacing: .04em; text-transform: uppercase; color: oklch(0.3482 0.0173 93.25); margin-top: 2px; }
-.ui-tchev { width: 14px; flex: none; color: #6f6a5a; transition: transform .12s; }
+.ui-tchev { width: 14px; flex: none; color: var(--ui-muted-ink); transition: transform .12s; }
 .ui-trow[aria-expanded="true"] > .ui-tchev { transform: rotate(90deg); }
-.ui-tpenpa { color: oklch(0.5241 0.0250 92.68); font-size: var(--ui-text-xs); font-weight: 400; }
+.ui-tpenpa { color: var(--ui-muted-ink); font-size: var(--ui-text-xs); font-weight: 400; }
 .ui-tmatch { margin-left: auto; color: oklch(0.6167 0.0228 91.69); font-size: var(--ui-text-xs); font-weight: 400; }
 .ui-tmatch:not([hidden]) + .ui-tcount { margin-left: 0; }
 .ui-tcount { margin-left: auto; color: oklch(0.6167 0.0228 91.69); font-size: var(--ui-text-xs); }
-.ui-none { padding: 6px 8px; color: #6f6a5a; }
+.ui-none { padding: 6px 8px; color: var(--ui-muted-ink); }
 .ui-toolopts { margin-top: 10px; display: grid; gap: 4px; }
-.ui-sub { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: oklch(0.5241 0.0250 92.68); }
+.ui-sub { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); }
 .ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
 .ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: var(--ui-radius-l); background: oklch(0.91 0.012 90); }
 .ui-styles.is-grid { display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
-.ui-stylebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-stylebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
 .ui-stylebtn svg { display: block; width: 100%; height: 100%; }
 .ui-stylebtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
 .ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); box-shadow: 0 0 0 2px var(--ui-accent-ring); background: oklch(0.9633 0.0144 264.50); }
@@ -252,7 +253,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
-.ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: var(--ui-text-s); color: oklch(0.5101 0.0252 92.69); }
+.ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: var(--ui-text-s); color: var(--ui-label-ink); }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
@@ -261,14 +262,14 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-preset-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
-.ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid #cfcabd; }
-.ui-dark .ui-preset-save { border-left-color: #4a5060; }
+.ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
+.ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
 .ui-preset-row > wa-button::part(base) { height: 28px; min-height: 0; padding: 0 8px; }
 /* The name field's label is for assistive tech: the placeholder says what to type. */
 .ui-preset-name::part(form-control-label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ui-entry-row { display: flex; align-items: center; gap: 2px; }
 .ui-entry-row > .ui-entry { flex: 1; min-width: 0; }
-.ui-entry-btn { display: flex; padding: 4px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: oklch(0.5241 0.0250 92.68); cursor: pointer; }
+.ui-entry-btn { display: flex; padding: 4px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: var(--ui-muted-ink); cursor: pointer; }
 .ui-entry-btn:hover { background: #f0ede4; color: inherit; }
 .ui-entry-star[aria-pressed="true"] { color: #b8860b; }
 .ui-entry-star[aria-pressed="true"] svg { fill: currentColor; }
@@ -306,7 +307,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 
 .ui-solved-title { font-weight: 700; margin-bottom: 8px; }
 .ui-solved-message { white-space: pre-wrap; }
-.ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: oklch(0.5101 0.0252 92.69); }
+.ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: var(--ui-label-ink); }
 
 body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { background: #16181d; }
 .ui-dark .ui-desk { background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px, #16181d; }
@@ -320,12 +321,12 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-headline { color: oklch(0.93 0.008 264); }
 .ui-dark .ui-mrow.is-more, .ui-dark .ui-mrow.is-more .ui-mg { color: oklch(0.8 0.012 264); }
 .ui-dark .ui-mg kbd { border-color: oklch(0.46 0.02 264); background: oklch(0.32 0.016 264); color: oklch(0.9 0.008 264); }
-.ui-dark .ui-search { background: #1b1e24; color: #e3e6eb; border-color: #4a5060; }
-.ui-dark .ui-list { border-color: oklch(0.4321 0.0276 269.03); }
+.ui-dark .ui-search { background: #1b1e24; color: #e3e6eb; border-color: var(--ui-dark-edge); }
+.ui-dark .ui-list { border-color: var(--ui-dark-edge); }
 .ui-dark .ui-trow:hover, .ui-dark .ui-levelbtn:hover { background: #30343e; }
 .ui-dark .ui-trow[aria-selected="true"] { background: var(--ui-accent-shade); }
 .ui-dark .ui-searching .ui-trow[aria-selected="true"]:not(.ui-tbest) { background: none; }
-.ui-dark .ui-levelbtn { background: #1b1e24; border-color: #4a5060; }
+.ui-dark .ui-levelbtn { background: #1b1e24; border-color: var(--ui-dark-edge); }
 .ui-dark .ui-tl1 > .ui-trow { color: #e3e6eb; }
 .ui-dark .ui-sub, .ui-dark .ui-none, .ui-dark .ui-levels, .ui-dark .ui-tchev, .ui-dark .ui-tcount, .ui-dark .ui-tmatch, .ui-dark .ui-tpenpa { color: #a9b0bd; }
 .ui-dark .ui-entry:hover, .ui-dark .ui-entry-btn:hover { background: #30343e; }
@@ -335,7 +336,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-preset-undo { background: #343946; }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: var(--ui-accent-shade); }
 .ui-dark .ui-group-title, .ui-dark .ui-entry-note { color: oklch(0.7557 0.0202 262.99); }
-.ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: oklch(0.4321 0.0276 269.03); }
+.ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); background: oklch(0.3615 0.0616 262.88); }
 .ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
 .ui-dark .ui-edgebtn { color: oklch(0.76 0.012 264); }
@@ -357,7 +358,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 /* The top bar is dark in both themes, so its buttons are too: a fill clear of the bar, a clearer one on hover, and a disabled
    button dimmed but still shaped, its icon at 3:1. Web Awesome dims a disabled button on the host (`:host([disabled])`), so
    the host's opacity is reset there, not on the part. */
-:root { --ui-btn-fill: #3a3f4b; --ui-btn-hover: #4a5060; --ui-btn-edge: #4a5060; --ui-btn-ink: #eef0f4; }
+:root { --ui-btn-fill: #3a3f4b; --ui-btn-hover: #4a5060; --ui-btn-edge: var(--ui-dark-edge); --ui-btn-ink: #eef0f4; }
 .ui-bar wa-button::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
 .ui-bar wa-button:not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
 .ui-bar wa-button[disabled] { opacity: 1; }
@@ -372,11 +373,11 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-setting wa-select { min-width: 250px; }
 .ui-sub-setting { flex-basis: 100%; margin-left: 24px; }
 .ui-tag { padding: 2px 8px; border-radius: 999px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); font-size: var(--ui-text-xs); font-weight: 700; white-space: nowrap; }
-.ui-help { flex-basis: 100%; color: oklch(0.4704 0.0239 94.78); font-size: var(--ui-text-s); }
-.ui-settings-note { color: oklch(0.4704 0.0239 94.78); font-size: var(--ui-text-s); }
+.ui-help { flex-basis: 100%; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
+.ui-settings-note { color: var(--ui-note-ink); font-size: var(--ui-text-s); }
 .ui-dark .ui-settings-group { border-top-color: #3a3f4b; }
 .ui-dark .ui-settings-group legend, .ui-dark .ui-settings-note, .ui-dark .ui-help { color: #a9b0bd; }
-.ui-settings-about { color: oklch(0.4704 0.0239 94.78); font-size: var(--ui-text-s); display: grid; gap: 6px; }
+.ui-settings-about { color: var(--ui-note-ink); font-size: var(--ui-text-s); display: grid; gap: 6px; }
 .ui-settings-about p { margin: 0; }
 .ui-settings-footer { margin-top: 12px; }
 .ui-dark .ui-settings-about { color: #a9b0bd; }
@@ -385,12 +386,12 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-picker-row { display: flex; gap: 6px; align-items: flex-start; }
 .ui-picker-row > .ui-picker { flex: 1; min-width: 0; }
 .ui-pin-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: .6; }
-.ui-picker-row > .ui-pin-toggle { border: 1px solid oklch(0.8394 0.0186 89.38); border-radius: var(--ui-radius-m); background: oklch(1 0 0); }
+.ui-picker-row > .ui-pin-toggle { border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); }
 .ui-tpin { display: inline-flex; flex: none; }
 .ui-trow .ui-pin-toggle { padding: 2px 4px; }
 .ui-pin-toggle:hover, .ui-pin-toggle[aria-pressed="true"] { opacity: 1; }
 .ui-pin-toggle:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
-.ui-dark .ui-picker-row > .ui-pin-toggle { background: #1b1e24; border-color: #4a5060; color: #e3e6eb; }
+.ui-dark .ui-picker-row > .ui-pin-toggle { background: #1b1e24; border-color: var(--ui-dark-edge); color: #e3e6eb; }
 
 .ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
 .ui-paste { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
@@ -405,14 +406,14 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-size-top { grid-area: 1 / 2; }
 .ui-size-left { grid-area: 2 / 1; }
 .ui-size-board { grid-area: 2 / 2; align-self: stretch; justify-self: stretch; display: flex; align-items: center; justify-content: center;
-    border: 2px solid oklch(0.5101 0.0252 92.69); border-radius: var(--ui-radius-s); background: oklch(0.9848 0.0054 95.10); font-size: 15px; font-weight: 700; color: oklch(0.3528 0.0191 90.41); }
+    border: 2px solid var(--ui-label-ink); border-radius: var(--ui-radius-s); background: oklch(0.9848 0.0054 95.10); font-size: 15px; font-weight: 700; color: oklch(0.3528 0.0191 90.41); }
 .ui-size-right { grid-area: 2 / 3; }
 .ui-size-bottom { grid-area: 3 / 2; }
 .ui-size-side { display: flex; gap: 4px; }
 .ui-size-left, .ui-size-right { flex-direction: column-reverse; }
 /* A refused button stays pressable, to say why. */
 :is(.ui-size-side wa-button, .ui-change-size)[data-refused] { opacity: .45; }
-.ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: oklch(0.4704 0.0239 94.78); font-size: var(--ui-text-s); }
+.ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
 .wa-dark .ui-size-board { border-color: #a9b0bd; background: #23262d; color: #e6e8ec; }
 .wa-dark .ui-size-note { color: #a9b0bd; }
 .ui-shortcuts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

@@ -3,7 +3,7 @@
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
+import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme, textRatio } from './page.mjs'
 import { DARK_LETTER, FIRST_SIX } from './pin-colour-values.mjs'
 import { openList, presetList } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -255,11 +255,7 @@ describe('pin colours', () => {
     it(`holds the note beside "Puzzle defaults" in the preset list at ${WCAG_AA_TEXT}:1 in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
       await openList(page)
-      const note = await presetList(page).locator('.ui-entry-note').evaluate((node) => {
-        const { parse, over, ratio } = window.__helpers()
-        const ground = window.__groundOf(node, parse, over)
-        return ratio(over(parse(getComputedStyle(node).color), ground), ground)
-      })
+      const note = await textRatio(presetList(page).locator('.ui-entry-note'))
       assert.ok(note >= WCAG_AA_TEXT, `${note.toFixed(2)}:1`)
       await context.close()
     })

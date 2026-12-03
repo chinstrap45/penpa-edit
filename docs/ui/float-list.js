@@ -5,7 +5,7 @@
   const FIELD_GAP = 4
   const EDGE_GAP = 8
 
-  function floatList (field, list) {
+  function floatList (field, list, spanOf = () => field) {
     const barBottom = () => document.querySelector('.ui-bar')?.getBoundingClientRect().bottom ?? 0
 
     const markMore = () => list.classList.toggle('has-more', list.scrollHeight - list.clientHeight - list.scrollTop >= 1)
@@ -26,8 +26,7 @@
       const goesBelow = natural <= below || below >= above
       const height = Math.max(0, Math.min(natural, goesBelow ? below : above, bottomLimit - topLimit))
       const top = goesBelow ? at.bottom + FIELD_GAP : at.top - FIELD_GAP - height
-      // A list whose field shares a preset row is as wide as the row.
-      const span = field.closest('.ui-preset-row')?.getBoundingClientRect() ?? at
+      const span = spanOf().getBoundingClientRect()
       const width = Math.min(span.width, window.innerWidth - 2 * EDGE_GAP)
       list.style.maxHeight = `${height}px`
       list.style.width = `${width}px`

@@ -2,13 +2,13 @@
 // while there is more to scroll, and a white Board card in the light theme.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, savePreset } from './pin-card.mjs'
+import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, saveButton, savePreset } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const ACCENT = 'oklch(0.55 0.13 255)'
+const ACCENT = SELECTION_BLUE
 const ACCENT_LIGHT = 'oklch(0.7 0.11 255)'
 const RING = { light: ACCENT, dark: ACCENT_LIGHT }
 const FADE_PX = '36px'
@@ -49,12 +49,6 @@ async function assertRing (page, locator, want, name, part) {
   assert.ok(ring.ratio >= WCAG_GRAPHIC, `${name}: the ring is ${ring.ratio.toFixed(2)}:1`)
 }
 
-const textRatio = (locator) => locator.evaluate((node) => {
-  const { parse, over, ratio } = window.__helpers()
-  const ground = window.__groundOf(node, parse, over)
-  return ratio(over(parse(getComputedStyle(node).color), ground), ground)
-})
-
 for (const theme of ['light', 'dark']) {
   describe(`the accent blue, ${theme} theme`, () => {
     it('fills a brand button and a switch that is on', async (t) => {
@@ -72,6 +66,33 @@ for (const theme of ['light', 'dark']) {
       await on.evaluate(async (node) => { node.checked = true; await node.updateComplete })
       await animationsDone(page)
       assert.equal((await styleOf(on, ['backgroundColor'], 'control')).backgroundColor, accent)
+    })
+
+    it('fills the preset name form\'s Save in the accent', async (t) => {
+      const page = await open(t, theme)
+      await saveButton(page).click()
+      const save = pinnedCard(page).locator('wa-button[variant="brand"]')
+      await save.waitFor()
+      await animationsDone(page)
+      assert.deepEqual(await styleOf(save, ['backgroundColor', 'color'], 'base'), { backgroundColor: await computedColour(page, ACCENT), color: await computedColour(page, 'oklch(1 0 0)') })
+    })
+
+    it('rings a Cards menu item in the theme\'s ring accent at 3:1 or more', async (t) => {
+      const page = await open(t, theme)
+      await openCardsMenu(page)
+      await animationsDone(page)
+      await page.keyboard.press('ArrowDown')
+      const item = page.locator('wa-dropdown-item:focus')
+      await item.waitFor()
+      const ring = await item.evaluate((node) => {
+        const style = getComputedStyle(node)
+        const { parse, over, ratio } = window.__helpers()
+        const menu = node.parentElement.shadowRoot.querySelector('[part~="menu"]')
+        const ground = window.__groundOf(menu, parse, over)
+        return { style: style.outlineStyle, colour: style.outlineColor, ratio: ratio(over(parse(style.outlineColor), ground), ground) }
+      })
+      assert.deepEqual([ring.style, ring.colour], ['solid', await computedColour(page, RING[theme])])
+      assert.ok(ring.ratio >= WCAG_GRAPHIC, `the ring is ${ring.ratio.toFixed(2)}:1`)
     })
 
     it('rings keyboard focus on the bar, the cards and a dialog at 3:1 or more', async (t) => {
@@ -113,6 +134,19 @@ const fadeOf = (page) => presetList(page).evaluate((list) => {
 })
 
 describe('the preset list', () => {
+  const GROUND = { light: 'oklch(1 0 0)', dark: 'oklch(0.2844 0.0158 264.28)' }
+  for (const theme of ['light', 'dark']) {
+    it(`fades into its own ground in the ${theme} theme`, async (t) => {
+      const page = await open(t, theme)
+      await openList(page)
+      const ground = await computedColour(page, GROUND[theme])
+      await settleTo(async () => (await fadeOf(page))?.height, FADE_PX)
+      const read = await presetList(page).evaluate((list) => ({ ground: getComputedStyle(list).backgroundColor, fade: getComputedStyle(list, '::after').backgroundImage }))
+      assert.equal(read.ground, ground)
+      assert.ok(read.fade.includes(`${ground} 85%`), read.fade)
+    })
+  }
+
   it('opens as wide as the whole preset row, with a shadow', async (t) => {
     const page = await open(t, 'light')
     await openList(page)

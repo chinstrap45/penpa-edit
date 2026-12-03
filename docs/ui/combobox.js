@@ -8,8 +8,9 @@
   // that is stable between calls and a lowercase `haystack` the typed words are looked for in. `renderEntry(entry)` gives the
   // nodes inside an entry's option, and `rowButtons(entry)` the buttons beside it (none when absent). The
   // field is empty while the list is closed. `onPick(entry)` is a pick; `onKey(e, entry)` may answer a key for the highlighted
-  // entry (`entry` is undefined when none is) and returns true when it did. `onClose()` runs each time the list closes.
-  function createCombobox ({ idPrefix, label, listLabel, placeholder, noMatch, groups, renderEntry, rowButtons, onPick, onKey, onClose }) {
+  // entry (`entry` is undefined when none is) and returns true when it did. `onClose()` runs each time the list closes. The list is as wide
+  // as the element `listSpan()` returns, the field when absent.
+  function createCombobox ({ idPrefix, label, listLabel, placeholder, noMatch, groups, renderEntry, rowButtons, onPick, onKey, onClose, listSpan }) {
     const listId = `${idPrefix}-listbox`
     const input = el('input', {
       type: 'text',
@@ -27,7 +28,7 @@
     // and drops focus to the page.
     const list = el('div', { role: 'listbox', id: listId, 'aria-label': listLabel, class: 'ui-list', tabindex: '-1', hidden: '' })
     const node = el('div', { class: 'ui-picker' }, [input, list])
-    window.floatList(input, list)
+    window.floatList(input, list, listSpan)
 
     let open = false
     let shown = []
