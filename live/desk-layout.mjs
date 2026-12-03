@@ -10,6 +10,7 @@ export const CARD_GAP_PX = 10
 export const MOUSE_SLACK_PX = 3
 export const MOUSE_MIN_HEIGHT_PX = 140
 export const MODE_MIN_HEIGHT_PX = 170
+export const RECENT_MIN_HEIGHT_PX = 56
 
 // The desk's cards, by name, in the order the fuzz's card actions index them.
 export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']

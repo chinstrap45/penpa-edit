@@ -22,7 +22,7 @@
 
   // `keepDeskChange(id)` keeps a card's new box where the layout keeps it, and `writeKeptLayout()` writes the layout when one is kept.
   // `deliberateOverlaps()` is the pairs the solver made, which no repair moves apart; a card's growth that `isSizedByHand(id)` is its hand size coming back.
-  function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, setHeight, isDragging, keepDeskChange, writeKeptLayout, deliberateOverlaps, isSizedByHand }) {
+  function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, lowestBottomOf, setHeight, isDragging, keepDeskChange, writeKeptLayout, deliberateOverlaps, isSizedByHand }) {
     const overlappingPairs = () => meetingPairs(shownIds(), (id) => cards[id].node.getBoundingClientRect())
 
     // Each shown card's height when the cards last changed size, so a card that grows can tell which cards it newly covers.
@@ -51,7 +51,7 @@
         nudged.push('board')
       }
       const moved = new Set()
-      const roomBelow = (id, anchor) => desk.clientHeight - EDGE_MARGIN_PX - (boxOf(cards[anchor].node).bottom + CARD_GAP_PX) - minHeightOf(id)
+      const roomBelow = (id, anchor) => lowestBottomOf(id) - (boxOf(cards[anchor].node).bottom + CARD_GAP_PX) - minHeightOf(id)
       isNew().forEach(([a, b]) => {
         if (!boxesMeet(boxOf(cards[a].node), boxOf(cards[b].node))) {
           return
@@ -122,7 +122,7 @@
       const { node } = cards[id]
       const top = boxOf(cards[anchor].node).bottom + CARD_GAP_PX
       node.style.top = `${top}px`
-      const room = desk.clientHeight - EDGE_MARGIN_PX - top
+      const room = lowestBottomOf(id) - top
       if (node.offsetHeight > room) {
         setHeight(node, room)
       }
@@ -140,7 +140,7 @@
           return
         }
         const top = now.bottom + CARD_GAP_PX
-        const room = desk.clientHeight - EDGE_MARGIN_PX - top
+        const room = lowestBottomOf(other) - top
         if (room < minHeightOf(other)) {
           // Never under its least height, unless it already sat under it (Pinned's natural height can).
           const least = Math.min(minHeightOf(id), was.bottom - was.top)

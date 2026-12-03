@@ -337,12 +337,16 @@
       shownIds().forEach(keepInside)
     }
 
+    // How far down a card moved clear of another may reach: a fitted one stays level with the bottom of its column.
+    const lowestBottomOf = (id) => desk.clientHeight - (saved[id]?.fitted ? TOP_MARGIN_PX : EDGE_MARGIN_PX)
+
     const { overlappingPairs, repairOverlaps, keepGrowthClear } = deskOverlaps.create({
       desk,
       cards,
       minBoardWidth: MIN_SIZE.board[0],
       shownIds,
       minHeightOf,
+      lowestBottomOf,
       setHeight,
       isDragging: () => isDragging,
       keepDeskChange,
@@ -673,14 +677,13 @@
           const { node } = cards[id]
           const pushes = above && (!first || saved[above.id]?.fitted)
           const clear = pushes && above.node.offsetTop + above.node.offsetHeight + CARD_GAP_PX
-          // Below the desk's bottom it would leave the window, so the card the solver put it under stays over it.
-          const fits = clear + minHeightOf(id) <= desk.clientHeight - EDGE_MARGIN_PX
-          if (saved[id]?.fitted && clear && node.offsetTop < clear && fits) {
+          // With less room than its least height it would leave the column, so the card the solver put it under stays over it.
+          const room = lowestBottomOf(id) - clear
+          if (saved[id]?.fitted && clear && node.offsetTop < clear && room >= minHeightOf(id)) {
             node.style.top = `${clear}px`
-            // Setting `top` alone leaves the card's height running past the desk's bottom.
-            const room = desk.clientHeight - EDGE_MARGIN_PX - clear
+            // Setting `top` alone leaves the card's height running past the column's bottom.
             if (node.offsetHeight > room) {
-              setHeight(node, Math.max(minHeightOf(id), room))
+              setHeight(node, room)
             }
             keepFitted([id])
           }
