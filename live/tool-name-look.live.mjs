@@ -74,20 +74,20 @@ describe('a tool\'s name on the page', () => {
     assert.equal(await region(page, 'Mode').getByRole('combobox', { name: 'Tool' }).inputValue(), 'Sudoku Corner')
   })
 
-  it('draws the mode smaller and muted on a chip, the Mouse heading and the Board label, and smaller but not muted over the board', async () => {
+  it('draws the mode smaller and muted on a chip, the Mouse heading and the Board label', async () => {
     const { page } = opened
     await pin(page, SIX)
     await useTool(page, UNPINNED)
     await useTool(page, SIX[1])
     await settleTo(() => boardLabel(page).locator('.ui-tool-text').textContent(), 'Sudoku Corner')
-    const read = await page.evaluate(() => ['.ui-pins .ui-chip-label', '.ui-recent .ui-chip-label', '.ui-hname', '.ui-tool-text', '.ui-flash'].map((selector) => {
+    const read = await page.evaluate(() => ['.ui-pins .ui-chip-label', '.ui-recent .ui-chip-label', '.ui-hname', '.ui-tool-text'].map((selector) => {
       const mode = document.querySelector(`${selector} .ui-mode`)
       const style = getComputedStyle(mode)
       return { selector, em: Math.round(parseFloat(style.fontSize) / parseFloat(getComputedStyle(mode.parentElement).fontSize) * 100) / 100, opacity: style.opacity }
     }))
     assert.deepEqual(read.map((r) => [r.selector, r.em, r.opacity]), [
       ['.ui-pins .ui-chip-label', 0.86, '0.72'], ['.ui-recent .ui-chip-label', 0.86, '0.72'], ['.ui-hname', 0.86, '0.72'],
-      ['.ui-tool-text', 0.86, '0.72'], ['.ui-flash', 0.86, '1']])
+      ['.ui-tool-text', 0.86, '0.72']])
   })
 
   it('leaves a one-part name whole', async () => {

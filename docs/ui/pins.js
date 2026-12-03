@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel, pinPaint } = window.pinList
-  const { el, iconButton, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, chipStrip } = window.uiKit
+  const { el, iconButton, onDeskReady, readStored, fitToolName, chipStrip } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
@@ -273,46 +273,13 @@
     })
     window.uiKeys.describe('Tools', [{ keys: PIN_SHORTCUT, text: 'With a tool focused in the Mode picker, pin or unpin it' }])
 
-    const flash = el('div', { class: 'ui-flash', 'aria-hidden': 'true' })
-    cards.board.node.append(flash)
-
-    // The flash sits at the top of the grid's visible part, centred: the board canvas's box cut to what the body shows, so a
-    // zoomed or scrolled board keeps it in view. The canvas, not the board's wrapper, which also holds the coordinate bands.
-    const FLASH_INSET_PX = 6
-    function placeFlash () {
-      const card = cards.board.node.getBoundingClientRect()
-      const view = visibleBox(cards.board.body)
-      const canvas = [...cards.board.body.querySelectorAll('canvas')].find((c) => c.offsetWidth > 0).getBoundingClientRect()
-      const left = Math.max(view.left, canvas.left)
-      const right = Math.min(view.right, canvas.right)
-      const top = Math.max(view.top, canvas.top)
-      // A board scrolled out of the body's view leaves no overlap: the flash then sits on the body's own top edge.
-      const box = left < right && top < view.bottom ? { left, right, top } : view
-      flash.style.left = `${(box.left + box.right) / 2 - card.left}px`
-      flash.style.top = `${box.top - card.top + FLASH_INSET_PX}px`
-    }
-
-    const FLASH_KEYFRAMES = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 1 }]
-    const FLASH_MS = 800
-
-    // Each call starts the fade again; the name fades out on its own. `paint` is null for a tool that is not pinned.
-    function flashTool (tool, paint) {
-      flash.replaceChildren(...toolNameNodes(nameParts(tool)))
-      flash.style.setProperty('--ui-flash-colour', paint?.colour ?? NEUTRAL_COLOUR)
-      flash.style.setProperty('--ui-flash-ink', paint?.ink ?? '')
-      flash.style.setProperty('--ui-flash-shadow', paint?.flashShadow ?? '')
-      placeFlash()
-      flash.getAnimations().forEach((animation) => animation.cancel())
-      flash.animate(FLASH_KEYFRAMES, { duration: FLASH_MS, easing: 'ease-out' })
-    }
-
     let lastKey = null
     let drawn = ''
 
     // A tool that was just landed on, by a pin or by a pick that matches one, comes back with that pin's style; while it
     // stays current a style change is the pin's new one.
     function followTool () {
-      // A tool a hold lends is no landing: it flashes nothing and changes no pin.
+      // A tool a hold lends is no landing: it changes no pin.
       if (engine.getState().held) {
         return
       }
@@ -320,10 +287,6 @@
       const index = list.land(current)
       const landed = lastKey !== null && toolKey(current) !== lastKey
       lastKey = toolKey(current)
-      const tool = findTool(tools, current)
-      if (landed && tool) {
-        flashTool(tool, index >= 0 ? paintOf(current) : null)
-      }
       if (index < 0) {
         return
       }
