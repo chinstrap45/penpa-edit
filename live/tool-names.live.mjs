@@ -245,20 +245,21 @@ describe('the Board card\'s colour cue', () => {
     const dot = label.querySelector('.ui-dot')
     return dot && getComputedStyle(dot).backgroundColor
   })
-  const currentTabFill = async (page, name) => {
+  // The current chip's ring, which a light colour darkens, and its tab's fill.
+  const currentChip = async (page, name) => {
     const chip = region(page, 'Pinned').locator('.ui-chip.is-current', { hasText: name })
     await chip.waitFor()
     await animationsDone(page)
-    return chip.locator('.ui-chip-num').evaluate((node) => getComputedStyle(node).backgroundColor)
+    return chip.evaluate((node) => ({ ring: getComputedStyle(node).borderTopColor, fill: getComputedStyle(node.querySelector('.ui-chip-num')).backgroundColor }))
   }
 
-  it('takes the current pin\'s chip colour for the label\'s ring and the frame, for each of three Sudoku pins', async () => {
+  it('takes the current chip\'s ring for the label and its tab\'s colour for the frame, for each of three Sudoku pins', async () => {
     const { page } = opened
     const seen = []
     for (const [submode, name] of [['1', 'Sudoku Normal'], ['2', 'Sudoku Corner'], ['3', 'Sudoku Centre']]) {
       await setTool(page, { mode: 'sudoku', submode })
-      const fill = await currentTabFill(page, name)
-      await settleTo(() => cue(page), { ring: fill, frame: fill }, name)
+      const { ring, fill } = await currentChip(page, name)
+      await settleTo(() => cue(page), { ring, frame: fill }, name)
       seen.push(fill)
     }
     assert.equal(new Set(seen).size, 3, `three pins, three colours: ${seen}`)

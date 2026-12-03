@@ -3,8 +3,10 @@
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
-import { settle } from './settle.mjs'
+import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
+import { DARK_LETTER, FIRST_SIX } from './pin-colour-values.mjs'
+import { openList, presetList } from './pin-card.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -149,42 +151,127 @@ describe('top-bar buttons', () => {
   }
 })
 
-// The least relative luminance a pin colour may have: under it hues darken toward one another and are hard to tell apart at chip size.
-const PIN_MIN_LUMINANCE = 0.14
+// The least relative luminance a pin colour may have: under it hues darken toward one another and are hard to tell apart at chip
+// size. The darkest of Chris's six, plum, is about 0.137.
+const PIN_MIN_LUMINANCE = 0.13
+const PINS = 24
+// An unclipped channel this far outside 0 to 1 is rounding.
+const GAMUT_SLACK = 0.001
+
+async function openWithPins (theme) {
+  const opened = await openIn(theme)
+  const { page } = opened
+  await page.evaluate((n) => {
+    const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
+    if (keys.length !== 1) throw new Error(`expected one saved pin set, found ${keys.length}`)
+    const pins = engine.listTools().slice(0, n).map(({ mode, submode }) => ({ mode, submode, style: null }))
+    localStorage.setItem(keys[0], JSON.stringify({ pins }))
+  }, PINS)
+  await page.reload()
+  await waitForDesk(page)
+  await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}` })
+  await animationsDone(page)
+  return opened
+}
+
+const readPinsInPage = () => {
+  const { parse, over, luminance, ratio } = window.__helpers()
+  return [...document.querySelectorAll('.ui-pins .ui-chip')].map((chip) => {
+    const value = getComputedStyle(chip).getPropertyValue('--ui-pin-colour').trim()
+    if (!value) throw new Error('a chip has no --ui-pin-colour')
+    // A colour converted to sRGB keeps its channels unclipped, so one outside the gamut shows below 0 or above 1.
+    const probe = chip.appendChild(document.createElement('i'))
+    probe.style.color = `color(from ${value} srgb r g b)`
+    const channels = getComputedStyle(probe).color.match(/^color\(srgb (\S+) (\S+) (\S+)\)$/).slice(1).map(Number)
+    probe.remove()
+    const ground = window.__groundOf(chip, parse, over)
+    const text = over(parse(getComputedStyle(chip.querySelector('.ui-chip-main')).color), ground)
+    const tab = getComputedStyle(chip.querySelector('.ui-chip-num'))
+    return {
+      name: chip.innerText,
+      channels,
+      luminance: luminance(parse(value)),
+      letter: ratio(parse(tab.color), parse(tab.backgroundColor)),
+      text: ratio(text, ground),
+      tab: tab.backgroundColor,
+      ink: tab.color
+    }
+  })
+}
 
 describe('pin colours', () => {
   for (const theme of ['light', 'dark']) {
-    it(`are mid-light, hold white text on their tabs, and leave each chip's text readable, for 24 pins in the ${theme} theme`, async () => {
-      const { context, page } = await openIn(theme)
-      await page.evaluate(() => {
-        const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
-        if (keys.length !== 1) throw new Error(`expected one saved pin set, found ${keys.length}`)
-        const pins = engine.listTools().slice(0, 24).map(({ mode, submode }) => ({ mode, submode, style: null }))
-        localStorage.setItem(keys[0], JSON.stringify({ pins }))
-      })
-      await page.reload()
-      await waitForDesk(page)
-      await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}` })
-      await animationsDone(page)
-      const chips = await page.evaluate(() => {
-        const { parse, over, luminance, ratio } = window.__helpers()
-        return [...document.querySelectorAll('.ui-pins .ui-chip')].map((chip) => {
-          const value = getComputedStyle(chip).getPropertyValue('--ui-pin-colour').trim()
-          if (!value) throw new Error('a chip has no --ui-pin-colour')
-          const colour = parse(value)
-          const ground = window.__groundOf(chip, parse, over)
-          const text = over(parse(getComputedStyle(chip.querySelector('.ui-chip-main')).color), ground)
-          return { name: chip.innerText, luminance: luminance(colour), white: ratio([255, 255, 255, 255], colour), text: ratio(text, ground), tab: getComputedStyle(chip.querySelector('.ui-chip-num')).backgroundColor }
-        })
-      })
-      assert.equal(chips.length, 24, 'every pin has a chip')
-      assert.deepEqual(chips.filter((c) => c.white < WCAG_AA_TEXT).map((c) => c.name), [], 'white text on each pin colour, as a chip\'s tab and the Board label show it')
+    it(`are mid-light, inside sRGB, hold a letter on their tabs, and leave each chip's text readable, for ${PINS} pins in the ${theme} theme`, async () => {
+      const { context, page } = await openWithPins(theme)
+      const chips = await page.evaluate(readPinsInPage)
+      assert.equal(chips.length, PINS, 'every pin has a chip')
+      assert.deepEqual(chips.filter((c) => c.letter < WCAG_AA_TEXT).map((c) => `${c.name} ${c.letter.toFixed(2)}`), [], 'the letter on each tab')
+      assert.deepEqual(chips.filter((c) => c.channels.some((v) => v < -GAMUT_SLACK || v > 1 + GAMUT_SLACK)).map((c) => `${c.name} ${c.channels}`), [], 'every colour is one sRGB holds')
       assert.deepEqual(chips.filter((c) => c.luminance < PIN_MIN_LUMINANCE).map((c) => `${c.name} ${c.luminance.toFixed(3)}`), [], 'no pin colour is dark')
       assert.deepEqual(chips.filter((c) => c.text < WCAG_AA_TEXT).map((c) => `${c.name} ${c.text.toFixed(2)}`), [], 'each chip\'s text on its own ground')
       assert.equal(new Set(chips.map((c) => c.tab)).size, chips.length, 'each chip\'s tab is its own colour')
       await context.close()
     })
+
+    it(`shows the first six, in order, on the chips, the Board label's tab and the board frame in the ${theme} theme`, async () => {
+      const { context, page } = await openWithPins(theme)
+      const want = []
+      for (const [colour, letter] of FIRST_SIX) {
+        want.push([await computedColour(page, colour), await computedColour(page, letter)])
+      }
+      const chips = await page.evaluate(readPinsInPage)
+      assert.deepEqual(chips.slice(0, FIRST_SIX.length).map((c) => [c.tab, c.ink]), want)
+      const pins = await page.evaluate(() => window.pinList.list.snapshot())
+      for (const [i, [colour, letter]] of want.entries()) {
+        await useTool(page, { mode: pins[i].mode, submode: pins[i].submode })
+        const readBoard = () => page.evaluate(() => {
+          const tab = getComputedStyle(document.querySelector('[data-testid="board-tool-name"] .ui-chip-num'))
+          return [tab.backgroundColor, tab.color, getComputedStyle(document.querySelector('.ui-card-board')).outlineColor]
+        })
+        await settleTo(readBoard, [colour, letter, colour], `pin ${i}`)
+      }
+      await context.close()
+    })
+
+    it(`writes the flashed name of a dark-letter pin in that letter, at ${WCAG_AA_TEXT}:1 over the white board, in the ${theme} theme`, async () => {
+      const { context, page } = await openWithPins(theme)
+      const pins = await page.evaluate(() => window.pinList.list.snapshot())
+      const dark = await computedColour(page, DARK_LETTER)
+      for (const [i, [, letter]] of FIRST_SIX.entries()) {
+        if (letter !== DARK_LETTER) continue
+        await useTool(page, { mode: pins[i].mode, submode: pins[i].submode })
+        const flash = await page.evaluate(() => {
+          const { parse, over, ratio } = window.__helpers()
+          const style = getComputedStyle(document.querySelector('.ui-flash'))
+          const ground = over(parse(style.backgroundColor), [255, 255, 255, 255])
+          return { ink: style.color, ratio: ratio(parse(style.color), ground) }
+        })
+        assert.equal(flash.ink, dark, `pin ${i}`)
+        assert.ok(flash.ratio >= WCAG_AA_TEXT, `pin ${i}: ${flash.ratio.toFixed(2)}:1`)
+      }
+      await context.close()
+    })
+
+    it(`holds the note beside "Puzzle defaults" in the preset list at ${WCAG_AA_TEXT}:1 in the ${theme} theme`, async () => {
+      const { context, page } = await openIn(theme)
+      await openList(page)
+      const note = await presetList(page).locator('.ui-entry-note').evaluate((node) => {
+        const { parse, over, ratio } = window.__helpers()
+        const ground = window.__groundOf(node, parse, over)
+        return ratio(over(parse(getComputedStyle(node).color), ground), ground)
+      })
+      assert.ok(note >= WCAG_AA_TEXT, `${note.toFixed(2)}:1`)
+      await context.close()
+    })
   }
+
+  it('are measured right by the UI\'s own luminance, which reads an oklch() colour', async () => {
+    const { context, page } = await openIn('light')
+    const [gold, white] = await page.evaluate(() => ['oklch(0.64 0.13 82)', 'oklch(1 0 0)'].map(window.uiKit.luminance))
+    assert.equal(gold.toFixed(2), '0.26')
+    assert.equal(white.toFixed(2), '1.00')
+    await context.close()
+  })
 })
 
 describe('the dark theme elsewhere', () => {

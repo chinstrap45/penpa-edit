@@ -226,7 +226,7 @@ describe('pin colours', () => {
       await waitForDesk(page)
       await settleTo(async () => (await chipColours(page)).length, 3)
       const drawn = await chipColours(page)
-      assert.equal(drawn.every((c) => /^hsl\(\d/.test(c)), true, `colours: ${drawn}`)
+      assert.equal(drawn.every((c) => /^oklch\(0\.\d/.test(c)), true, `colours: ${drawn}`)
       assert.equal(new Set(drawn).size, 3)
     }))
   }
