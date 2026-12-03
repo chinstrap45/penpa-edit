@@ -62,12 +62,45 @@ const CLUE_TOOLS = [
   'symbol/arrow_eight', 'symbol/sudokuetc', 'number/1', 'number/5'
 ]
 
-// The genres with solving tools of their own; a Sudoku variant is Classic sudoku.
-const EXPECTED_GENRES = [
-  'Classic sudoku', 'Sudoku with lines and marks', 'Slitherlink', 'Tapa', 'Star battle', 'Tents', 'Heyawake', 'Nurikabe', 'LITS',
-  'Battleships', 'Minesweeper', 'Akari', 'Sun and moon', 'Statue park', 'Kakuro', 'Kurotto', 'Pentominous', 'Yajilin', 'Pencils',
-  'Darts', 'Anglers', 'Hotaru beam', 'Masyu', 'Fillomino', 'Nonogram', 'Hashi', 'Skyscrapers'
+// Chris's list of 2026-12-02 (#613), in the order the preset list shows it.
+const SUDOKU = 'Sudoku, Kakuro, Skyscrapers'
+const SUDOKU_LINES = 'Sudoku with lines and marks'
+const PATHS = 'Masyu, Anglers, Hotaru beam, Pencils, Paths with walls'
+const SHADING = 'Nurikabe, Heyawake, LITS, Tapa, Kurotto, Statue park, Nonogram'
+const SUDOKU_TOOLS = ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/']
+const BUILT_IN_ROWS = [
+  ['Number placement', SUDOKU, SUDOKU_TOOLS],
+  ['Number placement', SUDOKU_LINES, [...SUDOKU_TOOLS, 'combi/linex']],
+  ['Loops and paths', PATHS, ['combi/linex', 'surface/']],
+  ['Loops and paths', 'Slitherlink', ['combi/edgexoi']],
+  ['Loops and paths', 'Yajilin', ['combi/yajilin']],
+  ['Loops and paths', 'Hashi', ['combi/hashi']],
+  ['Shading', SHADING, ['combi/blpo', 'surface/']],
+  ['Shading', 'Yin-Yang', ['combi/blwh', 'surface/']],
+  ['Regions', 'Fillomino, Pentominous', ['number/1', 'number/7', 'combi/edgex', 'surface/']],
+  ['Objects and placement', 'Star battle', ['combi/star', 'surface/']],
+  ['Objects and placement', 'Tents', ['combi/tents', 'surface/']],
+  ['Objects and placement', 'Battleships', ['combi/battleship', 'surface/']],
+  ['Objects and placement', 'Akari', ['combi/akari', 'surface/']],
+  ['Objects and placement', 'Minesweeper', ['combi/mines', 'surface/']]
 ]
+
+// A tool, and the tools that store all it stores (the table in research/pin-presets-audit-2026-12.md). Surface is not here:
+// it has colours no other tool places.
+const COVERED_BY = {
+  'line/1': ['combi/linex', 'combi/linedir', 'combi/yajilin', 'combi/lineox', 'combi/hashi'],
+  'line/4': ['combi/linex', 'combi/linedir', 'combi/yajilin'],
+  'combi/linex': ['combi/linedir', 'combi/yajilin', 'combi/lineox'],
+  'combi/lineox': ['combi/linex'],
+  'lineE/1': ['combi/edgex', 'combi/edgexoi'],
+  'lineE/4': ['combi/edgex', 'combi/edgexoi'],
+  'combi/edgex': ['combi/edgexoi'],
+  'number/1': ['sudoku/1']
+}
+
+const builtInRows = (page) => presetList(page).getByRole('group').evaluateAll((groups) => groups
+  .filter((g) => g.getAttribute('aria-label') !== 'This puzzle')
+  .flatMap((g) => [...g.querySelectorAll('[role=option][data-tools]')].map((o) => [g.getAttribute('aria-label'), o.textContent, o.dataset.tools.split(',')])))
 
 describe('the built-in presets', () => {
   let opened
@@ -78,25 +111,28 @@ describe('the built-in presets', () => {
   })
   after(async () => { await opened?.context.close() })
 
-  it('cover every common genre, filed by genre group', async () => {
+  it('are the 14 rows, in order, under the five genre groups', async () => {
     const { page } = opened
     await openList(page)
-    const names = await offered(page)
+    const rows = await builtInRows(page)
     const titles = await groupTitles(page)
     await page.keyboard.press('Escape')
-    for (const genre of EXPECTED_GENRES) {
-      assert.equal(names.includes(genre), true, `${genre} is offered`)
-    }
+    assert.deepEqual(rows, BUILT_IN_ROWS)
     assert.deepEqual(titles, ['This puzzle', 'Number placement', 'Loops and paths', 'Shading', 'Regions', 'Objects and placement'])
-    assert.equal(names.length, new Set(names).size, 'no name is offered twice')
+  })
+
+  it('hold no two equal sets, and no tool another tool in its set covers', async () => {
+    const presets = await readPresets(opened.page)
+    const sets = presets.map(({ tools }) => [...tools].sort().join())
+    assert.deepEqual(presets.filter((_, i) => sets.indexOf(sets[i]) !== i).map((p) => p.name), [], 'sets equal to an earlier one')
+    const covered = presets.flatMap(({ name, tools }) => tools.flatMap((key) =>
+      (COVERED_BY[key] ?? []).filter((other) => tools.includes(other)).map((other) => `${name}: ${key} is covered by ${other}`)))
+    assert.deepEqual(covered, [])
   })
 
   it('pin no Sudoku clue-drawing tool, and every Sudoku preset pins the three entry modes first', async () => {
     const { page } = opened
     const presets = await readPresets(page)
-    const toolsOf = (name) => presets.find((preset) => preset.name === name)?.tools
-    assert.deepEqual(toolsOf('Classic sudoku'), ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/'])
-    assert.deepEqual(toolsOf('Sudoku with lines and marks'), ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/', 'combi/linex'])
     for (const { name, tools } of presets) {
       if (tools.includes('sudoku/1')) {
         assert.deepEqual(tools.slice(0, 3), ['sudoku/1', 'sudoku/2', 'sudoku/3'], `${name} starts with the entry modes`)
@@ -128,7 +164,7 @@ describe('loading a built-in preset', () => {
   it('replaces the pins with its set', async () => {
     const { page } = opened
     await settleTo(() => chipCount(page), 5)
-    await choosePreset(page, 'Classic sudoku')
+    await choosePreset(page, SUDOKU)
     await settleTo(() => chipCount(page), 4)
     assert.deepEqual(await walkPins(page, 4), ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/'])
   })
@@ -142,7 +178,7 @@ describe('typing in the preset field', () => {
   it('filters the list by name, and by genre group', async () => {
     const { page } = opened
     await presetField(page).fill('masyu')
-    assert.deepEqual(await offered(page), ['Masyu'])
+    assert.deepEqual(await offered(page), [PATHS])
     await presetField(page).fill('loops')
     const loops = await optionsOfGroup(page, 'Loops and paths')
     assert.equal(loops.includes('Slitherlink'), true)
@@ -152,6 +188,21 @@ describe('typing in the preset field', () => {
     assert.equal(await presetList(page).getByText('No preset matches.').count(), 1)
     await page.keyboard.press('Escape')
     await closed(page)
+  })
+
+  it('keeps a row in the list for each genre its name lists, and Enter loads it', async () => {
+    const { page } = opened
+    for (const [, name, tools] of BUILT_IN_ROWS.filter(([, name]) => name.includes(', '))) {
+      for (const genre of name.split(', ')) {
+        await presetField(page).click()
+        await presetField(page).fill(genre)
+        assert.equal((await offered(page)).includes(name), true, `${genre} leaves ${name} in the list`)
+        await page.keyboard.press('Enter')
+        await closed(page)
+        await pinnedCard(page).locator('.ui-preset-undo').getByText(`Loaded “${name}”.`).waitFor()
+        await settleTo(() => chipCount(page), tools.length, `${genre}: one pin per tool`)
+      }
+    }
   })
 
   it('picks the highlighted preset with Arrow keys and Enter, and hands the keyboard back to the board', async () => {
@@ -187,14 +238,14 @@ describe('typing in the preset field', () => {
       assert.equal((await offered(page)).some((t) => t.startsWith('Puzzle defaults')), true, `${word} finds it`)
     }
     await presetField(page).fill('')
-    await star(page, 'Masyu').click()
+    await star(page, PATHS).click()
     await presetField(page).fill('default')
     await page.keyboard.press('ArrowDown')
     assert.equal(await presetList(page).locator('[role=option][aria-selected=true]').innerText().then((t) => t.startsWith('Puzzle defaults')), true, 'it is highlighted')
     await page.keyboard.press('Shift+Enter')
     await presetField(page).fill('')
-    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Masyu'], 'Shift+Enter starred nothing, and the stars survive')
-    await star(page, 'Masyu').click()
+    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), [PATHS], 'Shift+Enter starred nothing, and the stars survive')
+    await star(page, PATHS).click()
     await page.keyboard.press('Escape')
     await closed(page)
   })
@@ -204,7 +255,7 @@ describe('typing in the preset field', () => {
     await presetField(page).click()
     await presetField(page).fill('pen')
     await page.keyboard.press('Enter')
-    await pinnedCard(page).locator('.ui-preset-undo').getByText('Loaded “Pentominous”.').waitFor()
+    await pinnedCard(page).locator('.ui-preset-undo').getByText(`Loaded “${PATHS}”.`).waitFor()
   })
 
   it('Puzzle defaults replaces the pins and shows the Undo line', async () => {
@@ -212,7 +263,7 @@ describe('typing in the preset field', () => {
     const tabSet = await page.evaluate(() => engine.tabSet().map((t) => `${t.mode}/${t.submode ?? ''}`))
     const seeded = tabSet.length
     assert.equal(seeded > 0, true, 'the link seeds pins')
-    await choosePreset(page, 'Classic sudoku')
+    await choosePreset(page, SUDOKU)
     await choosePreset(page, 'Puzzle defaults')
     await settleTo(() => chipCount(page), seeded)
     assert.deepEqual(await walkPins(page, seeded), tabSet, 'the link\'s own pins, in its order')
@@ -227,14 +278,14 @@ describe('typing in the preset field', () => {
     await page.keyboard.press('Shift+Enter')
     await presetList(page).waitFor()
     assert.equal(await chipCount(page), before, 'no preset was loaded')
-    assert.equal(await star(page, 'Masyu').getAttribute('aria-pressed'), 'false', 'and none was starred')
+    assert.equal(await star(page, PATHS).getAttribute('aria-pressed'), 'false', 'and none was starred')
     await page.keyboard.press('Escape')
     await closed(page)
   })
 
   it('picks with the mouse and hands the keyboard back to the board', async () => {
     const { page } = opened
-    await choosePreset(page, 'Classic sudoku')
+    await choosePreset(page, SUDOKU)
     await assertTabCyclesPins(page, ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/'])
   })
 })
@@ -248,33 +299,33 @@ describe('favourites', () => {
     const { page } = opened
     await openList(page)
     assert.equal(await hasFavourites(page), false, 'no favourites yet')
-    assert.equal(await star(page, 'Masyu').getAttribute('aria-pressed'), 'false')
-    await star(page, 'Masyu').click()
-    assert.equal(await star(page, 'Masyu').getAttribute('aria-pressed'), 'true')
+    assert.equal(await star(page, PATHS).getAttribute('aria-pressed'), 'false')
+    await star(page, PATHS).click()
+    assert.equal(await star(page, PATHS).getAttribute('aria-pressed'), 'true')
     assert.equal((await groupTitles(page))[1], 'Favourites', 'right after the puzzle\'s own entry')
-    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Masyu'])
-    assert.equal((await optionsOfGroup(page, 'Loops and paths')).includes('Masyu'), false, 'moved out of its genre group')
+    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), [PATHS])
+    assert.equal((await optionsOfGroup(page, 'Loops and paths')).includes(PATHS), false, 'moved out of its genre group')
     await page.keyboard.press('Escape')
 
     await page.reload()
     await waitForDesk(page)
     await openList(page)
-    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Masyu'])
-    await star(page, 'Masyu').click()
+    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), [PATHS])
+    await star(page, PATHS).click()
     assert.equal(await hasFavourites(page), false, 'the group goes with its last star')
-    assert.equal((await optionsOfGroup(page, 'Loops and paths')).includes('Masyu'), true, 'back in its genre group')
+    assert.equal((await optionsOfGroup(page, 'Loops and paths')).includes(PATHS), true, 'back in its genre group')
     await page.keyboard.press('Escape')
   })
 
   it('a star on a built-in preset that no longer exists is ignored, with no page error', async () => {
     const { page } = opened
-    await page.evaluate(() => localStorage.setItem('chinstrap.pinPresetStars', JSON.stringify(['built-in:Kropki', 'built-in:Masyu'])))
+    await page.evaluate(() => localStorage.setItem('chinstrap.pinPresetStars', JSON.stringify(['built-in:Kropki', 'built-in:Masyu', 'built-in:Slitherlink'])))
     await page.reload()
     await waitForDesk(page)
     await openList(page)
-    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Masyu'])
+    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Slitherlink'], 'a renamed row\'s star goes with its old name')
     assert.equal(await presetList(page).getByRole('option', { name: 'Kropki' }).count(), 0)
-    await star(page, 'Masyu').click()
+    await star(page, 'Slitherlink').click()
     assert.equal(await page.evaluate(() => localStorage.getItem('chinstrap.pinPresetStars')), '[]', 'the stale star left storage with the next write')
     await page.keyboard.press('Escape')
     await closed(page)
@@ -287,16 +338,16 @@ describe('favourites', () => {
     await presetField(page).fill('lines and marks')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Shift+Enter')
-    assert.equal(await star(page, 'Sudoku with lines and marks').getAttribute('aria-pressed'), 'true')
-    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Sudoku with lines and marks'])
+    assert.equal(await star(page, SUDOKU_LINES).getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await optionsOfGroup(page, 'Favourites'), [SUDOKU_LINES])
     await page.keyboard.press('Shift+Enter')
-    assert.equal(await star(page, 'Sudoku with lines and marks').getAttribute('aria-pressed'), 'false')
+    assert.equal(await star(page, SUDOKU_LINES).getAttribute('aria-pressed'), 'false')
     await page.keyboard.press('Shift+Enter')
     await page.keyboard.press('Enter')
     await closed(page)
     await settleTo(() => chipCount(page), 5)
     await openList(page)
-    await star(page, 'Sudoku with lines and marks').click()
+    await star(page, SUDOKU_LINES).click()
     await page.keyboard.press('Escape')
   })
 })
@@ -441,7 +492,7 @@ describe('deleting a saved preset', () => {
     const { page } = opened
     await openList(page)
     assert.equal(await presetList(page).getByRole('button', { name: /^Delete preset/ }).count(), 2, 'one per saved preset, none on a built-in')
-    assert.equal(await presetList(page).locator('[role=option][data-tools]').filter({ hasText: /^Masyu$/ }).count(), 1)
+    assert.equal(await presetList(page).locator('[role=option][data-tools]').filter({ hasText: new RegExp(`^${PATHS}$`) }).count(), 1)
     await deleteButton(page, 'First').click()
     assert.deepEqual(await optionsOfGroup(page, 'Your presets'), ['Second'])
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap.pinPresets')).map((p) => p.name).join()), 'Second')
@@ -531,7 +582,7 @@ describe('stored favourites this page did not write', () => {
     const { page } = opened
     await openList(page)
     assert.equal(await hasFavourites(page), false)
-    assert.equal((await offered(page)).includes('Classic sudoku'), true)
+    assert.equal((await offered(page)).includes(SUDOKU), true)
     await page.keyboard.press('Escape')
   })
 })
