@@ -206,8 +206,7 @@ describe('the Mouse card while stepping through the pins', () => {
       if (preset) await choosePreset(page, preset)
       const reads = await mouseAtEachPin(page)
       assert.deepEqual(reads.map(({ spare, ...read }) => read), reads.map(() => ({ h: reads[0].h, overflow: 0, lastRowBelow: 0 })))
-      // Rules takes the room the tallest pin leaves (Chris, 2026-11-17); a link with no rules keeps Rules one line tall,
-      // and Mouse takes the column.
+      // Rules takes the room the tallest pin leaves (Chris, 2026-11-17); a link with no rules shows no Rules card.
       if (!hasRules) return
       const tightest = Math.min(...reads.map((read) => read.spare))
       assert.equal(tightest <= MOUSE_SLACK_PX, true, `Mouse keeps ${tightest}px below its tallest pin's last row`)

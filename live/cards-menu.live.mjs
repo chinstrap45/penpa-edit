@@ -14,7 +14,7 @@ import { settle } from './settle.mjs'
 const browser = useBrowser()
 
 const FULL_HD = { viewport: { width: 1920, height: 1080 } }
-// The link carries rules, so the Rules card is more than its one-line note, and pins, so Z, X, C and V and Tab have tools.
+// The link carries rules, so there is a Rules card, and pins, so Z, X, C and V and Tab have tools.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 const PINS = ['Sudoku Normal', 'Line Normal', 'Wall']
 const LEFT = ['Rules', 'Mouse']
