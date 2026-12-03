@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
+import { DARK_LETTER, FIRST_SIX } from './pin-colour-values.mjs'
+import { openList, presetList } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -151,14 +153,6 @@ describe('top-bar buttons', () => {
 // size. The darkest of Chris's six, plum, is about 0.137.
 const PIN_MIN_LUMINANCE = 0.13
 const PINS = 24
-const WHITE_LETTER = 'oklch(1 0 0)'
-// #14171c.
-const DARK_LETTER = 'oklch(0.2037 0.011 260.67)'
-// Chris's six (2026-12-02), by colour number, each with its tab's letter.
-const FIRST_SIX = [
-  ['oklch(0.55 0.13 255)', WHITE_LETTER], ['oklch(0.53 0.13 320)', WHITE_LETTER], ['oklch(0.64 0.13 82)', DARK_LETTER],
-  ['oklch(0.53 0.13 140)', WHITE_LETTER], ['oklch(0.65 0.11 0)', DARK_LETTER], ['oklch(0.54 0.13 45)', WHITE_LETTER]
-]
 // An unclipped channel this far outside 0 to 1 is rounding.
 const GAMUT_SLACK = 0.001
 
@@ -236,7 +230,46 @@ describe('pin colours', () => {
       }
       await context.close()
     })
+
+    it(`writes the flashed name of a dark-letter pin in that letter, at ${WCAG_AA_TEXT}:1 over the white board, in the ${theme} theme`, async () => {
+      const { context, page } = await openWithPins(theme)
+      const pins = await page.evaluate(() => window.pinList.list.snapshot())
+      const dark = await computedColour(page, DARK_LETTER)
+      for (const [i, [, letter]] of FIRST_SIX.entries()) {
+        if (letter !== DARK_LETTER) continue
+        await useTool(page, { mode: pins[i].mode, submode: pins[i].submode })
+        const flash = await page.evaluate(() => {
+          const { parse, over, ratio } = window.__helpers()
+          const style = getComputedStyle(document.querySelector('.ui-flash'))
+          const ground = over(parse(style.backgroundColor), [255, 255, 255, 255])
+          return { ink: style.color, ratio: ratio(parse(style.color), ground) }
+        })
+        assert.equal(flash.ink, dark, `pin ${i}`)
+        assert.ok(flash.ratio >= WCAG_AA_TEXT, `pin ${i}: ${flash.ratio.toFixed(2)}:1`)
+      }
+      await context.close()
+    })
+
+    it(`holds the note beside "Puzzle defaults" in the preset list at ${WCAG_AA_TEXT}:1 in the ${theme} theme`, async () => {
+      const { context, page } = await openIn(theme)
+      await openList(page)
+      const note = await presetList(page).locator('.ui-entry-note').evaluate((node) => {
+        const { parse, over, ratio } = window.__helpers()
+        const ground = window.__groundOf(node, parse, over)
+        return ratio(over(parse(getComputedStyle(node).color), ground), ground)
+      })
+      assert.ok(note >= WCAG_AA_TEXT, `${note.toFixed(2)}:1`)
+      await context.close()
+    })
   }
+
+  it('are measured right by the UI\'s own luminance, which reads an oklch() colour', async () => {
+    const { context, page } = await openIn('light')
+    const [gold, white] = await page.evaluate(() => ['oklch(0.64 0.13 82)', 'oklch(1 0 0)'].map(window.uiKit.luminance))
+    assert.equal(gold.toFixed(2), '0.26')
+    assert.equal(white.toFixed(2), '1.00')
+    await context.close()
+  })
 })
 
 describe('the dark theme elsewhere', () => {

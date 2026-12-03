@@ -62,7 +62,7 @@
   const FIRST_PIN_COLOURS = [[0.55, 0.13, 255], [0.53, 0.13, 320], [0.64, 0.13, 82], [0.53, 0.13, 140], [0.65, 0.11, 0], [0.54, 0.13, 45]]
   // Later numbers step the golden ratio round the arc from terracotta on to rose, so none is red and each lands in a wide gap
   // left, and take these softnesses in turn. The start was picked by searching for the widest least OKLab distance among the
-  // first 12 and the first 24 colours.
+  // first 12 and the first 24 colours (research/pin-colours-612.md).
   const GENERATED_SOFTNESSES = [[0.65, 0.13], [0.54, 0.13], [0.65, 0.07]]
   const ARC_FROM_DEG = 45
   const ARC_SPAN_DEG = 315
@@ -102,17 +102,21 @@
     return `oklch(${lightness} ${fits} ${hue})`
   }
 
-  // What colour number `n` draws: the pin's colour, the letter on its keycap tab and its ring in the light theme.
+  function generatedColour (index) {
+    const turn = (ARC_START_TURN + index * GOLDEN_TURN) % 1
+    return [...GENERATED_SOFTNESSES[index % GENERATED_SOFTNESSES.length], Number((ARC_FROM_DEG + ARC_SPAN_DEG * turn).toFixed(2))]
+  }
+
+  // What colour number `n` draws: the pin's colour, the letter on its keycap tab, its ring in the light theme, and the shadow
+  // under its flashed name ('' for desk.css's own, which only a white name wants).
   function pinPaint (n) {
-    const turn = (ARC_START_TURN + (n - FIRST_PIN_COLOURS.length) * GOLDEN_TURN) % 1
-    const [lightness, chroma, hue] = FIRST_PIN_COLOURS[n] ?? [
-      ...GENERATED_SOFTNESSES[(n - FIRST_PIN_COLOURS.length) % GENERATED_SOFTNESSES.length],
-      Number((ARC_FROM_DEG + ARC_SPAN_DEG * turn).toFixed(2))
-    ]
+    const [lightness, chroma, hue] = FIRST_PIN_COLOURS[n] ?? generatedColour(n - FIRST_PIN_COLOURS.length)
+    const darkLetter = lightness > DARK_LETTER_ABOVE_L
     return {
       colour: oklchInSrgb(lightness, chroma, hue),
-      ink: lightness > DARK_LETTER_ABOVE_L ? DARK_LETTER : WHITE_LETTER,
-      ring: oklchInSrgb(Math.min(lightness, LIGHT_RING_MAX_L), chroma, hue)
+      ink: darkLetter ? DARK_LETTER : WHITE_LETTER,
+      ring: oklchInSrgb(Math.min(lightness, LIGHT_RING_MAX_L), chroma, hue),
+      flashShadow: darkLetter ? 'transparent' : ''
     }
   }
 

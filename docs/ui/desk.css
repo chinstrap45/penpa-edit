@@ -252,7 +252,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-chip button:focus-visible { outline: 2px solid #3b6fd4; outline-offset: -3px; }
 
 .ui-flash { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none;
-    padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: #fff; font-size: 22px; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
+    padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: var(--ui-flash-ink, oklch(1 0 0)); font-size: 22px; text-shadow: 0 1px 2px var(--ui-flash-shadow, oklch(0 0 0 / 45%)); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
 /* Not muted: the flash's ground is a solid colour. */
 .ui-flash .ui-mode { opacity: 1; }
 
@@ -298,7 +298,7 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-preset-undo-btn { color: #8aa6e0; }
 .ui-dark .ui-preset-undo { background: #343946; }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: #2c3d5e; }
-.ui-dark .ui-group-title { color: #a9b0bd; }
+.ui-dark .ui-group-title, .ui-dark .ui-entry-note { color: oklch(0.7557 0.0202 262.99); }
 .ui-dark .ui-stylebtn, .ui-dark .ui-edgebtn { background: #2f333d; color: #eef0f4; border-color: #4a5060; }
 .ui-dark .ui-stylebtn[aria-pressed="true"], .ui-dark .ui-edgebtn[aria-pressed="true"] { background: #2c3d5e; }
 .ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); --ui-chip-ground: oklch(0.2844 0.0158 264.28); }

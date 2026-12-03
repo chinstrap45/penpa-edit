@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import vm from 'node:vm'
+import { FIRST_SIX } from '../live/pin-colour-values.mjs'
 
 const read = (path) => readFileSync(new URL(`../docs/ui/${path}`, import.meta.url), 'utf8')
 const sandbox = { window: {} }
@@ -24,16 +25,11 @@ const keys = (list) => list.snapshot().map((p) => `${p.mode}/${p.submode ?? ''}`
 const newList = (pinned, saved = null) => createPinList({ tools: TOOLS, saved: saved ?? { pins: pinned, colours: {} }, seed: () => [A, B] })
 
 const oklchOf = (css) => css.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/).slice(1).map(Number)
-const WHITE_LETTER = 'oklch(1 0 0)'
-// #14171c.
-const DARK_LETTER = 'oklch(0.2037 0.011 260.67)'
 const MANY = 200
 
 describe('colours', () => {
   it('draws the first six numbers as blue, plum, gold, leaf green, dusty rose and terracotta, each with its letter', () => {
-    assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => [pinPaint(n).colour, pinPaint(n).ink]), [
-      ['oklch(0.55 0.13 255)', WHITE_LETTER], ['oklch(0.53 0.13 320)', WHITE_LETTER], ['oklch(0.64 0.13 82)', DARK_LETTER],
-      ['oklch(0.53 0.13 140)', WHITE_LETTER], ['oklch(0.65 0.11 0)', DARK_LETTER], ['oklch(0.54 0.13 45)', WHITE_LETTER]])
+    assert.deepEqual(FIRST_SIX.map((_, n) => [pinPaint(n).colour, pinPaint(n).ink]), FIRST_SIX)
   })
 
   it('gives every number its own colour, none stronger than chroma 0.13 and none between rose and terracotta, where red is', () => {

@@ -295,10 +295,12 @@
     const FLASH_KEYFRAMES = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 1 }]
     const FLASH_MS = 800
 
-    // Each call starts the fade again; the name fades out on its own.
-    function flashTool (tool, colour) {
+    // Each call starts the fade again; the name fades out on its own. `paint` is null for a tool that is not pinned.
+    function flashTool (tool, paint) {
       flash.replaceChildren(...toolNameNodes(nameParts(tool)))
-      flash.style.setProperty('--ui-flash-colour', colour)
+      flash.style.setProperty('--ui-flash-colour', paint?.colour ?? NEUTRAL_COLOUR)
+      flash.style.setProperty('--ui-flash-ink', paint?.ink ?? '')
+      flash.style.setProperty('--ui-flash-shadow', paint?.flashShadow ?? '')
       placeFlash()
       flash.getAnimations().forEach((animation) => animation.cancel())
       flash.animate(FLASH_KEYFRAMES, { duration: FLASH_MS, easing: 'ease-out' })
@@ -320,7 +322,7 @@
       lastKey = toolKey(current)
       const tool = findTool(tools, current)
       if (landed && tool) {
-        flashTool(tool, index >= 0 ? paintOf(current).colour : NEUTRAL_COLOUR)
+        flashTool(tool, index >= 0 ? paintOf(current) : null)
       }
       if (index < 0) {
         return
