@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT, setTheme } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, useBrowser, openSettings, showSection, WCAG_AA_TEXT, setTheme } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -100,8 +100,12 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
       await openSettings(page)
-      await animationsDone(page)
-      assert.deepEqual(await contrastViolations(page), [])
+      for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']) {
+        await showSection(page, section)
+        await page.mouse.move(0, 0)
+        await animationsDone(page)
+        assert.deepEqual(await contrastViolations(page), [], section)
+      }
     })
 
     it('holds with the Change size dialog open', async (t) => {
@@ -135,15 +139,15 @@ describe('the contrast check', () => {
     t.after(() => context.close())
     await openSettings(page)
     await animationsDone(page)
-    await page.addStyleTag({ content: 'wa-dialog[open] legend { color: #ddd !important; }' })
+    await page.addStyleTag({ content: 'wa-dialog[open] .ui-help { color: #ddd !important; }' })
     const found = await contrastViolations(page)
-    assert.ok(found.some((line) => line.includes('legend')), `a planted #ddd legend is reported: ${JSON.stringify(found)}`)
+    assert.ok(found.some((line) => line.includes('ui-help')), `a planted #ddd help line is reported: ${JSON.stringify(found)}`)
   })
 
   it('fails on a planted low-contrast colour in the welcome dialog', async (t) => {
     const { context, page } = await openWelcomeIn('light')
     t.after(() => context.close())
-    await page.addStyleTag({ content: '.ui-welcome li { color: #ddd !important; }' })
+    await page.addStyleTag({ content: '.ui-welcome p { color: #ddd !important; }' })
     const found = await contrastViolations(page, WELCOME_DIALOG)
     assert.ok(found.some((line) => line.includes('ui-welcome')), `a planted #ddd welcome line is reported: ${JSON.stringify(found)}`)
   })

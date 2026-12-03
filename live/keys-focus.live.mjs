@@ -140,7 +140,7 @@ describe('with Settings open', () => {
     await first.focus()
     const focusAfterWrap = () => page.evaluate(({ selector, first }) => {
       const dialog = document.querySelector('wa-dialog[open]')
-      const controls = [...dialog.querySelectorAll(`.ui-settings-group :is(${selector})`)].filter((control) => !control.disabled)
+      const controls = [...dialog.querySelectorAll(`.ui-set :is(${selector})`)].filter((control) => !control.disabled)
       const at = document.activeElement
       return { onWrapTarget: controls.includes(at) && at.getAttribute('label') !== first, name: at.getAttribute('label') ?? at.tagName }
     }, { selector: DIALOG_CONTROL, first: firstLabel })
@@ -165,7 +165,7 @@ describe('with Settings open on a puzzle that hides its first Sudoku control', (
 
   it('Tab past the last control wraps to a control of the dialog, not to the page body', async () => {
     const { page } = opened
-    await page.evaluate(() => { document.querySelector('wa-dialog[open] wa-button:last-of-type')?.focus() })
+    await page.evaluate(() => { [...document.querySelectorAll('wa-dialog[open] wa-switch')].filter((node) => node.checkVisibility()).at(-1).focus() })
     for (let i = 0; i < TABS_PAST_THE_DIALOG; i++) {
       await page.keyboard.press('Tab')
       await afterTimeouts(page)

@@ -3,7 +3,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird } from './board-coordinates.mjs'
@@ -55,6 +55,7 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     const visible = async () => {
       await openSettings(page)
+      await showSection(page, 'Page')
       const shown = await Promise.all(SUB_SWITCHES.map((name) => page.getByRole('switch', { name }).isVisible()))
       await closeSettings(page)
       return shown
@@ -65,6 +66,7 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
     await flipSettingsSwitch(page, SWITCH)
     assert.deepEqual(await visible(), [false, false, false], 'hidden again when they are turned off')
     await openSettings(page)
+    await showSection(page, 'Page')
     await flipSwitch(page, SWITCH)
     assert.deepEqual(await Promise.all(SUB_SWITCHES.map((name) => page.getByRole('switch', { name }).isVisible())), [true, true, true], 'shown at once in the open dialog')
     await flipSwitch(page, SWITCH)
@@ -245,6 +247,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     const cropped = await page.evaluate(boardBoxesInPage)
     assert.ok(isCropped(cropped), 'the empty ring is cropped by default')
     await openSettings(page)
+    await showSection(page, 'Page')
     assert.equal(await isCropSwitchChecked(page), true, 'the switch is on by default')
     await flipSwitch(page, CROP_SWITCH)
     await closeSettings(page)
@@ -263,6 +266,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await waitForDesk(page)
     assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the ring is still shown after a reload')
     await openSettings(page)
+    await showSection(page, 'Page')
     assert.equal(await isCropSwitchChecked(page), false, 'the switch is still off after a reload')
     await flipSwitch(page, CROP_SWITCH)
     await closeSettings(page)
@@ -287,6 +291,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await flipSettingsSwitch(page, CROP_SWITCH)
     // The switch is read back, so the flip has been applied before the board is compared.
     await openSettings(page)
+    await showSection(page, 'Page')
     assert.equal(await isCropSwitchChecked(page), false, 'the switch is off')
     await closeSettings(page)
     assert.deepEqual(await page.evaluate(boardBoxesInPage), on, 'the board is where it was')

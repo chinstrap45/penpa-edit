@@ -269,6 +269,7 @@ describe('the chips', () => {
 describe('Settings', () => {
   it('has no Reset pins button', inPinnedPage(async (page) => {
     await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('tab', { name: 'Page' }).click()
     await page.getByRole('button', { name: 'Reset layout' }).first().waitFor()
     assert.equal(await page.getByRole('button', { name: /Reset pins/ }).count(), 0)
   }))

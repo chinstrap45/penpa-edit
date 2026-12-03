@@ -3,7 +3,7 @@
 // page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
+import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, showSection, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme } from './page.mjs'
 import { DARK_LETTER, FIRST_SIX } from './pin-colour-values.mjs'
 import { openList, presetList } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -310,15 +310,19 @@ describe('the dark theme elsewhere', () => {
     await page.addScriptTag({ content: `window.__dialogButtons = ${dialogButtonsInPage}` })
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialogButtons = () => settle(() => page.evaluate(() => window.__dialogButtons()), null)
-    await page.locator('wa-dialog[open] wa-button', { hasText: 'Reset layout' }).waitFor()
-    await animationsDone(page)
-    const inSettings = await dialogButtons()
+    const inSettings = []
+    for (const section of ['Progress', 'Page', 'Help']) {
+      await showSection(page, section)
+      await animationsDone(page)
+      inSettings.push(...await dialogButtons())
+    }
     const neutral = inSettings.filter((b) => !b.variant || b.variant === 'neutral')
     assert.ok(neutral.length >= 2, `the dialog has neutral buttons: ${JSON.stringify(inSettings)}`)
     assert.deepEqual(neutral.filter((b) => b.fill >= DARK_BUTTON_LUMINANCE).map((b) => b.name), [], 'no neutral button is a light slab')
     // A disabled button is dimmed on purpose, so it is held to the graphic bar, as in the top bar.
     assert.deepEqual(inSettings.filter((b) => b.text < (b.disabled ? WCAG_GRAPHIC : WCAG_AA_TEXT)).map((b) => `${b.name} ${b.text.toFixed(2)}`), [], 'settings button text at 4.5:1')
 
+    await showSection(page, 'Progress')
     await page.locator('wa-dialog[open] wa-button[variant="danger"]').first().click()
     await page.locator('wa-dialog[open][label*="Clear"] wa-button').first().waitFor()
     await animationsDone(page)

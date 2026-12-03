@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { SCRIPT_ENTRY_URL } from '../test/redirect-urls.mjs'
-import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings } from './page.mjs'
+import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, showSection } from './page.mjs'
 
 const browser = useBrowser()
 
 const DISCORD_URL = 'https://discord.com/users/184770560356646923'
 
-describe('the footer of Settings', () => {
+describe('the contact lines in Settings, under About', () => {
   it('names @ChinStrap on Discord and links the Redirect script, each in a new tab that leaves the page as it was', async (t) => {
     const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { served: true })
     t.after(() => context.close())
     const dialog = await openSettings(page)
+    await showSection(page, 'About')
     const footer = dialog.locator('.ui-settings-footer')
     assert.match(await footer.textContent(), /Questions, bugs or suggestions\? Message me on Discord: @ChinStrap/)
     const links = await footer.getByRole('link').evaluateAll((nodes) => nodes.map((n) => [n.href, n.target, n.rel]))

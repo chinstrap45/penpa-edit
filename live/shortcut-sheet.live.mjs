@@ -1,4 +1,4 @@
-// The keyboard shortcut sheet of `solve.html`: `?` or Settings → Keys opens it, Escape closes it and hands the keyboard back,
+// The keyboard shortcut sheet of `solve.html`: `?` or Settings → Help opens it, Escape closes it and hands the keyboard back,
 // its Z X C V row says whether the setting is on, and each group's keys do what the sheet says. Real key presses; the sheet is
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
@@ -62,10 +62,11 @@ describe('the keyboard shortcut sheet', () => {
     assert.equal(await box.inputValue(), '?')
   })
 
-  it('Settings → Keys has a button that opens it', async (t) => {
+  it('Settings → Help has a button that opens it', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.getByRole('tab', { name: 'Help', exact: true }).click()
     await page.locator('wa-dialog[label="Settings"][open]').getByRole('button', { name: SHEET }).click()
     await sheetOf(page).waitFor({ state: 'attached' })
   })

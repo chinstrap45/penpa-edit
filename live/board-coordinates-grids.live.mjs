@@ -5,7 +5,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
 import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, assertLabelsReadable, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
@@ -84,6 +84,7 @@ async function assertBands (page, columns, rows) {
 
 const switchChecked = async (page) => {
   await openSettings(page)
+  await showSection(page, 'Page')
   const checked = await page.getByRole('switch', { name: SWITCH }).isChecked()
   await closeSettings(page)
   return checked
