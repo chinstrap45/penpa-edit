@@ -9,6 +9,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
     --ui-bar-z: 950;
     /* White on it is 6.6:1. */
     --ui-neutral-colour: #585d68;
+    --ui-chip-ink: oklch(0.2846 0.0073 95.32);
     position: fixed;
     inset: 0;
     z-index: 10;
@@ -141,7 +142,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-mode { font-size: .86em; opacity: .72; }
 
 /* The current pin's chip, 24px tall in the 28px header; a tool that is not pinned has the neutral colour and no tab. */
-.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); display: flex; align-items: center; box-sizing: border-box; height: 24px; margin-left: auto; padding-right: 10px; font-size: 14px; line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: #2b2a26;
+.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); display: flex; align-items: center; box-sizing: border-box; height: 24px; margin-left: auto; padding-right: 10px; font-size: 14px; line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
     /* One line with the whole name as its tooltip, so a long name never makes the header taller. */
     min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: 7px; }
 .ui-tool-name > .ui-chip-num { width: 24px; font-size: 12px; }
@@ -212,10 +213,10 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4
 .ui-card-recent .ui-body { min-height: 0; }
 /* The empty note is as tall as a chip: the room the desk reserves under Pinned is measured off whichever the strip holds. */
 .ui-chip, .ui-pins-empty { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
-.ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(14px * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid #d9d4c7; border-radius: 7px; background: #fff; color: #2b2a26; white-space: nowrap; user-select: none; }
+.ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(14px * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: 7px; background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
 .ui-chip:hover { background: #f6f4ee; }
-.ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-colour); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, #fff); }
+.ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-colour); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
 .ui-pins-empty { display: flex; align-items: center; grid-column: 1 / -1; margin: 0; font-size: 12px; color: #6b6656; }
@@ -300,13 +301,13 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-dark .ui-group-title { color: #a9b0bd; }
 .ui-dark .ui-stylebtn, .ui-dark .ui-edgebtn { background: #2f333d; color: #eef0f4; border-color: #4a5060; }
 .ui-dark .ui-stylebtn[aria-pressed="true"], .ui-dark .ui-edgebtn[aria-pressed="true"] { background: #2c3d5e; }
-.ui-dark .ui-chip { background: #262a32; border-color: #3d4350; color: #e3e6eb; }
+.ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); }
+.ui-dark .ui-chip { background: oklch(0.2844 0.0158 264.28); border-color: oklch(0.3825 0.0236 265.69); }
 .ui-dark .ui-chip:hover { background: #2f343e; }
 /* The ring is lightened: the pin's own colour is under 3:1 against its dark tint, and the neutral grey further under. */
-.ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, #fff); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, #262a32); }
-.ui-dark .ui-tool-name { color: #e3e6eb; }
+.ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, oklch(0.2844 0.0158 264.28)); }
 /* A white ring, so a style dot still shows on the dark label. */
-.ui-dark .ui-tool-name .ui-dot { border-color: #fff; }
+.ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
 .ui-dark .ui-pins-empty { color: #a9b0bd; }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
