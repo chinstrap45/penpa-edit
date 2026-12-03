@@ -212,7 +212,7 @@ for (const theme of ['light', 'dark']) {
       const half = { height: 24, border: '0px', radius: '6px' }
       const shadowColour = await computedColour(page, 'oklch(0.3 0.02 90 / 0.3)')
       assert.deepEqual(read, {
-        track: { padding: '2px', radius: '8px', ground: want.track },
+        track: { padding: '2px', radius: '10px', ground: want.track },
         spare: 4,
         chosen: { ...half, colour: want.chosen, ground: want.chosenGround, weight: '600', shadow: want.chosenShadow?.(shadowColour) ?? 'none' },
         other: { ...half, colour: want.half, ground: CLEAR, weight: '400', shadow: 'none' }
@@ -276,7 +276,7 @@ describe('the quiet look in either theme', () => {
       const s = getComputedStyle(document.querySelector(selector))
       return [s.fontSize, s.fontWeight]
     }))
-    assert.deepEqual(read, [['22px', '600'], ['15px', '400']])
+    assert.deepEqual(read, [['22px', '600'], ['14px', '400']])
   })
 
   it('changes the frame and the header tool name over 120ms, and at once under reduced motion', async () => {
@@ -332,7 +332,7 @@ describe('the quiet look in either theme', () => {
         widths: [widthOf('11:11'), widthOf('00:00')]
       }
     })
-    assert.deepEqual(read.font, ['600', '15px', true, 'tabular-nums'])
+    assert.deepEqual(read.font, ['600', '16px', true, 'tabular-nums'])
     assert.equal(read.widths[0], read.widths[1])
   })
 })

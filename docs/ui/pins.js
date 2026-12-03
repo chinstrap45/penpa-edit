@@ -129,13 +129,20 @@
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
     const drawChips = chipStrip(strip)
-    // The strip's rows are told apart by their tops; with no pin, its one row is the empty note.
+    // The empty note can wrap taller than a chip, so with no pin its row counts as one chip: the note's own `min-height` and border.
+    function emptyNoteExcess (note) {
+      const { minHeight, borderTopWidth, borderBottomWidth } = getComputedStyle(note)
+      return note.offsetHeight - (parseFloat(minHeight) + parseFloat(borderTopWidth) + parseFloat(borderBottomWidth))
+    }
+    // The strip's rows are told apart by their tops.
     fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
       const rows = new Set(items.map((item) => item.offsetTop)).size
+      const note = strip.querySelector('.ui-pins-empty')
+      const excess = note ? emptyNoteExcess(note) : 0
       // A strip with no gap set reads `normal`, which is none.
-      const rowHeight = Math.max(0, ...items.map((item) => item.offsetHeight)) + (parseFloat(getComputedStyle(strip).rowGap) || 0)
-      return cards.pins.node.offsetHeight + Math.max(0, 3 - rows) * rowHeight
+      const rowHeight = Math.max(0, ...items.map((item) => item.offsetHeight)) - excess + (parseFloat(getComputedStyle(strip).rowGap) || 0)
+      return cards.pins.node.offsetHeight - excess + Math.max(0, 3 - rows) * rowHeight
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
