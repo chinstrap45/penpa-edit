@@ -16,6 +16,8 @@ export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']
 // desk.js's margin above and below the columns.
 export const TOP_MARGIN_PX = 12
 
+export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((edge) => Math.abs(a[edge] - b[edge]) <= slack)
+
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
 // Reads until two reads in a row agree. Each read follows two rendered frames, since a ResizeObserver runs only in a
