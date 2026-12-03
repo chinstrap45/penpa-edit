@@ -7,7 +7,7 @@ import {
   openSolvePage, puzzleSolveLinkInPage, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
   useUnpinnedTool, waitForDesk
 } from './page.mjs'
-import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, dragFrom, handlePoint, headPoint, overlaps, readDeskInPage, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -130,6 +130,54 @@ describe('what a link leaves empty is hidden', () => {
     const gone = await read(page)
     assert.equal(gone.cards.Recent, null)
     assertSame(gone, before, ['Board', 'Mouse', 'Pinned', 'Mode'])
+  })
+
+  it('moves a Board sized into the room of Recent out of its way when Recent arrives', async () => {
+    const page = await open(await sudoku9x9())
+    await dragFrom(page, await handlePoint(page, 'Board', 'right'), 200, 0)
+    const before = await read(page)
+    await useUnpinnedTool(page)
+    const { cards } = await read(page)
+    assert.equal(overlaps(before.cards.Board, cards.Recent), true, `the Board was sized into Recent's room: ${JSON.stringify([before.cards.Board, cards.Recent])}`)
+    assert.equal(overlaps(cards.Board, cards.Recent), false, `and makes way: ${JSON.stringify(cards)}`)
+  })
+
+  it('puts a Recent the kept layout never placed on the bottom of its column', async () => {
+    const page = await open(await newBoardSolveLink(browser()))
+    await toggleInCardsMenu(page, 'Recent')
+    await page.reload()
+    await waitForDesk(page)
+    await dragFrom(page, await headPoint(page, 'Mode'), -30, 0)
+    await toggleInCardsMenu(page, 'Recent')
+    const { desk, cards } = await read(page)
+    assert.equal(Math.abs(cards.Recent.y + cards.Recent.h - (desk.y + desk.h - TOP_MARGIN_PX)) <= SLACK_PX, true, JSON.stringify(cards))
+  })
+
+  // Recent dragged away from its column, then emptied by pinning its chips.
+  const moveAndEmptyRecent = async (page) => {
+    await useUnpinnedTool(page)
+    await dragFrom(page, await headPoint(page, 'Recent'), -420, -100)
+    const moved = (await read(page)).cards.Recent
+    await pinRecent(page)
+    assert.equal((await read(page)).cards.Recent, null)
+    return moved
+  }
+
+  it('brings Recent back where the solver put it after it was empty', async () => {
+    const page = await open(await sudoku9x9())
+    const moved = await moveAndEmptyRecent(page)
+    await useUnpinnedTool(page)
+    const { x, y, h } = (await read(page)).cards.Recent
+    assert.deepEqual({ x, bottom: Math.round(y + h) }, { x: moved.x, bottom: Math.round(moved.y + moved.h) })
+  })
+
+  it('forgets the place of an empty Recent on Reset layout', async () => {
+    const page = await open(await sudoku9x9())
+    const moved = await moveAndEmptyRecent(page)
+    await resetLayoutInSettings(page)
+    await useUnpinnedTool(page)
+    const { cards } = await read(page)
+    assert.equal(Math.abs(cards.Recent.x - cards.Mode.x) <= SLACK_PX && cards.Recent.x !== moved.x, true, JSON.stringify(cards))
   })
 
   it('keeps an empty Recent hidden when it is unticked and ticked again', async () => {
