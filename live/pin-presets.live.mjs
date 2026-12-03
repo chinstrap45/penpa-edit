@@ -1,5 +1,5 @@
-// Pin presets of `solve.html`: the Pinned card's "Pin presets" combobox loads a built-in set (one per genre, filed by
-// genre group) or one the solver saved, replacing the puzzle's pins. Typing filters the list; a star files a preset under Favourites;
+// Pin presets of `solve.html`: the Pinned card's "Pin presets" combobox loads a built-in set (for one genre, or the genres
+// its name lists, filed by genre group) or one the solver saved, replacing the puzzle's pins. Typing filters the list; a star files a preset under Favourites;
 // a saved set can be deleted, with an undo. Saved sets and stars are kept in localStorage and offered on every puzzle. The UI is
 // found by role and accessible name; the pins are read by walking them with Tab and by `engine.getTool()`.
 import assert from 'node:assert/strict'
@@ -90,17 +90,12 @@ const BUILT_IN_ROWS = [
 const COVERED_BY = {
   'line/1': ['combi/linex', 'combi/linedir', 'combi/yajilin', 'combi/lineox', 'combi/hashi'],
   'line/4': ['combi/linex', 'combi/linedir', 'combi/yajilin'],
-  'combi/linex': ['combi/linedir', 'combi/yajilin', 'combi/lineox'],
-  'combi/lineox': ['combi/linex'],
+  'combi/linex': ['combi/linedir', 'combi/yajilin'],
   'lineE/1': ['combi/edgex', 'combi/edgexoi'],
   'lineE/4': ['combi/edgex', 'combi/edgexoi'],
   'combi/edgex': ['combi/edgexoi'],
   'number/1': ['sudoku/1']
 }
-
-const builtInRows = (page) => presetList(page).getByRole('group').evaluateAll((groups) => groups
-  .filter((g) => g.getAttribute('aria-label') !== 'This puzzle')
-  .flatMap((g) => [...g.querySelectorAll('[role=option][data-tools]')].map((o) => [g.getAttribute('aria-label'), o.textContent, o.dataset.tools.split(',')])))
 
 describe('the built-in presets', () => {
   let opened
@@ -113,8 +108,8 @@ describe('the built-in presets', () => {
 
   it('are the 14 rows, in order, under the five genre groups', async () => {
     const { page } = opened
+    const rows = (await readPresets(page)).map(({ group, name, tools }) => [group, name, tools])
     await openList(page)
-    const rows = await builtInRows(page)
     const titles = await groupTitles(page)
     await page.keyboard.press('Escape')
     assert.deepEqual(rows, BUILT_IN_ROWS)
@@ -194,6 +189,9 @@ describe('typing in the preset field', () => {
     const { page } = opened
     for (const [, name, tools] of BUILT_IN_ROWS.filter(([, name]) => name.includes(', '))) {
       for (const genre of name.split(', ')) {
+        // Another load first, so the Loaded line and the pins waited for below can only come from this genre's Enter.
+        await choosePreset(page, 'Puzzle defaults')
+        await pinnedCard(page).locator('.ui-preset-undo').getByText('Loaded “Puzzle defaults”.').waitFor()
         await presetField(page).click()
         await presetField(page).fill(genre)
         assert.equal((await offered(page)).includes(name), true, `${genre} leaves ${name} in the list`)

@@ -11,11 +11,11 @@ export const openList = async (page) => {
   await presetField(page).click()
   await presetList(page).waitFor()
 }
-// Every preset the list offers, each as its name and the tool keys it pins; Escape closes the list.
+// Every preset the list offers, each as its group, its name and the tool keys it pins; Escape closes the list.
 export const readPresets = async (page) => {
   await openList(page)
   const presets = await presetList(page).locator('[role=option][data-tools]').evaluateAll((options) =>
-    options.map((o) => ({ name: o.textContent, tools: o.dataset.tools.split(',') })))
+    options.map((o) => ({ group: o.closest('[role=group]').getAttribute('aria-label'), name: o.textContent, tools: o.dataset.tools.split(',') })))
   await page.keyboard.press('Escape')
   await closed(page)
   return presets
