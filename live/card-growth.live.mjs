@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { useBrowser, newBoardSolveLink } from './page.mjs'
-import { CARD_GAP_PX, SLACK_PX } from './desk-layout.mjs'
+import { CARD_GAP_PX, RECENT_MIN_HEIGHT_PX, SLACK_PX } from './desk-layout.mjs'
 import { dragAction as drag, resizeAction as resize, scriptedList } from './ui-fuzz/actions.mjs'
 import { runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
@@ -19,6 +19,18 @@ const LOAD_DEFAULTS = ['preset load', 0]
 const puzzle = (name) => puzzles.find((p) => p.name === name)
 const replays = (name, steps) => runActionList({ openTarget: openTarget(browser()), puzzle: puzzle(name), actions: scriptedList(steps) })
 
+// Runs in the page. A card grown and squeezed in one frame ends at its old height, so its tallest is read as its height is set.
+function watchTallestInPage () {
+  window.tallestCards = {}
+  document.querySelectorAll('section.ui-card').forEach((node) => {
+    const name = node.getAttribute('aria-label')
+    const read = () => { window.tallestCards[name] = Math.max(window.tallestCards[name] ?? 0, node.offsetHeight) }
+    read()
+    new window.MutationObserver(read).observe(node, { attributeFilter: ['style'] })
+  })
+}
+
+// `tallest` is each card's greatest height during the last step.
 async function boxesAround (name, steps) {
   const target = await openTarget(browser())(puzzle(name))
   const boxes = async () => Object.fromEntries((await target.snapshot()).cards.filter((c) => c.shown).map((c) => [c.name, c.rect]))
@@ -29,9 +41,10 @@ async function boxesAround (name, steps) {
       await target.drawn()
     }
     const before = await boxes()
+    await target.page.evaluate(watchTallestInPage)
     await actions.at(-1).run({}, { page: target.page })
     await target.drawn()
-    return { before, after: await boxes() }
+    return { before, after: await boxes(), tallest: await target.page.evaluate(() => window.tallestCards) }
   } finally {
     await target.close()
   }
@@ -99,20 +112,61 @@ describe('a card that grows on a layout the solver changed', () => {
     assert.ok(bottom(after.Pinned) + CARD_GAP_PX <= after.Mode.y + SLACK_PX, `Pinned ends at ${bottom(after.Pinned)}, over Mode at ${after.Mode.y}`)
   })
 
-  // Mode dragged down and left, over Recent, which sits at the desk's bottom. The last load grows neither card, so the two
-  // tests below do not reach #391's squeeze (#617).
-  const MODE_DRAGGED_DOWN = [['mode pick', 232], drag('Mode', -240, 240), ['preset star', 39], ['mode pick', 465], ['preset load', 4]]
+  // Mode dragged down and left, over Recent, which sits at the desk's bottom; the second pick makes Mode shorter.
+  const MODE_OVER_RECENT = [['mode pick', 232], drag('Mode', -240, 240), ['mode pick', 465]]
+  // 20 px lower, the Sudoku row's load leaves no room under Mode for Recent's least height, so only the squeeze parts them.
+  const MODE_DRAGGED_DOWN = [['mode pick', 232], drag('Mode', -240, 240), drag('Mode', 0, 20), ['mode pick', 465], ['preset load', 1]]
+
+  it('Recent, moved down from under a Mode card dragged over it, keeps its column\'s bottom edge', async () => {
+    const { before, after } = await boxesAround('slitherlink', MODE_OVER_RECENT)
+    near(after.Recent.y, bottom(after.Mode) + CARD_GAP_PX, 'Recent\'s top')
+    assert.ok(after.Recent.y > before.Recent.y + SLACK_PX, 'Recent moved down')
+    near(bottom(after.Recent), bottom(before.Recent), 'Recent\'s bottom')
+  })
+
+  // Mode dragged off the right column, and Pinned dragged down the column to 10 px above Recent's place.
+  const PINNED_OVER_RECENT = [
+    drag('Mode', -240, 0), drag('Mode', -240, 0), drag('Pinned', 0, 240), drag('Pinned', 0, 240), drag('Pinned', 0, 80), drag('Pinned', 0, 20), drag('Pinned', 0, 20)
+  ]
+
+  for (const [recent, sizing] of [['Recent', []], ['Recent, made narrower by hand,', [resize('Recent', 'left', 20, 0)]]]) {
+    it(`${recent} moved down by a Pinned card that grows over it, keeps its column's bottom edge`, async () => {
+      const { before, after } = await boxesAround('slitherlink', [['mode pick', 232], ...sizing, ...PINNED_OVER_RECENT, LOAD_DEFAULTS])
+      assert.ok(after.Recent.y > before.Recent.y + SLACK_PX, 'Recent moved down')
+      near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
+      near(bottom(after.Recent), bottom(before.Recent), 'Recent\'s bottom')
+    })
+  }
+
+  it('Recent, opening where a Pinned card was dragged, goes under it and stops at its column\'s bottom edge', async () => {
+    const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), ['mode pick', 232]])
+    assert.equal(before.Recent, undefined)
+    near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
+    near(bottom(after.Recent), bottom(after.Board), 'Recent\'s bottom')
+  })
+
+  it('Recent, opening over a Pinned card that leaves it 3 px too little, squeezes Pinned and keeps its own least height', async () => {
+    // A tool that leaves Mode's height as it is, so nothing is sized again after the squeeze.
+    const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), drag('Pinned', 0, 20), ['mode pick', 465]])
+    near(bottom(after.Board) - bottom(before.Pinned) - CARD_GAP_PX, RECENT_MIN_HEIGHT_PX - 3, 'the room under Pinned')
+    assert.ok(after.Pinned.height < before.Pinned.height, 'Pinned was squeezed')
+    near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
+    near(after.Recent.height, RECENT_MIN_HEIGHT_PX, 'Recent\'s height')
+    near(bottom(after.Recent), bottom(after.Board), 'Recent\'s bottom')
+  })
 
   it('Recent and a Mode card dragged down and left, both grown by a preset load, stay clear (#391)', async () => {
     await replays('slitherlink', MODE_DRAGGED_DOWN)
   })
 
   it('the Mode card dragged there keeps its place, and Recent keeps its bottom edge, squeezed to the room under Mode (#391)', async () => {
-    const { before, after } = await boxesAround('slitherlink', MODE_DRAGGED_DOWN)
+    const { before, after, tallest } = await boxesAround('slitherlink', MODE_DRAGGED_DOWN)
+    assert.ok(tallest.Mode > before.Mode.height + SLACK_PX, `Mode grew: ${tallest.Mode} from ${before.Mode.height}`)
+    assert.ok(tallest.Recent > before.Recent.height + SLACK_PX, `Recent grew: ${tallest.Recent} from ${before.Recent.height}`)
     near(after.Mode.x, before.Mode.x, 'Mode\'s left')
     near(after.Mode.y, before.Mode.y, 'Mode\'s top')
     near(bottom(after.Recent), bottom(before.Recent), 'Recent\'s bottom')
-    assert.ok(bottom(after.Mode) + CARD_GAP_PX <= after.Recent.y + SLACK_PX, `Mode ends at ${bottom(after.Mode)}, over Recent at ${after.Recent.y}`)
+    near(after.Recent.y, bottom(after.Mode) + CARD_GAP_PX, 'Recent\'s top')
   })
 
   it('Rules, dragged by hand, stays clear of Mouse on a preset load', async () => {
