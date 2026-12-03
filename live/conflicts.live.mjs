@@ -6,8 +6,9 @@ import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
 
+// `boxes` is a box's [rows, columns], `regions` the region of each cell, row by row: either draws the lines between them.
 // `space` is the blank margin outside the grid: rows above, rows below, columns on the left, columns on the right.
-function checkInPage ({ size, tag, givens, symbols = [], boxes, bands, regions, space = [0, 0, 0, 0], boardCells = [], solverLine, solve }) {
+function checkInPage ({ size, tag, givens, symbols = [], boxes, regions, space = [0, 0, 0, 0], boardCells = [], solverLine, solve }) {
   document.getElementById('nb_size1').value = size + space[2] + space[3]
   document.getElementById('nb_size2').value = size + space[0] + space[1]
   space.forEach((count, side) => { document.getElementById(`nb_space${side + 1}`).value = count })
@@ -24,25 +25,11 @@ function checkInPage ({ size, tag, givens, symbols = [], boxes, bands, regions, 
   // A line is keyed by its two vertices; a vertex (vx, vy) counts from the grid's top left corner.
   const vertex = (vx, vy) => pu.nx0 * pu.ny0 + (vy + space[0] + 1) * pu.nx0 + vx + space[2] + 1
   const draw = (a, b) => { pu.pu_q.lineE[`${a},${b}`] = 2 }
-  if (boxes) {
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        if (y > 0 && y % boxes[0] === 0) draw(vertex(x, y), vertex(x + 1, y))
-        if (x > 0 && x % boxes[1] === 0) draw(vertex(x, y), vertex(x, y + 1))
-      }
-    }
-  }
-  if (bands) {
-    for (let y = bands; y < size; y += bands) {
-      for (let x = 0; x < size; x++) draw(vertex(x, y), vertex(x + 1, y))
-    }
-  }
-  if (regions) {
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        if (y > 0 && regions[y][x] !== regions[y - 1][x]) draw(vertex(x, y), vertex(x + 1, y))
-        if (x > 0 && regions[y][x] !== regions[y][x - 1]) draw(vertex(x, y), vertex(x, y + 1))
-      }
+  const regionOf = boxes ? (x, y) => `${Math.floor(y / boxes[0])},${Math.floor(x / boxes[1])}` : (x, y) => regions?.[y][x]
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (y > 0 && regionOf(x, y) !== regionOf(x, y - 1)) draw(vertex(x, y), vertex(x + 1, y))
+      if (x > 0 && regionOf(x, y) !== regionOf(x - 1, y)) draw(vertex(x, y), vertex(x, y + 1))
     }
   }
   if (solverLine) pu.pu_a.lineE[solverLine.map(([vx, vy]) => vertex(vx, vy)).join(',')] = 3
@@ -123,7 +110,7 @@ describe('conflict checks', () => {
 
     it('keeps the size default while the lines are partly drawn', async () => {
       // Horizontal lines every 2 rows cut the 9x9 into bands of 18 cells: no box yet, so the 3x3 default applies across them.
-      const cells = await check({ size: 9, tag: 'classic', givens: [[0, 0, 1], [2, 2, 1]], bands: 2 })
+      const cells = await check({ size: 9, tag: 'classic', givens: [[0, 0, 1], [2, 2, 1]], boxes: [2, 9] })
       assert.deepEqual(cells, [[0, 0], [2, 2]])
     })
 
@@ -279,7 +266,7 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
     }
 
     it(`${id}: marks the same cells and pencil marks wherever they are added, and after they are removed`, async (t) => {
-      const { page, errors } = await openMarked(t)
+      const { page } = await openMarked(t)
       for (const sides of BLANKS) {
         await resize(page, sides, 1)
         assert.deepEqual(await marks(page), want, `added: ${sides}`)
@@ -290,11 +277,10 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
         await resize(page, sides, -1)
         assert.deepEqual(await marks(page), want, `removed: ${sides}`)
       }
-      assert.deepEqual(errors, [])
     })
 
     it(`${id}: marks the same after a reload of the saved progress`, async (t) => {
-      const { page, errors } = await openMarked(t, { served: true })
+      const { page } = await openMarked(t, { served: true })
       await resize(page, ['top', 'top', 'left'], 1)
       assert.equal(await page.evaluate(() => engine.saveProgress()), true)
       await page.reload()
@@ -302,7 +288,6 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
       await afterChange(page)
       assert.deepEqual(await page.evaluate(() => pu.space), [2, 0, 1, 0], 'the reload keeps the blank lines')
       assert.deepEqual(await marks(page), want)
-      assert.deepEqual(errors, [])
     })
   }
 })

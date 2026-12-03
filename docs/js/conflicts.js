@@ -186,7 +186,7 @@ class Conflicts {
     // regions of at most n cells, else the size default: a region larger than that means the lines are still partly
     // drawn, and skipping its cells would switch the box check off for them.
     sudoku_box_cells(n, [box_h, box_w]) {
-        const regions = this.pu.getregiondata(n, n, "full", true, true);
+        const regions = this.pu.getregiondata(n, n, "full");
         const cells_of = {};
         for (let i = 0; i < n; i++) {
             for (let j = 0; j < n; j++) {
@@ -221,7 +221,7 @@ class Conflicts {
 
         // Determine regions from edges. We use "full" mode that takes edges from problem or solution
         // mode and accepts all normal edge styles
-        let regions_matrix = this.pu.getregiondata(r, c, "full", true, true); // caneff: without the blank margin (#637)
+        let regions_matrix = this.pu.getregiondata(r, c, "full");
         // Make a list of cells in each region
         let regions = {};
         for (let i = 0; i < r; i++) {

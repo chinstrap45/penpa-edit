@@ -4323,9 +4323,9 @@ class Puzzle {
         return matrix_local;
     }
 
-    // caneff: `grid_only` counts rows and columns from the grid's corner, not the board's, and leaves out every line in its blank margin (#637).
-    getregiondata(row_size, col_size, mode = "pu_q", alphabetical = true, grid_only = false) {
-        const [margin_top, , margin_left] = grid_only ? this.space : [0, 0, 0];
+    getregiondata(row_size, col_size, mode = "pu_q", alphabetical = true) {
+        // caneff: "full" mode counts rows and columns from the grid's corner, inside any blank margin, not from the board's (#637).
+        const [margin_top, , margin_left] = mode === "full" ? this.space : [0, 0, 0];
         // Regions
         var counter = 0;
         var cell_matrix = [];
@@ -4365,7 +4365,7 @@ class Puzzle {
                     pointA = Number(points[0]) - (this.nx0 * this.ny0);
                     pointA_x = (pointA % this.nx0) - margin_left; //column
                     pointA_y = parseInt(pointA / this.nx0) - margin_top; //row
-                    if (grid_only && !right_matrix[pointA_y - 1]) continue; // caneff: a row of the margin
+                    if (mode === "full" && !right_matrix[pointA_y - 1]) continue; // caneff: no such row to write to; a column outside the grid is never read
                     if ((Number(points[1]) - Number(points[0])) === 1) {
                         // data for up matrix
                         up_matrix[pointA_y - 1][pointA_x - 1] = 1;
@@ -4384,7 +4384,7 @@ class Puzzle {
                 pointA = Number(points[0]) - (this.nx0 * this.ny0);
                 pointA_x = (pointA % this.nx0) - margin_left; //column
                 pointA_y = parseInt(pointA / this.nx0) - margin_top; //row
-                if (grid_only && !right_matrix[pointA_y - 1]) continue; // caneff: a row of the margin
+                if (mode === "full" && !right_matrix[pointA_y - 1]) continue; // caneff: no such row to write to; a column outside the grid is never read
                 if ((Number(points[1]) - Number(points[0])) === 1) {
                     // data for up matrix
                     up_matrix[pointA_y - 1][pointA_x - 1] = 1;
