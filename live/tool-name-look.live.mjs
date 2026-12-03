@@ -2,8 +2,8 @@
 // the Board card's label as a small copy of the current pin's chip, and the contrast of all of it in both themes.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { animationsDone, computedColour, contrastHelpersInPage, DESK_SIZE, groundOfInPage, NEUTRAL_COLOUR, newBoardSolveLink, opacityOfInPage, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { pinChips } from './pin-card.mjs'
+import { addContrastHelpers, animationsDone, computedColour, DESK_SIZE, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -13,7 +13,6 @@ const browser = useBrowser()
 const CUT_SLACK_PX = 0.01
 const HEADER_PX = 28
 const LABEL_PX = 24
-const ICON_OPACITY = '0.55'
 
 const tool = (mode, submode = null) => ({ mode, submode })
 const SIX = [tool('sudoku', '1'), tool('sudoku', '2'), tool('sudoku', '3'), tool('line', '1'), tool('number', '1'), tool('surface')]
@@ -297,7 +296,7 @@ describe('the Board card\'s label', () => {
   })
 })
 
-// Runs in the page. The contrast of every muted mode name, chip icon and current ring on the page against what is behind it.
+// Runs in the page. The contrast of every muted mode name, drawn chip icon and current ring on the page against what is behind it.
 const readContrast = () => {
   const { parse, over, ratio } = window.__helpers()
   const ground = (node) => window.__groundOf(node, parse, over)
@@ -308,8 +307,8 @@ const readContrast = () => {
   const where = (node) => `${node.closest('section').getAttribute('aria-label')} ${node.closest('.ui-chip, .ui-tool-name, .ui-headline').textContent}`
   const muted = [...document.querySelectorAll('.ui-chip .ui-mode, .ui-tool-name .ui-mode, .ui-headline .ui-mode')]
     .map((node) => ({ what: `mode of ${where(node)}`, got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))
-  const icons = [...document.querySelectorAll('.ui-chip-unpin, .ui-chip .ui-pin-toggle')]
-    .map((node) => ({ what: `icon of ${where(node)}`, got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))
+  const icons = [...document.querySelectorAll('.ui-chip:is(:hover, :focus-within) .ui-chip-unpin, .ui-chip .ui-pin-toggle')]
+    .map((node) => ({ what: `icon of ${where(node)}`, minus: node.matches('.ui-chip-unpin'), got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))
   const rings = [...document.querySelectorAll('.ui-chip.is-current, .ui-tool-name')].flatMap((node) => {
     const ring = parse(getComputedStyle(node).borderTopColor)
     return [['its body', ground(node)], ['what surrounds it', ground(node.parentElement)]]
@@ -324,7 +323,7 @@ describe('contrast', () => {
   for (const theme of ['light', 'dark']) {
     it(`holds muted text at ${WCAG_AA_TEXT}:1 and rings and icons at ${WCAG_GRAPHIC}:1, on plain, tinted and hovered chips in the ${theme} theme`, async () => {
       const { context, page } = await open()
-      await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
+      await addContrastHelpers(page)
       await setTheme(page, theme)
       const tools = await page.evaluate(([n, loose]) => engine.listTools()
         .filter((t) => window.toolGuide.nameParts(t).mode && window.toolGuide.toolKey(t) !== window.toolGuide.toolKey(loose))
@@ -334,9 +333,11 @@ describe('contrast', () => {
       const low = []
       const seen = { muted: 0, icons: 0, rings: 0 }
       const hues = new Set()
+      let minuses = 0
       const check = async (state) => {
         await animationsDone(page)
         const read = await page.evaluate(readContrast)
+        minuses += read.icons.filter((r) => r.minus).length
         for (const [kind, least] of [['muted', WCAG_AA_TEXT], ['icons', WCAG_GRAPHIC], ['rings', WCAG_GRAPHIC]]) {
           seen[kind] += read[kind].length
           low.push(...read[kind].filter((r) => r.got < least).map((r) => `${state}: ${r.what} ${r.got.toFixed(2)}`))
@@ -357,8 +358,10 @@ describe('contrast', () => {
       }
       assert.deepEqual(low, [])
       assert.ok(Object.values(seen).every((n) => n > 0), JSON.stringify(seen))
+      assert.ok(minuses > 0, 'a pin\'s minus was measured')
       assert.equal(hues.size, PIN_HUES + 1, 'every pin\'s own ring, and the neutral one')
-      assert.equal(await page.locator('.ui-chip-unpin').first().evaluate((node) => getComputedStyle(node).opacity), ICON_OPACITY)
+      await mains(page, 'Pinned').first().hover()
+      assert.equal(await page.locator('.ui-chip-unpin').first().evaluate((node) => getComputedStyle(node).opacity), SHOWN_MINUS_OPACITY)
       await context.close()
     })
   }
