@@ -326,7 +326,8 @@
         'body.engine-mounted #float-key { display: none !important; }\n'
   document.head.appendChild(chromeStyle)
 
-  const THEME_KEY = 'chinstrap-solve-theme-v1'
+  // Both are defined before the first frame by the script live/build-solve.mjs puts at the top of solve.html's body.
+  const { THEME_KEY, hasPuzzleData } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
   function savedTheme () {
     return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
@@ -356,14 +357,31 @@
   // (`tabSet`) and leaves Penpa+'s files as they are.
   window.advancecontrol_off = function () {}
 
-  // Resolves when boot() has loaded the link's puzzle in solve mode; rejects with boot()'s error, which main.js already
-  // shows, or with reopenInSolveMode's, shown here. An edit link never resolves: the page reloads. A page with no link
-  // never resolves either.
+  // Resolves when boot() has loaded the link's puzzle in solve mode; rejects with boot()'s error, or with the error of
+  // what follows it here. An edit link never resolves: the page reloads. A page with no link never resolves either.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
+  // The UI answers a rejected `ready` with its paste page, so no popup and none of Penpa+'s page may stay.
+  function dropFailedLink (error) {
+    console.warn('engine: the link did not load', error)
+    const popup = Swal.getPopup()
+    if (popup) {
+      // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
+      popup.style.animation = 'none'
+      Swal.close()
+    }
+    document.body.classList.add('engine-no-puzzle')
+  }
+  // MVP gap: main.js hands boot()'s error to this global, which shows it in a popup and then makes the blank board
+  // Penpa+'s own handlers need.
+  const penpaBootFailed = window.bootFailed
+  window.bootFailed = function (error) {
+    try {
+      penpaBootFailed(error)
+    } finally {
+      dropFailedLink(error)
+    }
+  }
   const penpaBoot = window.boot
-  // A copy of boot()'s own test for a link (general.js): a query with `p=`, else any `#` data. general.js is upstream's, so
-  // it is copied rather than edited to export it.
-  const hasPuzzleData = () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1
   window.boot = function () {
     if (!hasPuzzleData()) {
       document.body.classList.add('engine-no-puzzle')
@@ -404,7 +422,11 @@
       }
       resolveBoot()
     }, rejectBoot).catch((error) => {
-      errorMsg(DOMPurify.sanitize(String(error)))
+      // A throw with the puzzle already in solve mode is a bug in what follows boot(), not a damaged link.
+      if (pu.mmode === 'solve') {
+        console.error(error)
+      }
+      dropFailedLink(error)
       rejectBoot(error)
     })
     return booting

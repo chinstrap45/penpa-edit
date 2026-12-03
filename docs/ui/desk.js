@@ -1073,7 +1073,7 @@
       setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
-  // A failed load needs no second report: main.js shows its error dialog. Anything else that stopped the desk is thrown
+  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk is thrown
   // again, so it shows as a page error.
   window.deskReady.catch((error) => engine.ready.then(() => { throw error }, () => {}))
 })()

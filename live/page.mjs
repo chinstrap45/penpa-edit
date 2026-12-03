@@ -369,6 +369,23 @@ export async function waitForDesk (page) {
   await page.evaluate(() => engine.ready)
 }
 
+// The solve page at `query` where it ends on the paste page (no link, or one that does not load), so no desk and no
+// welcome are waited for; a board opened from it afterwards finds the welcome seen. `setup` is `openPenpa`'s.
+export async function openPastePage (browser, query, { setup, contextOptions } = {}) {
+  const opened = await openPenpa(browser, query, {
+    solve: true,
+    welcome: true,
+    contextOptions,
+    setup: async (context) => {
+      await context.addInitScript(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
+      await setup?.(context)
+    }
+  })
+  const box = opened.page.getByRole('textbox', { name: 'Penpa+ link' })
+  await box.waitFor()
+  return { ...opened, box }
+}
+
 // Opens `link` on a page already open: the address changes only after the `#`, so a reload is what loads it.
 export async function loadLink (page, link) {
   await page.goto(page.url().split('#')[0] + link)
