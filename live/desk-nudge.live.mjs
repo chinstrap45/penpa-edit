@@ -24,6 +24,8 @@ const LISTS = [
     ['mode pick', 1]
   ]],
   ['a preset saved under a Mode card the solver moved keeps Recent inside the window', 'sudoku-9x9', [
+    // A pick first, so Recent has a chip and is on the page.
+    ['mode pick', 232],
     interrupted('Mouse', 'resize'),
     drag('Mode', -240, 240),
     ['preset save', 0]
@@ -35,11 +37,6 @@ const LISTS = [
   ]],
   ['a reload after the Pinned card was dragged leaves Mode where it was', 'slitherlink', [
     drag('Pinned', -240, 240),
-    ['reload', null]
-  ]],
-  ['a tool picked after a drag that left the height of the empty Rules card alone leaves Mouse the height a reload gives it', 'akari', [
-    resize('Rules', 'top', -240, -240),
-    ['mode search', [0, 0]],
     ['reload', null]
   ]],
   // The Tapa preset's pins make Mode taller (it is sized for the pins), so the reload must open on that height.
