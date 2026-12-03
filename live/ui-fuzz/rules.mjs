@@ -134,9 +134,10 @@ export const RULES = [
   {
     name: 'pin-keys-select-their-pin',
     check: ({ now, before, action }) => {
-      const labels = now.pins.flatMap((p, i) => p.shortcut === (PIN_KEYS[i] ?? null)
+      const keyOf = (i) => (now.shortcutsEnabled ? PIN_KEYS[i] ?? null : null)
+      const labels = now.pins.flatMap((p, i) => p.shortcut === keyOf(i)
         ? []
-        : [`pin ${i + 1} (${p.label}) shows ${p.shortcut ? `key ${p.shortcut}` : 'no key'}, not ${PIN_KEYS[i] ?? 'none'}`])
+        : [`pin ${i + 1} (${p.label}) shows ${p.shortcut ? `key ${p.shortcut}` : 'no key'}, not ${keyOf(i) ?? 'none'}`])
       if (action?.kind !== 'pin key' || before.tool.mode === NUMBER_MODE || !before.shortcutsEnabled) return labels
       const key = action.arg.toUpperCase()
       const target = before.pins.find((p) => p.shortcut === key)

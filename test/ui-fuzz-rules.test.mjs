@@ -152,6 +152,10 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(check('pin-keys-select-their-pin', { pins: [pin('X', 'Surface'), pin('Z', 'Sudoku Normal', true)] }),
         ['pin 1 (Surface) shows key X, not Z', 'pin 2 (Sudoku Normal) shows key Z, not X'])
     })
+    it('with the shortcuts off, holds for pins with no key and fails for one that shows a key', () => {
+      assert.deepEqual(check('pin-keys-select-their-pin', { shortcutsEnabled: false, pins: [pin(null, 'a'), pin(null, 'b')] }), [])
+      assert.deepEqual(check('pin-keys-select-their-pin', { shortcutsEnabled: false, pins: [pin('Z', 'a')] }), ['pin 1 (a) shows key Z, not none'])
+    })
     it('holds when pressing a pin\'s key makes that pin current', () => {
       assert.deepEqual(check('pin-keys-select-their-pin', { pins: [pin('Z', 'Surface', true), pin('X', 'Sudoku Normal')] }, { action: action('pin key', 'z') }), [])
     })

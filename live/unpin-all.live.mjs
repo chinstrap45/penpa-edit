@@ -30,11 +30,10 @@ describe('Unpin all', () => {
     assert.equal(toolKeyOf(await currentTool(page)), before, 'Tab changes no tool')
   }))
 
-  it('is disabled when nothing is pinned', inPinnedPage(async (page) => {
-    assert.equal(await unpinAll(page).isDisabled(), false, 'enabled with pins')
+  it('is hidden when nothing is pinned', inPinnedPage(async (page) => {
+    assert.equal(await unpinAll(page).isVisible(), true, 'shown with pins')
     await unpinAll(page).click()
-    await settleTo(() => unpinAll(page).isDisabled(), true)
-    assert.equal(await unpinAll(page).isDisabled(), true)
+    await settleTo(() => unpinAll(page).isVisible(), false)
   }))
 
   it('stays empty after a reload, and Puzzle defaults brings the defaults back', inPinnedPage(async (page) => {
@@ -46,6 +45,6 @@ describe('Unpin all', () => {
     assert.deepEqual(await pinChipTexts(page), [], 'still empty after the reload')
     await choosePreset(page, 'Puzzle defaults')
     await settleTo(() => pinChipTexts(page), defaults, 'the pins come back in the link\'s order')
-    assert.equal(await unpinAll(page).isDisabled(), false, 'enabled again once the defaults are back')
+    assert.equal(await unpinAll(page).isVisible(), true, 'shown again once the defaults are back')
   }))
 })

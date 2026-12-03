@@ -1464,6 +1464,7 @@
       if (REDRAWN_SETTINGS.includes(name)) {
         pu.redraw()
       }
+      queueChange()
     },
 
     // Writes the open puzzle's progress to the store where Penpa+ reads it back at boot, and resolves true once the write
