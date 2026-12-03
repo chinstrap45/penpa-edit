@@ -74,7 +74,7 @@ describe('the repo', () => {
     const scope = lintScope(ROOT)
     const linted = new Set([...scope.js, ...scope.shell])
     const kinds = new Set(owned.filter((file) => !linted.has(file) && !isNotLinted(file)).map((file) => extname(file)))
-    assert.deepEqual([...kinds].sort(), ['', '.css', '.html', '.json', '.md', '.yml'].filter((kind) => kinds.has(kind)))
+    assert.deepEqual([...kinds].sort(), ['', '.css', '.html', '.json', '.md', '.png', '.yml'].filter((kind) => kinds.has(kind)))
   })
 })
 
