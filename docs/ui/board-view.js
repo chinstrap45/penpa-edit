@@ -190,19 +190,25 @@
     hideCorneredLabels(box)
   }
 
-  // Where two bands meet, a row label and a column label would lie on each other: a label of a banded edge whose box
-  // reaches into a band across it is hidden.
+  // A corner of a banded edge belongs to neither edge's labels: one left there would lie on the other edge's label, or
+  // alone in the band beside nothing it names. So a label whose box reaches into the gutter of an edge across it is hidden
+  // when either of the two edges is slid.
   function hideCorneredLabels (box) {
-    const shown = new Map(gutterBands.filter((band) => !band.hidden).map((band) => [band.dataset.edge, band.getBoundingClientRect()]))
+    const gutter = coordinatesGutter()
+    // Each labelled edge's gutter along the axis it crosses, in viewport px: slid, or at rest on the layer's own edge.
+    const gutters = {
+      top: [box.top + slides.y, box.top + slides.y + gutter],
+      left: [box.left + slides.x, box.left + slides.x + gutter],
+      bottom: [box.bottom + slides.endY - gutter, box.bottom + slides.endY],
+      right: [box.right + slides.endX - gutter, box.right + slides.endX]
+    }
+    const banded = new Map(gutterBands.map((band) => [band.dataset.edge, !band.hidden]))
     for (const { node, axis, side, at } of drawnLabels) {
       const isColumn = axis === 'column'
       const own = isColumn ? (side === 'start' ? 'top' : 'bottom') : (side === 'start' ? 'left' : 'right')
-      const across = isColumn ? ['left', 'right'] : ['top', 'bottom']
-      const [from, length, start, end] = isColumn ? [box.left, node.offsetWidth, 'left', 'right'] : [box.top, node.offsetHeight, 'top', 'bottom']
-      const isCornered = shown.has(own) && across.some((edge) => {
-        const band = shown.get(edge)
-        return band && from + at - length / 2 < band[end] && from + at + length / 2 > band[start]
-      })
+      const [centre, length] = isColumn ? [box.left + at, node.offsetWidth] : [box.top + at, node.offsetHeight]
+      const isCornered = (isColumn ? ['left', 'right'] : ['top', 'bottom']).some((edge) =>
+        banded.has(edge) && (banded.get(own) || banded.get(edge)) && centre - length / 2 < gutters[edge][1] && centre + length / 2 > gutters[edge][0])
       node.classList.toggle('ui-grid-coordinate-cornered', isCornered)
     }
   }

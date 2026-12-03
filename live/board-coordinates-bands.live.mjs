@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
+import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
 import { SWITCH, FAR_SWITCH, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
 
@@ -171,17 +172,22 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     await context.close()
   })
 
-  // Every label of an edge with a band is hidden where its box reaches into a band across it, and shows everywhere else.
+  // A label of one edge is hidden where its box reaches into the gutter of an edge across it, when either of the two edges
+  // is banded, and shows everywhere else. An edge with no band has its gutter at rest, on the layer's own edge.
   async function assertCornersClear (page, message) {
-    const { bands } = await page.evaluate(bandsInPage)
+    const { layer, bands } = await page.evaluate(bandsInPage)
     const labels = await page.evaluate(labelsInPage)
     const shown = await page.evaluate(isShownInPage)
+    const labelled = new Set(labels.map((l) => EDGE_OF[`${l.axis} ${l.side}`]))
+    const atRest = { top: [layer.top, layer.top + GUTTER_PX], left: [layer.left, layer.left + GUTTER_PX], bottom: [layer.bottom - GUTTER_PX, layer.bottom], right: [layer.right - GUTTER_PX, layer.right] }
+    const span = (edge) => !bands[edge] ? atRest[edge] : edge === 'top' || edge === 'bottom' ? [bands[edge].top, bands[edge].bottom] : [bands[edge].left, bands[edge].right]
     let hidden = 0
     labels.forEach((l, i) => {
       const isColumn = l.axis === 'column'
-      const across = isColumn ? ['left', 'right'] : ['top', 'bottom']
+      const own = EDGE_OF[`${l.axis} ${l.side}`]
       const [from, to] = isColumn ? [l.left, l.right] : [l.top, l.bottom]
-      const isCornered = Boolean(bands[EDGE_OF[`${l.axis} ${l.side}`]]) && across.some((edge) => bands[edge] && from < bands[edge][isColumn ? 'right' : 'bottom'] && to > bands[edge][isColumn ? 'left' : 'top'])
+      const isCornered = (isColumn ? ['left', 'right'] : ['top', 'bottom']).some((edge) =>
+        labelled.has(edge) && Boolean(bands[own] || bands[edge]) && from < span(edge)[1] && to > span(edge)[0])
       assert.equal(shown[i], !isCornered, `${message}: ${l.axis} ${l.text} on the ${l.side} side shows`)
       if (isCornered) hidden++
     })
@@ -194,7 +200,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     return hidden
   }
 
-  it('hides a label that reaches into the corner where two bands meet, and shows it again at rest', async () => {
+  it('hides a label that reaches into a corner of a banded edge, and shows it again at rest', async () => {
     const { context, page } = await openZoomed()
     let hidden = 0
     for (const [spot, fx, fy] of SPOTS) {
@@ -210,6 +216,22 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     assert.ok((await page.evaluate(isShownInPage)).every(Boolean), 'every label shows on a board at rest')
     await context.close()
   })
+
+  // Where one banded edge meets a gutter at rest: the label of the resting edge would else be left in the band's corner.
+  for (const [spot, at, label] of [['top left', 0, 'row 8 start'], ['bottom right', 1, 'row 2 end']]) {
+    it(`hides ${label} on Sudoku 9x9 scrolled to the ${spot}`, async () => {
+      const { source } = (await readRecording('solve/sudoku-9x9')).header
+      const { context, page } = await openSolvePage(browser(), source, { served: true, contextOptions: { viewport: { width: 1366, height: 768 } } })
+      await flipSettingsSwitch(page, SWITCH)
+      for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+      await scrollBoard(page, at, at)
+      const labels = await page.evaluate(labelsInPage)
+      const index = labels.findIndex((l) => `${l.axis} ${l.text} ${l.side}` === label)
+      assert.equal((await page.evaluate(isShownInPage))[index], false, `${label} is hidden`)
+      assert.ok(await assertCornersClear(page, spot) > 0)
+      await context.close()
+    })
+  }
 
   for (const [theme] of THEMES) {
     it(`shows the selected row and column's highlight over the bands, in the ${theme} theme`, async () => {
