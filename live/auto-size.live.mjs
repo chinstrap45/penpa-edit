@@ -83,10 +83,10 @@ describe('the Mode card while stepping through the pins', () => {
     assert.deepEqual(reads.map(({ mode }) => mode), reads.map(() => ({ ...reads[0].mode, overflow: 0 })), JSON.stringify(reads))
   })
 
-  it('keeps one height, and Recent one top, with the Classic sudoku preset', async () => {
+  it('keeps one height, and Recent one top, with the Sudoku preset', async () => {
     opened = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
-    await choosePreset(page, 'Classic sudoku')
+    await choosePreset(page, 'Sudoku, Kakuro, Skyscrapers')
     const reads = await stepThroughPins(page)
     assert.deepEqual(reads.map(({ mode, recentTop }) => ({ mode, recentTop })), reads.map(() => ({ mode: { ...reads[0].mode, overflow: 0 }, recentTop: reads[0].recentTop })), JSON.stringify(reads))
   })
@@ -197,7 +197,7 @@ describe('the Mouse card while stepping through the pins', () => {
 
   const cases = [
     { name: 'Long rules at 2560x1440', viewport: HUGE, link: (b) => linkFromNewBoard(b, puzzleSolveLinkInPage, LONG_RULES_PUZZLE), hasRules: true },
-    { name: 'the Classic sudoku preset at 1920x1080', viewport: FULL_HD, link: (b) => solveLinkOfImport(b, IMPORTS['sudoku-9x9']), preset: 'Classic sudoku' }
+    { name: 'the Sudoku preset at 1920x1080', viewport: FULL_HD, link: (b) => solveLinkOfImport(b, IMPORTS['sudoku-9x9']), preset: 'Sudoku, Kakuro, Skyscrapers' }
   ]
   for (const { name, viewport, link, preset, hasRules } of cases) {
     it(`shows every pin's rows in full, with no scrollbar and one height${hasRules ? ', leaving Rules the spare room,' : ''} on ${name}`, async () => {
