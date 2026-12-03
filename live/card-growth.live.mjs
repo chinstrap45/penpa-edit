@@ -129,12 +129,14 @@ describe('a card that grows on a layout the solver changed', () => {
     drag('Mode', -240, 0), drag('Mode', -240, 0), drag('Pinned', 0, 240), drag('Pinned', 0, 240), drag('Pinned', 0, 80), drag('Pinned', 0, 20), drag('Pinned', 0, 20)
   ]
 
-  it('Recent, moved down by a Pinned card that grows over it, keeps its column\'s bottom edge', async () => {
-    const { before, after } = await boxesAround('slitherlink', [['mode pick', 232], ...PINNED_OVER_RECENT, LOAD_DEFAULTS])
-    assert.ok(after.Recent.y > before.Recent.y + SLACK_PX, 'Recent moved down')
-    near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
-    near(bottom(after.Recent), bottom(before.Recent), 'Recent\'s bottom')
-  })
+  for (const [recent, sizing] of [['Recent', []], ['Recent, made narrower by hand,', [resize('Recent', 'left', 20, 0)]]]) {
+    it(`${recent} moved down by a Pinned card that grows over it, keeps its column's bottom edge`, async () => {
+      const { before, after } = await boxesAround('slitherlink', [['mode pick', 232], ...sizing, ...PINNED_OVER_RECENT, LOAD_DEFAULTS])
+      assert.ok(after.Recent.y > before.Recent.y + SLACK_PX, 'Recent moved down')
+      near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
+      near(bottom(after.Recent), bottom(before.Recent), 'Recent\'s bottom')
+    })
+  }
 
   it('Recent, opening where a Pinned card was dragged, goes under it and stops at its column\'s bottom edge', async () => {
     const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), ['mode pick', 232]])

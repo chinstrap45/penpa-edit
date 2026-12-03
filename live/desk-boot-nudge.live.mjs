@@ -2,7 +2,7 @@
 // each other in a desk of the same size stays, every other overlap moves apart, and what moved is kept for a reload.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { overlaps, steady, CARDS, dragFrom, headPoint } from './desk-layout.mjs'
+import { overlaps, steady, CARDS, dragFrom, headPoint, keepEntries, placedEntry } from './desk-layout.mjs'
 import { DESK_SIZE, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
@@ -11,7 +11,7 @@ const SMALLER = { width: 1100, height: 700 }
 // The Rules and Mouse cards' saved entries, both in the left column's width, as a solver who placed them in a desk would
 // leave them. `apart` keeps Mouse its distance from the desk's bottom, so a shorter desk puts it over Rules; `over` leaves them over each other.
 const COLUMN = { x: 14, w: 262 }
-const placed = (desk, y, h) => ({ ...COLUMN, y, h, vw: desk.width, vh: desk.height, hw: 1, hh: 1, placed: 1 })
+const placed = (desk, y, h) => placedEntry({ ...COLUMN, y, h }, desk)
 const apart = (desk) => ({ rules: placed(desk, 12, 300), mouse: placed(desk, desk.height - 210 - 300, 300) })
 const over = (desk) => ({ rules: placed(desk, 12, 300), mouse: placed(desk, 100, 300) })
 // Rules saved with no height, so its current one is its saved one: it reaches down over Mouse.
@@ -34,13 +34,10 @@ describe('opening a saved layout in a smaller window (#371)', () => {
   async function openSaved (entriesFor) {
     opened = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE), { contextOptions: DESK_SIZE })
     const { page } = opened
-    // A kept layout is written by the first card the solver drags.
     await dragFrom(page, await headPoint(page, 'Rules'), 30, 30)
     const desk = await page.evaluate(() => ({ width: document.querySelector('.ui-desk').clientWidth, height: document.querySelector('.ui-desk').clientHeight }))
     const entries = entriesFor(desk)
-    await page.evaluate(([key, kept]) => {
-      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...kept }))
-    }, [LAYOUT_KEY, entries])
+    await keepEntries(page, entries)
     return { page, entries }
   }
   // The page opened afresh in a window of `viewport`: the old page is left first, so it writes nothing over the saved layout.

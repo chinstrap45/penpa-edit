@@ -6,6 +6,7 @@
   const CARD_GAP_PX = 10
   const DESK_MARGIN_PX = 14
   const EDGE_MARGIN_PX = 8
+  const TOP_MARGIN_PX = 12
 
   const boxOf = (node) => ({ left: node.offsetLeft, top: node.offsetTop, right: node.offsetLeft + node.offsetWidth, bottom: node.offsetTop + node.offsetHeight })
   const boxesMeet = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom
@@ -22,7 +23,10 @@
 
   // `keepDeskChange(id)` keeps a card's new box where the layout keeps it, and `writeKeptLayout()` writes the layout when one is kept.
   // `deliberateOverlaps()` is the pairs the solver made, which no repair moves apart; a card's growth that `isSizedByHand(id)` is its hand size coming back.
-  function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, lowestBottomOf, setHeight, isDragging, keepDeskChange, writeKeptLayout, deliberateOverlaps, isSizedByHand }) {
+  function create ({ desk, cards, minBoardWidth, shownIds, minHeightOf, setHeight, isDragging, keepDeskChange, writeKeptLayout, deliberateOverlaps, isSizedByHand }) {
+    // As far down as a card moved clear of another reaches, so it stays level with the Board and the columns.
+    const columnBottom = () => desk.clientHeight - TOP_MARGIN_PX
+
     const overlappingPairs = () => meetingPairs(shownIds(), (id) => cards[id].node.getBoundingClientRect())
 
     // Each shown card's height when the cards last changed size, so a card that grows can tell which cards it newly covers.
@@ -38,15 +42,14 @@
       // A card that moved may have been all that kept the Board from narrowing, or another card from moving, so the pairs still
       // left are tried again. It ends: a card is moved below another or squeezed once, and one moved beside the Board lands clear of every card.
       const pushed = new Set()
-      let didMove
+      let moved
       do {
         if (narrowBoard(isNew())) {
           nudged.add('board')
         }
-        const moved = isNew().flatMap((pair) => moveApart(pair, pushed))
+        moved = isNew().flatMap((pair) => moveApart(pair, pushed))
         moved.forEach((id) => nudged.add(id))
-        didMove = moved.length > 0
-      } while (didMove)
+      } while (moved.length)
       nudged.forEach((id) => keepDeskChange(id))
       // A fitted card's place is kept in memory only; with a layout kept, the nudge is written too.
       if (nudged.size) {
@@ -56,8 +59,8 @@
 
     function narrowBoard (pairs) {
       const board = cards.board.node
-      let left = board.offsetLeft
-      let right = left + board.offsetWidth
+      const was = boxOf(board)
+      let { left, right } = was
       pairs.filter((pair) => pair.includes('board')).forEach((pair) => {
         const other = cards[pair.find((id) => id !== 'board')].node
         if (other.offsetLeft + other.offsetWidth / 2 < (left + right) / 2) {
@@ -66,20 +69,20 @@
           right = Math.min(right, other.offsetLeft - DESK_MARGIN_PX)
         }
       })
-      if (right - left < minBoardWidth) {
+      if ((left === was.left && right === was.right) || right - left < minBoardWidth) {
         return false
       }
       Object.assign(board.style, { left: `${left}px`, width: `${right - left}px` })
       return true
     }
 
-    // The ids it moved. The Board only narrows; with no room below it a card it could not narrow clear of moves aside, and with no
-    // room to move either of two other cards they are squeezed apart, else the overlap stays (the desk is too small).
+    // The Board only narrows; with no room below it a card it could not narrow clear of moves aside, and with no room to move
+    // either of two other cards they are squeezed apart, else the overlap stays (the desk is too small).
     function moveApart ([a, b], pushed) {
       if (!boxesMeet(boxOf(cards[a].node), boxOf(cards[b].node))) {
         return []
       }
-      const roomBelow = (id, anchor) => lowestBottomOf(id) - (boxOf(cards[anchor].node).bottom + CARD_GAP_PX) - minHeightOf(id)
+      const roomBelow = (id, anchor) => columnBottom() - (boxOf(cards[anchor].node).bottom + CARD_GAP_PX) - minHeightOf(id)
       const lowerFirst = cards[a].node.offsetTop > cards[b].node.offsetTop ? [[a, b], [b, a]] : [[b, a], [a, b]]
       const found = lowerFirst.filter(([id]) => id !== 'board' && !pushed.has(id)).find(([id, other]) => roomBelow(id, other) >= 0)
       if (found) {
@@ -139,7 +142,7 @@
       const { node } = cards[id]
       const top = boxOf(cards[anchor].node).bottom + CARD_GAP_PX
       node.style.top = `${top}px`
-      const room = lowestBottomOf(id) - top
+      const room = columnBottom() - top
       if (node.offsetHeight > room) {
         setHeight(node, room)
       }
@@ -157,7 +160,7 @@
           return
         }
         const top = now.bottom + CARD_GAP_PX
-        const room = lowestBottomOf(other) - top
+        const room = columnBottom() - top
         if (room < minHeightOf(other)) {
           // Never under its least height, unless it already sat under it (Pinned's natural height can).
           const least = Math.min(minHeightOf(id), was.bottom - was.top)
@@ -223,8 +226,8 @@
       }
     }
 
-    return { overlappingPairs, repairOverlaps, keepGrowthClear }
+    return { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear }
   }
 
-  window.deskOverlaps = { create, meetingPairs, boxOf, CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX }
+  window.deskOverlaps = { create, meetingPairs, boxOf, CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, TOP_MARGIN_PX }
 })()
