@@ -8,7 +8,7 @@
   const WELCOME_KEY = 'chinstrap-solve-tour-v1'
   const WELCOME_SEEN = 'seen'
 
-  const BLUE = 'oklch(0.55 0.13 255)'
+  const BLUE = 'var(--ui-accent)'
   const LIGHT_BLUE = 'oklch(0.6 0.13 255)'
   const WHITE = 'oklch(1 0 0)'
 
