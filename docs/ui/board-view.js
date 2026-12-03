@@ -32,10 +32,14 @@
   // whether it has moved since (until it has, the cursor is Penpa+'s starting cell, not a place the solver chose).
   let cursorCell = null
   let hasCursorMoved = false
+  // Whether the solver's last press was of a key, not a pointer.
+  let isKeyboardInput = false
 
   let boardBox = null
   let coordinatesLayer = null
   let drawnLabels = []
+  // The plain grounds behind the labels of the edges that have them, shown while those labels are slid over the board.
+  let gutterBands = []
   let hasSquareLabels = false
   let markedLabels = []
   let bandPitch = 0
@@ -88,6 +92,7 @@
     coordinatesLayer.replaceChildren()
     hasSquareLabels = false
     drawnLabels = []
+    gutterBands = []
     if (!wanted) {
       return
     }
@@ -111,7 +116,14 @@
     if (isNumbered && isWanted('farLabels')) {
       sides.push(['end', 1])
     }
+    const edges = [...(labels.columns.length ? ['top'] : []), ...(labels.rows.length ? ['left'] : [])]
+    if (sides.length > 1) {
+      edges.push(...(labels.columns.length ? ['bottom'] : []), ...(labels.rows.length ? ['right'] : []))
+    }
+    gutterBands = edges.map((edge) => el('div', { class: 'ui-gutter-band', 'data-edge': edge }))
+    // The bands first, so the labels and their selection bands paint over them.
     coordinatesLayer.append(
+      ...gutterBands,
       ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
     stickCoordinates()
@@ -172,6 +184,28 @@
     coordinatesLayer.style.setProperty('--ui-stick-y', `${slides.y}px`)
     coordinatesLayer.style.setProperty('--ui-stick-end-x', `${slides.endX}px`)
     coordinatesLayer.style.setProperty('--ui-stick-end-y', `${slides.endY}px`)
+    const slideOf = { top: slides.y, left: slides.x, bottom: slides.endY, right: slides.endX }
+    for (const band of gutterBands) {
+      band.hidden = slideOf[band.dataset.edge] === 0
+    }
+    hideCorneredLabels(box)
+  }
+
+  // Where two bands meet, a row label and a column label would lie on each other: a label of a banded edge whose box
+  // reaches into a band across it is hidden.
+  function hideCorneredLabels (box) {
+    const shown = new Map(gutterBands.filter((band) => !band.hidden).map((band) => [band.dataset.edge, band.getBoundingClientRect()]))
+    for (const { node, axis, side, at } of drawnLabels) {
+      const isColumn = axis === 'column'
+      const own = isColumn ? (side === 'start' ? 'top' : 'bottom') : (side === 'start' ? 'left' : 'right')
+      const across = isColumn ? ['left', 'right'] : ['top', 'bottom']
+      const [from, length, start, end] = isColumn ? [box.left, node.offsetWidth, 'left', 'right'] : [box.top, node.offsetHeight, 'top', 'bottom']
+      const isCornered = shown.has(own) && across.some((edge) => {
+        const band = shown.get(edge)
+        return band && from + at - length / 2 < band[end] && from + at + length / 2 > band[start]
+      })
+      node.classList.toggle('ui-grid-coordinate-cornered', isCornered)
+    }
   }
 
   function storeAndRefit (key, value, on) {
@@ -235,12 +269,25 @@
     drawCoordinates()
   }
 
+  // The card's visible area less the gutter on each edge a band can cover.
+  function clearOfBands () {
+    const area = visibleBox(body)
+    const gutter = coordinatesGutter()
+    const inward = { top: gutter, left: gutter, bottom: -gutter, right: -gutter }
+    for (const { dataset: { edge } } of gutterBands) {
+      area[edge] += inward[edge]
+    }
+    return area
+  }
+
   function showCursor (centre) {
     const focus = engine.getFocusRect()
     if (!focus) {
       return
     }
-    const visible = visibleBox(body)
+    // A pointer is on a cell it can see, so only a key's move keeps the cell out from under a band: a press on the showing part
+    // of a cell, or a drag over a band, would else jump the board.
+    const visible = isKeyboardInput ? clearOfBands() : visibleBox(body)
     const isInside = focus.left >= visible.left && focus.right <= visible.right && focus.top >= visible.top && focus.bottom <= visible.bottom
     if (isInside && !centre) {
       return
@@ -279,6 +326,26 @@
     }
   }
 
+  // A gutter band takes the pointer, so a press on it never reaches the cell under it. While a button that went down on the
+  // board is held it lets the pointer through, or Penpa+ would end the drag as the pointer left its canvas.
+  function guardGutterBands () {
+    const hold = (held) => boardBox.classList.toggle('ui-board-held', held)
+    boardBox.addEventListener('pointerdown', (e) => hold(e.target instanceof HTMLCanvasElement), true)
+    const letGo = (e) => {
+      if (e.buttons === 0) {
+        hold(false)
+      }
+    }
+    // A move with no button down also ends a hold whose release the page never saw.
+    for (const type of ['pointerup', 'pointercancel', 'pointermove']) {
+      window.addEventListener(type, letGo, true)
+    }
+    // As Penpa+ does for a press on its canvas: no text selection, autoscroll or browser menu.
+    for (const type of ['mousedown', 'contextmenu']) {
+      coordinatesLayer.addEventListener(type, (e) => e.preventDefault())
+    }
+  }
+
   function mount (boardBody) {
     body = boardBody
     engine.mount(body)
@@ -286,6 +353,9 @@
     boardBox = body.firstElementChild
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
+    guardGutterBands()
+    window.addEventListener('keydown', () => { isKeyboardInput = true }, true)
+    window.addEventListener('pointerdown', () => { isKeyboardInput = false }, true)
     boardBox.parentElement.addEventListener('scroll', () => {
       stickCoordinates()
       markSelectedLabels()

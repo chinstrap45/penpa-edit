@@ -83,9 +83,9 @@ async function contrastOfPngInPage (base64) {
   return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
 }
 
-// The contrast of each label as drawn: a screenshot of its box.
-export async function drawnContrasts (page) {
-  const labels = await page.evaluate(labelsInPage)
+// The contrast of each of `wanted`, every label unless given, as drawn: a screenshot of its box.
+export async function drawnContrasts (page, wanted) {
+  const labels = wanted ?? await page.evaluate(labelsInPage)
   const contrasts = []
   for (const { text, axis, side, left, top, right, bottom } of labels) {
     const png = await page.screenshot({ clip: { x: left, y: top, width: right - left, height: bottom - top } })
