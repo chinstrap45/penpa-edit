@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { TOOL_GROUPS, placeTool, looseText, searchWords, looseWords, matchesSearch, toolKey } = window.toolGuide
+  const { TOOL_GROUPS, placeTool, looseText, searchWords, looseWords, matchesSearch, toolKey, nameParts } = window.toolGuide
   const { el } = window.uiKit
 
   const TREE_ID = 'tool-tree'
@@ -15,11 +15,11 @@
   const depth = (node) => 1 + Math.max(0, ...node.children.map(depth))
   const rootOf = (node) => (node.parent ? rootOf(node.parent) : node)
 
-  // The Penpa+ name loses the "Mode > " its branch shows, so the same text is never shown twice.
-  function rowNames (label, plainName, parent) {
+  // The Penpa+ name loses the mode its branch shows, so the same text is never shown twice.
+  function rowNames (tool, label, plainName, parent) {
     const same = (a, b) => a.toLowerCase() === b.toLowerCase()
-    const prefix = `${parent.label} > `
-    const penpaName = label.startsWith(prefix) ? label.slice(prefix.length) : label
+    const { mode, name } = nameParts(tool)
+    const penpaName = mode === parent.label ? name : label
     if (same(plainName, parent.label)) {
       return { shown: penpaName, penpa: '' }
     }
@@ -44,7 +44,7 @@
         for (let at = parent; at; at = at.parent) {
           ancestors.push(at.label)
         }
-        made.names = rowNames(label, place.plainName, parent)
+        made.names = rowNames(tool, label, place.plainName, parent)
         // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
         made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
         const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, ...made.oldNames]

@@ -15,7 +15,7 @@
     ['move', 'Moving things']
   ]
 
-  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip (followed by the full label on a shortened chip) and the first name of the tree's row, with `chipLabel` after it in parentheses.
+  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip (followed by the full name on a shortened or cut chip) and the first name of the tree's row, with `chipLabel` after it in parentheses.
   const TOOL_WORDING = {
     'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the 2nd colour; drag paints many.'],
     'multicolor/': ['shade', 'Colour selected cells', 'Select cells, then type a digit or pick a colour.'],
@@ -462,11 +462,24 @@
 
   const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
-  function chipLabel (tool) {
+  // The one name a chip may shorten, when the full name does not fit it (Chris, 2026-12-02).
+  const SHORT_NAMES = { 'number/7': 'Candidates' }
+
+  // A two-part name's `mode` is drawn smaller and muted beside its `name`; a one-part name has no mode.
+  function nameParts (tool) {
+    const short = SHORT_NAMES[toolKey(tool)]
     if (!tool.submodeName) {
-      return tool.modeName
+      return { mode: null, name: tool.modeName, short }
     }
-    return SELF_NAMING_MODES.includes(tool.mode) ? submodeLabel(tool) : `${tool.modeName} > ${capitalised(tool.submodeName)}`
+    if (SELF_NAMING_MODES.includes(tool.mode)) {
+      return { mode: null, name: submodeLabel(tool), short }
+    }
+    return { mode: tool.modeName, name: capitalised(tool.submodeName), short }
+  }
+
+  function chipLabel (tool) {
+    const { mode, name } = nameParts(tool)
+    return mode ? `${mode} ${name}` : name
   }
 
   const tooltipAttrs = (tool) => {
@@ -474,30 +487,16 @@
     return plainName ? { title: plainName } : {}
   }
 
-  // Chip text shortened by meaning (Chris, 2026-12-02): "> Normal" goes, and a sub-mode that names itself drops its mode.
-  const SHORT_CHIP_TEXT = {
-    'sudoku/1': (tool) => tool.modeName,
-    'number/1': (tool) => tool.modeName,
-    'line/1': (tool) => tool.modeName,
-    'lineE/1': (tool) => tool.modeName,
-    'sudoku/2': (tool) => capitalised(tool.submodeName),
-    'sudoku/3': (tool) => capitalised(tool.submodeName),
-    'number/7': (tool) => capitalised(tool.submodeName)
-  }
-  const shortChipText = (tool) => SHORT_CHIP_TEXT[toolKey(tool)]?.(tool) ?? chipLabel(tool)
-
-  // The chips of one card, told apart together: two that would read the same both read in full. `fullName` is set only on a
-  // shortened chip, whose text no longer names it.
-  function chipFaces (tools) {
-    const shorts = tools.map(shortChipText)
-    return tools.map((tool, i) => {
-      const label = chipLabel(tool)
-      const text = shorts.indexOf(shorts[i]) === shorts.lastIndexOf(shorts[i]) ? shorts[i] : label
-      const fullName = text === label ? undefined : label
-      const plainName = tooltipAttrs(tool).title
-      return { text, label, fullName, title: fullName ? [plainName, fullName].filter(Boolean).join(': ') : plainName }
-    })
+  // The full name follows the plain name on a chip that no longer shows it (`hidden`: shortened or cut), and always on a
+  // tool with a short name, whose plain name reads like it.
+  function chipTooltip (tool, hidden) {
+    const plainName = tooltipAttrs(tool).title
+    const label = chipLabel(tool)
+    if (!hidden && !nameParts(tool).short) {
+      return plainName ?? label
+    }
+    return plainName && plainName !== label ? `${plainName}: ${label}` : label
   }
 
-  window.toolGuide = { chipFaces, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  window.toolGuide = { nameParts, chipTooltip, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()
