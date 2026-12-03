@@ -22,19 +22,19 @@ const SETTING_NAMES = [
 
 // One control per setting: how the dialog shows it, what a fresh browser holds, and the value a click on the UI gives it.
 const CONTROLS = [
-  { name: 'sudoku_centre_size', group: 'Board', on: 'sudoku-9x9', select: 'Sudoku centre marks', choose: 'Large', from: 1, to: 2 },
-  { name: 'sudoku_normal_size', group: 'Board', on: 'sudoku-9x9', select: 'Sudoku digits', choose: 'Bottom', from: 1, to: 2 },
-  { name: 'outline_text', group: 'Board', toggle: 'Outline on text', from: true, to: false },
-  { name: 'secondcolor', group: 'Board', select: 'Surface second colour', choose: 'Blue', from: 2, to: 5 },
-  { name: 'custom_colors_on', group: 'Board', toggle: 'Custom colours', from: false, to: true },
-  { name: 'conflict_detection', group: 'Checking', select: 'Conflict detection', choose: 'Off for every puzzle', from: 1, to: 3 },
-  { name: 'check_pencil_marks', group: 'Checking', toggle: 'Check pencil marks', from: false, to: true },
-  { name: 'ignore_line_style', group: 'Checking', toggle: 'Any colour matches a green line', from: false, to: true },
-  { name: 'starbattle_dots', group: 'Checking', on: 'starbattle', select: 'Star Battle dots', choose: 'Low range', from: 1, to: 2 },
-  { name: 'local_storage', group: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
-  { name: 'auto_save_history', group: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
-  { name: 'reload_button', group: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
-  { name: 'shortcuts_enabled', group: 'Help', toggle: 'Z, X, C and V shortcuts', from: true, to: false }
+  { name: 'sudoku_centre_size', section: 'Board', on: 'sudoku-9x9', select: 'Sudoku centre marks', choose: 'Large', from: 1, to: 2 },
+  { name: 'sudoku_normal_size', section: 'Board', on: 'sudoku-9x9', select: 'Sudoku digits', choose: 'Bottom', from: 1, to: 2 },
+  { name: 'outline_text', section: 'Board', toggle: 'Outline on text', from: true, to: false },
+  { name: 'secondcolor', section: 'Board', select: 'Surface second colour', choose: 'Blue', from: 2, to: 5 },
+  { name: 'custom_colors_on', section: 'Board', toggle: 'Custom colours', from: false, to: true },
+  { name: 'conflict_detection', section: 'Checking', select: 'Conflict detection', choose: 'Off for every puzzle', from: 1, to: 3 },
+  { name: 'check_pencil_marks', section: 'Checking', toggle: 'Check pencil marks', from: false, to: true },
+  { name: 'ignore_line_style', section: 'Checking', toggle: 'Any colour matches a green line', from: false, to: true },
+  { name: 'starbattle_dots', section: 'Checking', on: 'starbattle', select: 'Star Battle dots', choose: 'Low range', from: 1, to: 2 },
+  { name: 'local_storage', section: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
+  { name: 'auto_save_history', section: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
+  { name: 'reload_button', section: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
+  { name: 'shortcuts_enabled', section: 'Help', toggle: 'Z, X, C and V shortcuts', from: true, to: false }
 ]
 
 const openSolve = (query = AKARI_SOLVE, options = {}) => openSolvePage(browser(), query, { served: true, ...options })
@@ -73,12 +73,12 @@ const CONFIRM_CLEAR = 'Clear progress'
 
 const settings = (page) => page.evaluate(() => engine.getSettings())
 
-async function useControl (page, group, control) {
+async function useControl (page, panel, control) {
   if (control.toggle) {
     await flipSwitch(page, control.toggle)
   } else {
-    await group.getByRole('combobox', { name: control.select }).click()
-    await group.getByRole('option', { name: control.choose }).click()
+    await panel.getByRole('combobox', { name: control.select }).click()
+    await panel.getByRole('option', { name: control.choose }).click()
   }
 }
 
@@ -332,24 +332,30 @@ describe('the Settings dialog', () => {
     const soft = { fill: 'oklch(0.955 0.01 90)', edge: 'oklch(0.87 0.015 90)', text: 'oklch(0.3 0.015 90)' }
     assert.deepEqual(await base('Reset layout'), soft)
     await showSection(page, 'Progress')
+    // The same danger button outside Settings' sections, where no rule of theirs reaches it.
+    await page.evaluate(async () => {
+      const button = Object.assign(document.createElement('wa-button'), { size: 's', variant: 'danger', appearance: 'outlined', textContent: 'Untouched' })
+      document.querySelector('wa-dialog[open]').append(button)
+      await button.updateComplete
+    })
     await page.mouse.move(0, 0)
     await animationsDone(page)
-    assert.notDeepEqual(await base(CLEAR_BUTTON), soft)
+    assert.deepEqual(await base(CLEAR_BUTTON), await base('Untouched'))
   })
 
   for (const control of CONTROLS) {
-    it(`changes ${control.name} from ${control.group}, and shows it again after a reload`, async (t) => {
+    it(`changes ${control.name} from ${control.section}, and shows it again after a reload`, async (t) => {
       const { context, page } = await openSolve(control.on ? await importLink(control.on) : AKARI_SOLVE)
       t.after(() => context.close())
       await openSettings(page)
-      const group = await showSection(page, control.group)
-      await useControl(page, group, control)
+      const panel = await showSection(page, control.section)
+      await useControl(page, panel, control)
       await settleTo(async () => (await settings(page))[control.name], control.to)
       await closeSettings(page)
       await reload(page)
       assert.equal((await settings(page))[control.name], control.to, 'the value is back after a reload')
       await openSettings(page)
-      const again = await showSection(page, control.group)
+      const again = await showSection(page, control.section)
       if (control.toggle) {
         assert.equal(await again.getByRole('switch', { name: control.toggle }).isChecked(), control.to)
       } else {

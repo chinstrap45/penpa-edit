@@ -3,7 +3,7 @@
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, openPenpa, openSolvePage, typedDigits, useBrowser } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, openPenpa, openSolvePage, showSection, typedDigits, useBrowser } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -66,7 +66,7 @@ describe('the keyboard shortcut sheet', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await page.getByRole('tab', { name: 'Help', exact: true }).click()
+    await showSection(page, 'Help')
     await page.locator('wa-dialog[label="Settings"][open]').getByRole('button', { name: SHEET }).click()
     await sheetOf(page).waitFor({ state: 'attached' })
   })
@@ -91,6 +91,7 @@ describe('the keyboard shortcut sheet', () => {
       const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V' })
       assert.equal(await row.count(), 1)
       assert.match(await row.innerText(), new RegExp(`\\b${word}\\b`))
+      assert.equal((await row.innerText()).includes('turn it on in Settings > Help'), !on, 'off, the row says where to turn it on')
     })
   }
 

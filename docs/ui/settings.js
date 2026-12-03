@@ -62,7 +62,6 @@
 
   const THEMES = [['light', 'Light'], ['dark', 'Dark']]
 
-  // A rail of tabs beside the chosen tab's panel. Up and Down choose the section above or below, round both ends.
   function sectionTabs (sections) {
     const tabs = sections.map(([title], i) => el('button', { type: 'button', role: 'tab', id: `ui-set-tab-${i}`, 'aria-controls': `ui-set-panel-${i}` }, [title]))
     const panels = sections.map(([, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}` }, children))
@@ -197,7 +196,7 @@
       el('p', {}, ['New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam']),
       el('p', {}, ['This fork\'s source: ', newTabLink(FORK_URL, 'chinstrap45/penpa-edit')])])
 
-    const contact = el('div', { class: 'ui-settings-about ui-settings-footer' }, [
+    const contact = el('div', { class: 'ui-settings-about ui-settings-contact' }, [
       el('p', {}, ['Questions, bugs or suggestions? Message me on Discord: ', newTabLink(DISCORD_URL, '@ChinStrap')]),
       el('p', {}, ['Opening Penpa+ links here: ', newTabLink(SCRIPT_ENTRY_URL, 'the Redirect script')])])
 

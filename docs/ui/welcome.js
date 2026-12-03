@@ -9,6 +9,7 @@
   const WELCOME_SEEN = 'seen'
 
   const BLUE = 'oklch(0.55 0.13 255)'
+  const LIGHT_BLUE = 'oklch(0.6 0.13 255)'
   const WHITE = 'oklch(1 0 0)'
 
   // A pinned tool's chip: its colour down the left edge under its key, the chosen one ringed in that colour.
@@ -23,7 +24,7 @@
   const GUESSING = '<rect x="18" y="22" width="60" height="60" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-ink)" stroke-width="2"/>' +
     '<path d="M48 22v60M18 52h60" stroke="var(--ui-pic-line)"/>' +
     '<text x="33" y="44" font-size="18" text-anchor="middle" fill="var(--ui-pic-ink)">4</text>' +
-    '<text x="63" y="74" font-size="18" text-anchor="middle" fill="oklch(0.6 0.13 255)">7?</text>' +
+    `<text x="63" y="74" font-size="18" text-anchor="middle" fill="${LIGHT_BLUE}">7?</text>` +
     `<rect x="98" y="24" width="64" height="24" rx="5" fill="${BLUE}"/>` +
     `<text x="130" y="40" font-size="12" font-weight="600" text-anchor="middle" fill="${WHITE}">Keep</text>` +
     '<rect x="98" y="56" width="64" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
@@ -32,7 +33,7 @@
   const ARRANGING = '<rect x="14" y="16" width="40" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<rect x="62" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<rect x="130" y="16" width="36" height="28" rx="5" fill="none" stroke="var(--ui-pic-line)" stroke-dasharray="3 3"/>' +
-    '<g transform="rotate(-4 146 66)"><rect x="126" y="50" width="42" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="oklch(0.6 0.13 255)" stroke-width="2"/>' +
+    `<g transform="rotate(-4 146 66)"><rect x="126" y="50" width="42" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="${LIGHT_BLUE}" stroke-width="2"/>` +
     '<path d="M126 60h42" stroke="var(--ui-pic-line)"/></g>' +
     '<path d="M146 54l0 15 4-4 3 6 3-1.5-3-6 5-.5z" fill="var(--ui-pic-ink)" stroke="var(--ui-pic-paper)"/>'
 

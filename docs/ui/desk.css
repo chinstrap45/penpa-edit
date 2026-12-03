@@ -363,7 +363,6 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
     --ui-set-hover: oklch(0.36 0.02 90 / .07);
     display: grid;
     grid-template-columns: 156px 1fr;
-    grid-template-rows: 100%;
     box-sizing: border-box;
     height: min(430px, 70vh);
     border-top: 1px solid var(--ui-set-edge);
@@ -406,7 +405,7 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-dark .ui-settings-group legend, .ui-dark .ui-settings-note, .ui-dark .ui-help { color: #a9b0bd; }
 .ui-settings-about { color: #5f5b4c; font-size: 12px; display: grid; gap: 6px; }
 .ui-settings-about p { margin: 0; }
-.ui-settings-footer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-set-line); }
+.ui-settings-contact { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-set-line); }
 .ui-dark .ui-settings-about { color: #a9b0bd; }
 .ui-dark .ui-tag { background: #2f3c5c; color: #b7caff; }
 
