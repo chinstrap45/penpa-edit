@@ -84,8 +84,8 @@ describe('a card that grows on a layout the solver changed', () => {
 
   it('a card the growth pushes moves on whatever it then covers', async () => {
     // Recent dragged up to 10 px under Mode, so Mode's move reaches it.
-    // A pick first, so Recent has a chip and is on the page to drag.
-    await replays('akari', [['mode pick', 232], ...MODE_UNDER_PINNED, drag('Recent', 0, -240), drag('Recent', 0, 20), LOAD_DEFAULTS])
+    // Two picks first, so Recent has a tool to switch to and is on the page to drag.
+    await replays('akari', [['mode pick', 465], ['mode pick', 232], ...MODE_UNDER_PINNED, drag('Recent', 0, -240), drag('Recent', 0, 20), LOAD_DEFAULTS])
   })
 
   it('a card the solver put over the growing one stays where it is', async () => {
@@ -113,9 +113,9 @@ describe('a card that grows on a layout the solver changed', () => {
   })
 
   // Mode dragged down and left, over Recent, which sits at the desk's bottom; the second pick makes Mode shorter.
-  const MODE_OVER_RECENT = [['mode pick', 232], drag('Mode', -240, 240), ['mode pick', 465]]
+  const MODE_OVER_RECENT = [['mode pick', 465], ['mode pick', 232], drag('Mode', -240, 240), ['mode pick', 465]]
   // 20 px lower, the Sudoku row's load leaves no room under Mode for Recent's least height, so only the squeeze parts them.
-  const MODE_DRAGGED_DOWN = [['mode pick', 232], drag('Mode', -240, 240), drag('Mode', 0, 20), ['mode pick', 465], ['preset load', 1]]
+  const MODE_DRAGGED_DOWN = [['mode pick', 465], ['mode pick', 232], drag('Mode', -240, 240), drag('Mode', 0, 20), ['mode pick', 465], ['preset load', 1]]
 
   it('Recent, moved down from under a Mode card dragged over it, keeps its column\'s bottom edge', async () => {
     const { before, after } = await boxesAround('slitherlink', MODE_OVER_RECENT)
@@ -131,7 +131,7 @@ describe('a card that grows on a layout the solver changed', () => {
 
   for (const [recent, sizing] of [['Recent', []], ['Recent, made narrower by hand,', [resize('Recent', 'left', 20, 0)]]]) {
     it(`${recent} moved down by a Pinned card that grows over it, keeps its column's bottom edge`, async () => {
-      const { before, after } = await boxesAround('slitherlink', [['mode pick', 232], ...sizing, ...PINNED_OVER_RECENT, LOAD_DEFAULTS])
+      const { before, after } = await boxesAround('slitherlink', [['mode pick', 465], ['mode pick', 232], ...sizing, ...PINNED_OVER_RECENT, LOAD_DEFAULTS])
       assert.ok(after.Recent.y > before.Recent.y + SLACK_PX, 'Recent moved down')
       near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
       near(bottom(after.Recent), bottom(before.Recent), 'Recent\'s bottom')
@@ -139,7 +139,8 @@ describe('a card that grows on a layout the solver changed', () => {
   }
 
   it('Recent, opening where a Pinned card was dragged, goes under it and stops at its column\'s bottom edge', async () => {
-    const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), ['mode pick', 232]])
+    // The first pick leaves Recent only the tool in use, so it opens on the second.
+    const { before, after } = await boxesAround('slitherlink', [['mode pick', 465], ...PINNED_OVER_RECENT, drag('Pinned', 0, 20), ['mode pick', 232]])
     assert.equal(before.Recent, undefined)
     near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')
     near(bottom(after.Recent), bottom(after.Board), 'Recent\'s bottom')
@@ -147,7 +148,9 @@ describe('a card that grows on a layout the solver changed', () => {
 
   it('Recent, opening over a Pinned card that leaves it 3 px too little, squeezes Pinned and keeps its own least height', async () => {
     // A tool that leaves Mode's height as it is, so nothing is sized again after the squeeze.
-    const { before, after } = await boxesAround('slitherlink', [...PINNED_OVER_RECENT, drag('Pinned', 0, 20), drag('Pinned', 0, 20), ['mode pick', 465]])
+    // The first pick leaves Recent only the tool in use, so it opens on the second.
+    const { before, after } = await boxesAround('slitherlink', [['mode pick', 464], ...PINNED_OVER_RECENT, drag('Pinned', 0, 20), drag('Pinned', 0, 20), ['mode pick', 465]])
+    assert.equal(before.Recent, undefined)
     near(bottom(after.Board) - bottom(before.Pinned) - CARD_GAP_PX, RECENT_MIN_HEIGHT_PX - 3, 'the room under Pinned')
     assert.ok(after.Pinned.height < before.Pinned.height, 'Pinned was squeezed')
     near(after.Recent.y, bottom(after.Pinned) + CARD_GAP_PX, 'Recent\'s top')

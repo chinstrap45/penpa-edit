@@ -501,6 +501,13 @@ export async function useUnpinnedTool (page) {
   for (const tool of [unpinned, opening, unpinned]) await useTool(page, tool)
 }
 
+// The Recent card on the desk, and the tool in use as it was.
+export async function showRecent (page) {
+  const { mode, submode } = await currentTool(page)
+  await useUnpinnedTool(page)
+  await useTool(page, { mode, submode })
+}
+
 export const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
 
 export async function setTheme (page, theme) {

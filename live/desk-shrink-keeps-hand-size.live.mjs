@@ -12,9 +12,10 @@ const BIG = { width: 1400, height: 900 }
 const SMALL = { width: 1366, height: 768 }
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 
+// The cards on the desk: Recent is not among them on a board no tool has been left on.
 async function readBoxes (page) {
   const { cards } = await page.evaluate(readDeskInPage, CARDS)
-  return Object.fromEntries(Object.entries(cards).map(([name, { x, y, w, h }]) => [name, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }]))
+  return Object.fromEntries(Object.entries(cards).filter(([, box]) => box).map(([name, { x, y, w, h }]) => [name, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }]))
 }
 
 const savedEntry = (page, id) => page.evaluate(([key, cardId]) => {
@@ -55,7 +56,7 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
       it('is clamped clear of the other cards live, and a reload changes no card\'s box', async () => {
         const { hand } = await sizeThenShrink(name, handle, dx, dy)
         const shrunk = await stable(() => readBoxes(page))
-        const overlapping = CARDS.filter((other) => other !== name && overlaps(shrunk[name], shrunk[other]))
+        const overlapping = Object.keys(shrunk).filter((other) => other !== name && overlaps(shrunk[name], shrunk[other]))
         assert.deepEqual(overlapping, [], `${name} ${JSON.stringify(shrunk[name])} (hand ${JSON.stringify(hand[name])})`)
         assert.equal(shrunk[name].w <= hand[name].w && shrunk[name].h <= hand[name].h, true, `${name} grew: ${JSON.stringify(shrunk[name])} from ${JSON.stringify(hand[name])}`)
         await reload()
