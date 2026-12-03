@@ -93,6 +93,17 @@ describe('what a link leaves empty is hidden', () => {
     assert.deepEqual(await closedKeys(page), [])
   })
 
+  // Short enough that Mode is limited by the room under it.
+  it('shows Recent on a short desk without shrinking Mode', async () => {
+    const page = await open(await sudoku9x9(), { contextOptions: { viewport: { width: 1366, height: 450 } } })
+    const before = await read(page)
+    await useUnpinnedTool(page)
+    const shown = await read(page)
+    assert.notEqual(shown.cards.Recent, null)
+    assert.equal(shown.cards.Recent.y >= shown.cards.Mode.y + shown.cards.Mode.h, true, `Recent clears Mode: ${JSON.stringify(shown.cards)}`)
+    assertSame(shown, before, ['Board', 'Mouse', 'Pinned', 'Mode'])
+  })
+
   it('shows Recent in a column the solver changed without moving the other cards', async () => {
     const page = await open(await sudoku9x9())
     await dragFrom(page, await headPoint(page, 'Mode'), -30, 0)
