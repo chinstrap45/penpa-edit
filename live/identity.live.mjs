@@ -35,13 +35,13 @@ describe('the page head', () => {
 
 describe('a popup', () => {
   for (const [name, options] of PAGES) {
-    for (const kind of ['errorMsg', 'infoMsg']) {
-      it(`${kind} on ${name} is titled ChinStrap, not Swaroop`, async (t) => {
+    for (const [kind, want] of [['errorMsg', 'That didn’t work'], ['infoMsg', 'Good to know']]) {
+      it(`${kind} on ${name} is titled "${want}", with nothing of Swaroop's`, async (t) => {
         const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
         t.after(() => context.close())
         await page.evaluate((fn) => window[fn]('A message'), kind)
         const title = () => page.locator('.swal2-title').textContent()
-        await settleTo(title, 'ChinStrap says')
+        await settleTo(title, want)
         assert.doesNotMatch(await page.locator('.swal2-popup').textContent(), /swaroop/i)
       })
     }

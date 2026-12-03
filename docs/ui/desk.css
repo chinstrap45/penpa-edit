@@ -1,10 +1,9 @@
 body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: #e7e4dc; }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
-:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; }
+:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-height: 60px; }
 .wa-dark { --ui-ink: #e3e6eb; }
 .ui-root {
-    --ui-bar-height: 60px;
     --ui-bar-padding: 14px;
     --ui-bar-z: 950;
     /* White on it is 6.6:1. */
@@ -374,11 +373,12 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-pin-toggle:focus-visible { outline: 2px solid #3b6fd4; outline-offset: 1px; }
 .ui-dark .ui-picker-row > .ui-pin-toggle { background: #1b1e24; border-color: #4a5060; color: #e3e6eb; }
 
-.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; font: 13px/1.35 var(--ui-font); color: var(--ui-ink); }
+.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: #e7e4dc; font: 13px/1.35 var(--ui-font); color: var(--ui-ink); }
+.ui-paste-page.ui-dark { background: #16181d; }
 .ui-paste { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
 .ui-paste h1 { font-size: 22px; margin: 0; }
-.ui-paste .ui-help { margin: 0 0 8px; }
-.ui-paste code { overflow-wrap: anywhere; }
+.ui-paste-note { margin: 0 0 8px; font-size: 14px; color: oklch(0.42 0.015 90); }
+.ui-dark .ui-paste-note { color: oklch(0.8 0.012 264); }
 .ui-paste .ui-paste-open { align-self: flex-start; }
 .ui-paste-error { margin: 0; padding: 10px 12px; border-radius: 6px; border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
@@ -401,14 +401,38 @@ body.engine-mounted:has(.ui-dark), body.engine-no-puzzle:has(.ui-dark) { backgro
 .ui-shortcut kbd { display: inline-block; min-width: 2.2em; padding: 1px 6px; margin-right: 4px; border: 1px solid #ddd7c8; border-radius: 4px; font: 12px ui-monospace, monospace; text-align: center; }
 .ui-dark .ui-shortcut kbd { border-color: #3a3f4b; }
 
-/* Penpa's SweetAlert popups (the answer check's, a link error's) take the page dialog's look. solve.html alone loads this
+/* Penpa's SweetAlert popups (the answer check's among them) take the page dialog's look. solve.html alone loads this
    sheet, so index.html's popups keep SweetAlert's own. */
-.swal2-container .swal2-popup { font-family: var(--ui-font); background: var(--wa-color-surface-raised); color: var(--ui-ink); border-radius: var(--wa-border-radius-l); }
-.swal2-container .swal2-title, .swal2-container .swal2-html-container { color: inherit; }
-.swal2-container .swal2-styled.swal2-confirm { font-family: var(--ui-font); background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud); border-radius: var(--wa-border-radius-m); }
+/* `!important` beats the sheet SweetAlert adds after this one, and the inline styles it sets on a popup's parts. */
+.swal2-container .swal2-popup { display: block !important; width: 420px; padding: 20px 22px 18px; text-align: left; font-family: var(--ui-font); background: var(--wa-color-surface-raised); color: var(--ui-ink); border-radius: var(--wa-border-radius-l); }
+.swal2-container .swal2-icon { display: none !important; }
+.swal2-container .swal2-title, .swal2-container .swal2-html-container { padding: 0; color: inherit; text-align: left; }
+.swal2-container .swal2-title { font-size: 18px; font-weight: 700; }
+.swal2-container .swal2-html-container { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+.swal2-container .swal2-html-container * { text-align: left !important; }
+.swal2-container .swal2-html-container :is(h1, h2, h3) { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: inherit; }
+.swal2-container .swal2-actions { justify-content: flex-end; width: 100%; margin: 18px 0 0; }
+.swal2-container .swal2-styled.swal2-confirm { margin: 0; padding: 8px 16px; font-size: 14px; font-family: var(--ui-font); background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud); border-radius: var(--wa-border-radius-m); }
 /* SweetAlert rings a focused button in its purple; a wa-button rings only a keyboard focus, in the page's focus colour. */
 .swal2-container .swal2-styled:is(:focus, :focus-visible) { box-shadow: none; }
 .swal2-container .swal2-styled:focus-visible { outline: var(--wa-focus-ring); outline-offset: var(--wa-focus-ring-offset); }
 
 .ui-welcome-lead { margin: 0 0 8px; }
 .ui-welcome-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+
+/* The loading screen (live/build-solve.mjs puts it first in the body): the default layout's outlines in the cards' own
+   colours, over Penpa+'s page until the desk or the paste page is there. A page with no link shows the ground alone. */
+body { overflow: hidden; }
+body #header, body #app-container { visibility: hidden; }
+.boot { position: fixed; inset: 0; z-index: 1000; background: #e7e4dc; --boot-card: #fbfaf7; --boot-head: #ece8de; --boot-edge: #cfcabd; }
+.boot-dark .boot { background: #16181d; --boot-card: #22252c; --boot-head: #2b2f38; --boot-edge: #3a3f4b; }
+.boot > * { display: none; position: absolute; box-sizing: border-box; }
+.boot-link .boot > * { display: block; }
+.boot-bar { left: 0; right: 0; top: 0; height: var(--ui-bar-height); background: #2b2f38; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.boot-card { border: 1px solid var(--boot-edge); border-radius: 9px; background: linear-gradient(var(--boot-head) 28px, var(--boot-card) 28px); }
+.boot-card[data-card="mouse"] { left: 14px; top: 72px; bottom: 12px; width: 19%; }
+.boot-card[data-card="board"] { left: calc(19% + 26px); right: calc(30% + 26px); top: 70px; bottom: 12px; }
+.boot-card[data-card="pins"] { right: 14px; top: 72px; width: 30%; height: 112px; }
+.boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
+body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
+
