@@ -3,13 +3,13 @@
 // accessible name or test id; the board's size is what its canvas draws.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { boardAgainstCard, LAYOUT_KEY, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser } from './page.mjs'
+import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
-// The desk's link carries rules: with none the Rules card stays one line tall, its - and + hidden and its height unkept.
+// The desk's link carries rules: with none there is no Rules card.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 
 const card = (page, name) => page.getByRole('region', { name })
@@ -238,8 +238,10 @@ describe('the desk', () => {
   })
 
   it('keeps Recent inside the window, clear of Mode, when Pinned the solver moved down changes height (#294)', async () => {
+    await useUnpinnedTool(page)
     await dragFrom(page, await headPoint(page, 'Pinned'), -240, 240)
-    await card(page, 'Mode').getByRole('button', { name: /^Pin / }).click()
+    // Three pins take a second row, and Surface, the tool the page opened on, stays in Recent.
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().filter((t) => t.mode !== 'surface').slice(0, 3)))
     await settleTo(() => cardsOutside(page), [])
     const [pinned, mode, recent] = await Promise.all(['Pinned', 'Mode', 'Recent'].map((name) => boxOf(page, name)))
     assert.ok(mode.y >= pinned.y + pinned.height, `Mode (top ${mode.y}) clears Pinned (bottom ${pinned.y + pinned.height})`)
@@ -269,32 +271,4 @@ describe('the desk', () => {
     await page.getByRole('button', { name: 'Zoom out' }).click()
     await settleTo(async () => { const w = (await boardAgainstCard(page)).w; return w < grown && w > small.w }, true)
   })
-})
-
-describe('the desk with a link that carries no rules', () => {
-  let opened
-  let page
-
-  beforeEach(async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()))
-    page = opened.page
-    await settleTo(async () => (await boardAgainstCard(page)).inside, true)
-  })
-  afterEach(async () => { await opened?.context.close() })
-
-  it('does not keep the empty Rules card as resized in height when a drag left its height as it was (#466)', async () => {
-    await dragFrom(page, await handlePoint(page, 'Rules', 'top'), 0, -240)
-    const kept = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)) ?? {}, LAYOUT_KEY)
-    assert.equal(kept.rules?.hh ?? 0, 0)
-  })
-
-  for (const [edge, dy] of [['top', -240], ['bottom', 240]]) {
-    it(`keeps the empty Rules card's box after its ${edge} edge is dragged away from it and a reload (#343)`, async () => {
-      await dragFrom(page, await handlePoint(page, 'Rules', edge), 0, dy)
-      const resized = await boxOf(page, 'Rules')
-      await page.reload()
-      await card(page, 'Rules').waitFor()
-      await settleTo(() => boxOf(page, 'Rules'), resized)
-    })
-  }
 })

@@ -79,7 +79,7 @@ describe('keyboard reach on the solve page', () => {
 
     it(`${key} on a focused card's close button closes the card`, async () => {
       const { page } = opened
-      const card = key === 'Space' ? 'Rules' : 'Mouse'
+      const card = key === 'Space' ? 'Mode' : 'Mouse'
       await page.getByRole('button', { name: `Close ${card} card` }).focus()
       await page.keyboard.press(key)
       await settleTo(() => page.getByRole('region', { name: card }).isVisible(), false)

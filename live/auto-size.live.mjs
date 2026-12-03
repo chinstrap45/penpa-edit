@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_GAP_PX, MODE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, SLACK_PX, steady, CARDS, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, newBoardSolveLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, waitForDesk, useTool } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, newBoardSolveLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, waitForDesk, useTool, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
@@ -104,6 +104,7 @@ describe('the side columns end at the desk\'s bottom', () => {
     for (const viewport of [LAPTOP, FULL_HD, HUGE]) {
       it(`puts the Mouse and Recent cards' bottoms on the Board card's on ${name} at ${viewport.width}x${viewport.height}`, async () => {
         opened = await openSolvePage(browser(), await linkOf(browser()), { contextOptions: { viewport } })
+        await useUnpinnedTool(opened.page)
         const read = await steady(opened.page, readCardsInPage, CARDS)
         assert.deepEqual({ Mouse: Math.abs(read.Mouse.bottom - read.Board.bottom) <= SLACK_PX, Recent: Math.abs(read.Recent.bottom - read.Board.bottom) <= SLACK_PX },
           { Mouse: true, Recent: true }, JSON.stringify(read))
@@ -148,7 +149,7 @@ describe('the Mode card on a tall desk', () => {
     const { page } = opened
     await page.evaluate(pinByNameInPage, { names: ['Surface'] })
     const before = await steady(page, readCardsInPage, CARDS)
-    const columnMiddle = (before.Pinned.y + before.Recent.bottom) / 2
+    const columnMiddle = (before.Pinned.y + before.Board.bottom) / 2
     assert.equal(Math.abs(before.Mode.y + before.Mode.h / 2 - columnMiddle) <= SLACK_PX, true, `Mode's middle ${before.Mode.y + before.Mode.h / 2}, the column's ${columnMiddle}`)
     await assertSixPinsMoveNothing(page, before)
   })
@@ -163,7 +164,7 @@ describe('the Mode card on a tall desk', () => {
     const before = await steady(page, readCardsInPage, CARDS)
     // Mode alone: Recent loses the chip of the tool just pinned.
     assert.deepEqual(box(before.Mode), box(unpinned.Mode), 'with the first pin')
-    const columnMiddle = (before.Pinned.y + before.Recent.bottom) / 2
+    const columnMiddle = (before.Pinned.y + before.Board.bottom) / 2
     assert.equal(before.Mode.y + before.Mode.h / 2 > columnMiddle + SLACK_PX, true, `Mode's middle ${before.Mode.y + before.Mode.h / 2} is below the column's ${columnMiddle}`)
     const full = await assertSixPinsMoveNothing(page, before)
     assert.equal(Math.abs(full.Mode.y - full.Pinned.bottom - CARD_GAP_PX) <= SLACK_PX, true, `Mode's top ${full.Mode.y}, six pins end at ${full.Pinned.bottom}`)
@@ -205,8 +206,7 @@ describe('the Mouse card while stepping through the pins', () => {
       if (preset) await choosePreset(page, preset)
       const reads = await mouseAtEachPin(page)
       assert.deepEqual(reads.map(({ spare, ...read }) => read), reads.map(() => ({ h: reads[0].h, overflow: 0, lastRowBelow: 0 })))
-      // Rules takes the room the tallest pin leaves (Chris, 2026-11-17); a link with no rules keeps Rules one line tall,
-      // and Mouse takes the column.
+      // Rules takes the room the tallest pin leaves (Chris, 2026-11-17); a link with no rules shows no Rules card.
       if (!hasRules) return
       const tightest = Math.min(...reads.map((read) => read.spare))
       assert.equal(tightest <= MOUSE_SLACK_PX, true, `Mouse keeps ${tightest}px below its tallest pin's last row`)
@@ -288,6 +288,7 @@ describe('a layout the solver changed', () => {
     opened = await openSolvePage(browser(), await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE), { contextOptions: { viewport: FULL_HD } })
     const { page } = opened
     await steady(page, readCardsInPage, CARDS)
+    await useUnpinnedTool(page)
     // Only the Board card's width is the solver's.
     await dragFrom(page, await handlePoint(page, 'Board', 'right'), -40, 0)
     await page.setViewportSize({ width: FULL_HD.width, height: 1300 })
@@ -307,7 +308,7 @@ describe('a layout the solver changed', () => {
     await page.goto(opened.page.url().replace(/#.*/, '') + await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, size: 8 }))
     await waitForDesk(page)
     const opening = await steady(page, readCardsInPage, CARDS)
-    const columnMiddle = (opening.Pinned.y + opening.Recent.bottom) / 2
+    const columnMiddle = (opening.Pinned.y + opening.Board.bottom) / 2
     assert.equal(columnMiddle - (opening.Mode.y + opening.Mode.h / 2) > CARD_GAP_PX, true, `Mode kept above the column's middle: ${JSON.stringify(opening.Mode)}`)
     await page.evaluate(pinByNameInPage, { names: TALL_PINS, current: 'Number Normal' })
     const read = await steady(page, readCardsInPage, CARDS)
@@ -333,7 +334,6 @@ describe('the Recent card\'s automatic height (#306)', () => {
   const fitsAndFlush = (read) => ({ fits: Math.abs(read.h - read.needs) <= SLACK_PX, hidden: read.hidden <= 0, flush: Math.abs(read.bottom - read.board) <= SLACK_PX })
   const FITS = { fits: true, hidden: true, flush: true }
   const read = async (page) => ({ ...(await steady(page, readRecentInPage)), board: (await steady(page, readCardsInPage, ['Board'])).Board.bottom })
-
   for (const viewport of [LAPTOP, HUGE]) {
     it(`is as tall as its chips at each tool change, its bottom on the Board's, at ${viewport.width}x${viewport.height}`, async () => {
       opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport } })
@@ -349,14 +349,6 @@ describe('the Recent card\'s automatic height (#306)', () => {
         assert.deepEqual(fitsAndFlush(last), FITS, JSON.stringify({ tool, last }))
       }
       assert.equal(last.h > first.h, true, JSON.stringify({ first, last }))
-    })
-
-    it(`is one line of its strip tall with no chips, under the old 80 px minimum, at ${viewport.width}x${viewport.height}`, async () => {
-      opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport } })
-      const { page } = opened
-      await page.evaluate(pinByNameInPage, { names: ['Surface'] })
-      const empty = await read(page)
-      assert.deepEqual({ ...fitsAndFlush(empty), chips: empty.chips, under: empty.h < 80 }, { ...FITS, chips: 0, under: true }, JSON.stringify(empty))
     })
   }
 
