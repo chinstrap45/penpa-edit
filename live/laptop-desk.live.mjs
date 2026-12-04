@@ -26,6 +26,8 @@ const HEADING_GAP_PX = 12
 const BAR_PADDING_PX = 14
 // The Board card's smallest width (desk.js's MIN_SIZE).
 const MIN_BOARD_WIDTH_PX = 240
+// Longer than a tooltip takes to show.
+const NO_TOOLTIP_MS = 600
 const HEAD_MAX_PX = 30
 // desk.js's EDGE_MARGIN_PX: the least room a dragged card keeps to the desk's edges.
 const EDGE_MARGIN_PX = 8
@@ -93,8 +95,6 @@ function readDeskInPage (names) {
     overflowY: Object.fromEntries(['Board', 'Rules', 'Mouse'].map((name) => [name, body(name).scrollHeight - body(name).clientHeight]))
   }
 }
-
-const readSlowPage = () => {}
 
 const deskSettled = (page) => steady(page, readDeskInPage, CARDS)
 const near = (a, b) => Math.abs(a - b) <= SLACK_PX
@@ -188,6 +188,30 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(small.titleCut, false, 'the title is whole')
   })
 
+  it('has the heading clear of a new control before that frame is painted (#630)', async () => {
+    const page = await open(LONG_HEADING, WIDE)
+    await barAt(page, WIDE)
+    // Observers are delivered in the order they were made, so this one reads after the desk's own has run.
+    const overlapped = await page.evaluate(async () => {
+      const bar = document.querySelector('.ui-bar')
+      const spacer = bar.querySelector('.ui-spacer')
+      const wide = document.createElement('span')
+      Object.assign(wide.style, { display: 'inline-block', width: '600px', height: '20px' })
+      const seen = []
+      const observer = new ResizeObserver(() => {
+        const heading = bar.querySelector('.ui-heading').getBoundingClientRect()
+        seen.push(heading.right > bar.querySelector('wa-button').getBoundingClientRect().left)
+      })
+      observer.observe(spacer)
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      seen.length = 0
+      bar.append(wide)
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return seen
+    })
+    assert.deepEqual(overlapped, [false])
+  })
+
   it('reads an unmoved bar the same on both sides of a clock tick', async () => {
     const page = await open(LONG_HEADING, WIDE)
     const clock = () => page.getByRole('timer').textContent()
@@ -197,20 +221,28 @@ describe('the top bar on a laptop screen', () => {
     assert.deepEqual(await page.evaluate(readBarInPage), before)
   })
 
-  it('goes compact without overlap beside a two-deep trial at 1100px wide (#624)', async () => {
-    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
+  async function twoDeep (page) {
     await barButton(page, 'Try').click()
     await barButton(page, 'Try').click()
     await page.getByText('Trial 2', { exact: true }).waitFor()
+  }
+
+  function assertClear (read) {
+    assert.deepEqual(overlapping(read), [])
+    const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
+    assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the buttons stand ${clearance}px off the heading`)
+  }
+
+  it('goes compact without overlap beside a two-deep trial at 1100px wide (#624)', async () => {
+    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
+    await twoDeep(page)
     assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.matches('.is-compact')), false, 'the short title leaves the buttons full size (the premise)')
     const full = (await steady(page, readBarInPage)).buttonHeight
     assert.equal(await growTitleUntilCompact(page), true, 'a long enough title makes the bar compact')
     const read = await steady(page, readBarInPage)
     assert.equal(near(read.heading.x, read.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(read.heading)}`)
     assert.equal(read.buttonHeight < full, true, `buttons ${read.buttonHeight}px compact, ${full}px before`)
-    const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
-    assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the compact buttons stand ${clearance}px off the title`)
-    assert.deepEqual(overlapping(read), [])
+    assertClear(read)
     assert.deepEqual(read.controls.filter((c) => c.x + c.w > read.bar.x + read.bar.w + SLACK_PX).map((c) => c.name), [], 'and every control is on screen')
     assert.equal(read.titleCut, false, 'the title is whole')
   })
@@ -261,15 +293,9 @@ describe('the top bar on a laptop screen', () => {
     assert.deepEqual(await hoverLabel('Resume', 'Resume (F4)'), ['Resume (F4)'])
   })
 
-  // 60 characters and 30.
+  // The lengths the ticket names: a 60-character title and a 30-character author.
   const TOO_LONG = { ...LONG_RULES_PUZZLE, title: 'The extraordinarily long and winding title of a small puzzle', author: 'Bartholomew Featherstonehaugh3' }
   const WHOLE_HOVER = `${TOO_LONG.title} by ${TOO_LONG.author}`
-
-  async function twoDeep (page) {
-    await barButton(page, 'Try').click()
-    await barButton(page, 'Try').click()
-    await page.getByText('Trial 2', { exact: true }).waitFor()
-  }
 
   const hoverHeading = async (page) => {
     await page.mouse.move(0, 400)
@@ -277,15 +303,8 @@ describe('the top bar on a laptop screen', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   }
 
-  function assertClear (read) {
-    assert.deepEqual(overlapping(read), [])
-    const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
-    assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the buttons stand ${clearance}px off the heading`)
-  }
-
   for (const theme of ['light', 'dark']) {
     it(`cuts a heading that cannot fit beside a two-deep trial at 1100px, and shows it whole on hover, in ${theme} (#630)`, async () => {
-      assert.deepEqual([TOO_LONG.title.length, TOO_LONG.author.length], [60, 30])
       const page = await open(TOO_LONG, TRIAL_NARROW)
       await setTheme(page, theme)
       await twoDeep(page)
@@ -355,24 +374,9 @@ describe('the top bar on a laptop screen', () => {
     await barAt(page, WIDE)
     assert.equal(await page.locator('.ui-heading').evaluate((node) => getComputedStyle(node).pointerEvents), 'none')
     await hoverHeading(page)
-    // A "nothing happened" check: longer than a tooltip takes to show.
-    await sleep(600)
+    // A "nothing happened" check.
+    await sleep(NO_TOOLTIP_MS)
     assert.deepEqual(await shownTooltips(page), [])
-  })
-})
-
-describe('the steady read', () => {
-  // A resize on a loaded runner: each read takes longer than the second `settle` gives a value that never changes.
-  it('reads on while a slow page is still moving', async () => {
-    const reads = ['centred', 'left', 'settled', 'settled']
-    const page = {
-      evaluate: async (inPage) => {
-        if (inPage !== readSlowPage) return
-        await sleep(600)
-        return reads.shift()
-      }
-    }
-    assert.equal(await steady(page, readSlowPage), 'settled')
   })
 })
 

@@ -1039,13 +1039,16 @@
     }
   }
 
-  // The spacer takes the room the controls leave, so it changes size with any control, one added later included. Placed in
-  // the next frame, since a cut changes the heading's size, and doing that inside the observer's own callback is reported
-  // as a page error.
+  // The spacer takes the room the controls leave, so it changes size with any control, one added later included. The
+  // heading's own size is not watched: a cut changes it, and doing that inside this callback is reported as a page error.
+  // Both observers run before the frame is painted.
   function watchHeading (bar) {
-    const tooltip = addTooltip(bar.querySelector('.ui-heading'), '')
-    const resized = new ResizeObserver(() => requestAnimationFrame(() => placeHeading(bar, tooltip)));
-    [bar, bar.querySelector('.ui-heading'), bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    const heading = bar.querySelector('.ui-heading')
+    const tooltip = addTooltip(heading, '')
+    const place = () => placeHeading(bar, tooltip)
+    const resized = new ResizeObserver(place);
+    [bar, bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
   const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
