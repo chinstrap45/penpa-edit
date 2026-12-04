@@ -192,20 +192,30 @@ describe('the Mode card tree', () => {
   })
 
   it('finds a renamed symbol by its old words, its new name and Penpa+\'s own name', async () => {
-    const found = (submode) => tree().locator(`[role=treeitem][data-submode="${submode}"]:visible`).count()
-    const typed = {
-      arrow_B_B: ['fat black', 'arrow, fat black', 'arrow_B_B'],
-      arrow_N_G: ['thin grey', 'arrow, thin grey', 'arrow_N_G'],
-      arrow_tri_W: ['triangular white', 'arrow, triangle white', 'arrow_tri_W'],
-      bars_G: ['bars gray', 'bars, grey', 'bars_G']
+    const row = (submode) => tree().locator(`[role=treeitem][data-submode="${submode}"]:visible`)
+    const renamed = {
+      arrow_B_B: ['Arrow, fat black', 'fat black'],
+      arrow_N_G: ['Arrow, thin grey', 'thin grey'],
+      arrow_tri_W: ['Arrow, triangle white', 'triangular white'],
+      bars_G: ['Bars, grey', 'bars gray']
     }
     await reopen()
-    for (const [submode, words] of Object.entries(typed)) {
-      for (const text of words) {
+    for (const [submode, [name, oldWords]] of Object.entries(renamed)) {
+      for (const text of [oldWords, name.toLowerCase(), submode]) {
         await search().fill(text)
-        assert.equal(await found(submode), 1, `"${text}" finds ${submode}`)
+        // Some new words also sit on the row's branches, so the row is held to its own name too.
+        assert.deepEqual(await row(submode).locator('.ui-tname').allTextContents(), [name], `"${text}" finds ${submode}`)
       }
     }
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('finds a symbol by words its sub-mode name holds, and credits no hint to Penpa+ for words that may be ours', async () => {
+    await reopen()
+    await search().fill('digital digits black')
+    const row = tree().locator('[role=treeitem][data-submode="degital_B"]:visible')
+    assert.equal(await row.count(), 1)
+    assert.equal(await row.locator('.ui-tmatch').isVisible(), false)
     await opened.page.keyboard.press('Escape')
   })
 
