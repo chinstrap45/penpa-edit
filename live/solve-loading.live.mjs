@@ -454,6 +454,8 @@ describe('solve.html when the desk cannot be built', () => {
     ['ui/ui-kit.js', '', 'a page with no link'],
     ['ui/paste-link.js', CUT_LINK, 'a broken link'],
     ['js/general.js', AKARI_SOLVE, 'a link'],
+    // The bridge then stops partway, with boot() wrapped and no `engine` yet.
+    ['js/tool_calls.js', AKARI_SOLVE, 'a link'],
     ['js/main.js', AKARI_SOLVE, 'a link']
   ]) {
     it(`says so on ${on} when ${file} throws as it starts`, async (t) => {

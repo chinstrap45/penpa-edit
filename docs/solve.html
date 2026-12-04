@@ -181,8 +181,9 @@
                 }
             };
             const failWithoutPastePage = () => failWithout(document.querySelector('.ui-paste-page'));
-            // Without a link, or without a boot() under way, no desk is on its way.
-            if (!solvePage.hasPuzzleData() || !solvePage.bootStarted) {
+            // Without a link, a boot() under way and a whole engine bridge, no desk is on its way. The bridge wraps boot()
+            // well before it sets `engine`.
+            if (!solvePage.hasPuzzleData() || !solvePage.bootStarted || !window.engine) {
                 failWithoutPastePage();
                 return;
             }
