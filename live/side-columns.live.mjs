@@ -36,6 +36,8 @@ const LONG_RULES_BESIDE_410 = [[SIZES[1], 264], [SIZES[2], 261]]
 const RULES_GAIN_PX = 40
 // desk.js's MIN_SIZE: the widest of the Pinned, Mode and Recent cards' least widths.
 const RIGHT_COLUMN_MIN_PX = 280
+// The left column's least width (desk.js's MIN_SIZE of Mouse).
+const LEFT_COLUMN_MIN_PX = 260
 // "Sudoku Normal", longer than either of Slitherlink's pinned names.
 const LONGER_NAMED_PIN = { mode: 'sudoku', submode: '1', style: null }
 // "Arrow, graphic, in a circle": two columns of it are wider than a 1280px desk has beside the grid.
@@ -152,6 +154,7 @@ describe('the right column of the fitted desk', () => {
       assert.deepEqual(clashes(desk), [])
       const cell = await cellSize(page)
       assert.ok(cell >= CELLS_AT_410['sudoku-9x9'][0], `the cell is ${cell}px`)
+      assert.ok(desk.cards.Mouse.w >= LEFT_COLUMN_MIN_PX, `Mouse is ${desk.cards.Mouse.w}px`)
       assert.equal((await page.evaluate(cutPinsInPage)).length, 1, 'the name that does not fit is cut')
     } finally {
       await context.close()
