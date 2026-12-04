@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, showSection, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme, textRatio } from './page.mjs'
-import { DARK_LETTER, FIRST_SIX } from './pin-colour-values.mjs'
+import { FIRST_SIX } from './pin-colour-values.mjs'
 import { openList, presetList } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -86,7 +86,7 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(theme)
       await page.addScriptTag({ content: `window.__lowContrast = ${lowContrastTextInPage}` })
       const lowContrast = async () => {
-        // A tool change flashes its name in and out; the flash is not the card's text.
+        // The Board label eases to a new tool's colour; its text is read once it has arrived.
         await animationsDone(page)
         return settle(() => page.evaluate((min) => window.__lowContrast(min), WCAG_AA_TEXT), [])
       }
@@ -227,25 +227,6 @@ describe('pin colours', () => {
           return [tab.backgroundColor, tab.color, getComputedStyle(document.querySelector('.ui-card-board')).outlineColor]
         })
         await settleTo(readBoard, [colour, letter, colour], `pin ${i}`)
-      }
-      await context.close()
-    })
-
-    it(`writes the flashed name of a dark-letter pin in that letter, at ${WCAG_AA_TEXT}:1 over the white board, in the ${theme} theme`, async () => {
-      const { context, page } = await openWithPins(theme)
-      const pins = await page.evaluate(() => window.pinList.list.snapshot())
-      const dark = await computedColour(page, DARK_LETTER)
-      for (const [i, [, letter]] of FIRST_SIX.entries()) {
-        if (letter !== DARK_LETTER) continue
-        await useTool(page, { mode: pins[i].mode, submode: pins[i].submode })
-        const flash = await page.evaluate(() => {
-          const { parse, over, ratio } = window.__helpers()
-          const style = getComputedStyle(document.querySelector('.ui-flash'))
-          const ground = over(parse(style.backgroundColor), [255, 255, 255, 255])
-          return { ink: style.color, ratio: ratio(parse(style.color), ground) }
-        })
-        assert.equal(flash.ink, dark, `pin ${i}`)
-        assert.ok(flash.ratio >= WCAG_AA_TEXT, `pin ${i}: ${flash.ratio.toFixed(2)}:1`)
       }
       await context.close()
     })

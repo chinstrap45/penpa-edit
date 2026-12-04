@@ -296,11 +296,6 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
-.ui-flash { position: absolute; transform: translateX(-50%); z-index: 5; pointer-events: none;
-    padding: 3px 20px; border-radius: 999px; background: color-mix(in srgb, var(--ui-flash-colour) 55%, transparent); text-transform: none; letter-spacing: 0; color: var(--ui-flash-ink, oklch(1 0 0)); font-size: var(--ui-text-xl); text-shadow: 0 1px 2px var(--ui-flash-shadow, oklch(0 0 0 / 45%)); font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; }
-/* Not muted: the flash's ground is a solid colour. */
-.ui-flash .ui-mode { opacity: 1; }
-
 .ui-timer { font: 600 var(--ui-text-l) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
