@@ -317,7 +317,7 @@ describe('the Mode card tree', () => {
       ['cage', 'Killer', ['cage', '1']],
       ['killer', 'Killer', ['cage', '1']],
       ['thermo', 'Thermometer (Thermo)', ['special', 'thermo']],
-      ['arrow', 'Arrow, graphic', ['symbol', 'arrow_GP']],
+      ['arrow', 'Arrow, fat black', ['symbol', 'arrow_B_B']],
       ['line', 'Normal', ['line', '1']]
     ]) {
       await reopen()
