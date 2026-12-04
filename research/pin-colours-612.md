@@ -1,5 +1,7 @@
 # Pin colours from the seventh on (#612)
 
+The tool-name flash this note and `pin-flash-612.png` show was removed under #631.
+
 Colour numbers 0 to 5 are Chris's six. `research/pin-colours-612.png` shows numbers 0 to 11 in both themes.
 
 ## The order of 6 to 11 (Chris, 2026-12-03)

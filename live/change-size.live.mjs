@@ -1,7 +1,7 @@
 // Change size on solve.html: a removal that would take a given or an entry with it is refused, as is any change on a grid that is not square.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, closeSettings, waitForDesk, cellSize } from './page.mjs'
+import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { dragFrom, handlePoint } from './desk-layout.mjs'
@@ -287,7 +287,8 @@ describe('a resize keeps what the solver set on the puzzle', () => {
 
   async function setThings (page) {
     await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
-    await (await openSettings(page)).getByRole('combobox', { name: 'Conflict detection' }).click()
+    await openSettings(page)
+    await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     await closeSettings(page)
     await dragFrom(page, await handlePoint(page, 'Rules'), 40, 30)

@@ -112,16 +112,13 @@
     return [...GENERATED_SOFTNESSES[index % GENERATED_SOFTNESSES.length], Number((ARC_FROM_DEG + ARC_SPAN_DEG * turn).toFixed(2))]
   }
 
-  // What colour number `n` draws: the pin's colour, the letter on its keycap tab, its ring in the light theme, and the shadow
-  // under its flashed name ('' for desk.css's own, which only a white name wants).
+  // What colour number `n` draws: the pin's colour, the letter on its keycap tab, and its ring in the light theme.
   function pinPaint (n) {
     const [lightness, chroma, hue] = LISTED_PIN_COLOURS[n] ?? generatedColour(n - FIRST_STEPPED_NUMBER)
-    const darkLetter = lightness > DARK_LETTER_ABOVE_L
     return {
       colour: oklchInSrgb(lightness, chroma, hue),
-      ink: darkLetter ? DARK_LETTER : WHITE_LETTER,
-      ring: oklchInSrgb(Math.min(lightness, LIGHT_RING_MAX_L), chroma, hue),
-      flashShadow: darkLetter ? 'transparent' : ''
+      ink: lightness > DARK_LETTER_ABOVE_L ? DARK_LETTER : WHITE_LETTER,
+      ring: oklchInSrgb(Math.min(lightness, LIGHT_RING_MAX_L), chroma, hue)
     }
   }
 

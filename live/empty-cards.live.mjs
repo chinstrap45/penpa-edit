@@ -1,5 +1,5 @@
 // What a link leaves empty is hidden on `solve.html`: the title, the Rules card of a link with no rules and the Recent
-// card with no chips. Hidden is not closed: nothing the solver stored is written. Cards are read through their boxes.
+// card with no tool to switch to yet, or no chips. Hidden is not closed: nothing the solver stored is written. Cards are read through their boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
@@ -140,6 +140,7 @@ describe('what a link leaves empty is hidden', () => {
     await page.reload()
     await waitForDesk(page)
     await dragFrom(page, await headPoint(page, 'Mode'), -30, 0)
+    await useUnpinnedTool(page)
     await toggleInCardsMenu(page, 'Recent')
     const { desk, cards } = await read(page)
     assert.equal(Math.abs(cards.Recent.y + cards.Recent.h - (desk.y + desk.h - TOP_MARGIN_PX)) <= SLACK_PX, true, JSON.stringify(cards))

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, useBrowser, openSettings, WCAG_AA_TEXT, setTheme } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -100,8 +100,12 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
       await openSettings(page)
-      await animationsDone(page)
-      assert.deepEqual(await contrastViolations(page), [])
+      for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']) {
+        await showSection(page, section)
+        await page.mouse.move(0, 0)
+        await animationsDone(page)
+        assert.deepEqual(await contrastViolations(page), [], section)
+      }
     })
 
     it('holds with the Change size dialog open', async (t) => {
@@ -135,16 +139,47 @@ describe('the contrast check', () => {
     t.after(() => context.close())
     await openSettings(page)
     await animationsDone(page)
-    await page.addStyleTag({ content: 'wa-dialog[open] legend { color: #ddd !important; }' })
+    await page.addStyleTag({ content: 'wa-dialog[open] .ui-help { color: #ddd !important; }' })
     const found = await contrastViolations(page)
-    assert.ok(found.some((line) => line.includes('legend')), `a planted #ddd legend is reported: ${JSON.stringify(found)}`)
+    assert.ok(found.some((line) => line.includes('ui-help')), `a planted #ddd help line is reported: ${JSON.stringify(found)}`)
   })
 
   it('fails on a planted low-contrast colour in the welcome dialog', async (t) => {
     const { context, page } = await openWelcomeIn('light')
     t.after(() => context.close())
-    await page.addStyleTag({ content: '.ui-welcome li { color: #ddd !important; }' })
+    await page.addStyleTag({ content: '.ui-welcome p { color: #ddd !important; }' })
     const found = await contrastViolations(page, WELCOME_DIALOG)
     assert.ok(found.some((line) => line.includes('ui-welcome')), `a planted #ddd welcome line is reported: ${JSON.stringify(found)}`)
   })
 })
+
+// A link that does not load ends on the paste page, where no desk is built; the popup is raised on that page too.
+for (const theme of ['light', 'dark']) {
+  describe(`WCAG AA contrast without a desk, ${theme} theme`, () => {
+    async function openBrokenIn (t) {
+      const { context, page } = await openPastePage(browser(), '#m=solve&p=!!!notbase64', {
+        setup: (context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, theme])
+      })
+      t.after(() => context.close())
+      await page.getByRole('heading', { name: 'This link didn’t open' }).waitFor()
+      await page.addScriptTag({ path: AXE_SOURCE })
+      await addContrastHelpers(page)
+      await page.addStyleTag({ content: 'body.engine-no-puzzle { height: 100vh; }' })
+      await animationsDone(page)
+      return page
+    }
+
+    it('holds on the paste page of a broken link', async (t) => {
+      const page = await openBrokenIn(t)
+      assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
+    })
+
+    it('holds in a Penpa+ popup', async (t) => {
+      const page = await openBrokenIn(t)
+      await page.evaluate(() => window.infoMsg('<h2 class="info">A message</h2>'))
+      await page.locator('.swal2-popup').waitFor()
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page, '.swal2-popup'), [])
+    })
+  })
+}

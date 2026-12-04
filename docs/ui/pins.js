@@ -4,20 +4,22 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel, pinPaint } = window.pinList
-  const { el, iconButton, onDeskReady, readStored, visibleBox, toolNameNodes, fitToolName, chipStrip } = window.uiKit
+  const { el, iconButton, onDeskReady, readStored, fitToolName, chipStrip } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
   const NUMBER_MODE = 'number'
-  const EMPTY_NOTE_TEXT = 'Nothing pinned. Use the pin button beside the Mode picker, on a row of its list, or on a Recent chip, to pin a tool.'
   const NEUTRAL_COLOUR = 'var(--ui-neutral-colour)'
   const PIN_SHAPE = '<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>'
   const UNPIN_ALL_ICON = `${PIN_SHAPE}<path d="M2 2l12 12"/>`
   // A circled minus, not a ×: a tool's name can end in one ("○ △ □ ×, black").
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
         'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
+
+  const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
+        `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
   // Penpa+ tells Caps Lock by the letter's case against Shift, so a keyboard with it on is read the same here.
   function capsLockIsOn (e) {
@@ -59,10 +61,12 @@
           {
             keys: SHORTCUT_LABELS.join(' '),
             text: `Jump to pinned tool 1 to ${SHORTCUT_LABELS.length}, except in Number mode`,
-            state: engine.getSettings().shortcuts_enabled ? 'On' : 'Off: turn it on in Settings > Keys'
+            state: engine.getSettings().shortcuts_enabled ? 'On' : 'Off: turn it on in Settings > Help'
           }
         ]
       : []))
+
+    const slotKey = (slot) => (engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined)
 
     const setPinTool = (pin) => engine.setTool(toolCall(pin))
 
@@ -129,33 +133,35 @@
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
     const drawChips = chipStrip(strip)
-    // The empty note can wrap taller than a chip, so with no pin its row counts as one chip: the note's own `min-height` and border.
-    function emptyNoteExcess (note) {
-      const { minHeight, borderTopWidth, borderBottomWidth } = getComputedStyle(note)
-      return note.offsetHeight - (parseFloat(minHeight) + parseFloat(borderTopWidth) + parseFloat(borderBottomWidth))
-    }
-    // The strip's rows are told apart by their tops.
     fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
       const rows = new Set(items.map((item) => item.offsetTop)).size
-      const note = strip.querySelector('.ui-pins-empty')
-      const excess = note ? emptyNoteExcess(note) : 0
       // A strip with no gap set reads `normal`, which is none.
-      const rowHeight = Math.max(0, ...items.map((item) => item.offsetHeight)) - excess + (parseFloat(getComputedStyle(strip).rowGap) || 0)
-      return cards.pins.node.offsetHeight - excess + Math.max(0, 3 - rows) * rowHeight
+      const rowHeight = Math.max(0, ...items.map((item) => item.offsetHeight)) + (parseFloat(getComputedStyle(strip).rowGap) || 0)
+      return cards.pins.node.offsetHeight + Math.max(0, 3 - rows) * rowHeight
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
       list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo))
     })
     unpinAll.node.classList.add('ui-unpin-all')
-    cards.pins.head.append(unpinAll.node)
+    // Assistive tech reads the words in the icon's place, and so does the tooltip, which has the line when it is cut.
+    const PIN_BUTTON_WORDS = 'the pin button'
+    const hintAround = (pinWords) => ['Click ', ...pinWords, ' beside a tool in Mode to pin it']
+    const hintIcon = el('span', { class: 'ui-pins-hint-icon' })
+    hintIcon.innerHTML = pinIcon(false, 12)
+    const hint = el('p', { class: 'ui-pins-hint', title: hintAround([PIN_BUTTON_WORDS]).join('') },
+      hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
+    cards.pins.head.append(hint, unpinAll.node)
+
+    // A picture of where the pins will go, one per shortcut key: nothing to click, and nothing for assistive tech.
+    const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
 
     let dragged = null
 
     // The hold key works only in Sudoku, where `holdTools` lists it.
     function chipTitle (pin, slot, hidden) {
-      const jumpKey = engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined
+      const jumpKey = slotKey(slot)
       const holdKey = engine.holdTools().find((hold) => toolKey(hold.tool) === toolKey(pin))?.key
       const keys = [...(jumpKey ? [jumpKey] : []), ...(holdKey ? [`hold ${holdKey}`] : [])]
       const name = chipTooltip(toolOf(pin), hidden)
@@ -164,7 +170,7 @@
 
     function chip (pin, slot, current) {
       const label = chipLabel(toolOf(pin))
-      const shortcut = SHORTCUT_LABELS[slot]
+      const shortcut = slotKey(slot)
       const text = el('span', { class: 'ui-chip-label' })
       // The space is not drawn (flex items drop it); it keeps the chip's text readable as "Z Wall".
       const main = el('button', {
@@ -173,12 +179,7 @@
         'aria-pressed': String(current),
         'aria-label': [shortcut, label].filter(Boolean).join(' ')
       }, [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', text])
-      let hidden = false
-      const refreshTitle = () => main.setAttribute('title', chipTitle(pin, slot, hidden))
-      const fitName = () => {
-        hidden = fitToolName(text, nameParts(toolOf(pin)))
-        refreshTitle()
-      }
+      const fitName = () => main.setAttribute('title', chipTitle(pin, slot, fitToolName(text, nameParts(toolOf(pin)))))
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
       const choose = () => {
@@ -186,9 +187,6 @@
         main.blur()
       }
       main.addEventListener('click', choose)
-      // Turning shortcuts on or off changes no chip and fires no engine `change`, so the title is read again as the chip is reached.
-      main.addEventListener('pointerenter', refreshTitle)
-      main.addEventListener('focus', refreshTitle)
       unpin.addEventListener('click', () => {
         removePin(pin)
         unpin.blur()
@@ -231,9 +229,6 @@
     }
     const removePin = (tool) => list.remove(tool, unpinUndoOffer(tool))
     const togglePin = (tool) => list.toggle(tool, unpinUndoOffer(tool))
-
-    const pinIcon = (filled) => '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.5" ' +
-            `stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
     // A pin icon button for whatever tool `toolNow()` returns: pressed while that tool is pinned, hidden for a tool the link
     // does not list. `sync()` redraws it, and only touches the DOM when what it shows changed: `change` fires on every write
@@ -280,46 +275,13 @@
     })
     window.uiKeys.describe('Tools', [{ keys: PIN_SHORTCUT, text: 'With a tool focused in the Mode picker, pin or unpin it' }])
 
-    const flash = el('div', { class: 'ui-flash', 'aria-hidden': 'true' })
-    cards.board.node.append(flash)
-
-    // The flash sits at the top of the grid's visible part, centred: the board canvas's box cut to what the body shows, so a
-    // zoomed or scrolled board keeps it in view. The canvas, not the board's wrapper, which also holds the coordinate bands.
-    const FLASH_INSET_PX = 6
-    function placeFlash () {
-      const card = cards.board.node.getBoundingClientRect()
-      const view = visibleBox(cards.board.body)
-      const canvas = [...cards.board.body.querySelectorAll('canvas')].find((c) => c.offsetWidth > 0).getBoundingClientRect()
-      const left = Math.max(view.left, canvas.left)
-      const right = Math.min(view.right, canvas.right)
-      const top = Math.max(view.top, canvas.top)
-      // A board scrolled out of the body's view leaves no overlap: the flash then sits on the body's own top edge.
-      const box = left < right && top < view.bottom ? { left, right, top } : view
-      flash.style.left = `${(box.left + box.right) / 2 - card.left}px`
-      flash.style.top = `${box.top - card.top + FLASH_INSET_PX}px`
-    }
-
-    const FLASH_KEYFRAMES = [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 1 }]
-    const FLASH_MS = 800
-
-    // Each call starts the fade again; the name fades out on its own. `paint` is null for a tool that is not pinned.
-    function flashTool (tool, paint) {
-      flash.replaceChildren(...toolNameNodes(nameParts(tool)))
-      flash.style.setProperty('--ui-flash-colour', paint?.colour ?? NEUTRAL_COLOUR)
-      flash.style.setProperty('--ui-flash-ink', paint?.ink ?? '')
-      flash.style.setProperty('--ui-flash-shadow', paint?.flashShadow ?? '')
-      placeFlash()
-      flash.getAnimations().forEach((animation) => animation.cancel())
-      flash.animate(FLASH_KEYFRAMES, { duration: FLASH_MS, easing: 'ease-out' })
-    }
-
     let lastKey = null
     let drawn = ''
 
     // A tool that was just landed on, by a pin or by a pick that matches one, comes back with that pin's style; while it
     // stays current a style change is the pin's new one.
     function followTool () {
-      // A tool a hold lends is no landing: it flashes nothing and changes no pin.
+      // A tool a hold lends is no landing: it changes no pin.
       if (engine.getState().held) {
         return
       }
@@ -327,10 +289,6 @@
       const index = list.land(current)
       const landed = lastKey !== null && toolKey(current) !== lastKey
       lastKey = toolKey(current)
-      const tool = findTool(tools, current)
-      if (landed && tool) {
-        flashTool(tool, index >= 0 ? paintOf(current) : null)
-      }
       if (index < 0) {
         return
       }
@@ -359,15 +317,16 @@
       rowPins.forEach((toggle) => toggle.sync())
       const pins = list.snapshot()
       const index = list.indexOf(engine.getTool())
-      const signature = JSON.stringify([pins, index])
+      const signature = JSON.stringify([pins, index, engine.getSettings().shortcuts_enabled])
       if (signature === drawn) {
         return
       }
       drawn = signature
-      unpinAll.node.disabled = !list.length
-      drawChips(pins.map((pin, i) => chip(pin, i, i === index)), el('p', { class: 'ui-pins-empty' }, [EMPTY_NOTE_TEXT]))
+      unpinAll.node.hidden = !list.length
+      hint.hidden = list.length > 0
+      drawChips(pins.map((pin, i) => chip(pin, i, i === index)), ...SHORTCUT_LABELS.map((_, slot) => emptySlot(slot)))
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
-      cards.board.showKeycapTab(index < 0 ? null : SHORTCUT_LABELS[index] ?? '')
+      cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }
 
     // The pin buttons are drawn here; the pins themselves are `window.pinList.list`.

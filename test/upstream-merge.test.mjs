@@ -152,7 +152,7 @@ describe('the upstream merge script', () => {
       const { status, report } = runMerge(dir)
       assert.notEqual(status, 0)
       assert.match(report, /^## The solve page build failed$/m)
-      assert.match(report, /"solve UI styles" occurs 0 times/)
+      assert.match(report, /"solve UI styles, and what the loading screen reads" occurs 0 times/)
       assert.equal(git(dir, 'rev-parse', 'HEAD'), oursTip)
       assert.equal(git(dir, 'status', '--porcelain'), '')
     })

@@ -134,9 +134,10 @@ export const RULES = [
   {
     name: 'pin-keys-select-their-pin',
     check: ({ now, before, action }) => {
-      const labels = now.pins.flatMap((p, i) => p.shortcut === (PIN_KEYS[i] ?? null)
+      const keyOf = (i) => (now.shortcutsEnabled ? PIN_KEYS[i] ?? null : null)
+      const labels = now.pins.flatMap((p, i) => p.shortcut === keyOf(i)
         ? []
-        : [`pin ${i + 1} (${p.label}) shows ${p.shortcut ? `key ${p.shortcut}` : 'no key'}, not ${PIN_KEYS[i] ?? 'none'}`])
+        : [`pin ${i + 1} (${p.label}) shows ${p.shortcut ? `key ${p.shortcut}` : 'no key'}, not ${keyOf(i) ?? 'none'}`])
       if (action?.kind !== 'pin key' || before.tool.mode === NUMBER_MODE || !before.shortcutsEnabled) return labels
       const key = action.arg.toUpperCase()
       const target = before.pins.find((p) => p.shortcut === key)
@@ -172,8 +173,9 @@ export const RULES = [
         rect.y >= c.rect.y + c.rect.height)
       const moved = before.cards.flatMap((was) => {
         const is = now.cards.find((c) => c.name === was.name)
-        // Recent shows only while it has a chip, and a reload can bring back another tool than the one in use.
-        const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.length === 0)
+        // Recent's history lasts the visit: a reload leaves it nothing but the current tool to list, which hides it, and can
+        // bring back another tool than the one in use.
+        const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.every((r) => r.current))
         if (recentFollowsChips && is.shown !== was.shown) return []
         if (!is || is.shown !== was.shown) return [`the reload ${was.shown ? 'closed' : 'opened'} ${was.name}`]
         // Recent's bottom stays on the desk's bottom, so a Recent that gets shorter ends lower, and the cards above it

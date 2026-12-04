@@ -1,5 +1,5 @@
-// One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Board card's label, the Mouse card's headline, the Pinned chips and the Recent chips,
-// the tool-change banner and the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
+// One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Mouse card's headline, the Pinned chips, the Recent chips and
+// the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, NEUTRAL_COLOUR, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
@@ -164,14 +164,6 @@ describe('one name per tool', () => {
     await setTool(page, { mode: unknown.mode, submode: unknown.submode })
     const unknownChip = await recentChipOf(page, unknown)
     assert.equal(await unknownChip.getAttribute('title'), unknownLabel, 'a Recent chip too')
-  })
-
-  it('shows the same name in the tool-change banner', async () => {
-    const { page } = opened
-    await pin(page, [])
-    await setTool(page, { mode: 'line', submode: '1' })
-    await setTool(page, { mode: 'sudoku', submode: '2' })
-    await settleTo(() => page.locator('.ui-flash').textContent(), 'Sudoku Corner')
   })
 
   it('keeps a name\'s × apart from the chip\'s remove button', async () => {

@@ -2,7 +2,7 @@
 // cells Penpa+ draws. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { contrastHelpersInPage, WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
 import { settle } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_TINT, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
@@ -401,6 +401,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4, 'banded before the switch is off')
     await openSettings(page)
+    await showSection(page, 'Page')
     // Flipped and read in one task, before the next frame redraws the labels, so a switch that waits for that redraw shows.
     const left = await page.evaluate((name) => {
       const switchNode = [...document.querySelectorAll('wa-switch')].find((node) => node.textContent.includes(name))
@@ -420,12 +421,14 @@ describe('the selection band behind the labels of the selected rows and columns 
   it('keeps the selection switch across a reload (#516)', async () => {
     const { context, page } = await openNineByNine()
     await openSettings(page)
+    await showSection(page, 'Page')
     assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), true, 'on at first')
     await closeSettings(page)
     await flipSettingsSwitch(page, SELECTION_SWITCH)
     await page.reload()
     await waitForDesk(page)
     await openSettings(page)
+    await showSection(page, 'Page')
     assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), false, 'off after a reload')
     await closeSettings(page)
     await context.close()
@@ -496,7 +499,6 @@ describe('the selection band behind the labels of the selected rows and columns 
   for (const theme of ['light', 'dark']) {
     it(`keeps the banded labels readable at WCAG AA in the ${theme} theme, and paints the band over the gutter`, async () => {
       const { context, page } = await openNineByNine()
-      await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const marked = new Set(await bandedAs(page, labelNames(5, 3)))

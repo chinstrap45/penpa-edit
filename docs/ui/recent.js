@@ -15,6 +15,9 @@
     // Every tool used is kept, since a pinned one comes back here when unpinned.
     let entries = []
     let drawn = ''
+    // Whether Recent has listed a tool to switch to. Until then a list of the current tool alone is nothing to show; from
+    // then on the card stays while it lists anything, so it never vanishes under a click.
+    let hasOffered = false
 
     // A tool a hold lends is not one the solver chose.
     function noteCurrentTool () {
@@ -62,7 +65,10 @@
       noteCurrentTool()
       const currentKey = toolKey(engine.getTool())
       const shown = entries.filter((entry) => !window.pinList.list.has(entry)).slice(0, MAX_ENTRIES)
-      const signature = JSON.stringify([shown, currentKey])
+      // The tool a hold was taken from is not one to switch to: letting go brings it back.
+      hasOffered ||= !engine.getState().held && shown.some((entry) => toolKey(entry) !== currentKey)
+      const isEmpty = !hasOffered || shown.length === 0
+      const signature = JSON.stringify([shown, currentKey, isEmpty])
       if (signature !== drawn) {
         const isFirstDraw = drawn === ''
         drawn = signature
@@ -70,7 +76,7 @@
         // Recent is as tall as its chips, so the desk fits it again; the first draw comes before the tool cards
         // give the desk their sizes, and the desk's first layout fits it. A card that comes or goes is placed by the
         // desk as it does, with no other card fitted again.
-        if (!setRecentEmpty(shown.length === 0) && !isFirstDraw) {
+        if (!setRecentEmpty(isEmpty) && !isFirstDraw) {
           fitToTools()
         }
       }

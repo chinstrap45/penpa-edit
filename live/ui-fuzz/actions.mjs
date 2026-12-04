@@ -3,7 +3,7 @@
 import fc from 'fast-check'
 import { CARDS, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
-import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, waitForDesk } from '../page.mjs'
+import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
 import { pickInModeCard, pointPixel } from '../replay.mjs'
 import { settle } from '../settle.mjs'
@@ -29,7 +29,7 @@ const DRAG_MOVES = 5
 const INTERRUPTIONS = ['Escape', 'resize', 'blur']
 const RELOAD_TIMEOUT_MS = 30000
 const PAUSE_KEY = 'F4'
-// The pins' own unpin buttons (docs/ui/pins.js): a role-and-name match on "Unpin " also takes the disabled "Unpin all" button.
+// The pins' own unpin buttons (docs/ui/pins.js): a role-and-name match on "Unpin " also takes the "Unpin all" button.
 // `live/unpin-all.live.mjs` checks it finds one per pin on the real page.
 export const UNPIN_SELECTOR = '.ui-pins .ui-chip-unpin'
 
@@ -451,7 +451,7 @@ export const KINDS = [
     weight: 1,
     arg: fc.constant(null),
     label: () => 'Reset layout in the Settings dialog',
-    run: (page) => inSettings(page, (dialog) => dialog.getByRole('group', { name: 'Page' }).getByRole('button', { name: 'Reset layout' }).click())
+    run: (page) => inSettings(page, async () => (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click())
   },
   {
     kind: 'theme',
@@ -460,6 +460,7 @@ export const KINDS = [
     arg: fc.constantFrom('light', 'dark'),
     label: (theme) => `switch to the ${theme} theme in Settings`,
     run: (page, theme) => inSettings(page, async (dialog) => {
+      await showSection(page, 'Page')
       await dialog.getByRole('combobox', { name: 'Theme' }).click()
       await page.getByRole('option', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true }).click()
     })
