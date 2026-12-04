@@ -2,26 +2,26 @@
 // first frames are `solve-loading.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, afterChange, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const savedBeforeLoad = (value) => (context) => context.addInitScript(([key, value]) => {
-  // Only the first load: a reload keeps what the page itself saved.
-  if (!sessionStorage.getItem('theme-seeded')) {
-    sessionStorage.setItem('theme-seeded', '1')
-    localStorage.setItem(key, value)
-  }
-}, [THEME_KEY, value])
+// Saves `value` as the theme and reloads, so the page opens with it. Not an init script, which would save it again on a
+// later reload.
+async function reopenSaved (page, value) {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, value])
+  await page.reload()
+}
 
 async function open (t, system, saved) {
-  const opened = await openSolvePage(browser(), AKARI_SOLVE, {
-    contextOptions: { ...DESK_SIZE, colorScheme: system },
-    setup: saved === undefined ? undefined : savedBeforeLoad(saved)
-  })
-  t.after(() => opened.context.close())
-  return opened.page
+  const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { ...DESK_SIZE, colorScheme: system } })
+  t.after(() => context.close())
+  if (saved !== undefined) {
+    await reopenSaved(page, saved)
+    await waitForDesk(page)
+  }
+  return page
 }
 
 // The theme the desk is drawn in and the one Penpa+ draws the board in.
@@ -78,7 +78,7 @@ describe('the theme "Same as my system"', () => {
       await page.emulateMedia({ colorScheme: saved })
       await page.emulateMedia({ colorScheme: system })
       // The change event reaches the page before this call returns; two frames let a wrong follower draw.
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await afterChange(page)
       assert.deepEqual(await shown(page), both(saved))
 
       await choose(page, SYSTEM)
@@ -97,18 +97,21 @@ describe('the theme "Same as my system"', () => {
 
   it('is followed by the paste page without a reload, and a saved theme there is not moved', async (t) => {
     for (const [saved, before, after] of [[undefined, 'light', 'dark'], [undefined, 'dark', 'light'], ['light', 'light', 'light']]) {
-      const { context, page } = await openPastePage(browser(), '', {
-        contextOptions: { ...DESK_SIZE, colorScheme: before },
-        setup: saved === undefined ? undefined : savedBeforeLoad(saved)
-      })
+      const { context, page, box } = await openPastePage(browser(), '', { contextOptions: { ...DESK_SIZE, colorScheme: before } })
       t.after(() => context.close())
+      if (saved !== undefined) {
+        await reopenSaved(page, saved)
+        await box.waitFor()
+      }
+      await page.evaluate(() => { window.notReloaded = true })
       const dark = () => page.evaluate(() => [document.documentElement, document.querySelector('.ui-paste-page')]
         .map((node) => node.className.includes('dark')))
       await settleTo(dark, [before === 'dark', before === 'dark'])
       await page.emulateMedia({ colorScheme: before === 'dark' ? 'light' : 'dark' })
       const want = saved === undefined ? after : saved
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await afterChange(page)
       await settleTo(dark, [want === 'dark', want === 'dark'], `from ${before}, saved ${saved}`)
+      assert.equal(await page.evaluate(() => window.notReloaded), true)
     }
   })
 })

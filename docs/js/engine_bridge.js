@@ -326,10 +326,9 @@
         'body.engine-mounted #float-key { display: none !important; }\n'
   document.head.appendChild(chromeStyle)
 
-  // Both are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
-  const { THEME_KEY, systemDark, themeChoice, shownTheme, hasPuzzleData } = window.solvePage
+  // All are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
+  const { THEME_KEY, THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
-  const THEME_CHOICES = ['system', ...Object.keys(THEMES)]
 
   // MVP gap: Penpa+ keeps its theme in its `color_theme` cookie, which Penpa+'s own page shares. Taken off the list of
   // settings Penpa+ reads from and writes to its cookies, the solve page neither follows nor changes Penpa+'s theme;
@@ -974,8 +973,8 @@
     return tool
   }
 
-  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'theme']
-  const themeHandlers = new Set()
+  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme']
+  const systemThemeHandlers = new Set()
   systemDark.addEventListener('change', () => {
     if (themeChoice() !== 'system') {
       return
@@ -984,7 +983,7 @@
     if (bootDone) {
       applyTheme(shownTheme())
     }
-    themeHandlers.forEach((handler) => handler())
+    systemThemeHandlers.forEach((handler) => handler())
   })
 
   // easytimer's events that change the clock's reading or whether it runs. `secondsUpdated` is Penpa+'s own once-a-second tick.
@@ -1218,7 +1217,7 @@
     hasPuzzle: hasPuzzleData(),
 
     // The page's theme, 'light' or 'dark': read without a puzzle open, which `getSettings` needs.
-    get shownTheme () {
+    getShownTheme () {
       return shownTheme()
     },
 
@@ -1254,7 +1253,7 @@
     // the clock and whenever it starts, pauses, resets or becomes solved. Read `getTimer()` then; `solved` runs
     // `handler({ title, message })` (the setter's words, as text) when the puzzle is solved and was not solved since it
     // was last restarted or its progress cleared: not for a puzzle that opened solved, nor a redo back into the solved state;
-    // `theme` runs `handler()` when the system changes `shownTheme`, with or without a puzzle open.
+    // `systemTheme` runs `handler()` when the system changes `getShownTheme()`, with or without a puzzle open.
     on (event, handler) {
       if (!ENGINE_EVENTS.includes(event)) {
         throw new RangeError(`engine.on: no event "${String(event)}"; the events are ${ENGINE_EVENTS.join(', ')}`)
@@ -1262,8 +1261,8 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.on: handler must be a function')
       }
-      if (event === 'theme') {
-        themeHandlers.add(handler)
+      if (event === 'systemTheme') {
+        systemThemeHandlers.add(handler)
       } else if (event === 'solved') {
         solvedHandlers.add(handler)
       } else if (event === 'timer') {

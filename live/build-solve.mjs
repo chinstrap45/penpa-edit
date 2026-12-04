@@ -50,9 +50,10 @@ export const EDITS = [
         window.solvePage = {
             THEME_KEY: 'chinstrap-solve-theme-v1',
             systemDark: matchMedia('(prefers-color-scheme: dark)'),
+            THEME_CHOICES: ['system', 'light', 'dark'],
             themeChoice: () => {
                 const saved = localStorage.getItem(solvePage.THEME_KEY);
-                return saved === 'light' || saved === 'dark' ? saved : 'system';
+                return solvePage.THEME_CHOICES.includes(saved) ? saved : 'system';
             },
             shownTheme: () => {
                 const choice = solvePage.themeChoice();
