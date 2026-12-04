@@ -252,6 +252,9 @@ describe('the top bar on a laptop screen', () => {
       it(`keeps Undo and everything right of it in place and its size through trials, the heading clear, with ${name} at ${viewport.width}px wide (#640)`, async () => {
         const page = await open(puzzle, viewport)
         const none = await barState(page)
+        if (puzzle === SIXTY_BY_THIRTY && viewport === TRIAL_NARROW) {
+          assert.deepEqual([none.look.compact, none.read.titleCut], [true, true], 'compact, and the title cut, with no trial (the premise)')
+        }
         const stays = async (when) => {
           const now = await barState(page)
           assert.deepEqual(now.look, none.look, when)

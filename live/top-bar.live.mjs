@@ -337,11 +337,6 @@ describe('light and dark', () => {
   })
 })
 
-// Where each bar control after the trial box stands.
-const placesRightOfTrialBoxInPage = () => [...document.querySelector('.ui-trial').parentElement.children]
-  .filter((node) => !node.matches('.ui-heading, .ui-spacer, .ui-trial') && node.getBoundingClientRect().width > 0)
-  .map((node) => { const r = node.getBoundingClientRect(); return `${node.textContent.trim()} ${r.x} ${r.y} ${r.width}x${r.height}` })
-
 describe('Trial', () => {
   const trialShown = async (page) => {
     const label = page.getByText(/^Trial \d+$/)
@@ -429,18 +424,6 @@ describe('Trial', () => {
     await expectTrial(page, 'Trial 2', 'an undo back to the stage\'s start keeps it')
     await press(page, 'Undo')
     await expectTrial(page, 'Trial 1', 'an undo past it ends it')
-  })
-
-  it('opens the trial box without moving Undo or anything to its right', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
-    const none = await page.evaluate(placesRightOfTrialBoxInPage)
-    await press(page, 'Try')
-    await expectTrial(page, 'Trial 1', 'one trial is on')
-    assert.deepEqual(await page.evaluate(placesRightOfTrialBoxInPage), none, 'with one trial on')
-    await press(page, 'Try')
-    await expectTrial(page, 'Trial 2', 'two trials are on')
-    assert.deepEqual(await page.evaluate(placesRightOfTrialBoxInPage), none, 'with two trials on')
   })
 
   it('a double click on Try ends with two trials on and nothing lost', async (t) => {
