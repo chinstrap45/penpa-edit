@@ -1,5 +1,5 @@
-// The rows are built once and only shown, hidden and marked afterwards, so a rebuild never lands between a mouse press and its
-// release.
+// The rows are built once and afterwards only shown, hidden, marked and, as the search text changes, reordered, so no rebuild lands
+// between a mouse press and its release.
 (function () {
   'use strict'
 
@@ -35,7 +35,6 @@
     ['Everything', () => true]
   ]
 
-  // `labelText` holds only the names on the leaf's path, so a search matching it ranks above one that needs a description.
   function buildNodes (tools) {
     const node = (parent, label, level, tool = null, place = null) => {
       const made = { key: parent ? `${parent.key}/${label}` : label, label, level, parent, children: [], tool, description: place?.description }
@@ -50,9 +49,11 @@
         const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, ...made.oldNames]
         made.text = fields.join(' ').toLowerCase()
         made.looseText = looseText(fields)
-        const names = [...ancestors, label, place.plainName]
-        made.labelText = names.join(' ').toLowerCase()
-        made.looseLabelText = looseText(names)
+        made.shownNames = [label, place.plainName]
+        // Penpa+'s menu names the row may not show. The mode's name is left out: every sub-mode shares it.
+        made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
+        made.subgroupNames = ancestors.slice(0, -1)
+        made.groupName = ancestors.at(-1)
       }
       parent?.children.push(made)
       return made
@@ -66,7 +67,7 @@
     return roots.filter((root) => root.children.length)
   }
 
-  function createModeTree (tools, onPick, onBest) {
+  function createModeTree (tools, onPick, onHighlight) {
     const roots = buildNodes(tools)
     const all = []
     const open = new Set()
@@ -74,7 +75,8 @@
     let loose = false
     let selectedKey = null
     let focusable = null
-    let best = null
+    let highlighted = null
+    let orderedRoots = roots
     const selectedRow = () => visibleRows().find((n) => n.tool && toolKey(n.tool) === selectedKey)
 
     const tree = el('div', { role: 'tree', 'aria-label': 'Tools', id: TREE_ID, class: 'ui-tree' })
@@ -108,6 +110,7 @@
       all.push(node)
       if (!isLeaf) {
         const id = `tool-tree-${all.length}`
+        node.ordered = node.children
         node.group = el('div', { role: 'group', id, class: 'ui-tgroup', hidden: '' }, node.children.map(render))
         row.setAttribute('aria-owns', id)
         node.wrap.append(node.group)
@@ -120,6 +123,13 @@
     }
     tree.append(...roots.map(render))
     tree.addEventListener('mousedown', (e) => e.preventDefault())
+    const nodeOf = (row) => all.find((n) => n.row === row)
+    tree.addEventListener('focusin', (e) => {
+      const node = nodeOf(e.target)
+      if (words.length && node?.tool) {
+        highlight(node)
+      }
+    })
 
     // The hint shows only when the row's own label does not hold the whole search, so a match on a Penpa+ name is never unexplained.
     function showOldName (node, matched) {
@@ -130,14 +140,46 @@
       hint.hidden = !name
     }
 
+    // Lowest first. A name the row shows beats one it hides, so "cage" picks Cage Killer before Frame lines (Penpa+'s "Cage Lines").
+    function score (leaf) {
+      const text = (names) => (loose ? looseText(names) : names.join(' ').toLowerCase())
+      const typed = words.join(loose ? '' : ' ')
+      const starts = (names) => names.some((name) => text([name]).startsWith(typed))
+      const own = [...leaf.shownNames, ...leaf.hiddenNames]
+      const tiers = [
+        () => starts(leaf.shownNames),
+        () => starts(leaf.hiddenNames),
+        () => matchesSearch(text(leaf.shownNames), words),
+        () => matchesSearch(text(own), words),
+        () => matchesSearch(text([...own, ...leaf.subgroupNames]), words),
+        () => matchesSearch(text([...own, ...leaf.subgroupNames, leaf.groupName]), words)
+      ]
+      const tier = tiers.findIndex((holds) => holds())
+      return tier < 0 ? tiers.length : tier
+    }
+
+    // Moves rows only when their order changes, so a refresh outside a search leaves every row where it is.
+    function arrange (container, nodes) {
+      if (nodes.some((node, i) => container.children[i] !== node.wrap)) {
+        container.append(...nodes.map((node) => node.wrap))
+      }
+    }
+    // A branch ranks as its best leaf; equal ranks keep the tree's order, which an unsearched tree has throughout.
+    const byScore = (nodes) => (words.length ? [...nodes].sort((a, b) => a.score - b.score) : nodes)
+
     function refresh () {
       const searching = words.length > 0
       const matches = []
       const count = (node) => {
-        const matching = node.tool ? [node].filter((leaf) => !searching || matchesSearch(searched(leaf, 'text'), words)) : node.children.flatMap(count)
+        const matching = node.tool ? [node].filter((leaf) => !searching || matchesSearch(searched(leaf), words)) : node.children.flatMap(count)
         if (node.tool) {
           showOldName(node, matching.length > 0 && searching)
           matches.push(...matching)
+          node.score = searching && matching.length ? score(node) : Infinity
+        } else {
+          node.score = Math.min(...node.children.map((child) => child.score))
+          node.ordered = byScore(node.children)
+          arrange(node.group, node.ordered)
         }
         const expanded = searching || open.has(node.key)
         node.wrap.hidden = matching.length === 0
@@ -149,9 +191,12 @@
         return matching
       }
       roots.forEach(count)
+      orderedRoots = byScore(roots)
+      arrange(tree, orderedRoots)
       levels.hidden = searching
       tree.classList.toggle('ui-searching', searching)
-      markBest(searching ? matches : [])
+      // The sort puts the best match above every other leaf.
+      highlight(searching ? visibleLeaves()[0] ?? null : null)
       if (focusable?.row.closest('[hidden]')) {
         setFocusable(null)
       }
@@ -161,16 +206,22 @@
       return matches.length
     }
 
-    function markBest (matches) {
-      const labelled = matches.find((leaf) => matchesSearch(searched(leaf, 'labelText'), words))
-      best = labelled ?? matches[0] ?? null
-      all.filter((n) => n.tool).forEach((n) => n.row.classList.toggle('ui-tbest', n === best))
-      onBest(best?.row.id ?? null)
+    // The one row that looks lit while searching, which Enter picks; it is also the tree's tab stop.
+    function highlight (node) {
+      highlighted?.row.classList.remove('ui-tbest')
+      highlighted = node
+      if (node) {
+        node.row.classList.add('ui-tbest')
+        setFocusable(node)
+      }
+      onHighlight(node?.row.id ?? null)
     }
 
-    const searched = (leaf, field) => (loose ? leaf[field === 'text' ? 'looseText' : 'looseLabelText'] : leaf[field])
+    const searched = (leaf) => (loose ? leaf.looseText : leaf.text)
 
-    const visibleRows = () => all.filter((node) => !node.row.closest('[hidden]'))
+    const rowsOf = (nodes) => nodes.flatMap((node) => [node, ...rowsOf(node.ordered ?? [])])
+    const visibleRows = () => rowsOf(orderedRoots).filter((node) => !node.row.closest('[hidden]'))
+    const visibleLeaves = () => visibleRows().filter((node) => node.tool)
 
     function setFocusable (node) {
       focusable?.row.setAttribute('tabindex', '-1')
@@ -198,12 +249,22 @@
 
     const pinButtonOf = (node) => node.row.querySelector(`.${PIN_SLOT} button`)
 
+    // True when the key is the pin shortcut on a row with a pin toggle. A held key repeats: only the press pins.
+    function pinsOn (node, e) {
+      const button = e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey ? pinButtonOf(node) : null
+      if (button && !e.repeat) {
+        button.click()
+      }
+      return Boolean(button)
+    }
+
     function onKey (e) {
-      const node = all.find((n) => n.row === e.target)
+      const node = nodeOf(e.target)
       if (!node) {
         return
       }
-      const rows = visibleRows()
+      // A search holds every branch open and has only its tools to move between.
+      const rows = words.length ? visibleLeaves() : visibleRows()
       const at = rows.indexOf(node)
       const isOpen = !node.tool && node.row.getAttribute('aria-expanded') === 'true'
       if (e.key === 'ArrowDown') {
@@ -214,25 +275,24 @@
         focusNode(rows[0])
       } else if (e.key === 'End') {
         focusNode(rows[rows.length - 1])
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && words.length) {
+        // Nothing to fold and no heading to go to.
       } else if (e.key === 'ArrowRight' && !node.tool) {
         if (!isOpen) {
           open.add(node.key)
           refresh()
         } else {
-          focusNode(node.children.find((child) => !child.wrap.hidden))
+          focusNode(node.ordered.find((child) => !child.wrap.hidden))
         }
       } else if (e.key === 'ArrowLeft') {
-        if (isOpen && !words.length) {
+        if (isOpen) {
           open.delete(node.key)
           refresh()
         } else {
           focusNode(node.parent)
         }
-      } else if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && pinButtonOf(node)) {
-        // Before the pick below, which Enter alone makes. A held key repeats: only the press pins.
-        if (!e.repeat) {
-          pinButtonOf(node).click()
-        }
+      } else if (pinsOn(node, e)) {
+        // Before the pick below, which Enter alone makes.
       } else if (e.key === 'Enter' || e.key === ' ') {
         node.row.click()
       } else {
@@ -283,8 +343,23 @@
         selectedKey = toolKey(tool)
         all.filter((n) => n.tool).forEach((n) => n.row.setAttribute('aria-selected', String(toolKey(n.tool) === selectedKey)))
       },
-      bestMatch () {
-        return best?.tool ?? null
+      highlightedTool () {
+        return highlighted?.tool ?? null
+      },
+      searching () {
+        return words.length > 0
+      },
+      // Stops at either end.
+      moveHighlight (by) {
+        const leaves = visibleLeaves()
+        const node = leaves[leaves.indexOf(highlighted) + by]
+        if (node) {
+          highlight(node)
+          node.row.scrollIntoView({ block: 'nearest' })
+        }
+      },
+      pinsHighlighted (e) {
+        return Boolean(highlighted) && pinsOn(highlighted, e)
       },
       focusSelected () {
         focusNode(selectedRow() ?? visibleRows()[0])
