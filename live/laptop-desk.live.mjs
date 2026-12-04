@@ -1,12 +1,12 @@
 // solve.html on a laptop screen: the top bar keeps its title clear of the controls (centred, else at the left end,
-// else with smaller buttons, never cut short), every top-bar button names itself on hover, and the fitted desk puts Rules
-// over Mouse with no card over another and the right column in order down to the desk's bottom. Read through bounding boxes
-// and scroll sizes.
+// else with smaller buttons, and only then cut short, the whole of it on hover), every top-bar button names itself on
+// hover, and the fitted desk puts Rules over Mouse with no card over another and the right column in order down to the
+// desk's bottom. Read through bounding boxes and scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, placedEntry } from './desk-layout.mjs'
-import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
+import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -42,11 +42,14 @@ function readBarInPage () {
   const bar = document.querySelector('.ui-bar')
   const heading = bar.querySelector('.ui-heading')
   const title = heading.querySelector('.ui-title')
+  const author = heading.querySelector('.ui-author')
   const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
   return {
     bar: rect(bar),
     heading: rect(heading),
     titleCut: title.scrollWidth > title.clientWidth,
+    authorCut: author.scrollWidth > author.clientWidth,
+    authorWidth: author.getBoundingClientRect().width,
     // The clock goes by its role: its digits change every second, so two reads of an unmoved bar would differ.
     controls: controls.map((node) => ({ name: node.getAttribute('role') === 'timer' ? 'timer' : node.textContent.trim(), ...rect(node) })),
     buttonHeight: Math.max(...controls.filter((node) => node.matches('wa-button')).map((node) => node.getBoundingClientRect().height))
@@ -255,6 +258,100 @@ describe('the top bar on a laptop screen', () => {
     // The pointer is still on the button after the click, so the next hover starts off it.
     await page.mouse.move(0, 0)
     assert.deepEqual(await hoverLabel('Resume', 'Resume (F4)'), ['Resume (F4)'])
+  })
+
+  // 60 characters and 30.
+  const TOO_LONG = { ...LONG_RULES_PUZZLE, title: 'The extraordinarily long and winding title of a small puzzle', author: 'Bartholomew Featherstonehaugh3' }
+  const WHOLE_HOVER = `${TOO_LONG.title} by ${TOO_LONG.author}`
+
+  async function twoDeep (page) {
+    await barButton(page, 'Try').click()
+    await barButton(page, 'Try').click()
+    await page.getByText('Trial 2', { exact: true }).waitFor()
+  }
+
+  const hoverHeading = async (page) => {
+    await page.mouse.move(0, 400)
+    const box = await page.locator('.ui-heading').boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  }
+
+  function assertClear (read) {
+    assert.deepEqual(overlapping(read), [])
+    const clearance = Math.min(...read.controls.map((c) => c.x)) - (read.heading.x + read.heading.w)
+    assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the buttons stand ${clearance}px off the heading`)
+  }
+
+  for (const theme of ['light', 'dark']) {
+    it(`cuts a heading that cannot fit beside a two-deep trial at 1100px, and shows it whole on hover, in ${theme} (#630)`, async () => {
+      assert.deepEqual([TOO_LONG.title.length, TOO_LONG.author.length], [60, 30])
+      const page = await open(TOO_LONG, TRIAL_NARROW)
+      await setTheme(page, theme)
+      await twoDeep(page)
+      const read = await steady(page, readBarInPage)
+      assertClear(read)
+      assert.equal(read.titleCut, true, 'the title is cut')
+      assert.equal(read.authorWidth, 0, 'no author text is left beside a cut title')
+      assert.equal(await page.locator('.ui-title').evaluate((node) => getComputedStyle(node).textOverflow), 'ellipsis')
+      assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), TOO_LONG.title, 'the h1 keeps its whole text')
+      assert.equal(await page.locator('.ui-author').textContent(), `by ${TOO_LONG.author}`)
+      await hoverHeading(page)
+      await settleTo(() => shownTooltips(page), [WHOLE_HOVER], 'the hover shows both in full')
+    })
+  }
+
+  it('cuts the author before the title (#630)', async () => {
+    const author = 'Bartholomew Featherstonehaugh and Wilhelmina Cholmondeley'
+    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long rules', author }, TRIAL_NARROW)
+    await twoDeep(page)
+    const read = await steady(page, readBarInPage)
+    assertClear(read)
+    assert.equal(read.titleCut, false, 'the title is whole')
+    assert.equal(read.authorCut, true, 'the author is cut')
+    assert.equal(read.authorWidth > 0, true, 'and some of it shows')
+    await hoverHeading(page)
+    await settleTo(() => shownTooltips(page), [`Long rules by ${author}`], 'the hover shows both in full')
+  })
+
+  it('brings the heading back as room returns, and settles (#630)', async () => {
+    const page = await open(TOO_LONG, TRIAL_NARROW)
+    await page.evaluate(() => {
+      window.barErrors = []
+      window.addEventListener('error', (event) => window.barErrors.push(event.message))
+    })
+    await twoDeep(page)
+    const narrow = await steady(page, readBarInPage)
+    await barButton(page, 'Discard all').click()
+    const closed = await steady(page, readBarInPage)
+    assertClear(closed)
+    assert.equal(closed.heading.w > narrow.heading.w, true, `${closed.heading.w}px with the trial closed, ${narrow.heading.w}px with it open`)
+    const wide = await barAt(page, HUGE)
+    assert.equal(near(wide.heading.x + wide.heading.w / 2, wide.bar.x + wide.bar.w / 2), true, `centred at ${HUGE.width}: ${JSON.stringify(wide.heading)}`)
+    assert.deepEqual([wide.titleCut, wide.authorCut], [false, false], 'whole again')
+    const back = await barAt(page, TRIAL_NARROW)
+    assert.deepEqual(back.heading, closed.heading, 'and cut to the same room again')
+    // Each frame's heading, over enough frames to show a placing that goes back and forth.
+    const seen = await page.evaluate(async () => {
+      const boxes = new Set()
+      for (let frame = 0; frame < 30; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+        boxes.add(JSON.stringify(document.querySelector('.ui-heading').getBoundingClientRect()))
+      }
+      return boxes.size
+    })
+    assert.equal(seen, 1, 'the heading holds still')
+    assert.deepEqual(await page.evaluate(() => window.barErrors), [])
+  })
+
+  it('has no tooltip on a heading that fits (#630)', async () => {
+    const page = await open(LONG_HEADING, TRIAL_NARROW)
+    await twoDeep(page)
+    await barAt(page, WIDE)
+    assert.equal(await page.locator('.ui-heading').evaluate((node) => getComputedStyle(node).pointerEvents), 'none')
+    await hoverHeading(page)
+    // A "nothing happened" check: longer than a tooltip takes to show.
+    await sleep(600)
+    assert.deepEqual(await shownTooltips(page), [])
   })
 })
 

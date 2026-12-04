@@ -53,6 +53,12 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
 .ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
 .ui-author { font-size: var(--ui-text-m); color: oklch(0.8532 0.0166 262.75); }
+.ui-heading.is-cut { pointer-events: auto; }
+.ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A basis of 0: the author takes only what the title leaves. */
+.ui-heading.is-cut .ui-author { flex: 1 1 0; }
+.ui-heading.is-author-gone { gap: 0; }
+.ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
 .ui-spacer { flex: 1; }
