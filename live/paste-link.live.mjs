@@ -104,12 +104,11 @@ describe('the paste page\'s look (#193)', () => {
       htmlDark: document.documentElement.classList.contains('wa-dark'),
       cardBackground: parse(getComputedStyle(card).backgroundColor),
       cardText: parse(getComputedStyle(card).color),
-      pageBackground: parse(getComputedStyle(document.body).backgroundColor),
-      pageText: card.innerText
+      pageBackground: parse(getComputedStyle(document.body).backgroundColor)
     }
   }
 
-  it('uses the desk\'s Web Awesome input and button, named and with one line of help and an example link', async (t) => {
+  it('uses the desk\'s Web Awesome input and button, named, with one line of help and an example link in the box', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())
     const look = await bare.page.evaluate(lookInPage)
@@ -117,7 +116,7 @@ describe('the paste page\'s look (#193)', () => {
     assert.equal(look.buttonTag, 'WA-BUTTON')
     assert.equal(look.upgraded, true)
     assert.equal(await bare.page.getByRole('heading', { name: 'ChinStrap solve page' }).count(), 1)
-    assert.match(look.pageText, /https:\/\/chinstrap45\.github\.io\/penpa-edit\/\S*[?#]\S*p=/, 'an example link')
+    assert.match(await bare.page.locator('#paste-link-input').getAttribute('placeholder'), /https:\/\/chinstrap45\.github\.io\/penpa-edit\/\S*[?#]\S*p=/, 'an example link')
   })
 
   it('puts the focus in the box on load, and Enter in it opens the link', async (t) => {

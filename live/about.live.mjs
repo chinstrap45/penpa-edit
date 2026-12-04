@@ -1,8 +1,8 @@
-// The solve page credits Penpa+: the top bar's Penpa+ text button (the one mention there) and an About group at the
-// bottom of Settings with Penpa+'s MIT lines and this fork's repository, both read at 1366x768 in both themes.
+// The solve page credits Penpa+: the top bar's Penpa+ text button (the one mention there) and an About section at the
+// end of Settings with Penpa+'s MIT lines and this fork's repository, both read at 1366x768 in both themes.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, setTheme } from './page.mjs'
+import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, setTheme, showSection } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -51,36 +51,29 @@ describe('the top bar at 1366x768', () => {
   }
 })
 
-describe('the About group in Settings', () => {
-  it('is the last group, and names Penpa+ and its author, the engine, the MIT lines, and both repositories', async (t) => {
+describe('the About section in Settings', () => {
+  it('is the last section, and names Penpa+ and its author, the engine, the MIT lines, and both repositories', async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
-    const dialog = await openSettings(page)
-    const about = dialog.getByRole('group', { name: 'About' })
-    assert.equal(await dialog.locator('fieldset > legend').last().textContent(), 'About', 'About is the last group')
-    const text = await about.textContent()
+    await openSettings(page)
+    assert.equal(await page.getByRole('tab').last().textContent(), 'About', 'About is the last section')
+    const about = await showSection(page, 'About')
+    const credits = about.locator('.ui-settings-about').first()
+    const text = await credits.textContent()
     assert.match(text, /solving-focused UI fork of Penpa\+ by swaroopg92/)
     assert.match(text, /puzzle engine is Penpa\+'s/)
     assert.match(text, /Original Work\/Project Initiator - Copyright \(c\) 2019 Opt-Pan/)
     assert.match(text, /New Features\/Upgrades - Copyright \(c\) 2020 Swaroop Guggilam/)
-    const links = await about.getByRole('link').evaluateAll((nodes) => nodes.map((n) => [n.href, n.target]))
+    const links = await credits.getByRole('link').evaluateAll((nodes) => nodes.map((n) => [n.href, n.target]))
     assert.deepEqual(links, [[PENPA_URL, '_blank'], [PENPA_LICENCE_URL, '_blank'], [FORK_URL, '_blank']])
-  })
-
-  it('ends the groups with Page and About', async (t) => {
-    const { context, page } = await open('light')
-    t.after(() => context.close())
-    await openSettings(page)
-    const legends = await page.locator('wa-dialog[open] fieldset > legend').allTextContents()
-    assert.deepEqual(legends.slice(-2), ['Page', 'About'])
   })
 
   it('says "desk" nowhere a solver reads it: not in Settings, not in a tooltip', async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
-    const dialog = await openSettings(page)
-    const inPage = await dialog.getByRole('group', { name: 'Page' }).getByRole('switch', { name: 'Show board coordinates' }).count()
-    assert.equal(inPage, 1, 'Show board coordinates is in the Page group')
+    await openSettings(page)
+    const inPage = await (await showSection(page, 'Page')).getByRole('switch', { name: 'Show board coordinates' }).count()
+    assert.equal(inPage, 1, 'Show board coordinates is in the Page section')
     // The words a control shows are text and attributes alike: Web Awesome's select takes its label and placeholder as attributes.
     const shown = await page.evaluate(() => [...document.querySelectorAll('wa-dialog[open] *, wa-tooltip')]
       .flatMap((node) => [node.textContent, ...['label', 'placeholder', 'hint', 'help-text', 'aria-label', 'title'].map((name) => node.getAttribute(name))])
@@ -92,6 +85,7 @@ describe('the About group in Settings', () => {
     const { context, page } = await open('light')
     t.after(() => context.close())
     await openSettings(page)
+    await showSection(page, 'About')
     // A press that leaves the dialog is answered in a timeout, which the next macrotask of the page follows.
     const afterTimeouts = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
     const reached = []

@@ -338,6 +338,7 @@ describe('the Recent card\'s automatic height (#306)', () => {
     it(`is as tall as its chips at each tool change, its bottom on the Board's, at ${viewport.width}x${viewport.height}`, async () => {
       opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport } })
       const { page } = opened
+      await useUnpinnedTool(page)
       const first = await read(page)
       assert.deepEqual(fitsAndFlush(first), FITS, JSON.stringify(first))
       let last = first
@@ -355,6 +356,7 @@ describe('the Recent card\'s automatic height (#306)', () => {
   it('keeps growing with its chips once the solver has moved Pinned', async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: LAPTOP } })
     const { page } = opened
+    await useUnpinnedTool(page)
     await dragFrom(page, await headPoint(page, 'Pinned'), 0, 20)
     const first = await read(page)
     for (const tool of TOOLS) {

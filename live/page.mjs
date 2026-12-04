@@ -369,6 +369,23 @@ export async function waitForDesk (page) {
   await page.evaluate(() => engine.ready)
 }
 
+// The solve page at `query` where it ends on the paste page (no link, or one that does not load), so no desk and no
+// welcome are waited for; a board opened from it afterwards finds the welcome seen. `setup` is `openPenpa`'s.
+export async function openPastePage (browser, query, { setup, contextOptions } = {}) {
+  const opened = await openPenpa(browser, query, {
+    solve: true,
+    welcome: true,
+    contextOptions,
+    setup: async (context) => {
+      await context.addInitScript(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
+      await setup?.(context)
+    }
+  })
+  const box = opened.page.getByRole('textbox', { name: 'Penpa+ link' })
+  await box.waitFor()
+  return { ...opened, box }
+}
+
 // Opens `link` on a page already open: the address changes only after the `#`, so a reload is what loads it.
 export async function loadLink (page, link) {
   await page.goto(page.url().split('#')[0] + link)
@@ -400,9 +417,25 @@ export async function openSettings (page) {
   return page.locator('wa-dialog[open]')
 }
 
+// Chooses the section `name` of the open Settings dialog and returns its panel.
+export async function showSection (page, name) {
+  await page.getByRole('tab', { name, exact: true }).click()
+  return page.getByRole('tabpanel', { name, exact: true })
+}
+
+// Chooses the section of the open Settings dialog that holds `control`.
+export async function showSectionOf (page, control) {
+  const tab = await control.evaluate((node) => node.closest('[role="tabpanel"]').getAttribute('aria-labelledby'))
+  await page.locator(`#${tab}`).click()
+}
+
 // Web Awesome's switch hides its input under the visible track, so Playwright's check for a covered target never passes on the
 // input. The click goes to the switch element holding it, which waits for the dialog's opening animation to settle first.
-export const flipSwitch = (page, name) => page.locator('wa-switch').filter({ has: page.getByRole('switch', { name }) }).click()
+export async function flipSwitch (page, name) {
+  const toggle = page.locator('wa-dialog[open] wa-switch', { hasText: name })
+  await showSectionOf(page, toggle)
+  await toggle.click()
+}
 
 export async function closeSettings (page) {
   await page.keyboard.press('Escape')
@@ -417,10 +450,16 @@ export async function flipSettingsSwitch (page, name) {
 }
 
 export async function resetLayoutInSettings (page) {
-  const dialog = await openSettings(page)
-  await dialog.getByRole('group', { name: 'Page' }).getByRole('button', { name: 'Reset layout' }).click()
+  await openSettings(page)
+  await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()
   await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
 }
+
+// Waits out the opening zoom of the open dialog `selector`, whose animation is in its shadow tree, so its boxes measure full size.
+export const dialogAtRest = (page, selector = 'wa-dialog[open]') => page.waitForFunction((selector) => {
+  const panel = document.querySelector(selector).shadowRoot.querySelector('[part~="dialog"]')
+  return panel.getAnimations().length === 0 && Math.abs(panel.getBoundingClientRect().width - panel.offsetWidth) < 0.5
+}, selector)
 
 export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)
 
@@ -488,15 +527,27 @@ export async function useTool (page, tool) {
   await afterChange(page)
 }
 
-// Uses the link's first tool that is neither pinned nor current, so the Recent card, hidden while empty, has a chip.
+// Leaves the page on the link's first tool that is neither pinned nor current, with the Recent card listing it: Recent
+// stays hidden until it has listed a tool to switch to, so the tool is used, left and used again.
 export async function useUnpinnedTool (page) {
-  await useTool(page, await page.evaluate(() => {
+  const { opening, unpinned } = await page.evaluate(() => {
     const { toolKey } = window.toolGuide
-    const current = toolKey(engine.getTool())
-    const { mode, submode } = engine.listTools().find((t) => !window.pinList.list.has(t) && toolKey(t) !== current)
-    return { mode, submode }
-  }))
+    const current = engine.getTool()
+    const found = engine.listTools().find((t) => !window.pinList.list.has(t) && toolKey(t) !== toolKey(current))
+    const named = ({ mode, submode }) => ({ mode, submode })
+    return { opening: named(current), unpinned: named(found) }
+  })
+  for (const tool of [unpinned, opening, unpinned]) await useTool(page, tool)
 }
+
+// The Recent card on the desk, and the tool in use as it was.
+export async function showRecent (page) {
+  const { mode, submode } = await currentTool(page)
+  await useUnpinnedTool(page)
+  await useTool(page, { mode, submode })
+}
+
+export const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
 
 export async function setTheme (page, theme) {
   await page.evaluate((t) => engine.setTheme(t), theme)

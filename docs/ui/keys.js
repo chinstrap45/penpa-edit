@@ -86,7 +86,8 @@
     if (dialog.contains(document.activeElement)) {
       return
     }
-    const controls = [...dialog.querySelectorAll(DIALOG_CONTROL)].filter((control) => !control.disabled && control.checkVisibility());
+    // A `tabindex` of -1 marks a control Tab passes over.
+    const controls = [...dialog.querySelectorAll(DIALOG_CONTROL)].filter((control) => !control.disabled && control.getAttribute('tabindex') !== '-1' && control.checkVisibility());
     (fromEnd ? controls.at(-1) : controls[0])?.focus()
   }
 

@@ -1,10 +1,10 @@
-// The Settings dialog of `solve.html`: `engine.getSettings` / `setSetting` over the fixed list, the dialog's groups, every change
+// The Settings dialog of `solve.html`: `engine.getSettings` / `setSetting` over the fixed list, the dialog's sections, every change
 // saved at once, conflict detection off for one puzzle only, Clear saved progress, and the keys. The UI is found by role and
 // accessible name, the board by what Penpa+ would save (`readEngineState`, defined by recorder.js). Settings live in cookies, so
 // every page is served over https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize } from './page.mjs'
+import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
@@ -22,19 +22,19 @@ const SETTING_NAMES = [
 
 // One control per setting: how the dialog shows it, what a fresh browser holds, and the value a click on the UI gives it.
 const CONTROLS = [
-  { name: 'sudoku_centre_size', group: 'Board look', on: 'sudoku-9x9', select: 'Sudoku centre marks', choose: 'Large', from: 1, to: 2 },
-  { name: 'sudoku_normal_size', group: 'Board look', on: 'sudoku-9x9', select: 'Sudoku digits', choose: 'Bottom', from: 1, to: 2 },
-  { name: 'outline_text', group: 'Board look', toggle: 'Outline on text', from: true, to: false },
-  { name: 'secondcolor', group: 'Board look', select: 'Surface second colour', choose: 'Blue', from: 2, to: 5 },
-  { name: 'custom_colors_on', group: 'Board look', toggle: 'Custom colours', from: false, to: true },
-  { name: 'conflict_detection', group: 'Checking', select: 'Conflict detection', choose: 'Off for every puzzle', from: 1, to: 3 },
-  { name: 'check_pencil_marks', group: 'Checking', toggle: 'Check pencil marks', from: false, to: true },
-  { name: 'ignore_line_style', group: 'Checking', toggle: 'Any colour matches a green line', from: false, to: true },
-  { name: 'starbattle_dots', group: 'Checking', on: 'starbattle', select: 'Star Battle dots', choose: 'Low range', from: 1, to: 2 },
-  { name: 'local_storage', group: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
-  { name: 'auto_save_history', group: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
-  { name: 'reload_button', group: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
-  { name: 'shortcuts_enabled', group: 'Keys', toggle: 'Z, X, C and V shortcuts', from: true, to: false }
+  { name: 'sudoku_centre_size', section: 'Board', on: 'sudoku-9x9', select: 'Sudoku centre marks', choose: 'Large', from: 1, to: 2 },
+  { name: 'sudoku_normal_size', section: 'Board', on: 'sudoku-9x9', select: 'Sudoku digits', choose: 'Bottom', from: 1, to: 2 },
+  { name: 'outline_text', section: 'Board', toggle: 'Outline on text', from: true, to: false },
+  { name: 'secondcolor', section: 'Board', select: 'Surface second colour', choose: 'Blue', from: 2, to: 5 },
+  { name: 'custom_colors_on', section: 'Board', toggle: 'Custom colours', from: false, to: true },
+  { name: 'conflict_detection', section: 'Checking', select: 'Conflict detection', choose: 'Off for every puzzle', from: 1, to: 3 },
+  { name: 'check_pencil_marks', section: 'Checking', toggle: 'Check pencil marks', from: false, to: true },
+  { name: 'ignore_line_style', section: 'Checking', toggle: 'Any colour matches a green line', from: false, to: true },
+  { name: 'starbattle_dots', section: 'Checking', on: 'starbattle', select: 'Star Battle dots', choose: 'Low range', from: 1, to: 2 },
+  { name: 'local_storage', section: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
+  { name: 'auto_save_history', section: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
+  { name: 'reload_button', section: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
+  { name: 'shortcuts_enabled', section: 'Help', toggle: 'Z, X, C and V shortcuts', from: true, to: false }
 ]
 
 const openSolve = (query = AKARI_SOLVE, options = {}) => openSolvePage(browser(), query, { served: true, ...options })
@@ -71,15 +71,14 @@ const importLink = (name) => {
 const CLEAR_BUTTON = 'Clear this puzzle\'s saved progress'
 const CONFIRM_CLEAR = 'Clear progress'
 
-const pageGroup = (dialog) => dialog.getByRole('group', { name: 'Page' })
 const settings = (page) => page.evaluate(() => engine.getSettings())
 
-async function useControl (page, group, control) {
+async function useControl (page, panel, control) {
   if (control.toggle) {
     await flipSwitch(page, control.toggle)
   } else {
-    await group.getByRole('combobox', { name: control.select }).click()
-    await group.getByRole('option', { name: control.choose }).click()
+    await panel.getByRole('combobox', { name: control.select }).click()
+    await panel.getByRole('option', { name: control.choose }).click()
   }
 }
 
@@ -138,28 +137,262 @@ describe('engine.getSettings and engine.setSetting', () => {
   }
 })
 
+const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']
+const LAPTOP = { width: 1366, height: 768 }
+const HELP_TIPS = [
+  'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
+  'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
+  'Mode lists every tool this grid has.',
+  'Try starts a trial. Keep or Discard it later.',
+  'Penpa+ opens this puzzle in Penpa+; its Back to new UI button brings you back.'
+]
+
+const chosenSections = (page) => page.getByRole('tab').evaluateAll((tabs) => tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => tab.textContent))
+const shownPanels = (page) => page.getByRole('tabpanel').evaluateAll((panels) => panels.map((panel) => panel.getAttribute('aria-labelledby')).map((id) => document.getElementById(id).textContent))
+
+function dialogBoxInPage () {
+  const host = document.querySelector('wa-dialog[open]')
+  const box = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, width: Math.round(r.width), height: Math.round(r.height) } }
+  return {
+    panel: box(host.shadowRoot.querySelector('[part~="dialog"]')),
+    content: box(host.querySelector('.ui-set')),
+    rail: box(host.querySelector('[role="tablist"]'))
+  }
+}
+
+// The top and bottom border widths of each row shown in the chosen section.
+const rowLines = (page) => page.evaluate(() => [...document.querySelectorAll('wa-dialog[open] [role="tabpanel"]:not([hidden]) .ui-setting:not([hidden])')]
+  .map((row) => [getComputedStyle(row).borderTopWidth, getComputedStyle(row).borderBottomWidth]))
+
 describe('the Settings dialog', () => {
-  it('shows the four groups of Penpa+ settings and the page\'s own', async (t) => {
+  it('has a rail of six sections and opens on Board every time', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const dialog = await openSettings(page)
-    for (const group of ['Board look', 'Checking', 'Progress', 'Keys', 'Page']) {
-      assert.equal(await dialog.getByRole('group', { name: group }).isVisible(), true, `${group} is a group`)
+    await openSettings(page)
+    assert.deepEqual(await page.getByRole('tablist').getByRole('tab').allTextContents(), SECTIONS)
+    assert.deepEqual(await chosenSections(page), ['Board'])
+    assert.deepEqual(await shownPanels(page), ['Board'])
+    await showSection(page, 'Progress')
+    assert.deepEqual(await chosenSections(page), ['Progress'])
+    assert.deepEqual(await shownPanels(page), ['Progress'])
+    await closeSettings(page)
+    await openSettings(page)
+    assert.deepEqual(await chosenSections(page), ['Board'])
+  })
+
+  it('moves between sections with Up and Down, round both ends, focus going with it', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    await page.getByRole('tab', { name: 'Board' }).focus()
+    const at = async () => ({ chosen: await chosenSections(page), focused: await page.evaluate(() => document.activeElement.textContent) })
+    const steps = [['ArrowDown', 'Checking'], ['ArrowUp', 'Board'], ['ArrowUp', 'About'], ['ArrowDown', 'Board']]
+    for (const [key, section] of steps) {
+      await page.keyboard.press(key)
+      assert.deepEqual(await at(), { chosen: [section], focused: section }, `${key} to ${section}`)
+    }
+    await showSection(page, 'Page')
+    assert.deepEqual(await page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.tabIndex)), [-1, -1, -1, 0, -1, -1], 'Tab stops on the chosen section alone')
+  })
+
+  it('keeps one size whatever the section, scrolls only the section, and fits a 1366x768 window', async (t) => {
+    const { context, page } = await openSolve(AKARI_SOLVE, { contextOptions: { viewport: LAPTOP } })
+    t.after(() => context.close())
+    await openSettings(page)
+    await dialogAtRest(page)
+    const first = await page.evaluate(dialogBoxInPage)
+    assert.deepEqual([first.panel.width, first.content.height, first.rail.width], [680, 430, 156])
+    assert.ok(first.panel.top >= 0 && first.panel.bottom <= LAPTOP.height, `the dialog fits the window: ${JSON.stringify(first.panel)}`)
+    for (const section of SECTIONS) {
+      await showSection(page, section)
+      assert.deepEqual(await page.evaluate(dialogBoxInPage), first, `${section} leaves the dialog as it was`)
+    }
+    await page.setViewportSize({ width: LAPTOP.width, height: 360 })
+    await settleTo(() => page.evaluate(() => Math.round(document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect().height)), 252, '70vh in a short window')
+    const panel = await showSection(page, 'Help')
+    const scrolled = await panel.evaluate((node) => {
+      const rail = () => document.querySelector('wa-dialog[open] [role="tablist"]').getBoundingClientRect().top
+      const before = rail()
+      node.parentElement.scrollTop = 1000
+      return { pane: node.parentElement.scrollTop > 0, railStill: rail() === before }
+    })
+    assert.deepEqual(scrolled, { pane: true, railStill: true })
+  })
+
+  it('puts today\'s rows in their sections, and the help in Help and About', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    const progress = await showSection(page, 'Progress')
+    assert.equal(await progress.getByRole('button', { name: CLEAR_BUTTON, exact: true }).count(), 1)
+    const own = await showSection(page, 'Page')
+    assert.equal(await own.getByRole('combobox', { name: 'Theme' }).count(), 1)
+    assert.equal(await own.getByRole('button', { name: 'Reset layout' }).count(), 1)
+    assert.equal(await own.getByRole('button', { name: 'Show the welcome' }).count(), 0)
+    const help = await showSection(page, 'Help')
+    assert.equal(await help.getByRole('switch', { name: 'Z, X, C and V shortcuts' }).count(), 1)
+    assert.equal(await help.getByRole('button', { name: 'Keyboard shortcuts' }).count(), 1)
+    assert.equal(await help.getByRole('button', { name: 'Show the welcome' }).count(), 1)
+    assert.deepEqual(await help.getByRole('listitem').allTextContents(), HELP_TIPS)
+    const about = await showSection(page, 'About')
+    assert.match(await about.textContent(), /MIT licence.*Message me on Discord: @ChinStrap/s)
+  })
+
+  it('draws a 1px line between the rows shown, and none above the first or below the last', async (t) => {
+    // A Nurikabe hides the first two Board rows, so the third is the first shown.
+    const { context, page } = await openSolve(await importLink('nurikabe'))
+    t.after(() => context.close())
+    await openSettings(page)
+    for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Help']) {
+      await showSection(page, section)
+      const lines = await rowLines(page)
+      assert.deepEqual(lines, lines.map((row, i) => [i === 0 ? '0px' : '1px', '0px']), section)
     }
   })
 
+  it('lines a row\'s switch or 190px select up on the right of its label, its help under the label', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const dialog = await openSettings(page)
+    await dialogAtRest(page)
+    const boxes = await dialog.evaluate((host) => {
+      const rect = (node) => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: Math.round(r.width) } }
+      const row = (selector) => host.querySelector(selector).closest('.ui-setting')
+      const select = host.querySelector('wa-select[label="Surface second colour"]')
+      const toggle = [...host.querySelectorAll('wa-switch')].find((node) => node.textContent === 'Custom colours')
+      const part = (node, name) => rect(node.shadowRoot.querySelector(`[part~="${name}"]`))
+      return {
+        row: rect(row('wa-select[label="Surface second colour"]')),
+        selectLabel: part(select, 'form-control-label'),
+        selectBox: part(select, 'combobox'),
+        switchLabel: part(toggle, 'label'),
+        switchTrack: part(toggle, 'control'),
+        help: rect(toggle.closest('.ui-setting').querySelector('.ui-help'))
+      }
+    })
+    assert.equal(boxes.selectBox.width, 190)
+    for (const [label, control] of [[boxes.selectLabel, boxes.selectBox], [boxes.switchLabel, boxes.switchTrack]]) {
+      assert.ok(Math.abs(label.left - boxes.row.left) <= 1, `the label starts the row: ${JSON.stringify([boxes.row, label])}`)
+      assert.ok(Math.abs(control.right - boxes.row.right) <= 1, `the control ends it: ${JSON.stringify([boxes.row, control])}`)
+    }
+    assert.ok(boxes.help.top >= boxes.switchLabel.bottom && Math.abs(boxes.help.left - boxes.row.left) <= 1 && boxes.help.width <= 340, `help under the label: ${JSON.stringify(boxes.help)}`)
+  })
+
+  it('brings focus that fell out of the dialog back to the chosen section\'s name, not to another\'s', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    await showSection(page, 'Page')
+    // A Tab keydown with no focus to move, as where headless Chromium's own Tab leaves an open dialog.
+    await page.evaluate(() => {
+      document.activeElement.blur()
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      return new Promise((resolve) => setTimeout(resolve))
+    })
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Page')
+  })
+
+  const COLOURS = {
+    light: { rail: 'oklch(0.975 0.005 90)', railEdge: 'oklch(0.88 0.015 90)', name: 'oklch(0.42 0.015 90)', chosen: 'oklch(0.42 0.12 255)', chosenFill: 'oklch(0.94 0.025 255)', line: 'oklch(0.92 0.01 90)' },
+    dark: { rail: 'oklch(0.2 0.012 264)', railEdge: 'oklch(0.34 0.02 264)', name: 'oklch(0.8 0.012 264)', chosen: 'oklch(0.93 0.03 255)', chosenFill: 'oklch(0.36 0.055 255)', line: 'oklch(0.34 0.02 264)' }
+  }
+  for (const [theme, want] of Object.entries(COLOURS)) {
+    it(`has the approved rail and row colours in the ${theme} theme`, async (t) => {
+      const { context, page } = await openSolve()
+      t.after(() => context.close())
+      await setTheme(page, theme)
+      const dialog = await openSettings(page)
+      await animationsDone(page)
+      const got = await dialog.evaluate((host) => {
+        const style = (selector) => getComputedStyle(host.querySelector(selector))
+        return {
+          rail: style('[role="tablist"]').backgroundColor,
+          railEdge: style('[role="tablist"]').borderRightColor,
+          name: style('[role="tab"][aria-selected="false"]').color,
+          chosen: style('[role="tab"][aria-selected="true"]').color,
+          chosenFill: style('[role="tab"][aria-selected="true"]').backgroundColor,
+          line: style('[role="tabpanel"]:not([hidden]) .ui-setting:not([hidden]) ~ .ui-setting:not([hidden])').borderTopColor
+        }
+      })
+      assert.deepEqual(got, want)
+    })
+  }
+
+  for (const [theme, colour] of [['light', 'oklch(0.48 0.13 255)'], ['dark', 'oklch(0.74 0.09 255)']]) {
+    it(`draws the About links in the page's accent, underlined and readable, in the ${theme} theme`, async (t) => {
+      const { context, page } = await openSolve()
+      t.after(() => context.close())
+      await setTheme(page, theme)
+      await openSettings(page)
+      const about = await showSection(page, 'About')
+      await animationsDone(page)
+      await addContrastHelpers(page)
+      const links = await about.getByRole('link').evaluateAll((nodes) => nodes.map((node) => {
+        const { parse, over, ratio } = window.__helpers()
+        const style = getComputedStyle(node)
+        const ground = window.__groundOf(node, parse, over)
+        return { colour: style.color, underlined: style.textDecorationLine, ratio: ratio(over(parse(style.color), ground), ground) }
+      }))
+      assert.equal(links.length, 5)
+      assert.deepEqual(links.map((link) => [link.colour, link.underlined]), links.map(() => [colour, 'underline']))
+      assert.deepEqual(links.filter((link) => link.ratio < WCAG_AA_TEXT), [])
+    })
+  }
+
+  it('gives About the same space under the header line as the first row of another section', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const dialog = await openSettings(page)
+    await dialogAtRest(page)
+    // How far under the section area's top line the first thing drawn in the section starts, inside any padding of its own.
+    const space = async (section, selector) => {
+      await showSection(page, section)
+      return dialog.evaluate((host, selector) => {
+        const node = [...host.querySelectorAll(`[role="tabpanel"]:not([hidden]) ${selector}`)][0]
+        return Math.round(node.getBoundingClientRect().top + parseFloat(getComputedStyle(node).paddingTop) - host.querySelector('.ui-set').getBoundingClientRect().top)
+      }, selector)
+    }
+    assert.equal(await space('About', 'p'), await space('Board', '.ui-setting:not([hidden])'))
+  })
+
+  it('has soft plain buttons in the light theme, and leaves the danger button red', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    const base = (name) => page.getByRole('button', { name, exact: true }).evaluate((node) => {
+      const style = getComputedStyle(node.getRootNode().host.shadowRoot.querySelector('[part~="base"]'))
+      return { fill: style.backgroundColor, edge: style.borderTopColor, text: style.color }
+    })
+    await showSection(page, 'Page')
+    await page.mouse.move(0, 0)
+    await animationsDone(page)
+    const soft = { fill: 'oklch(0.955 0.01 90)', edge: 'oklch(0.87 0.015 90)', text: 'oklch(0.3 0.015 90)' }
+    assert.deepEqual(await base('Reset layout'), soft)
+    await showSection(page, 'Progress')
+    // The same danger button outside Settings' sections, where no rule of theirs reaches it.
+    await page.evaluate(async () => {
+      const button = Object.assign(document.createElement('wa-button'), { size: 's', variant: 'danger', appearance: 'outlined', textContent: 'Untouched' })
+      document.querySelector('wa-dialog[open]').append(button)
+      await button.updateComplete
+    })
+    await page.mouse.move(0, 0)
+    await animationsDone(page)
+    assert.deepEqual(await base(CLEAR_BUTTON), await base('Untouched'))
+  })
+
   for (const control of CONTROLS) {
-    it(`changes ${control.name} from ${control.group}, and shows it again after a reload`, async (t) => {
+    it(`changes ${control.name} from ${control.section}, and shows it again after a reload`, async (t) => {
       const { context, page } = await openSolve(control.on ? await importLink(control.on) : AKARI_SOLVE)
       t.after(() => context.close())
-      const dialog = await openSettings(page)
-      const group = dialog.getByRole('group', { name: control.group })
-      await useControl(page, group, control)
+      await openSettings(page)
+      const panel = await showSection(page, control.section)
+      await useControl(page, panel, control)
       await settleTo(async () => (await settings(page))[control.name], control.to)
       await closeSettings(page)
       await reload(page)
       assert.equal((await settings(page))[control.name], control.to, 'the value is back after a reload')
-      const again = await openSettings(page)
+      await openSettings(page)
+      const again = await showSection(page, control.section)
       if (control.toggle) {
         assert.equal(await again.getByRole('switch', { name: control.toggle }).isChecked(), control.to)
       } else {
@@ -180,7 +413,7 @@ describe('the Settings dialog shows what the open puzzle uses', () => {
       const dialog = await openSettings(page)
       const names = []
       for (const name of GENRE_CONTROLS) {
-        if (await dialog.getByRole('combobox', { name }).count() > 0) names.push(name)
+        if (await dialog.locator(`.ui-setting:not([hidden]) wa-select[label="${name}"]`).count() > 0) names.push(name)
       }
       return names
     } finally {
@@ -218,7 +451,8 @@ describe('the Settings dialog is readable', () => {
     t.after(() => context.close())
     const dialog = await openSettings(page)
     for (const [label, [role, help]] of Object.entries(HELP)) {
-      const row = dialog.locator('.ui-setting').filter({ has: page.getByRole(role, { name: label }) })
+      const control = role === 'switch' ? page.locator('wa-switch', { hasText: label }) : page.locator(`wa-select[label="${label}"]`)
+      const row = dialog.locator('.ui-setting').filter({ has: control })
       assert.equal(await row.locator('.ui-help').textContent(), help, label)
     }
   })
@@ -234,8 +468,8 @@ describe('the Settings dialog is readable', () => {
   it('closes the dialog on Reset layout, so the result is seen', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const dialog = await openSettings(page)
-    await pageGroup(dialog).getByRole('button', { name: 'Reset layout' }).click()
+    await openSettings(page)
+    await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
   })
 })
@@ -259,7 +493,7 @@ describe('conflict detection off for this puzzle only', () => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())
     const dialog = await openSettings(page)
-    await dialog.getByRole('combobox', { name: 'Conflict detection' }).click()
+    await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     await settleTo(async () => (await settings(page)).conflict_detection, 2)
     assert.equal(await dialog.getByText('This puzzle only').isVisible(), true, 'the setting is tagged')
@@ -267,12 +501,14 @@ describe('conflict detection off for this puzzle only', () => {
 
     await reload(page)
     assert.equal((await settings(page)).conflict_detection, 2, 'A: off again after a reload')
-    assert.equal(await (await openSettings(page)).getByText('This puzzle only').isVisible(), true, 'A: tagged again')
+    await openSettings(page)
+    assert.equal(await (await showSection(page, 'Checking')).getByText('This puzzle only').isVisible(), true, 'A: tagged again')
     await closeSettings(page)
 
     await openLink(page, linkB)
     assert.equal((await settings(page)).conflict_detection, 1, 'B: on')
-    assert.equal(await (await openSettings(page)).getByText('This puzzle only').isVisible(), false, 'B: not tagged')
+    await openSettings(page)
+    assert.equal(await (await showSection(page, 'Checking')).getByText('This puzzle only').isVisible(), false, 'B: not tagged')
     await closeSettings(page)
 
     await openLink(page, AKARI_SOLVE)
@@ -284,8 +520,8 @@ describe('conflict detection off for this puzzle only', () => {
   it('is off again after a reload of a link the history copy rewrote', async (t) => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())
-    const dialog = await openSettings(page)
-    await dialog.getByRole('combobox', { name: 'Conflict detection' }).click()
+    await openSettings(page)
+    await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     await settleTo(async () => (await settings(page)).conflict_detection, 2)
     await closeSettings(page)
@@ -301,7 +537,7 @@ describe('conflict detection off for this puzzle only', () => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())
     const dialog = await openSettings(page)
-    await dialog.getByRole('combobox', { name: 'Conflict detection' }).click()
+    await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     // A click on the select while its list is still closing toggles it shut again.
     await page.getByRole('option', { name: 'On', exact: true }).waitFor({ state: 'hidden' })
@@ -332,6 +568,7 @@ describe('Clear saved progress', () => {
     await settleTo(() => typedDigits(page), ['7'], 'the digit came back from the saved progress')
 
     const dialog = await openSettings(page)
+    await showSection(page, 'Progress')
     await dialog.getByRole('button', { name: CLEAR_BUTTON, exact: true }).click()
     await page.getByRole('button', { name: CONFIRM_CLEAR, exact: true }).click()
     await closeSettings(page)
@@ -347,6 +584,7 @@ describe('Clear saved progress', () => {
     await savePenpa(page)
     assert.notEqual(await storedProgress(page), null, 'the progress is stored')
     const dialog = await openSettings(page)
+    await showSection(page, 'Progress')
     await dialog.getByRole('button', { name: CLEAR_BUTTON, exact: true }).click()
     assert.match(await page.locator('wa-dialog[label="Clear this puzzle\'s saved progress?"]').textContent(), /this puzzle only/)
     const cancel = page.getByRole('button', { name: 'Cancel' })
@@ -363,6 +601,7 @@ describe('Clear saved progress', () => {
     await typeDigit(page, CELL, '7')
     await savePenpa(page)
     const dialog = await openSettings(page)
+    await showSection(page, 'Progress')
     await dialog.getByRole('button', { name: CLEAR_BUTTON, exact: true }).click()
     await page.getByRole('button', { name: CONFIRM_CLEAR, exact: true }).click()
     await dialog.getByRole('status').filter({ hasText: /^This puzzle's saved progress was cleared\./ }).waitFor()
@@ -466,10 +705,10 @@ describe('the keys', () => {
     const before = await board(page)
     assert.equal(before.selection.length, 1, 'a cell is selected, so a digit would be entered')
 
-    const dialog = await openSettings(page)
-    await dialog.getByRole('combobox', { name: 'Conflict detection' }).focus()
+    await openSettings(page)
+    await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).focus()
     await page.keyboard.press('7')
-    await dialog.getByRole('switch', { name: 'Outline on text' }).focus()
+    await (await showSection(page, 'Board')).getByRole('switch', { name: 'Outline on text' }).focus()
     await page.keyboard.press('7')
     await page.keyboard.press('Backspace')
     assert.deepEqual(await board(page), before, 'the board is as it was')
@@ -560,7 +799,7 @@ async function assertRedrawn (page, name, from, to) {
 
 const placedSymbols = (page) => page.evaluate(() => readEngineState().pu_a.symbol)
 
-describe('each Board look and Checking setting, on a board where it applies', () => {
+describe('each Board and Checking setting, on a board where it applies', () => {
   describe('on a classic sudoku', () => {
     let opened
     before(async () => { opened = await openSolve(await settingLink('sudoku')) })
@@ -674,14 +913,15 @@ describe('the desk\'s own settings in the dialog', () => {
   it('switches the theme, and keeps it for the next visit', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const dialog = await openSettings(page)
-    await pageGroup(dialog).getByRole('combobox', { name: 'Theme' }).click()
+    await openSettings(page)
+    await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme' }).click()
     await page.getByRole('option', { name: 'Dark' }).click()
     await settleTo(async () => (await settings(page)).theme, 'dark')
     await closeSettings(page)
     await reload(page)
     assert.equal((await settings(page)).theme, 'dark', 'dark after a reload')
-    assert.equal(await pageGroup(await openSettings(page)).getByRole('combobox', { name: 'Theme' }).inputValue(), 'Dark')
+    await openSettings(page)
+    assert.equal(await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme' }).inputValue(), 'Dark')
   })
 
   it('resets the layout', async (t) => {
@@ -691,8 +931,8 @@ describe('the desk\'s own settings in the dialog', () => {
     const start = await mouse.boundingBox()
     await dragFrom(page, await headPoint(page, 'Mouse'), 120, 70)
     assert.notDeepEqual(await mouse.boundingBox(), start, 'the card moved')
-    const dialog = await openSettings(page)
-    await pageGroup(dialog).getByRole('button', { name: 'Reset layout' }).click()
+    await openSettings(page)
+    await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()
     await settleTo(() => mouse.boundingBox(), start)
   })
 
@@ -700,7 +940,7 @@ describe('the desk\'s own settings in the dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const dialog = await openSettings(page)
-    assert.equal(await dialog.getByRole('group', { name: 'Pins' }).count(), 0, 'no Pins group')
+    assert.equal(await dialog.getByRole('tab', { name: 'Pins' }).count(), 0, 'no Pins section')
     assert.equal(await dialog.getByRole('button', { name: 'Delete preset' }).count(), 0, 'no delete button')
     assert.equal(await dialog.getByRole('combobox', { name: 'Your presets' }).count(), 0, 'no preset select')
   })

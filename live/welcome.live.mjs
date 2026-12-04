@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { settleTo } from './settle.mjs'
-import { afterChange, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, showSection, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -23,26 +23,33 @@ async function welcomeShownAfterLoad (page) {
 }
 
 async function replayFromSettings (page) {
-  const dialog = await openSettings(page)
-  await dialog.getByRole('group', { name: 'Page' }).getByRole('button', { name: 'Show the welcome' }).click()
+  await openSettings(page)
+  await (await showSection(page, 'Help')).getByRole('button', { name: 'Show the welcome' }).click()
   await welcome(page).waitFor()
   await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
 }
 
 describe('the welcome dialog on a first visit', () => {
-  it('says what differs from Penpa+, in the approved words', async (t) => {
+  it('shows three pictures, each over a heading and a line, in the approved words', async (t) => {
     const { context, page } = await openFirstVisit()
     t.after(() => context.close())
     await welcome(page).waitFor()
-    const lines = await welcomeBox(page).locator('li').allTextContents()
-    assert.deepEqual(lines.map((line) => line.trim()), [
-      'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
-      'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
-      'Mode lists every tool this grid has.',
-      'Try starts a trial. Keep or Discard it later.',
-      'Penpa+ opens this puzzle in Penpa+; its Back to new UI button brings you back.'
-    ])
-    assert.match(await welcomeBox(page).textContent(), /What's different from Penpa\+:/)
+    await dialogAtRest(page, 'wa-dialog.ui-welcome')
+    const columns = await welcomeBox(page).locator('.ui-welcome-column').evaluateAll((nodes) => nodes.map((node) => ({
+      parts: [...node.children].map((child) => child.tagName.toLowerCase()),
+      hidden: node.querySelector('svg').getAttribute('aria-hidden'),
+      heading: node.querySelector('h3').textContent,
+      line: node.querySelector('p').textContent,
+      top: Math.round(node.getBoundingClientRect().top)
+    })))
+    assert.deepEqual(columns.map(({ top, ...column }) => column), [
+      ['Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
+      ['Try a guess', 'Press Try, then keep or discard everything you entered since.'],
+      ['Make it yours', 'Drag a card by its title, resize it from any edge, close it with ×.']
+    ].map(([heading, line]) => ({ parts: ['svg', 'h3', 'p'], hidden: 'true', heading, line })))
+    assert.equal(new Set(columns.map((column) => column.top)).size, 1, 'side by side')
+    assert.equal(await welcomeBox(page).evaluate((host) => Math.round(host.shadowRoot.querySelector('[part~="dialog"]').getBoundingClientRect().width)), 660)
+    assert.equal(await welcomeBox(page).getByText('More tips are in Settings, under Help.').isVisible(), true)
     assert.equal(await startButton(page).count(), 1)
   })
 

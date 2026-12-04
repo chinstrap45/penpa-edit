@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import {
-  AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPenpa,
-  openSolvePage, takePageErrors, typeDigitInPage, useBrowser
+  AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
+  openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
 } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -57,6 +57,7 @@ describe('solve.html on a solve link', () => {
   })
 
   it('has a Mode, Mouse, Pinned and Recent card on the desk', async () => {
+    await useUnpinnedTool(opened.page)
     for (const name of ['Mode', 'Mouse', 'Pinned', 'Recent']) {
       assert.equal(await opened.page.getByRole('region', { name }).count(), 1, name)
     }
@@ -344,22 +345,20 @@ describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
 
 // A link that should have opened in solve mode but did not would reload forever; the bridge stops and says so.
 describe('a solve link that opens in another mode', () => {
-  it('rejects engine.ready and shows the error', async (t) => {
+  it('rejects engine.ready and ends on the paste page', async (t) => {
     const general = readFileSync(new URL('../docs/js/general.js', import.meta.url), 'utf8')
     const forced = general.replace('await load(urlParam);', 'await load(urlParam); pu.mmode = \'edit\';')
     assert.notEqual(forced, general, 'the planted line found its place')
     const setup = (context) => context.route(jsRequest('general.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: forced }))
-    const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, setup })
+    const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { setup })
     t.after(() => context.close())
-    // The popup first: a `ready` that never settles would hang the test, and Playwright's wait for the popup ends.
-    assert.match(await page.locator('.swal2-html-container').textContent({ timeout: 10000 }), /did not open in solve mode/)
-    // The popup came with the rejection, so `ready` has settled by the next task unless the rejection never came.
+    assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
+    // The paste page came with the rejection, so `ready` has settled by the next task unless the rejection never came.
     const outcome = await page.evaluate(() => Promise.race([
       engine.ready.then(() => 'resolved', (e) => e.message),
       new Promise((resolve) => setTimeout(() => resolve('pending'), 0))
     ]))
     assert.match(outcome, /did not open in solve mode/)
-    takePageErrors()
   })
 })
 

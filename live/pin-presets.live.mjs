@@ -4,7 +4,7 @@
 // found by role and accessible name; the pins are read by walking them with Tab and by `engine.getTool()`.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { allTabs, currentTool, newBoardSolveLink, openSolvePage, useBrowser, waitForDesk } from './page.mjs'
+import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
 import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -391,17 +391,89 @@ describe('the compact save flow', () => {
     assert.deepEqual(await walkPins(page, 3), ['line/1', 'sudoku/2', 'sudoku/1'])
   })
 
-  it('keeps a typed name when the icon is clicked again, and Escape closes it from the Save button too', async () => {
+  it('closes on Escape from the Save button too', async () => {
     const { page } = opened
     await saveButton(page).click()
     await nameField(page).fill('Half')
-    await saveButton(page).click()
-    assert.equal(await nameField(page).inputValue(), 'Half')
     await pinnedCard(page).getByRole('button', { name: 'Save', exact: true }).focus()
     await page.keyboard.press('Escape')
     assert.equal(await nameField(page).isVisible(), false)
     await settleTo(() => focusInPinnedCard(page), false, 'the focus left the card')
   })
+})
+
+describe('the save form', () => {
+  let opened
+  before(async () => { opened = await openSolve(await link(['Line Normal', 'Sudoku Corner'])) })
+  after(async () => { await opened?.context.close() })
+
+  const cardHeight = async (page) => Math.round((await pinnedCard(page).boundingBox()).height * 10) / 10
+  const brand = 'oklch(0.55 0.13 255)'
+  const confirm = (page) => pinnedCard(page).getByRole('button', { name: 'Save', exact: true })
+  const cancel = (page) => pinnedCard(page).getByRole('button', { name: 'Cancel', exact: true })
+
+  it('takes the place of the preset field and its button at the same height, so the card does not grow', async () => {
+    const { page } = opened
+    const shut = await cardHeight(page)
+    const row = await presetField(page).boundingBox()
+    await saveButton(page).click()
+    await nameField(page).waitFor()
+    assert.deepEqual([await presetField(page).isVisible(), await saveButton(page).isVisible()], [false, false])
+    const field = await nameField(page).boundingBox()
+    assert.ok(Math.abs(field.y + field.height / 2 - (row.y + row.height / 2)) <= 1, `the name field sits where the preset field was: ${JSON.stringify([field, row])}`)
+    assert.equal(await cardHeight(page), shut)
+    await cancel(page).click()
+    await presetField(page).waitFor()
+    assert.deepEqual([await nameField(page).isVisible(), await saveButton(page).isVisible(), await cardHeight(page)], [false, true, shut])
+    assert.equal(await focusInPinnedCard(page), false, 'the focus left the card')
+  })
+
+  // The preset field's text grows with the desk's size, and the row and the form that takes its place grow with it.
+  it('holds the preset field, and a name form as tall, on a large desk', async (t) => {
+    const large = await openSolvePage(browser(), await link(['Line Normal']), { contextOptions: { viewport: { width: 2400, height: 1350 } } })
+    t.after(() => large.context.close())
+    const { page } = large
+    const heightOf = async (locator) => (await locator.boundingBox()).height
+    const row = pinnedCard(page).locator('.ui-preset-row:not([hidden])')
+    const field = await heightOf(presetField(page))
+    assert.ok(field > 30, `the field is scaled up: ${field}`)
+    assert.ok(field <= await heightOf(row) + 0.5, `the field ${field} fits its row ${await heightOf(row)}`)
+    await saveButton(page).click()
+    await nameField(page).waitFor()
+    const named = await heightOf(pinnedCard(page).locator('wa-input.ui-preset-name'))
+    assert.ok(Math.abs(named - field) <= 1, `the name field is ${named} tall, the preset field ${field}`)
+  })
+
+  it('brings the preset row back on saving', async () => {
+    const { page } = opened
+    await savePreset(page, 'Row')
+    await presetField(page).waitFor()
+    assert.deepEqual([await nameField(page).isVisible(), await saveButton(page).isVisible()], [false, true])
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`draws Save as the filled brand button, white on it at 4.5:1 or more, in the ${theme} theme`, async (t) => {
+      const { page } = opened
+      // Shut whatever the test did, or the next one finds no Save pins button.
+      t.after(async () => { if (await nameField(page).isVisible()) await cancel(page).click() })
+      await setTheme(page, theme)
+      await saveButton(page).click()
+      await nameField(page).waitFor()
+      // Off the button, whose hover fill is not the one asked for.
+      await page.mouse.move(0, 0)
+      await animationsDone(page)
+      await addContrastHelpers(page)
+      const drawn = await confirm(page).evaluate((node) => {
+        const { parse, ratio } = window.__helpers()
+        const base = node.closest('wa-button')?.shadowRoot.querySelector('[part~="base"]') ?? node
+        const { backgroundColor, color } = getComputedStyle(base)
+        return { backgroundColor, color, ratio: ratio(parse(color), parse(backgroundColor)) }
+      })
+      assert.equal(drawn.backgroundColor, await computedColour(page, brand))
+      assert.equal(drawn.color, await computedColour(page, 'oklch(1 0 0)'))
+      assert.ok(drawn.ratio >= WCAG_AA_TEXT, `${drawn.ratio}:1`)
+    })
+  }
 })
 
 describe('saving a preset', () => {

@@ -13,10 +13,6 @@
 
   const GEAR_ICON = '<circle cx="8" cy="8" r="2.1"/><path d="M6.27 3.41 L6.58 1.66 L9.42 1.66 L9.73 3.41 L10.02 3.54 L11.48 2.51 L13.49 4.52 L12.46 5.98 L12.59 6.27 L14.34 6.58 L14.34 9.42 L12.59 9.73 L12.46 10.02 L13.49 11.48 L11.48 13.49 L10.02 12.46 L9.73 12.59 L9.42 14.34 L6.58 14.34 L6.27 12.59 L5.98 12.46 L4.52 13.49 L2.51 11.48 L3.54 10.02 L3.41 9.73 L1.66 9.42 L1.66 6.58 L3.41 6.27 L3.54 5.98 L2.51 4.52 L4.52 2.51 L5.98 3.54Z"/>'
 
-  const CLEAR_PROGRESS_ROW = ['clear saved progress']
-
-  const SHEET_ROW = ['keyboard shortcuts']
-
   const HELP = {
     secondcolor: 'The colour Surface uses for its second shading style.',
     custom_colors_on: 'Adds your own colours to the colour pickers.',
@@ -26,31 +22,34 @@
 
   const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
-  const GROUPS = [
-    ['Board look', [
-      ['sudoku_centre_size', 'Sudoku centre marks', [[1, 'Dynamic'], [2, 'Large'], [3, 'Small']]],
-      ['sudoku_normal_size', 'Sudoku digits', [[1, 'Centred'], [2, 'Bottom']]],
-      ['outline_text', 'Outline on text'],
-      ['secondcolor', 'Surface second colour', engine.SURFACE_COLOURS.map(([style, name]) => [style, capitalised(name)])],
-      ['custom_colors_on', 'Custom colours']
-    ]],
-    ['Checking', [
-      [CONFLICT_SETTING, 'Conflict detection', [[CONFLICT_ON, 'On'], [CONFLICT_OFF_THIS_PUZZLE, 'Off for this puzzle'],
-        [CONFLICT_OFF_ALL, 'Off for every puzzle']]],
-      ['check_pencil_marks', 'Check pencil marks'],
-      ['ignore_line_style', 'Any colour matches a green line'],
-      ['starbattle_dots', 'Star Battle dots', [[1, 'High range'], [2, 'Low range'], [3, 'Off']]]
-    ]],
-    ['Progress', [
-      ['local_storage', 'Save progress in this browser'],
-      ['auto_save_history', 'Save a copy to the browser history on every save'],
-      ['reload_button', 'Ask before leaving the page'],
-      CLEAR_PROGRESS_ROW
-    ]],
-    ['Keys', [
-      ['shortcuts_enabled', 'Z, X, C and V shortcuts'],
-      SHEET_ROW
-    ]]
+  const BOARD_ROWS = [
+    ['sudoku_centre_size', 'Sudoku centre marks', [[1, 'Dynamic'], [2, 'Large'], [3, 'Small']]],
+    ['sudoku_normal_size', 'Sudoku digits', [[1, 'Centred'], [2, 'Bottom']]],
+    ['outline_text', 'Outline on text'],
+    ['secondcolor', 'Surface second colour', engine.SURFACE_COLOURS.map(([style, name]) => [style, capitalised(name)])],
+    ['custom_colors_on', 'Custom colours']
+  ]
+  const CHECKING_ROWS = [
+    [CONFLICT_SETTING, 'Conflict detection', [[CONFLICT_ON, 'On'], [CONFLICT_OFF_THIS_PUZZLE, 'Off for this puzzle'],
+      [CONFLICT_OFF_ALL, 'Off for every puzzle']]],
+    ['check_pencil_marks', 'Check pencil marks'],
+    ['ignore_line_style', 'Any colour matches a green line'],
+    ['starbattle_dots', 'Star Battle dots', [[1, 'High range'], [2, 'Low range'], [3, 'Off']]]
+  ]
+  const PROGRESS_ROWS = [
+    ['local_storage', 'Save progress in this browser'],
+    ['auto_save_history', 'Save a copy to the browser history on every save'],
+    ['reload_button', 'Ask before leaving the page']
+  ]
+  const SHORTCUTS_ROW = ['shortcuts_enabled', 'Z, X, C and V shortcuts']
+
+  // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
+  const TIPS = [
+    'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
+    'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
+    'Mode lists every tool this grid has.',
+    'Try starts a trial. Keep or Discard it later.',
+    'Penpa+ opens this puzzle in Penpa+; its Back to new UI button brings you back.'
   ]
 
   const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
@@ -62,6 +61,33 @@
   const newTabLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, [text])
 
   const THEMES = [['light', 'Light'], ['dark', 'Dark']]
+
+  function sectionTabs (sections) {
+    const tabs = sections.map(([title], i) => el('button', { type: 'button', role: 'tab', id: `ui-set-tab-${i}`, 'aria-controls': `ui-set-panel-${i}` }, [title]))
+    const panels = sections.map(([, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}` }, children))
+    const rail = el('div', { class: 'ui-set-rail', role: 'tablist', 'aria-label': 'Sections', 'aria-orientation': 'vertical' }, tabs)
+    const pane = el('div', { class: 'ui-set-pane' }, panels)
+    function choose (index) {
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === index))
+        tab.tabIndex = i === index ? 0 : -1
+        panels[i].hidden = i !== index
+      })
+      pane.scrollTop = 0
+    }
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => choose(i)))
+    rail.addEventListener('keydown', (e) => {
+      const step = { ArrowUp: -1, ArrowDown: 1 }[e.key]
+      if (!step) {
+        return
+      }
+      e.preventDefault()
+      const next = (tabs.indexOf(e.target) + step + tabs.length) % tabs.length
+      choose(next)
+      tabs[next].focus()
+    })
+    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0) }
+  }
 
   onDeskReady(({ bar, resetLayout }) => {
     const controls = new Map()
@@ -110,15 +136,18 @@
     })
     clear.addEventListener('click', () => { clearDialog.open = true })
 
+    const clearRow = el('div', { class: 'ui-setting ui-setting-buttons' }, [clear, cleared])
+
     const sheetButton = el('wa-button', { size: 's' }, ['Keyboard shortcuts'])
     sheetButton.addEventListener('click', () => {
       dialog.open = false
       window.shortcutSheet.open()
     })
-    const sheetRow = el('div', { class: 'ui-setting' }, [sheetButton])
-
-    const clearRow = el('div', { class: 'ui-setting' }, [clear, cleared])
-    const specialRows = new Map([[CLEAR_PROGRESS_ROW, clearRow], [SHEET_ROW, sheetRow]])
+    const welcomeButton = el('wa-button', { size: 's' }, ['Show the welcome'])
+    welcomeButton.addEventListener('click', () => {
+      dialog.addEventListener('wa-after-hide', () => window.solveWelcome.start(), { once: true })
+      dialog.open = false
+    })
 
     const theme = el('wa-select', { label: 'Theme', size: 's' },
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
@@ -152,30 +181,33 @@
       resetLayout()
     })
 
-    const welcomeButton = el('wa-button', { size: 's' }, ['Show the welcome'])
-    welcomeButton.addEventListener('click', () => {
-      dialog.addEventListener('wa-after-hide', () => window.solveWelcome.start(), { once: true })
-      dialog.open = false
-    })
+    const helpRows = [control(SHORTCUTS_ROW),
+      el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton, welcomeButton]),
+      el('ul', { class: 'ui-set-tips' }, TIPS.map((tip) => el('li', {}, [tip])))]
 
-    const pageGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['Page']),
-      el('div', { class: 'ui-setting' }, [theme]),
+    const pageRows = [el('div', { class: 'ui-setting' }, [theme]),
       ...optionRows,
-      el('div', { class: 'ui-setting' }, [resetLayoutButton, welcomeButton])])
-    const aboutGroup = el('fieldset', { class: 'ui-settings-group' }, [el('legend', {}, ['About']),
-      el('div', { class: 'ui-settings-about' }, [
-        el('p', {}, ['This page is a solving-focused UI fork of ', newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92. The puzzle engine is Penpa+\'s.']),
-        el('p', {}, ['Penpa+ is under the ', newTabLink(PENPA_LICENCE_URL, 'MIT licence'), ':']),
-        el('p', {}, ['Original Work/Project Initiator - Copyright (c) 2019 Opt-Pan']),
-        el('p', {}, ['New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam']),
-        el('p', {}, ['This fork\'s source: ', newTabLink(FORK_URL, 'chinstrap45/penpa-edit')])])])
+      el('div', { class: 'ui-setting ui-setting-buttons' }, [resetLayoutButton])]
 
-    const contactFooter = el('div', { class: 'ui-settings-about ui-settings-footer' }, [
+    const about = el('div', { class: 'ui-settings-about' }, [
+      el('p', {}, ['This page is a solving-focused UI fork of ', newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92. The puzzle engine is Penpa+\'s.']),
+      el('p', {}, ['Penpa+ is under the ', newTabLink(PENPA_LICENCE_URL, 'MIT licence'), ':']),
+      el('p', {}, ['Original Work/Project Initiator - Copyright (c) 2019 Opt-Pan']),
+      el('p', {}, ['New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam']),
+      el('p', {}, ['This fork\'s source: ', newTabLink(FORK_URL, 'chinstrap45/penpa-edit')])])
+
+    const contact = el('div', { class: 'ui-settings-about ui-settings-contact' }, [
       el('p', {}, ['Questions, bugs or suggestions? Message me on Discord: ', newTabLink(DISCORD_URL, '@ChinStrap')]),
       el('p', {}, ['Opening Penpa+ links here: ', newTabLink(SCRIPT_ENTRY_URL, 'the Redirect script')])])
 
-    const dialog = el('wa-dialog', { label: 'Settings' }, [...GROUPS.map(([title, rows]) => el('fieldset', { class: 'ui-settings-group' },
-      [el('legend', {}, [title]), ...rows.map((row) => (specialRows.get(row) ?? control(row)))])), pageGroup, aboutGroup, contactFooter])
+    const sections = sectionTabs([
+      ['Board', BOARD_ROWS.map(control)],
+      ['Checking', CHECKING_ROWS.map(control)],
+      ['Progress', [...PROGRESS_ROWS.map(control), clearRow]],
+      ['Page', pageRows],
+      ['Help', helpRows],
+      ['About', [about, contact]]])
+    const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings' }, [sections.node])
     // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
     function openDialog () {
       const current = engine.getSettings()
@@ -187,6 +219,7 @@
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = current.theme
+      sections.chooseFirst()
       dialog.open = true
     }
 

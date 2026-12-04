@@ -12,7 +12,10 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Pin**: a mode and one of its sub-modes the solver keeps for Tab in the new solve UI; its style is the last one used
   on it. The same mode can be pinned with different sub-modes.
 - **Keycap tab**: the strip in a pin's colour at the start of its Pinned chip, and of the Board card's label while that
-  pin is current, holding its jump key, blank for a pin with none. Not the Tab key, nor the Tab set or Tab cycle.
+  pin is current, holding its jump key, blank for a pin with none and for every pin with the Z X C V shortcuts off. Not
+  the Tab key, nor the Tab set or Tab cycle.
+- **Empty slot**: one of the four dashed outlines the Pinned card draws while nothing is pinned, one per jump key, with a
+  keycap tab of its own. Only a picture: not a pin, and not clickable.
 - **Keycap**: a modifier key's name drawn as a key (`<kbd>`) in a Mouse card gesture. Not the Keycap tab.
 - **Genre group**: one of the headings the Pinned card's preset list files its built-in presets under (Number placement,
   Loops and paths, Shading, Regions, Objects and placement); each preset is the pins for one genre, or for the genres its name
@@ -29,8 +32,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   milestone before the First release. Not "prototype" (the throwaway variants on `prototype/solve-ui`).
 - **Shared MVP**: the MVP as other solvers first use it, before the engine split: the default solve page for solve links,
   ChinStrap-branded, reached by fork links. The First release later is the same page on the split engine.
-- **Welcome**: the solve page's one dialog, shown once on a first visit (marked seen as it opens), listing what differs
-  from Penpa+'s page; Start solving or Escape close it, and Settings replays it. Not "tour": the stepped walk it replaced.
+- **Welcome**: the solve page's one dialog, shown once on a first visit (marked seen as it opens), showing three things
+  to try, each as a picture; Start solving or Escape close it, and Settings' Help section replays it and lists what differs
+  from Penpa+'s page. Not "tour": the stepped walk it replaced.
 - **Board coordinates**: the Settings switch that labels the board's columns and rows in a gutter outside the board, never on it. A **blank ring** (the unframed cells between the thick frame and the grid's edge, holding nothing in the puzzle and no solver entry) is cropped before the board is fitted (unless the "Crop a blank border" Settings switch, on at first, is off: nothing is then cropped), by the same depth on every side, the smallest any side has: a given or a solver's entry in the ring, or an outside-clue margin, stops the crop on its side and so on every side, and the board grows back when one appears. The board then fits, zooms and sizes as an ordinary board of the framed grid would, so a solver can name a place
   in chat. When the board is scrolled in its card the labels stay at the card's top and left edges, over the cells. A square-cell grid gets its own row and column numbers. A hex, triangle, pyramid or truncated-square grid gets one number per row of cells and letters across as bands (#350), repeated on the far sides like a square grid's numbers; every other shape gets reference bands.
   "Number the inner grid only" (on by default, a sub-option of the switch) numbers only the grid inside the thick frame from 1 and leaves the clue margin around it unlabelled; off, every column and row the board shows is numbered from 1 (a cropped ring is not shown). The sub-options show in Settings only while the coordinates are on.
@@ -58,7 +62,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   has not changed, Rules takes the rest of it, and under a Rules card the solver sized or moved, Mouse takes the rest of the column, and Recent is as tall as its chips (#306), both ending on the desk's bottom. A double-click on a dragged edge's
   handle makes that axis automatic again, and the card's place too once no size of it is the solver's; Reset layout
   does it for every card.
-- **Card**: one movable, resizable panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload and Reset layout. A card with nothing to show is hidden without being closed, and its kept closed state, size and place stay: Rules on a link with no rules, Recent while it has no chip. Recent's room in its column is kept while it is hidden.
+- **Card**: one movable, resizable panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload and Reset layout. A card with nothing to show is hidden without being closed, and its kept closed state, size and place stay: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one. Recent's room in its column is kept while it is hidden.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. Rules' checkbox is disabled on a link with no rules.
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the
