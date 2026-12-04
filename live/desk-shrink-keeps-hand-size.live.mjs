@@ -11,6 +11,8 @@ const browser = useBrowser()
 const BIG = { width: 1400, height: 900 }
 const SMALL = { width: 1366, height: 768 }
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
+// A long pin name keeps the right column wide, so the fitted Board sits left of the desk's middle and is kept by its left edge.
+const PINNED_TABS = ['Surface', 'Sudoku Normal']
 
 // The cards on the desk: Recent is not among them on a board no tool has been left on.
 async function readBoxes (page) {
@@ -27,7 +29,7 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
   let opened
   let page
   beforeEach(async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES))
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), PINNED_TABS, SOME_RULES))
     page = opened.page
   })
   afterEach(async () => { await opened?.context.close() })

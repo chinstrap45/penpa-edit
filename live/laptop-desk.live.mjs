@@ -36,6 +36,8 @@ const RULES_SHARE = 0.55
 
 const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n') }
 const LONG_LINE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Line Normal'] }
+// Shape's Mouse rows stand taller than the card's least height at the left column's width, so Mouse is sized to them.
+const LONG_SHAPE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Shape'] }
 const OTHER_PUZZLE = { ...LONG_RULES_FOURFOLD, size: 8 }
 const ONE_LINE_RULES = { ...LONG_RULES_PUZZLE, rules: 'Shade some cells.' }
 
@@ -816,7 +818,7 @@ describe('the desk holds together', () => {
   })
 
   it('sizes Mouse to the puzzle\'s own tools, with no room to spare, and gives Rules the rest when its text cannot fit', async () => {
-    const page = await open(LAPTOPS[1], LONG_LINE_RULES)
+    const page = await open(LAPTOPS[1], LONG_SHAPE_RULES)
     const read = await deskSettled(page)
     assert.equal(read.overflowY.Rules > 0, true, 'the long rules scroll')
     const { spare, padding } = await mouseSpare(page)

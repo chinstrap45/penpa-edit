@@ -141,6 +141,21 @@
       return cards.pins.node.offsetHeight + Math.max(0, 3 - rows) * rowHeight
     }
 
+    let chips = []
+    fit.pinsCardWidthForNames = () => {
+      if (!chips.length || cards.pins.node.hidden) {
+        return 0
+      }
+      // Under max-content columns each chip takes the width its whole name needs.
+      strip.style.gridTemplateColumns = 'repeat(2, max-content)'
+      chips.forEach((chip) => chip.fitName())
+      const widest = Math.max(...chips.map((chip) => chip.node.getBoundingClientRect().width))
+      const around = cards.pins.node.offsetWidth - strip.clientWidth
+      strip.style.gridTemplateColumns = ''
+      chips.forEach((chip) => chip.fitName())
+      return Math.ceil(2 * widest + parseFloat(getComputedStyle(strip).columnGap)) + around
+    }
+
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
       list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo))
     })
@@ -324,7 +339,8 @@
       drawn = signature
       unpinAll.node.hidden = !list.length
       hint.hidden = list.length > 0
-      drawChips(pins.map((pin, i) => chip(pin, i, i === index)), ...SHORTCUT_LABELS.map((_, slot) => emptySlot(slot)))
+      chips = pins.map((pin, i) => chip(pin, i, i === index))
+      drawChips(chips, ...SHORTCUT_LABELS.map((_, slot) => emptySlot(slot)))
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

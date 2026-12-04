@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
-import { PIN_TAB_SET, pinChips, pinnedCard } from './pin-card.mjs'
+import { PIN_TAB_SET, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -10,7 +10,6 @@ const LAPTOP = { viewport: { width: 1366, height: 768 } }
 const MIN_CHIP_HEIGHT_PX = 32
 const LABEL_FONT = '14px'
 const GAP_PX = 6
-const PINNED_CARD_WIDTH_PX = 410
 const EDGE_PX = 2
 const RECENT_TOOLS = [{ mode: 'wall', submode: null }, { mode: 'surface', submode: null }]
 
@@ -180,8 +179,4 @@ describe('a chip', () => {
       }
     })
   }
-
-  it(`sits in a Pinned card ${PINNED_CARD_WIDTH_PX}px wide on the desk`, async () => {
-    assert.equal(Math.round((await pinnedCard(opened.page).boundingBox()).width), PINNED_CARD_WIDTH_PX)
-  })
 })

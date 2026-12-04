@@ -7,7 +7,7 @@
   const { CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, TOP_MARGIN_PX, boxOf, meetingPairs } = deskOverlaps
 
   const LEFT_COLUMN_WIDTH_PX = 380
-  // Wide enough for the Pinned card's two columns of chips.
+  // The right column's width before its pins are fitted: it sizes the fitted Board, and holds where no fit chose a width.
   const RIGHT_COLUMN_WIDTH_PX = 410
   const MIN_COLUMN_WIDTH_PX = 240
   const MIN_BOARD_WIDTH_PX = 300
@@ -255,12 +255,13 @@
       saved[id] = { ...saved[id], x: node.offsetLeft, y: node.offsetTop }
     }
 
+    // `pinsCardWidthForNames`: the Pinned card's width that shows every pin's whole name, 0 with no pin to show.
     // `recentCardHeightAtOneRow`: the Recent card's height with one row of chips, the room kept for it while it is empty.
     // `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are sized for at
     // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtThreeRows`: the Pinned
     // card's height with its chips in three rows, or its own height when they already take more. Each set by whoever knows
     // the card's content. Until `mouseCardHeight` is set the desk keeps variant L's fixed layout.
-    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, recentCardHeightAtOneRow: null }
+    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, pinsCardWidthForNames: null, recentCardHeightAtOneRow: null }
     let fitPending = true
 
     // Fits the desk afresh: nothing of the kept layout is read, and the cards take the place the fit gives them.
@@ -289,10 +290,12 @@
       })
     }
 
+    const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+
     function layout () {
       const width = desk.clientWidth
       const height = desk.clientHeight
-      desk.style.setProperty('--ui-text-scale', clamp(Math.min(width / TEXT_SCALE_FROM.w, height / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX))
+      desk.style.setProperty('--ui-text-scale', textScale())
       // Heights first, so a card the solver made taller pushes the ones below it in its column.
       shownIds().forEach((id) => {
         const { node } = cards[id]
@@ -584,8 +587,9 @@
       byHand.forEach(([cardId, kept]) => putByHand(cardId, kept))
     }
 
-    // The Board's width cap leaves the left column its minimum and the right column its default width; width the board does not
-    // need widens the side columns. Kept in memory, written only when a card is moved or resized.
+    // The Board is sized beside a right column of its unfitted width, and width it does not need widens the side columns. The
+    // right column then takes what its pins need: what it gives up goes to Rules, or without Rules to the Board, and what it
+    // needs more comes out of the left column and the gaps, never out of the grid. Kept in memory, written only when a card is moved or resized.
     function fitCards () {
       const width = desk.clientWidth
       const height = desk.clientHeight
@@ -603,7 +607,7 @@
       const zoomedTo = boardView.zoomedCellPx()
       boardView.fitBoard()
       const drawnWidth = board.body.firstElementChild.getBoundingClientRect().width
-      const boardWidth = clamp(Math.ceil(drawnWidth) + board.node.offsetWidth - boardView.bodyRoom().w, MIN_SIZE.board[0], boardMax)
+      let boardWidth = clamp(Math.ceil(drawnWidth) + board.node.offsetWidth - boardView.bodyRoom().w, MIN_SIZE.board[0], boardMax)
       if (zoomedTo !== null) {
         boardView.zoomBoardTo(zoomedTo)
       }
@@ -634,6 +638,22 @@
       const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
       rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
       leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
+
+      if (hasRight) {
+        // The cards' text grows with the desk, so their least widths do too: Mode's swatches are cut in a narrower card.
+        const least = Math.round(columnMinWidth(RIGHT_COLUMN) * textScale())
+        const wanted = clamp(fit.pinsCardWidthForNames(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
+        const fitted = Math.min(wanted, width - gapCount * DESK_MARGIN_PX - boardWidth - leftMin)
+        const givenUp = rightWidth - fitted
+        rightWidth = fitted
+        if (givenUp < 0) {
+          leftWidth = Math.min(leftWidth, width - gapCount * DESK_MARGIN_PX - boardWidth - rightWidth)
+        } else if (hasRules) {
+          leftWidth += givenUp
+        } else {
+          boardWidth += givenUp
+        }
+      }
 
       const spare = width - boardWidth - leftWidth - rightWidth
       const gapsUpTo = (n) => Math.max(n * DESK_MARGIN_PX, Math.round(n * spare / gapCount))
