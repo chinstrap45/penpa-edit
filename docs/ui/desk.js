@@ -1037,6 +1037,10 @@
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
+    // With a script missing the desk would lack a part, and its welcome dialog would make the failure message inert.
+    if (window.solvePage.hasFailed()) {
+      return new Promise(() => {})
+    }
     const info = engine.getInfo()
     const desk = build(info)
     const hasRules = rulesCard.hasRules(info.rules)
@@ -1073,7 +1077,10 @@
       setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
-  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk is thrown
-  // again, so it shows as a page error.
-  window.deskReady.catch((error) => engine.ready.then(() => { throw error }, () => {}))
+  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk shows the
+  // failure message and is thrown again, so it shows as a page error.
+  window.deskReady.catch((error) => engine.ready.then(() => {
+    window.solvePage.showFailure()
+    throw error
+  }, () => {}))
 })()

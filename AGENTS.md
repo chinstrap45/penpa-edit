@@ -27,7 +27,7 @@ only stops naming Swaroop or upstream as its owner, with no self-promotion (Chri
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's ChinStrap button back to `solve.html` (#364);
-  `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html`, unless the link carries the mark the Penpa+ button adds (#376); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
+  `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html`, unless the link carries the mark the Penpa+ button adds (#376), and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `chinstrap-solve-theme-v1` localStorage key
   set to `light` or `dark` before the page loads (`THEME_KEY` in `live/page.mjs`; `setTheme` there switches a page that is already loaded). A visual PR's pre-merge
@@ -59,7 +59,7 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and `AGENTS.md`
   when it needs prose, and `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html` and
-  `docs/solve.html`; a change to `docs/index.html` or `live/build-solve.mjs` changes `docs/solve.html`. The directive finds `index.html` and
+  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js` or `live/build-solve.mjs` changes `docs/solve.html`. The directive finds `index.html` and
   `solve.html` only for a script that already exists.
 
 ## Coding standards

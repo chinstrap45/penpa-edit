@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPastePage, openPenpa, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, THEME_KEY, useBrowser, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { addContrastHelpers, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -301,4 +301,185 @@ describe('a Penpa+ popup on solve.html', () => {
     t.after(() => context.close())
     assert.equal(await page.evaluate(() => PenpaText.get('solution_incorrect_main')), 'Keep trying.')
   })
+})
+
+const FAILED_HEADING = 'This page didn’t finish loading'
+const SOLVE_SCRIPTS = readFileSync(new URL('../docs/solve.html', import.meta.url), 'utf8').match(/(?<="\.\/)[^"]+\.js(?=")/g)
+const UI_SCRIPTS = SOLVE_SCRIPTS.filter((name) => name.startsWith('ui/'))
+
+const scriptRoute = (file) => new RegExp(`/${RegExp.escape(file)}(\\?|$)`)
+const block = (file) => (context) => context.route(scriptRoute(file), (route) => route.abort())
+
+// Serves `ui/board-view.js` with one of its calls replaced by a throw, which the desk build then makes.
+const throwFrom = (call) => (context) => context.route(scriptRoute('ui/board-view.js'), (route) => route.fulfill({
+  contentType: 'text/javascript',
+  body: `${readFileSync(new URL('../docs/ui/board-view.js', import.meta.url), 'utf8')}
+window.boardView.${call} = () => { throw new Error('planted desk build failure') }`
+}))
+
+// Opens the served solve page with `setup(context)`'s breakage; `seen: false` is a first visit.
+async function openBroken (t, query, setup, { theme = 'light', seen = true } = {}) {
+  const context = await servedContext(t)
+  await context.addInitScript(([themeKey, theme, welcomeKey, welcome]) => {
+    localStorage.setItem(themeKey, theme)
+    if (welcome) localStorage.setItem(welcomeKey, welcome)
+  }, [THEME_KEY, theme, WELCOME_KEY, seen ? WELCOME_SEEN : null])
+  await context.addInitScript(watchFramesInPage)
+  await setup?.(context)
+  const { page, errors } = await pageWithErrors(context)
+  await page.goto(PENPA_ORIGIN + '/solve.html' + query)
+  return { context, page, errors }
+}
+
+const heading = (page) => page.getByRole('heading', { name: FAILED_HEADING, includeHidden: true })
+const reload = (page) => page.getByRole('button', { name: 'Reload', exact: true })
+const toPenpa = (page) => page.getByRole('link', { name: 'Open in Penpa+', exact: true })
+
+// `framesWatched: false` for a page without our style sheet, which the loading screen is styled by.
+async function failureShown (page, { framesWatched = true } = {}) {
+  await heading(page).waitFor()
+  assert.equal(await page.getByText('Reload to try again, or solve this puzzle on the Penpa+ page.').isVisible(), true)
+  // A trial click fails when anything lies over the control, or a modal dialog has made it inert.
+  await reload(page).click({ trial: true, timeout: 5000 })
+  await toPenpa(page).click({ trial: true, timeout: 5000 })
+  if (framesWatched) assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
+}
+
+async function contrasts (page) {
+  await addContrastHelpers(page)
+  const nodes = [heading(page), page.getByText('Reload to try again'), reload(page), toPenpa(page)]
+  return Promise.all(nodes.map(textRatio))
+}
+
+describe('solve.html when the desk cannot be built', () => {
+  for (const theme of ['light', 'dark']) {
+    for (const [why, setup, failure] of [
+      ['a ui script is blocked', block('ui/pins.js'), /ERR_FAILED/],
+      ['Web Awesome is blocked', block('ui/vendor/webawesome/webawesome.iife.js'), /ERR_FAILED/],
+      ['the script that builds the desk is blocked', block('ui/desk.js'), /ERR_FAILED/],
+      ['an engine script is blocked', block('js/engine_bridge.js'), /ERR_FAILED/],
+      ['the desk build throws', throwFrom('mount'), /planted desk build failure/],
+      ['the desk build throws with the desk half built', throwFrom('watch'), /planted desk build failure/]
+    ]) {
+      it(`says so in the ${theme} theme when ${why}, and keeps the error in the console`, async (t) => {
+        const { page, errors } = await openBroken(t, AKARI_SOLVE, setup, { theme })
+        await failureShown(page)
+        await settleTo(() => errors.some((e) => failure.test(e)), true, errors.join('\n'))
+        for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
+        const ground = await page.locator('.boot-failure').evaluate((n) => getComputedStyle(n).backgroundColor)
+        assert.equal(ground, COLOURS[theme].ground)
+      })
+    }
+
+    it(`stays readable in the ${theme} theme when our style sheet is blocked too`, async (t) => {
+      const { page } = await openBroken(t, AKARI_SOLVE, async (context) => {
+        await context.route(/\/ui\/desk\.css/, (route) => route.abort())
+        await block('ui/desk.js')(context)
+      }, { theme })
+      await failureShown(page, { framesWatched: false })
+      for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
+    })
+  }
+
+  it('leaves Reload and the link usable on a first visit, whichever ui script is missing', async (t) => {
+    assert.notEqual(UI_SCRIPTS.length, 0)
+    for (const file of UI_SCRIPTS) {
+      await t.test(file, async (t) => {
+        const { page } = await openBroken(t, AKARI_SOLVE, block(file), { seen: false })
+        // The welcome would open once the desk is built, which is after the load event.
+        await page.evaluate(() => engine.ready)
+        await failureShown(page)
+      })
+    }
+  })
+
+  it('keeps the Tab key off Penpa+\'s controls under the message', async (t) => {
+    const { page } = await openBroken(t, AKARI_SOLVE, block('js/engine_bridge.js'))
+    await failureShown(page)
+    const reached = new Set()
+    for (let press = 0; press < 6; press++) {
+      await page.keyboard.press('Tab')
+      reached.add(await page.evaluate(() => document.activeElement === document.body ? '' : document.activeElement.textContent.trim()))
+    }
+    reached.delete('')
+    assert.deepEqual([...reached].sort(), ['Open in Penpa+', 'Reload'])
+  })
+
+  it('loads the page again on Reload', async (t) => {
+    let broken = true
+    const { page } = await openBroken(t, AKARI_SOLVE, (context) =>
+      context.route(scriptRoute('ui/pins.js'), (route) => broken ? route.abort() : route.fallback()))
+    await failureShown(page)
+    broken = false
+    await reload(page).click()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    assert.equal(await heading(page).count(), 1)
+    assert.equal(await heading(page).isVisible(), false)
+  })
+
+  for (const [where, query] of [['the #', AKARI_SOLVE], ['the query', `?${AKARI_SOLVE.slice(1)}`]]) {
+    it(`opens the puzzle on index.html from a link with its puzzle in ${where}, and stays there`, async (t) => {
+      const { page, errors } = await openBroken(t, query, block('ui/desk.js'))
+      await failureShown(page)
+      errors.length = 0
+      await toPenpa(page).click()
+      await page.waitForFunction(() => typeof pu !== 'undefined')
+      await settleTo(async () => (await board(page)).mode.submode, 'akari', 'the puzzle is open: a blank page is on Surface')
+      const url = new URL(page.url())
+      assert.equal(url.pathname, '/index.html')
+      assert.equal(url.search + url.hash, `${query}&${PENPA_MARK}`)
+      assert.deepEqual(errors, [])
+    })
+  }
+
+  it('keeps the saved progress through the failure and on to index.html', async (t) => {
+    let broken = false
+    const link = await makeNumberSolveLink(browser())
+    const { page } = await openBroken(t, link, (context) =>
+      context.route(scriptRoute('ui/desk.js'), (route) => broken ? route.abort() : route.fallback()))
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
+    const made = (await board(page)).entered
+    assert.equal(Object.keys(made.number).length, 1)
+    broken = true
+    await page.reload()
+    await failureShown(page)
+    await toPenpa(page).click()
+    await page.waitForFunction(() => typeof pu !== 'undefined')
+    await settleTo(async () => (await board(page)).entered, made)
+  })
+
+  it('shows only the loading outline while every script is slow', async (t) => {
+    const held = []
+    let holding = true
+    const { promise: opened, resolve } = Promise.withResolvers()
+    const context = await servedContext(t)
+    await context.addInitScript(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
+    await context.route(/\.js(\?|$)/, (route) => {
+      if (!holding) return route.fallback()
+      held.push(route)
+      if (held.length === SOLVE_SCRIPTS.length) resolve()
+    })
+    const { page, errors } = await pageWithErrors(context)
+    await page.goto(`${PENPA_ORIGIN}/solve.html${AKARI_SOLVE}`, { waitUntil: 'commit' })
+    await opened
+    await page.locator('.boot-bar').waitFor()
+    assert.equal(await heading(page).isVisible(), false)
+    holding = false
+    // Last first, so the connection's order is not the page's.
+    for (const route of held.reverse()) await route.fallback()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    assert.equal(await heading(page).isVisible(), false)
+    assert.deepEqual(errors, [])
+  })
+
+  for (const [name, query] of [['a broken link', CUT_LINK], ['a page with no link', '']]) {
+    it(`leaves the paste page as it is for ${name}`, async (t) => {
+      const { page } = await openWatched(t, query)
+      assert.equal(await heading(page).count(), 1)
+      assert.equal(await heading(page).isVisible(), false)
+    })
+  }
 })

@@ -5,10 +5,14 @@
 // this script; `test/build-solve.test.mjs` fails when the committed file differs from the build, and the nightly merge's
 // build failing pushes nothing and files the issue (`.github/scripts/upstream-merge.sh`).
 // Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html)
+import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 const DOCS = new URL('../docs/', import.meta.url)
+
+// Inline in solve.html: the failure message's Penpa+ link needs it, and a script file can be what failed to load.
+const SOLVE_FORWARD = readFileSync(new URL('js/solve_forward.js', DOCS), 'utf8').replaceAll('\r\n', '\n')
 
 // Written with LF; `buildSolve` turns each into the file's own line ending.
 export const EDITS = [
@@ -37,20 +41,53 @@ export const EDITS = [
     <div class="boot-card" data-card="pins"></div>
     <div class="boot-card" data-card="mode"></div>
 </div>
+<!-- Plain elements only: any of our scripts, or Web Awesome, can be what failed. -->
+<div class="boot-failure" role="alert">
+    <div class="boot-failure-panel">
+        <h1>This page didn’t finish loading</h1>
+        <p>Reload to try again, or solve this puzzle on the Penpa+ page.</p>
+        <p class="boot-failure-actions">
+            <button type="button" onclick="location.reload()">Reload</button>
+            <a href="index.html">Open in Penpa+</a>
+        </p>
+    </div>
+</div>
+<script>
+    document.querySelector('.boot-failure a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
+</script>
 `
   },
   {
     name: 'solve UI styles, and what the loading screen reads',
     find: '    <!-- SCRIPTS -->\n',
-    replace: `    <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
+    replace: `    <style>
+        /* The failure message where desk.css did not load either; \`:where\` lets desk.css win. */
+        :where(.boot-failure) { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; text-align: center; background: oklch(1 0 0); color: oklch(0.25 0 0); font-family: system-ui, sans-serif; }
+        :where(.boot-dark) :where(.boot-failure) { background: oklch(0.2 0 0); color: oklch(0.93 0 0); }
+        :where(.boot-dark) :where(.boot-failure a) { color: oklch(0.8 0.09 255); }
+        html:not(.boot-failed) .boot-failure { display: none; }
+        /* Nothing else shows, takes a Tab or a popup's place under the message. */
+        html.boot-failed body > :not(.boot-failure) { visibility: hidden !important; }
+    </style>
+    <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
     <link rel="stylesheet" href="./ui/desk.css">
+    <script>
+${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
     <script>
         // Above the code that appends scripts: one from the browser cache can run before the body is parsed.
         // \`hasPuzzleData\` is boot()'s own test for a link (general.js): a query with \`p=\`, else any \`#\` data.
         window.solvePage = {
             THEME_KEY: 'chinstrap-solve-theme-v1',
-            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1
+            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,
+            showFailure: () => document.documentElement.classList.add('boot-failed'),
+            hasFailed: () => document.documentElement.classList.contains('boot-failed')
         };
+        // A script that did not load; ours and Penpa+'s are all named from "./". Its error does not bubble.
+        window.addEventListener('error', (event) => {
+            if (event.target.tagName === 'SCRIPT' && event.target.getAttribute('src')?.startsWith('./')) {
+                solvePage.showFailure();
+            }
+        }, true);
         document.documentElement.classList.toggle('boot-dark', localStorage.getItem(solvePage.THEME_KEY) === 'dark');
         document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
     </script>
@@ -70,13 +107,6 @@ export const EDITS = [
             "./js/engine_bridge.js",
             "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change
             "./js/penpa_layer.js",
-`
-  },
-  {
-    name: 'solve_forward mark',
-    find: '            "./js/translate.js",\n',
-    replace: `            "./js/translate.js",
-            "./js/solve_forward.js", // the mark the Penpa+ button adds, so index.html does not forward its link back
 `
   },
   {
