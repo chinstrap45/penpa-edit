@@ -587,9 +587,9 @@
       byHand.forEach(([cardId, kept]) => putByHand(cardId, kept))
     }
 
-    // The Board is sized beside a right column of its unfitted width, and width it does not need widens the side columns. The
-    // right column then takes what its pins need: what it gives up goes to Rules, or without Rules to the Board, and what it
-    // needs more comes out of the left column and the gaps, never out of the grid. Kept in memory, written only when a card is moved or resized.
+    // The Board is sized beside a right column of its unfitted width, and width it does not need is shared out to the side
+    // columns. The right column then takes what its pins need: what it gives up of its share goes to the left column when Rules
+    // shows, else to the Board, and what it needs more comes out of the left column and the spare width, never out of the grid. Kept in memory, written only when a card is moved or resized.
     function fitCards () {
       const width = desk.clientWidth
       const height = desk.clientHeight
@@ -632,7 +632,7 @@
         }
         leftWidth = neededHeight(low) <= columnHeight ? low : high
       }
-      // Spare width widens both side columns alike, up to SIDE_COLUMN_MAX_PX; what one cannot take of its half goes to the other.
+      // Each side column's share of the spare width: half, up to SIDE_COLUMN_MAX_PX, and what one cannot take goes to the other.
       const sideRoom = width - gapCount * DESK_MARGIN_PX - boardWidth
       const widened = (has, current, target) => (has ? clamp(target, current, Math.max(current, SIDE_COLUMN_MAX_PX)) : 0)
       const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))

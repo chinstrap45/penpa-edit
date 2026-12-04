@@ -3,7 +3,7 @@
 // Read through the cards' bounding boxes, the board canvas's drawn size and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { dragFrom, handlePoint, overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { dragFrom, handlePoint, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_UNFITTED_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -13,10 +13,7 @@ const FULL_HD = { viewport: { width: 1920, height: 1080 } }
 const SHORT = { viewport: { width: 1920, height: 800 } }
 // desk.js's side margin, and each card's smallest width (its MIN_SIZE); Mouse's is the left column's, which caps the Board card.
 const DESK_MARGIN_PX = 14
-const MIN_WIDTH_PX = { Board: 240, Mouse: 260, Rules: 200, Pinned: 240, Mode: 280, Recent: 240 }
-const LEFT_COLUMN_MIN_PX = 260
-// desk.js's RIGHT_COLUMN_WIDTH_PX, the right column the fitted Board is sized beside.
-const RIGHT_COLUMN_UNFITTED_PX = 410
+const MIN_WIDTH_PX = { Board: 240, Mouse: LEFT_COLUMN_MIN_PX, Rules: 200, Pinned: 240, Mode: 280, Recent: 240 }
 // The pixels a drawn height may miss its room by: the cell size is whole pixels, so a 9-row board comes up to 9 short.
 const FIT_SLACK_PX = 12
 // The same for the Board card's width on a 30-column board, which widens 30 px per cell-size step, with its frame and rounding.
@@ -142,7 +139,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
     assertCardsOnDesk(read)
   })
 
-  it('gives the width the Board and the right column leave to Rules, with no gap past the margin', async () => {
+  it('leaves no gap past the margin, the left column wider than the fitted right one', async () => {
     // Rules that fit, so the left column starts at its narrowest rather than taking the width for long rules.
     const page = await open({ cols: 9, rows: 9, rules: SHORT_RULES })
     const { cards, desk } = await reset(page)

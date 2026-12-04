@@ -143,7 +143,7 @@
 
     let chips = []
     fit.pinsCardWidthForNames = () => {
-      if (!chips.length || cards.pins.node.hidden) {
+      if (!chips.length) {
         return 0
       }
       // Under max-content columns each chip takes the width its whole name needs.
@@ -153,7 +153,8 @@
       const around = cards.pins.node.offsetWidth - strip.clientWidth
       strip.style.gridTemplateColumns = ''
       chips.forEach((chip) => chip.fitName())
-      return Math.ceil(2 * widest + parseFloat(getComputedStyle(strip).columnGap)) + around
+      // A strip with no gap set reads `normal`, which is none.
+      return Math.ceil(2 * widest + (parseFloat(getComputedStyle(strip).columnGap) || 0)) + around
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {

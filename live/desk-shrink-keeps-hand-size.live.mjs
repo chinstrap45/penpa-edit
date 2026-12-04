@@ -28,9 +28,12 @@ const savedEntry = (page, id) => page.evaluate(([key, cardId]) => {
 describe('a card sized by hand in a window that shrinks and grows back (#528)', () => {
   let opened
   let page
-  beforeEach(async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), PINNED_TABS, SOME_RULES))
+  async function open (tabs) {
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), tabs, SOME_RULES))
     page = opened.page
+  }
+  beforeEach(async () => {
+    await open()
   })
   afterEach(async () => { await opened?.context.close() })
 
@@ -92,7 +95,7 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
     })
   }
 
-  it('keeps a card the solver placed over the Board in the smaller window where it was, after a reload', async () => {
+  async function keepsCardPlacedOverBoard () {
     await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -240)
     await page.setViewportSize(SMALL)
     await stable(() => readBoxes(page))
@@ -101,6 +104,15 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
     assert.equal(overlaps(placed.Mouse, placed.Board), true, `Mouse was not placed over the Board: ${JSON.stringify(placed)}`)
     await reload()
     await settleTo(() => readBoxes(page), placed)
+  }
+
+  // The fitted Board of this puzzle sits right of the desk's middle, so a reload places it from its right edge.
+  it('keeps a card the solver placed over the Board in the smaller window where it was, after a reload', { todo: '#664' }, keepsCardPlacedOverBoard)
+
+  it('keeps it there too with a Board left of the desk\'s middle', async () => {
+    await opened.context.close()
+    await open(PINNED_TABS)
+    await keepsCardPlacedOverBoard()
   })
 
   it('keeps a card sized over a fitted one where it was, when the window it was sized in is the window it opens in', async () => {

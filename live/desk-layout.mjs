@@ -21,6 +21,16 @@ export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((e
 
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
+// desk.js's least width of the left column (Mouse's, in its MIN_SIZE), and its RIGHT_COLUMN_WIDTH_PX.
+export const LEFT_COLUMN_MIN_PX = 260
+export const RIGHT_COLUMN_UNFITTED_PX = 410
+
+// Each pair of the cards (name to box, null for one not shown) that meet.
+export function overlappingCards (cards) {
+  const shown = Object.keys(cards).filter((name) => cards[name])
+  return shown.flatMap((a, i) => shown.slice(i + 1).filter((b) => overlaps(cards[a], cards[b])).map((b) => `${a} over ${b}`))
+}
+
 // Reads until two reads in a row agree. Each read follows two rendered frames, since a ResizeObserver runs only in a
 // frame and two reads can both land before the frame that moves the page. The wait is `patient`: `settle` sees only
 // whether the last two reads agree, so a page still moving looks to it like a value that has stopped at `false`.
