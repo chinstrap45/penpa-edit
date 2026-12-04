@@ -30,16 +30,6 @@ export const EDITS = [
     name: 'the loading screen, over Penpa+\'s page from the first frame',
     find: '<body>\n',
     replace: `<body>
-<script>
-    // Before the first frame: what the loading screen and engine_bridge.js both read. \`hasPuzzleData\` is boot()'s own test for
-    // a link (general.js): a query with \`p=\`, else any \`#\` data.
-    window.solvePage = {
-        THEME_KEY: 'chinstrap-solve-theme-v1',
-        hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1
-    };
-    document.documentElement.classList.toggle('boot-dark', localStorage.getItem(solvePage.THEME_KEY) === 'dark');
-    document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
-</script>
 <div class="boot" aria-hidden="true">
     <div class="boot-bar"></div>
     <div class="boot-card" data-card="mouse"></div>
@@ -50,10 +40,21 @@ export const EDITS = [
 `
   },
   {
-    name: 'solve UI styles',
+    name: 'solve UI styles, and what the loading screen reads',
     find: '    <!-- SCRIPTS -->\n',
     replace: `    <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
     <link rel="stylesheet" href="./ui/desk.css">
+    <script>
+        // In the head, above the scripts it appends: one from the browser cache can run before the body is parsed. Sets what
+        // the loading screen and engine_bridge.js both read. \`hasPuzzleData\` is boot()'s own test for a link
+        // (general.js): a query with \`p=\`, else any \`#\` data.
+        window.solvePage = {
+            THEME_KEY: 'chinstrap-solve-theme-v1',
+            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1
+        };
+        document.documentElement.classList.toggle('boot-dark', localStorage.getItem(solvePage.THEME_KEY) === 'dark');
+        document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
+    </script>
     <!-- SCRIPTS -->
 `
   },
