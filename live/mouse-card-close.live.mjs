@@ -95,6 +95,9 @@ describe('The Mouse card closes and reopens', () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const cut = await page.evaluate(async () => {
+      // Mouse is sized for the pins and the tool in use: with no pins, for Surface alone, which no taller tool then hides.
+      window.pinList.list.replace([])
+      engine.setTool({ mode: 'surface', submode: null })
       const desk = await window.deskReady
       const card = document.querySelector('section[aria-label="Mouse"]')
       const body = card.querySelector('.ui-body')
@@ -102,7 +105,7 @@ describe('The Mouse card closes and reopens', () => {
       for (let width = 260; width <= 600; width += 4) {
         card.style.width = `${width}px`
         card.style.height = ''
-        desk.fit.sizeMouseBody()
+        card.style.height = `${desk.fit.mouseCardHeight(width)}px`
         if (body.scrollHeight > body.clientHeight) {
           found.push(`${width}px: ${body.scrollHeight - body.clientHeight}px over`)
         }
