@@ -1,4 +1,4 @@
-// Change size on solve.html: a removal that would take a given or an entry with it is refused, as is any change on a grid that is not square.
+// Adding and removing rows and columns on solve.html: a removal that would take a given or an entry with it is refused, as is any change on a grid that is not square.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize } from './page.mjs'
@@ -9,7 +9,7 @@ import { dragFrom, handlePoint } from './desk-layout.mjs'
 const browser = useBrowser()
 
 const BOARD = 'section[aria-label="Board"]'
-const DIALOG = 'Change size'
+const DIALOG = 'Add or remove rows and columns'
 const START = { columns: 4, rows: 4, given: [0, 0] }
 
 // Penpa+ draws the cells `i + j * nx0` with i and j from 2 to nx0 - 3 and ny0 - 3; the rest of `pu.point` is outside the board.
@@ -219,14 +219,38 @@ describe('engine.changeSize on a grid that is not square', () => {
 })
 
 const openDialog = async (page) => {
-  await page.locator(BOARD).getByRole('button', { name: 'Change size' }).click()
+  await page.locator(BOARD).getByRole('button', { name: DIALOG }).click()
   await page.getByRole('dialog', { name: DIALOG }).waitFor()
   // The dialog's content is slotted into Web Awesome's shadow `dialog`, so it is found from the host.
   return page.locator('wa-dialog[open]')
 }
 const sideHost = (dialog, label) => dialog.locator('wa-button').filter({ hasText: label })
 
-describe('the Change size dialog', () => {
+describe('the Add or remove rows and columns dialog', () => {
+  it('opens from a button beside the Board title, first for Tab in the header, outside the zoom group', async (t) => {
+    const { context, page } = await openNumberBoard()
+    t.after(() => context.close())
+    const read = await page.locator(`${BOARD} .ui-head`).evaluate((head) => {
+      const title = head.querySelector('h2').getBoundingClientRect()
+      const button = head.querySelector('.ui-change-size')
+      const box = button.getBoundingClientRect()
+      return {
+        afterTitle: button.previousElementSibling.tagName,
+        gap: box.left - title.right,
+        inZoom: Boolean(button.closest('.ui-zoom')),
+        zoomLeft: head.querySelector('.ui-zoom').getBoundingClientRect().left - box.right
+      }
+    })
+    assert.deepEqual([read.afterTitle, read.inZoom], ['H2', false])
+    assert.equal(read.gap >= 0 && read.gap <= 12, true, `${read.gap}px after the title`)
+    assert.equal(read.zoomLeft > 0, true, 'the zoom group is to its right')
+    const entry = page.locator(BOARD).getByRole('button', { name: DIALOG })
+    await entry.focus()
+    assert.equal(await page.locator(`wa-tooltip[for="${await page.locator(`${BOARD} .ui-change-size`).getAttribute('id')}"]`).textContent(), DIALOG)
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim().endsWith('Zoom out')), true, 'Tab goes on to the zoom group')
+  })
+
   it('adds and removes a blank row with + and − on a side, shows the size, and refits the board', async (t) => {
     const { context, page, errors } = await openNumberBoard()
     t.after(() => context.close())
@@ -264,7 +288,7 @@ describe('the Change size dialog', () => {
     t.after(() => context.close())
     const entry = page.locator(`${BOARD} wa-button.ui-change-size`)
     assert.equal(await entry.getAttribute('data-refused'), '', 'the button is dimmed')
-    assert.equal(await page.locator(`wa-tooltip[for="${await entry.getAttribute('id')}"]`).textContent(), 'Change size: Only a grid of square cells can change size.')
+    assert.equal(await page.locator(`wa-tooltip[for="${await entry.getAttribute('id')}"]`).textContent(), `${DIALOG}: Only a grid of square cells can change size.`)
     const dialog = await openDialog(page)
     await dialog.getByRole('status').getByText(/square cells/).waitFor()
     const sides = dialog.locator('wa-button').filter({ hasText: /^(\u2212|\+)(Add|Remove) / })

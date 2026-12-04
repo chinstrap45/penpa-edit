@@ -10,6 +10,8 @@ const browser = useBrowser()
 
 const SUDOKU = { mode: 'sudoku', submode: '1' }
 const LINE = { mode: 'line', submode: '1' }
+// Zoom out, Zoom in and Fit.
+const ZOOM_BUTTONS = 3
 const CLEAR = 'rgba(0, 0, 0, 0)'
 
 const THEMES = {
@@ -128,14 +130,14 @@ for (const theme of ['light', 'dark']) {
         await animationsDone(page)
         return Promise.all((await group.all()).map(async (button) => (await partLook(button)).colour))
       }
-      const full = Array(4).fill(want.strong)
+      const full = Array(ZOOM_BUTTONS).fill(want.strong)
       await away(page)
       await settleTo(colours, full, 'the pointer away')
       await page.getByRole('region', { name: 'Board' }).locator('.ui-body').hover()
       await settleTo(colours, full, 'the pointer on the card')
       await away(page)
       const boxes = await Promise.all((await group.all()).map(partLook))
-      assert.deepEqual(boxes.map((b) => [b.ground, ...b.edges]), Array(4).fill([CLEAR, CLEAR, CLEAR]))
+      assert.deepEqual(boxes.map((b) => [b.ground, ...b.edges]), Array(ZOOM_BUTTONS).fill([CLEAR, CLEAR, CLEAR]))
     })
 
     it(`holds every faint header icon at ${WCAG_GRAPHIC}:1`, async () => {

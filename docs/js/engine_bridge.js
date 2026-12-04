@@ -1042,7 +1042,7 @@
     try {
       localStorage.setItem(ORIGINAL_IDS_KEY, JSON.stringify({ ...readOriginalIds(), [now]: original }))
     } catch (e) {
-      console.error(`Change size: could not remember the original puzzle id (${e.message}); the pins, settings and layout kept for this puzzle are not found for the resized one.`)
+      console.error(`Add or remove rows and columns: could not remember the original puzzle id (${e.message}); the pins, settings and layout kept for this puzzle are not found for the resized one.`)
     }
   }
 
@@ -1259,6 +1259,14 @@
         canRedo: entries.command_redo.__a.length > 0,
         historyLength: entries.command_undo.__a.length
       }
+    },
+
+    // Whether the link carries an answer that Penpa+ compares the board with, so that solving it is announced.
+    hasAnswerCheck () {
+      boardCanvas()
+      // MVP gap: `solution` is what `check_solution` reads. An OR check skips an empty category, so one with none filled
+      // can never be solved, though Penpa+'s title still says its answer checking is enabled.
+      return pu.multisolution ? Array.from(pu.solution).some((category) => category.length > 0) : Boolean(pu.solution)
     },
 
     // `change` runs `handler()` at most once per frame after the state may have changed; `timer` runs it on every tick of
@@ -1894,7 +1902,7 @@
       return md5(JSON.stringify([pu.gridtype, pu.nx, pu.ny, pu.space, givens]))
     },
 
-    // The id the puzzle had before any Change size: this browser keys everything it keeps per puzzle on it. Only this
+    // The id the puzzle had before any `changeSize`: this browser keys everything it keeps per puzzle on it. Only this
     // browser knows it, so a link opened elsewhere after a resize has the new id.
     getOriginalPuzzleId () {
       const id = engine.getPuzzleId()
