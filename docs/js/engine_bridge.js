@@ -415,10 +415,7 @@
         latchSolved()
         sw_timer.pause()
       }
-      if (document.hidden && sw_timer.isRunning()) {
-        sw_timer.pause()
-        startOnShow = true
-      }
+      waitForShowIfHidden()
       resolveBoot()
     }, rejectBoot).catch((error) => {
       // A throw with the puzzle already in solve mode is a bug in what follows boot(), not a damaged link.
@@ -443,6 +440,12 @@
   let clockResumed = false
   // Counting tenths, as Penpa+'s own start does.
   const startClock = () => sw_timer.start({ precision: 'secondTenths' })
+  function waitForShowIfHidden () {
+    if (document.hidden && sw_timer.isRunning()) {
+      sw_timer.pause()
+      startOnShow = true
+    }
+  }
   const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
@@ -1390,6 +1393,7 @@
         sw_timer.removeEventListener('started', stopAgain)
         if (!coverShows()) {
           startClock()
+          waitForShowIfHidden()
         }
       }
     },
