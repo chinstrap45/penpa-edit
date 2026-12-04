@@ -135,7 +135,8 @@
 
     const divider = () => el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' })
     // Restart clears everything, so a divider and the clock keep it off undo, redo and Try.
-    bar.append(undo.node, redo.node, tryButton.node, trialBox, divider(), clock, pause.node, divider(), restartButton.node, openInPenpa.node)
+    // The trial box opens leftwards into the bar's free room, so a Try never moves the button under the pointer.
+    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, divider(), restartButton.node, openInPenpa.node)
     bar.after(restartDialog, notSavedDialog, solvedDialog)
 
     function renderTimer () {
@@ -166,6 +167,10 @@
         trialDepth.textContent = depthText
       }
       trialButtons.forEach((button) => button.node.toggleAttribute('disabled', covered))
+      // A focused trial button that has just been hidden would leave the focus on the page.
+      if (trialBox.contains(document.activeElement) && document.activeElement.closest('[hidden]')) {
+        tryButton.node.focus()
+      }
     }
 
     function renderState () {

@@ -95,9 +95,10 @@
     }
     if (tool.mode === 'symbol') {
       const plainName = capitalised(submodeLabel(tool))
-      const description = tool.onOff
+      const use = tool.onOff
         ? 'Shape at the cursor; digits switch its parts on and off.'
         : 'Shape at the cursor; digits pick its variant.'
+      const description = [SHAPE_NOTES[tool.submode], use].filter(Boolean).join(' ')
       return { group: 'symbols', plainName, description }
     }
     return { group: 'symbols', plainName: tool.name, description: '' }
@@ -119,7 +120,7 @@
       sizes('Hexagon, flat', 'hexflat', ['LL', 'L', 'M', 'S', 'SS'])
     ]],
     ['Arrows', [
-      blackGreyWhite('Arrow', 'arrow_B'), blackGreyWhite('Arrow, notched', 'arrow_N'), blackGreyWhite('Arrow, triangle', 'arrow_tri'),
+      blackGreyWhite('Arrow, fat', 'arrow_B'), blackGreyWhite('Arrow, thin', 'arrow_N'), blackGreyWhite('Arrow, triangle', 'arrow_tri'),
       ['Edge arrows', ['symbol/arrow_fouredge_B', 'symbol/arrow_fouredge_G', 'symbol/arrow_fouredge_E']],
       ...symbols('arrow_GP', 'arrow_GP_C', 'arrow_Short', 'arrow_S', 'arrow_cross', 'arrow_eight', 'arrow_fourtip'), ...combis('arrowS')
     ]],
@@ -416,6 +417,18 @@
 
   const SHAPE_NAMES = {
     cross: 'Cross arms',
+    arrow_B_B: 'Arrow, fat black',
+    arrow_B_G: 'Arrow, fat grey',
+    arrow_B_W: 'Arrow, fat white',
+    arrow_N_B: 'Arrow, thin black',
+    arrow_N_G: 'Arrow, thin grey',
+    arrow_N_W: 'Arrow, thin white',
+    arrow_tri_B: 'Arrow, triangle black',
+    arrow_tri_G: 'Arrow, triangle grey',
+    arrow_tri_W: 'Arrow, triangle white',
+    bars_B: 'Bars, black',
+    bars_G: 'Bars, grey',
+    bars_W: 'Bars, white',
     arrow_cross: 'Arrow cross',
     arrow_Short: 'Arrow, short and fat',
     arrow_S: 'Arrow, small',
@@ -449,6 +462,9 @@
     slovak: 'Slovak sums',
     angleloop: 'Angle loop'
   }
+
+  // What a shape's name leaves out, for its description and so for the search.
+  const SHAPE_NOTES = Object.fromEntries(['B', 'G', 'W'].map((colour) => [`arrow_N_${colour}`, 'Notched arrow.']))
 
   const submodeLabel = (tool) => (tool.mode === 'symbol' && SHAPE_NAMES[tool.submode]) || tool.submodeName
 
