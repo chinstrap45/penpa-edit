@@ -326,12 +326,9 @@
         'body.engine-mounted #float-key { display: none !important; }\n'
   document.head.appendChild(chromeStyle)
 
-  // Both are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
-  const { THEME_KEY, hasPuzzleData } = window.solvePage
+  // All are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
+  const { THEME_KEY, THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
-  function savedTheme () {
-    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
-  }
 
   // MVP gap: Penpa+ keeps its theme in its `color_theme` cookie, which Penpa+'s own page shares. Taken off the list of
   // settings Penpa+ reads from and writes to its cookies, the solve page neither follows nor changes Penpa+'s theme;
@@ -395,14 +392,14 @@
     if (savedShortcuts !== null) {
       UserSettings.shortcuts_enabled = savedShortcuts === '1'
     }
-    // Before the link loads, so a dark choice does not open light; after, since a link's own view setting can set dark.
-    applyTheme(savedTheme())
+    // Before the link loads, so a dark page does not open light; after, since a link's own view setting can set dark.
+    applyTheme(shownTheme())
     const booting = penpaBoot.apply(this, arguments)
     booting.then(() => {
       if (pu.mmode !== 'solve') {
         return reopenInSolveMode()
       }
-      applyTheme(savedTheme())
+      applyTheme(shownTheme())
       linkDrawEdges = drawEdgesOfLink()
       if (UserSettings.draw_edges !== linkDrawEdges) {
         UserSettings.draw_edges = linkDrawEdges
@@ -976,7 +973,18 @@
     return tool
   }
 
-  const ENGINE_EVENTS = ['change', 'timer', 'solved']
+  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme']
+  const systemThemeHandlers = new Set()
+  systemDark.addEventListener('change', () => {
+    if (themeChoice() !== 'system') {
+      return
+    }
+    // Before boot() is done there is no board to draw, and boot() applies the theme itself.
+    if (bootDone) {
+      applyTheme(shownTheme())
+    }
+    systemThemeHandlers.forEach((handler) => handler())
+  })
 
   // easytimer's events that change the clock's reading or whether it runs. `secondsUpdated` is Penpa+'s own once-a-second tick.
   const TIMER_EVENTS = ['secondsUpdated', 'started', 'paused', 'stopped', 'reset']
@@ -1208,8 +1216,15 @@
     // False when the page opened with no link: `ready` then never settles and no puzzle is loaded.
     hasPuzzle: hasPuzzleData(),
 
-    // The theme the page opens in, 'light' or 'dark': read without a puzzle open, which `getSettings` needs.
-    savedTheme: savedTheme(),
+    // The page's theme, 'light' or 'dark': read without a puzzle open, which `getSettings` needs.
+    getShownTheme () {
+      return shownTheme()
+    },
+
+    // The theme chosen: 'light', 'dark', or 'system' for "Same as my system", which a page with no saved choice has.
+    getThemeChoice () {
+      return themeChoice()
+    },
 
     // The state the UI draws from. Read it when `change` fires. `tool` is `getTool()`'s, `held` is true while a held Shift
     // or Ctrl lends a tool, `solved` while the board matches the author's answer, `cellSize` is the board's pixels
@@ -1237,7 +1252,8 @@
     // `change` runs `handler()` at most once per frame after the state may have changed; `timer` runs it on every tick of
     // the clock and whenever it starts, pauses, resets or becomes solved. Read `getTimer()` then; `solved` runs
     // `handler({ title, message })` (the setter's words, as text) when the puzzle is solved and was not solved since it
-    // was last restarted or its progress cleared: not for a puzzle that opened solved, nor a redo back into the solved state.
+    // was last restarted or its progress cleared: not for a puzzle that opened solved, nor a redo back into the solved state;
+    // `systemTheme` runs `handler()` when the system changes `getShownTheme()`, with or without a puzzle open.
     on (event, handler) {
       if (!ENGINE_EVENTS.includes(event)) {
         throw new RangeError(`engine.on: no event "${String(event)}"; the events are ${ENGINE_EVENTS.join(', ')}`)
@@ -1245,7 +1261,9 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.on: handler must be a function')
       }
-      if (event === 'solved') {
+      if (event === 'systemTheme') {
+        systemThemeHandlers.add(handler)
+      } else if (event === 'solved') {
         solvedHandlers.add(handler)
       } else if (event === 'timer') {
         boardCanvas()
@@ -1348,14 +1366,15 @@
       wakeTimerHandlers()
     },
 
-    // 'light' or 'dark': the page's theme and the board's, kept in localStorage for the next visit.
-    setTheme (theme) {
-      if (!Object.hasOwn(THEMES, theme)) {
-        throw new RangeError(`engine.setTheme: theme must be one of ${Object.keys(THEMES).join(', ')}, got ${String(theme)}`)
+    // A choice as `getThemeChoice` names it: it sets the page's theme and the board's, and is kept in localStorage for the
+    // next visit.
+    setTheme (choice) {
+      if (!THEME_CHOICES.includes(choice)) {
+        throw new RangeError(`engine.setTheme: theme must be one of ${THEME_CHOICES.join(', ')}, got ${String(choice)}`)
       }
       boardCanvas()
-      localStorage.setItem(THEME_KEY, theme)
-      applyTheme(theme)
+      localStorage.setItem(THEME_KEY, choice)
+      applyTheme(shownTheme())
     },
 
     // The front door for keys. `handler(event)` runs for every keydown and keyup before Penpa+'s handlers and answers
