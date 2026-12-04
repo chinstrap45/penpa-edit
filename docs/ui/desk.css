@@ -225,7 +225,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-trow { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--ui-radius-m); cursor: pointer; user-select: none; }
 .ui-trow:hover { background: #f0ede4; }
 .ui-trow[aria-selected="true"] { background: var(--ui-accent-tint); font-weight: 700; }
-.ui-searching .ui-trow[aria-selected="true"]:not(.ui-tbest) { background: none; }
+/* While searching the highlight is the only lit row: neither the current tool nor the row under the pointer is filled. */
+.ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
 .ui-tl1 > .ui-trow { font-weight: 700; font-size: var(--ui-text-xs); letter-spacing: .04em; text-transform: uppercase; color: oklch(0.3482 0.0173 93.25); margin-top: 2px; }
 .ui-tchev { width: 14px; flex: none; color: var(--ui-muted-ink); transition: transform .12s; }
 .ui-trow[aria-expanded="true"] > .ui-tchev { transform: rotate(90deg); }
@@ -338,7 +339,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-dark .ui-list { border-color: var(--ui-dark-edge); }
 .ui-dark .ui-trow:hover, .ui-dark .ui-levelbtn:hover { background: #30343e; }
 .ui-dark .ui-trow[aria-selected="true"] { background: var(--ui-accent-shade); }
-.ui-dark .ui-searching .ui-trow[aria-selected="true"]:not(.ui-tbest) { background: none; }
+.ui-dark .ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
 .ui-dark .ui-levelbtn { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-tl1 > .ui-trow { color: #e3e6eb; }
 .ui-dark .ui-sub, .ui-dark .ui-none, .ui-dark .ui-levels, .ui-dark .ui-tchev, .ui-dark .ui-tcount, .ui-dark .ui-tmatch, .ui-dark .ui-tpenpa { color: #a9b0bd; }
