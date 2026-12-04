@@ -48,6 +48,7 @@ function readBarInPage () {
     bar: rect(bar),
     heading: rect(heading),
     titleCut: title.scrollWidth > title.clientWidth,
+    titleWidth: title.getBoundingClientRect().width,
     authorCut: author.scrollWidth > author.clientWidth,
     authorWidth: author.getBoundingClientRect().width,
     // The clock goes by its role: its digits change every second, so two reads of an unmoved bar would differ.
@@ -292,6 +293,7 @@ describe('the top bar on a laptop screen', () => {
       assertClear(read)
       assert.equal(read.titleCut, true, 'the title is cut')
       assert.equal(read.authorWidth, 0, 'no author text is left beside a cut title')
+      assert.equal(near(read.titleWidth, read.heading.w), true, `the title takes the whole room: ${read.titleWidth}px of ${read.heading.w}px`)
       assert.equal(await page.locator('.ui-title').evaluate((node) => getComputedStyle(node).textOverflow), 'ellipsis')
       assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), TOO_LONG.title, 'the h1 keeps its whole text')
       assert.equal(await page.locator('.ui-author').textContent(), `by ${TOO_LONG.author}`)
@@ -325,7 +327,11 @@ describe('the top bar on a laptop screen', () => {
     const closed = await steady(page, readBarInPage)
     assertClear(closed)
     assert.equal(closed.heading.w > narrow.heading.w, true, `${closed.heading.w}px with the trial closed, ${narrow.heading.w}px with it open`)
+    await barAt(page, TRIAL_NARROW)
+    await hoverHeading(page)
+    await settleTo(async () => (await shownTooltips(page)).length, 1, 'a cut heading has a tooltip')
     const wide = await barAt(page, HUGE)
+    await settleTo(() => shownTooltips(page), [], 'which goes when the heading is whole under a still pointer')
     assert.equal(near(wide.heading.x + wide.heading.w / 2, wide.bar.x + wide.bar.w / 2), true, `centred at ${HUGE.width}: ${JSON.stringify(wide.heading)}`)
     assert.deepEqual([wide.titleCut, wide.authorCut], [false, false], 'whole again')
     const back = await barAt(page, TRIAL_NARROW)

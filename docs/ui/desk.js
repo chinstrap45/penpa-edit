@@ -1036,10 +1036,7 @@
       heading.classList.add('is-cut')
       heading.classList.toggle('is-author-gone', author.getBoundingClientRect().width < MIN_AUTHOR_PX)
       tooltip.textContent = [title.matches('.ui-sr-only') ? '' : title.textContent, author.textContent].filter(Boolean).join(' ')
-    } else {
-      tooltip.open = false
     }
-    tooltip.disabled = !cut
   }
 
   // The spacer takes the room the controls leave, so it changes size with any control, one added later included. Placed in
@@ -1047,7 +1044,6 @@
   // as a page error.
   function watchHeading (bar) {
     const tooltip = addTooltip(bar.querySelector('.ui-heading'), '')
-    tooltip.disabled = true
     const resized = new ResizeObserver(() => requestAnimationFrame(() => placeHeading(bar, tooltip)));
     [bar, bar.querySelector('.ui-heading'), bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
   }
