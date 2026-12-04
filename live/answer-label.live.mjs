@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { overlaps, SLACK_PX, steady } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
@@ -31,23 +31,6 @@ const numberLinkWithoutAnswer = (browser) => withPage(browser, '', async (page) 
   return page.evaluate(linkOfButtonInPage, 'savetext_solve')
 })
 
-// Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
-// categories and draws in neither.
-function orAnswerInPage ({ filled }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
-  const cells = [pu.centerlist[5], pu.centerlist[10]]
-  if (filled) {
-    pu.pu_a.surface[cells[0]] = 1
-    pu.pu_a.symbol[cells[1]] = [2, 'square_LL', 1]
-  }
-  document.getElementById('sol_or_surface').checked = true
-  document.getElementById('sol_or_square').checked = true
-  const url = pu.maketext_solve_solution()
-  return { query: url.slice(url.indexOf('#')), cells }
-}
-
 // Enters the digit that completes the number board's answer.
 async function enterAnswer (page) {
   await page.evaluate(() => engine.setTool({ mode: 'number', submode: '1' }))
@@ -73,21 +56,22 @@ describe('the answer check label', () => {
     const { page } = await open(t, await numberLinkWithoutAnswer(browser()))
     assert.deepEqual(await read(page), NONE)
     await enterAnswer(page)
-    await settleTo(() => page.evaluate(() => Object.keys(pu.pu_a.number).length), 1, 'the digit is on the board (the premise)')
+    await settleTo(() => typedDigits(page), ['2'], 'the digit is on the board (the premise)')
     await sleep(QUIET_WATCH_MS)
     assert.equal(await solvedDialog(page).count(), 0)
   })
 
   it('says the check is on for a link with several accepted answers, and one of them is announced', async (t) => {
-    const { query, cells } = await linkFromNewBoard(browser(), orAnswerInPage, { filled: true })
+    const { query, shaded } = await linkFromNewBoard(browser(), orAnswerLinkInPage, { filled: true })
     const { page } = await open(t, query)
     assert.deepEqual(await read(page), ON)
-    await page.evaluate((cell) => { pu.pu_a.surface[cell] = 1; pu.redraw() }, cells[0])
+    await page.evaluate(() => engine.setTool({ mode: 'surface' }))
+    await clickCell(page, shaded)
     await solvedDialog(page).waitFor()
   })
 
   it('says there is no check for an OR answer with nothing in any category, which nothing can solve', async (t) => {
-    const { query } = await linkFromNewBoard(browser(), orAnswerInPage, { filled: false })
+    const { query } = await linkFromNewBoard(browser(), orAnswerLinkInPage, { filled: false })
     const { page } = await open(t, query)
     assert.deepEqual(await read(page), NONE)
   })

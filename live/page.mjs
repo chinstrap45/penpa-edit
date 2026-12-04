@@ -287,6 +287,24 @@ export function buildNumberBoardInPage ({ given, answer }) {
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
 }
 
+// Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
+// categories and draws in neither.
+export function orAnswerLinkInPage ({ filled }) {
+  document.getElementById('nb_size1').value = 4
+  document.getElementById('nb_size2').value = 4
+  create_newboard()
+  const [shaded, boxed] = [5, 10]
+  const cells = [pu.centerlist[shaded], pu.centerlist[boxed]]
+  if (filled) {
+    pu.pu_a.surface[cells[0]] = 1
+    pu.pu_a.symbol[cells[1]] = [2, 'square_LL', 1]
+  }
+  document.getElementById('sol_or_surface').checked = true
+  document.getElementById('sol_or_square').checked = true
+  const url = pu.maketext_solve_solution()
+  return { query: url.slice(url.indexOf('#')), shaded }
+}
+
 function solveLinkInPage () {
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))
