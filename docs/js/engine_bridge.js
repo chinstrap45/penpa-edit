@@ -442,6 +442,8 @@
   let startOnShow = false
   // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
   let clockResumed = false
+  // Counting tenths, as Penpa+'s own start does.
+  const startClock = () => sw_timer.start({ precision: 'secondTenths' })
   const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
@@ -518,7 +520,7 @@
     if (startOnShow && !document.hidden) {
       startOnShow = false
       if (!latched && !coverShows()) {
-        sw_timer.start({ precision: 'secondTenths' })
+        startClock()
       }
     }
   })
@@ -1353,9 +1355,8 @@
       wakeTimerHandlers()
     },
 
-    // Holds a fresh clock stopped at zero, with no cover, until the returned function is called, which starts it from
-    // zero; a clock the solver paused meanwhile stays paused. A clock that resumed a time already spent, is covered by
-    // the solver's pause or is solved is left as it is, and the returned function then does nothing.
+    // Holds a fresh clock at zero, stopped and uncovered; the returned function lets it run. A clock that resumed a time
+    // already spent, is solved or is paused by the solver is left alone.
     holdClock () {
       boardCanvas()
       if (clockResumed || latched || coverShows()) {
@@ -1368,7 +1369,7 @@
       return () => {
         sw_timer.removeEventListener('started', stopAgain)
         if (!coverShows()) {
-          sw_timer.start({ precision: 'secondTenths' })
+          startClock()
         }
       }
     },

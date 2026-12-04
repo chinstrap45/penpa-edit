@@ -84,7 +84,7 @@
     // A gesture that does nothing gets no row, on this grid or any, nor does one that only repeats its click row: a tool
     // with few actions takes little of a short screen.
     const squareCells = engine.hasSquareCells()
-    const shown = ([, effect, squareOnly]) => effect !== NOTHING && effect !== AS_A_CLICK && (squareCells || !squareOnly)
+    const shown = ([, effect, needs]) => effect !== NOTHING && effect !== AS_A_CLICK && (squareCells || !needs?.squareOnly)
     const main = [['Left click', rows.left], ['Right click', rows.right], ['Drag', rows.drag], ['Digit', rows.digit ?? NOTHING]]
     target.replaceChildren(headline(tool, style, held), el('div', { class: 'ui-mrows' }, [
       ...main.filter(shown)

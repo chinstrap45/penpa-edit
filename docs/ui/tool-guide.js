@@ -180,7 +180,7 @@
   const CYCLE_END = 'clear'
   const clearing = (noun) => `starting on ${noun}: clear it`
   // A row's third part: its gesture works on a grid of square cells alone, so no other grid's card has the row.
-  const SQUARE_ONLY = true
+  const SQUARE_ONLY = { squareOnly: true }
   const REMOVE_DRAG = ['Ctrl/Shift + drag', 'from a selected cell: those cells leave the selection']
   const selectRows = (what, double) => [
     ['Ctrl/Shift + click', 'cell added to the selection, again: removed'],

@@ -68,8 +68,7 @@
       dialog.open = true
     }
 
-    // Settings replays it with no `onClosed`: only a first visit holds the clock.
-    window.solveWelcome = { start: () => start() }
+    window.solveWelcome = { start }
     if (localStorage.getItem(WELCOME_KEY) !== WELCOME_SEEN) {
       localStorage.setItem(WELCOME_KEY, WELCOME_SEEN)
       start(engine.holdClock())

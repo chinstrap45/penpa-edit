@@ -1088,7 +1088,6 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      // Hidden for having nothing to show: Rules for a link with none, Recent while it has no tool to switch to.
       isCardEmpty: (id) => emptyCards.has(id),
       setCardClosed: deskLayout.setCardClosed,
       setRecentEmpty: deskLayout.setRecentEmpty

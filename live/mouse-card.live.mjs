@@ -795,11 +795,12 @@ describe('rows only a grid of square cells has (#639)', () => {
         await perform(page, drag([b, a], [modifier]))
         assert.deepEqual(await selection(), [], `${modifier} + drag from a selected cell takes the cells out`)
       }
-      await perform(page, click(at(a)))
-      await perform(page, key('5', ['Control']))
-      assert.equal(await page.evaluate((id) => JSON.stringify(pu.pu_a.number[id] ?? pu.pu_a.numberS ?? null).includes('5'), ids[0]), true, 'Ctrl + digit writes a centre mark')
-      await perform(page, click(at(b)))
-      await perform(page, key('5', ['Control']))
+      const centreMark = (id) => page.evaluate((id) => pu.pu_a.number[id] ?? null, id)
+      for (const [i, cell] of [a, b].entries()) {
+        await perform(page, click(at(cell)))
+        await perform(page, key('5', ['Control']))
+        assert.deepEqual(await centreMark(ids[i]), ['5', 9, '6'], 'Ctrl + digit writes a centre mark in the selected cell')
+      }
       await perform(page, doubleClick(at(a)))
       assert.deepEqual(await selection(), both, 'Double click selects every cell with the same digit')
     })

@@ -117,7 +117,8 @@ describe('the clock on a first visit (#639)', () => {
       await assertClockWaits(page, 'the clock waits behind the welcome')
       await close(page)
       await welcomeBox(page).waitFor({ state: 'detached' })
-      assert.equal((await timer(page)).seconds < 1, true, 'it started from zero')
+      const { seconds } = await timer(page)
+      assert.equal(seconds < 1, true, `it started from zero, got ${seconds}`)
       await ranFor(page, 1)
     })
   }
@@ -170,7 +171,8 @@ describe('the clock on a first visit (#639)', () => {
     await ranFor(page, behind + 1)
     await page.keyboard.press('Escape')
     await welcomeBox(page).waitFor({ state: 'detached' })
-    assert.equal((await timer(page)).seconds > behind, true, 'and not reset as it closed')
+    const after = (await timer(page)).seconds
+    assert.equal(after > behind, true, `and not reset as it closed: ${after} after ${behind}`)
   })
 
   it('does not start a clock the solver paused behind the welcome', async (t) => {

@@ -559,8 +559,8 @@ describe('the Mouse card and the title bar', () => {
       ['Left click', 'colour in the cell → clear'], ['Right click', '2nd colour in the cell → clear'],
       ['Drag', 'colour on many cells; starting on a coloured cell: clear many'], ['Digit', 'pick that colour (0–9)'],
       ['Right drag', '2nd colour on many cells; starting on one: clear many'],
-      ['Alt drag', 'colour in a rectangle; starting on the colour: clear it (square grids only)'],
-      ['Alt right drag', '2nd colour in a rectangle (square grids only)']]],
+      ['Alt drag', 'colour in a rectangle; starting on the colour: clear it'],
+      ['Alt right drag', '2nd colour in a rectangle']]],
     [{ mode: 'line', submode: '1' }, 'Line Normal', [['Drag', 'line through cell centres; starting on a line: clear it']]],
     [{ mode: 'lineE', submode: '4' }, 'Edge Helper (x)', [['Left click', '× on the grid line → clear']]],
     [{ mode: 'wall' }, 'Wall', [['Drag', 'from the middle of an edge, across cells: a straight wall through their centres; it does not turn within a drag; starting on a wall: clear it']]],
@@ -584,17 +584,17 @@ describe('the Mouse card and the title bar', () => {
         'from an edge: × on each edge it passes (starting on a mark: as a right click there; starting on the last arrowhead: clear the marks it passes)']]],
     [{ mode: 'number', submode: '7' }, 'Number Candidates', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'candidate in the selected cells, again: removed'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],
-      ['Alt drag', 'rectangle of cells selected (square grids only)'],
+      ['Alt drag', 'rectangle of cells selected'],
       ['Double click', 'every cell with the same number selected; on candidates: only that cell selected']]],
     [{ mode: 'sudoku', submode: '1' }, 'Sudoku Normal', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'digit in the selected cells'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],
       ['Ctrl/Shift drag', 'from a selected cell: those cells leave the selection'],
-      ['Alt drag', 'rectangle of cells selected (square grids only)'], ['Double click', 'every cell with the same digit selected'],
-      ['Shift digit', 'corner mark in the selected cells (square grids only)'], ['Ctrl digit', 'centre mark in the selected cells']]],
+      ['Alt drag', 'rectangle of cells selected'], ['Double click', 'every cell with the same digit selected'],
+      ['Shift digit', 'corner mark in the selected cells'], ['Ctrl digit', 'centre mark in the selected cells']]],
     [{ mode: 'sudoku', submode: '2' }, 'Sudoku Corner', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'corner mark in the selected cells'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],
       ['Ctrl/Shift drag', 'from a selected cell: those cells leave the selection'],
-      ['Alt drag', 'rectangle of cells selected (square grids only)'], ['Double click', 'every cell with the same digit selected; on corner marks only: selection cleared']]]
+      ['Alt drag', 'rectangle of cells selected'], ['Double click', 'every cell with the same digit selected; on corner marks only: selection cleared']]]
   ]
 
   for (const [tool, name, expected] of WORDING) {
