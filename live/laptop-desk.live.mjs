@@ -22,6 +22,8 @@ const DESK_MARGIN_PX = 14
 const TRIAL_NARROW = { width: 1100, height: 720 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
+// desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
+const MIN_AUTHOR_PX = 60
 // desk.css's --ui-bar-padding.
 const BAR_PADDING_PX = 14
 // The Board card's smallest width (desk.js's MIN_SIZE).
@@ -391,6 +393,28 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(read.authorWidth > 0, true, 'and some of it shows')
     await hoverHeading(page)
     await settleTo(() => shownTooltips(page), [`Long rules by ${author}`], 'the hover shows both in full')
+  })
+
+  it('shows a cut author at a width that says something, or not at all, whatever room the title leaves it (#640)', async () => {
+    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: 'An author with thirty letters!' }, TRIAL_NARROW)
+    await twoDeep(page)
+    await barButton(page, 'Discard').click()
+    await page.getByText('Trial 1', { exact: true }).waitFor()
+    // The title grows one narrow letter at a time, so the room left to the author passes through every width.
+    const widths = await page.evaluate(async () => {
+      const title = document.querySelector('.ui-title')
+      const author = document.querySelector('.ui-author')
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const seen = []
+      for (let letters = 0; letters < 80; letters++) {
+        title.textContent += 'i'
+        await frames()
+        if (author.scrollWidth > author.clientWidth || author.getBoundingClientRect().width === 0) seen.push(author.getBoundingClientRect().width)
+      }
+      return seen
+    })
+    assert.deepEqual(widths.filter((w) => w > 0 && w < MIN_AUTHOR_PX - SLACK_PX), [], 'no author cut to a stub')
+    assert.deepEqual([widths.some((w) => w > 0), widths.includes(0)], [true, true], 'the sweep saw it cut and saw it gone')
   })
 
   it('brings the heading back as room returns, and settles (#630)', async () => {

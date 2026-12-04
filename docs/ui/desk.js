@@ -23,8 +23,8 @@
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
-  // A cut author with less room than this shows nothing readable, so it gives its room and the gap to the title.
-  const MIN_AUTHOR_PX = 16
+  // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
+  const MIN_AUTHOR_PX = 60
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
   // Each card is kept closed in its own key, apart from the layout, so Reset layout leaves it closed.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
