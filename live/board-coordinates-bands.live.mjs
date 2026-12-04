@@ -4,7 +4,7 @@ import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, FAR_SWITCH, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -76,16 +76,6 @@ async function assertBandsPlain (page, colour, message) {
     assert.deepEqual([...colours], [colour.join()], `${message}: the ${edge} band is plain gutter`)
   }
   await style.evaluate((node) => node.remove())
-}
-
-// Runs in the page: whether each label is visible, in document order.
-const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).visibility === 'visible')
-
-async function shownLabels (page) {
-  const view = await page.evaluate(bodyViewInPage)
-  const labels = await page.evaluate(labelsInPage)
-  const shown = await page.evaluate(isShownInPage)
-  return labels.filter((l, i) => shown[i] && l.left >= view.left && l.right <= view.right && l.top >= view.top && l.bottom <= view.bottom)
 }
 
 describe('the gutter bands behind labels slid over the board (#632)', () => {

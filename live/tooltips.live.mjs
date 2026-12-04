@@ -2,7 +2,7 @@
 // as the keys' names joined by "+" (#629).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, addContrastHelpers, animationsDone, computedColour, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, computedColour, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -10,6 +10,11 @@ const browser = useBrowser()
 const COLOURS = {
   light: { ground: 'oklch(1 0 0)', ink: 'oklch(0.3 0.015 90)', edge: 'oklch(0.85 0.018 90)' },
   dark: { ground: 'oklch(0.32 0.016 264)', ink: 'oklch(0.93 0.008 264)', edge: 'oklch(0.46 0.02 264)' }
+}
+// The Mouse card's keycap colours.
+const KEYCAP_COLOURS = {
+  light: { ground: 'oklch(1 0 0)', ink: 'oklch(0.36 0.02 90)', edge: 'oklch(0.8 0.02 90)' },
+  dark: { ground: 'oklch(0.32 0.016 264)', ink: 'oklch(0.9 0.008 264)', edge: 'oklch(0.46 0.02 264)' }
 }
 const MAX_WIDTH_PX = 260
 // 100 characters of title and 30 of author: more than one line of the widest tooltip.
@@ -20,8 +25,6 @@ async function open (t, options) {
   t.after(() => context.close())
   return page
 }
-
-const barButton = (page, name) => page.locator('.ui-bar').getByRole('button', { name })
 
 // Hovers `target` and returns once its tooltip is the one open and has faded in.
 async function hoverTooltip (page, target) {
@@ -43,8 +46,9 @@ function lookInPage (host) {
     padding: style.padding,
     radius: style.borderRadius,
     border: `${style.borderTopWidth} ${style.borderTopStyle}`,
-    width: body.getBoundingClientRect().width,
-    height: body.getBoundingClientRect().height,
+    // Offsets, not the drawn box, which the tooltip's showing animation scales.
+    width: body.offsetWidth,
+    height: body.offsetHeight,
     ground: style.backgroundColor,
     ink: style.color,
     edge: style.borderTopColor,
@@ -52,6 +56,20 @@ function lookInPage (host) {
     arrow: Boolean(arrow) && arrow.getClientRects().length > 0
   }
 }
+
+// Runs in the page, on a wa-tooltip: how each keycap is coloured, and how wide each "+" between them is drawn.
+function keycapsInPage (host) {
+  return {
+    caps: [...host.querySelectorAll('kbd')].map((node) => {
+      const style = getComputedStyle(node)
+      return { ground: style.backgroundColor, ink: style.color, edge: style.borderTopColor }
+    }),
+    joins: [...host.querySelectorAll('.ui-key-join')].map((node) => node.getBoundingClientRect().width)
+  }
+}
+
+const computedColours = async (page, colours) => Object.fromEntries(await Promise.all(
+  Object.entries(colours).map(async ([part, colour]) => [part, await computedColour(page, colour)])))
 
 // Runs in the page: the contrast of each tooltip text against the ground it is drawn on.
 function contrastsInPage (host) {
@@ -84,13 +102,11 @@ describe('the solve page\'s tooltips', () => {
       const { width, height, ground, ink, edge, shadow, ...look } = await tooltip.evaluate(lookInPage)
       assert.deepEqual(look, { fontSize: '13px', padding: '4px 8px', radius: '6px', border: '1px solid', arrow: false })
       assert.ok(width <= MAX_WIDTH_PX, `${width}px wide`)
-      assert.deepEqual({ ground, ink, edge }, {
-        ground: await computedColour(page, COLOURS[theme].ground),
-        ink: await computedColour(page, COLOURS[theme].ink),
-        edge: await computedColour(page, COLOURS[theme].edge)
-      })
+      assert.deepEqual({ ground, ink, edge }, await computedColours(page, COLOURS[theme]))
       assert.notEqual(shadow, 'none')
-      const keyed = await hoverTooltip(page, barButton(page, 'Pause'))
+      const keyed = await hoverTooltip(page, barButton(page, 'Undo'))
+      const cap = await computedColours(page, KEYCAP_COLOURS[theme])
+      assert.deepEqual(await keyed.evaluate(keycapsInPage), { caps: [cap, cap], joins: [0] })
       for (const ratio of await keyed.evaluate(contrastsInPage)) assert.ok(ratio >= WCAG_AA_TEXT, `contrast ${ratio.toFixed(2)}`)
     })
   }
@@ -99,7 +115,7 @@ describe('the solve page\'s tooltips', () => {
     const page = await open(t)
     const buttons = [['Undo', ['Ctrl', 'Z'], 'Undo Ctrl+Z'], ['Redo', ['Ctrl', 'Y'], 'Redo Ctrl+Y'], ['Pause', ['F4'], 'Pause F4']]
     for (const [name, keys, spoken] of buttons) {
-      const host = page.locator('.ui-bar wa-button', { has: page.locator('.ui-sr-only', { hasText: name }) })
+      const host = barButton(page, name)
       const tooltip = page.locator(`wa-tooltip[for="${await host.getAttribute('id')}"]`)
       assert.deepEqual(await tooltip.locator('kbd').allTextContents(), keys, name)
       assert.equal(await tooltip.textContent(), spoken, name)
@@ -126,7 +142,7 @@ describe('the solve page\'s tooltips', () => {
     await settleTo(() => page.locator('.ui-heading.is-cut').count(), 1)
     const tooltip = await hoverTooltip(page, page.locator('.ui-heading'))
     const { width, height } = await tooltip.evaluate(lookInPage)
-    assert.ok(width <= MAX_WIDTH_PX, `${width}px wide`)
+    assert.equal(width, MAX_WIDTH_PX, 'a wrapped heading fills the width')
     assert.ok(height > 40, `${height}px high: the heading takes more than one line`)
   })
 })

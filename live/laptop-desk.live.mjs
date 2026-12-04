@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, placedEntry } from './desk-layout.mjs'
-import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
+import { barButton, afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -103,11 +103,6 @@ const near = (a, b) => Math.abs(a - b) <= SLACK_PX
 
 // The tooltips showing now, by text. A Web Awesome tooltip is marked `open` while it shows.
 const shownTooltips = async (page) => (await page.locator('wa-tooltip[open]').allTextContents()).map((t) => t.trim())
-// The top bar's `wa-button` named `name` to screen readers. Not a role locator, which finds the native button inside its
-// shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
-const barButton = (page, name) => page.locator('.ui-bar wa-button')
-  .filter({ hasText: new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`) })
-
 const links = new Map()
 function linkFor (puzzle) {
   const key = JSON.stringify(puzzle)

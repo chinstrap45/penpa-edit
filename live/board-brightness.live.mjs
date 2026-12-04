@@ -2,13 +2,12 @@
 // from screenshots: the dimming is a CSS filter, so no canvas pixel holds it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, closeSettings, DESK_SIZE, flipSettingsSwitch, openSettings, openSolvePage, showSection, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
-import { SWITCH, boardLinkOf, drawnContrasts, screenshotPixels, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
+import { boardCanvasInPage, BRIGHTNESS_KEY, closeSettings, DESK_SIZE, flipSettingsSwitch, openSettings, openSolvePage, showSection, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
+import { SWITCH, boardLinkOf, drawnContrasts, screenshotPixels, shownLabels, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const KEY = 'chinstrap-solve-board-brightness-v1'
 const FIELD = 'Board brightness in dark mode'
 const CHOICES = ['100%', '92%', '84%', '76%']
 const WHITE = 255
@@ -63,11 +62,10 @@ async function chosen (page) {
   return value
 }
 
-const canvasData = (page) => page.evaluate((find) => {
-  // eslint-disable-next-line no-new-func -- runs a function's source in the page
-  const canvas = new Function(`return (${find})()`)()
-  return canvas.toDataURL()
-}, boardCanvasInPage.toString())
+async function canvasData (page) {
+  const canvas = await page.evaluateHandle(boardCanvasInPage)
+  try { return await canvas.evaluate((node) => node.toDataURL()) } finally { await canvas.dispose() }
+}
 
 describe('the board\'s brightness in the dark theme', () => {
   it('is 92% on a first visit, and full in the light theme', async (t) => {
@@ -134,7 +132,7 @@ describe('the board\'s brightness in the dark theme', () => {
   for (const stored of ['50', '"76"', 'dim']) {
     it(`reads a stored ${stored} as 92%`, async (t) => {
       const page = await open(t, { theme: 'dark' })
-      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, stored])
+      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [BRIGHTNESS_KEY, stored])
       await page.reload()
       await waitForDesk(page)
       await assertBoardAt(page, 92)
@@ -174,6 +172,11 @@ describe('the board\'s brightness in the dark theme', () => {
     await choose(page, '76%')
     // A white ground for the gutter, so its dimming shows: the dark theme's own is black, which no brightness changes.
     await page.addStyleTag({ content: '.ui-dark .ui-card-board .ui-body > * { --ui-gutter-ground: #fff !important } .ui-grid-coordinate { color: #000 !important }' })
+    const want = Math.round(WHITE * 0.76)
+    const isDimmed = async (point) => Math.abs(await drawnAt(page, point) - want) <= CHANNEL_SLACK
+    // The gutter itself, in its top left corner, while the board is at rest and no band lies over it.
+    const corner = await page.locator('section[aria-label="Board"] .ui-body > *').boundingBox()
+    assert.ok(await isDimmed({ x: Math.ceil(corner.x) + 2, y: Math.ceil(corner.y) + 2 }), 'the gutter is dimmed')
     await zoomIn(page)
     await scrollThird(page)
     await settleTo(() => page.locator('.ui-gutter-band:visible').count(), 4)
@@ -181,20 +184,10 @@ describe('the board\'s brightness in the dark theme', () => {
       const { left, top } = band.getBoundingClientRect()
       return { x: Math.ceil(left) + 2, y: Math.ceil(top) + 2 }
     }))
-    const want = Math.round(WHITE * 0.76)
-    for (const point of bands) assert.ok(Math.abs(await drawnAt(page, point) - want) <= CHANNEL_SLACK, `a band at ${point.x},${point.y} is dimmed`)
+    for (const point of bands) assert.ok(await isDimmed(point), `a band at ${point.x},${point.y} is dimmed`)
     await page.locator('style').last().evaluate((node) => node.remove())
-    const contrasts = await drawnContrasts(page, await page.evaluate(shownLabelsInPage))
+    const contrasts = await drawnContrasts(page, await shownLabels(page))
     assert.ok(contrasts.length > 0, 'labels are shown')
     for (const { label, ratio } of contrasts) assert.ok(ratio >= WCAG_AA_TEXT, `${label} has contrast ${ratio.toFixed(2)}`)
   })
 })
-
-// Runs in the page: the boxes of the labels that show whole inside the Board card's body, as `drawnContrasts` takes them.
-function shownLabelsInPage () {
-  const view = document.querySelector('section[aria-label="Board"] .ui-body').getBoundingClientRect()
-  return [...document.querySelectorAll('.ui-grid-coordinate')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => {
-    const { left, top, right, bottom } = node.getBoundingClientRect()
-    return { text: node.textContent, axis: node.dataset.axis, side: node.dataset.side, left, top, right, bottom }
-  }).filter((l) => l.left >= view.left && l.right <= view.right - 20 && l.top >= view.top && l.bottom <= view.bottom - 20)
-}

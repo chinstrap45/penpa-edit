@@ -62,7 +62,10 @@
   // `shortcut` (such as 'Ctrl+Z') as one keycap per key. The "+" between them is drawn at no size: it keeps the tooltip's text,
   // which is what assistive tech reads, naming the shortcut as it is written.
   function keycaps (shortcut) {
-    return shortcut.split('+').flatMap((key, i) => [...(i ? [el('span', { class: 'ui-key-join' }, ['+'])] : []), el('kbd', {}, [key])])
+    return shortcut.split('+').flatMap((key, i) => {
+      const cap = el('kbd', {}, [key])
+      return i ? [el('span', { class: 'ui-key-join' }, ['+']), cap] : [cap]
+    })
   }
 
   // `icon` is 16x16 SVG markup drawn in currentColor. `show(icon, label)` does nothing when that icon is already shown, even with

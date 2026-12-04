@@ -178,11 +178,18 @@ export function shadeInPage (cell) {
   pu.redraw()
 }
 
+// The top bar's `wa-button` named `name` to screen readers. Not a role locator, which finds the native button inside its
+// shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
+export const barButton = (page, name) => page.locator('.ui-bar wa-button')
+  .filter({ hasText: new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`) })
+
 export const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
 // The end of the key desk.js keeps each closed card under.
 export const CLOSED_KEY_SUFFIX = '-closed-v1'
 
 export const THEME_KEY = 'chinstrap-solve-theme-v1'
+// The localStorage key ui/board-view.js keeps the dark theme's board brightness under.
+export const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
 // The localStorage key ui/welcome.js marks the welcome seen under. Its string is the old tour's, so a visitor who has seen the tour is not welcomed.
 export const WELCOME_KEY = 'chinstrap-solve-tour-v1'
 export const WELCOME_SEEN = 'seen'
