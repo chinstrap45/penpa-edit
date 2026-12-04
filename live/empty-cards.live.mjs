@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
   cardsMenuItem, CLOSED_KEY_SUFFIX, closeCardsMenu, currentTool, LAYOUT_KEY, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
-  openSolvePage, puzzleSolveLinkInPage, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
+  openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
   useUnpinnedTool, waitForDesk
 } from './page.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint, overlaps, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
@@ -257,11 +257,17 @@ describe('what a link leaves empty is hidden', () => {
     }
   })
 
-  it('does not bring the empty cards back on Reset layout', async () => {
-    const page = await open(await sudoku9x9())
+  it('does not bring the empty cards back on Reset layout, closed or not', async () => {
+    const page = await open(await withRules())
+    await toggleInCardsMenu(page, 'Rules')
+    await loadLink(page, await sudoku9x9())
+    await toggleInCardsMenu(page, 'Recent')
     await dragFrom(page, await headPoint(page, 'Board'), 30, 10)
     await resetLayoutInSettings(page)
     const { cards } = await read(page)
     assert.deepEqual({ Rules: cards.Rules, Recent: cards.Recent }, { Rules: null, Recent: null })
+    const items = await readCardsMenu(page)
+    const state = (name) => items.filter((item) => item.name === name).map(({ disabled, checked }) => [disabled, checked])
+    assert.deepEqual({ Rules: state('Rules'), Recent: state('Recent') }, { Rules: [[true, false]], Recent: [[false, true]] })
   })
 })
