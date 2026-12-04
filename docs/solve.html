@@ -59,6 +59,16 @@
     </script>
     <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
     <link rel="stylesheet" href="./ui/desk.css">
+    <script>
+        // Above the code that appends scripts: one from the browser cache can run before the body is parsed.
+        // `hasPuzzleData` is boot()'s own test for a link (general.js): a query with `p=`, else any `#` data.
+        window.solvePage = {
+            THEME_KEY: 'chinstrap-solve-theme-v1',
+            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1
+        };
+        document.documentElement.classList.toggle('boot-dark', localStorage.getItem(solvePage.THEME_KEY) === 'dark');
+        document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
+    </script>
     <!-- SCRIPTS -->
     <!-- local libs -->
     <script type="text/javascript">
@@ -154,6 +164,13 @@
 </head>
 
 <body>
+<div class="boot" aria-hidden="true">
+    <div class="boot-bar"></div>
+    <div class="boot-card" data-card="mouse"></div>
+    <div class="boot-card" data-card="board"></div>
+    <div class="boot-card" data-card="pins"></div>
+    <div class="boot-card" data-card="mode"></div>
+</div>
 <header id="header">
     <span id="title">Setter Mode</span>
     <span id="version-info">Penpa+ v<span id="version-number"></span> &copy; 2020-2026

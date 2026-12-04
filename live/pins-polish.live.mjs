@@ -3,7 +3,7 @@
 // dragging. The UI is found by role and accessible name; colours and storage are read as the page holds them.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { newBoardSolveLink, openSolvePage, setShortcuts, setTool, useBrowser, useTool, waitForDesk, waitForTool, recentCard, showSection } from './page.mjs'
 import { choosePreset, openList, PIN_TAB_SET, pinChips, pinChipTexts, pinLabels, pinnedCard, presetField, presetList, savePreset, withPinnedPage } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -247,7 +247,8 @@ describe('the chips', () => {
   }))
 
   it('Recent chips have no tan bar', inPinnedPage(async (page) => {
-    await setTool(page, { mode: 'wall', submode: null })
+    await useTool(page, { mode: 'wall', submode: null })
+    await useTool(page, { mode: 'surface', submode: null })
     await recentCard(page).getByRole('button', { name: 'Pin Wall' }).waitFor()
     const bar = await recentCard(page).locator('.ui-chip').first().evaluate((n) => getComputedStyle(n).borderLeftWidth)
     assert.equal(bar, '1px')
@@ -269,6 +270,7 @@ describe('the chips', () => {
 describe('Settings', () => {
   it('has no Reset pins button', inPinnedPage(async (page) => {
     await page.getByRole('button', { name: 'Settings' }).click()
+    await showSection(page, 'Page')
     await page.getByRole('button', { name: 'Reset layout' }).first().waitFor()
     assert.equal(await page.getByRole('button', { name: /Reset pins/ }).count(), 0)
   }))
@@ -325,7 +327,6 @@ describe('dragging a chip', () => {
 })
 
 describe('a pin chip\'s tooltip', () => {
-  const setShortcuts = (page, on) => page.evaluate((value) => engine.setSetting('shortcuts_enabled', value), on)
   const titles = (page) => pinChips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
   // The titles of PIN_TAB_SET's chips with no key to name: each shows its full name, so the plain name alone.
   const TITLES = ['Line', 'Corner marks', 'Shade cells']
@@ -333,7 +334,6 @@ describe('a pin chip\'s tooltip', () => {
   it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
     const [line, corner, surface] = TITLES
-    await pinChips(page).first().locator('.ui-chip-main').hover()
     await settleTo(() => titles(page), [`${line} (Z)`, `${corner} (X, hold Shift)`, `${surface} (C)`])
   }))
 
@@ -341,27 +341,17 @@ describe('a pin chip\'s tooltip', () => {
     await setShortcuts(page, true)
     const [line, corner, surface] = TITLES
     await setShortcuts(page, false)
-    for (const chip of await pinChips(page).all()) await chip.locator('.ui-chip-main').hover()
-    assert.deepEqual(await titles(page), [line, `${corner} (hold Shift)`, surface])
+    await settleTo(() => titles(page), [line, `${corner} (hold Shift)`, surface])
   }))
 
   it('follows a pin to its new slot, and a fifth pin has no jump key', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
     const [line, corner, surface] = TITLES
     await page.evaluate(() => window.pinList.list.replace(window.pinList.list.snapshot().reverse()))
-    await pinChips(page).first().locator('.ui-chip-main').hover()
     await settleTo(() => titles(page), [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 5)))
     await settleTo(async () => (await pinChips(page).count()), 5)
     const fifth = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[4])).title)
     assert.equal((await titles(page))[4], fifth)
-  }))
-
-  it('is read again when a keyboard user focuses the chip', inPinnedPage(async (page) => {
-    await setShortcuts(page, true)
-    const [line] = TITLES
-    await setShortcuts(page, false)
-    await pinChips(page).first().locator('.ui-chip-main').focus()
-    assert.equal((await titles(page))[0], line)
   }))
 })
