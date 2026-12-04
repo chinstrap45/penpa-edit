@@ -55,11 +55,11 @@ for (const theme of ['light', 'dark']) {
       const page = await open(t, theme, { welcome: true })
       const accent = await computedColour(page, ACCENT)
       const start = page.locator('wa-button[variant="brand"]', { hasText: 'Start solving' })
-      await page.getByRole('dialog', { name: 'Welcome to ChinStrap' }).waitFor()
+      await page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await styleOf(start, ['backgroundColor', 'color'], 'base'), { backgroundColor: accent, color: await computedColour(page, 'oklch(1 0 0)') })
       await start.click()
-      await page.getByRole('dialog', { name: 'Welcome to ChinStrap' }).waitFor({ state: 'hidden' })
+      await page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor({ state: 'hidden' })
       const dialog = await openSettings(page)
       await animationsDone(page)
       const on = dialog.locator('wa-switch').first()
@@ -99,7 +99,7 @@ for (const theme of ['light', 'dark']) {
       const page = await open(t, theme)
       const ring = RING[theme]
       // The bar is dark in both themes, so its rings are the light accent in both.
-      await assertRing(page, page.locator('.ui-bar wa-button:not([disabled])').first(), ACCENT_LIGHT, 'a bar button', 'base')
+      await assertRing(page, page.locator('.ui-bar wa-button:not([disabled]):visible').first(), ACCENT_LIGHT, 'a bar button', 'base')
       await assertRing(page, pinnedCard(page).locator('.ui-chip-main').first(), ring, 'a pin')
       await assertRing(page, page.getByRole('region', { name: 'Mode' }).getByRole('combobox', { name: 'Tool' }), ring, 'the tool field')
       await page.keyboard.press('Escape')

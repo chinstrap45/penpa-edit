@@ -23,8 +23,8 @@
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
-  // A cut author with less room than this shows nothing readable, so it gives its room and the gap to the title.
-  const MIN_AUTHOR_PX = 16
+  // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
+  const MIN_AUTHOR_PX = 60
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
   // Each card is kept closed in its own key, apart from the layout, which is dropped or cut to places for another puzzle: a
   // closed card stays closed on every puzzle, through a reload, until the Cards menu or Reset layout opens it.
@@ -1041,22 +1041,27 @@
   }
 
   // Centred, else at the left end, else beside smaller buttons, and only then cut to the room left of the first control.
+  // The buttons are sized as if no trial box were open, so a trial never resizes or moves one: the heading yields to it.
   function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
     const title = heading.querySelector('h1')
     const author = heading.querySelector('.ui-author')
     const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const room = () => Math.min(...controls.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+    const room = (beside = controls) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
-    const isClear = () => heading.getBoundingClientRect().width <= room()
+    const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
+    const withoutTrial = controls.filter((node) => !node.matches('.ui-trial'))
     bar.classList.remove('is-heading-left', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
-    if (!isClear()) {
+    if (!isClear(withoutTrial)) {
       bar.classList.add('is-heading-left')
-      if (!isClear()) {
+      if (!isClear(withoutTrial)) {
         bar.classList.add('is-compact')
       }
+    }
+    if (!isClear()) {
+      bar.classList.add('is-heading-left')
     }
     const cut = !isClear()
     if (cut) {
@@ -1079,10 +1084,15 @@
     new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardEmpty, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
+    // With a script missing the desk would lack a part, and its welcome dialog would make the failure message inert.
+    if (window.solvePage.hasFailed()) {
+      // Never settles, on purpose: the message has the desk's place, and nothing waiting for a desk may run.
+      return new Promise(() => {})
+    }
     const info = engine.getInfo()
     const desk = build(info)
     const hasRules = rulesCard.hasRules(info.rules)
@@ -1114,12 +1124,15 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      isCardNeverFilled: (id) => id === 'rules' && !hasRules,
+      isCardEmpty: (id) => emptyCards.has(id),
       setCardClosed: deskLayout.setCardClosed,
       setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
-  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk is thrown
-  // again, so it shows as a page error.
-  window.deskReady.catch((error) => engine.ready.then(() => { throw error }, () => {}))
+  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk shows the
+  // failure message and is thrown again, so it shows as a page error.
+  window.deskReady.catch((error) => engine.ready.then(() => {
+    window.solvePage.showFailure()
+    throw error
+  }, () => {}))
 })()

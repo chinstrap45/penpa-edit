@@ -3,7 +3,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
 :root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-height: 60px; }
 .wa-dark { --ui-ink: #e3e6eb; }
-/* The desk, its cards and its bar; the loading screen and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
+/* The desk, its cards and its bar; the loading screen, the failure message and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
 :root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
 .wa-dark, .boot-dark .boot { --ui-desk-ground: #16181d; --ui-card-fill: #22252c; --ui-head-fill: #2b2f38; --ui-card-edge: #3a3f4b; --ui-board-fill: var(--ui-card-fill); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
@@ -318,7 +318,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-timer.is-solved { color: #7bd88f; }
 
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
-.ui-trial { box-sizing: border-box; height: 36px; margin-left: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
+.ui-trial { box-sizing: border-box; height: 36px; margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
 .ui-trial-depth { font: 700 var(--ui-text-s) system-ui, sans-serif; color: oklch(1 0 0); white-space: nowrap; }
 
 .ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -437,6 +437,8 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-setting wa-select::part(form-control) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 .ui-setting wa-select::part(form-control-label) { margin: 0; font-size: inherit; }
 .ui-setting wa-select::part(form-control-input) { flex: none; width: 190px; }
+/* "Same as my system" does not fit the width of the other selects. */
+.ui-setting wa-select.ui-theme-select::part(form-control-input) { width: 220px; }
 .ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
 .ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
 .ui-sub-setting { margin: 10px 0 0 20px; }
@@ -464,14 +466,23 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-pin-toggle:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
 .ui-dark .ui-picker-row > .ui-pin-toggle { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); color: oklch(0.9241 0.0075 260.73); }
 
-.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--ui-desk-ground); font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
-.ui-paste { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
-.ui-paste h1 { font-size: var(--ui-text-xl); margin: 0; }
-.ui-paste-note { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
-.ui-dark .ui-paste-note { color: oklch(0.8 0.012 264); }
+.ui-paste-page, .boot-failure { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--ui-desk-ground); font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
+.ui-paste, .boot-failure-panel { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
+.ui-paste h1, .boot-failure h1 { font-size: var(--ui-text-xl); margin: 0; }
+.ui-paste-note, .boot-failure p { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
+.ui-dark .ui-paste-note, .boot-failure.wa-dark p { color: oklch(0.8 0.012 264); }
 .ui-paste .ui-paste-open { align-self: flex-start; }
 .ui-paste-error { margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+
+/* The failure message (live/build-solve.mjs puts it in the body): the paste page's look on plain elements. */
+.boot-failure { text-align: left; }
+.boot-failure.wa-dark .boot-failure-panel { background: var(--ui-card-fill); box-shadow: 0 2px 10px oklch(0 0 0 / .5); }
+.boot-failure p.boot-failure-actions { display: flex; align-items: center; gap: 16px; margin: 0; font-size: var(--ui-text-m); }
+.boot-failure button { padding: 8px 16px; border: 0; border-radius: var(--ui-radius-m); background: var(--ui-accent); color: oklch(1 0 0); font: 600 var(--ui-text-m) var(--ui-font); cursor: pointer; }
+.boot-failure a { color: var(--ui-accent-deep); }
+.boot-failure.wa-dark a { color: var(--ui-accent-pale); }
+.boot-failure :is(a, button):focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 
 .ui-size-grid { display: grid; grid-template-columns: auto 132px auto; grid-template-rows: auto 88px auto; gap: 8px; place-items: center; }
 .ui-size-top { grid-area: 1 / 2; }

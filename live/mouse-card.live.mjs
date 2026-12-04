@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, shareOf, useBrowser } from './page.mjs'
+import { readRecording } from './recordings.mjs'
 import { cellPixel } from './replay.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -733,6 +735,74 @@ describe('the Mouse card against the board', () => {
           })
         }
       }
+    })
+  }
+})
+
+// The card's rows as drawn, for every tool the page offers: `{ 'mode/sub-mode': [[gesture, effect]] }`.
+async function drawnRows (page) {
+  const keys = await page.evaluate(() => engine.listTools().map((t) => toolGuide.toolKey(t)))
+  const drawn = {}
+  for (const k of keys) {
+    await page.evaluate((t) => engine.setTool(t), toolOfKey(k))
+    await settleTo(() => page.evaluate(() => document.querySelector('.ui-headline')?.title === toolGuide.chipLabel(engine.listTools().find((t) => toolGuide.toolKey(t) === toolGuide.toolKey(engine.getTool())))), true, `${k} is drawn`)
+    drawn[k] = await page.getByRole('region', { name: 'Mouse' }).locator('.ui-mrow').evaluateAll((rows) => rows.map((row) => [...row.children].map((part) => part.textContent)))
+  }
+  return drawn
+}
+
+// The rows that do something on a grid of square cells only: a rectangle drawn with Alt, and Shift's corner mark.
+const squareOnlyRows = (drawn) => Object.entries(drawn).flatMap(([k, rows]) => rows.map(([gesture]) => gesture)
+  .filter((gesture) => /^Alt |^Shift digit/.test(gesture)).map((gesture) => `${k} ${gesture}`))
+const noted = (drawn) => Object.values(drawn).flat().filter(([, effect]) => /square grids/.test(effect))
+
+describe('rows only a grid of square cells has (#639)', () => {
+  const openRecording = async (t, recording) => {
+    const { context, page } = await openSolvePage(browser(), (await readRecording(recording)).header.source)
+    t.after(() => context.close())
+    return page
+  }
+
+  it('shows each on a square grid, without a note', async (t) => {
+    const drawn = await drawnRows(await openRecording(t, 'solve/sudoku-9x9'))
+    const rows = squareOnlyRows(drawn)
+    for (const row of ['surface/ Alt drag', 'surface/ Alt right drag', 'multicolor/ Alt drag', 'number/1 Alt drag', 'sudoku/1 Alt drag', 'sudoku/1 Shift digit']) {
+      assert.equal(rows.includes(row), true, `${row} in ${rows.join(', ')}`)
+    }
+    assert.deepEqual(noted(drawn), [])
+  })
+
+  for (const recording of ['grid/hex-sudoku', 'grid/tri-sudoku']) {
+    it(`shows none on ${recording}, and the other rows with a key still work there`, async (t) => {
+      const page = await openRecording(t, recording)
+      const drawn = await drawnRows(page)
+      assert.deepEqual({ rows: squareOnlyRows(drawn), noted: noted(drawn) }, { rows: [], noted: [] })
+
+      // Two neighbouring cells with nothing in them.
+      const [a, b] = await page.evaluate(() => {
+        const free = (id) => !pu.pu_q.number[id] && pu.centerlist.includes(id)
+        const first = pu.centerlist.find((id) => free(id) && pu.point[id].adjacent.some(free))
+        return [first, pu.point[first].adjacent.find(free)].map((id) => pu.centerlist.indexOf(id))
+      })
+      const ids = await page.evaluate((cells) => cells.map((i) => pu.centerlist[i]), [a, b])
+      const selection = () => page.evaluate(() => [...pu.selection].sort((x, y) => x - y))
+      const both = [...ids].sort((x, y) => x - y)
+      await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
+      for (const modifier of MODIFIERS) {
+        await perform(page, click(at(a)))
+        await perform(page, click(at(b), [modifier]))
+        assert.deepEqual(await selection(), both, `${modifier} + click adds the cell`)
+        await perform(page, drag([b, a], [modifier]))
+        assert.deepEqual(await selection(), [], `${modifier} + drag from a selected cell takes the cells out`)
+      }
+      const centreMark = (id) => page.evaluate((id) => pu.pu_a.number[id] ?? null, id)
+      for (const [i, cell] of [a, b].entries()) {
+        await perform(page, click(at(cell)))
+        await perform(page, key('5', ['Control']))
+        assert.deepEqual(await centreMark(ids[i]), ['5', 9, '6'], 'Ctrl + digit writes a centre mark in the selected cell')
+      }
+      await perform(page, doubleClick(at(a)))
+      assert.deepEqual(await selection(), both, 'Double click selects every cell with the same digit')
     })
   }
 })

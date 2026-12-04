@@ -115,7 +115,7 @@ describe('the paste page\'s look (#193)', () => {
     assert.equal(look.inputTag, 'WA-INPUT')
     assert.equal(look.buttonTag, 'WA-BUTTON')
     assert.equal(look.upgraded, true)
-    assert.equal(await bare.page.getByRole('heading', { name: 'ChinStrap solve page' }).count(), 1)
+    assert.equal(await bare.page.getByRole('heading', { name: 'chinstrap45 solve page' }).count(), 1)
     assert.match(await bare.page.locator('#paste-link-input').getAttribute('placeholder'), /https:\/\/chinstrap45\.github\.io\/penpa-edit\/\S*[?#]\S*p=/, 'an example link')
   })
 
@@ -135,7 +135,7 @@ describe('the paste page\'s look (#193)', () => {
     document.body.append(probe)
     const expected = getComputedStyle(probe).backgroundColor
     probe.remove()
-    return { actual: getComputedStyle(document.querySelector('[role=alert]')).backgroundColor, expected }
+    return { actual: getComputedStyle(document.querySelector('.ui-paste-error')).backgroundColor, expected }
   }
 
   for (const theme of ['light', 'dark']) {
@@ -151,7 +151,7 @@ describe('the paste page\'s look (#193)', () => {
       assert.equal(actual, expected)
       const [boxBottom, errorTop] = await bare.page.evaluate(() => [
         document.querySelector('#paste-link-input').getBoundingClientRect().bottom,
-        document.querySelector('[role=alert]').getBoundingClientRect().top])
+        document.querySelector('.ui-paste-error').getBoundingClientRect().top])
       assert.equal(errorTop >= boxBottom, true, `the error (top ${errorTop}) is below the box (bottom ${boxBottom})`)
     })
   }
