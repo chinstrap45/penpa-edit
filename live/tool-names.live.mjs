@@ -1,5 +1,5 @@
 // One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Mouse card's headline, the Pinned chips, the Recent chips and
-// the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
+// the Board card's label, in the current pin's chip's colours. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, NEUTRAL_COLOUR, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
@@ -37,10 +37,6 @@ const chipTexts = async (card) => (await card.locator('.ui-chip-main').allInnerT
 
 const pin = (page, entries) => page.evaluate((e) => window.pinList.list.replace(e), entries)
 
-// A Pinned chip's column at the default size is too narrow for "Number Candidates", the one name with a short form; a Recent
-// chip, as wide as its text, holds it.
-const pinnedText = ({ mode, submode }, label) => (mode === 'number' && submode === '7' ? 'Candidates' : label)
-
 const BOARD_SHARES = 8
 const RECENT_SHARES = 4
 
@@ -74,7 +70,7 @@ describe('one name per tool', () => {
         const label = await labelOf(page, tool)
         const seen = await settle(async () => [await boardName(page).textContent(), await mouseName(page).textContent(), await modeName(page), await pickerName(page, tool)],
           [label, label, label, label])
-        if (texts[i] !== pinnedText(tool, label) || label.includes(' > ') || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
+        if (texts[i] !== label || label.includes(' > ') || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
       }
       assert.deepEqual(unequal, [])
     })
@@ -213,11 +209,17 @@ describe('chip text', () => {
 
   it('gives the UI fuzz each chip\'s full label, a shortened chip\'s too', async () => {
     const { page } = opened
-    await pinTools(page, [{ mode: 'number', submode: '7' }, { mode: 'line', submode: '1' }])
-    await region(page, 'Pinned').evaluate((card) => { card.style.width = '360px' })
-    await settleTo(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Candidates')
-    const { pins } = await readPageState(page, [])
-    assert.deepEqual(pins.map((chip) => [chip.shortcut, chip.label]), [['Z', 'Number Candidates'], ['X', 'Line Normal']])
+    await pinTools(page, [])
+    await setTool(page, { mode: 'number', submode: '7' })
+    const strip = region(page, 'Recent').locator('.ui-recent')
+    await strip.evaluate((node) => { node.style.width = '140px' })
+    try {
+      await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], 'Candidates')
+      const { recent } = await readPageState(page, [])
+      assert.equal(recent[0].label, 'Number Candidates')
+    } finally {
+      await strip.evaluate((node) => { node.style.width = '' })
+    }
   })
 })
 

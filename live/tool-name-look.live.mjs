@@ -1,9 +1,9 @@
 // How a tool's name is drawn on `solve.html`: no " > ", the mode part smaller and muted, a chip's full name wherever it fits,
-// the Board card's label as a small copy of the current pin's chip, and the contrast of all of it in both themes.
+// the Board card's label in the current pin's chip's colours, on one line, and the contrast of all of it in both themes.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, computedColour, DESK_SIZE, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
+import { SHOWN_MINUS_OPACITY, pinChips, resizePinned } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -86,7 +86,8 @@ describe('a tool\'s name on the page', () => {
       return { selector, em: Math.round(parseFloat(style.fontSize) / parseFloat(getComputedStyle(mode.parentElement).fontSize) * 100) / 100, opacity: style.opacity }
     }))
     assert.deepEqual(read.map((r) => [r.selector, r.em, r.opacity]), [
-      ['.ui-pins .ui-chip-label', 0.86, '0.72'], ['.ui-recent .ui-chip-label', 0.86, '0.72'], ['.ui-hname', 0.86, '0.72'],
+      // Pinned draws the mode as a line of its own, smaller still.
+      ['.ui-pins .ui-chip-label', 0.78, '0.72'], ['.ui-recent .ui-chip-label', 0.86, '0.72'], ['.ui-hname', 0.86, '0.72'],
       ['.ui-tool-text', 0.86, '0.72']])
   })
 
@@ -130,31 +131,20 @@ describe('a chip\'s name', () => {
     await settleTo(async () => (await texts(page, 'Recent')).slice(0, 2), ['Sudoku Corner', 'Sudoku Centre'])
   })
 
-  const resizePinned = (page, width) => region(page, 'Pinned').evaluate((card, w) => { card.style.width = w }, width)
   const scaleText = (page, scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
   const candidates = async (page) => {
     const [{ text, cut, title, name }] = await readChips(page, 'Pinned')
     return { text, cut, title, name }
   }
   const FULL = { text: 'Number Candidates', cut: false, title: 'Candidates: Number Candidates (Z)', name: 'Z Number Candidates' }
-  const SHORT = { text: 'Candidates', cut: false, title: 'Candidates: Number Candidates (Z)', name: 'Z Number Candidates' }
 
-  it('says "Candidates" for Number Candidates only while the full name does not fit, as the card is resized', async () => {
+  it('never shortens Number Candidates on a Pinned chip, as the card is resized and the text scaled', async () => {
     const { page } = opened
     await pin(page, [CANDIDATES, WALL])
-    for (const [width, want] of [['700px', FULL], ['360px', SHORT], ['700px', FULL]]) {
+    for (const [width, scale] of [[700, '1'], [240, '1'], [360, '1.5'], [700, '1']]) {
       await resizePinned(page, width)
-      await settleTo(() => candidates(page), want, `in a card ${width} wide`)
-    }
-  })
-
-  it('follows the text scale too', async () => {
-    const { page } = opened
-    await pin(page, [CANDIDATES, WALL])
-    await resizePinned(page, '480px')
-    for (const [scale, want] of [['1', FULL], ['1.6', SHORT], ['1', FULL]]) {
       await scaleText(page, scale)
-      await settleTo(() => candidates(page), want, `at text scale ${scale}`)
+      await settleTo(() => candidates(page), FULL, `in a card ${width}px wide at text scale ${scale}`)
     }
   })
 
@@ -173,20 +163,25 @@ describe('a chip\'s name', () => {
     await settleTo(first, 'Number Candidates')
   })
 
-  it('cut by an ellipsis carries its full name in its tooltip', async () => {
+  it('cut by an ellipsis on a Recent chip carries its full name in its tooltip', async () => {
     const { page } = opened
-    await resizePinned(page, '360px')
+    await pin(page, [])
     const longest = await page.evaluate(() => {
       const { chipLabel, tooltipAttrs } = window.toolGuide
       const t = engine.listTools().filter((x) => !window.toolGuide.nameParts(x).short && tooltipAttrs(x).title && tooltipAttrs(x).title !== chipLabel(x)).reduce((a, b) => (chipLabel(b).length > chipLabel(a).length ? b : a))
       return { mode: t.mode, submode: t.submode, label: chipLabel(t), plain: tooltipAttrs(t).title }
     })
-    await pin(page, [{ mode: longest.mode, submode: longest.submode }, WALL])
-    const want = `${longest.plain}: ${longest.label} (Z)`
-    await settleTo(async () => {
-      const [{ cut, title }] = await readChips(page, 'Pinned')
-      return { cut, title }
-    }, { cut: true, title: want })
+    await useTool(page, tool(longest.mode, longest.submode))
+    const strip = region(page, 'Recent').locator('.ui-recent')
+    await strip.evaluate((node) => { node.style.width = '140px' })
+    try {
+      await settleTo(async () => {
+        const [{ cut, title }] = await readChips(page, 'Recent')
+        return { cut, title }
+      }, { cut: true, title: `${longest.plain}: ${longest.label}` })
+    } finally {
+      await strip.evaluate((node) => { node.style.width = '' })
+    }
   })
 })
 
@@ -216,8 +211,7 @@ const readLabel = () => {
     header: label.closest('.ui-head').getBoundingClientRect().height,
     text: label.querySelector('.ui-tool-text').textContent,
     dotBeforeName: dot ? Boolean(dot.compareDocumentPosition(label.querySelector('.ui-tool-text')) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
-    gap: gapOf(label.querySelector('.ui-tool-text')),
-    chipGap: chip && gapOf(chip.querySelector('.ui-chip-label'))
+    gap: gapOf(label.querySelector('.ui-tool-text'))
   }
 }
 
@@ -247,7 +241,6 @@ describe('the Board card\'s label', () => {
       assert.deepEqual(lettered.sameAsChip, [], 'ring, tint and ink')
       assert.deepEqual([lettered.height, lettered.header, lettered.text, lettered.dotBeforeName], [LABEL_PX, HEADER_PX, 'Sudoku Corner', true])
       assert.ok(lettered.gap > 0, `a gap between the words: ${lettered.gap}`)
-      assert.equal(lettered.gap, lettered.chipGap, 'as wide as the chip\'s')
       await useTool(page, SIX[5])
       const blank = await withKeycapTab(page, '')
       assert.deepEqual(blank.tab, blank.chipTab, 'a pin past the keys has a blank keycap tab')

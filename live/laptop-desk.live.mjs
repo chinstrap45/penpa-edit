@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, placedEntry } from './desk-layout.mjs'
+import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, overlappingCards, placedEntry } from './desk-layout.mjs'
 import { barButton, afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -38,6 +38,8 @@ const RULES_SHARE = 0.55
 
 const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n') }
 const LONG_LINE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Line Normal'] }
+// Shape's Mouse rows stand taller than the card's least height at the left column's width, so Mouse is sized to them.
+const LONG_SHAPE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Shape'] }
 const OTHER_PUZZLE = { ...LONG_RULES_FOURFOLD, size: 8 }
 const ONE_LINE_RULES = { ...LONG_RULES_PUZZLE, rules: 'Shade some cells.' }
 
@@ -120,12 +122,6 @@ function linkFor (puzzle) {
 }
 
 const overlapping = (read) => read.controls.filter((c) => overlaps(read.heading, c)).map((c) => c.name || `control at ${c.x}`)
-
-function cardOverlaps (read) {
-  const found = []
-  for (const a of CARDS) for (const b of CARDS) if (a < b && overlaps(read.cards[a], read.cards[b])) found.push(`${a}/${b}`)
-  return found
-}
 
 describe('the top bar on a laptop screen', () => {
   let opened
@@ -482,7 +478,7 @@ describe('the desk on a laptop screen', () => {
         const page = await open(viewport)
         await useUnpinnedTool(page)
         const read = await deskSettled(page)
-        assert.deepEqual(cardOverlaps(read), [])
+        assert.deepEqual(overlappingCards(read.cards), [])
         const { Pinned, Mode, Recent } = read.cards
         assert.equal(near(Pinned.y, read.desk.y + TOP_MARGIN_PX), true, `Pinned at ${Pinned.y}`)
         assert.equal(Mode.y >= Pinned.y + Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${Mode.y}, Pinned ends at ${Pinned.y + Pinned.h}`)
@@ -526,7 +522,7 @@ describe('the desk on a laptop screen', () => {
     await page.setViewportSize(LAPTOPS[0])
     const read = await deskSettled(page)
     assert.equal(read.cards.Rules.y < read.cards.Mouse.y, true, `Rules at ${read.cards.Rules.y}, Mouse at ${read.cards.Mouse.y}`)
-    assert.deepEqual(cardOverlaps(read), [])
+    assert.deepEqual(overlappingCards(read.cards), [])
   })
 
   it('gives Rules the larger share when its text cannot fit', async () => {
@@ -563,7 +559,7 @@ describe('the desk on a laptop screen', () => {
     const read = await deskSettled(page)
     const { Pinned, Mode } = read.cards
     assert.equal(Mode.y >= Pinned.y + Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${Mode.y}, Pinned ends at ${Pinned.y + Pinned.h}`)
-    assert.deepEqual(cardOverlaps(read).filter((pair) => !pair.includes('Board')), [])
+    assert.deepEqual(overlappingCards(read.cards).filter((pair) => !pair.includes('Board')), [])
   })
 
   it('names each header button of the Board and Rules cards on hover', async () => {
@@ -743,11 +739,11 @@ describe('the desk holds together', () => {
       if (card === 'Recent') await useUnpinnedTool(page)
       await deskSettled(page)
       await dragFrom(page, await headPoint(page, card), dx, dy)
-      assert.deepEqual(cardOverlaps(await deskSettled(page)), [], 'the move puts the card over none')
+      assert.deepEqual(overlappingCards((await deskSettled(page)).cards), [], 'the move puts the card over none')
       await page.setViewportSize(LAPTOPS[1])
       // The resize event comes before the next frame.
       await afterChange(page)
-      await settleTo(async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)), [])
+      await settleTo(async () => overlappingCards((await page.evaluate(readDeskInPage, CARDS)).cards), [])
     })
   }
 
@@ -759,7 +755,7 @@ describe('the desk holds together', () => {
     const before = await deskSettled(page)
     await page.setViewportSize(LAPTOPS[1])
     const read = await deskSettled(page)
-    assert.deepEqual(cardOverlaps(read), [])
+    assert.deepEqual(overlappingCards(read.cards), [])
     for (const name of CARDS) {
       const { x, y, w, h } = read.cards[name]
       assert.equal(x >= -SLACK_PX && y >= -SLACK_PX && x + w <= LAPTOPS[1].width + SLACK_PX && y + h <= LAPTOPS[1].height + SLACK_PX, true, `${name} inside the window: ${JSON.stringify(read.cards[name])}`)
@@ -796,10 +792,10 @@ describe('the desk holds together', () => {
     await keepEntries(page, Object.fromEntries(Object.entries(apart).map(([id, box]) => [id, placedEntry(box, { width: desk.w, height: desk.h })])))
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(cardOverlaps(await deskSettled(page)), [], 'the cards start apart')
+    assert.deepEqual(overlappingCards((await deskSettled(page)).cards), [], 'the cards start apart')
     await page.setViewportSize({ width: 1600, height: 900 })
     const read = await deskSettled(page)
-    assert.deepEqual(cardOverlaps(read), [], JSON.stringify(read.cards))
+    assert.deepEqual(overlappingCards(read.cards), [], JSON.stringify(read.cards))
     checkPlaces(read.cards)
   }
   for (const [title, apart, checkPlaces] of APART_WHEN_WIDE) {
@@ -814,7 +810,7 @@ describe('the desk holds together', () => {
     const { Mouse: placed } = (await deskSettled(page)).cards
     await page.setViewportSize({ width: 1280, height: 720 })
     const read = await deskSettled(page)
-    assert.deepEqual(cardOverlaps(read), [])
+    assert.deepEqual(overlappingCards(read.cards), [])
     assert.notEqual(await keptLayout(page), null, 'the layout the solver made is still kept')
     assert.notEqual(kept, null)
     assert.equal(JSON.parse(await keptLayout(page)).mouse.placed, 1, 'Mouse is still the solver\'s card')
@@ -839,7 +835,7 @@ describe('the desk holds together', () => {
     // Recent's history lasts the visit, so the reloaded column is fitted without it, and it comes back where the solver put it.
     await useUnpinnedTool(page)
     const back = await deskSettled(page)
-    assert.deepEqual(cardOverlaps(back), [])
+    assert.deepEqual(overlappingCards(back.cards), [])
     const anchor = ({ x, y, h }) => ({ x: Math.round(x), bottom: Math.round(y + h) })
     assert.deepEqual(anchor(back.cards.Recent), anchor(mended.Recent))
   })
@@ -848,7 +844,7 @@ describe('the desk holds together', () => {
     const page = await open(LAPTOPS[1])
     await deskSettled(page)
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
-    const pinnedMode = async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)).filter((pair) => pair === 'Mode/Pinned')
+    const pinnedMode = async () => overlappingCards((await page.evaluate(readDeskInPage, CARDS)).cards).filter((pair) => pair === 'Pinned over Mode')
     await settleTo(pinnedMode, [])
     const read = await deskSettled(page)
     assert.equal(read.cards.Mode.y >= read.cards.Pinned.y + read.cards.Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${read.cards.Mode.y}, Pinned ends at ${read.cards.Pinned.y + read.cards.Pinned.h}`)
@@ -859,7 +855,7 @@ describe('the desk holds together', () => {
     await deskSettled(page)
     await dragFrom(page, await headPoint(page, 'Pinned'), -10, 0)
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
-    const pinnedMode = async () => cardOverlaps(await page.evaluate(readDeskInPage, CARDS)).filter((pair) => pair === 'Mode/Pinned' || pair === 'Mode/Recent')
+    const pinnedMode = async () => overlappingCards((await page.evaluate(readDeskInPage, CARDS)).cards).filter((pair) => pair === 'Pinned over Mode' || pair === 'Mode over Recent')
     await settleTo(pinnedMode, [])
   })
 
@@ -905,7 +901,7 @@ describe('the desk holds together', () => {
   })
 
   it('sizes Mouse to the puzzle\'s own tools, with no room to spare, and gives Rules the rest when its text cannot fit', async () => {
-    const page = await open(LAPTOPS[1], LONG_LINE_RULES)
+    const page = await open(LAPTOPS[1], LONG_SHAPE_RULES)
     const read = await deskSettled(page)
     assert.equal(read.overflowY.Rules > 0, true, 'the long rules scroll')
     const { spare, padding } = await mouseSpare(page)
@@ -981,7 +977,7 @@ describe('the desk holds together', () => {
     // Mouse just under the long-rules puzzle's short Rules, where the long rules' taller Rules card reaches.
     await dragFrom(page, await headPoint(page, 'Mouse'), 0, 10)
     const other = await openBeside(OTHER_PUZZLE)
-    assert.deepEqual(cardOverlaps(await deskSettled(other)), [])
+    assert.deepEqual(overlappingCards((await deskSettled(other)).cards), [])
   })
 
   it('gives a wide desk\'s spare width to the side columns, and their text grows with the desk', async () => {

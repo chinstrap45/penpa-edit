@@ -7,8 +7,10 @@
   const { CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, TOP_MARGIN_PX, boxOf, meetingPairs } = deskOverlaps
 
   const LEFT_COLUMN_WIDTH_PX = 380
-  // Wide enough for the Pinned card's two columns of chips.
+  // The right column's width before its pins are fitted: it sizes the fitted Board, and holds where no fit chose a width.
   const RIGHT_COLUMN_WIDTH_PX = 410
+  // The fitted right column's least width at text scale 1, whatever is pinned and with Pinned closed too (Chris, 2026-12-04).
+  const RIGHT_COLUMN_FITTED_MIN_PX = 370
   const MIN_COLUMN_WIDTH_PX = 240
   const MIN_BOARD_WIDTH_PX = 300
   const MIDDLE_ROUNDING_PX = 1
@@ -255,12 +257,13 @@
       saved[id] = { ...saved[id], x: node.offsetLeft, y: node.offsetTop }
     }
 
+    // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card closed.
     // `recentCardHeightAtOneRow`: the Recent card's height with one row of chips, the room kept for it while it is empty.
     // `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are sized for at
     // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtThreeRows`: the Pinned
     // card's height with its chips in three rows, or its own height when they already take more. Each set by whoever knows
     // the card's content. Until `mouseCardHeight` is set the desk keeps variant L's fixed layout.
-    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, recentCardHeightAtOneRow: null }
+    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, pinsCardWidthUncut: null, recentCardHeightAtOneRow: null }
     let fitPending = true
 
     // Fits the desk afresh: nothing of the kept layout is read, and the cards take the place the fit gives them.
@@ -289,10 +292,12 @@
       })
     }
 
+    const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+
     function layout () {
       const width = desk.clientWidth
       const height = desk.clientHeight
-      desk.style.setProperty('--ui-text-scale', clamp(Math.min(width / TEXT_SCALE_FROM.w, height / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX))
+      desk.style.setProperty('--ui-text-scale', textScale())
       // Heights first, so a card the solver made taller pushes the ones below it in its column.
       shownIds().forEach((id) => {
         const { node } = cards[id]
@@ -342,7 +347,7 @@
       shownIds().forEach(keepInside)
     }
 
-    const { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear } = deskOverlaps.create({
+    const { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear, clearBelow } = deskOverlaps.create({
       desk,
       cards,
       minBoardWidth: MIN_SIZE.board[0],
@@ -364,6 +369,9 @@
       return isByHand(saved[id], 'hw') || isByHand(saved[id], 'hh')
     }
     const isOnlySized = (id) => !saved[id].fitted && !isByHand(saved[id], 'placed') && isSizedByHand(id)
+    // A card the solver gave a width and nothing else: its height still follows its content, so a card it covers below was
+    // covered by that content.
+    const isOnlyWidened = (id) => !isByHand(saved[id], 'placed') && isByHand(saved[id], 'hw') && !isByHand(saved[id], 'hh')
     const isSavedInThisDesk = (id) => saved[id].vw === desk.clientWidth && saved[id].vh === desk.clientHeight
     const isSameDesk = (a, b) => saved[a].vw === saved[b].vw && saved[a].vh === saved[b].vh
 
@@ -584,8 +592,9 @@
       byHand.forEach(([cardId, kept]) => putByHand(cardId, kept))
     }
 
-    // The Board's width cap leaves the left column its minimum and the right column its default width; width the board does not
-    // need widens the side columns. Kept in memory, written only when a card is moved or resized.
+    // The Board is sized beside a right column of its unfitted width, and width it does not need is shared out to the side
+    // columns. The right column then takes what its pins need: what it gives up of its share goes to the left column when Rules
+    // shows, else to the Board, and what it needs more comes out of the left column and the spare width, never out of the grid. Kept in memory, written only when a card is moved or resized.
     function fitCards () {
       const width = desk.clientWidth
       const height = desk.clientHeight
@@ -603,7 +612,7 @@
       const zoomedTo = boardView.zoomedCellPx()
       boardView.fitBoard()
       const drawnWidth = board.body.firstElementChild.getBoundingClientRect().width
-      const boardWidth = clamp(Math.ceil(drawnWidth) + board.node.offsetWidth - boardView.bodyRoom().w, MIN_SIZE.board[0], boardMax)
+      let boardWidth = clamp(Math.ceil(drawnWidth) + board.node.offsetWidth - boardView.bodyRoom().w, MIN_SIZE.board[0], boardMax)
       if (zoomedTo !== null) {
         boardView.zoomBoardTo(zoomedTo)
       }
@@ -628,12 +637,28 @@
         }
         leftWidth = neededHeight(low) <= columnHeight ? low : high
       }
-      // Spare width widens both side columns alike, up to SIDE_COLUMN_MAX_PX; what one cannot take of its half goes to the other.
+      // Each side column's share of the spare width: half, up to SIDE_COLUMN_MAX_PX, and what one cannot take goes to the other.
       const sideRoom = width - gapCount * DESK_MARGIN_PX - boardWidth
       const widened = (has, current, target) => (has ? clamp(target, current, Math.max(current, SIDE_COLUMN_MAX_PX)) : 0)
       const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
       rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
       leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
+
+      if (hasRight) {
+        // The cards' text grows with the desk, so the column's least width does too.
+        const least = Math.round(RIGHT_COLUMN_FITTED_MIN_PX * textScale())
+        const wanted = clamp(fit.pinsCardWidthUncut(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
+        const fitted = Math.min(wanted, width - gapCount * DESK_MARGIN_PX - boardWidth - leftMin)
+        const givenUp = rightWidth - fitted
+        rightWidth = fitted
+        if (givenUp < 0) {
+          leftWidth = Math.min(leftWidth, width - gapCount * DESK_MARGIN_PX - boardWidth - rightWidth)
+        } else if (hasRules) {
+          leftWidth += givenUp
+        } else {
+          boardWidth += givenUp
+        }
+      }
 
       const spare = width - boardWidth - leftWidth - rightWidth
       const gapsUpTo = (n) => Math.max(n * DESK_MARGIN_PX, Math.round(n * spare / gapCount))
@@ -676,7 +701,7 @@
         let above = null
         shownIds(RIGHT_COLUMN).forEach((id) => {
           const { node } = cards[id]
-          const pushes = above && (!first || saved[above.id]?.fitted)
+          const pushes = above && (!first || saved[above.id]?.fitted || isOnlyWidened(above.id))
           const clear = pushes && above.node.offsetTop + above.node.offsetHeight + CARD_GAP_PX
           // With less room than its least height it would leave the column, so the card the solver put it under stays over it.
           const room = columnBottom() - clear
@@ -834,6 +859,11 @@
               if (didMove) {
                 if (edges.includes('left') || edges.includes('top')) {
                   keepPlace(id)
+                }
+                // A narrower card can grow taller (Pinned going to one column). That growth, not the drag, reaches the card
+                // below, which moves. Before the save, which would read the overlap as the solver's.
+                if (axesOf(edges).join() === 'w' && node.offsetHeight > from.h) {
+                  clearBelow(id, { left: from.x, top: from.y, right: from.x + from.w, bottom: from.y + from.h })
                 }
                 saveCard(id, { resized: axesOf(edges) })
               }

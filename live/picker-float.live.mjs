@@ -9,8 +9,8 @@ import { settle, settleTo } from './settle.mjs'
 const browser = useBrowser()
 
 const WIDTH = 1366
-// A laptop's height, and a window short enough that no list fits below its field.
-const HEIGHTS = [768, 500]
+// A short window the preset list fits neither under nor over its field, and one short enough that no list fits below its field.
+const HEIGHTS = [650, 500]
 const EMPTY_DESK = { x: 5, y: 400 }
 
 const rectOf = (locator) => locator.evaluate((node) => {

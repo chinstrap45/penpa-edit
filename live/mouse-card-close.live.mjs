@@ -91,6 +91,30 @@ describe('The Mouse card closes and reopens', () => {
       `Mouse sits under Rules and shows its rows: ${JSON.stringify({ cards, mouseBody })}`)
   })
 
+  it('is measured tall enough for its rows at every width, the second colour\'s dot among them', async () => {
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
+    const { page } = opened
+    const cut = await page.evaluate(async () => {
+      // Mouse is sized for the pins and the tool in use: with no pins, for Surface alone, which no taller tool then hides.
+      window.pinList.list.replace([])
+      engine.setTool({ mode: 'surface', submode: null })
+      const desk = await window.deskReady
+      const card = document.querySelector('section[aria-label="Mouse"]')
+      const body = card.querySelector('.ui-body')
+      const found = []
+      for (let width = 260; width <= 600; width += 4) {
+        card.style.width = `${width}px`
+        card.style.height = ''
+        card.style.height = `${desk.fit.mouseCardHeight(width)}px`
+        if (body.scrollHeight > body.clientHeight) {
+          found.push(`${width}px: ${body.scrollHeight - body.clientHeight}px over`)
+        }
+      }
+      return found
+    })
+    assert.deepEqual(cut, [])
+  })
+
   it('leaves focus on the Cards menu button when the x is pressed from the keyboard', async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened

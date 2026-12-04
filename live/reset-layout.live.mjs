@@ -1,9 +1,9 @@
 // Reset layout arranges the desk for the window and the puzzle: the board as tall as the desk, its card only as
-// wide as the board needs (capped so the side columns keep their minimum), and the spare width going to the side columns.
+// wide as the board needs (capped so the side columns keep their room), and the spare width going to the side columns.
 // Read through the cards' bounding boxes, the board canvas's drawn size and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { dragFrom, handlePoint, overlaps, CARDS, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { dragFrom, handlePoint, LEFT_COLUMN_MIN_PX, PINNED_MIN_WIDTH_PX, overlaps, CARDS, RIGHT_COLUMN_UNFITTED_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -13,8 +13,7 @@ const FULL_HD = { viewport: { width: 1920, height: 1080 } }
 const SHORT = { viewport: { width: 1920, height: 800 } }
 // desk.js's side margin, and each card's smallest width (its MIN_SIZE); Mouse's is the left column's, which caps the Board card.
 const DESK_MARGIN_PX = 14
-const MIN_WIDTH_PX = { Board: 240, Mouse: 260, Rules: 200, Pinned: 240, Mode: 280, Recent: 240 }
-const LEFT_COLUMN_MIN_PX = 260
+const MIN_WIDTH_PX = { Board: 240, Mouse: LEFT_COLUMN_MIN_PX, Rules: 200, Pinned: PINNED_MIN_WIDTH_PX, Mode: 280, Recent: 240 }
 // The pixels a drawn height may miss its room by: the cell size is whole pixels, so a 9-row board comes up to 9 short.
 const FIT_SLACK_PX = 12
 // The same for the Board card's width on a 30-column board, which widens 30 px per cell-size step, with its frame and rounding.
@@ -116,8 +115,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
     const narrowed = async () => (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
     await settleTo(async () => fitted - await narrowed() >= NARROWED_BY_PX / 2, true, 'the drag narrowed the Board card')
     const read = await reset(page, async () => await boardFitsWidth(page) && fitted - await narrowed() < NARROWED_BY_PX / 2)
-    const right = read.cards.Pinned.w
-    const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - right
+    const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - RIGHT_COLUMN_UNFITTED_PX
     assert.equal(cap - read.cards.Board.w <= WIDE_BOARD_SLACK_PX && read.cards.Board.w <= cap, true, `the Board card is ${read.cards.Board.w}px wide, the cap ${cap}px`)
     assert.equal(read.canvas.w <= read.boardRoom.w + FIT_SLACK_PX, true, `the board ${read.canvas.w}px fits its ${read.boardRoom.w}px room`)
     for (const name of CARDS) assert.equal(read.cards[name].w >= MIN_WIDTH_PX[name] - 1, true, `${name} is ${read.cards[name].w}px wide`)
@@ -141,7 +139,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
     assertCardsOnDesk(read)
   })
 
-  it('gives the width the board leaves to both side columns alike, with no gap past the margin', async () => {
+  it('leaves no gap past the margin, the left column wider than the fitted right one', async () => {
     // Rules that fit, so the left column starts at its narrowest rather than taking the width for long rules.
     const page = await open({ cols: 9, rows: 9, rules: SHORT_RULES })
     const { cards, desk } = await reset(page)
@@ -152,7 +150,7 @@ describe('Reset layout fits the desk to the puzzle', () => {
       desk.x + desk.w - (cards.Pinned.x + cards.Pinned.w)
     ]
     assert.equal(gaps.every((gap) => Math.abs(gap - DESK_MARGIN_PX) <= GAP_SLACK_PX), true, `the gaps are ${gaps}`)
-    assert.equal(Math.abs(cards.Mouse.w - cards.Pinned.w) <= GAP_SLACK_PX, true, `the left column is ${cards.Mouse.w}px, the right ${cards.Pinned.w}px`)
+    assert.equal(cards.Mouse.w > cards.Pinned.w, true, `the left column is ${cards.Mouse.w}px, the right ${cards.Pinned.w}px`)
   })
 
   it('keeps every card on the desk, none over another, when the window shrinks after Reset layout', async () => {

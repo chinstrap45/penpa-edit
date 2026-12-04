@@ -12,14 +12,15 @@ import { IMPORTS } from './tier-c-puzzles.mjs'
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
+const TALL_LAPTOP = { width: 1366, height: 900 }
 const FULL_HD = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
 const LONG_RULES_PINS = ['Surface', 'Line Normal', 'Line x']
 // Line Normal, and Number Normal, whose Style and Orientation rows need more than the Mode card's smallest height.
 const TALL_PINS = ['Line Normal', 'Number Normal']
 // A window too short for Mode at the right column's middle once Pinned holds one row: Mode sits under where three rows
-// of pins would end.
-const SHORT = { width: 1366, height: 580 }
+// of pins would end, and Recent still fits under Mode.
+const SHORT = { width: 1366, height: 600 }
 const FIT_TOOLTIP = 'Double-click to fit automatically'
 
 function readCardsInPage (names) {
@@ -354,7 +355,8 @@ describe('the Recent card\'s automatic height (#306)', () => {
   }
 
   it('keeps growing with its chips once the solver has moved Pinned', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: LAPTOP } })
+    // A desk tall enough for every chip's row under the moved cards, in the width the fitted column has.
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser()), { contextOptions: { viewport: TALL_LAPTOP } })
     const { page } = opened
     await useUnpinnedTool(page)
     await dragFrom(page, await headPoint(page, 'Pinned'), 0, 20)

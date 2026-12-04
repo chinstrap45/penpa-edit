@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, animationsDone, computedColour, DESK_SIZE, listedTools, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool } from './page.mjs'
-import { PIN_TAB_SET, pinChips, pinnedCard } from './pin-card.mjs'
+import { PIN_TAB_SET, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -10,7 +10,6 @@ const LAPTOP = { viewport: { width: 1366, height: 768 } }
 const MIN_CHIP_HEIGHT_PX = 32
 const LABEL_FONT = '14px'
 const GAP_PX = 6
-const PINNED_CARD_WIDTH_PX = 410
 const EDGE_PX = 2
 const RECENT_TOOLS = [{ mode: 'wall', submode: null }, { mode: 'surface', submode: null }]
 
@@ -127,7 +126,7 @@ describe('a chip', () => {
     }
   })
 
-  it('cuts a label longer than its column with an ellipsis, the minus staying inside', async () => {
+  it('wraps a label longer than its column, the minus staying inside', async () => {
     const { page } = opened
     const longest = await page.evaluate(() => {
       const { chipLabel } = window.toolGuide
@@ -137,12 +136,12 @@ describe('a chip', () => {
     const short = { mode: 'wall', submode: null }
     await pinFirst(page, [longest, short])
     const [long, other] = await readChips(page, 'Pinned')
-    assert.deepEqual({ cut: long.cut, overflow: long.overflow }, { cut: true, overflow: 'ellipsis' })
+    assert.deepEqual({ cut: long.cut, overflow: long.overflow }, { cut: false, overflow: 'clip' })
     assert.equal(Math.round(long.width), Math.round(other.width))
     assert.ok(long.labelRight <= long.lastLeft, `label ends at ${long.labelRight}, minus starts at ${long.lastLeft}`)
     assert.ok(long.lastRight <= long.right, `minus ends at ${long.lastRight}, chip at ${long.right}`)
     const title = await pinChips(page).first().locator('.ui-chip-main').getAttribute('title')
-    assert.ok(title?.length > 0, 'the cut chip has a tooltip')
+    assert.ok(title?.length > 0, 'the chip has a tooltip')
   })
 
   it('has a tooltip with its name when it has neither a plain name nor a key', async () => {
@@ -180,8 +179,4 @@ describe('a chip', () => {
       }
     })
   }
-
-  it(`sits in a Pinned card ${PINNED_CARD_WIDTH_PX}px wide on the desk`, async () => {
-    assert.equal(Math.round((await pinnedCard(opened.page).boundingBox()).width), PINNED_CARD_WIDTH_PX)
-  })
 })

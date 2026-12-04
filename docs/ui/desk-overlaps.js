@@ -226,7 +226,7 @@
       }
     }
 
-    return { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear }
+    return { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear, clearBelow }
   }
 
   window.deskOverlaps = { create, meetingPairs, boxOf, CARD_GAP_PX, DESK_MARGIN_PX, EDGE_MARGIN_PX, TOP_MARGIN_PX }

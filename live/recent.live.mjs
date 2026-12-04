@@ -3,7 +3,7 @@
 // accessible name, the tool by `engine.getTool()`; the keys and clicks are real.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { CARDS, overlaps, readDeskInPage, steady } from './desk-layout.mjs'
+import { CARDS, overlappingCards, readDeskInPage, steady } from './desk-layout.mjs'
 import { pinChips } from './pin-card.mjs'
 import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -179,8 +179,7 @@ describe('the desk with the Recent card, at the gallery\'s sizes', () => {
       const { page } = opened
       const overlapping = async () => {
         const { cards } = await steady(page, readDeskInPage, CARDS)
-        const shown = Object.entries(cards).filter(([, box]) => box)
-        return shown.flatMap(([a, boxA], i) => shown.slice(i + 1).filter(([, boxB]) => overlaps(boxA, boxB)).map(([b]) => `${a} over ${b}`))
+        return overlappingCards(cards)
       }
       assert.deepEqual(await overlapping(), [], 'on a first visit')
       await useUnpinnedTool(page)
