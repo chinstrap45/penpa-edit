@@ -56,21 +56,30 @@ async function pageWithErrors (context) {
   return { page, errors }
 }
 
-// Opens the served solve page with every script under `ui/` held back until `release()`.
-async function openHeld (t, query, theme) {
+// A served context in `theme` with the frames watched; `seen: false` is a first visit.
+async function watchedContext (t, theme, { seen = true } = {}) {
   const context = await servedContext(t)
+  await context.addInitScript(([themeKey, theme, welcomeKey, welcome]) => {
+    localStorage.setItem(themeKey, theme)
+    if (welcome) localStorage.setItem(welcomeKey, welcome)
+  }, [THEME_KEY, theme, WELCOME_KEY, seen ? WELCOME_SEEN : null])
+  await context.addInitScript(watchFramesInPage)
+  return context
+}
+
+const UI_SCRIPT_REQUEST = /\/ui\/.*\.js(\?|$)/
+// The bridge is the last of our scripts before the UI's, so once it ran the page is as loaded as it gets.
+const bridgeRanInPage = () => window.engine && window.framesLooked > 2
+
+// Opens the served solve page with every script matching `holds` held back until `release()`.
+async function openHeld (t, query, theme, { holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
+  const context = await watchedContext(t, theme)
   const held = []
   let holding = true
-  await context.route(/\/ui\/.*\.js(\?|$)/, (route) => holding ? held.push(route) : route.fallback())
-  await context.addInitScript(([themeKey, theme, welcomeKey, seen]) => {
-    localStorage.setItem(themeKey, theme)
-    localStorage.setItem(welcomeKey, seen)
-  }, [THEME_KEY, theme, WELCOME_KEY, WELCOME_SEEN])
-  await context.addInitScript(watchFramesInPage)
+  await context.route(holds, (route) => holding ? held.push(route) : route.fallback())
   const { page, errors } = await pageWithErrors(context)
   await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
-  // The bridge is the last of our scripts before the UI's, so once it ran the page is as loaded as it gets.
-  await page.waitForFunction(() => window.engine && window.framesLooked > 2)
+  await page.waitForFunction(ready)
   const release = async () => {
     holding = false
     await Promise.all(held.splice(0).map((route) => route.fallback()))
@@ -304,6 +313,7 @@ describe('a Penpa+ popup on solve.html', () => {
 })
 
 const FAILED_HEADING = 'This page didn’t finish loading'
+const SLOW_MS = 3000
 const SOLVE_SCRIPTS = readFileSync(new URL('../docs/solve.html', import.meta.url), 'utf8').match(/(?<="\.\/)[^"]+\.js(?=")/g)
 const UI_SCRIPTS = SOLVE_SCRIPTS.filter((name) => name.startsWith('ui/'))
 
@@ -319,12 +329,7 @@ window.boardView.${call} = () => { throw new Error('planted desk build failure')
 
 // Opens the served solve page with `setup(context)`'s breakage; `seen: false` is a first visit.
 async function openBroken (t, query, setup, { theme = 'light', seen = true } = {}) {
-  const context = await servedContext(t)
-  await context.addInitScript(([themeKey, theme, welcomeKey, welcome]) => {
-    localStorage.setItem(themeKey, theme)
-    if (welcome) localStorage.setItem(welcomeKey, welcome)
-  }, [THEME_KEY, theme, WELCOME_KEY, seen ? WELCOME_SEEN : null])
-  await context.addInitScript(watchFramesInPage)
+  const context = await watchedContext(t, theme, { seen })
   await setup?.(context)
   const { page, errors } = await pageWithErrors(context)
   await page.goto(PENPA_ORIGIN + '/solve.html' + query)
@@ -338,6 +343,7 @@ const toPenpa = (page) => page.getByRole('link', { name: 'Open in Penpa+', exact
 // `framesWatched: false` for a page without our style sheet, which the loading screen is styled by.
 async function failureShown (page, { framesWatched = true } = {}) {
   await heading(page).waitFor()
+  assert.equal(await page.getByRole('heading', { name: FAILED_HEADING }).count(), 1, 'a screen reader is given the message')
   assert.equal(await page.getByText('Reload to try again, or solve this puzzle on the Penpa+ page.').isVisible(), true)
   // A trial click fails when anything lies over the control, or a modal dialog has made it inert.
   await reload(page).click({ trial: true, timeout: 5000 })
@@ -358,6 +364,7 @@ describe('solve.html when the desk cannot be built', () => {
       ['Web Awesome is blocked', block('ui/vendor/webawesome/webawesome.iife.js'), /ERR_FAILED/],
       ['the script that builds the desk is blocked', block('ui/desk.js'), /ERR_FAILED/],
       ['an engine script is blocked', block('js/engine_bridge.js'), /ERR_FAILED/],
+      ['an engine script whose absence raises a popup is blocked', block('js/class_p.js'), /ERR_FAILED/],
       ['the desk build throws', throwFrom('mount'), /planted desk build failure/],
       ['the desk build throws with the desk half built', throwFrom('watch'), /planted desk build failure/]
     ]) {
@@ -450,33 +457,43 @@ describe('solve.html when the desk cannot be built', () => {
     await settleTo(async () => (await board(page)).entered, made)
   })
 
-  it('shows only the loading outline while every script is slow', async (t) => {
-    const held = []
-    let holding = true
-    const { promise: opened, resolve } = Promise.withResolvers()
-    const context = await servedContext(t)
-    await context.addInitScript(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
-    await context.route(/\.js(\?|$)/, (route) => {
-      if (!holding) return route.fallback()
-      held.push(route)
-      if (held.length === SOLVE_SCRIPTS.length) resolve()
-    })
-    const { page, errors } = await pageWithErrors(context)
-    await page.goto(`${PENPA_ORIGIN}/solve.html${AKARI_SOLVE}`, { waitUntil: 'commit' })
-    await opened
-    await page.locator('.boot-bar').waitFor()
+  it('shows the loading outline and no failure message while every script is seconds late', async (t) => {
+    const { page, errors, release } = await openHeld(t, AKARI_SOLVE, 'light', { holds: /\.js(\?|$)/, ready: () => window.framesLooked > 2 })
+    // A sleep, since the check is that nothing happens in this long.
+    await page.waitForTimeout(SLOW_MS)
+    const look = await page.evaluate(loadingLookInPage)
+    assert.deepEqual(look.cards.map(([card]) => card), ['mouse', 'board', 'pins', 'mode'])
     assert.equal(await heading(page).isVisible(), false)
-    holding = false
-    // Last first, so the connection's order is not the page's.
-    for (const route of held.reverse()) await route.fallback()
+    assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
+    await release()
     await page.getByRole('region', { name: 'Board' }).waitFor()
     await page.evaluate(() => engine.ready)
     assert.equal(await heading(page).isVisible(), false)
     assert.deepEqual(errors, [])
   })
 
+  it('shows no failure message for an error that is not a script failing to load', async (t) => {
+    const { page, errors } = await openBroken(t, AKARI_SOLVE, async (context) => {
+      await context.route(/\/blocked-picture\.png$/, (route) => route.abort())
+      await context.addInitScript(() => {
+        window.addEventListener('load', () => {
+          const picture = document.createElement('img')
+          picture.addEventListener('error', () => { window.pictureFailed = true })
+          picture.src = './blocked-picture.png'
+          document.body.append(picture)
+          throw new Error('planted runtime error')
+        })
+      })
+    })
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    await page.waitForFunction(() => window.pictureFailed)
+    assert.equal(errors.some((e) => e.includes('planted runtime error')), true, errors.join('\n'))
+    assert.equal(await heading(page).isVisible(), false)
+  })
+
   for (const [name, query] of [['a broken link', CUT_LINK], ['a page with no link', '']]) {
-    it(`leaves the paste page as it is for ${name}`, async (t) => {
+    it(`keeps the failure message hidden on the paste page for ${name}`, async (t) => {
       const { page } = await openWatched(t, query)
       assert.equal(await heading(page).count(), 1)
       assert.equal(await heading(page).isVisible(), false)

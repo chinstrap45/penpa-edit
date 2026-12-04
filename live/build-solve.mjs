@@ -53,7 +53,14 @@ export const EDITS = [
     </div>
 </div>
 <script>
-    document.querySelector('.boot-failure a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
+    (() => {
+        const failure = document.querySelector('.boot-failure');
+        failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
+        // desk.css's dark colours and Web Awesome's hang on this class.
+        failure.classList.toggle('wa-dark', document.documentElement.classList.contains('boot-dark'));
+        // A SweetAlert popup of Penpa+'s hides the rest of the body from screen readers.
+        new MutationObserver(() => failure.removeAttribute('aria-hidden')).observe(failure, { attributeFilter: ['aria-hidden'] });
+    })();
 </script>
 `
   },
@@ -62,9 +69,10 @@ export const EDITS = [
     find: '    <!-- SCRIPTS -->\n',
     replace: `    <style>
         /* The failure message where desk.css did not load either; \`:where\` lets desk.css win. */
-        :where(.boot-failure) { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; text-align: center; background: oklch(1 0 0); color: oklch(0.25 0 0); font-family: system-ui, sans-serif; }
+        :where(.boot-failure) { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: oklch(1 0 0); color: oklch(0.25 0 0); font-family: system-ui, sans-serif; }
         :where(.boot-dark) :where(.boot-failure) { background: oklch(0.2 0 0); color: oklch(0.93 0 0); }
         :where(.boot-dark) :where(.boot-failure a) { color: oklch(0.8 0.09 255); }
+        html .boot-failure { z-index: 2000; }
         html:not(.boot-failed) .boot-failure { display: none; }
         /* Nothing else shows, takes a Tab or a popup's place under the message. */
         html.boot-failed body > :not(.boot-failure) { visibility: hidden !important; }

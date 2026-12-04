@@ -1039,6 +1039,7 @@
   window.deskReady = engine.ready.then(() => {
     // With a script missing the desk would lack a part, and its welcome dialog would make the failure message inert.
     if (window.solvePage.hasFailed()) {
+      // Never settles, on purpose: the message has the desk's place, and nothing waiting for a desk may run.
       return new Promise(() => {})
     }
     const info = engine.getInfo()
