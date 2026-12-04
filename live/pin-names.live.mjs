@@ -126,6 +126,8 @@ describe('every tool pinned in turn in a fresh layout', () => {
 describe('a Pinned chip', () => {
   it('puts the mode word in a smaller line above the name, and centres a name that has none', async () => {
     await withPage(LAPTOP, async (page) => {
+      // Wide enough for mode and name side by side, were the mode not a line of its own.
+      await resizePinned(page, '700px')
       await pin(page, [SIX_WITH_MODE[1], tool('surface')])
       const [sudoku, surface] = await readChips(page)
       assert.equal(sudoku.mode, 'Sudoku')
