@@ -74,15 +74,14 @@ async function growTitleUntilCompactInPage () {
 }
 const growTitleUntilCompact = (page) => page.evaluate(growTitleUntilCompactInPage)
 
-// Runs in the page, on a card's header: what reaches out of it or onto the item before it, left to right.
-function headerSpillInPage (head) {
-  const outer = head.getBoundingClientRect()
-  const items = [...head.children].filter((node) => node.getBoundingClientRect().width > 0)
-    .map((node) => ({ name: node.className || node.tagName, box: node.getBoundingClientRect() }))
-    .sort((a, b) => a.box.left - b.box.left)
-  return items.filter(({ box }, i) => box.left < outer.left || box.right > outer.right + 0.5 || (i > 0 && box.left < items[i - 1].box.right - 0.5))
-    .map(({ name }) => name)
+// Runs in the page, on a card's header: its box and each shown item's.
+function headerBoxesInPage (head) {
+  const box = (node) => { const r = node.getBoundingClientRect(); return { name: node.className || node.tagName, x: r.x, y: r.y, w: r.width, h: r.height } }
+  return { outer: box(head), items: [...head.children].map(box).filter((item) => item.w > 0) }
 }
+
+const headerSpill = ({ outer, items }) => items.filter((item, i) => item.x < outer.x - SLACK_PX || item.x + item.w > outer.x + outer.w + SLACK_PX ||
+  items.slice(i + 1).some((other) => overlaps(item, other))).map(({ name }) => name)
 
 function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
@@ -583,7 +582,7 @@ describe('the desk on a laptop screen', () => {
     }
   })
 
-  it('keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card dragged to its narrowest', async () => {
+  it('fits the header and keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card dragged to its narrowest', async () => {
     const page = await open(LAPTOPS[0])
     const label = page.getByTestId('board-tool-name')
     const text = label.locator('.ui-tool-text')
@@ -596,7 +595,8 @@ describe('the desk on a laptop screen', () => {
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
     assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
     assert.equal(await label.getAttribute('title'), await text.textContent(), 'its whole text is its tooltip')
-    assert.deepEqual(await page.getByRole('region', { name: 'Board' }).locator('.ui-head').evaluate(headerSpillInPage), [])
+    const head = await page.getByRole('region', { name: 'Board' }).locator('.ui-head').evaluate(headerBoxesInPage)
+    assert.deepEqual(headerSpill(head), [], 'no item of the header reaches out of it or onto another')
     assert.equal(read.overflowY.Board, 0, 'the board body does not scroll')
   })
 

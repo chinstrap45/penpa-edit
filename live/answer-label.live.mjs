@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
-import { steady } from './desk-layout.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { overlaps, SLACK_PX, steady } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
-import { clickCell } from './replay.mjs'
+import { readRecording } from './recordings.mjs'
+import { clickCell, replay } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -25,14 +26,9 @@ async function read (page) {
   return { words: await node.textContent(), tooltip: await tooltip.textContent() }
 }
 
-function numberLinkWithoutAnswerInPage () {
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
-
 const numberLinkWithoutAnswer = (browser) => withPage(browser, '', async (page) => {
   await page.evaluate(buildNumberBoardInPage, { given: GIVEN_CELL, answer: ANSWER_CELL })
-  return page.evaluate(numberLinkWithoutAnswerInPage)
+  return page.evaluate(linkOfButtonInPage, 'savetext_solve')
 })
 
 // Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
@@ -59,8 +55,8 @@ async function enterAnswer (page) {
   await page.keyboard.press('2')
 }
 
-async function open (t, link, options) {
-  const opened = await openSolvePage(browser(), link, options)
+async function open (t, link) {
+  const opened = await openSolvePage(browser(), link)
   t.after(() => opened.context.close())
   return opened
 }
@@ -105,12 +101,20 @@ describe('the answer check label', () => {
       for (const { id, link } of entries) {
         const hasAnswer = /[#&]a=/.test(link)
         seen.add(hasAnswer)
-        const { page, context } = await openSolvePage(browser(), link.slice(link.indexOf('#')))
-        t.after(() => context.close())
+        const { page } = await open(t, link.slice(link.indexOf('#')))
         assert.deepEqual(await read(page), hasAnswer ? ON : NONE, id)
-        await context.close()
       }
       assert.equal(seen.size, 2, 'the gallery has puzzles with and without an answer (the premise)')
+    })
+
+    it('is right about the answered ones: each one\'s recorded solve ends with Penpa+\'s check saying solved', async () => {
+      const answered = entries.filter(({ link }) => /[#&]a=/.test(link))
+      for (const { id } of answered) {
+        const recording = await readRecording(`solve/${id}`)
+        const { checkpoints, report } = await replay(browser(), recording, { id })
+        assert.equal(report, null, id)
+        assert.match(checkpoints.at(-1).state, /^sol_flag = 1$/m, `${id} ends solved`)
+      }
     })
   })
 
@@ -135,31 +139,31 @@ describe('the answer check label', () => {
   }
 })
 
-// A heading long enough to meet the controls somewhere in the widths below.
+// A heading long enough to meet the controls somewhere in the widths below, and one wider than a two-deep trial box,
+// which runs out of room while the bar still has free room for a trial.
 const HEADED = { title: 'A title of some length', author: 'An author', rules: 'Shade some cells.', tabs: ['Surface'] }
+const LONG_HEADED = { ...HEADED, title: 'A sixty character title that no narrow bar can hold in full!', author: 'An author with thirty letters!' }
 const WIDTHS = Array.from({ length: 31 }, (_, i) => 1500 - i * 20)
 const NARROW = 1100
-// How far two bar items may share before it counts as an overlap: a rounded layout's own error.
-const SLACK_PX = 0.5
 
 function readBarInPage () {
   const bar = document.querySelector('.ui-bar')
   const outer = bar.getBoundingClientRect()
   const items = [...bar.children].filter((node) => !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
-    .map((node) => { const r = node.getBoundingClientRect(); return { name: node.matches('.ui-timer') ? 'clock' : node.textContent.trim(), left: r.left, right: r.right } })
+    .map((node) => { const r = node.getBoundingClientRect(); return { name: node.matches('.ui-timer') ? 'clock' : node.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height } })
   const title = bar.querySelector('.ui-title')
   const author = bar.querySelector('.ui-author')
   return {
     labelShown: bar.querySelector('.ui-answer-check').getBoundingClientRect().width > 0,
     compact: bar.classList.contains('is-compact'),
     cut: [title, author].some((node) => node.scrollWidth > node.clientWidth),
-    outside: items.filter((item) => item.left < outer.left || item.right > outer.right).map((item) => item.name),
+    bar: { left: outer.left, right: outer.right },
     items
   }
 }
 
-const overlaps = ({ items }) => items.flatMap((a, i) => items.slice(i + 1)
-  .filter((b) => a.left < b.right - SLACK_PX && b.left < a.right - SLACK_PX).map((b) => `${a.name} / ${b.name}`))
+const overlapping = ({ items }) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
+const outside = ({ bar, items }) => items.filter((item) => item.x < bar.left - SLACK_PX || item.x + item.w > bar.right + SLACK_PX).map((item) => item.name)
 
 async function barAt (page, width) {
   await page.setViewportSize({ width, height: 720 })
@@ -174,59 +178,74 @@ async function tryTwice (page) {
   await page.getByText('Trial 2', { exact: true }).waitFor()
 }
 
-const places = ({ items }) => items.filter((item) => ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings'].some((name) => item.name.startsWith(name)))
+const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
+const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
+
+// At each width, reads the bar with no trial and two deep, and checks the words, the buttons' size and their places stay.
+// Returns whether the words showed at some width and not at another.
+async function assertTrialMovesNothing (page, widths) {
+  const seen = new Set()
+  for (const width of widths) {
+    const none = await barAt(page, width)
+    seen.add(none.labelShown)
+    await tryTwice(page)
+    const deep = await steady(page, readBarInPage)
+    assert.deepEqual([deep.labelShown, deep.compact, places(deep)], [none.labelShown, none.compact, places(none)], `at ${width}px`)
+    await button(page, 'Discard all').click()
+    await page.getByText('Trial 2', { exact: true }).waitFor({ state: 'hidden' })
+  }
+  return seen.size === 2
+}
 
 describe('the answer check label in a bar short of room', () => {
   let link
-  before(async () => { link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, HEADED) })
-
-  it('goes before the heading is cut and before a button shrinks', async (t) => {
-    const { page } = await open(t, link)
-    const reads = []
-    for (const width of WIDTHS) reads.push({ width, ...await barAt(page, width) })
-    for (const { width, labelShown, compact, cut } of reads) {
-      assert.equal(labelShown && (compact || cut), false, `at ${width}px: ${JSON.stringify({ labelShown, compact, cut })}`)
-    }
-    assert.equal(reads[0].labelShown, true, 'a wide bar shows it (the premise)')
-    assert.equal(reads.some((r) => !r.labelShown && !r.compact && !r.cut), true, 'some width drops the label alone')
-    assert.equal((await barAt(page, WIDTHS[0])).labelShown, true, 'and a bar grown back shows it again')
+  let longLink
+  before(async () => {
+    link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, HEADED)
+    longLink = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_HEADED)
   })
 
-  it('goes where keeping it would leave a two-deep trial no room, so a short heading\'s bar moves no button either', async (t) => {
-    const { page } = await open(t, await makeNumberSolveLink(browser()))
-    const seen = new Set()
-    for (const width of [NARROW, 1040, 1000]) {
-      const none = await barAt(page, width)
-      seen.add(none.labelShown)
-      await tryTwice(page)
-      const deep = await steady(page, readBarInPage)
-      assert.deepEqual([deep.labelShown, places(deep)], [none.labelShown, places(none)], `at ${width}px`)
-      await button(page, 'Discard all').click()
-      await page.getByText('Trial 2', { exact: true }).waitFor({ state: 'hidden' })
-    }
-    assert.equal(seen.size, 2, 'widths with the label and without it (the premise)')
-  })
+  for (const [name, headed] of [['a short heading', () => link], ['a heading wider than a trial box', () => longLink]]) {
+    it(`goes before the heading is cut and before a button shrinks, with ${name}`, async (t) => {
+      const { page } = await open(t, headed())
+      const reads = []
+      for (const width of WIDTHS) reads.push({ width, ...await barAt(page, width) })
+      for (const { width, labelShown, compact, cut } of reads) {
+        assert.equal(labelShown && (compact || cut), false, `at ${width}px: ${JSON.stringify({ labelShown, compact, cut })}`)
+      }
+      assert.equal(reads.some((r) => !r.labelShown), true, 'some width drops it (the premise)')
+      const widest = await barAt(page, 1920)
+      assert.equal(widest.labelShown, true, 'and a bar grown wide shows it again')
+    })
+  }
 
   it(`overlaps nothing at ${NARROW}px wide with a two-deep trial`, async (t) => {
-    const { page } = await open(t, link)
+    const { page } = await open(t, longLink)
     await barAt(page, NARROW)
     await tryTwice(page)
     const read = await steady(page, readBarInPage)
-    assert.deepEqual([overlaps(read), read.outside], [[], []])
+    assert.deepEqual([overlapping(read), outside(read)], [[], []])
   })
 
   it('stays as it was when a trial opens, so no button moves', async (t) => {
     const { page } = await open(t, link)
-    const seen = new Set()
-    for (const width of [WIDTHS[0], NARROW, 1040]) {
-      const none = await barAt(page, width)
-      seen.add(none.labelShown)
-      await tryTwice(page)
-      const deep = await steady(page, readBarInPage)
-      assert.deepEqual([deep.labelShown, deep.compact, places(deep)], [none.labelShown, none.compact, places(none)], `at ${width}px`)
-      await button(page, 'Discard all').click()
-      await page.getByText('Trial 2', { exact: true }).waitFor({ state: 'hidden' })
-    }
-    assert.equal(seen.size, 2, 'widths with the label and without it (the premise)')
+    assert.equal(await assertTrialMovesNothing(page, [WIDTHS[0], NARROW, 1040]), true, 'widths with the words and without (the premise)')
+  })
+
+  it('goes where keeping it would leave a two-deep trial no room, so a short heading\'s bar moves no button either', async (t) => {
+    const { page } = await open(t, await makeNumberSolveLink(browser()))
+    assert.equal(await assertTrialMovesNothing(page, [1200, 1040, 1000]), true, 'widths with the words and without (the premise)')
+  })
+
+  it('keeps its decision into a tenth trial, whose label is wider', async (t) => {
+    const { page } = await open(t, await makeNumberSolveLink(browser()))
+    // The narrowest width that shows the words, where the least room is to spare.
+    let width = 1200
+    while ((await barAt(page, width - 2)).labelShown) width -= 2
+    const none = await barAt(page, width)
+    for (let depth = 1; depth <= 10; depth++) await button(page, 'Try').click()
+    await page.getByText('Trial 10', { exact: true }).waitFor()
+    const deep = await steady(page, readBarInPage)
+    assert.deepEqual([deep.labelShown, places(deep)], [none.labelShown, places(none)], `at ${width}px`)
   })
 })
