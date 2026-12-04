@@ -257,11 +257,18 @@ describe('what a link leaves empty is hidden', () => {
     }
   })
 
-  it('does not bring the empty cards back on Reset layout', async () => {
-    const page = await open(await sudoku9x9())
+  it('does not bring the empty cards back on Reset layout, closed or not', async () => {
+    const page = await open(await withRules())
+    await toggleInCardsMenu(page, 'Rules')
+    await loadLink(page, await sudoku9x9())
+    await toggleInCardsMenu(page, 'Recent')
     await dragFrom(page, await headPoint(page, 'Board'), 30, 10)
     await resetLayoutInSettings(page)
     const { cards } = await read(page)
     assert.deepEqual({ Rules: cards.Rules, Recent: cards.Recent }, { Rules: null, Recent: null })
+    await openCardsMenu(page)
+    const state = (name) => cardsMenuItem(page, name).evaluate((item) => [item.disabled, item.checked])
+    assert.deepEqual({ Rules: await state('Rules'), Recent: await state('Recent') }, { Rules: [true, false], Recent: [false, true] })
+    await closeCardsMenu(page)
   })
 })

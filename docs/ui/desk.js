@@ -24,7 +24,7 @@
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
-  // Each card is kept closed in its own key, apart from the layout, so Reset layout leaves it closed.
+  // Each card is kept closed in its own key, apart from the layout, so it stays closed through a reload until Reset layout opens it.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
   const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
   const CARD_CLOSED = '1'
@@ -901,6 +901,11 @@
       placesKept = null
       away = {}
       localStorage.removeItem(LAYOUT_KEY)
+      CLOSEABLE_CARDS.forEach((id) => {
+        storeFlag(closedKey(id), CARD_CLOSED, false)
+        cards[id].node.hidden = emptyCards.has(id)
+      })
+      fit.sizeMouseBody?.()
       refit()
     }
     const setCardClosed = (id, closed) => {

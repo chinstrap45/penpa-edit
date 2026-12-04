@@ -5,11 +5,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, DESK_SIZE, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool,
+  cardsMenuItem, CLOSEABLE_CARDS, CLOSED_KEY_SUFFIX, closeCardsMenu, DESK_SIZE, LAYOUT_KEY, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool,
   toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
 } from './page.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
-import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -80,19 +79,65 @@ describe('The Cards menu', () => {
     await openSettings(page)
     assert.equal(await page.getByRole('switch', { name: 'Show Mouse card' }).count(), 0, 'Settings no longer shows or hides Mouse')
   })
+})
 
-  it('resets the layout from its last item and leaves a closed card closed', async () => {
-    opened = await open()
-    const { page } = opened
-    const fitted = await read(page)
-    await closeByX(page, 'Recent')
-    await dragFrom(page, await headPoint(page, 'Board'), 40, 30)
-    await openCardsMenu(page)
-    await page.getByRole('menuitem', { name: 'Reset layout' }).click()
-    const reset = await settle(async () => (await read(page)).cards.Board.x, fitted.cards.Board.x)
-    assert.equal(near(reset, fitted.cards.Board.x), true, 'the Board is back in place')
-    assert.equal((await read(page)).cards.Recent, null, 'Recent stays closed')
-  })
+const resetFromMenu = async (page) => {
+  await openCardsMenu(page)
+  await page.getByRole('menuitem', { name: 'Reset layout' }).click()
+  await closeCardsMenu(page)
+}
+
+// Everything the page keeps but what Reset layout is there to forget.
+const keptApartFromLayout = (page) => page.evaluate(([layoutKey, suffix]) => Object.fromEntries(Object.entries(localStorage)
+  .filter(([key]) => key !== layoutKey && !key.endsWith(suffix))), [LAYOUT_KEY, CLOSED_KEY_SUFFIX])
+
+const menuState = async (page) => {
+  await openCardsMenu(page)
+  const items = await page.locator('wa-dropdown[open] wa-dropdown-item[type="checkbox"]').evaluateAll((nodes) =>
+    nodes.map((node) => [node.textContent.trim(), node.disabled, node.checked]))
+  await closeCardsMenu(page)
+  return items
+}
+
+describe('Reset layout brings closed cards back', () => {
+  let opened
+  afterEach(async () => { await opened?.context.close() })
+
+  for (const [from, reset] of [['the Cards menu', resetFromMenu], ['Settings', resetLayoutInSettings]]) {
+    it(`from ${from}: cards closed, others moved and resized, give the first visit's desk`, async () => {
+      opened = await open()
+      const { page } = opened
+      const first = await read(page)
+      const firstMenu = await menuState(page)
+      for (const name of ['Rules', 'Pinned', 'Recent']) await closeByX(page, name)
+      await dragFrom(page, await headPoint(page, 'Mode'), -300, 60)
+      await dragFrom(page, await handlePoint(page, 'Mouse', 'right'), 90, 0)
+      await dragFrom(page, await headPoint(page, 'Board'), 40, 30)
+      const kept = await keptApartFromLayout(page)
+
+      await reset(page)
+      assertSamePlaces(await read(page), first, 'reset')
+      assert.deepEqual(await menuState(page), firstMenu)
+      assert.deepEqual(await keptApartFromLayout(page), kept, 'pins, presets and settings are untouched')
+    })
+
+    it(`from ${from}: every card closed before this load comes back`, async () => {
+      opened = await open()
+      const { page } = opened
+      const first = await read(page)
+      for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
+      await page.reload()
+      await waitForDesk(page)
+      await useUnpinnedTool(page)
+
+      await reset(page)
+      assertSamePlaces(await read(page), first, 'reset')
+      await page.reload()
+      await waitForDesk(page)
+      await useUnpinnedTool(page)
+      assertSamePlaces(await read(page), first, 'reset, reloaded')
+    })
+  }
 })
 
 describe('Each closeable card closes by its x and reopens from the Cards menu', () => {
