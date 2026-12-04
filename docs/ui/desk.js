@@ -9,6 +9,8 @@
   const LEFT_COLUMN_WIDTH_PX = 380
   // The right column's width before its pins are fitted: it sizes the fitted Board, and holds where no fit chose a width.
   const RIGHT_COLUMN_WIDTH_PX = 410
+  // The fitted right column's least width at text scale 1, whatever is pinned and with Pinned closed too (Chris, 2026-12-04).
+  const RIGHT_COLUMN_FITTED_MIN_PX = 370
   const MIN_COLUMN_WIDTH_PX = 240
   const MIN_BOARD_WIDTH_PX = 300
   const MIDDLE_ROUNDING_PX = 1
@@ -255,7 +257,7 @@
       saved[id] = { ...saved[id], x: node.offsetLeft, y: node.offsetTop }
     }
 
-    // `pinsCardWidthUncut`: the Pinned card's width that cuts no pin's name, or with nothing pinned not the line saying how to pin.
+    // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card closed.
     // `recentCardHeightAtOneRow`: the Recent card's height with one row of chips, the room kept for it while it is empty.
     // `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are sized for at
     // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtThreeRows`: the Pinned
@@ -640,8 +642,8 @@
       leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
 
       if (hasRight) {
-        // The cards' text grows with the desk, so their least widths do too: Mode's swatches are cut in a narrower card.
-        const least = Math.round(columnMinWidth(RIGHT_COLUMN) * textScale())
+        // The cards' text grows with the desk, so the column's least width does too.
+        const least = Math.round(RIGHT_COLUMN_FITTED_MIN_PX * textScale())
         const wanted = clamp(fit.pinsCardWidthUncut(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
         const fitted = Math.min(wanted, width - gapCount * DESK_MARGIN_PX - boardWidth - leftMin)
         const givenUp = rightWidth - fitted

@@ -20,7 +20,8 @@ const LONG_RULES_PINS = ['Surface', 'Line Normal', 'Line x']
 const TALL_PINS = ['Line Normal', 'Number Normal']
 // A window too short for Mode at the right column's middle once Pinned holds one row: Mode sits under where three rows
 // of pins would end.
-const SHORT = { width: 1366, height: 580 }
+// Short, with just room under three rows of pins for Mode and Recent.
+const SHORT = { width: 1366, height: 600 }
 const FIT_TOOLTIP = 'Double-click to fit automatically'
 
 function readCardsInPage (names) {

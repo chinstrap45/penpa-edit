@@ -2,7 +2,7 @@
 // Rules or the Board.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_UNFITTED_PX, sameBox, steady } from './desk-layout.mjs'
+import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, sameBox, steady } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, chipName, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -34,10 +34,11 @@ const CELLS_UNFITTED = {
 // The Rules card's width beside the unfitted right column, which it now beats by RULES_GAIN_PX at least.
 const LONG_RULES_UNFITTED = [[SIZES[1], 264], [SIZES[2], 261]]
 const RULES_GAIN_PX = 40
-// desk.js's MIN_SIZE: the widest of the Pinned, Mode and Recent cards' least widths.
-const RIGHT_COLUMN_MIN_PX = 280
-// "Sudoku Normal", longer than either of Slitherlink's pinned names.
-const LONGER_NAMED_PIN = { mode: 'sudoku', submode: '1', style: null }
+// desk.js's least fitted right column, at text scale 1; at 2560x1440 the text scale is HUGE_TEXT_SCALE.
+const RIGHT_COLUMN_FLOOR_PX = 370
+const HUGE_TEXT_SCALE = 1.5
+// "Edge arrows, green": two chips of it need more than the least column at 2560x1440, and less than the widest.
+const LONGER_NAMED_PIN = { mode: 'symbol', submode: 'arrow_fouredge_E', style: null }
 // "Arrow, graphic, in a circle": two columns of it are wider than a 1280px desk has beside the grid.
 const LONGEST_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 
@@ -104,13 +105,13 @@ describe('the right column of the fitted desk', () => {
     })
   }
 
-  it('narrows to the pin hint with nothing pinned, and the Board takes the rest', async () => {
+  it('is its least width with nothing pinned, and the Board takes the rest', async () => {
     const { context, page } = await open('no-rules', LAPTOP)
     try {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
       const { desk, cards } = await readDesk(page)
-      assert.ok(cards.Pinned.w < RIGHT_COLUMN_UNFITTED_PX, `Pinned is ${cards.Pinned.w}px`)
+      assert.equal(cards.Pinned.w, RIGHT_COLUMN_FLOOR_PX)
       assert.ok(cards.Board.w > desk.w - 700, `the Board is ${cards.Board.w}px of ${desk.w}px`)
     } finally {
       await context.close()
@@ -122,7 +123,7 @@ describe('the right column of the fitted desk', () => {
     try {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
-      await readDesk(page)
+      assert.equal((await readDesk(page)).cards.Pinned.w, RIGHT_COLUMN_FLOOR_PX * HUGE_TEXT_SCALE)
       const cut = await page.evaluate(() => {
         const card = document.querySelector('section[aria-label="Mode"]').getBoundingClientRect()
         return [...document.querySelectorAll('section[aria-label="Mode"] .ui-stylebtn')]
@@ -151,7 +152,7 @@ describe('the right column of the fitted desk', () => {
     }
   })
 
-  it('leaves the grid its size where a pin needs more than the desk has, and cuts the name', async () => {
+  it('leaves the grid its size where a pin needs more than the desk has, and wraps the name', async () => {
     const { context, page } = await open('sudoku-9x9', SIZES[0])
     try {
       await page.evaluate((tool) => window.pinList.list.replace([tool]), LONGEST_NAMED_PIN)
@@ -162,18 +163,18 @@ describe('the right column of the fitted desk', () => {
       const cell = await cellSize(page)
       assert.ok(cell >= CELLS_UNFITTED['sudoku-9x9'][0], `the cell is ${cell}px`)
       assert.ok(desk.cards.Mouse.w >= LEFT_COLUMN_MIN_PX, `Mouse is ${desk.cards.Mouse.w}px`)
-      assert.equal((await cutPins(page)).length, 1, 'the name that does not fit is cut')
+      assert.deepEqual(await cutPins(page), [], 'the name that does not fit its line is whole')
     } finally {
       await context.close()
     }
   })
 
-  it('is its least width with Pinned closed, which has no name to show', async () => {
+  it('is its least width with Pinned closed too', async () => {
     const { context, page } = await open('sudoku-9x9', LAPTOP)
     try {
       await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Close Pinned card' }).click()
       const { cards } = await readDesk(page)
-      assert.equal(cards.Mode.w, RIGHT_COLUMN_MIN_PX)
+      assert.equal(cards.Mode.w, RIGHT_COLUMN_FLOOR_PX)
     } finally {
       await context.close()
     }

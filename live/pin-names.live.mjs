@@ -1,0 +1,176 @@
+// A Pinned chip's name on `solve.html`: the mode word a small line above it, never cut or shortened at any card width, and a
+// chip height that one row of two-line names does not change.
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { CARDS, overlappingCards, readDeskInPage, sameBox, steady } from './desk-layout.mjs'
+import { galleryEntries } from './gallery-puzzles.mjs'
+import { openSolvePage, useBrowser } from './page.mjs'
+import { pinChips } from './pin-card.mjs'
+import { settleTo } from './settle.mjs'
+
+const browser = useBrowser()
+
+const SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]
+const LAPTOP = SIZES[1]
+// desk.js's text scale at each of those two.
+const TEXT_SCALES = [[LAPTOP, 1], [SIZES[3], 1.5]]
+// desk.css's least height of a chip, its two 1px borders outside it.
+const CHIP_MIN_HEIGHT_PX = 40
+const CHIP_BORDERS_PX = 2
+// desk.js's MIN_SIZE: the Pinned card's least width.
+const PINNED_LEAST_WIDTH = '240px'
+const tool = (mode, submode = null) => ({ mode, submode, style: null })
+// The first needs as tall a Mode card as any of the six, so pinning the rest does not resize Mode, which would re-centre it.
+const SIX_WITH_MODE = [tool('number', '1'), tool('sudoku', '1'), tool('sudoku', '2'), tool('sudoku', '3'), tool('number', '7'), tool('line', '1')]
+// A name with no mode word, long enough to need two lines in a narrow card.
+const LONG_PLAIN = tool('symbol', 'arrow_GP_C')
+
+let entries = null
+const open = async (viewport) => {
+  entries ??= galleryEntries(browser())
+  const { link } = (await entries).find((entry) => entry.id === 'no-rules')
+  return openSolvePage(browser(), link, { contextOptions: { viewport } })
+}
+
+const withPage = async (viewport, run) => {
+  const { context, page } = await open(viewport)
+  try {
+    await run(page)
+  } finally {
+    await context.close()
+  }
+}
+
+const pin = async (page, tools) => {
+  await page.evaluate((list) => window.pinList.list.replace(list), tools)
+  await settleTo(() => pinChips(page).count(), tools.length)
+}
+
+// Each Pinned chip as drawn: what of its name is outside it, how many lines the name itself takes under the mode word, the
+// words broken across lines, and the boxes of its parts.
+const readChipsInPage = () => [...document.querySelectorAll('section[aria-label="Pinned"] .ui-chip')].map((chip) => {
+  const main = chip.querySelector('.ui-chip-main')
+  const label = main.querySelector('.ui-chip-label')
+  const mode = label.querySelector('.ui-mode')
+  const full = main.getAttribute('aria-label').replace(/^[ZXCV] /, '')
+  const nameNode = [...label.childNodes].at(-1)
+  const rectsOf = (node, start, end) => {
+    const range = document.createRange()
+    if (start === undefined) {
+      range.selectNodeContents(node)
+    } else {
+      range.setStart(node, start)
+      range.setEnd(node, end)
+    }
+    return [...range.getClientRects()].filter((rect) => rect.width > 0.5)
+  }
+  const box = main.getBoundingClientRect()
+  const outside = rectsOf(label).some((rect) => rect.left < box.left - 0.5 || rect.right > box.right + 0.5 ||
+    rect.top < box.top - 0.5 || rect.bottom > box.bottom + 0.5)
+  const text = nameNode.textContent
+  const words = [...text.matchAll(/\S+/g)].map((match) => ({ word: match[0], rects: rectsOf(nameNode.firstChild ?? nameNode, match.index, match.index + match[0].length) }))
+  const style = label.ownerDocument.defaultView.getComputedStyle(label)
+  return {
+    full,
+    whole: label.textContent.replace(/\s+/g, '') === full.replace(/\s+/g, '') && !outside && style.textOverflow !== 'ellipsis',
+    mode: mode?.textContent ?? null,
+    nameLines: new Set(words.flatMap(({ rects }) => rects.map((rect) => Math.round(rect.top)))).size,
+    split: words.filter(({ rects }) => rects.length > 1).map(({ word }) => word),
+    height: chip.offsetHeight,
+    modeBottom: mode?.getBoundingClientRect().bottom ?? null,
+    nameTop: words[0]?.rects[0]?.top ?? null,
+    modeSize: mode && parseFloat(getComputedStyle(mode).fontSize),
+    size: parseFloat(style.fontSize),
+    offCentre: Math.abs((label.getBoundingClientRect().top + label.getBoundingClientRect().bottom) / 2 - (box.top + box.bottom) / 2)
+  }
+})
+
+const readChips = (page) => page.evaluate(readChipsInPage)
+
+// Every listed tool pinned in turn, four at a time, each chip read as drawn.
+const readEveryTool = async (page) => {
+  const count = await page.evaluate(() => engine.listTools().length)
+  const chips = []
+  for (let i = 0; i < count; i += 4) {
+    const batch = await page.evaluate((from) => engine.listTools().slice(from, from + 4).map((t) => ({ mode: t.mode, submode: t.submode, style: null })), i)
+    await pin(page, batch)
+    chips.push(...await readChips(page))
+  }
+  assert.ok(chips.length > 100 && chips.length === count, `${chips.length} of ${count} tools read`)
+  return chips
+}
+
+const resizePinned = (page, width) => page.getByRole('region', { name: 'Pinned' }).evaluate((card, w) => { card.style.width = w }, width)
+
+describe('every tool pinned in turn in a fresh layout', () => {
+  for (const size of SIZES) {
+    it(`shows its whole name in its chip at ${size.width}x${size.height}, on one line under a mode word`, async () => {
+      await withPage(size, async (page) => {
+        const chips = await readEveryTool(page)
+        assert.deepEqual(chips.filter((c) => !c.whole).map((c) => c.full), [], 'names not whole')
+        assert.deepEqual(chips.filter((c) => c.mode && c.nameLines !== 1).map((c) => c.full), [], 'names on two lines under their mode')
+      })
+    })
+  }
+
+  it('shows its whole name in a Pinned card resized to its least width', async () => {
+    await withPage(LAPTOP, async (page) => {
+      await resizePinned(page, PINNED_LEAST_WIDTH)
+      const chips = await readEveryTool(page)
+      assert.deepEqual(chips.filter((c) => !c.whole).map((c) => c.full), [])
+      assert.ok(chips.some((c) => c.full === 'Number Candidates'), 'the one tool with a short name is among them')
+    })
+  })
+})
+
+describe('a Pinned chip', () => {
+  it('puts the mode word in a smaller line above the name, and centres a name that has none', async () => {
+    await withPage(LAPTOP, async (page) => {
+      await pin(page, [SIX_WITH_MODE[1], tool('surface')])
+      const [sudoku, surface] = await readChips(page)
+      assert.equal(sudoku.mode, 'Sudoku')
+      assert.ok(sudoku.modeBottom <= sudoku.nameTop + 1, `the mode ends at ${sudoku.modeBottom}, the name starts at ${sudoku.nameTop}`)
+      assert.ok(sudoku.modeSize < sudoku.size, `${sudoku.modeSize}px against ${sudoku.size}px`)
+      assert.equal(surface.mode, null)
+      assert.ok(surface.offCentre <= 1, `${surface.offCentre}px off the chip's middle`)
+    })
+  })
+
+  for (const [size, scale] of TEXT_SCALES) {
+    it(`has the same least height as every chip and empty slot at text scale ${scale}`, async () => {
+      await withPage(size, async (page) => {
+        const heights = () => page.evaluate(() => [...document.querySelectorAll('.ui-pins > *')].map((node) => node.offsetHeight))
+        const least = CHIP_MIN_HEIGHT_PX * scale + CHIP_BORDERS_PX
+        await pin(page, [])
+        assert.deepEqual(await heights(), [least, least, least, least], 'the empty slots')
+        await pin(page, [tool('surface'), SIX_WITH_MODE[1]])
+        assert.deepEqual(await heights(), [least, least], 'a one-line chip and a two-line one')
+      })
+    })
+  }
+
+  it('wraps a long name between words, its chip growing', async () => {
+    await withPage(LAPTOP, async (page) => {
+      await resizePinned(page, '340px')
+      await pin(page, [LONG_PLAIN, tool('surface')])
+      const [long] = await readChips(page)
+      assert.deepEqual([long.whole, long.split], [true, []])
+      assert.ok(long.nameLines > 1 && long.height > CHIP_MIN_HEIGHT_PX + CHIP_BORDERS_PX, `${long.nameLines} lines in ${long.height}px`)
+    })
+  })
+})
+
+describe('six tools with a mode word pinned in a fresh layout', () => {
+  for (const size of SIZES) {
+    it(`do not move Mode or put Pinned over it at ${size.width}x${size.height}`, async () => {
+      await withPage(size, async (page) => {
+        await pin(page, SIX_WITH_MODE.slice(0, 1))
+        const before = (await steady(page, readDeskInPage, CARDS)).cards
+        await pin(page, SIX_WITH_MODE)
+        const after = (await steady(page, readDeskInPage, CARDS)).cards
+        assert.ok(sameBox(before.Mode, after.Mode), `Mode ${JSON.stringify(before.Mode)} then ${JSON.stringify(after.Mode)}`)
+        assert.deepEqual(overlappingCards(after), [])
+      })
+    })
+  }
+})

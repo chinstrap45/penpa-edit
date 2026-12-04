@@ -479,7 +479,7 @@
 
   const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
-  // The one name a chip may shorten, when the full name does not fit it (Chris, 2026-12-02).
+  // The one name a Recent chip may shorten, when the full name does not fit it (Chris, 2026-12-02; never Pinned, 2026-12-04).
   const SHORT_NAMES = { 'number/7': 'Candidates' }
 
   // A two-part name's `mode` is drawn smaller and muted beside its `name`; a one-part name has no mode.

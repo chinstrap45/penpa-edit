@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel, pinPaint } = window.pinList
-  const { el, iconButton, onDeskReady, readStored, fitToolName, chipStrip } = window.uiKit
+  const { el, iconButton, onDeskReady, readStored, toolNameNodes } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
@@ -132,35 +132,28 @@
 
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
-    const drawChips = chipStrip(strip)
     fit.pinsCardHeightAtThreeRows = () => {
       const items = [...strip.children]
       const rows = new Set(items.map((item) => item.offsetTop)).size
-      // A strip with no gap set reads `normal`, which is none.
-      const rowHeight = Math.max(0, ...items.map((item) => item.offsetHeight)) + (parseFloat(getComputedStyle(strip).rowGap) || 0)
+      // A row not drawn yet is counted at a chip's least height, its borders outside it. A strip with no gap set reads
+      // `normal`, which is none.
+      const [item] = items
+      const leastRow = parseFloat(getComputedStyle(item).minHeight) + item.offsetHeight - item.clientHeight
+      const rowHeight = leastRow + (parseFloat(getComputedStyle(strip).rowGap) || 0)
       return cards.pins.node.offsetHeight + Math.max(0, 3 - rows) * rowHeight
     }
 
     let chips = []
-    // The hint is the one line that says how to pin; 0 for a closed card, whose head measures nothing.
-    function widthForHint () {
-      const { node, head } = cards.pins
-      head.style.width = 'max-content'
-      const width = head.getBoundingClientRect().width
-      head.style.width = ''
-      return width && Math.ceil(width) + node.offsetWidth - node.clientWidth
-    }
+    // 0 with nothing pinned, and for a closed card, whose strip measures nothing: the column's least width is the desk's.
     fit.pinsCardWidthUncut = () => {
       if (!chips.length) {
-        return widthForHint()
+        return 0
       }
-      // Under max-content columns each chip takes the width its whole name needs.
+      // Under max-content columns each chip takes the width that wraps nothing of its name.
       strip.style.gridTemplateColumns = 'repeat(2, max-content)'
-      chips.forEach((chip) => chip.fitName())
-      const widest = Math.max(...chips.map((chip) => chip.node.getBoundingClientRect().width))
+      const widest = Math.max(...chips.map((chip) => chip.getBoundingClientRect().width))
       const around = cards.pins.node.offsetWidth - strip.clientWidth
       strip.style.gridTemplateColumns = ''
-      chips.forEach((chip) => chip.fitName())
       // A strip with no gap set reads `normal`, which is none.
       return Math.ceil(2 * widest + (parseFloat(getComputedStyle(strip).columnGap) || 0)) + around
     }
@@ -184,18 +177,18 @@
     let dragged = null
 
     // The hold key works only in Sudoku, where `holdTools` lists it.
-    function chipTitle (pin, slot, hidden) {
+    function chipTitle (pin, slot) {
       const jumpKey = slotKey(slot)
       const holdKey = engine.holdTools().find((hold) => toolKey(hold.tool) === toolKey(pin))?.key
       const keys = [...(jumpKey ? [jumpKey] : []), ...(holdKey ? [`hold ${holdKey}`] : [])]
-      const name = chipTooltip(toolOf(pin), hidden)
+      const name = chipTooltip(toolOf(pin), false)
       return keys.length ? `${name} (${keys.join(', ')})` : name
     }
 
     function chip (pin, slot, current) {
       const label = chipLabel(toolOf(pin))
       const shortcut = slotKey(slot)
-      const text = el('span', { class: 'ui-chip-label' })
+      const text = el('span', { class: 'ui-chip-label' }, toolNameNodes(nameParts(toolOf(pin))))
       // The space is not drawn (flex items drop it); it keeps the chip's text readable as "Z Wall".
       const main = el('button', {
         type: 'button',
@@ -203,7 +196,7 @@
         'aria-pressed': String(current),
         'aria-label': [shortcut, label].filter(Boolean).join(' ')
       }, [el('span', { class: 'ui-chip-num' }, [shortcut ?? '']), ' ', text])
-      const fitName = () => main.setAttribute('title', chipTitle(pin, slot, fitToolName(text, nameParts(toolOf(pin)))))
+      main.setAttribute('title', chipTitle(pin, slot))
       const unpin = el('button', { type: 'button', class: 'ui-chip-unpin', 'aria-label': `Unpin ${label}`, title: `Unpin ${label}` })
       unpin.innerHTML = REMOVE_ICON
       const choose = () => {
@@ -244,7 +237,7 @@
           list.move(dragged, pin, e.clientX < left + width / 2)
         }
       })
-      return { node, fitName }
+      return node
     }
 
     const unpinUndoOffer = (tool) => {
@@ -349,7 +342,7 @@
       unpinAll.node.hidden = !list.length
       hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      drawChips(chips, ...SHORTCUT_LABELS.map((_, slot) => emptySlot(slot)))
+      strip.replaceChildren(...(chips.length ? chips : SHORTCUT_LABELS.map((_, slot) => emptySlot(slot))))
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

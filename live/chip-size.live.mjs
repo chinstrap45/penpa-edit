@@ -126,7 +126,7 @@ describe('a chip', () => {
     }
   })
 
-  it('cuts a label longer than its column with an ellipsis, the minus staying inside', async () => {
+  it('wraps a label longer than its column, the minus staying inside', async () => {
     const { page } = opened
     const longest = await page.evaluate(() => {
       const { chipLabel } = window.toolGuide
@@ -136,12 +136,12 @@ describe('a chip', () => {
     const short = { mode: 'wall', submode: null }
     await pinFirst(page, [longest, short])
     const [long, other] = await readChips(page, 'Pinned')
-    assert.deepEqual({ cut: long.cut, overflow: long.overflow }, { cut: true, overflow: 'ellipsis' })
+    assert.deepEqual({ cut: long.cut, overflow: long.overflow }, { cut: false, overflow: 'clip' })
     assert.equal(Math.round(long.width), Math.round(other.width))
     assert.ok(long.labelRight <= long.lastLeft, `label ends at ${long.labelRight}, minus starts at ${long.lastLeft}`)
     assert.ok(long.lastRight <= long.right, `minus ends at ${long.lastRight}, chip at ${long.right}`)
     const title = await pinChips(page).first().locator('.ui-chip-main').getAttribute('title')
-    assert.ok(title?.length > 0, 'the cut chip has a tooltip')
+    assert.ok(title?.length > 0, 'the chip has a tooltip')
   })
 
   it('has a tooltip with its name when it has neither a plain name nor a key', async () => {
