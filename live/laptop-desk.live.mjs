@@ -22,6 +22,8 @@ const DESK_MARGIN_PX = 14
 const TRIAL_NARROW = { width: 1100, height: 720 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
+// desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
+const MIN_AUTHOR_PX = 60
 // desk.css's --ui-bar-padding.
 const BAR_PADDING_PX = 14
 // The Board card's smallest width (desk.js's MIN_SIZE).
@@ -200,7 +202,7 @@ describe('the top bar on a laptop screen', () => {
       const seen = []
       const observer = new ResizeObserver(() => {
         const heading = bar.querySelector('.ui-heading').getBoundingClientRect()
-        seen.push(heading.right > bar.querySelector('wa-button').getBoundingClientRect().left)
+        seen.push(heading.right > bar.querySelector(':scope > wa-button').getBoundingClientRect().left)
       })
       observer.observe(spacer)
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -233,18 +235,77 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(clearance >= HEADING_GAP_PX - SLACK_PX, true, `the buttons stand ${clearance}px off the heading`)
   }
 
-  it('goes compact without overlap beside a two-deep trial at 1100px wide (#624)', async () => {
-    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
-    await twoDeep(page)
-    assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.matches('.is-compact')), false, 'the short title leaves the buttons full size (the premise)')
-    const full = (await steady(page, readBarInPage)).buttonHeight
-    assert.equal(await growTitleUntilCompact(page), true, 'a long enough title makes the bar compact')
+  // Long enough to be cut beside a two-deep trial on the narrower screens, and to make the bar compact at 1100px.
+  const SIXTY_BY_THIRTY = { ...LONG_RULES_PUZZLE, title: 'A sixty character title that no narrow bar can hold in full!', author: 'An author with thirty letters!' }
+
+  const barState = async (page) => {
     const read = await steady(page, readBarInPage)
+    return {
+      read,
+      look: {
+        compact: await page.locator('.ui-bar').evaluate((bar) => bar.matches('.is-compact')),
+        controls: read.controls.filter((c) => !c.name.startsWith('Trial'))
+      }
+    }
+  }
+
+  for (const viewport of [TRIAL_NARROW, LAPTOPS[0], LAPTOPS[1], WIDE]) {
+    for (const [name, puzzle] of [['a short heading', LONG_HEADING], ['a long heading', SIXTY_BY_THIRTY]]) {
+      it(`keeps Undo and everything right of it in place and its size through trials, the heading clear, with ${name} at ${viewport.width}px wide (#640)`, async () => {
+        const page = await open(puzzle, viewport)
+        const none = await barState(page)
+        if (puzzle === SIXTY_BY_THIRTY && viewport === TRIAL_NARROW) {
+          assert.deepEqual([none.look.compact, none.read.titleCut], [true, true], 'compact, and the title cut, with no trial (the premise)')
+        }
+        const stays = async (when) => {
+          const now = await barState(page)
+          assert.deepEqual(now.look, none.look, when)
+          assertClear(now.read)
+          return now
+        }
+        for (const depth of [1, 2]) {
+          await barButton(page, 'Try').click()
+          await page.getByText(`Trial ${depth}`, { exact: true }).waitFor()
+          await stays(`with ${depth} deep`)
+        }
+        await barButton(page, 'Discard').click()
+        await page.getByText('Trial 1', { exact: true }).waitFor()
+        await stays('back to one deep')
+        await barButton(page, 'Discard').click()
+        await page.getByText('Trial 1', { exact: true }).waitFor({ state: 'hidden' })
+        const closed = await stays('with the trials closed')
+        assert.deepEqual(closed.read.heading, none.read.heading, 'and the heading is back as it was')
+      })
+    }
+  }
+
+  it('moves a centred heading to the left end, still whole, when a two-deep trial takes the centre (#640)', async () => {
+    const page = await open(LONG_HEADING, WIDE)
+    const { read: centred } = await barState(page)
+    assert.equal(near(centred.heading.x + centred.heading.w / 2, centred.bar.x + centred.bar.w / 2), true, 'centred with no trial (the premise)')
+    await twoDeep(page)
+    await settleTo(async () => near((await barState(page)).read.heading.x, centred.bar.x + BAR_PADDING_PX), true, 'at the left end')
+    const { read } = await barState(page)
+    assert.deepEqual([read.titleCut, read.authorCut], [false, false], 'and whole')
+    assertClear(read)
+  })
+
+  it('cuts a heading beside a two-deep trial at 1100px wide, leaving the buttons full size, and makes it whole again (#624, #640)', async () => {
+    const page = await open(LONG_HEADING, TRIAL_NARROW)
+    const whole = await barState(page)
+    assert.deepEqual([whole.look.compact, whole.read.titleCut, whole.read.authorCut], [false, false, false], 'whole, beside full-size buttons, with no trial (the premise)')
+    await twoDeep(page)
+    await settleTo(async () => (await barState(page)).read.titleCut, true, 'the title is cut')
+    const { read, look } = await barState(page)
+    assert.equal(look.compact, false, 'the buttons keep their size')
     assert.equal(near(read.heading.x, read.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(read.heading)}`)
-    assert.equal(read.buttonHeight < full, true, `buttons ${read.buttonHeight}px compact, ${full}px before`)
     assertClear(read)
     assert.deepEqual(read.controls.filter((c) => c.x + c.w > read.bar.x + read.bar.w + SLACK_PX).map((c) => c.name), [], 'and every control is on screen')
-    assert.equal(read.titleCut, false, 'the title is whole')
+    await page.locator('.ui-heading').hover()
+    await settleTo(() => shownTooltips(page), [`${LONG_HEADING.title} by ${LONG_HEADING.author}`], 'the whole heading on hover')
+    await barButton(page, 'Discard all').click()
+    await settleTo(async () => (await barState(page)).read.titleCut, false, 'whole again')
+    assert.deepEqual((await barState(page)).read.heading, whole.read.heading)
   })
 
   it('has no theme button and no Reset layout button, and Penpa+ is a text button', async () => {
@@ -332,6 +393,28 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(read.authorWidth > 0, true, 'and some of it shows')
     await hoverHeading(page)
     await settleTo(() => shownTooltips(page), [`Long rules by ${author}`], 'the hover shows both in full')
+  })
+
+  it('shows a cut author at a width that says something, or not at all, whatever room the title leaves it (#640)', async () => {
+    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: 'An author with thirty letters!' }, TRIAL_NARROW)
+    await twoDeep(page)
+    await barButton(page, 'Discard').click()
+    await page.getByText('Trial 1', { exact: true }).waitFor()
+    // The title grows one narrow letter at a time, so the room left to the author passes through every width.
+    const widths = await page.evaluate(async () => {
+      const title = document.querySelector('.ui-title')
+      const author = document.querySelector('.ui-author')
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const seen = []
+      for (let letters = 0; letters < 80; letters++) {
+        title.textContent += 'i'
+        await frames()
+        if (author.scrollWidth > author.clientWidth || author.getBoundingClientRect().width === 0) seen.push(author.getBoundingClientRect().width)
+      }
+      return seen
+    })
+    assert.deepEqual(widths.filter((w) => w > 0 && w < MIN_AUTHOR_PX - SLACK_PX), [], 'no author cut to a stub')
+    assert.deepEqual([widths.some((w) => w > 0), widths.includes(0)], [true, true], 'the sweep saw it cut and saw it gone')
   })
 
   it('brings the heading back as room returns, and settles (#630)', async () => {

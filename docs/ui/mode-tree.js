@@ -46,7 +46,8 @@
         made.names = rowNames(tool, label, place.plainName, parent)
         // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
         made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
-        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, ...made.oldNames]
+        // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
+        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...made.oldNames]
         made.text = fields.join(' ').toLowerCase()
         made.looseText = looseText(fields)
         made.shownNames = [label, place.plainName]

@@ -95,9 +95,10 @@
     }
     if (tool.mode === 'symbol') {
       const plainName = capitalised(submodeLabel(tool))
-      const description = tool.onOff
+      const use = tool.onOff
         ? 'Shape at the cursor; digits switch its parts on and off.'
         : 'Shape at the cursor; digits pick its variant.'
+      const description = [SHAPE_NOTES[tool.submode], use].filter(Boolean).join(' ')
       return { group: 'symbols', plainName, description }
     }
     return { group: 'symbols', plainName: tool.name, description: '' }
@@ -119,7 +120,7 @@
       sizes('Hexagon, flat', 'hexflat', ['LL', 'L', 'M', 'S', 'SS'])
     ]],
     ['Arrows', [
-      blackGreyWhite('Arrow', 'arrow_B'), blackGreyWhite('Arrow, notched', 'arrow_N'), blackGreyWhite('Arrow, triangle', 'arrow_tri'),
+      blackGreyWhite('Arrow, fat', 'arrow_B'), blackGreyWhite('Arrow, thin', 'arrow_N'), blackGreyWhite('Arrow, triangle', 'arrow_tri'),
       ['Edge arrows', ['symbol/arrow_fouredge_B', 'symbol/arrow_fouredge_G', 'symbol/arrow_fouredge_E']],
       ...symbols('arrow_GP', 'arrow_GP_C', 'arrow_Short', 'arrow_S', 'arrow_cross', 'arrow_eight', 'arrow_fourtip'), ...combis('arrowS')
     ]],
@@ -179,11 +180,12 @@
   // An effect says what appears on the board; the dot token in one is drawn in the 2nd colour (`SECOND_COLOUR_DOT`).
   const CYCLE_END = 'clear'
   const clearing = (noun) => `starting on ${noun}: clear it`
-  const SQUARE_ONLY = 'square grids only'
+  // A row's third part: its gesture works on a grid of square cells alone, so no other grid's card has the row.
+  const SQUARE_ONLY = { squareOnly: true }
   const REMOVE_DRAG = ['Ctrl/Shift + drag', 'from a selected cell: those cells leave the selection']
   const selectRows = (what, double) => [
     ['Ctrl/Shift + click', 'cell added to the selection, again: removed'],
-    ['Alt + drag', `rectangle of cells selected (${SQUARE_ONLY})`],
+    ['Alt + drag', 'rectangle of cells selected', SQUARE_ONLY],
     ['Double click', `every cell with the same ${what} selected${double ? `; ${double}` : ''}`]
   ]
   const selecting = (what, digit, { extra = [], after = [], double } = {}) => {
@@ -221,8 +223,8 @@
       drag: 'colour on many cells; starting on a coloured cell: clear many',
       digit: 'pick that colour (0–9)',
       more: [['Right drag', `2nd colour${SECOND_COLOUR_DOT} on many cells; starting on one: clear many`],
-        ['Alt + drag', `colour in a rectangle; starting on the colour: clear it (${SQUARE_ONLY})`],
-        ['Alt + right drag', `2nd colour${SECOND_COLOUR_DOT} in a rectangle (${SQUARE_ONLY})`]]
+        ['Alt + drag', 'colour in a rectangle; starting on the colour: clear it', SQUARE_ONLY],
+        ['Alt + right drag', `2nd colour${SECOND_COLOUR_DOT} in a rectangle`, SQUARE_ONLY]]
     },
     'multicolor/': selecting('colour', 'that colour (0–9) added to the selected cells, again: removed', { extra: [REMOVE_DRAG] }),
     'combi/blpo': {
@@ -330,7 +332,7 @@
     'sudoku/1': selecting('digit', 'digit in the selected cells', {
       extra: [REMOVE_DRAG],
       after: [
-        ['Shift + digit', `corner mark in the selected cells (${SQUARE_ONLY})`], ['Ctrl + digit', 'centre mark in the selected cells']]
+        ['Shift + digit', 'corner mark in the selected cells', SQUARE_ONLY], ['Ctrl + digit', 'centre mark in the selected cells']]
     }),
     'sudoku/2': selecting('digit', 'corner mark in the selected cells', { extra: [REMOVE_DRAG], double: 'on corner marks only: selection cleared' }),
     'sudoku/3': selecting('digit', 'centre mark in the selected cells', { extra: [REMOVE_DRAG] }),
@@ -415,6 +417,18 @@
 
   const SHAPE_NAMES = {
     cross: 'Cross arms',
+    arrow_B_B: 'Arrow, fat black',
+    arrow_B_G: 'Arrow, fat grey',
+    arrow_B_W: 'Arrow, fat white',
+    arrow_N_B: 'Arrow, thin black',
+    arrow_N_G: 'Arrow, thin grey',
+    arrow_N_W: 'Arrow, thin white',
+    arrow_tri_B: 'Arrow, triangle black',
+    arrow_tri_G: 'Arrow, triangle grey',
+    arrow_tri_W: 'Arrow, triangle white',
+    bars_B: 'Bars, black',
+    bars_G: 'Bars, grey',
+    bars_W: 'Bars, white',
     arrow_cross: 'Arrow cross',
     arrow_Short: 'Arrow, short and fat',
     arrow_S: 'Arrow, small',
@@ -448,6 +462,9 @@
     slovak: 'Slovak sums',
     angleloop: 'Angle loop'
   }
+
+  // What a shape's name leaves out, for its description and so for the search.
+  const SHAPE_NOTES = Object.fromEntries(['B', 'G', 'W'].map((colour) => [`arrow_N_${colour}`, 'Notched arrow.']))
 
   const submodeLabel = (tool) => (tool.mode === 'symbol' && SHAPE_NAMES[tool.submode]) || tool.submodeName
 

@@ -29,6 +29,7 @@ const DRAG_MOVES = 5
 const INTERRUPTIONS = ['Escape', 'resize', 'blur']
 const RELOAD_TIMEOUT_MS = 30000
 const PAUSE_KEY = 'F4'
+const THEME_OPTIONS = { system: 'Same as my system', light: 'Light', dark: 'Dark' }
 // The pins' own unpin buttons (docs/ui/pins.js): a role-and-name match on "Unpin " also takes the "Unpin all" button.
 // `live/unpin-all.live.mjs` checks it finds one per pin on the real page.
 export const UNPIN_SELECTOR = '.ui-pins .ui-chip-unpin'
@@ -457,12 +458,12 @@ export const KINDS = [
     kind: 'theme',
     area: 'theme',
     weight: 1,
-    arg: fc.constantFrom('light', 'dark'),
-    label: (theme) => `switch to the ${theme} theme in Settings`,
+    arg: fc.constantFrom(...Object.keys(THEME_OPTIONS)),
+    label: (theme) => `choose ${THEME_OPTIONS[theme]} as the theme in Settings`,
     run: (page, theme) => inSettings(page, async (dialog) => {
       await showSection(page, 'Page')
       await dialog.getByRole('combobox', { name: 'Theme' }).click()
-      await page.getByRole('option', { name: theme === 'dark' ? 'Dark' : 'Light', exact: true }).click()
+      await page.getByRole('option', { name: THEME_OPTIONS[theme], exact: true }).click()
     })
   },
   {

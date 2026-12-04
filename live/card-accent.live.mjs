@@ -99,7 +99,7 @@ for (const theme of ['light', 'dark']) {
       const page = await open(t, theme)
       const ring = RING[theme]
       // The bar is dark in both themes, so its rings are the light accent in both.
-      await assertRing(page, page.locator('.ui-bar wa-button:not([disabled])').first(), ACCENT_LIGHT, 'a bar button', 'base')
+      await assertRing(page, page.locator('.ui-bar wa-button:not([disabled]):visible').first(), ACCENT_LIGHT, 'a bar button', 'base')
       await assertRing(page, pinnedCard(page).locator('.ui-chip-main').first(), ring, 'a pin')
       await assertRing(page, page.getByRole('region', { name: 'Mode' }).getByRole('combobox', { name: 'Tool' }), ring, 'the tool field')
       await page.keyboard.press('Escape')

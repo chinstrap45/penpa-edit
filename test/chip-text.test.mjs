@@ -38,6 +38,26 @@ describe('a tool\'s name', () => {
   })
 })
 
+describe('a symbol named by its colour or weight alone', () => {
+  // Names as `engine.listTools()` gives them.
+  const symbol = (submode, submodeName) => tool('symbol', submode, 'Shape', submodeName)
+
+  it('names the shape first, and spells grey one way', () => {
+    const tools = [
+      symbol('arrow_B_B', 'Fat Black'), symbol('arrow_B_G', 'Fat Grey'), symbol('arrow_B_W', 'Fat White'),
+      symbol('arrow_N_B', 'Thin Black'), symbol('arrow_N_G', 'Thin Grey'), symbol('arrow_N_W', 'Thin White'),
+      symbol('arrow_tri_B', 'Triangular Black'), symbol('arrow_tri_G', 'Triangular Grey'), symbol('arrow_tri_W', 'Triangular White'),
+      symbol('bars_B', 'Bars Black'), symbol('bars_G', 'Bars Gray'), symbol('bars_W', 'Bars White')
+    ]
+    assert.deepEqual(tools.map(chipLabel), [
+      'Arrow, fat black', 'Arrow, fat grey', 'Arrow, fat white',
+      'Arrow, thin black', 'Arrow, thin grey', 'Arrow, thin white',
+      'Arrow, triangle black', 'Arrow, triangle grey', 'Arrow, triangle white',
+      'Bars, black', 'Bars, grey', 'Bars, white'
+    ])
+  })
+})
+
 describe('a chip\'s tooltip', () => {
   it('is the plain name while the chip shows the full name, or the full name for a tool with no plain name', () => {
     assert.equal(chipTooltip(SUDOKU_NORMAL, false), 'Digits')
