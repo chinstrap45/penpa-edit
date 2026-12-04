@@ -8,7 +8,7 @@ import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
 
-const welcome = (page) => page.getByRole('dialog', { name: 'Welcome to ChinStrap' })
+const welcome = (page) => page.getByRole('dialog', { name: 'Welcome to chinstrap45' })
 // The dialog's own element, which holds its slotted text and buttons; the role above is its inner <dialog>, in a shadow root.
 const welcomeBox = (page) => page.locator('wa-dialog.ui-welcome')
 const startButton = (page) => welcomeBox(page).getByRole('button', { name: 'Start solving', exact: true })

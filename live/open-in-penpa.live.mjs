@@ -11,7 +11,7 @@ const PENPA_CELL = 15
 
 const entered = async (page) => (await board(page)).entered
 const open = (page) => page.getByRole('button', { name: 'Penpa+', exact: true })
-const chinStrap = (page) => page.getByRole('button', { name: 'Back to new UI', exact: true })
+const backButton = (page) => page.getByRole('button', { name: 'Back to chinstrap45', exact: true })
 const waitForPenpa = (page) => page.waitForFunction(() => typeof pu !== 'undefined' && !document.querySelector('section[aria-label="Board"]'))
 
 async function openWithEntries () {
@@ -66,14 +66,14 @@ describe('the Penpa+ button', () => {
   })
 })
 
-describe('the Back to new UI button on index.html', () => {
+describe('the Back to chinstrap45 button on index.html', () => {
   it('opens solve.html with every entry made on index.html', async () => {
     const { context, page, link } = await openWithEntries()
     await open(page).click()
     await waitForPenpa(page)
     await page.evaluate(typeDigitInPage, { index: PENPA_CELL, digit: '5' })
     const madeThere = await entered(page)
-    await chinStrap(page).click()
+    await backButton(page).click()
     await waitForDesk(page)
     assert.equal(new URL(page.url()).pathname, '/solve.html', 'the page is the solve page')
     assert.equal(new URL(page.url()).hash, link, 'the address is the link, without the Penpa+ button\'s mark (#376)')
@@ -95,7 +95,7 @@ describe('the Back to new UI button on index.html', () => {
     await page.goto('about:blank')
     await page.goto(cloneLink)
     await waitForPenpa(page)
-    await chinStrap(page).click()
+    await backButton(page).click()
     await waitForDesk(page)
     await settleTo(() => entered(page), madeThere, 'the solve page shows what the Clone had')
     await context.close()
@@ -104,7 +104,7 @@ describe('the Back to new UI button on index.html', () => {
   it('is not on index.html in edit mode', async () => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     assert.equal(await page.locator('#top_button #savetext').count(), 1, 'Penpa+\'s top row is on the page')
-    assert.equal(await chinStrap(page).count(), 0, 'no Back to new UI button')
+    assert.equal(await backButton(page).count(), 0, 'no Back to chinstrap45 button')
     await context.close()
   })
 
@@ -113,14 +113,14 @@ describe('the Back to new UI button on index.html', () => {
     await open(page).click()
     await waitForPenpa(page)
     await page.evaluate(() => { UserSettings.save_current_puzzle = false })
-    await chinStrap(page).click()
+    await backButton(page).click()
     const dialog = page.getByRole('dialog', { name: 'Progress is not being saved' })
     await dialog.waitFor()
     await page.getByRole('button', { name: 'Stay here', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
     assert.equal(new URL(page.url()).pathname, '/index.html', 'Stay here stays')
 
-    await chinStrap(page).click()
+    await backButton(page).click()
     await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
     await waitForDesk(page)
     assert.equal(new URL(page.url()).pathname, '/solve.html', 'Open anyway opens the solve page')

@@ -23,15 +23,16 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Tab cycle**: Tab and Shift+Tab stepping through the pins in the new solve UI. Not the Tab set, which only seeds them.
 - **Review page**: `docs/gallery.html` (the file keeps the name "gallery"): a list of representative puzzles, each opened in `solve.html` inside an iframe at a size the reviewer picks, for going through the solve page by hand.
 - **Upstream**: `swaroopg92/penpa-edit`, the Penpa+ this repo forks.
-- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`.
+- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `chinstrap45`, never
+  ChinStrap, the setter name (the Discord handle in Settings aside).
 - **Redirect script**: `userscript/penpa-redirect.user.js`, which sends upstream's links to the fork.
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps merging. Not "core" or "backend".
 - **Owned file**: an upstream file the fork has taken over, marked `merge=ours`; a merge keeps our side.
-- **First release**: the fork's ChinStrap-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
-- **MVP**: the ChinStrap solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
+- **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
+- **MVP**: the chinstrap45 solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
   milestone before the First release. Not "prototype" (the throwaway variants on `prototype/solve-ui`).
 - **Shared MVP**: the MVP as other solvers first use it, before the engine split: the default solve page for solve links,
-  ChinStrap-branded, reached by fork links. The First release later is the same page on the split engine.
+  chinstrap45-branded, reached by fork links. The First release later is the same page on the split engine.
 - **Welcome**: the solve page's one dialog, shown once on a first visit (marked seen as it opens), showing three things
   to try, each as a picture; Start solving or Escape close it, and Settings' Help section replays it and lists what differs
   from Penpa+'s page. Not "tour": the stepped walk it replaced.

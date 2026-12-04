@@ -5,7 +5,7 @@ The solve page's Penpa+ button opens the fork's own `index.html`, never swaroopg
 ## Why this is out of scope
 
 The button's job is an escape hatch to Penpa+'s page on the same puzzle with the solver's progress, and the round trip back
-through the ChinStrap button (#364). Both rely on the progress store the two pages share in this origin's browser storage.
+through the Back to chinstrap45 button (#364). Both rely on the progress store the two pages share in this origin's browser storage.
 swaroopg92.github.io is another origin with its own storage, so the progress would have to ride in the link itself: long
 links, and a page with no way back to `solve.html`. The redirect userscript also sends swaroopg92 links back to the fork, so
 the button would need it to skip them, or the solver lands on the fork anyway.

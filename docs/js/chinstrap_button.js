@@ -21,7 +21,7 @@ function addChinStrapButton () {
   }
   const button = document.createElement('button')
   button.id = 'chinstrap'
-  button.textContent = 'Back to new UI'
+  button.textContent = 'Back to chinstrap45'
   button.title = 'Open this puzzle in the new solve UI'
   button.addEventListener('click', openInChinStrap)
   document.getElementById('top_button').prepend(button)
