@@ -16,7 +16,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   the Tab key, nor the Tab set or Tab cycle.
 - **Empty slot**: one of the four dashed outlines the Pinned card draws while nothing is pinned, one per jump key, with a
   keycap tab of its own. Only a picture: not a pin, and not clickable.
-- **Keycap**: a modifier key's name drawn as a key (`<kbd>`) in a Mouse card gesture. Not the Keycap tab.
+- **Keycap**: a key's name drawn as a key (`<kbd>`): a modifier in a Mouse card gesture, or each key of a tooltip's
+  shortcut. Not the Keycap tab.
 - **Genre group**: one of the headings the Pinned card's preset list files its built-in presets under (Number placement,
   Loops and paths, Shading, Regions, Objects and placement); each preset is the pins for one genre, or for the genres its name
   lists, which are solved with the same tools. Not a Mode family or a Tool group.
