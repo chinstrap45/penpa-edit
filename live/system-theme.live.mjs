@@ -2,10 +2,13 @@
 // first frames are `solve-loading.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, afterChange, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, afterChange, animationsDone, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+
+// The localStorage key ui/rules-card.js keeps the Rules card's text size under.
+const RULES_TEXT_KEY = 'chinstrap-solve-rules-text-v1'
 
 // Saves `value` as the theme and reloads, so the page opens with it. Not an init script, which would save it again on a
 // later reload.
@@ -114,4 +117,37 @@ describe('the theme "Same as my system"', () => {
       assert.equal(await page.evaluate(() => window.notReloaded), true)
     }
   })
+})
+
+// Runs in the page, on the Theme field's host: how much of its shown choice does not fit.
+function cutOffInPage (host) {
+  const input = host.shadowRoot.querySelector('[part~="display-input"]')
+  return { shown: input.value, cut: Math.max(0, input.scrollWidth - input.clientWidth) }
+}
+
+describe('the Theme field in Settings', () => {
+  // The page's text sizes: the desk's, which grows with the window, and the Rules card's smallest and largest.
+  for (const [size, viewport, rulesText] of [
+    ['the smallest', DESK_SIZE.viewport, 10],
+    ['the largest', { width: 2560, height: 1440 }, 20]
+  ]) {
+    for (const theme of ['light', 'dark']) {
+      it(`shows each choice whole at ${size} text size, in the ${theme} theme`, async (t) => {
+        const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { viewport, colorScheme: theme } })
+        t.after(() => context.close())
+        await page.evaluate(([key, value]) => localStorage.setItem(key, value), [RULES_TEXT_KEY, String(rulesText)])
+        await page.reload()
+        await waitForDesk(page)
+        for (const name of [SYSTEM, 'Light', 'Dark']) {
+          await choose(page, name)
+          await openSettings(page)
+          await showSection(page, 'Page')
+          await animationsDone(page)
+          const field = page.locator('wa-dialog[open] wa-select[label="Theme"]')
+          await settleTo(() => field.evaluate(cutOffInPage), { shown: name, cut: 0 })
+          await closeSettings(page)
+        }
+      })
+    }
+  }
 })

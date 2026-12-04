@@ -429,7 +429,7 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-setting wa-switch::part(label) { margin: 0; }
 .ui-setting wa-select::part(form-control) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 .ui-setting wa-select::part(form-control-label) { margin: 0; font-size: inherit; }
-.ui-setting wa-select::part(form-control-input) { flex: none; width: 190px; }
+.ui-setting wa-select::part(form-control-input) { flex: none; width: 220px; }
 .ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
 .ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
 .ui-sub-setting { margin: 10px 0 0 20px; }
