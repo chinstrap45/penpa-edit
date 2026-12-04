@@ -905,7 +905,6 @@
         storeFlag(closedKey(id), CARD_CLOSED, false)
         cards[id].node.hidden = emptyCards.has(id)
       })
-      fit.sizeMouseBody?.()
       refit()
     }
     const setCardClosed = (id, closed) => {

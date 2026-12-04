@@ -99,7 +99,7 @@ const menuState = async (page) => {
   return items
 }
 
-const mouseBodyHeight = (page) => page.locator('section[aria-label="Mouse"] .ui-body').evaluate((body) => body.style.height)
+const mouseBody = (page) => page.locator('section[aria-label="Mouse"] .ui-body').evaluate((body) => ({ drawn: body.getBoundingClientRect().height, over: body.scrollHeight - body.clientHeight }))
 
 describe('Reset layout brings closed cards back', () => {
   let opened
@@ -127,7 +127,7 @@ describe('Reset layout brings closed cards back', () => {
       opened = await open()
       const { page } = opened
       const first = await read(page)
-      const firstMouseBody = await mouseBodyHeight(page)
+      const firstMouseBody = await mouseBody(page)
       for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
       await page.reload()
       await waitForDesk(page)
@@ -135,7 +135,7 @@ describe('Reset layout brings closed cards back', () => {
 
       await reset(page)
       assertSamePlaces(await read(page), first, 'reset')
-      assert.equal(await mouseBodyHeight(page), firstMouseBody, 'Mouse is sized for its rows again')
+      assert.deepEqual(await mouseBody(page), firstMouseBody, 'Mouse is sized for its rows again')
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)
