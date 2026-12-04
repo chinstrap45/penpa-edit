@@ -5,8 +5,10 @@ The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files
 being merged; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
 The plan is the `/wayfinder` map on the tracker. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
 `swaroopg92.github.io/penpa-edit/` link to the fork with its query and `#` data unchanged, so shared puzzle links open here (Chris,
-2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22); ChinStrap is Chris's setter name, and the page's identity
-only stops naming Swaroop or upstream as its owner, with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
+2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `chinstrap45`, the repo owner's name, and
+never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
+installed copy is known by it) keep it (Chris, 2026-12-03). The page's identity only stops naming Swaroop or upstream as its owner,
+with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
 - **Read `docs/agents.md` first**: upstream's architecture overview and its four rules for AI agents (minimal modifications, readability, no
   guessing, document new code). Rules 1-3 hold here; rule 4 yields to `CODING_STANDARDS.md` rule 6 (a description stays where it
@@ -26,7 +28,7 @@ only stops naming Swaroop or upstream as its owner, with no self-promotion (Chri
   (the nightly upstream merge runs it, and the script's header says how, #431); `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
-  UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's ChinStrap button back to `solve.html` (#364);
+  UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to chinstrap45 button to `solve.html` (#364);
   `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html`, unless the link carries the mark the Penpa+ button adds (#376), and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `chinstrap-solve-theme-v1` localStorage key

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPenpa, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -15,20 +16,31 @@ function headIdentity () {
   return { title: document.title, metas }
 }
 
+// The file's own title is what a tab shows before any script runs.
+describe('the title in the file as served', () => {
+  for (const [name, title] of [['index.html', 'chinstrap45'], ['solve.html', 'chinstrap45'], ['gallery.html', 'chinstrap45 review']]) {
+    it(`${name} is titled "${title}"`, () => {
+      const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
+      assert.equal(source.match(/<title>(.*)<\/title>/)[1], title)
+    })
+  }
+})
+
 describe('the page head', () => {
   for (const [name, options] of PAGES) {
-    it(`${name} names ChinStrap and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta`, async (t) => {
+    it(`${name} names chinstrap45 and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
       const head = await page.evaluate(headIdentity)
-      assert.equal(head.title.includes('ChinStrap'), true, `title: ${head.title}`)
+      assert.equal(head.title.includes('chinstrap45'), true, `title: ${head.title}`)
       const byName = Object.fromEntries(head.metas)
-      assert.equal(byName['og:title'], 'ChinStrap')
-      assert.equal(byName['twitter:title'], 'ChinStrap')
+      assert.equal(byName['og:title'], 'chinstrap45')
+      assert.equal(byName['twitter:title'], 'chinstrap45')
       assert.equal(byName['og:url'], FORK_ADDRESS)
       assert.equal(byName['twitter:url'], FORK_ADDRESS)
       assert.equal(byName['twitter:domain'], 'chinstrap45.github.io')
       assert.doesNotMatch(JSON.stringify(head), /swaroop|Penpa\+/i)
+      assert.doesNotMatch(JSON.stringify(head), /ChinStrap/)
     })
   }
 })
@@ -49,10 +61,10 @@ describe('a popup', () => {
 })
 
 describe('the puzzle title', () => {
-  it('ends the tab title with ChinStrap, not Penpa+', async (t) => {
+  it('ends the tab title with chinstrap45, not Penpa+', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     t.after(() => context.close())
     const title = await page.evaluate(() => { document.getElementById('saveinfotitle').value = 'Mine'; update_title(); return document.title })
-    assert.equal(title, 'Mine - ChinStrap')
+    assert.equal(title, 'Mine - chinstrap45')
   })
 })

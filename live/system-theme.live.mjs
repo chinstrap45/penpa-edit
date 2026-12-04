@@ -100,12 +100,10 @@ describe('the theme "Same as my system"', () => {
 
   it('is followed by the paste page without a reload, and a saved theme there is not moved', async (t) => {
     for (const [saved, before, after] of [[undefined, 'light', 'dark'], [undefined, 'dark', 'light'], ['light', 'light', 'light']]) {
-      const { context, page, box } = await openPastePage(browser(), '', { contextOptions: { ...DESK_SIZE, colorScheme: before } })
+      // Saved before the first load: beside openPastePage's init script, a value written on the page is often lost in a reload.
+      const setup = saved && ((context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, saved]))
+      const { context, page } = await openPastePage(browser(), '', { setup, contextOptions: { ...DESK_SIZE, colorScheme: before } })
       t.after(() => context.close())
-      if (saved !== undefined) {
-        await reopenSaved(page, saved)
-        await box.waitFor()
-      }
       await page.evaluate(() => { window.notReloaded = true })
       const dark = () => page.evaluate(() => [document.documentElement, document.querySelector('.ui-paste-page')]
         .map((node) => node.className.includes('dark')))

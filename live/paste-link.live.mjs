@@ -115,7 +115,7 @@ describe('the paste page\'s look (#193)', () => {
     assert.equal(look.inputTag, 'WA-INPUT')
     assert.equal(look.buttonTag, 'WA-BUTTON')
     assert.equal(look.upgraded, true)
-    assert.equal(await bare.page.getByRole('heading', { name: 'ChinStrap solve page' }).count(), 1)
+    assert.equal(await bare.page.getByRole('heading', { name: 'chinstrap45 solve page' }).count(), 1)
     assert.match(await bare.page.locator('#paste-link-input').getAttribute('placeholder'), /https:\/\/chinstrap45\.github\.io\/penpa-edit\/\S*[?#]\S*p=/, 'an example link')
   })
 
