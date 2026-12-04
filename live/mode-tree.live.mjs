@@ -191,6 +191,24 @@ describe('the Mode card tree', () => {
     await opened.page.keyboard.press('Escape')
   })
 
+  it('finds a renamed symbol by its old words, its new name and Penpa+\'s own name', async () => {
+    const found = (submode) => tree().locator(`[role=treeitem][data-submode="${submode}"]:visible`).count()
+    const typed = {
+      arrow_B_B: ['fat black', 'arrow, fat black', 'arrow_B_B'],
+      arrow_N_G: ['thin grey', 'arrow, thin grey', 'arrow_N_G'],
+      arrow_tri_W: ['triangular white', 'arrow, triangle white', 'arrow_tri_W'],
+      bars_G: ['bars gray', 'bars, grey', 'bars_G']
+    }
+    await reopen()
+    for (const [submode, words] of Object.entries(typed)) {
+      for (const text of words) {
+        await search().fill(text)
+        assert.equal(await found(submode), 1, `"${text}" finds ${submode}`)
+      }
+    }
+    await opened.page.keyboard.press('Escape')
+  })
+
   it('lists Surface as "Shade cells (Surface)", finds it by "shade" as well as by "Surface", and Enter picks it', async () => {
     await reopen({ mode: 'line', submode: '1' })
     for (const typed of ['shade', 'Surface']) {
@@ -475,7 +493,7 @@ describe('Symbols and marks in the tree', () => {
       'Arrow', 'Arrow, notched', 'Arrow, triangle', 'Edge arrows', 'Arrow, graphic', 'Arrow, graphic, in a circle', 'Arrow, short and fat',
       'Arrow, small', 'Arrow cross', 'Arrows, 8-way', 'Arrow tips', 'Arrows in cells (Arrows)'
     ])
-    assert.deepEqual(await childrenOf('Arrow'), ['Fat Black', 'Fat Grey', 'Fat White'])
+    assert.deepEqual(await childrenOf('Arrow'), ['Arrow, fat black', 'Arrow, fat grey', 'Arrow, fat white'])
     assert.deepEqual(await childrenOf('Edge arrows'), ['Edge arrows, black', 'Edge arrows, grey', 'Edge arrows, green'])
     assert.deepEqual(await childrenOf('Signs and small marks'), [
       '○ △ □ ×', 'Cross arms', 'Lines in a cell', 'Frame lines', 'Bars', 'Corner triangles', 'Maths signs', 'Inequality signs', 'Segment digit'

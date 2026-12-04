@@ -415,6 +415,18 @@
 
   const SHAPE_NAMES = {
     cross: 'Cross arms',
+    arrow_B_B: 'Arrow, fat black',
+    arrow_B_G: 'Arrow, fat grey',
+    arrow_B_W: 'Arrow, fat white',
+    arrow_N_B: 'Arrow, thin black',
+    arrow_N_G: 'Arrow, thin grey',
+    arrow_N_W: 'Arrow, thin white',
+    arrow_tri_B: 'Arrow, triangle black',
+    arrow_tri_G: 'Arrow, triangle grey',
+    arrow_tri_W: 'Arrow, triangle white',
+    bars_B: 'Bars, black',
+    bars_G: 'Bars, grey',
+    bars_W: 'Bars, white',
     arrow_cross: 'Arrow cross',
     arrow_Short: 'Arrow, short and fat',
     arrow_S: 'Arrow, small',

@@ -46,7 +46,8 @@
         }
         made.names = rowNames(tool, label, place.plainName, parent)
         // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
-        made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
+        // `submodeName` is the words Penpa+'s menu header and button make, which `labels` holds only apart ("Triangular", "White").
+        made.oldNames = [...tool.labels, tool.submodeName, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
         const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, ...made.oldNames]
         made.text = fields.join(' ').toLowerCase()
         made.looseText = looseText(fields)
