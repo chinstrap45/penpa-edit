@@ -172,6 +172,23 @@
                 solvePage.showFailure();
             }
         }, true);
+        // A script can also load and throw as it starts. `pageshow` follows `load`'s handlers, main.js's boot() among them, so
+        // by then the desk or the paste page is there or can still come, or never will.
+        window.addEventListener('pageshow', () => {
+            const failWithout = (came) => {
+                if (!came) {
+                    solvePage.showFailure();
+                }
+            };
+            const failWithoutPastePage = () => failWithout(document.querySelector('.ui-paste-page'));
+            // Without a link, or without a boot() under way, no desk is on its way.
+            if (!solvePage.hasPuzzleData() || !solvePage.bootStarted) {
+                failWithoutPastePage();
+                return;
+            }
+            // These run after the callbacks desk.js and paste-link.js left on `ready` as they started.
+            engine.ready.then(() => failWithout(window.deskReady), failWithoutPastePage);
+        }, { once: true });
         // Under the message a key is the browser's alone: Penpa+'s handlers swallow Tab and would edit the hidden puzzle.
         for (const type of ['keydown', 'keypress', 'keyup']) {
             window.addEventListener(type, (event) => {

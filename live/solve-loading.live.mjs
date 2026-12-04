@@ -351,6 +351,13 @@ async function failureShown (page, { framesWatched = true } = {}) {
   if (framesWatched) assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
 }
 
+const BOOM = 'throw new Error("boom")'
+// Serves `file` as a script that throws as it starts, in place of its own text or, with `after`, after it.
+const throwsAtLoad = (file, { after = false } = {}) => (context) => context.route(scriptRoute(file), (route) => route.fulfill({
+  contentType: 'text/javascript',
+  body: after ? `${readFileSync(new URL(`../docs/${file}`, import.meta.url), 'utf8')}\n${BOOM}` : BOOM
+}))
+
 async function contrasts (page) {
   await addContrastHelpers(page)
   const nodes = [heading(page), page.getByText('Reload to try again'), reload(page), toPenpa(page)]
@@ -436,6 +443,38 @@ describe('solve.html when the desk cannot be built', () => {
       assert.equal(url.pathname, '/index.html')
       assert.equal(url.search + url.hash, `${query}&${PENPA_MARK}`)
       assert.deepEqual(errors, [])
+    })
+  }
+
+  for (const [file, query, on] of [
+    ['ui/desk.js', AKARI_SOLVE, 'a link'],
+    ['js/engine_bridge.js', AKARI_SOLVE, 'a link'],
+    ['js/engine_bridge.js', '', 'a page with no link'],
+    ['ui/ui-kit.js', AKARI_SOLVE, 'a link'],
+    ['ui/ui-kit.js', '', 'a page with no link'],
+    ['ui/paste-link.js', CUT_LINK, 'a broken link'],
+    ['js/general.js', AKARI_SOLVE, 'a link'],
+    ['js/main.js', AKARI_SOLVE, 'a link']
+  ]) {
+    it(`says so on ${on} when ${file} throws as it starts`, async (t) => {
+      const { page, errors } = await openBroken(t, query, throwsAtLoad(file))
+      await failureShown(page)
+      assert.equal(errors.some((e) => e.includes('boom')), true, errors.join('\n'))
+    })
+  }
+
+  for (const [why, file, options] of [
+    ['a ui file the desk comes up without throws as it starts', 'ui/pins.js'],
+    ['the paste page\'s file throws as it starts on a good link', 'ui/paste-link.js'],
+    ['a script of Penpa+\'s throws a harmless error as it starts', 'js/genre_tags.js', { after: true }]
+  ]) {
+    it(`brings up the desk with no failure message when ${why}`, async (t) => {
+      const { page, errors } = await openBroken(t, AKARI_SOLVE, throwsAtLoad(file, options))
+      await page.getByRole('region', { name: 'Board' }).waitFor()
+      await page.evaluate(() => engine.ready)
+      await page.waitForLoadState('load')
+      assert.equal(errors.some((e) => e.includes('boom')), true, errors.join('\n'))
+      assert.equal(await heading(page).isVisible(), false)
     })
   }
 

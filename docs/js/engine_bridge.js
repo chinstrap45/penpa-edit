@@ -398,6 +398,8 @@
     // Before the link loads, so a dark choice does not open light; after, since a link's own view setting can set dark.
     applyTheme(savedTheme())
     const booting = penpaBoot.apply(this, arguments)
+    // From here `ready` settles; solve.html's own check at `pageshow` reads this.
+    window.solvePage.bootStarted = true
     booting.then(() => {
       if (pu.mmode !== 'solve') {
         return reopenInSolveMode()
