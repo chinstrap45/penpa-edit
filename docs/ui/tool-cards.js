@@ -229,6 +229,10 @@
 
     function filter () {
       none.hidden = toolTree.search(input.value) > 0
+      // The best match is the first row, under its headings.
+      if (toolTree.searching()) {
+        list.scrollTop = 0
+      }
     }
 
     function openList () {
@@ -257,7 +261,11 @@
         document.activeElement?.blur()
       } else if (e.target === input && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault()
-        toolTree.focusSelected()
+        if (toolTree.searching()) {
+          toolTree.moveHighlight(e.key === 'ArrowDown' ? 1 : -1)
+        } else {
+          toolTree.focusSelected()
+        }
       } else if (e.target !== input && e.target.closest('[role=treeitem]') && (e.key === 'Backspace' || (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey))) {
         // A letter typed with the focus in the tree is a search the field would have taken.
         e.preventDefault()
@@ -266,9 +274,9 @@
         filter()
       } else if (e.target === input && e.key === 'Enter') {
         e.preventDefault()
-        const best = input.value.trim() ? toolTree.bestMatch() : null
-        if (best) {
-          pick(best)
+        const tool = toolTree.highlightedTool()
+        if (tool && !toolTree.pinsHighlighted(e)) {
+          pick(tool)
         }
       }
     })
