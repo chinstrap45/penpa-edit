@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, storeFlag, visibleBox, clamp } = window.uiKit
+  const { el, readStored, storeFlag, visibleBox, clamp } = window.uiKit
 
   // Below this a card body is a layout in progress, not a box to fit the board to.
   const MIN_FIT_BOX_PX = 40
@@ -19,6 +19,11 @@
     farLabels: { key: 'chinstrap-solve-labels-all-sides-v1', stored: 'off', storedIsOn: false, redo: 'refit' },
     selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' }
   }
+  // How bright the dark theme draws the board, in percent of its own colours (desk.css).
+  const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
+  const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
+  const DEFAULT_BRIGHTNESS = 92
+  const FULL_BRIGHTNESS = 100
   // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
   const LABEL_MATCH_PX = 1
 
@@ -235,6 +240,19 @@
     }
   }
 
+  const getBrightness = () => readStored(BRIGHTNESS_KEY, (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
+
+  // On the card's body, whose attributes Penpa+ never writes. At full brightness the class is off, so the board has no filter.
+  function showBrightness (percent) {
+    body.classList.toggle('ui-board-dimmed', percent !== FULL_BRIGHTNESS)
+    body.style.setProperty('--ui-board-brightness', `${percent}%`)
+  }
+
+  function setBrightness (percent) {
+    localStorage.setItem(BRIGHTNESS_KEY, JSON.stringify(percent))
+    showBrightness(percent)
+  }
+
   function bodyRoom () {
     const style = getComputedStyle(body)
     return {
@@ -353,6 +371,7 @@
 
   function mount (boardBody) {
     body = boardBody
+    showBrightness(getBrightness())
     engine.mount(body)
     engine.setCropWanted(isWanted('crop'))
     boardBox = body.firstElementChild
@@ -403,6 +422,9 @@
     zoomBoardTo,
     forgetZoom: () => { isZoomed = false },
     isWanted,
-    setWanted
+    setWanted,
+    BRIGHTNESS_CHOICES,
+    getBrightness,
+    setBrightness
   }
 })()

@@ -90,6 +90,17 @@ function contrastOf (pixels) {
   return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
 }
 
+// Runs in the page: whether each label is visible, in document order.
+export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).visibility === 'visible')
+
+// The visible labels that lie whole inside the Board card's visible area.
+export async function shownLabels (page) {
+  const view = await page.evaluate(bodyViewInPage)
+  const labels = await page.evaluate(labelsInPage)
+  const shown = await page.evaluate(isShownInPage)
+  return labels.filter((l, i) => shown[i] && l.left >= view.left && l.right <= view.right && l.top >= view.top && l.bottom <= view.bottom)
+}
+
 // The contrast of each of `wanted`, every label unless given, as drawn: a screenshot of its box.
 export async function drawnContrasts (page, wanted) {
   const labels = wanted ?? await page.evaluate(labelsInPage)

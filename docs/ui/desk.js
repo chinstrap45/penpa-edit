@@ -1040,26 +1040,42 @@
     }
   }
 
-  // Centred, else at the left end, else beside smaller buttons, and only then cut to the room left of the first control.
-  // The buttons are sized as if no trial box were open, so a trial never resizes or moves one: the heading yields to it.
+  function outerWidth (node) {
+    const { marginLeft, marginRight } = getComputedStyle(node)
+    return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
+  }
+
+  // Centred, else at the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
+  // the room left of the first control. The words also go where they would leave a two-deep trial box no free room. Both
+  // they and the buttons' size are decided as if no trial box were open, so a trial never resizes or moves a button: the
+  // heading yields to it.
   function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
     const title = heading.querySelector('h1')
     const author = heading.querySelector('.ui-author')
-    const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const room = (beside = controls) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+    // Read afresh at each use: a class set here can take a control out of the bar.
+    const controls = () => [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
+    const withoutTrial = () => controls().filter((node) => !node.matches('.ui-trial'))
+    const room = (beside = controls()) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
     const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
-    const withoutTrial = controls.filter((node) => !node.matches('.ui-trial'))
-    bar.classList.remove('is-heading-left', 'is-compact')
+    bar.classList.remove('is-heading-left', 'is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
-    if (!isClear(withoutTrial)) {
-      bar.classList.add('is-heading-left')
-      if (!isClear(withoutTrial)) {
-        bar.classList.add('is-compact')
-      }
+    // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
+    // pushes the controls along.
+    bar.classList.add('is-sizing')
+    const trialBox = bar.querySelector('.ui-trial')
+    if (trialBox && bar.querySelector('.ui-spacer').getBoundingClientRect().width < outerWidth(trialBox)) {
+      bar.classList.add('is-answer-gone')
     }
+    for (const step of ['is-heading-left', 'is-answer-gone', 'is-compact']) {
+      if (isClear(withoutTrial())) {
+        break
+      }
+      bar.classList.add(step)
+    }
+    bar.classList.remove('is-sizing')
     if (!isClear()) {
       bar.classList.add('is-heading-left')
     }

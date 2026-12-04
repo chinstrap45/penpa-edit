@@ -535,6 +535,7 @@ const barOrder = () => [...document.querySelector('.ui-bar').children]
     if (node.matches('.ui-bar-divider')) return '|'
     if (node.matches('.ui-trial')) return '[trial]'
     if (node.matches('.ui-timer')) return 'clock'
+    if (node.matches('.ui-answer-check')) return '[answer check]'
     const button = node.matches('wa-dropdown') ? node.querySelector('wa-button') : node
     return button.querySelector('.ui-sr-only')?.textContent ?? button.textContent.trim()
   })
@@ -573,7 +574,7 @@ describe('the grouped bar (#624)', () => {
   it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '|', 'Restart', 'Penpa+', 'Cards', 'Settings'])
+    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Cards', 'Settings'])
 
     await page.getByRole('button', { name: 'Keep', exact: true }).focus()
     const visited = []

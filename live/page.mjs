@@ -178,11 +178,18 @@ export function shadeInPage (cell) {
   pu.redraw()
 }
 
+// The top bar's `wa-button` named `name` to screen readers. Not a role locator, which finds the native button inside its
+// shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
+export const barButton = (page, name) => page.locator('.ui-bar wa-button')
+  .filter({ hasText: new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`) })
+
 export const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
 // The end of the key desk.js keeps each closed card under.
 export const CLOSED_KEY_SUFFIX = '-closed-v1'
 
 export const THEME_KEY = 'chinstrap-solve-theme-v1'
+// The localStorage key ui/board-view.js keeps the dark theme's board brightness under.
+export const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
 // The localStorage key ui/welcome.js marks the welcome seen under. Its string is the old tour's, so a visitor who has seen the tour is not welcomed.
 export const WELCOME_KEY = 'chinstrap-solve-tour-v1'
 export const WELCOME_SEEN = 'seen'
@@ -285,6 +292,24 @@ export function buildNumberBoardInPage ({ given, answer }) {
   create_newboard()
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
+}
+
+// Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
+// categories and draws in neither.
+export function orAnswerLinkInPage ({ filled }) {
+  document.getElementById('nb_size1').value = 4
+  document.getElementById('nb_size2').value = 4
+  create_newboard()
+  const [shaded, boxed] = [5, 10]
+  const cells = [pu.centerlist[shaded], pu.centerlist[boxed]]
+  if (filled) {
+    pu.pu_a.surface[cells[0]] = 1
+    pu.pu_a.symbol[cells[1]] = [2, 'square_LL', 1]
+  }
+  document.getElementById('sol_or_surface').checked = true
+  document.getElementById('sol_or_square').checked = true
+  const url = pu.maketext_solve_solution()
+  return { query: url.slice(url.indexOf('#')), shaded }
 }
 
 function solveLinkInPage () {

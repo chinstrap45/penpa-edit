@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { confirmDialog, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
+  const { addTooltip, confirmDialog, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
   const { createTrial } = window.trial
 
   const PAUSE_KEY = 'F4'
@@ -35,7 +35,7 @@
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
 
     const trial = createTrial()
-    const tryButton = textButton('Try', 'Start a trial: what you enter next can be kept or discarded in one click', () => {
+    const tryButton = textButton('Try', 'Enter a guess you can keep or discard', () => {
       trial.try(engine.getState().historyLength)
       renderHistory()
     })
@@ -95,6 +95,9 @@
 
     const clock = el('span', { class: 'ui-timer', role: 'timer', 'aria-label': 'Time' })
 
+    const checks = engine.hasAnswerCheck()
+    const answerCheck = el('span', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
+
     const restartDialog = confirmDialog({
       label: 'Restart the puzzle?',
       text: 'This clears everything you entered and the undo history, and restarts the timer. The givens stay.',
@@ -136,7 +139,9 @@
     const divider = () => el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' })
     // Restart clears everything, so a divider and the clock keep it off undo, redo and Try.
     // The trial box opens leftwards into the bar's free room, so a Try never moves the button under the pointer.
-    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, divider(), restartButton.node, openInPenpa.node)
+    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node)
+    // Added once the label is in the bar: the tooltip finds it by id.
+    addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
     bar.after(restartDialog, notSavedDialog, solvedDialog)
 
     function renderTimer () {
