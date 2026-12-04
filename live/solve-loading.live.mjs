@@ -40,8 +40,8 @@ const framesInPage = () => ({ looked: window.framesLooked > 0, seen: window.penp
 const NOTHING_SEEN = { looked: true, seen: [] }
 
 // A context of its own that serves `docs/`, every other address stubbed.
-async function servedContext (t) {
-  const context = await browser().newContext({ viewport: VIEWPORT })
+async function servedContext (t, { colorScheme = 'light' } = {}) {
+  const context = await browser().newContext({ viewport: VIEWPORT, colorScheme })
   t.after(() => context.close())
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   await serveDocs(context, PENPA_ORIGIN)
@@ -56,16 +56,19 @@ async function pageWithErrors (context) {
   return { page, errors }
 }
 
-// Opens the served solve page with every script under `ui/` held back until `release()`.
-async function openHeld (t, query, theme) {
-  const context = await servedContext(t)
+const otherTheme = (theme) => theme === 'dark' ? 'light' : 'dark'
+
+// Opens the served solve page, with every script under `ui/` held back until `release()`, in a system of theme
+// `colorScheme` and with the theme `saved`, if any.
+async function openHeld (t, query, { saved, colorScheme }) {
+  const context = await servedContext(t, { colorScheme })
   const held = []
   let holding = true
   await context.route(/\/ui\/.*\.js(\?|$)/, (route) => holding ? held.push(route) : route.fallback())
-  await context.addInitScript(([themeKey, theme, welcomeKey, seen]) => {
-    localStorage.setItem(themeKey, theme)
+  await context.addInitScript(([themeKey, saved, welcomeKey, seen]) => {
+    if (saved) localStorage.setItem(themeKey, saved)
     localStorage.setItem(welcomeKey, seen)
-  }, [THEME_KEY, theme, WELCOME_KEY, WELCOME_SEEN])
+  }, [THEME_KEY, saved, WELCOME_KEY, WELCOME_SEEN])
   await context.addInitScript(watchFramesInPage)
   const { page, errors } = await pageWithErrors(context)
   await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
@@ -133,9 +136,12 @@ describe('solve.html while it loads', () => {
     assert.deepEqual(errors, [])
   })
 
-  for (const theme of ['light', 'dark']) {
-    it(`shows our ground, bar and card outlines in the ${theme} theme, never Penpa+'s page, until the desk is shown`, async (t) => {
-      const { page, errors, release } = await openHeld(t, AKARI_SOLVE, theme)
+  for (const [theme, from, how] of ['light', 'dark'].flatMap((theme) => [
+    [theme, 'saved', { saved: theme, colorScheme: otherTheme(theme) }],
+    [theme, 'system\'s', { colorScheme: theme }]
+  ])) {
+    it(`shows our ground, bar and card outlines in the ${from} ${theme} theme, never Penpa+'s page, until the desk is shown`, async (t) => {
+      const { page, errors, release } = await openHeld(t, AKARI_SOLVE, how)
       const { ground, card, head } = COLOURS[theme]
       const band = `linear-gradient(${head} 28px, ${card} 28px)`
       const boardBand = theme === 'light' ? `linear-gradient(${head} 28px, oklch(1 0 0) 28px)` : band
@@ -155,15 +161,15 @@ describe('solve.html while it loads', () => {
       await page.evaluate(() => engine.ready)
       assert.equal(await page.locator('.boot').isVisible(), false, 'the outlines are gone')
       // The loading screen's theme mark stays on the page, so it must not hold the desk to the theme it loaded in.
-      const other = theme === 'dark' ? 'light' : 'dark'
+      const other = otherTheme(theme)
       await setTheme(page, other)
       await settleTo(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-mode')).backgroundColor), COLOURS[other].card)
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       assert.deepEqual(errors, [])
     })
 
-    it(`shows only the ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
-      const { page, errors, release } = await openHeld(t, '?fbclid=x', theme)
+    it(`shows only the ${from} ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
+      const { page, errors, release } = await openHeld(t, '?fbclid=x', how)
       const look = await page.evaluate(loadingLookInPage)
       assert.deepEqual(look, { ground: COLOURS[theme].ground, bar: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
@@ -175,6 +181,16 @@ describe('solve.html while it loads', () => {
       assert.deepEqual(errors, [])
     })
   }
+
+  it('follows a change of the system\'s theme while it is still loading', async (t) => {
+    const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await settleTo(async () => (await page.evaluate(loadingLookInPage)).ground, COLOURS.dark.ground)
+    await release()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    assert.equal(await page.evaluate(() => engine.getSettings().theme), 'dark')
+  })
 })
 
 async function openWatched (t, query, setup) {

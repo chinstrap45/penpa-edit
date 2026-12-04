@@ -60,7 +60,7 @@
 
   const newTabLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, [text])
 
-  const THEMES = [['light', 'Light'], ['dark', 'Dark']]
+  const THEMES = [['system', 'Same as my system'], ['light', 'Light'], ['dark', 'Dark']]
 
   function sectionTabs (sections) {
     const tabs = sections.map(([title], i) => el('button', { type: 'button', role: 'tab', id: `ui-set-tab-${i}`, 'aria-controls': `ui-set-panel-${i}` }, [title]))
@@ -218,7 +218,7 @@
       showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
-      theme.value = current.theme
+      theme.value = engine.getThemeChoice()
       sections.chooseFirst()
       dialog.open = true
     }

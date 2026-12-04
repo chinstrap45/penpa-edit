@@ -149,7 +149,8 @@ function closeWelcomeInPage () {
 }
 
 async function penpaContext (browser, { served, setup, contextOptions }) {
-  const context = await browser.newContext(contextOptions)
+  // The solve page's default theme is the system's: light here unless a test asks otherwise, whatever the machine's.
+  const context = await browser.newContext({ colorScheme: 'light', ...contextOptions })
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   if (served) {
     await serveDocs(context, PENPA_ORIGIN)
