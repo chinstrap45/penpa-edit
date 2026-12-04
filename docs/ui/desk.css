@@ -16,6 +16,15 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .wa-dark { --ui-accent-ring: var(--ui-accent-light); }
 /* Web Awesome's brand blue, named again on each theme class, where its own theme sets it. */
 :root, .wa-light, .wa-dark { --wa-color-brand-fill-loud: var(--ui-accent); --wa-color-brand-border-loud: var(--ui-accent); --wa-color-brand-on-loud: oklch(1 0 0); --wa-color-focus: var(--ui-accent-ring); }
+/* Web Awesome's tooltips in the cards' look, over its theme's own values. They sit outside `.ui-root`, in the body. */
+:root, .wa-light { --wa-tooltip-background-color: oklch(1 0 0); --wa-tooltip-content-color: oklch(0.3 0.015 90); --wa-tooltip-border-color: oklch(0.85 0.018 90); --wa-tooltip-shadow: oklch(0.2 0.02 90 / .22); }
+.wa-dark { --wa-tooltip-background-color: oklch(0.32 0.016 264); --wa-tooltip-content-color: oklch(0.93 0.008 264); --wa-tooltip-border-color: oklch(0.46 0.02 264); --wa-tooltip-shadow: oklch(0 0 0 / .45); }
+:root, .wa-light, .wa-dark { --wa-tooltip-border-width: 1px; --wa-tooltip-border-style: solid; --wa-tooltip-border-radius: var(--ui-radius-m); --wa-tooltip-font-size: var(--ui-text-s); }
+wa-tooltip { --max-width: 260px; font-family: var(--ui-font); }
+wa-tooltip::part(body) { box-sizing: border-box; padding: 4px 8px; overflow-wrap: anywhere; box-shadow: 0 4px 12px var(--wa-tooltip-shadow); }
+wa-tooltip kbd { margin-left: 4px; }
+.ui-key-join { font-size: 0; }
+
 .ui-root {
     --ui-bar-padding: 14px;
     --ui-bar-z: 950;
@@ -209,7 +218,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-mrow.is-more { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
 .ui-mg { font-weight: 700; }
 .ui-mrow.is-more .ui-mg { font-weight: 600; color: oklch(0.45 0.02 90); }
-.ui-mg kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: var(--ui-radius-s); background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
+.ui-mg kbd, wa-tooltip kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: var(--ui-radius-s); background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
 .ui-keypad { display: grid; grid-template-columns: repeat(3, max-content); gap: 2px 12px; margin-top: 4px; font-family: monospace; }
 .ui-mrow .ui-dot { width: 10px; height: 10px; margin: 0 0 0 4px; vertical-align: -1px; }
 
@@ -348,7 +357,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-dark .ui-paused-hint { color: #a9b0bd; }
 .ui-dark .ui-headline { color: oklch(0.93 0.008 264); }
 .ui-dark .ui-mrow.is-more, .ui-dark .ui-mrow.is-more .ui-mg { color: oklch(0.8 0.012 264); }
-.ui-dark .ui-mg kbd { border-color: oklch(0.46 0.02 264); background: oklch(0.32 0.016 264); color: oklch(0.9 0.008 264); }
+.ui-dark .ui-mg kbd, .wa-dark wa-tooltip kbd { border-color: oklch(0.46 0.02 264); background: oklch(0.32 0.016 264); color: oklch(0.9 0.008 264); }
 .ui-dark .ui-search { background: oklch(0.2345 0.0124 264.30); color: oklch(0.9241 0.0075 260.73); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-list { border-color: var(--ui-dark-edge); }
 .ui-dark .ui-trow:hover, .ui-dark .ui-levelbtn:hover { background: #30343e; }
@@ -381,6 +390,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
+/* The board's white is the brightest thing on a dark page. A filter, so no canvas pixel changes; it dims the board with its
+   coordinate gutter and bands as one piece. */
+.ui-dark .ui-card-board .ui-body.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 

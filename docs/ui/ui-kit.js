@@ -53,10 +53,19 @@
   // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
   function addTooltip (node, text) {
     node.id ||= `ui-tooltip-target-${++tooltipCount}`
-    const tooltip = el('wa-tooltip', { for: node.id }, [text])
+    const tooltip = el('wa-tooltip', { for: node.id, 'without-arrow': '' }, [text])
     engine.ignoreChangesIn(tooltip)
     document.body.append(tooltip)
     return tooltip
+  }
+
+  // `shortcut` (such as 'Ctrl+Z') as one keycap per key. The "+" between them is drawn at no size: it keeps the tooltip's text,
+  // which is what assistive tech reads, naming the shortcut as it is written.
+  function keycaps (shortcut) {
+    return shortcut.split('+').flatMap((key, i) => {
+      const cap = el('kbd', {}, [key])
+      return i ? [el('span', { class: 'ui-key-join' }, ['+']), cap] : [cap]
+    })
   }
 
   // `icon` is 16x16 SVG markup drawn in currentColor. `show(icon, label)` does nothing when that icon is already shown, even with
@@ -77,7 +86,7 @@
       node.insertAdjacentHTML('afterbegin', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
                 `stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${nextIcon}</svg>`)
       text.textContent = nextLabel
-      tooltip.textContent = shortcut ? `${nextLabel} (${shortcut})` : nextLabel
+      tooltip.replaceChildren(nextLabel, ...(shortcut ? [' ', ...keycaps(shortcut)] : []))
     }
     show(icon, label)
     return { node, show }

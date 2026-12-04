@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted } = window.boardView
+  const { isWanted, setWanted, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -153,6 +153,10 @@
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
+    const brightness = el('wa-select', { label: 'Board brightness in dark mode', size: 's' },
+      BRIGHTNESS_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
+    brightness.addEventListener('change', () => setBrightness(Number(brightness.value)))
+
     // The board's display options, one switch each, saved as it changes. An option `under` another is a sub-setting of it,
     // hidden, not disabled, while that one is off: a switch that cannot be used has nothing to offer.
     const BOARD_OPTIONS = [
@@ -186,6 +190,7 @@
       el('ul', { class: 'ui-set-tips' }, TIPS.map((tip) => el('li', {}, [tip])))]
 
     const pageRows = [el('div', { class: 'ui-setting' }, [theme]),
+      el('div', { class: 'ui-setting' }, [brightness]),
       ...optionRows,
       el('div', { class: 'ui-setting ui-setting-buttons' }, [resetLayoutButton])]
 
@@ -219,6 +224,7 @@
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       theme.value = engine.getThemeChoice()
+      brightness.value = String(getBrightness())
       sections.chooseFirst()
       dialog.open = true
     }
