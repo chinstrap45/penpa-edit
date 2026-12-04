@@ -4,6 +4,7 @@
 // and scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, placedEntry } from './desk-layout.mjs'
 import { afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
@@ -46,7 +47,8 @@ function readBarInPage () {
     bar: rect(bar),
     heading: rect(heading),
     titleCut: title.scrollWidth > title.clientWidth,
-    controls: controls.map((node) => ({ name: node.textContent.trim(), ...rect(node) })),
+    // The clock goes by its role: its digits change every second, so two reads of an unmoved bar would differ.
+    controls: controls.map((node) => ({ name: node.getAttribute('role') === 'timer' ? 'timer' : node.textContent.trim(), ...rect(node) })),
     buttonHeight: Math.max(...controls.filter((node) => node.matches('wa-button')).map((node) => node.getBoundingClientRect().height))
   }
 }
@@ -87,6 +89,8 @@ function readDeskInPage (names) {
     overflowY: Object.fromEntries(['Board', 'Rules', 'Mouse'].map((name) => [name, body(name).scrollHeight - body(name).clientHeight]))
   }
 }
+
+const readSlowPage = () => {}
 
 const deskSettled = (page) => steady(page, readDeskInPage, CARDS)
 const near = (a, b) => Math.abs(a - b) <= SLACK_PX
@@ -180,6 +184,15 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(small.titleCut, false, 'the title is whole')
   })
 
+  it('reads an unmoved bar the same on both sides of a clock tick', async () => {
+    const page = await open(LONG_HEADING, WIDE)
+    const clock = () => page.getByRole('timer').textContent()
+    const before = await steady(page, readBarInPage)
+    const shown = await clock()
+    await settleTo(async () => (await clock()) !== shown, true, 'the clock ticks', { patient: true })
+    assert.deepEqual(await page.evaluate(readBarInPage), before)
+  })
+
   it('goes compact without overlap beside a two-deep trial at 1100px wide (#624)', async () => {
     const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
     await barButton(page, 'Try').click()
@@ -242,6 +255,21 @@ describe('the top bar on a laptop screen', () => {
     // The pointer is still on the button after the click, so the next hover starts off it.
     await page.mouse.move(0, 0)
     assert.deepEqual(await hoverLabel('Resume', 'Resume (F4)'), ['Resume (F4)'])
+  })
+})
+
+describe('the steady read', () => {
+  // A resize on a loaded runner: each read takes longer than the second `settle` gives a value that never changes.
+  it('reads on while a slow page is still moving', async () => {
+    const reads = ['centred', 'left', 'settled', 'settled']
+    const page = {
+      evaluate: async (inPage) => {
+        if (inPage !== readSlowPage) return
+        await sleep(600)
+        return reads.shift()
+      }
+    }
+    assert.equal(await steady(page, readSlowPage), 'settled')
   })
 })
 

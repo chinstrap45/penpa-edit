@@ -22,7 +22,8 @@ export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((e
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
 // Reads until two reads in a row agree. Each read follows two rendered frames, since a ResizeObserver runs only in a
-// frame and two reads can both land before the frame that moves the page.
+// frame and two reads can both land before the frame that moves the page. `patient`, because what `settle` watches here
+// stays `false` for as long as the page moves, which it would take for a page that has stopped.
 export async function steady (page, inPage, arg) {
   let last = null
   await settleTo(async () => {
@@ -31,7 +32,7 @@ export async function steady (page, inPage, arg) {
     const same = now === last
     last = now
     return same
-  }, true, 'two reads in a row agree')
+  }, true, 'two reads in a row agree', { patient: true })
   return JSON.parse(last)
 }
 
