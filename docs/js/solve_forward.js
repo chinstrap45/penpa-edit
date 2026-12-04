@@ -1,5 +1,6 @@
 // caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the forward skips it.
 // forwardSolveLink runs before anything else loads, so a forwarded page never paints.
+// live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
 window.penpaLink = (() => {
   const MARK_KEY = 'ui'
   const MARK_VALUE = 'penpa'
