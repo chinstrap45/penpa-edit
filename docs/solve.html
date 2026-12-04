@@ -171,6 +171,14 @@
                 solvePage.showFailure();
             }
         }, true);
+        // Under the message a key is the browser's alone: Penpa+'s handlers swallow Tab and would edit the hidden puzzle.
+        for (const type of ['keydown', 'keypress', 'keyup']) {
+            window.addEventListener(type, (event) => {
+                if (solvePage.hasFailed()) {
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+        }
         document.documentElement.classList.toggle('boot-dark', localStorage.getItem(solvePage.THEME_KEY) === 'dark');
         document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
     </script>
