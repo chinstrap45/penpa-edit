@@ -3,6 +3,8 @@
 import { chipName, newBoardSolveLink, openSolvePage } from './page.mjs'
 
 export const pinnedCard = (page) => page.getByRole('region', { name: 'Pinned' })
+// Sets the card's width itself, which lays nothing else out again.
+export const resizePinned = (page, width) => pinnedCard(page).evaluate((card, w) => { card.style.width = `${w}px` }, width)
 export const presetField = (page) => pinnedCard(page).getByRole('combobox', { name: 'Pin presets' })
 export const presetList = (page) => pinnedCard(page).getByRole('listbox', { name: 'Presets' })
 export const closed = (page) => presetList(page).waitFor({ state: 'hidden' })

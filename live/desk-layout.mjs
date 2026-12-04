@@ -24,6 +24,11 @@ export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5
 // desk.js's least width of the left column (Mouse's, in its MIN_SIZE), and its RIGHT_COLUMN_WIDTH_PX.
 export const LEFT_COLUMN_MIN_PX = 260
 export const RIGHT_COLUMN_UNFITTED_PX = 410
+// desk.js's least fitted right column at text scale 1, its greatest text scale (reached at 2560x1440), and the Pinned
+// card's least width, in its MIN_SIZE.
+export const RIGHT_COLUMN_FITTED_MIN_PX = 370
+export const TEXT_SCALE_MAX = 1.5
+export const PINNED_MIN_WIDTH_PX = 240
 
 // Each pair of the cards (name to box, null for one not shown) that meet.
 export function overlappingCards (cards) {

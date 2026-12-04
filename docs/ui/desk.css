@@ -279,7 +279,9 @@ wa-tooltip kbd { margin-left: 4px; }
 }
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
-.ui-pins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Two columns, or one where two would be narrower than a chip needs to keep its words whole (146px at 13px text); 3px is
+   half the strip's gap. */
+.ui-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(146px * var(--ui-text-scale, 1)))), 1fr)); }
 .ui-recent { display: flex; flex-wrap: wrap; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */

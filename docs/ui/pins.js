@@ -233,8 +233,10 @@
       node.addEventListener('drop', (e) => {
         if (dragged) {
           e.preventDefault()
-          const { left, width } = node.getBoundingClientRect()
-          list.move(dragged, pin, e.clientX < left + width / 2)
+          const { left, top, width, height } = node.getBoundingClientRect()
+          // A chip that has its row to itself has its neighbours above and below, else beside it.
+          const alone = width > strip.clientWidth / 2
+          list.move(dragged, pin, alone ? e.clientY < top + height / 2 : e.clientX < left + width / 2)
         }
       })
       return node

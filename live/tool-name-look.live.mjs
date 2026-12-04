@@ -1,9 +1,9 @@
 // How a tool's name is drawn on `solve.html`: no " > ", the mode part smaller and muted, a chip's full name wherever it fits,
-// the Board card's label as a small copy of the current pin's chip, and the contrast of all of it in both themes.
+// the Board card's label in the current pin's chip's colours, on one line, and the contrast of all of it in both themes.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, computedColour, DESK_SIZE, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
-import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
+import { SHOWN_MINUS_OPACITY, pinChips, resizePinned } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -131,7 +131,6 @@ describe('a chip\'s name', () => {
     await settleTo(async () => (await texts(page, 'Recent')).slice(0, 2), ['Sudoku Corner', 'Sudoku Centre'])
   })
 
-  const resizePinned = (page, width) => region(page, 'Pinned').evaluate((card, w) => { card.style.width = w }, width)
   const scaleText = (page, scale) => page.evaluate((s) => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', s), scale)
   const candidates = async (page) => {
     const [{ text, cut, title, name }] = await readChips(page, 'Pinned')
@@ -142,10 +141,10 @@ describe('a chip\'s name', () => {
   it('never shortens Number Candidates on a Pinned chip, as the card is resized and the text scaled', async () => {
     const { page } = opened
     await pin(page, [CANDIDATES, WALL])
-    for (const [width, scale] of [['700px', '1'], ['240px', '1'], ['360px', '1.5'], ['700px', '1']]) {
+    for (const [width, scale] of [[700, '1'], [240, '1'], [360, '1.5'], [700, '1']]) {
       await resizePinned(page, width)
       await scaleText(page, scale)
-      await settleTo(() => candidates(page), FULL, `in a card ${width} wide at text scale ${scale}`)
+      await settleTo(() => candidates(page), FULL, `in a card ${width}px wide at text scale ${scale}`)
     }
   })
 
@@ -175,11 +174,14 @@ describe('a chip\'s name', () => {
     await useTool(page, tool(longest.mode, longest.submode))
     const strip = region(page, 'Recent').locator('.ui-recent')
     await strip.evaluate((node) => { node.style.width = '140px' })
-    await settleTo(async () => {
-      const [{ cut, title }] = await readChips(page, 'Recent')
-      return { cut, title }
-    }, { cut: true, title: `${longest.plain}: ${longest.label}` })
-    await strip.evaluate((node) => { node.style.width = '' })
+    try {
+      await settleTo(async () => {
+        const [{ cut, title }] = await readChips(page, 'Recent')
+        return { cut, title }
+      }, { cut: true, title: `${longest.plain}: ${longest.label}` })
+    } finally {
+      await strip.evaluate((node) => { node.style.width = '' })
+    }
   })
 })
 

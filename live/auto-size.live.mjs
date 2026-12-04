@@ -19,8 +19,7 @@ const LONG_RULES_PINS = ['Surface', 'Line Normal', 'Line x']
 // Line Normal, and Number Normal, whose Style and Orientation rows need more than the Mode card's smallest height.
 const TALL_PINS = ['Line Normal', 'Number Normal']
 // A window too short for Mode at the right column's middle once Pinned holds one row: Mode sits under where three rows
-// of pins would end.
-// Short, with just room under three rows of pins for Mode and Recent.
+// of pins would end, and Recent still fits under Mode.
 const SHORT = { width: 1366, height: 600 }
 const FIT_TOOLTIP = 'Double-click to fit automatically'
 

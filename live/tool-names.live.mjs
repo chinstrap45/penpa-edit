@@ -1,5 +1,5 @@
 // One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Mouse card's headline, the Pinned chips, the Recent chips and
-// the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
+// the Board card's label, in the current pin's chip's colours. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, NEUTRAL_COLOUR, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
@@ -213,10 +213,13 @@ describe('chip text', () => {
     await setTool(page, { mode: 'number', submode: '7' })
     const strip = region(page, 'Recent').locator('.ui-recent')
     await strip.evaluate((node) => { node.style.width = '140px' })
-    await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], 'Candidates')
-    const { recent } = await readPageState(page, [])
-    assert.equal(recent[0].label, 'Number Candidates')
-    await strip.evaluate((node) => { node.style.width = '' })
+    try {
+      await settleTo(async () => (await chipTexts(region(page, 'Recent')))[0], 'Candidates')
+      const { recent } = await readPageState(page, [])
+      assert.equal(recent[0].label, 'Number Candidates')
+    } finally {
+      await strip.evaluate((node) => { node.style.width = '' })
+    }
   })
 })
 

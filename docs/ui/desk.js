@@ -347,7 +347,7 @@
       shownIds().forEach(keepInside)
     }
 
-    const { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear } = deskOverlaps.create({
+    const { columnBottom, overlappingPairs, repairOverlaps, keepGrowthClear, clearBelow } = deskOverlaps.create({
       desk,
       cards,
       minBoardWidth: MIN_SIZE.board[0],
@@ -369,6 +369,9 @@
       return isByHand(saved[id], 'hw') || isByHand(saved[id], 'hh')
     }
     const isOnlySized = (id) => !saved[id].fitted && !isByHand(saved[id], 'placed') && isSizedByHand(id)
+    // A card the solver gave a width and nothing else: its height still follows its content, so a card it covers below was
+    // covered by that content.
+    const isOnlyWidened = (id) => !isByHand(saved[id], 'placed') && isByHand(saved[id], 'hw') && !isByHand(saved[id], 'hh')
     const isSavedInThisDesk = (id) => saved[id].vw === desk.clientWidth && saved[id].vh === desk.clientHeight
     const isSameDesk = (a, b) => saved[a].vw === saved[b].vw && saved[a].vh === saved[b].vh
 
@@ -698,7 +701,7 @@
         let above = null
         shownIds(RIGHT_COLUMN).forEach((id) => {
           const { node } = cards[id]
-          const pushes = above && (!first || saved[above.id]?.fitted)
+          const pushes = above && (!first || saved[above.id]?.fitted || isOnlyWidened(above.id))
           const clear = pushes && above.node.offsetTop + above.node.offsetHeight + CARD_GAP_PX
           // With less room than its least height it would leave the column, so the card the solver put it under stays over it.
           const room = columnBottom() - clear
@@ -856,6 +859,11 @@
               if (didMove) {
                 if (edges.includes('left') || edges.includes('top')) {
                   keepPlace(id)
+                }
+                // A narrower card can grow taller (Pinned going to one column). That growth, not the drag, reaches the card
+                // below, which moves. Before the save, which would read the overlap as the solver's.
+                if (axesOf(edges).join() === 'w' && node.offsetHeight > from.h) {
+                  clearBelow(id, { left: from.x, top: from.y, right: from.x + from.w, bottom: from.y + from.h })
                 }
                 saveCard(id, { resized: axesOf(edges) })
               }

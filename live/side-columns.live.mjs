@@ -2,7 +2,7 @@
 // Rules or the Board.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, sameBox, steady } from './desk-layout.mjs'
+import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_FITTED_MIN_PX, sameBox, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, chipName, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -34,9 +34,8 @@ const CELLS_UNFITTED = {
 // The Rules card's width beside the unfitted right column, which it now beats by RULES_GAIN_PX at least.
 const LONG_RULES_UNFITTED = [[SIZES[1], 264], [SIZES[2], 261]]
 const RULES_GAIN_PX = 40
-// desk.js's least fitted right column, at text scale 1; at 2560x1440 the text scale is HUGE_TEXT_SCALE.
-const RIGHT_COLUMN_FLOOR_PX = 370
-const HUGE_TEXT_SCALE = 1.5
+// Over a Pinned label of one line at text scale 1, its padding included, and under one of two.
+const ONE_LINE_LABEL_PX = 26
 // "Edge arrows, green": two chips of it need more than the least column at 2560x1440, and less than the widest.
 const LONGER_NAMED_PIN = { mode: 'symbol', submode: 'arrow_fouredge_E', style: null }
 // "Arrow, graphic, in a circle": two columns of it are wider than a 1280px desk has beside the grid.
@@ -111,7 +110,7 @@ describe('the right column of the fitted desk', () => {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
       const { desk, cards } = await readDesk(page)
-      assert.equal(cards.Pinned.w, RIGHT_COLUMN_FLOOR_PX)
+      assert.equal(cards.Pinned.w, RIGHT_COLUMN_FITTED_MIN_PX)
       assert.ok(cards.Board.w > desk.w - 700, `the Board is ${cards.Board.w}px of ${desk.w}px`)
     } finally {
       await context.close()
@@ -123,7 +122,7 @@ describe('the right column of the fitted desk', () => {
     try {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
-      assert.equal((await readDesk(page)).cards.Pinned.w, RIGHT_COLUMN_FLOOR_PX * HUGE_TEXT_SCALE)
+      assert.equal((await readDesk(page)).cards.Pinned.w, RIGHT_COLUMN_FITTED_MIN_PX * TEXT_SCALE_MAX)
       const cut = await page.evaluate(() => {
         const card = document.querySelector('section[aria-label="Mode"]').getBoundingClientRect()
         return [...document.querySelectorAll('section[aria-label="Mode"] .ui-stylebtn')]
@@ -164,6 +163,8 @@ describe('the right column of the fitted desk', () => {
       assert.ok(cell >= CELLS_UNFITTED['sudoku-9x9'][0], `the cell is ${cell}px`)
       assert.ok(desk.cards.Mouse.w >= LEFT_COLUMN_MIN_PX, `Mouse is ${desk.cards.Mouse.w}px`)
       assert.deepEqual(await cutPins(page), [], 'the name that does not fit its line is whole')
+      const label = await pinChips(page).first().locator('.ui-chip-label').evaluate((node) => node.offsetHeight)
+      assert.ok(label > ONE_LINE_LABEL_PX, `its label is ${label}px tall, so the name wrapped`)
     } finally {
       await context.close()
     }
@@ -174,7 +175,7 @@ describe('the right column of the fitted desk', () => {
     try {
       await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Close Pinned card' }).click()
       const { cards } = await readDesk(page)
-      assert.equal(cards.Mode.w, RIGHT_COLUMN_FLOOR_PX)
+      assert.equal(cards.Mode.w, RIGHT_COLUMN_FITTED_MIN_PX)
     } finally {
       await context.close()
     }
