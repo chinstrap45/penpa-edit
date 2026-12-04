@@ -25,6 +25,8 @@ const assertSame = (now, was, names) => names.forEach((name) =>
 const closedKeys = (page) => page.evaluate((suffix) => Object.keys(localStorage).filter((key) => key.endsWith(suffix)), CLOSED_KEY_SUFFIX)
 const storedLayout = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LAYOUT_KEY)
 
+const closeRecent = (page) => recentCard(page).getByRole('button', { name: 'Close Recent card' }).click()
+
 const pinRecent = async (page) => {
   const pins = recentCard(page).getByRole('button', { name: /^Pin / })
   while (await pins.count()) await pins.first().click()
@@ -63,9 +65,47 @@ describe('what a link leaves empty is hidden', () => {
     const page = await open(await noRules())
     await openCardsMenu(page)
     assert.deepEqual(await cardsMenuItem(page, 'Rules').evaluate((item) => [item.disabled, item.checked]), [true, false])
-    assert.equal(await cardsMenuItem(page, 'Recent').evaluate((item) => item.disabled), false)
     await closeCardsMenu(page)
     assert.deepEqual(await closedKeys(page), [])
+  })
+
+  const recentItem = async (page) => {
+    await openCardsMenu(page)
+    const state = await cardsMenuItem(page, 'Recent').evaluate((item) => [item.disabled, item.checked])
+    await closeCardsMenu(page)
+    return state
+  }
+  const GREYED = [true, false]
+  const TICKED = [false, true]
+  const UNTICKED = [false, false]
+
+  it('greys out and unticks Recent in the Cards menu while it has nothing to show, following the card (#639)', async () => {
+    const page = await open(await sudoku9x9())
+    assert.deepEqual(await recentItem(page), GREYED, 'nothing to switch to yet')
+    await useUnpinnedTool(page)
+    assert.deepEqual(await recentItem(page), TICKED, 'a tool picked with the menu closed')
+    await pinRecent(page)
+    assert.deepEqual(await recentItem(page), GREYED, 'its last chip pinned')
+    assert.deepEqual(await closedKeys(page), [])
+  })
+
+  it('keeps a closed Recent closed while it is empty and after it has chips again (#639)', async () => {
+    const page = await open(await sudoku9x9())
+    await useUnpinnedTool(page)
+    await toggleInCardsMenu(page, 'Recent')
+    assert.deepEqual(await recentItem(page), UNTICKED)
+    // Every tool pinned leaves Recent nothing to list.
+    const pins = await page.evaluate(() => {
+      const before = window.pinList.list.snapshot()
+      window.pinList.list.replace(engine.listTools())
+      return before
+    })
+    assert.deepEqual(await recentItem(page), GREYED)
+    await page.evaluate((before) => window.pinList.list.replace(before), pins)
+    assert.deepEqual(await recentItem(page), UNTICKED, 'the solver closed it, and it stays closed')
+    assert.equal((await read(page)).cards.Recent, null)
+    await toggleInCardsMenu(page, 'Recent')
+    assert.notEqual((await read(page)).cards.Recent, null, 'ticked again, it shows its chips')
   })
 
   it('shows Recent when an unpinned tool is used and hides it when every tool in it is pinned, moving no other card', async () => {
@@ -136,7 +176,9 @@ describe('what a link leaves empty is hidden', () => {
 
   it('puts a Recent the kept layout never placed on the bottom of its column', async () => {
     const page = await open(await newBoardSolveLink(browser()))
-    await toggleInCardsMenu(page, 'Recent')
+    // Closed while it has a chip: an empty Recent's row cannot be pressed. The reload forgets the chips.
+    await useUnpinnedTool(page)
+    await closeRecent(page)
     await page.reload()
     await waitForDesk(page)
     await dragFrom(page, await headPoint(page, 'Mode'), -30, 0)
@@ -173,16 +215,9 @@ describe('what a link leaves empty is hidden', () => {
     assert.equal(Math.abs(cards.Recent.x - cards.Mode.x) <= SLACK_PX && cards.Recent.x !== moved.x, true, JSON.stringify(cards))
   })
 
-  it('keeps an empty Recent hidden when it is unticked and ticked again', async () => {
-    const page = await open(await sudoku9x9())
-    await toggleInCardsMenu(page, 'Recent')
-    await toggleInCardsMenu(page, 'Recent')
-    assert.equal((await read(page)).cards.Recent, null)
-    assert.deepEqual(await closedKeys(page), [])
-  })
-
   it('keeps Recent closed once unticked, even with chips', async () => {
     const page = await open(await sudoku9x9())
+    await useUnpinnedTool(page)
     await toggleInCardsMenu(page, 'Recent')
     await useUnpinnedTool(page)
     assert.equal((await read(page)).cards.Recent, null)
@@ -240,8 +275,8 @@ describe('what a link leaves empty is hidden', () => {
     await useUnpinnedTool(page)
     await dragFrom(page, await headPoint(page, 'Recent'), -420, -100)
     const kept = await read(page)
+    await closeRecent(page)
     await loadLink(page, await sudoku9x9())
-    await toggleInCardsMenu(page, 'Recent')
     await useUnpinnedTool(page)
     await toggleInCardsMenu(page, 'Recent')
     assert.equal((await read(page)).cards.Recent.x, kept.cards.Recent.x)
