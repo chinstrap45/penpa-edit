@@ -1,6 +1,8 @@
-// `settleTo` waits for a value and asserts it arrived.
+// `settleTo` waits for a value and asserts it arrived, and `steady` for two reads of a page to agree.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { steady } from '../live/desk-layout.mjs'
 import { settleTo } from '../live/settle.mjs'
 
 describe('settleTo', () => {
@@ -22,5 +24,24 @@ describe('settleTo', () => {
   it('passes its options to settle: a patient wait outlasts a value that stopped changing', async () => {
     const start = Date.now()
     await settleTo(async () => (Date.now() - start > 1600 ? 'late' : 'early'), 'late', undefined, { patient: true })
+  })
+})
+
+describe('steady', () => {
+  // Longer than half the second `settle` gives a value that never changes, so two unequal reads use it up.
+  const SLOW_READ_MS = 600
+
+  it('reads on while a slow page is still moving', async () => {
+    const reads = ['centred', 'left', 'settled', 'settled']
+    const read = () => {}
+    // Only `read` is answered: `steady` also evaluates its wait for two frames.
+    const page = {
+      evaluate: async (inPage) => {
+        if (inPage !== read) return
+        await sleep(SLOW_READ_MS)
+        return reads.shift()
+      }
+    }
+    assert.equal(await steady(page, read), 'settled')
   })
 })
