@@ -230,7 +230,7 @@
     function filter () {
       none.hidden = toolTree.search(input.value) > 0
       // The best match is the first row, under its headings.
-      if (input.value.trim()) {
+      if (toolTree.searching()) {
         list.scrollTop = 0
       }
     }
@@ -261,8 +261,7 @@
         document.activeElement?.blur()
       } else if (e.target === input && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault()
-        // While searching the focus stays in the field and only the highlight moves.
-        if (input.value.trim()) {
+        if (toolTree.searching()) {
           toolTree.moveHighlight(e.key === 'ArrowDown' ? 1 : -1)
         } else {
           toolTree.focusSelected()
@@ -276,13 +275,8 @@
       } else if (e.target === input && e.key === 'Enter') {
         e.preventDefault()
         const tool = toolTree.highlightedTool()
-        if (!tool) {
-          return
-        }
-        if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) {
+        if (tool && !toolTree.pinsHighlighted(e)) {
           pick(tool)
-        } else if (!e.repeat) {
-          toolTree.pinHighlighted()
         }
       }
     })

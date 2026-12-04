@@ -253,7 +253,7 @@ describe('the Mode card tree', () => {
     assert.deepEqual(await look(current), { fill: 'rgba(0, 0, 0, 0)', weight: '700' }, 'the current tool is bold with no fill while searching')
     await reopen({ mode: 'line', submode: '1' })
     await search().fill('sudoku corner')
-    assert.equal(await best.getAttribute('data-submode'), '2', 'the highlight is the best match, not the first')
+    assert.equal(await best.getAttribute('data-submode'), '2', 'the highlight is the best match, not the tree\'s first')
     await search().press('Enter')
     assert.equal((await currentTool(opened.page)).submode, '2', 'Enter follows the highlight')
     await reopen({ mode: 'line', submode: '1' })
@@ -306,6 +306,10 @@ describe('the Mode card tree', () => {
     assert.equal(names.indexOf('Objects and cages') < names.indexOf('Symbols and marks'), true, `a group moves up with its best tool: ${names}`)
     await search().fill('symbols')
     assert.deepEqual((await visibleNames()).slice(0, 2), ['Symbols and marks', 'Genre symbols'], 'a subgroup\'s match comes before the group\'s alone')
+    await search().fill('symbol')
+    assert.deepEqual((await visibleNames()).slice(0, 2), ['Symbols and marks', 'Genre symbols'], 'a mode name every sub-mode shares is no tool\'s own name')
+    await search().fill('age lines')
+    assert.equal(await highlightedName(), 'Free cage lines (Free)', 'a shown name holding the text beats a hidden Penpa+ name holding it')
     await search().fill('')
     assert.deepEqual(await outline(), unsearched)
     await opened.page.keyboard.press('Escape')
@@ -332,6 +336,7 @@ describe('the Mode card tree', () => {
     await reopen()
     await search().fill('diagonal')
     const rows = await shownLeaves().evaluateAll((all) => all.map((row) => row.id))
+    assert.deepEqual(await shownLeaves().evaluateAll((all) => all.map((row) => row.dataset.mode)), ['line', 'lineE'], 'two tools with headings between them')
     const walked = [await search().getAttribute('aria-activedescendant')]
     for (let i = 1; i < rows.length; i++) {
       await search().press('ArrowDown')
@@ -345,6 +350,10 @@ describe('the Mode card tree', () => {
       walkedBack.push(await search().getAttribute('aria-activedescendant'))
     }
     assert.deepEqual(walkedBack, [...rows].reverse(), 'with the focus in the tree')
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await opened.page.keyboard.press(key)
+      assert.equal(await opened.page.evaluate(() => document.activeElement.id), rows[0], `${key} leaves the focus on the tool`)
+    }
     await opened.page.keyboard.press('Escape')
   })
 
@@ -375,6 +384,34 @@ describe('the Mode card tree', () => {
     assert.equal((await currentTool(opened.page)).mode, 'surface')
     await search().press('Shift+Enter')
     assert.equal(await pinned(), 'false')
+    await opened.page.keyboard.down('Shift')
+    await opened.page.keyboard.down('Enter')
+    await opened.page.keyboard.down('Enter')
+    await opened.page.keyboard.up('Enter')
+    await opened.page.keyboard.up('Shift')
+    assert.equal(await pinned(), 'true', 'a held key pins once')
+    await search().press('Shift+Enter')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('scrolls the list back to the best match when a search is typed', async () => {
+    await reopen()
+    await openTo('Everything')
+    await opened.page.keyboard.press('Escape')
+    await setTool(opened.page, { mode: 'special', submode: 'thermo' })
+    await search().click()
+    const scrolled = () => mode().locator('.ui-list').evaluate((list) => list.scrollTop)
+    assert.equal(await scrolled() > 0, true, 'the list opens scrolled to a tool far down')
+    await search().fill('e')
+    assert.equal(await scrolled(), 0)
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('highlights nothing when the focus moves into an unsearched tree', async () => {
+    await reopen()
+    await search().press('ArrowDown')
+    assert.equal(await tree().locator('.ui-tbest').count(), 0)
+    assert.equal(await search().getAttribute('aria-activedescendant'), null)
     await opened.page.keyboard.press('Escape')
   })
 

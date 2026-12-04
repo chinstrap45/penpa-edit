@@ -1,5 +1,5 @@
-// The rows are built once and only shown, hidden and marked afterwards, so a rebuild never lands between a mouse press and its
-// release.
+// The rows are built once and afterwards only shown, hidden, marked and, as the search text changes, reordered, so no rebuild lands
+// between a mouse press and its release.
 (function () {
   'use strict'
 
@@ -52,8 +52,8 @@
         made.shownNames = [label, place.plainName]
         // Penpa+'s menu names the row may not show. The mode's name is left out: every sub-mode shares it.
         made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
-        made.groupName = ancestors.pop()
-        made.subgroupNames = ancestors
+        made.subgroupNames = ancestors.slice(0, -1)
+        made.groupName = ancestors.at(-1)
       }
       parent?.children.push(made)
       return made
@@ -123,8 +123,9 @@
     }
     tree.append(...roots.map(render))
     tree.addEventListener('mousedown', (e) => e.preventDefault())
+    const nodeOf = (row) => all.find((n) => n.row === row)
     tree.addEventListener('focusin', (e) => {
-      const node = all.find((n) => n.row === e.target)
+      const node = nodeOf(e.target)
       if (words.length && node?.tool) {
         highlight(node)
       }
@@ -139,8 +140,7 @@
       hint.hidden = !name
     }
 
-    // How closely a leaf matches the typed words, lowest first: one of its own names starts with them (a name the row shows
-    // before one it hides), its own names hold them, then they need its subgroups, its group, or a description or mode name.
+    // Lowest first. A name the row shows beats one it hides, so "cage" picks Cage Killer before Frame lines (Penpa+'s "Cage Lines").
     function score (leaf) {
       const text = (names) => (loose ? looseText(names) : names.join(' ').toLowerCase())
       const typed = words.join(loose ? '' : ' ')
@@ -166,7 +166,6 @@
     }
     // A branch ranks as its best leaf; equal ranks keep the tree's order, which an unsearched tree has throughout.
     const byScore = (nodes) => (words.length ? [...nodes].sort((a, b) => a.score - b.score) : nodes)
-    const NO_MATCH = Number.MAX_SAFE_INTEGER
 
     function refresh () {
       const searching = words.length > 0
@@ -176,9 +175,9 @@
         if (node.tool) {
           showOldName(node, matching.length > 0 && searching)
           matches.push(...matching)
-          node.score = searching && matching.length ? score(node) : NO_MATCH
+          node.score = searching && matching.length ? score(node) : Infinity
         } else {
-          node.score = Math.min(NO_MATCH, ...node.children.map((child) => child.score))
+          node.score = Math.min(...node.children.map((child) => child.score))
           node.ordered = byScore(node.children)
           arrange(node.group, node.ordered)
         }
@@ -218,12 +217,6 @@
       onHighlight(node?.row.id ?? null)
     }
 
-    // The leaf `by` places from the highlighted one, stopping at either end.
-    function leafFrom (by) {
-      const leaves = visibleLeaves()
-      return leaves[Math.max(0, Math.min(leaves.length - 1, leaves.indexOf(highlighted) + by))] ?? null
-    }
-
     const searched = (leaf) => (loose ? leaf.looseText : leaf.text)
 
     const rowsOf = (nodes) => nodes.flatMap((node) => [node, ...rowsOf(node.ordered ?? [])])
@@ -256,8 +249,17 @@
 
     const pinButtonOf = (node) => node.row.querySelector(`.${PIN_SLOT} button`)
 
+    // True when the key is the pin shortcut on a row with a pin toggle. A held key repeats: only the press pins.
+    function pinsOn (node, e) {
+      const button = e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey ? pinButtonOf(node) : null
+      if (button && !e.repeat) {
+        button.click()
+      }
+      return Boolean(button)
+    }
+
     function onKey (e) {
-      const node = all.find((n) => n.row === e.target)
+      const node = nodeOf(e.target)
       if (!node) {
         return
       }
@@ -289,11 +291,8 @@
         } else {
           focusNode(node.parent)
         }
-      } else if (e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && pinButtonOf(node)) {
-        // Before the pick below, which Enter alone makes. A held key repeats: only the press pins.
-        if (!e.repeat) {
-          pinButtonOf(node).click()
-        }
+      } else if (pinsOn(node, e)) {
+        // Before the pick below, which Enter alone makes.
       } else if (e.key === 'Enter' || e.key === ' ') {
         node.row.click()
       } else {
@@ -347,17 +346,20 @@
       highlightedTool () {
         return highlighted?.tool ?? null
       },
+      searching () {
+        return words.length > 0
+      },
+      // Stops at either end.
       moveHighlight (by) {
-        const node = leafFrom(by)
+        const leaves = visibleLeaves()
+        const node = leaves[leaves.indexOf(highlighted) + by]
         if (node) {
           highlight(node)
           node.row.scrollIntoView({ block: 'nearest' })
         }
       },
-      pinHighlighted () {
-        if (highlighted) {
-          pinButtonOf(highlighted)?.click()
-        }
+      pinsHighlighted (e) {
+        return Boolean(highlighted) && pinsOn(highlighted, e)
       },
       focusSelected () {
         focusNode(selectedRow() ?? visibleRows()[0])
