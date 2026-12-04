@@ -62,8 +62,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
-/* Out of the flow, not hidden: a focused trial button keeps its focus. */
+/* Out of the flow, not hidden: a focused trial button keeps its focus. Shown, so its two-deep width can be read. */
 .ui-bar.is-sizing .ui-trial { position: absolute; }
+.ui-bar.is-sizing :is(.ui-trial, .ui-trial-all) { display: inline-flex !important; }
 .ui-spacer { flex: 1; }
 .ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

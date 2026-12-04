@@ -192,6 +192,21 @@ describe('the answer check label in a bar short of room', () => {
     assert.equal((await barAt(page, WIDTHS[0])).labelShown, true, 'and a bar grown back shows it again')
   })
 
+  it('goes where keeping it would leave a two-deep trial no room, so a short heading\'s bar moves no button either', async (t) => {
+    const { page } = await open(t, await makeNumberSolveLink(browser()))
+    const seen = new Set()
+    for (const width of [NARROW, 1040, 1000]) {
+      const none = await barAt(page, width)
+      seen.add(none.labelShown)
+      await tryTwice(page)
+      const deep = await steady(page, readBarInPage)
+      assert.deepEqual([deep.labelShown, places(deep)], [none.labelShown, places(none)], `at ${width}px`)
+      await button(page, 'Discard all').click()
+      await page.getByText('Trial 2', { exact: true }).waitFor({ state: 'hidden' })
+    }
+    assert.equal(seen.size, 2, 'widths with the label and without it (the premise)')
+  })
+
   it(`overlaps nothing at ${NARROW}px wide with a two-deep trial`, async (t) => {
     const { page } = await open(t, link)
     await barAt(page, NARROW)

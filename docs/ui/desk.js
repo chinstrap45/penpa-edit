@@ -1020,9 +1020,15 @@
     }
   }
 
+  function outerWidth (node) {
+    const { marginLeft, marginRight } = getComputedStyle(node)
+    return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
+  }
+
   // Centred, else at the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
-  // the room left of the first control. The words and the buttons' size are decided as if no trial box were open, so a
-  // trial never resizes or moves a button: the heading yields to it.
+  // the room left of the first control. The words also go where they would leave a two-deep trial box no free room. Both
+  // they and the buttons' size are decided as if no trial box were open, so a trial never resizes or moves a button: the
+  // heading yields to it.
   function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
     const title = heading.querySelector('h1')
@@ -1036,8 +1042,13 @@
     bar.classList.remove('is-heading-left', 'is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
-    // Out of the flow while sizing: where the bar has no free room left, a trial box pushes the controls along.
+    // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
+    // pushes the controls along.
     bar.classList.add('is-sizing')
+    const trialBox = bar.querySelector('.ui-trial')
+    if (trialBox && bar.querySelector('.ui-spacer').getBoundingClientRect().width < outerWidth(trialBox)) {
+      bar.classList.add('is-answer-gone')
+    }
     for (const step of ['is-heading-left', 'is-answer-gone', 'is-compact']) {
       if (isClear(withoutTrial())) {
         break
