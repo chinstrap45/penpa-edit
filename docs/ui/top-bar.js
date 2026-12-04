@@ -35,7 +35,7 @@
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
 
     const trial = createTrial()
-    const tryButton = textButton('Try', 'Start a trial: what you enter next can be kept or discarded in one click', () => {
+    const tryButton = textButton('Try', 'Enter a guess you can keep or discard', () => {
       trial.try(engine.getState().historyLength)
       renderHistory()
     })

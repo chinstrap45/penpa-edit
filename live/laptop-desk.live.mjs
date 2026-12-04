@@ -324,15 +324,15 @@ describe('the top bar on a laptop screen', () => {
       return settle(() => shownTooltips(page), [label])
     }
     const want = {
-      Undo: 'Undo (Ctrl+Z)',
-      Redo: 'Redo (Ctrl+Y)',
-      Try: 'Start a trial: what you enter next can be kept or discarded in one click',
+      Undo: 'Undo Ctrl+Z',
+      Redo: 'Redo Ctrl+Y',
+      Try: 'Enter a guess you can keep or discard',
       Keep: 'End this trial and keep what you entered in it',
       Discard: 'Undo everything entered since this trial began, and end it',
       'Keep all': 'End every trial and keep everything',
       'Discard all': 'Undo everything entered since the first trial began, and end every trial',
       Restart: 'Restart',
-      Pause: 'Pause (F4)',
+      Pause: 'Pause F4',
       'Penpa+': 'Open this puzzle in Penpa+',
       Cards: 'Cards',
       Settings: 'Settings'
@@ -351,7 +351,7 @@ describe('the top bar on a laptop screen', () => {
     await barButton(page, 'Pause').click()
     // The pointer is still on the button after the click, so the next hover starts off it.
     await page.mouse.move(0, 0)
-    assert.deepEqual(await hoverLabel('Resume', 'Resume (F4)'), ['Resume (F4)'])
+    assert.deepEqual(await hoverLabel('Resume', 'Resume F4'), ['Resume F4'])
   })
 
   // The lengths the ticket names: a 60-character title and a 30-character author.
