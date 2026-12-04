@@ -180,6 +180,32 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(small.titleCut, false, 'the title is whole')
   })
 
+  // The longest heading a two-deep trial leaves room for at full size is where a trial could change the buttons' size.
+  for (const [name, letters] of [['just fits', -1], ['just overflows', 0]]) {
+    it(`keeps Undo and everything right of it in place through trials when the heading ${name} beside a two-deep trial`, async () => {
+      const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
+      await barButton(page, 'Try').click()
+      await barButton(page, 'Try').click()
+      await page.getByText('Trial 2', { exact: true }).waitFor()
+      assert.equal(await growTitleUntilCompact(page), true, 'a long enough title makes the bar compact')
+      if (letters) {
+        await page.locator('.ui-title').evaluate((title, drop) => { title.textContent = title.textContent.slice(0, drop) }, letters)
+      }
+      const compact = () => page.locator('.ui-bar').evaluate((bar) => bar.matches('.is-compact'))
+      await settleTo(compact, !letters, 'with two trials on')
+      const places = async () => (await steady(page, readBarInPage)).controls
+        .filter((c) => !c.name.startsWith('Trial'))
+      const deep = await places()
+      await barButton(page, 'Discard all').click()
+      await page.getByText(/^Trial \d+$/).waitFor({ state: 'hidden' })
+      assert.deepEqual(await places(), deep, 'with no trial')
+      assert.equal(await compact(), !letters, 'compact with no trial as with two')
+      await barButton(page, 'Try').click()
+      await page.getByText('Trial 1', { exact: true }).waitFor()
+      assert.deepEqual(await places(), deep, 'with one trial')
+    })
+  }
+
   it('goes compact without overlap beside a two-deep trial at 1100px wide (#624)', async () => {
     const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: '' }, TRIAL_NARROW)
     await barButton(page, 'Try').click()

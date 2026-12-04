@@ -337,6 +337,11 @@ describe('light and dark', () => {
   })
 })
 
+// Where each bar control after the trial box stands.
+const placesRightOfTrialBoxInPage = () => [...document.querySelector('.ui-trial').parentElement.children]
+  .filter((node) => !node.matches('.ui-heading, .ui-spacer, .ui-trial') && node.getBoundingClientRect().width > 0)
+  .map((node) => { const r = node.getBoundingClientRect(); return `${node.textContent.trim()} ${r.x} ${r.y} ${r.width}x${r.height}` })
+
 describe('Trial', () => {
   const trialShown = async (page) => {
     const label = page.getByText(/^Trial \d+$/)
@@ -424,6 +429,58 @@ describe('Trial', () => {
     await expectTrial(page, 'Trial 2', 'an undo back to the stage\'s start keeps it')
     await press(page, 'Undo')
     await expectTrial(page, 'Trial 1', 'an undo past it ends it')
+  })
+
+  it('opens the trial box without moving Undo or anything to its right', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const none = await page.evaluate(placesRightOfTrialBoxInPage)
+    await press(page, 'Try')
+    await expectTrial(page, 'Trial 1', 'one trial is on')
+    assert.deepEqual(await page.evaluate(placesRightOfTrialBoxInPage), none, 'with one trial on')
+    await press(page, 'Try')
+    await expectTrial(page, 'Trial 2', 'two trials are on')
+    assert.deepEqual(await page.evaluate(placesRightOfTrialBoxInPage), none, 'with two trials on')
+  })
+
+  it('a double click on Try ends with two trials on and nothing lost', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await enterDigit(page, '1', DIGIT_CELL)
+    await button(page, 'Try').dblclick()
+    await expectTrial(page, 'Trial 2', 'both clicks landed on Try')
+    await expectDigits(page, ['1'], 'the entry is still there')
+  })
+
+  it('keeps focus on Try when a trial starts, and moves it there when the focused trial button goes away', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const focused = () => page.evaluate(() => document.activeElement.textContent.trim())
+    const enterOn = async (name) => {
+      await button(page, name).focus()
+      await page.keyboard.press('Enter')
+    }
+    await enterOn('Try')
+    await expectTrial(page, 'Trial 1', 'a trial starts')
+    await settleTo(focused, 'Try', 'focus stays on Try')
+    await enterOn('Try')
+    await enterOn('Keep')
+    await expectTrial(page, 'Trial 1', 'the inner trial ends')
+    await settleTo(focused, 'Keep', 'a button that stays keeps focus')
+    await enterOn('Discard')
+    await expectTrial(page, null, 'the last trial ends')
+    await settleTo(focused, 'Try', 'after Discard ends the last trial')
+    await enterOn('Try')
+    await enterOn('Try')
+    await enterOn('Keep all')
+    await expectTrial(page, null, 'every trial ends')
+    await settleTo(focused, 'Try', 'after Keep all')
+    await enterDigit(page, '1', DIGIT_CELL)
+    await enterOn('Try')
+    await button(page, 'Keep').focus()
+    await page.keyboard.press('Control+z')
+    await expectTrial(page, null, 'an undo past the start ends the trial')
+    await settleTo(focused, 'Try', 'after an undo took the trial box away')
   })
 
   it('turns every trial button off while the board is paused', async (t) => {
@@ -514,7 +571,7 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const DEEP_TRIAL_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Keep', 'Discard', 'Keep all', 'Discard all', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
+const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
 
 // A bar button's drawn parts, each colour as the RGBA bytes it paints.
 function barButtonLookInPage (node) {
@@ -533,9 +590,9 @@ describe('the grouped bar (#624)', () => {
   it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['Undo', 'Redo', 'Try', '[trial]', '|', 'clock', 'Pause', '|', 'Restart', 'Penpa+', 'Cards', 'Settings'])
+    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '|', 'Restart', 'Penpa+', 'Cards', 'Settings'])
 
-    await page.getByRole('button', { name: 'Undo', exact: true }).focus()
+    await page.getByRole('button', { name: 'Keep', exact: true }).focus()
     const visited = []
     for (let i = 0; i < DEEP_TRIAL_TAB_ORDER.length; i++) {
       visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
@@ -586,7 +643,7 @@ describe('the grouped bar (#624)', () => {
       t.after(() => context.close())
       await setTheme(page, theme)
       await addContrastHelpers(page)
-      await page.getByRole('button', { name: 'Redo', exact: true }).focus()
+      await page.getByRole('button', { name: 'Discard', exact: true }).focus()
       await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
       for (const name of DEEP_TRIAL_TAB_ORDER) {
         await animationsDone(page)
@@ -617,7 +674,7 @@ describe('the grouped bar (#624)', () => {
         fill: window.__helpers().parse(style.backgroundColor),
         radius: style.borderTopLeftRadius,
         padding: style.padding,
-        marginLeft: style.marginLeft,
+        margins: `${style.marginLeft} ${style.marginRight}`,
         text: [...box.querySelectorAll('.ui-trial-depth, wa-button')].map((node) => node.textContent.trim())
       }
     })
@@ -626,7 +683,7 @@ describe('the grouped bar (#624)', () => {
       fill: await paintOf(page, BAR_LIFT),
       radius: '6px',
       padding: '0px 4px 0px 12px',
-      marginLeft: '6px',
+      margins: '0px 6px',
       text: ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all']
     })
   })

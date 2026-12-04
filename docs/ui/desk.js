@@ -1012,17 +1012,33 @@
 
   function placeHeading (bar) {
     const heading = bar.querySelector('.ui-heading')
-    const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
+    // Read at each call, since the trial box is among the controls only while it is shown.
+    const controls = () => [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
     const isClear = () => heading.getBoundingClientRect().right + HEADING_GAP_PX <=
-            Math.min(...controls.map((node) => node.getBoundingClientRect().left))
+            Math.min(...controls().map((node) => node.getBoundingClientRect().left))
     bar.classList.remove('is-heading-left', 'is-compact')
-    if (isClear()) {
+    // Compact is judged beside the widest trial box, so starting or ending a trial never resizes a button.
+    const fitsDeepTrial = withWidestTrialBox(bar, () => {
+      bar.classList.add('is-heading-left')
+      return isClear()
+    })
+    if (!fitsDeepTrial) {
+      bar.classList.add('is-compact')
       return
     }
-    bar.classList.add('is-heading-left')
+    bar.classList.remove('is-heading-left')
     if (!isClear()) {
-      bar.classList.add('is-compact')
+      bar.classList.add('is-heading-left')
     }
+  }
+
+  // Runs `read` with every part of the trial box shown. All within one task, so nothing of it is painted.
+  function withWidestTrialBox (bar, read) {
+    const hidden = [...bar.querySelectorAll('.ui-trial, .ui-trial-all')].filter((node) => node.hidden)
+    hidden.forEach((node) => { node.hidden = false })
+    const result = read()
+    hidden.forEach((node) => { node.hidden = true })
+    return result
   }
 
   // The spacer takes the room the controls leave, so it changes size with any control, one added later included.
