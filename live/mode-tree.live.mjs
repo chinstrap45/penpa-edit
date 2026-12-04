@@ -337,7 +337,14 @@ describe('the Mode card tree', () => {
       await search().press('ArrowDown')
       walked.push(await search().getAttribute('aria-activedescendant'))
     }
-    assert.deepEqual(walked, rows)
+    assert.deepEqual(walked, rows, 'with the focus in the field')
+    await search().press('Tab')
+    const walkedBack = [await search().getAttribute('aria-activedescendant')]
+    for (let i = 1; i < rows.length; i++) {
+      await opened.page.keyboard.press('ArrowUp')
+      walkedBack.push(await search().getAttribute('aria-activedescendant'))
+    }
+    assert.deepEqual(walkedBack, [...rows].reverse(), 'with the focus in the tree')
     await opened.page.keyboard.press('Escape')
   })
 
