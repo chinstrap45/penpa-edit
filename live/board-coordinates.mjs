@@ -62,9 +62,8 @@ export const GUTTER_PX = 30
 export const GUTTER_TINT_CSS = 'oklch(0.9096 0.0125 91.53)'
 export const GUTTER_TINT = [228, 225, 216]
 
-// Runs in the page, given a label's screenshot as base64 and `window.__helpers` from `contrastHelpersInPage`: the contrast of the digit
-// against what is drawn behind it, the ground being the colour most pixels have and the digit the pixel that differs most from it.
-async function contrastOfPngInPage (base64) {
+// Runs in the page, given a screenshot as base64: its pixels, as [r, g, b].
+async function pixelsOfPngInPage (base64) {
   const image = new Image()
   image.src = `data:image/png;base64,${base64}`
   await image.decode()
@@ -76,20 +75,28 @@ async function contrastOfPngInPage (base64) {
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
   const pixels = []
   for (let i = 0; i < data.length; i += 4) pixels.push([data[i], data[i + 1], data[i + 2]])
+  return pixels
+}
+
+export const screenshotPixels = async (page, clip) => page.evaluate(pixelsOfPngInPage, (await page.screenshot({ clip })).toString('base64'))
+
+// The contrast of a digit against what is drawn behind it, from the pixels of its box: the ground is the colour most
+// pixels have and the digit the pixel that differs most from it.
+function contrastOf (pixels) {
   const counts = new Map()
   for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1)
   const ground = [...counts].sort((x, y) => y[1] - x[1])[0][0].split(',').map(Number)
-  const { ratio } = window.__helpers()
+  const { ratio } = contrastHelpersInPage()
   return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
 }
 
-// The contrast of each label as drawn: a screenshot of its box.
-export async function drawnContrasts (page) {
-  const labels = await page.evaluate(labelsInPage)
+// The contrast of each of `wanted`, every label unless given, as drawn: a screenshot of its box.
+export async function drawnContrasts (page, wanted) {
+  const labels = wanted ?? await page.evaluate(labelsInPage)
   const contrasts = []
   for (const { text, axis, side, left, top, right, bottom } of labels) {
-    const png = await page.screenshot({ clip: { x: left, y: top, width: right - left, height: bottom - top } })
-    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...await page.evaluate(contrastOfPngInPage, png.toString('base64')) })
+    const pixels = await screenshotPixels(page, { x: left, y: top, width: right - left, height: bottom - top })
+    contrasts.push({ label: `${axis} ${text} on the ${side} side`, ...contrastOf(pixels) })
   }
   return contrasts
 }
@@ -102,7 +109,6 @@ export async function showTheme (page, theme) {
 
 // Every label drawn on the open page reads at WCAG AA against what is drawn behind it, in both themes.
 export async function assertLabelsReadable (page) {
-  await page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}` })
   for (const theme of ['light', 'dark']) {
     await showTheme(page, theme)
     const contrasts = await drawnContrasts(page)

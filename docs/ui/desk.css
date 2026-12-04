@@ -143,7 +143,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
    not move; the ground stops inside it, or it would draw the line again. */
 .ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; background-color: oklch(0.9096 0.0125 91.53); }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: oklch(0.9096 0.0125 91.53); background-color: var(--ui-gutter-ground); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
 .ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale, 1)); line-height: 1; color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
@@ -152,6 +152,16 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: #f3f4f6; }
+.ui-grid-coordinate-cornered { visibility: hidden; }
+/* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
+.ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
+.ui-board-held .ui-gutter-band { pointer-events: none; }
+.ui-gutter-band[data-edge="top"], .ui-gutter-band[data-edge="bottom"] { left: var(--ui-stick-x); right: calc(0px - var(--ui-stick-end-x)); height: var(--ui-coordinates-gutter); }
+.ui-gutter-band[data-edge="left"], .ui-gutter-band[data-edge="right"] { top: var(--ui-stick-y); bottom: calc(0px - var(--ui-stick-end-y)); width: var(--ui-coordinates-gutter); }
+.ui-gutter-band[data-edge="top"] { top: var(--ui-stick-y); }
+.ui-gutter-band[data-edge="left"] { left: var(--ui-stick-x); }
+.ui-gutter-band[data-edge="bottom"] { bottom: calc(0px - var(--ui-stick-end-y)); }
+.ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
 /* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
 .ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: rgba(17, 24, 39, .08); }
@@ -355,7 +365,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); color: oklch(0.72 0.015 264); }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
-.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { background-color: #000; }
+.ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
