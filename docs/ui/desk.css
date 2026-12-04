@@ -382,6 +382,9 @@ wa-tooltip kbd { margin-left: 4px; }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
+/* The board's white is the brightest thing on a dark page. A filter, so no canvas pixel changes; it dims the board with its
+   coordinate gutter and bands as one piece. */
+.ui-dark .ui-card-board .ui-body.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
