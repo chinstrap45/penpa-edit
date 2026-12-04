@@ -53,6 +53,12 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
 .ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
 .ui-author { font-size: var(--ui-text-m); color: oklch(0.8532 0.0166 262.75); }
+.ui-heading.is-cut { pointer-events: auto; }
+.ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A basis of 0: the author takes only what the title leaves. */
+.ui-heading.is-cut .ui-author { flex: 1 1 0; }
+.ui-heading.is-author-gone { gap: 0; }
+.ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
 .ui-spacer { flex: 1; }
@@ -225,7 +231,8 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-trow { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--ui-radius-m); cursor: pointer; user-select: none; }
 .ui-trow:hover { background: #f0ede4; }
 .ui-trow[aria-selected="true"] { background: var(--ui-accent-tint); font-weight: 700; }
-.ui-searching .ui-trow[aria-selected="true"]:not(.ui-tbest) { background: none; }
+/* While searching the highlight is the only lit row: neither the current tool nor the row under the pointer is filled. */
+.ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
 .ui-tl1 > .ui-trow { font-weight: 700; font-size: var(--ui-text-xs); letter-spacing: .04em; text-transform: uppercase; color: oklch(0.3482 0.0173 93.25); margin-top: 2px; }
 .ui-tchev { width: 14px; flex: none; color: var(--ui-muted-ink); transition: transform .12s; }
 .ui-trow[aria-expanded="true"] > .ui-tchev { transform: rotate(90deg); }
@@ -311,7 +318,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-timer.is-solved { color: #7bd88f; }
 
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
-.ui-trial { box-sizing: border-box; height: 36px; margin-left: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
+.ui-trial { box-sizing: border-box; height: 36px; margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
 .ui-trial-depth { font: 700 var(--ui-text-s) system-ui, sans-serif; color: oklch(1 0 0); white-space: nowrap; }
 
 .ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -338,7 +345,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-dark .ui-list { border-color: var(--ui-dark-edge); }
 .ui-dark .ui-trow:hover, .ui-dark .ui-levelbtn:hover { background: #30343e; }
 .ui-dark .ui-trow[aria-selected="true"] { background: var(--ui-accent-shade); }
-.ui-dark .ui-searching .ui-trow[aria-selected="true"]:not(.ui-tbest) { background: none; }
+.ui-dark .ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
 .ui-dark .ui-levelbtn { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-tl1 > .ui-trow { color: #e3e6eb; }
 .ui-dark .ui-sub, .ui-dark .ui-none, .ui-dark .ui-levels, .ui-dark .ui-tchev, .ui-dark .ui-tcount, .ui-dark .ui-tmatch, .ui-dark .ui-tpenpa { color: #a9b0bd; }
@@ -430,6 +437,8 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-setting wa-select::part(form-control) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
 .ui-setting wa-select::part(form-control-label) { margin: 0; font-size: inherit; }
 .ui-setting wa-select::part(form-control-input) { flex: none; width: 190px; }
+/* "Same as my system" does not fit the width of the other selects. */
+.ui-setting wa-select.ui-theme-select::part(form-control-input) { width: 220px; }
 .ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
 .ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
 .ui-sub-setting { margin: 10px 0 0 20px; }

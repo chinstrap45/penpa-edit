@@ -273,7 +273,7 @@
       slot.append(toggle.node)
       return toggle
     })
-    window.uiKeys.describe('Tools', [{ keys: PIN_SHORTCUT, text: 'With a tool focused in the Mode picker, pin or unpin it' }])
+    window.uiKeys.describe('Tools', [{ keys: PIN_SHORTCUT, text: 'With a tool focused or highlighted in the Mode picker, pin or unpin it' }])
 
     let lastKey = null
     let drawn = ''

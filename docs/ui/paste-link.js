@@ -29,7 +29,9 @@
       }
     })
     const page = el('div', { class: 'ui-paste-page' }, [form])
-    setDark(page, engine.savedTheme === 'dark')
+    const paint = () => setDark(page, engine.getShownTheme() === 'dark')
+    paint()
+    engine.on('systemTheme', paint)
     engine.ignoreChangesIn(page)
     document.body.append(page)
     // Web Awesome upgrades the box after this script runs; the focus waits for it.

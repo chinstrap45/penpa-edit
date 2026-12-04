@@ -57,7 +57,9 @@ export const EDITS = [
         const failure = document.querySelector('.boot-failure');
         failure.querySelector('a').href = 'index.html' + penpaLink.withMark(location.search + location.hash);
         // desk.css's dark colours and Web Awesome's hang on this class.
-        failure.classList.toggle('wa-dark', document.documentElement.classList.contains('boot-dark'));
+        const paintFailure = () => failure.classList.toggle('wa-dark', solvePage.shownTheme() === 'dark');
+        paintFailure();
+        solvePage.systemDark.addEventListener('change', paintFailure);
         // A SweetAlert popup of Penpa+'s hides the rest of the body from screen readers.
         new MutationObserver(() => failure.removeAttribute('aria-hidden')).observe(failure, { attributeFilter: ['aria-hidden'] });
     })();
@@ -86,10 +88,24 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
         // \`hasPuzzleData\` is boot()'s own test for a link (general.js): a query with \`p=\`, else any \`#\` data.
         window.solvePage = {
             THEME_KEY: 'chinstrap-solve-theme-v1',
+            systemDark: matchMedia('(prefers-color-scheme: dark)'),
+            THEME_CHOICES: ['system', 'light', 'dark'],
+            themeChoice: () => {
+                const saved = localStorage.getItem(solvePage.THEME_KEY);
+                return solvePage.THEME_CHOICES.includes(saved) ? saved : 'system';
+            },
+            shownTheme: () => {
+                const choice = solvePage.themeChoice();
+                if (choice !== 'system') return choice;
+                return solvePage.systemDark.matches ? 'dark' : 'light';
+            },
             hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,
             showFailure: () => document.documentElement.classList.add('boot-failed'),
             hasFailed: () => document.documentElement.classList.contains('boot-failed')
         };
+        const paintBoot = () => document.documentElement.classList.toggle('boot-dark', solvePage.shownTheme() === 'dark');
+        paintBoot();
+        solvePage.systemDark.addEventListener('change', paintBoot);
         // A script that did not load; ours and Penpa+'s are all named from "./". Its error does not bubble.
         window.addEventListener('error', (event) => {
             if (event.target.tagName === 'SCRIPT' && event.target.getAttribute('src')?.startsWith('./')) {
@@ -122,7 +138,6 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
                 }
             }, true);
         }
-        document.documentElement.classList.toggle('boot-dark', localStorage.getItem(solvePage.THEME_KEY) === 'dark');
         document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
     </script>
     <!-- SCRIPTS -->

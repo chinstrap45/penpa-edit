@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -40,8 +40,8 @@ const framesInPage = () => ({ looked: window.framesLooked > 0, seen: window.penp
 const NOTHING_SEEN = { looked: true, seen: [] }
 
 // A context of its own that serves `docs/`, every other address stubbed.
-async function servedContext (t) {
-  const context = await browser().newContext({ viewport: VIEWPORT })
+async function servedContext (t, { colorScheme = 'light' } = {}) {
+  const context = await browser().newContext({ viewport: VIEWPORT, colorScheme })
   t.after(() => context.close())
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   await serveDocs(context, PENPA_ORIGIN)
@@ -56,13 +56,16 @@ async function pageWithErrors (context) {
   return { page, errors }
 }
 
-// A served context in `theme` with the frames watched; `seen: false` is a first visit.
-async function watchedContext (t, theme, { seen = true } = {}) {
-  const context = await servedContext(t)
-  await context.addInitScript(([themeKey, theme, welcomeKey, welcome]) => {
-    localStorage.setItem(themeKey, theme)
+const otherTheme = (theme) => theme === 'dark' ? 'light' : 'dark'
+
+// A served context with the frames watched, in a system of theme `colorScheme` and with the theme `saved`, if any;
+// `seen: false` is a first visit.
+async function watchedContext (t, { saved, colorScheme, seen = true }) {
+  const context = await servedContext(t, { colorScheme })
+  await context.addInitScript(([themeKey, saved, welcomeKey, welcome]) => {
+    if (saved) localStorage.setItem(themeKey, saved)
     if (welcome) localStorage.setItem(welcomeKey, welcome)
-  }, [THEME_KEY, theme, WELCOME_KEY, seen ? WELCOME_SEEN : null])
+  }, [THEME_KEY, saved, WELCOME_KEY, seen ? WELCOME_SEEN : null])
   await context.addInitScript(watchFramesInPage)
   return context
 }
@@ -71,9 +74,9 @@ const UI_SCRIPT_REQUEST = /\/ui\/.*\.js(\?|$)/
 // The bridge is the last of our scripts before the UI's, so once it ran the page is as loaded as it gets.
 const bridgeRanInPage = () => window.engine && window.framesLooked > 2
 
-// Opens the served solve page with every script matching `holds` held back until `release()`.
-async function openHeld (t, query, theme, { holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
-  const context = await watchedContext(t, theme)
+// Opens the served solve page with every script matching `holds` held back until `release()`. `how` is `watchedContext`'s.
+async function openHeld (t, query, how, { holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
+  const context = await watchedContext(t, how)
   const held = []
   let holding = true
   await context.route(holds, (route) => holding ? held.push(route) : route.fallback())
@@ -142,9 +145,12 @@ describe('solve.html while it loads', () => {
     assert.deepEqual(errors, [])
   })
 
-  for (const theme of ['light', 'dark']) {
-    it(`shows our ground, bar and card outlines in the ${theme} theme, never Penpa+'s page, until the desk is shown`, async (t) => {
-      const { page, errors, release } = await openHeld(t, AKARI_SOLVE, theme)
+  for (const [theme, from, how] of ['light', 'dark'].flatMap((theme) => [
+    [theme, 'saved', { saved: theme, colorScheme: otherTheme(theme) }],
+    [theme, 'system\'s', { colorScheme: theme }]
+  ])) {
+    it(`shows our ground, bar and card outlines in the ${from} ${theme} theme, never Penpa+'s page, until the desk is shown`, async (t) => {
+      const { page, errors, release } = await openHeld(t, AKARI_SOLVE, how)
       const { ground, card, head } = COLOURS[theme]
       const band = `linear-gradient(${head} 28px, ${card} 28px)`
       const boardBand = theme === 'light' ? `linear-gradient(${head} 28px, oklch(1 0 0) 28px)` : band
@@ -164,15 +170,15 @@ describe('solve.html while it loads', () => {
       await page.evaluate(() => engine.ready)
       assert.equal(await page.locator('.boot').isVisible(), false, 'the outlines are gone')
       // The loading screen's theme mark stays on the page, so it must not hold the desk to the theme it loaded in.
-      const other = theme === 'dark' ? 'light' : 'dark'
+      const other = otherTheme(theme)
       await setTheme(page, other)
       await settleTo(() => page.evaluate(() => getComputedStyle(document.querySelector('.ui-card-mode')).backgroundColor), COLOURS[other].card)
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       assert.deepEqual(errors, [])
     })
 
-    it(`shows only the ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
-      const { page, errors, release } = await openHeld(t, '?fbclid=x', theme)
+    it(`shows only the ${from} ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
+      const { page, errors, release } = await openHeld(t, '?fbclid=x', how)
       const look = await page.evaluate(loadingLookInPage)
       assert.deepEqual(look, { ground: COLOURS[theme].ground, bar: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
@@ -184,6 +190,16 @@ describe('solve.html while it loads', () => {
       assert.deepEqual(errors, [])
     })
   }
+
+  it('follows a change of the system\'s theme while it is still loading', async (t) => {
+    const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await settleTo(async () => (await page.evaluate(loadingLookInPage)).ground, COLOURS.dark.ground)
+    await release()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    assert.equal(await page.evaluate(() => engine.getSettings().theme), 'dark')
+  })
 })
 
 async function openWatched (t, query, setup) {
@@ -328,8 +344,8 @@ window.boardView.${call} = () => { throw new Error('planted desk build failure')
 }))
 
 // Opens the served solve page with `setup(context)`'s breakage; `seen: false` is a first visit.
-async function openBroken (t, query, setup, { theme = 'light', seen = true } = {}) {
-  const context = await watchedContext(t, theme, { seen })
+async function openBroken (t, query, setup, { theme = 'light', colorScheme, seen = true } = {}) {
+  const context = await watchedContext(t, { saved: theme, colorScheme, seen })
   await setup?.(context)
   const { page, errors } = await pageWithErrors(context)
   await page.goto(PENPA_ORIGIN + '/solve.html' + query)
@@ -358,6 +374,8 @@ const throwsAtLoad = (file, { after = false } = {}) => (context) => context.rout
   body: after ? `${readFileSync(new URL(`../docs/${file}`, import.meta.url), 'utf8')}\n${BOOM}` : BOOM
 }))
 
+const failureGround = (page) => page.locator('.boot-failure').evaluate((n) => getComputedStyle(n).backgroundColor)
+
 async function contrasts (page) {
   await addContrastHelpers(page)
   const nodes = [heading(page), page.getByText('Reload to try again'), reload(page), toPenpa(page)]
@@ -380,8 +398,7 @@ describe('solve.html when the desk cannot be built', () => {
         await failureShown(page)
         await settleTo(() => errors.some((e) => failure.test(e)), true, errors.join('\n'))
         for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
-        const ground = await page.locator('.boot-failure').evaluate((n) => getComputedStyle(n).backgroundColor)
-        assert.equal(ground, COLOURS[theme].ground)
+        assert.equal(await failureGround(page), COLOURS[theme].ground)
       })
     }
 
@@ -394,6 +411,29 @@ describe('solve.html when the desk cannot be built', () => {
       for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got}`)
     })
   }
+
+  for (const [why, query, file] of [['on a link', AKARI_SOLVE, 'ui/desk.js'], ['over the paste page of a page with no link', '', 'ui/welcome.js']]) {
+    for (const system of ['light', 'dark']) {
+      it(`follows a change of the system's theme from ${system} while it shows ${why}`, async (t) => {
+        const { page } = await openBroken(t, query, block(file), { theme: null, colorScheme: system })
+        await failureShown(page)
+        for (const theme of [system, otherTheme(system), system]) {
+          await page.emulateMedia({ colorScheme: theme })
+          await settleTo(() => failureGround(page), COLOURS[theme].ground)
+          for (const got of await contrasts(page)) assert.equal(got >= WCAG_AA_TEXT, true, `contrast ${got} in ${theme}`)
+        }
+      })
+    }
+  }
+
+  it('keeps a saved theme through a change of the system\'s theme', async (t) => {
+    const { page } = await openBroken(t, AKARI_SOLVE, block('ui/desk.js'), { theme: 'light', colorScheme: 'light' })
+    await failureShown(page)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    // The change event reaches the page before this call returns; two frames let a wrong follower draw.
+    await afterChange(page)
+    assert.equal(await failureGround(page), COLOURS.light.ground)
+  })
 
   it('leaves Reload and the link usable on a first visit, whichever ui script is missing', async (t) => {
     assert.notEqual(UI_SCRIPTS.length, 0)
@@ -499,7 +539,7 @@ describe('solve.html when the desk cannot be built', () => {
   })
 
   it('shows the loading outline and no failure message while every script is seconds late', async (t) => {
-    const { page, errors, release } = await openHeld(t, AKARI_SOLVE, 'light', { holds: /\.js(\?|$)/, ready: () => window.framesLooked > 2 })
+    const { page, errors, release } = await openHeld(t, AKARI_SOLVE, { saved: 'light' }, { holds: /\.js(\?|$)/, ready: () => window.framesLooked > 2 })
     // A sleep, since the check is that nothing happens in this long.
     await page.waitForTimeout(SLOW_MS)
     const look = await page.evaluate(loadingLookInPage)

@@ -149,7 +149,8 @@ function closeWelcomeInPage () {
 }
 
 async function penpaContext (browser, { served, setup, contextOptions }) {
-  const context = await browser.newContext(contextOptions)
+  // The solve page's default theme is the system's: light here unless a test asks otherwise, whatever the machine's.
+  const context = await browser.newContext({ colorScheme: 'light', ...contextOptions })
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   if (served) {
     await serveDocs(context, PENPA_ORIGIN)
@@ -298,6 +299,8 @@ export function typeDigitInPage ({ index, digit }) {
   pu.key_number(digit)
   pu.redraw()
 }
+
+export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
 
 // Runs in the page: presses a save-dialog button's handler (`savetext_solve`, `savetext_clone`, ...) with link
 // shortening off, which writes the link to the textarea at once, and returns the `#` part of what it wrote.
@@ -473,6 +476,15 @@ export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', 
 export async function openCardsMenu (page) {
   await page.getByRole('button', { name: 'Cards', exact: true }).click()
   await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
+}
+
+// Every item of the Cards menu as it reads when opened; the menu is closed again.
+export async function readCardsMenu (page) {
+  await openCardsMenu(page)
+  const items = await page.locator('wa-dropdown[open] wa-dropdown-item').evaluateAll((nodes) =>
+    nodes.map((node) => ({ name: node.textContent.trim(), type: node.type, disabled: node.disabled, checked: node.checked })))
+  await closeCardsMenu(page)
+  return items
 }
 
 export async function closeCardsMenu (page) {
