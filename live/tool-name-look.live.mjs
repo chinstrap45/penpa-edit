@@ -2,7 +2,7 @@
 // the Board card's label as a small copy of the current pin's chip, and the contrast of all of it in both themes.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, computedColour, DESK_SIZE, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, animationsDone, computedColour, DESK_SIZE, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { SHOWN_MINUS_OPACITY, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
@@ -105,6 +105,8 @@ describe('a chip\'s name', () => {
   it('shows in full, uncut, for six pins at the desk size, the mode part the smaller', async () => {
     const { page } = opened
     await pin(page, SIX)
+    // The right column's width is fitted to the pins the layout opens with.
+    await resetLayoutInSettings(page)
     await settleTo(async () => (await readChips(page, 'Pinned')).map((c) => c.text), SIX_NAMES)
     const chips = await readChips(page, 'Pinned')
     assert.deepEqual(chips.filter((c) => c.cut).map((c) => c.text), [])

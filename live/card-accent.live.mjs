@@ -12,6 +12,8 @@ const ACCENT = SELECTION_BLUE
 const ACCENT_LIGHT = 'oklch(0.7 0.11 255)'
 const RING = { light: ACCENT, dark: ACCENT_LIGHT }
 const FADE_PX = '36px'
+// Too short for the whole preset list under the Pinned card, so it has more to scroll.
+const SHORT_DESK = { contextOptions: { viewport: { width: 1400, height: 700 } } }
 
 async function open (t, theme, options) {
   const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), PIN_TAB_SET), options)
@@ -137,7 +139,7 @@ describe('the preset list', () => {
   const GROUND = { light: 'oklch(1 0 0)', dark: 'oklch(0.2844 0.0158 264.28)' }
   for (const theme of ['light', 'dark']) {
     it(`fades into its own ground in the ${theme} theme`, async (t) => {
-      const page = await open(t, theme)
+      const page = await open(t, theme, SHORT_DESK)
       await openList(page)
       const ground = await computedColour(page, GROUND[theme])
       await settleTo(async () => (await fadeOf(page))?.height, FADE_PX)
@@ -157,7 +159,7 @@ describe('the preset list', () => {
   })
 
   it('fades its last 36px only while there is more to scroll, and its last row takes a click', async (t) => {
-    const page = await open(t, 'light')
+    const page = await open(t, 'light', SHORT_DESK)
     await savePreset(page, 'Mine')
     await openList(page)
     await settleTo(() => fadeOf(page), { height: FADE_PX, clicks: 'none' })

@@ -2,7 +2,7 @@
 // the Board card's label, a small copy of the current pin's chip. The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, NEUTRAL_COLOUR, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
+import { animationsDone, chipName, computedColour, contrastHelpersInPage, groundOfInPage, NEUTRAL_COLOUR, listedTools, newBoardSolveLink, openSolvePage, resetLayoutInSettings, setTool, shareOf, useBrowser, WCAG_AA_TEXT, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -190,6 +190,8 @@ describe('chip text', () => {
   it('is the full name on the Pinned chips, as each one\'s accessible name and unpin label too, with the plain name and keys as its tooltip', async () => {
     const { page } = opened
     await pinTools(page, SIX)
+    // The right column's width is fitted to the pins the layout opens with, and a cut chip's tooltip adds its name.
+    await resetLayoutInSettings(page)
     await settleTo(() => chipTexts(region(page, 'Pinned')), SIX_LABELS)
     const keys = ['Z ', 'X ', 'C ', 'V ', '', '']
     for (const [i, label] of SIX_LABELS.entries()) {

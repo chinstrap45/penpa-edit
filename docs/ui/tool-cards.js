@@ -115,13 +115,15 @@
     return probe
   }
 
+  // Any colour: the dot it draws takes room in a row, which a measure without it misses.
+  const PROBE_DOT_COLOUR = 'currentColor'
   const mouseHeights = new Map()
 
   function measureMouseBody (body, tools, width = body.clientWidth) {
     return tallestOf(mouseHeights, tools, `${width}/${getComputedStyle(body).fontSize}`, (unseen) => {
       const probe = probeOf(body, width, 'ui-body ui-mouse-probe')
       const heights = unseen.map((tool) => {
-        renderMouse(probe, tool, tool.styles[0]?.style ?? null, true)
+        renderMouse(probe, tool, tool.styles[0]?.style ?? null, true, PROBE_DOT_COLOUR)
         return probe.offsetHeight
       })
       probe.remove()
