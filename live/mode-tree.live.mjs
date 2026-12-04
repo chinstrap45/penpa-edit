@@ -210,6 +210,13 @@ describe('the Mode card tree', () => {
     await opened.page.keyboard.press('Escape')
   })
 
+  it('finds the thin arrows, and no other tool, by "notched"', async () => {
+    await reopen()
+    await search().fill('notched')
+    assert.deepEqual(await tree().locator('[role=treeitem][data-mode]:visible .ui-tname').allTextContents(), ['Arrow, thin black', 'Arrow, thin grey', 'Arrow, thin white'])
+    await opened.page.keyboard.press('Escape')
+  })
+
   it('finds a symbol by words its sub-mode name holds, and credits no hint to Penpa+ for words that may be ours', async () => {
     await reopen()
     await search().fill('digital digits black')
@@ -500,10 +507,10 @@ describe('Symbols and marks in the tree', () => {
     assert.deepEqual(await childrenOf('Circle'), ['Circle L', 'Circle M', 'Circle S', 'Circle XS'])
     assert.deepEqual(await childrenOf('Square'), ['Square XL', 'Square L', 'Square M', 'Square S', 'Square XS'])
     assert.deepEqual(await childrenOf('Arrows'), [
-      'Arrow', 'Arrow, notched', 'Arrow, triangle', 'Edge arrows', 'Arrow, graphic', 'Arrow, graphic, in a circle', 'Arrow, short and fat',
+      'Arrow, fat', 'Arrow, thin', 'Arrow, triangle', 'Edge arrows', 'Arrow, graphic', 'Arrow, graphic, in a circle', 'Arrow, short and fat',
       'Arrow, small', 'Arrow cross', 'Arrows, 8-way', 'Arrow tips', 'Arrows in cells (Arrows)'
     ])
-    assert.deepEqual(await childrenOf('Arrow'), ['Arrow, fat black', 'Arrow, fat grey', 'Arrow, fat white'])
+    assert.deepEqual(await childrenOf('Arrow, fat'), ['Arrow, fat black', 'Arrow, fat grey', 'Arrow, fat white'])
     assert.deepEqual(await childrenOf('Edge arrows'), ['Edge arrows, black', 'Edge arrows, grey', 'Edge arrows, green'])
     assert.deepEqual(await childrenOf('Signs and small marks'), [
       '○ △ □ ×', 'Cross arms', 'Lines in a cell', 'Frame lines', 'Bars', 'Corner triangles', 'Maths signs', 'Inequality signs', 'Segment digit'
