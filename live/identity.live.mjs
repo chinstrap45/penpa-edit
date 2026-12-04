@@ -16,14 +16,18 @@ function headIdentity () {
   return { title: document.title, metas }
 }
 
+// The file's own title is what a tab shows before any script runs.
+describe('the title in the file as served', () => {
+  for (const [name, title] of [['index.html', 'chinstrap45'], ['solve.html', 'chinstrap45'], ['gallery.html', 'chinstrap45 review']]) {
+    it(`${name} is titled "${title}"`, () => {
+      const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
+      assert.equal(source.match(/<title>(.*)<\/title>/)[1], title)
+    })
+  }
+})
+
 describe('the page head', () => {
   for (const [name, options] of PAGES) {
-    // The file's own title is what a tab shows before the scripts run, which then set it again.
-    it(`${name} is titled chinstrap45 in the file as served`, () => {
-      const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
-      assert.equal(source.match(/<title>(.*)<\/title>/)[1], 'chinstrap45')
-    })
-
     it(`${name} names chinstrap45 and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
@@ -62,14 +66,5 @@ describe('the puzzle title', () => {
     t.after(() => context.close())
     const title = await page.evaluate(() => { document.getElementById('saveinfotitle').value = 'Mine'; update_title(); return document.title })
     assert.equal(title, 'Mine - chinstrap45')
-  })
-})
-
-describe('the review page head', () => {
-  it('names chinstrap45 in the tab title', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { served: true })
-    t.after(() => context.close())
-    await page.goto(new URL('gallery.html', page.url()).href)
-    assert.equal(await page.title(), 'chinstrap45 review')
   })
 })

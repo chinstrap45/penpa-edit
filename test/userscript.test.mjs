@@ -67,7 +67,7 @@ describe('the Redirect script', () => {
   it('describes itself with chinstrap45, the name the pages speak in, and not ChinStrap or caneff', () => {
     const { description } = headerOf()
     assert.match(description, /chinstrap45/)
-    assert.doesNotMatch(description, /ChinStrap\b|caneff/)
+    assert.doesNotMatch(description, /ChinStrap\b|caneff/i)
   })
 
   it('matches upstream\'s pages, runs at document start and updates from the raw file on master', () => {
