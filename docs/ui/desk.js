@@ -23,6 +23,8 @@
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
+  // A cut author with less room than this shows nothing readable, so it gives its room and the gap to the title.
+  const MIN_AUTHOR_PX = 16
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
   // Each card is kept closed in its own key, apart from the layout, which is dropped or cut to places for another puzzle: a
   // closed card stays closed on every puzzle, through a reload, until the Cards menu or Reset layout opens it.
@@ -1018,25 +1020,43 @@
     }
   }
 
-  function placeHeading (bar) {
+  // Centred, else at the left end, else beside smaller buttons, and only then cut to the room left of the first control.
+  function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
+    const title = heading.querySelector('h1')
+    const author = heading.querySelector('.ui-author')
     const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const isClear = () => heading.getBoundingClientRect().right + HEADING_GAP_PX <=
-            Math.min(...controls.map((node) => node.getBoundingClientRect().left))
+    const room = () => Math.min(...controls.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+            heading.getBoundingClientRect().left
+    const isClear = () => heading.getBoundingClientRect().width <= room()
     bar.classList.remove('is-heading-left', 'is-compact')
-    if (isClear()) {
-      return
-    }
-    bar.classList.add('is-heading-left')
+    heading.classList.remove('is-cut', 'is-author-gone')
+    heading.style.removeProperty('max-width')
     if (!isClear()) {
-      bar.classList.add('is-compact')
+      bar.classList.add('is-heading-left')
+      if (!isClear()) {
+        bar.classList.add('is-compact')
+      }
+    }
+    const cut = !isClear()
+    if (cut) {
+      heading.style.maxWidth = `${Math.max(0, room())}px`
+      heading.classList.add('is-cut')
+      heading.classList.toggle('is-author-gone', author.getBoundingClientRect().width < MIN_AUTHOR_PX)
+      tooltip.textContent = [title.matches('.ui-sr-only') ? '' : title.textContent, author.textContent].filter(Boolean).join(' ')
     }
   }
 
-  // The spacer takes the room the controls leave, so it changes size with any control, one added later included.
+  // The spacer takes the room the controls leave, so it changes size with any control, one added later included. The
+  // heading's own size is not watched: a cut changes it, and doing that inside this callback is reported as a page error.
+  // Both observers run before the frame is painted.
   function watchHeading (bar) {
-    const resized = new ResizeObserver(() => placeHeading(bar));
-    [bar, bar.querySelector('.ui-heading'), bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    const heading = bar.querySelector('.ui-heading')
+    const tooltip = addTooltip(heading, '')
+    const place = () => placeHeading(bar, tooltip)
+    const resized = new ResizeObserver(place);
+    [bar, bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
   // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
