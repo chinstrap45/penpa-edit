@@ -149,7 +149,7 @@
       dialog.open = false
     })
 
-    const theme = el('wa-select', { label: 'Theme', size: 's' },
+    const theme = el('wa-select', { label: 'Theme', size: 's', class: 'ui-theme-select' },
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
     theme.addEventListener('change', () => engine.setTheme(theme.value))
 
