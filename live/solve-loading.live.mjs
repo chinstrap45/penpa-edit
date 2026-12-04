@@ -1,6 +1,7 @@
 // `solve.html` never shows Penpa+'s page (#627): while its scripts load, and when the link's puzzle cannot be loaded.
 // Frames are watched by an init script that hit-tests the viewport on every animation frame.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPastePage, openPenpa, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, THEME_KEY, useBrowser, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -38,12 +39,26 @@ function watchFramesInPage () {
 const framesInPage = () => ({ looked: window.framesLooked > 0, seen: window.penpaSeen.slice(0, 5) })
 const NOTHING_SEEN = { looked: true, seen: [] }
 
-// Opens the served solve page with every script under `ui/` held back until `release()`.
-async function openHeld (t, query, theme) {
+// A context of its own that serves `docs/`, every other address stubbed.
+async function servedContext (t) {
   const context = await browser().newContext({ viewport: VIEWPORT })
   t.after(() => context.close())
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   await serveDocs(context, PENPA_ORIGIN)
+  return context
+}
+
+async function pageWithErrors (context) {
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.stack || String(e)))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  return { page, errors }
+}
+
+// Opens the served solve page with every script under `ui/` held back until `release()`.
+async function openHeld (t, query, theme) {
+  const context = await servedContext(t)
   const held = []
   let holding = true
   await context.route(/\/ui\/.*\.js(\?|$)/, (route) => holding ? held.push(route) : route.fallback())
@@ -52,10 +67,7 @@ async function openHeld (t, query, theme) {
     localStorage.setItem(welcomeKey, seen)
   }, [THEME_KEY, theme, WELCOME_KEY, WELCOME_SEEN])
   await context.addInitScript(watchFramesInPage)
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (e) => errors.push(e.stack || String(e)))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  const { page, errors } = await pageWithErrors(context)
   await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
   // The bridge is the last of our scripts before the UI's, so once it ran the page is as loaded as it gets.
   await page.waitForFunction(() => window.engine && window.framesLooked > 2)
@@ -85,7 +97,42 @@ const COLOURS = {
   dark: { ground: 'rgb(22, 24, 29)', card: 'rgb(34, 37, 44)', head: 'rgb(43, 47, 56)' }
 }
 
+// Serves solve.html with a script of our own first in its body, which stops the parser there until every script the
+// head appends has run: the order a full browser cache gives by chance.
+async function openBodyHeld (t, query) {
+  const context = await servedContext(t)
+  const html = readFileSync(new URL('../docs/solve.html', import.meta.url), 'utf8')
+  const lastAppended = html.match(/let script_sources = \[([^\]]*)\]/)[1].match(/[^"]+\.js(?=")/g).at(-1).replace(/^\./, '')
+  await context.route(/\/solve\.html/, (route) => route.fulfill({
+    contentType: 'text/html',
+    body: html.replace('<body>', '<body><script src="./body-hold.js"></script>')
+  }))
+  const { promise: hold, resolve: held } = Promise.withResolvers()
+  await context.route(/\/body-hold\.js$/, held)
+  await context.addInitScript(([lastScript, welcomeKey, seen]) => {
+    localStorage.setItem(welcomeKey, seen)
+    // A script's load event does not bubble, so it is caught on the way down.
+    document.addEventListener('load', (event) => {
+      if (event.target.src?.includes(lastScript)) window.appendedRan = true
+    }, true)
+  }, [lastAppended, WELCOME_KEY, WELCOME_SEEN])
+  const { page, errors } = await pageWithErrors(context)
+  await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
+  const route = await hold
+  await page.waitForFunction(() => window.appendedRan)
+  await route.fulfill({ contentType: 'text/javascript', body: '' })
+  return { page, errors }
+}
+
 describe('solve.html while it loads', () => {
+  it('opens its puzzle when every script the head appends runs before the body is parsed', async (t) => {
+    const { page, errors } = await openBodyHeld(t, AKARI_SOLVE)
+    assert.deepEqual(errors, [])
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    assert.deepEqual(errors, [])
+  })
+
   for (const theme of ['light', 'dark']) {
     it(`shows our ground, bar and card outlines in the ${theme} theme, never Penpa+'s page, until the desk is shown`, async (t) => {
       const { page, errors, release } = await openHeld(t, AKARI_SOLVE, theme)

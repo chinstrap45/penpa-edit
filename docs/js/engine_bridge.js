@@ -326,7 +326,7 @@
         'body.engine-mounted #float-key { display: none !important; }\n'
   document.head.appendChild(chromeStyle)
 
-  // Both are defined before the first frame by the script live/build-solve.mjs puts at the top of solve.html's body.
+  // Both are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
   const { THEME_KEY, hasPuzzleData } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
   function savedTheme () {
