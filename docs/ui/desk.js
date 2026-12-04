@@ -23,6 +23,8 @@
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
+  // A cut author with less room than this shows nothing readable, so it gives its room and the gap to the title.
+  const MIN_AUTHOR_PX = 16
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
   // Each card is kept closed in its own key, apart from the layout, so Reset layout leaves it closed.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
@@ -1010,41 +1012,48 @@
     }
   }
 
-  function placeHeading (bar) {
+  // Centred, else at the left end, else beside smaller buttons, and only then cut to the room left of the first control.
+  // The buttons are sized as if no trial box were open, so a trial never resizes or moves one: the heading yields to it.
+  function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
-    // Read at each call, since the trial box is among the controls only while it is shown.
-    const controls = () => [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const isClear = () => heading.getBoundingClientRect().right + HEADING_GAP_PX <=
-            Math.min(...controls().map((node) => node.getBoundingClientRect().left))
+    const title = heading.querySelector('h1')
+    const author = heading.querySelector('.ui-author')
+    const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
+    const room = (beside = controls) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+            heading.getBoundingClientRect().left
+    const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
+    const withoutTrial = controls.filter((node) => !node.matches('.ui-trial'))
     bar.classList.remove('is-heading-left', 'is-compact')
-    // Compact is judged beside the widest trial box, so starting or ending a trial never resizes a button.
-    const fitsDeepTrial = withWidestTrialBox(bar, () => {
+    heading.classList.remove('is-cut', 'is-author-gone')
+    heading.style.removeProperty('max-width')
+    if (!isClear(withoutTrial)) {
       bar.classList.add('is-heading-left')
-      return isClear()
-    })
-    if (!fitsDeepTrial) {
-      bar.classList.add('is-compact')
-      return
+      if (!isClear(withoutTrial)) {
+        bar.classList.add('is-compact')
+      }
     }
-    bar.classList.remove('is-heading-left')
     if (!isClear()) {
       bar.classList.add('is-heading-left')
     }
+    const cut = !isClear()
+    if (cut) {
+      heading.style.maxWidth = `${Math.max(0, room())}px`
+      heading.classList.add('is-cut')
+      heading.classList.toggle('is-author-gone', author.getBoundingClientRect().width < MIN_AUTHOR_PX)
+      tooltip.textContent = [title.matches('.ui-sr-only') ? '' : title.textContent, author.textContent].filter(Boolean).join(' ')
+    }
   }
 
-  // Runs `read` with every part of the trial box shown. All within one task, so nothing of it is painted.
-  function withWidestTrialBox (bar, read) {
-    const hidden = [...bar.querySelectorAll('.ui-trial, .ui-trial-all')].filter((node) => node.hidden)
-    hidden.forEach((node) => { node.hidden = false })
-    const result = read()
-    hidden.forEach((node) => { node.hidden = true })
-    return result
-  }
-
-  // The spacer takes the room the controls leave, so it changes size with any control, one added later included.
+  // The spacer takes the room the controls leave, so it changes size with any control, one added later included. The
+  // heading's own size is not watched: a cut changes it, and doing that inside this callback is reported as a page error.
+  // Both observers run before the frame is painted.
   function watchHeading (bar) {
-    const resized = new ResizeObserver(() => placeHeading(bar));
-    [bar, bar.querySelector('.ui-heading'), bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    const heading = bar.querySelector('.ui-heading')
+    const tooltip = addTooltip(heading, '')
+    const place = () => placeHeading(bar, tooltip)
+    const resized = new ResizeObserver(place);
+    [bar, bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
   const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
