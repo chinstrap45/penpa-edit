@@ -14,7 +14,6 @@ const GARBAGE_LINK = '#m=solve&p=!!!notbase64'
 // A puzz.link inside a link, whose decoder throws: upstream's import shows the raw error, and the load ends outside solve
 // mode, past boot()'s own failure.
 const BAD_IMPORT_LINK = '#m=solve&p=https://puzz.link/p?starbattle/10/10/'
-const LAST_APPENDED_SCRIPT = '/ui/welcome.js'
 
 // Runs in the page before its scripts: on every frame, records each grid point where Penpa+'s header or tools can be hit.
 function watchFramesInPage () {
@@ -40,12 +39,26 @@ function watchFramesInPage () {
 const framesInPage = () => ({ looked: window.framesLooked > 0, seen: window.penpaSeen.slice(0, 5) })
 const NOTHING_SEEN = { looked: true, seen: [] }
 
-// Opens the served solve page with every script under `ui/` held back until `release()`.
-async function openHeld (t, query, theme) {
+// A context of its own that serves `docs/`, every other address stubbed.
+async function servedContext (t) {
   const context = await browser().newContext({ viewport: VIEWPORT })
   t.after(() => context.close())
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   await serveDocs(context, PENPA_ORIGIN)
+  return context
+}
+
+async function pageWithErrors (context) {
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.stack || String(e)))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  return { page, errors }
+}
+
+// Opens the served solve page with every script under `ui/` held back until `release()`.
+async function openHeld (t, query, theme) {
+  const context = await servedContext(t)
   const held = []
   let holding = true
   await context.route(/\/ui\/.*\.js(\?|$)/, (route) => holding ? held.push(route) : route.fallback())
@@ -54,10 +67,7 @@ async function openHeld (t, query, theme) {
     localStorage.setItem(welcomeKey, seen)
   }, [THEME_KEY, theme, WELCOME_KEY, WELCOME_SEEN])
   await context.addInitScript(watchFramesInPage)
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (e) => errors.push(e.stack || String(e)))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  const { page, errors } = await pageWithErrors(context)
   await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
   // The bridge is the last of our scripts before the UI's, so once it ran the page is as loaded as it gets.
   await page.waitForFunction(() => window.engine && window.framesLooked > 2)
@@ -90,11 +100,9 @@ const COLOURS = {
 // Serves solve.html with a script of our own first in its body, which stops the parser there until every script the
 // head appends has run: the order a full browser cache gives by chance.
 async function openBodyHeld (t, query) {
-  const context = await browser().newContext({ viewport: VIEWPORT })
-  t.after(() => context.close())
-  await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
-  await serveDocs(context, PENPA_ORIGIN)
+  const context = await servedContext(t)
   const html = readFileSync(new URL('../docs/solve.html', import.meta.url), 'utf8')
+  const lastAppended = html.match(/let script_sources = \[([^\]]*)\]/)[1].match(/[^"]+\.js(?=")/g).at(-1).replace(/^\./, '')
   await context.route(/\/solve\.html/, (route) => route.fulfill({
     contentType: 'text/html',
     body: html.replace('<body>', '<body><script src="./body-hold.js"></script>')
@@ -107,11 +115,8 @@ async function openBodyHeld (t, query) {
     document.addEventListener('load', (event) => {
       if (event.target.src?.includes(lastScript)) window.appendedRan = true
     }, true)
-  }, [LAST_APPENDED_SCRIPT, WELCOME_KEY, WELCOME_SEEN])
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (e) => errors.push(e.stack || String(e)))
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  }, [lastAppended, WELCOME_KEY, WELCOME_SEEN])
+  const { page, errors } = await pageWithErrors(context)
   await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
   const route = await hold
   await page.waitForFunction(() => window.appendedRan)

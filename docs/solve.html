@@ -60,9 +60,8 @@
     <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
     <link rel="stylesheet" href="./ui/desk.css">
     <script>
-        // In the head, above the scripts it appends: one from the browser cache can run before the body is parsed. Sets what
-        // the loading screen and engine_bridge.js both read. `hasPuzzleData` is boot()'s own test for a link
-        // (general.js): a query with `p=`, else any `#` data.
+        // Above the code that appends scripts: one from the browser cache can run before the body is parsed.
+        // `hasPuzzleData` is boot()'s own test for a link (general.js): a query with `p=`, else any `#` data.
         window.solvePage = {
             THEME_KEY: 'chinstrap-solve-theme-v1',
             hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1
