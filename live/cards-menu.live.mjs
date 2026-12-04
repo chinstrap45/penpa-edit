@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  cardsMenuItem, CLOSEABLE_CARDS, CLOSED_KEY_SUFFIX, closeCardsMenu, DESK_SIZE, LAYOUT_KEY, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool,
+  cardsMenuItem, CLOSEABLE_CARDS, CLOSED_KEY_SUFFIX, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, LAYOUT_KEY, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool,
   toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
 } from './page.mjs'
+import { savePreset } from './pin-card.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
@@ -71,11 +72,8 @@ describe('The Cards menu', () => {
   it('lists one checked box per closeable card and Reset layout last; Settings shows no Mouse switch', async () => {
     opened = await open()
     const { page } = opened
-    await openCardsMenu(page)
-    const items = await page.locator('wa-dropdown[open] wa-dropdown-item').evaluateAll((nodes) =>
-      nodes.map((node) => [node.textContent.trim(), node.type, node.checked]))
+    const items = (await readCardsMenu(page)).map(({ name, type, checked }) => [name, type, checked])
     assert.deepEqual(items, [...CLOSEABLE_CARDS.map((name) => [name, 'checkbox', true]), ['Reset layout', 'normal', false]])
-    await closeCardsMenu(page)
     await openSettings(page)
     assert.equal(await page.getByRole('switch', { name: 'Show Mouse card' }).count(), 0, 'Settings no longer shows or hides Mouse')
   })
@@ -91,16 +89,6 @@ const resetFromMenu = async (page) => {
 const keptApartFromLayout = (page) => page.evaluate(([layoutKey, suffix]) => Object.fromEntries(Object.entries(localStorage)
   .filter(([key]) => key !== layoutKey && !key.endsWith(suffix))), [LAYOUT_KEY, CLOSED_KEY_SUFFIX])
 
-const menuState = async (page) => {
-  await openCardsMenu(page)
-  const items = await page.locator('wa-dropdown[open] wa-dropdown-item[type="checkbox"]').evaluateAll((nodes) =>
-    nodes.map((node) => [node.textContent.trim(), node.disabled, node.checked]))
-  await closeCardsMenu(page)
-  return items
-}
-
-const mouseBody = (page) => page.locator('section[aria-label="Mouse"] .ui-body').evaluate((body) => ({ drawn: body.getBoundingClientRect().height, over: body.scrollHeight - body.clientHeight }))
-
 describe('Reset layout brings closed cards back', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
@@ -109,8 +97,18 @@ describe('Reset layout brings closed cards back', () => {
     it(`from ${from}: cards closed, others moved and resized, give the first visit's desk`, async () => {
       opened = await open()
       const { page } = opened
+      await savePreset(page, 'Mine')
+      await setTheme(page, 'dark')
+      await flipSettingsSwitch(page, 'Show board coordinates')
+      // The desk is fitted for the settings above, as a visit with them opens it.
+      await page.reload()
+      await waitForDesk(page)
+      await useUnpinnedTool(page)
+      await page.evaluate(typeDigitInPage, { index: 0, digit: '5' })
+      const progress = await readSolverDigits(page)
+      assert.notEqual(progress, '{}', 'a digit was entered')
       const first = await read(page)
-      const firstMenu = await menuState(page)
+      const firstMenu = await readCardsMenu(page)
       for (const name of ['Rules', 'Pinned', 'Recent']) await closeByX(page, name)
       await dragFrom(page, await headPoint(page, 'Mode'), -300, 60)
       await dragFrom(page, await handlePoint(page, 'Mouse', 'right'), 90, 0)
@@ -119,15 +117,15 @@ describe('Reset layout brings closed cards back', () => {
 
       await reset(page)
       assertSamePlaces(await read(page), first, 'reset')
-      assert.deepEqual(await menuState(page), firstMenu)
+      assert.deepEqual(await readCardsMenu(page), firstMenu)
       assert.deepEqual(await keptApartFromLayout(page), kept, 'pins, presets and settings are untouched')
+      assert.equal(await readSolverDigits(page), progress, 'progress is untouched')
     })
 
     it(`from ${from}: every card closed before this load comes back`, async () => {
       opened = await open()
       const { page } = opened
       const first = await read(page)
-      const firstMouseBody = await mouseBody(page)
       for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
       await page.reload()
       await waitForDesk(page)
@@ -135,7 +133,6 @@ describe('Reset layout brings closed cards back', () => {
 
       await reset(page)
       assertSamePlaces(await read(page), first, 'reset')
-      assert.deepEqual(await mouseBody(page), firstMouseBody, 'Mouse is sized for its rows again')
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)

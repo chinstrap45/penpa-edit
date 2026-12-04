@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
   cardsMenuItem, CLOSED_KEY_SUFFIX, closeCardsMenu, currentTool, LAYOUT_KEY, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
-  openSolvePage, puzzleSolveLinkInPage, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
+  openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
   useUnpinnedTool, waitForDesk
 } from './page.mjs'
 import { CARDS, dragFrom, handlePoint, headPoint, overlaps, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
@@ -266,9 +266,8 @@ describe('what a link leaves empty is hidden', () => {
     await resetLayoutInSettings(page)
     const { cards } = await read(page)
     assert.deepEqual({ Rules: cards.Rules, Recent: cards.Recent }, { Rules: null, Recent: null })
-    await openCardsMenu(page)
-    const state = (name) => cardsMenuItem(page, name).evaluate((item) => [item.disabled, item.checked])
-    assert.deepEqual({ Rules: await state('Rules'), Recent: await state('Recent') }, { Rules: [true, false], Recent: [false, true] })
-    await closeCardsMenu(page)
+    const items = await readCardsMenu(page)
+    const state = (name) => items.filter((item) => item.name === name).map(({ disabled, checked }) => [disabled, checked])
+    assert.deepEqual({ Rules: state('Rules'), Recent: state('Recent') }, { Rules: [[true, false]], Recent: [[false, true]] })
   })
 })
