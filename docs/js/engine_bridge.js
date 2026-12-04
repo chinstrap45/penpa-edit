@@ -1698,6 +1698,13 @@
       }
     },
 
+    // Whether the grid's cells are squares in rows and columns (square, sudoku and kakuro grids): only there does Penpa+
+    // draw an Alt-drag rectangle or offer Sudoku's corner marks.
+    hasSquareCells () {
+      boardCanvas()
+      return pu.grid_is_square()
+    },
+
     // Where the rows and columns of a square-cell grid lie, in viewport px: the x of each column's centre, left to right, and
     // the y of each row's, top to bottom. The outside-clue margins are not rows or columns, and a cell taken out of the grid
     // leaves its row and column in place. With `framedOnly`, only the rows and columns inside the thick frame: the cells a

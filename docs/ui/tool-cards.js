@@ -81,9 +81,10 @@
     const row = (gesture, effect, cls, extra = []) => el('div', { class: `ui-mrow ${cls}` }, [
       el('span', { class: 'ui-mg' }, gestureNodes(gesture)), el('span', { class: 'ui-md' }, [...effectNodes(effect, secondColour), ...extra])
     ])
-    // A gesture that does nothing gets no row, nor does one that only repeats its click row: a tool with few
-    // actions takes little of a short screen.
-    const shown = ([, effect]) => effect !== NOTHING && effect !== AS_A_CLICK
+    // A gesture that does nothing gets no row, on this grid or any, nor does one that only repeats its click row: a tool
+    // with few actions takes little of a short screen.
+    const squareCells = engine.hasSquareCells()
+    const shown = ([, effect, squareOnly]) => effect !== NOTHING && effect !== AS_A_CLICK && (squareCells || !squareOnly)
     const main = [['Left click', rows.left], ['Right click', rows.right], ['Drag', rows.drag], ['Digit', rows.digit ?? NOTHING]]
     target.replaceChildren(headline(tool, style, held), el('div', { class: 'ui-mrows' }, [
       ...main.filter(shown)

@@ -179,11 +179,12 @@
   // An effect says what appears on the board; the dot token in one is drawn in the 2nd colour (`SECOND_COLOUR_DOT`).
   const CYCLE_END = 'clear'
   const clearing = (noun) => `starting on ${noun}: clear it`
-  const SQUARE_ONLY = 'square grids only'
+  // A row's third part: its gesture works on a grid of square cells alone, so no other grid's card has the row.
+  const SQUARE_ONLY = true
   const REMOVE_DRAG = ['Ctrl/Shift + drag', 'from a selected cell: those cells leave the selection']
   const selectRows = (what, double) => [
     ['Ctrl/Shift + click', 'cell added to the selection, again: removed'],
-    ['Alt + drag', `rectangle of cells selected (${SQUARE_ONLY})`],
+    ['Alt + drag', 'rectangle of cells selected', SQUARE_ONLY],
     ['Double click', `every cell with the same ${what} selected${double ? `; ${double}` : ''}`]
   ]
   const selecting = (what, digit, { extra = [], after = [], double } = {}) => {
@@ -221,8 +222,8 @@
       drag: 'colour on many cells; starting on a coloured cell: clear many',
       digit: 'pick that colour (0–9)',
       more: [['Right drag', `2nd colour${SECOND_COLOUR_DOT} on many cells; starting on one: clear many`],
-        ['Alt + drag', `colour in a rectangle; starting on the colour: clear it (${SQUARE_ONLY})`],
-        ['Alt + right drag', `2nd colour${SECOND_COLOUR_DOT} in a rectangle (${SQUARE_ONLY})`]]
+        ['Alt + drag', 'colour in a rectangle; starting on the colour: clear it', SQUARE_ONLY],
+        ['Alt + right drag', `2nd colour${SECOND_COLOUR_DOT} in a rectangle`, SQUARE_ONLY]]
     },
     'multicolor/': selecting('colour', 'that colour (0–9) added to the selected cells, again: removed', { extra: [REMOVE_DRAG] }),
     'combi/blpo': {
@@ -330,7 +331,7 @@
     'sudoku/1': selecting('digit', 'digit in the selected cells', {
       extra: [REMOVE_DRAG],
       after: [
-        ['Shift + digit', `corner mark in the selected cells (${SQUARE_ONLY})`], ['Ctrl + digit', 'centre mark in the selected cells']]
+        ['Shift + digit', 'corner mark in the selected cells', SQUARE_ONLY], ['Ctrl + digit', 'centre mark in the selected cells']]
     }),
     'sudoku/2': selecting('digit', 'corner mark in the selected cells', { extra: [REMOVE_DRAG], double: 'on corner marks only: selection cleared' }),
     'sudoku/3': selecting('digit', 'centre mark in the selected cells', { extra: [REMOVE_DRAG] }),
