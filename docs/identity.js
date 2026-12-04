@@ -1,6 +1,6 @@
 const Identity = {
   // For messages speaking in the first person
-  appOwner: 'ChinStrap',
+  appOwner: 'chinstrap45',
   // For dismissing popups
   okButtonText: 'OK',
   // Titles specific to popup types

@@ -10,7 +10,7 @@
       'That is not a Penpa+ link with its puzzle after the ? or the #. Paste the whole link, such as one ending in ?m=solve&p=… or #m=solve&p=…'
     ])
     const form = el('form', { class: 'ui-paste' }, [
-      el('h1', {}, [linkFailed ? 'This link didn’t open' : 'ChinStrap solve page']),
+      el('h1', {}, [linkFailed ? 'This link didn’t open' : 'chinstrap45 solve page']),
       el('p', { class: 'ui-paste-note' }, [linkFailed
         ? 'Part of it is missing or damaged. Copy the whole link again and paste it here.'
         : 'Paste a Penpa+ link to solve its puzzle here.']),
@@ -29,7 +29,9 @@
       }
     })
     const page = el('div', { class: 'ui-paste-page' }, [form])
-    setDark(page, engine.savedTheme === 'dark')
+    const paint = () => setDark(page, engine.getShownTheme() === 'dark')
+    paint()
+    engine.on('systemTheme', paint)
     engine.ignoreChangesIn(page)
     document.body.append(page)
     // Web Awesome upgrades the box after this script runs; the focus waits for it.

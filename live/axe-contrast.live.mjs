@@ -60,7 +60,7 @@ const contrastViolations = async (page, scope) => {
 const WELCOME_DIALOG = '.ui-welcome'
 async function openWelcomeIn (theme) {
   const opened = await openIn(theme, { welcome: true })
-  await opened.page.getByRole('dialog', { name: 'Welcome to ChinStrap' }).waitFor()
+  await opened.page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
   await animationsDone(opened.page)
   return opened
 }

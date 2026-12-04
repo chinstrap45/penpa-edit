@@ -1080,10 +1080,15 @@
     new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardEmpty, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
+    // With a script missing the desk would lack a part, and its welcome dialog would make the failure message inert.
+    if (window.solvePage.hasFailed()) {
+      // Never settles, on purpose: the message has the desk's place, and nothing waiting for a desk may run.
+      return new Promise(() => {})
+    }
     const info = engine.getInfo()
     const desk = build(info)
     const hasRules = rulesCard.hasRules(info.rules)
@@ -1115,12 +1120,15 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      isCardNeverFilled: (id) => id === 'rules' && !hasRules,
+      isCardEmpty: (id) => emptyCards.has(id),
       setCardClosed: deskLayout.setCardClosed,
       setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
-  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk is thrown
-  // again, so it shows as a page error.
-  window.deskReady.catch((error) => engine.ready.then(() => { throw error }, () => {}))
+  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk shows the
+  // failure message and is thrown again, so it shows as a page error.
+  window.deskReady.catch((error) => engine.ready.then(() => {
+    window.solvePage.showFailure()
+    throw error
+  }, () => {}))
 })()

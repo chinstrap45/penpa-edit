@@ -292,7 +292,7 @@ describe('Multicolor', () => {
   })
 })
 
-// Penpa+'s own page keeps its theme in the `color_theme` cookie; solve.html keeps the UI's own choice, light by default.
+// Penpa+'s own page keeps its theme in the `color_theme` cookie; solve.html keeps the UI's own choice, the system's by default.
 describe('the theme', () => {
   const PENPA_DARK = { name: 'color_theme', value: '2', url: 'https://penpa.test/' }
   const themeCookie = async (context) => (await context.cookies()).find((c) => c.name === 'color_theme')?.value ?? null

@@ -82,7 +82,7 @@ describe('a solve link opened on index.html', () => {
 })
 
 // The page reads a link's puzzle from its query when the query holds `p=`, else from its `#` data (boot() in general.js), so
-// a link with both is a solve by whichever the page reads. The forward and the Back to new UI button must agree on that
+// a link with both is a solve by whichever the page reads. The forward and the Back to chinstrap45 button must agree on that
 // A link the page is forwarded away from needs no button, and one it stays on as a solve needs it.
 describe('a link with both a query and `#` data opened on index.html', () => {
   let hashLink
