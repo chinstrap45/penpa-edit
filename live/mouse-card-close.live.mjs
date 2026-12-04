@@ -3,7 +3,7 @@
 // Read through the cards' bounding boxes; the clicks are real.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, cellSize } from './page.mjs'
+import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, toggleInCardsMenu, useBrowser, waitForDesk, cellSize } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { TOP_MARGIN_PX, dragFrom, headPoint, readDeskInPage } from './desk-layout.mjs'
 
@@ -65,14 +65,6 @@ describe('The Mouse card closes and reopens', () => {
 
     await toggleInCardsMenu(page, 'Mouse')
     await settleTo(async () => (await read(page)).cards.Mouse === null, true, 'the menu hides Mouse again')
-  })
-
-  it('keeps Mouse closed through Reset layout', async () => {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
-    const { page } = opened
-    await page.getByRole('button', { name: 'Close Mouse card' }).click()
-    await resetLayoutInSettings(page)
-    assert.equal((await read(page)).cards.Mouse, null)
   })
 
   it('gives Mouse its place back under Rules after a card was moved while Mouse was closed', async () => {

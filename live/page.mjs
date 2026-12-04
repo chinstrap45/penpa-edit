@@ -300,6 +300,8 @@ export function typeDigitInPage ({ index, digit }) {
   pu.redraw()
 }
 
+export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
+
 // Runs in the page: presses a save-dialog button's handler (`savetext_solve`, `savetext_clone`, ...) with link
 // shortening off, which writes the link to the textarea at once, and returns the `#` part of what it wrote.
 export function linkOfButtonInPage (handler) {
@@ -474,6 +476,15 @@ export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', 
 export async function openCardsMenu (page) {
   await page.getByRole('button', { name: 'Cards', exact: true }).click()
   await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
+}
+
+// Every item of the Cards menu as it reads when opened; the menu is closed again.
+export async function readCardsMenu (page) {
+  await openCardsMenu(page)
+  const items = await page.locator('wa-dropdown[open] wa-dropdown-item').evaluateAll((nodes) =>
+    nodes.map((node) => ({ name: node.textContent.trim(), type: node.type, disabled: node.disabled, checked: node.checked })))
+  await closeCardsMenu(page)
+  return items
 }
 
 export async function closeCardsMenu (page) {

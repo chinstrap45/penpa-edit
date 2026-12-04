@@ -23,11 +23,17 @@
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   const HEADING_GAP_PX = 12
+  // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
+  const MIN_AUTHOR_PX = 60
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
-  // Each card is kept closed in its own key, apart from the layout, so Reset layout leaves it closed.
+  // Each card is kept closed in its own key, apart from the layout, which is dropped or cut to places for another puzzle: a
+  // closed card stays closed on every puzzle, through a reload, until the Cards menu or Reset layout opens it.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
   const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
   const CARD_CLOSED = '1'
+  const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
+  // A card is off the desk while the solver has it closed or it has nothing to show.
+  const showOrHide = (card, id, emptyCards) => { card.node.hidden = isCardClosed(id) || emptyCards.has(id) }
   const FIT_TOOLTIP = 'Double-click to fit automatically'
   // desk.css places and styles each handle by the same name.
   const RESIZE_HANDLES = {
@@ -901,6 +907,10 @@
       placesKept = null
       away = {}
       localStorage.removeItem(LAYOUT_KEY)
+      CLOSEABLE_CARDS.forEach((id) => {
+        storeFlag(closedKey(id), CARD_CLOSED, false)
+        showOrHide(cards[id], id, emptyCards)
+      })
       refit()
     }
     const setCardClosed = (id, closed) => {
@@ -910,7 +920,7 @@
         return
       }
       const before = overlappingPairs()
-      cards[id].node.hidden = closed || emptyCards.has(id)
+      showOrHide(cards[id], id, emptyCards)
       if (id === 'mouse' && !closed) {
         fit.sizeMouseBody?.()
       }
@@ -1010,28 +1020,49 @@
     }
   }
 
-  function placeHeading (bar) {
+  // Centred, else at the left end, else beside smaller buttons, and only then cut to the room left of the first control.
+  // The buttons are sized as if no trial box were open, so a trial never resizes or moves one: the heading yields to it.
+  function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
+    const title = heading.querySelector('h1')
+    const author = heading.querySelector('.ui-author')
     const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const isClear = () => heading.getBoundingClientRect().right + HEADING_GAP_PX <=
-            Math.min(...controls.map((node) => node.getBoundingClientRect().left))
+    const room = (beside = controls) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+            heading.getBoundingClientRect().left
+    const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
+    const withoutTrial = controls.filter((node) => !node.matches('.ui-trial'))
     bar.classList.remove('is-heading-left', 'is-compact')
-    if (isClear()) {
-      return
+    heading.classList.remove('is-cut', 'is-author-gone')
+    heading.style.removeProperty('max-width')
+    if (!isClear(withoutTrial)) {
+      bar.classList.add('is-heading-left')
+      if (!isClear(withoutTrial)) {
+        bar.classList.add('is-compact')
+      }
     }
-    bar.classList.add('is-heading-left')
     if (!isClear()) {
-      bar.classList.add('is-compact')
+      bar.classList.add('is-heading-left')
+    }
+    const cut = !isClear()
+    if (cut) {
+      heading.style.maxWidth = `${Math.max(0, room())}px`
+      heading.classList.add('is-cut')
+      heading.classList.toggle('is-author-gone', author.getBoundingClientRect().width < MIN_AUTHOR_PX)
+      tooltip.textContent = [title.matches('.ui-sr-only') ? '' : title.textContent, author.textContent].filter(Boolean).join(' ')
     }
   }
 
-  // The spacer takes the room the controls leave, so it changes size with any control, one added later included.
+  // The spacer takes the room the controls leave, so it changes size with any control, one added later included. The
+  // heading's own size is not watched: a cut changes it, and doing that inside this callback is reported as a page error.
+  // Both observers run before the frame is painted.
   function watchHeading (bar) {
-    const resized = new ResizeObserver(() => placeHeading(bar));
-    [bar, bar.querySelector('.ui-heading'), bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    const heading = bar.querySelector('.ui-heading')
+    const tooltip = addTooltip(heading, '')
+    const place = () => placeHeading(bar, tooltip)
+    const resized = new ResizeObserver(place);
+    [bar, bar.querySelector('.ui-spacer')].forEach((node) => resized.observe(node))
+    new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
-
-  const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
 
   // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
@@ -1043,7 +1074,7 @@
     // Recent is empty until its chips say otherwise.
     const emptyCards = new Set(hasRules ? ['recent'] : ['recent', 'rules'])
     CLOSEABLE_CARDS.forEach((id) => {
-      desk.cards[id].node.hidden = isCardClosed(id) || emptyCards.has(id)
+      showOrHide(desk.cards[id], id, emptyCards)
     })
     boardView.mount(desk.cards.board.body)
     const deskLayout = createLayout(desk.desk, desk.cards, desk.bar, emptyCards)
