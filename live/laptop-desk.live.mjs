@@ -74,6 +74,16 @@ async function growTitleUntilCompactInPage () {
 }
 const growTitleUntilCompact = (page) => page.evaluate(growTitleUntilCompactInPage)
 
+// Runs in the page, on a card's header: what reaches out of it or onto the item before it, left to right.
+function headerSpillInPage (head) {
+  const outer = head.getBoundingClientRect()
+  const items = [...head.children].filter((node) => node.getBoundingClientRect().width > 0)
+    .map((node) => ({ name: node.className || node.tagName, box: node.getBoundingClientRect() }))
+    .sort((a, b) => a.box.left - b.box.left)
+  return items.filter(({ box }, i) => box.left < outer.left || box.right > outer.right + 0.5 || (i > 0 && box.left < items[i - 1].box.right - 0.5))
+    .map(({ name }) => name)
+}
+
 function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
   const section = (name) => document.querySelector(`section[aria-label="${name}"]`)
@@ -586,6 +596,7 @@ describe('the desk on a laptop screen', () => {
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
     assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
     assert.equal(await label.getAttribute('title'), await text.textContent(), 'its whole text is its tooltip')
+    assert.deepEqual(await page.getByRole('region', { name: 'Board' }).locator('.ui-head').evaluate(headerSpillInPage), [])
     assert.equal(read.overflowY.Board, 0, 'the board body does not scroll')
   })
 

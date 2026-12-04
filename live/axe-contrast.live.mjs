@@ -108,11 +108,11 @@ for (const theme of ['light', 'dark']) {
       }
     })
 
-    it('holds with the Change size dialog open', async (t) => {
+    it('holds with the Add or remove rows and columns dialog open', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
-      await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Change size' }).click()
-      await page.getByRole('dialog', { name: 'Change size' }).waitFor()
+      await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Add or remove rows and columns' }).click()
+      await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })

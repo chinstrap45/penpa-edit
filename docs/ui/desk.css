@@ -61,6 +61,9 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
+.ui-bar.is-answer-gone .ui-answer-check { display: none; }
+/* Out of the flow, not hidden: a focused trial button keeps its focus. */
+.ui-bar.is-sizing .ui-trial { position: absolute; }
 .ui-spacer { flex: 1; }
 .ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -316,6 +319,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-timer { font: 600 var(--ui-text-l) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
+.ui-answer-check { flex: none; margin-left: 6px; font-size: var(--ui-text-s); white-space: nowrap; color: oklch(0.8532 0.0166 262.75); }
 
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
 .ui-trial { box-sizing: border-box; height: 36px; margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }

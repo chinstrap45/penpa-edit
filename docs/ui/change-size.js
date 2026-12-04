@@ -5,8 +5,9 @@
   const { el, iconButton, onDeskReady } = window.uiKit
   const { fitBoard } = window.boardView
 
-  const TITLE = 'Change size'
-  const ICON = '<rect x="4.5" y="4.5" width="7" height="7"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/>'
+  const TITLE = 'Add or remove rows and columns'
+  // A grid with a plus beside it, so it does not read as a zoom control.
+  const ICON = '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>'
 
   const SIDE_LABELS = {
     top: { add: 'Add a row above', remove: 'Remove the row above' },
@@ -71,6 +72,6 @@
     })
     open.node.classList.add('ui-change-size')
     open.node.toggleAttribute('data-refused', unavailable !== null)
-    cards.board.head.querySelector('.ui-zoom').append(open.node)
+    cards.board.head.querySelector('h2').after(open.node)
   })
 })()

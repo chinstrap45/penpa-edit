@@ -192,7 +192,7 @@ describe('the selection band behind the labels of the selected rows and columns 
       await context.close()
     })
 
-    it('moves with the cell when Change size resizes the board', async () => {
+    it('moves with the cell when the board changes size', async () => {
       const { context, page } = await openNineByNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 6, 5))
