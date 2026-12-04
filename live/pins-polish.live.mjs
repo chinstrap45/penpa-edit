@@ -3,7 +3,7 @@
 // dragging. The UI is found by role and accessible name; colours and storage are read as the page holds them.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { newBoardSolveLink, openSolvePage, setShortcuts, setTool, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { newBoardSolveLink, openSolvePage, setShortcuts, setTool, useBrowser, useTool, waitForDesk, waitForTool, recentCard, showSection } from './page.mjs'
 import { choosePreset, openList, PIN_TAB_SET, pinChips, pinChipTexts, pinLabels, pinnedCard, presetField, presetList, savePreset, withPinnedPage } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -270,6 +270,7 @@ describe('the chips', () => {
 describe('Settings', () => {
   it('has no Reset pins button', inPinnedPage(async (page) => {
     await page.getByRole('button', { name: 'Settings' }).click()
+    await showSection(page, 'Page')
     await page.getByRole('button', { name: 'Reset layout' }).first().waitFor()
     assert.equal(await page.getByRole('button', { name: /Reset pins/ }).count(), 0)
   }))

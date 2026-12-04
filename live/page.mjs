@@ -417,9 +417,25 @@ export async function openSettings (page) {
   return page.locator('wa-dialog[open]')
 }
 
+// Chooses the section `name` of the open Settings dialog and returns its panel.
+export async function showSection (page, name) {
+  await page.getByRole('tab', { name, exact: true }).click()
+  return page.getByRole('tabpanel', { name, exact: true })
+}
+
+// Chooses the section of the open Settings dialog that holds `control`.
+export async function showSectionOf (page, control) {
+  const tab = await control.evaluate((node) => node.closest('[role="tabpanel"]').getAttribute('aria-labelledby'))
+  await page.locator(`#${tab}`).click()
+}
+
 // Web Awesome's switch hides its input under the visible track, so Playwright's check for a covered target never passes on the
 // input. The click goes to the switch element holding it, which waits for the dialog's opening animation to settle first.
-export const flipSwitch = (page, name) => page.locator('wa-switch').filter({ has: page.getByRole('switch', { name }) }).click()
+export async function flipSwitch (page, name) {
+  const toggle = page.locator('wa-dialog[open] wa-switch', { hasText: name })
+  await showSectionOf(page, toggle)
+  await toggle.click()
+}
 
 export async function closeSettings (page) {
   await page.keyboard.press('Escape')
@@ -434,10 +450,16 @@ export async function flipSettingsSwitch (page, name) {
 }
 
 export async function resetLayoutInSettings (page) {
-  const dialog = await openSettings(page)
-  await dialog.getByRole('group', { name: 'Page' }).getByRole('button', { name: 'Reset layout' }).click()
+  await openSettings(page)
+  await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()
   await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
 }
+
+// Waits out the opening zoom of the open dialog `selector`, whose animation is in its shadow tree, so its boxes measure full size.
+export const dialogAtRest = (page, selector = 'wa-dialog[open]') => page.waitForFunction((selector) => {
+  const panel = document.querySelector(selector).shadowRoot.querySelector('[part~="dialog"]')
+  return panel.getAnimations().length === 0 && Math.abs(panel.getBoundingClientRect().width - panel.offsetWidth) < 0.5
+}, selector)
 
 export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)
 

@@ -61,7 +61,7 @@
           {
             keys: SHORTCUT_LABELS.join(' '),
             text: `Jump to pinned tool 1 to ${SHORTCUT_LABELS.length}, except in Number mode`,
-            state: engine.getSettings().shortcuts_enabled ? 'On' : 'Off: turn it on in Settings > Keys'
+            state: engine.getSettings().shortcuts_enabled ? 'On' : 'Off: turn it on in Settings > Help'
           }
         ]
       : []))

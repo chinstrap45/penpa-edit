@@ -379,9 +379,58 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 
 .ui-settings-group { border: 0; border-top: 1px solid #ddd7c8; margin: 0 0 12px; padding: 8px 0 0; display: grid; gap: 10px; }
 .ui-settings-group legend { padding: 0 8px 0 0; }
-.ui-setting { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; }
-.ui-setting wa-select { min-width: 250px; }
-.ui-sub-setting { flex-basis: 100%; margin-left: 24px; }
+/* Settings: a rail of sections beside the chosen one. Its height holds whatever the section, and only the section scrolls. */
+wa-dialog.ui-settings { --width: 680px; }
+wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
+.ui-set {
+    --ui-set-rail: oklch(0.975 0.005 90);
+    --ui-set-edge: oklch(0.88 0.015 90);
+    --ui-set-name: oklch(0.42 0.015 90);
+    --ui-set-chosen: oklch(0.42 0.12 255);
+    --ui-set-chosen-fill: var(--ui-accent-tint);
+    --ui-set-line: oklch(0.92 0.01 90);
+    --ui-set-hover: oklch(0.36 0.02 90 / .07);
+    --ui-set-row-space: 11px;
+    display: grid;
+    grid-template-columns: 156px 1fr;
+    box-sizing: border-box;
+    height: min(430px, 70vh);
+    border-top: 1px solid var(--ui-set-edge);
+}
+.ui-dark .ui-set {
+    --ui-set-rail: oklch(0.2 0.012 264);
+    --ui-set-edge: oklch(0.34 0.02 264);
+    --ui-set-name: oklch(0.8 0.012 264);
+    --ui-set-chosen: oklch(0.93 0.03 255);
+    --ui-set-chosen-fill: var(--ui-accent-shade);
+    --ui-set-line: oklch(0.34 0.02 264);
+    --ui-set-hover: oklch(1 0 0 / .07);
+}
+.ui-set-rail { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; background: var(--ui-set-rail); border-right: 1px solid var(--ui-set-edge); }
+.ui-set-rail [role="tab"] { padding: 8px 10px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: var(--ui-set-name); font: 500 var(--ui-text-s)/1.35 var(--ui-font); text-align: left; cursor: pointer; }
+.ui-set-rail [role="tab"]:hover { background: var(--ui-set-hover); }
+.ui-set-rail [role="tab"][aria-selected="true"] { background: var(--ui-set-chosen-fill); color: var(--ui-set-chosen); font-weight: 600; }
+.ui-set-rail [role="tab"]:focus-visible { outline: var(--wa-focus-ring); outline-offset: -2px; }
+.ui-set-pane { overflow: auto; padding: 8px 24px 16px; }
+.ui-setting { padding: var(--ui-set-row-space) 0; }
+.ui-set-pane .ui-settings-about:first-child { padding-top: var(--ui-set-row-space); }
+.ui-set-pane .ui-settings-about a { color: var(--ui-accent-deep); text-decoration: underline; }
+.ui-dark .ui-set-pane .ui-settings-about a { color: var(--ui-accent-pale); }
+.ui-setting:not([hidden]) ~ .ui-setting:not([hidden]) { border-top: 1px solid var(--ui-set-line); }
+.ui-setting-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-setting :is(wa-switch, wa-select) { font-size: var(--ui-text-m); }
+.ui-setting wa-switch { display: block; }
+.ui-setting wa-switch::part(base) { display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; }
+.ui-setting wa-switch::part(label) { margin: 0; }
+.ui-setting wa-select::part(form-control) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.ui-setting wa-select::part(form-control-label) { margin: 0; font-size: inherit; }
+.ui-setting wa-select::part(form-control-input) { flex: none; width: 190px; }
+.ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
+.ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
+.ui-sub-setting { margin: 10px 0 0 20px; }
+.ui-set-tips { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 1.2em; }
+.ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base) { background: oklch(0.955 0.01 90); border-color: oklch(0.87 0.015 90); color: oklch(0.3 0.015 90); }
+.ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base):hover { background: oklch(0.93 0.012 90); }
 .ui-tag { padding: 2px 8px; border-radius: 999px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); font-size: var(--ui-text-xs); font-weight: 700; white-space: nowrap; }
 .ui-help { flex-basis: 100%; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
 .ui-settings-note { color: var(--ui-note-ink); font-size: var(--ui-text-s); }
@@ -389,7 +438,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .ui-dark .ui-settings-group legend, .ui-dark .ui-settings-note, .ui-dark .ui-help { color: #a9b0bd; }
 .ui-settings-about { color: var(--ui-note-ink); font-size: var(--ui-text-s); display: grid; gap: 6px; }
 .ui-settings-about p { margin: 0; }
-.ui-settings-footer { margin-top: 12px; }
+.ui-settings-contact { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-set-line); }
 .ui-dark .ui-settings-about { color: #a9b0bd; }
 .ui-dark .ui-tag { background: #2f3c5c; color: #b7caff; }
 
@@ -446,8 +495,14 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 .swal2-container .swal2-styled:is(:focus, :focus-visible) { box-shadow: none; }
 .swal2-container .swal2-styled:focus-visible { outline: var(--wa-focus-ring); outline-offset: var(--wa-focus-ring-offset); }
 
-.ui-welcome-lead { margin: 0 0 8px; }
-.ui-welcome-list { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+wa-dialog.ui-welcome { --width: 660px; }
+.ui-welcome-columns { --ui-pic-ground: oklch(0.955 0.01 90); --ui-pic-paper: oklch(1 0 0); --ui-pic-line: oklch(0.82 0.015 90); --ui-pic-ink: oklch(0.36 0.02 90); display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ui-welcome-columns svg { display: block; width: 100%; border-radius: var(--ui-radius-l); background: var(--ui-pic-ground); }
+.ui-welcome-columns h3 { margin: 12px 0 4px; font-size: var(--ui-text-m); font-weight: 600; }
+.ui-welcome p { margin: 0; color: oklch(0.45 0.015 90); font-size: var(--ui-text-s); }
+.ui-welcome .ui-welcome-more { margin-top: 18px; }
+.ui-dark .ui-welcome-columns { --ui-pic-ground: oklch(0.22 0.012 264); --ui-pic-paper: oklch(0.34 0.018 264); --ui-pic-line: oklch(0.46 0.02 264); --ui-pic-ink: oklch(0.92 0.008 264); }
+.ui-dark .ui-welcome p { color: oklch(0.8 0.012 264); }
 
 /* The loading screen (live/build-solve.mjs puts it first in the body): the default layout's outlines in the cards' own
    colours, over Penpa+'s page until the desk or the paste page is there. A page with no link shows the ground alone. */
