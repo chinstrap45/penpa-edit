@@ -288,7 +288,7 @@ describe('the Mode card tree', () => {
     assert.deepEqual(await look(current), { fill: 'rgba(0, 0, 0, 0)', weight: '700' }, 'the current tool is bold with no fill while searching')
     await reopen({ mode: 'line', submode: '1' })
     await search().fill('sudoku corner')
-    assert.equal(await best.getAttribute('data-submode'), '2', 'the highlight is the best match, not the first')
+    assert.equal(await best.getAttribute('data-submode'), '2', 'the highlight is the best match, not the tree\'s first')
     await search().press('Enter')
     assert.equal((await currentTool(opened.page)).submode, '2', 'Enter follows the highlight')
     await reopen({ mode: 'line', submode: '1' })
@@ -296,6 +296,158 @@ describe('the Mode card tree', () => {
     await search().fill('e')
     await opened.page.keyboard.press('Escape')
     assert.equal(await search().getAttribute('aria-activedescendant'), null, 'a closed list is not pointed at')
+  })
+
+  const shownLeaves = () => tree().locator('[role=treeitem][data-mode]:visible')
+  const toolKeyOf = (row) => row.evaluate((r) => [r.dataset.mode, r.dataset.submode])
+  const highlighted = () => tree().locator('[role=treeitem].ui-tbest')
+  const highlightedName = () => highlighted().getAttribute('aria-label')
+  // A row looks lit by a fill or a drawn outline; the current tool's bold alone does not count.
+  const litRows = () => tree().locator('[role=treeitem]:visible').evaluateAll((rows) => rows.filter((row) => {
+    const style = getComputedStyle(row)
+    return style.backgroundColor !== 'rgba(0, 0, 0, 0)' || style.outlineStyle !== 'none'
+  }).map((row) => row.id))
+  const assertOneLit = async (message) => {
+    const id = await search().getAttribute('aria-activedescendant')
+    assert.deepEqual(await litRows(), [id], message)
+  }
+
+  it('puts the best match for the typed text first, own name before subgroup and group, and Enter picks it', async () => {
+    for (const [typed, first, tool] of [
+      ['cage', 'Killer', ['cage', '1']],
+      ['killer', 'Killer', ['cage', '1']],
+      ['thermo', 'Thermometer (Thermo)', ['special', 'thermo']],
+      ['arrow', 'Arrow, graphic', ['symbol', 'arrow_GP']],
+      ['line', 'Normal', ['line', '1']]
+    ]) {
+      await reopen()
+      await search().fill(typed)
+      assert.equal(await highlightedName(), first, `"${typed}" highlights`)
+      assert.deepEqual(await toolKeyOf(shownLeaves().first()), tool, `"${typed}" lists it first`)
+      await search().press('Enter')
+      const now = await currentTool(opened.page)
+      assert.deepEqual([now.mode, now.submode ?? ''], tool, `Enter on "${typed}"`)
+    }
+  })
+
+  it('orders the rows by the match, moving a group up with its best tool, and restores the tree when cleared', async () => {
+    await reopen()
+    await openTo('Everything')
+    const unsearched = await outline()
+    await search().fill('cage')
+    const names = await visibleNames()
+    assert.deepEqual(names.slice(0, 3), ['Objects and cages', 'Cage', 'Killer'])
+    assert.equal(names.indexOf('Free cage lines (Free)') < names.indexOf('Thermometer (Thermo)'), true, `own name before group: ${names}`)
+    assert.equal(names.indexOf('Objects and cages') < names.indexOf('Symbols and marks'), true, `a group moves up with its best tool: ${names}`)
+    await search().fill('symbols')
+    assert.deepEqual((await visibleNames()).slice(0, 2), ['Symbols and marks', 'Genre symbols'], 'a subgroup\'s match comes before the group\'s alone')
+    await search().fill('symbol')
+    assert.deepEqual((await visibleNames()).slice(0, 2), ['Symbols and marks', 'Genre symbols'], 'a mode name every sub-mode shares is no tool\'s own name')
+    await search().fill('age lines')
+    assert.equal(await highlightedName(), 'Free cage lines (Free)', 'a shown name holding the text beats a hidden Penpa+ name holding it')
+    await search().fill('')
+    assert.deepEqual(await outline(), unsearched)
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('moves the one highlight from tool to tool with the arrows, and Enter picks it', async () => {
+    await reopen()
+    await search().fill('thermo')
+    await assertOneLit('after typing')
+    await search().press('ArrowDown')
+    assert.equal(await highlightedName(), 'Thermometer, no bulb (No Bulb Thermo)')
+    await assertOneLit('after Down')
+    await search().press('ArrowDown')
+    assert.equal(await highlightedName(), 'Thermometer, no bulb (No Bulb Thermo)', 'Down stops at the last tool')
+    await search().press('ArrowUp')
+    await search().press('ArrowUp')
+    assert.equal(await highlightedName(), 'Thermometer (Thermo)', 'Up stops at the first tool')
+    await search().press('ArrowDown')
+    await search().press('Enter')
+    assert.equal((await currentTool(opened.page)).submode, 'nobulbthermo')
+  })
+
+  it('skips headings with the arrows', async () => {
+    await reopen()
+    await search().fill('diagonal')
+    const rows = await shownLeaves().evaluateAll((all) => all.map((row) => row.id))
+    assert.deepEqual(await shownLeaves().evaluateAll((all) => all.map((row) => row.dataset.mode)), ['line', 'lineE'], 'two tools with headings between them')
+    const walked = [await search().getAttribute('aria-activedescendant')]
+    for (let i = 1; i < rows.length; i++) {
+      await search().press('ArrowDown')
+      walked.push(await search().getAttribute('aria-activedescendant'))
+    }
+    assert.deepEqual(walked, rows, 'with the focus in the field')
+    await search().press('Tab')
+    const walkedBack = [await search().getAttribute('aria-activedescendant')]
+    for (let i = 1; i < rows.length; i++) {
+      await opened.page.keyboard.press('ArrowUp')
+      walkedBack.push(await search().getAttribute('aria-activedescendant'))
+    }
+    assert.deepEqual(walkedBack, [...rows].reverse(), 'with the focus in the tree')
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await opened.page.keyboard.press(key)
+      assert.equal(await opened.page.evaluate(() => document.activeElement.id), rows[0], `${key} leaves the focus on the tool`)
+    }
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('shows one highlight under the pointer and with the focus moved into the tree', async () => {
+    await reopen()
+    await search().fill('thermo')
+    await item('Thermometer, no bulb (No Bulb Thermo)').hover()
+    await assertOneLit('under the pointer')
+    await search().press('Tab')
+    await assertOneLit('focus in the tree')
+    await opened.page.keyboard.press('ArrowDown')
+    assert.equal(await highlightedName(), 'Thermometer, no bulb (No Bulb Thermo)')
+    assert.equal(await opened.page.evaluate(() => document.activeElement.classList.contains('ui-tbest')), true, 'the focus goes with the highlight')
+    await assertOneLit('after Down in the tree')
+    await opened.page.keyboard.press('Enter')
+    assert.equal((await currentTool(opened.page)).submode, 'nobulbthermo')
+  })
+
+  it('pins the highlighted row with Shift+Enter in the field, and picks nothing', async () => {
+    await reopen()
+    await search().fill('thermo')
+    await search().press('ArrowDown')
+    const pinned = () => highlighted().getByRole('button', { name: /^(Pin|Unpin)/ }).getAttribute('aria-pressed')
+    assert.equal(await pinned(), 'false')
+    await search().press('Shift+Enter')
+    assert.equal(await pinned(), 'true')
+    assert.equal(await search().getAttribute('aria-expanded'), 'true', 'the list stays open')
+    assert.equal((await currentTool(opened.page)).mode, 'surface')
+    await search().press('Shift+Enter')
+    assert.equal(await pinned(), 'false')
+    await opened.page.keyboard.down('Shift')
+    await opened.page.keyboard.down('Enter')
+    await opened.page.keyboard.down('Enter')
+    await opened.page.keyboard.up('Enter')
+    await opened.page.keyboard.up('Shift')
+    assert.equal(await pinned(), 'true', 'a held key pins once')
+    await search().press('Shift+Enter')
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('scrolls the list back to the best match when a search is typed', async () => {
+    await reopen()
+    await openTo('Everything')
+    await opened.page.keyboard.press('Escape')
+    await setTool(opened.page, { mode: 'special', submode: 'thermo' })
+    await search().click()
+    const scrolled = () => mode().locator('.ui-list').evaluate((list) => list.scrollTop)
+    assert.equal(await scrolled() > 0, true, 'the list opens scrolled to a tool far down')
+    await search().fill('e')
+    assert.equal(await scrolled(), 0)
+    await opened.page.keyboard.press('Escape')
+  })
+
+  it('highlights nothing when the focus moves into an unsearched tree', async () => {
+    await reopen()
+    await search().press('ArrowDown')
+    assert.equal(await tree().locator('.ui-tbest').count(), 0)
+    assert.equal(await search().getAttribute('aria-activedescendant'), null)
+    await opened.page.keyboard.press('Escape')
   })
 
   it('sends a letter typed in the tree back to the search field', async () => {

@@ -26,10 +26,14 @@
   // A cut author with less room than this shows nothing readable, so it gives its room and the gap to the title.
   const MIN_AUTHOR_PX = 16
   const MIN_SIZE = { board: [240, 200], mouse: [260, 140], pins: [240, 110], mode: [280, 170], recent: [240, 56], rules: [200, 80] }
-  // Each card is kept closed in its own key, apart from the layout, so Reset layout leaves it closed.
+  // Each card is kept closed in its own key, apart from the layout, which is dropped or cut to places for another puzzle: a
+  // closed card stays closed on every puzzle, through a reload, until the Cards menu or Reset layout opens it.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
   const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
   const CARD_CLOSED = '1'
+  const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
+  // A card is off the desk while the solver has it closed or it has nothing to show.
+  const showOrHide = (card, id, emptyCards) => { card.node.hidden = isCardClosed(id) || emptyCards.has(id) }
   const FIT_TOOLTIP = 'Double-click to fit automatically'
   // desk.css places and styles each handle by the same name.
   const RESIZE_HANDLES = {
@@ -903,6 +907,10 @@
       placesKept = null
       away = {}
       localStorage.removeItem(LAYOUT_KEY)
+      CLOSEABLE_CARDS.forEach((id) => {
+        storeFlag(closedKey(id), CARD_CLOSED, false)
+        showOrHide(cards[id], id, emptyCards)
+      })
       refit()
     }
     const setCardClosed = (id, closed) => {
@@ -912,7 +920,7 @@
         return
       }
       const before = overlappingPairs()
-      cards[id].node.hidden = closed || emptyCards.has(id)
+      showOrHide(cards[id], id, emptyCards)
       if (id === 'mouse' && !closed) {
         fit.sizeMouseBody?.()
       }
@@ -1051,8 +1059,6 @@
     new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
-  const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
-
   // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
@@ -1063,7 +1069,7 @@
     // Recent is empty until its chips say otherwise.
     const emptyCards = new Set(hasRules ? ['recent'] : ['recent', 'rules'])
     CLOSEABLE_CARDS.forEach((id) => {
-      desk.cards[id].node.hidden = isCardClosed(id) || emptyCards.has(id)
+      showOrHide(desk.cards[id], id, emptyCards)
     })
     boardView.mount(desk.cards.board.body)
     const deskLayout = createLayout(desk.desk, desk.cards, desk.bar, emptyCards)
