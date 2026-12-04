@@ -1,7 +1,7 @@
 // The gutter bands behind board-coordinate labels slid over a zoomed and scrolled board. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
 import { SWITCH, FAR_SWITCH, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
@@ -266,7 +266,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     return page.evaluate(bodyViewInPage)
   }
   // A point on the top band over a cell, a point on that cell's column well below the band, a point on the band two columns on,
-  // and the cell under that last point, which a drag from `below` through `under` to `along` reaches only over the band.
+  // and the box of the cell under that last point, which a drag from `below` through `under` to `along` reaches only over the band.
   async function acrossTopBand (page) {
     const view = await alignRowUnderTopBand(page)
     const { cells } = await readCells(page)
@@ -274,11 +274,21 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     const cellAt = ({ x, y }) => Object.entries(cells).find(([, c]) => c.left <= x && x < c.right && c.top <= y && y < c.bottom)
     const [, cell] = cellAt(under)
     const along = { x: under.x + 2 * (cell.right - cell.left), y: under.y }
-    const [row, column] = cellAt(along)[0].split(',').map(Number)
-    const id = await page.evaluate(([row, column]) => row * pu.nx0 + column, [row, column])
-    return { under, below: { x: under.x, y: view.top + 200 }, along, id, view }
+    return { under, below: { x: under.x, y: view.top + 200 }, along, target: cellAt(along)[1] }
   }
-  const boardState = (page) => page.evaluate(() => JSON.stringify({ marks: pu.pu_a, selection: pu.selection, cursor: pu.cursol }))
+  // What a press can change: the history, the cursor's cell, and the rows and columns of the selection or the last press.
+  const boardState = (page) => page.evaluate(() => JSON.stringify({ history: engine.getState().historyLength, cursor: engine.getFocusRect()?.cell, marked: engine.getMarkedAxes() }))
+  // Whether the board canvas is painted other than white at the middle of `cell`.
+  async function isPainted (page, cell) {
+    const canvas = await page.evaluateHandle(boardCanvasInPage)
+    try {
+      return await page.evaluate(([canvas, x, y]) => {
+        const box = canvas.getBoundingClientRect()
+        const scale = canvas.width / box.width
+        return [...canvas.getContext('2d').getImageData(Math.round((x - box.left) * scale), Math.round((y - box.top) * scale), 1, 1).data.slice(0, 3)].some((v) => v < 250)
+      }, [canvas, (cell.left + cell.right) / 2, (cell.top + cell.bottom) / 2])
+    } finally { await canvas.dispose() }
+  }
   const scrollPlace = (page) => page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); return [body.scrollLeft, body.scrollTop] })
   const SURFACE = { mode: 'surface', submode: null }
 
@@ -326,9 +336,10 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     it(`lets a ${button}-button paint drag that began on the board pass over a band, and takes presses again after it`, async () => {
       const { context, page } = await openZoomed()
       await useTool(page, SURFACE)
-      const { under, below, along, id } = await acrossTopBand(page)
+      const { under, below, along, target } = await acrossTopBand(page)
+      assert.equal(await isPainted(page, target), false, 'the cell under the band is clear')
       await drag(page, [below, under, along], button)
-      assert.equal(await page.evaluate((id) => id in pu.pu_a.surface, id), true, 'the cell under the band is painted')
+      assert.equal(await isPainted(page, target), true, 'the cell under the band is painted')
       const painted = await boardState(page)
       await page.mouse.click(along.x, along.y, { button })
       await afterChange(page)
@@ -341,11 +352,12 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     it(`lets a ${key} drag that began on the board pass over a band`, async () => {
       const { context, page } = await openZoomed()
       await useTool(page, SELECT_TOOL)
-      const { under, below, along, id } = await acrossTopBand(page)
+      const { under, below, along, target } = await acrossTopBand(page)
       await page.keyboard.down(key)
       await drag(page, [below, under, along])
       await page.keyboard.up(key)
-      assert.equal(await page.evaluate((id) => pu.selection.includes(id), id), true, 'the cell under the band is selected')
+      const { columns } = await page.evaluate(() => engine.getMarkedAxes())
+      assert.ok(columns.some((x) => Math.abs(x - (target.left + target.right) / 2) <= SLACK_PX), 'the column reached only over the band is selected')
       await context.close()
     })
   }
@@ -365,10 +377,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
   // A change scrolls the card in one frame, and that scroll slides the labels in the next.
   const afterFollow = async (page) => { await afterChange(page); await afterChange(page) }
 
-  const cursorBox = async (page) => {
-    const { cells } = await readCells(page)
-    return cells[await page.evaluate(() => `${Math.floor(pu.cursol / pu.nx0)},${pu.cursol % pu.nx0}`)]
-  }
+  const cursorBox = (page) => page.evaluate(() => engine.getFocusRect())
 
   async function assertCursorClear (page, message) {
     const cell = await cursorBox(page)
