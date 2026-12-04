@@ -142,9 +142,17 @@
     }
 
     let chips = []
-    fit.pinsCardWidthForNames = () => {
+    // The hint is the one line that says how to pin; 0 for a closed card, whose head measures nothing.
+    function widthForHint () {
+      const { node, head } = cards.pins
+      head.style.width = 'max-content'
+      const width = head.getBoundingClientRect().width
+      head.style.width = ''
+      return width && Math.ceil(width) + node.offsetWidth - node.clientWidth
+    }
+    fit.pinsCardWidthUncut = () => {
       if (!chips.length) {
-        return 0
+        return widthForHint()
       }
       // Under max-content columns each chip takes the width its whole name needs.
       strip.style.gridTemplateColumns = 'repeat(2, max-content)'

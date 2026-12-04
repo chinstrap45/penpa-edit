@@ -2,7 +2,7 @@
 // Rules or the Board.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, sameBox, steady } from './desk-layout.mjs'
+import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_UNFITTED_PX, sameBox, steady } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, chipName, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -61,6 +61,14 @@ const cutPins = async (page) => (await page.evaluate(readPinNamesInPage))
   .filter(({ chip, shown, overflows }) => overflows || shown.replace(/\s+/g, '') !== chipName(chip).replace(/\s+/g, ''))
   .map(({ chip, shown }) => `${chipName(chip)}: ${shown}`)
 
+// Gallery puzzles that open with nothing pinned.
+const NOTHING_PINNED = ['hex', 'triangle', 'no-rules']
+
+const readHintInPage = () => {
+  const hint = document.querySelector('.ui-pins-hint')
+  return { shown: hint.offsetWidth > 0, cutBy: Math.max(0, hint.scrollWidth - hint.clientWidth) }
+}
+
 describe('the fitted side columns on the gallery puzzles', () => {
   for (const [id, cells] of Object.entries(CELLS_UNFITTED)) {
     for (const [i, size] of SIZES.entries()) {
@@ -72,6 +80,9 @@ describe('the fitted side columns on the gallery puzzles', () => {
           assert.deepEqual(overlappingCards(desk.cards), [], 'no card overlaps another')
           const cell = await cellSize(page)
           assert.ok(cell >= cells[i], `the cell is ${cell}px, under the ${cells[i]}px it was`)
+          if (NOTHING_PINNED.includes(id)) {
+            assert.deepEqual(await page.evaluate(readHintInPage), { shown: true, cutBy: 0 }, 'the line that says how to pin is whole')
+          }
         } finally {
           await context.close()
         }
@@ -93,13 +104,13 @@ describe('the right column of the fitted desk', () => {
     })
   }
 
-  it('is its least width with nothing pinned, and the Board takes the rest', async () => {
+  it('narrows to the pin hint with nothing pinned, and the Board takes the rest', async () => {
     const { context, page } = await open('no-rules', LAPTOP)
     try {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
       const { desk, cards } = await readDesk(page)
-      assert.equal(cards.Pinned.w, RIGHT_COLUMN_MIN_PX)
+      assert.ok(cards.Pinned.w < RIGHT_COLUMN_UNFITTED_PX, `Pinned is ${cards.Pinned.w}px`)
       assert.ok(cards.Board.w > desk.w - 700, `the Board is ${cards.Board.w}px of ${desk.w}px`)
     } finally {
       await context.close()

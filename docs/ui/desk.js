@@ -255,13 +255,13 @@
       saved[id] = { ...saved[id], x: node.offsetLeft, y: node.offsetTop }
     }
 
-    // `pinsCardWidthForNames`: the Pinned card's width that shows every pin's whole name, 0 with no pin to show.
+    // `pinsCardWidthUncut`: the Pinned card's width that cuts no pin's name, or with nothing pinned not the line saying how to pin.
     // `recentCardHeightAtOneRow`: the Recent card's height with one row of chips, the room kept for it while it is empty.
     // `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are sized for at
     // a card width. `sizeMouseBody`: sizes the Mouse card's body again, for when it opens. `pinsCardHeightAtThreeRows`: the Pinned
     // card's height with its chips in three rows, or its own height when they already take more. Each set by whoever knows
     // the card's content. Until `mouseCardHeight` is set the desk keeps variant L's fixed layout.
-    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, pinsCardWidthForNames: null, recentCardHeightAtOneRow: null }
+    const fit = { mouseCardHeight: null, modeCardHeight: null, sizeMouseBody: null, pinsCardHeightAtThreeRows: null, pinsCardWidthUncut: null, recentCardHeightAtOneRow: null }
     let fitPending = true
 
     // Fits the desk afresh: nothing of the kept layout is read, and the cards take the place the fit gives them.
@@ -642,7 +642,7 @@
       if (hasRight) {
         // The cards' text grows with the desk, so their least widths do too: Mode's swatches are cut in a narrower card.
         const least = Math.round(columnMinWidth(RIGHT_COLUMN) * textScale())
-        const wanted = clamp(fit.pinsCardWidthForNames(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
+        const wanted = clamp(fit.pinsCardWidthUncut(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
         const fitted = Math.min(wanted, width - gapCount * DESK_MARGIN_PX - boardWidth - leftMin)
         const givenUp = rightWidth - fitted
         rightWidth = fitted
