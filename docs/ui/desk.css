@@ -3,7 +3,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
 :root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-height: 60px; }
 .wa-dark { --ui-ink: #e3e6eb; }
-/* The desk, its cards and its bar; the loading screen and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
+/* The desk, its cards and its bar; the loading screen, the failure message and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
 :root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
 .wa-dark, .boot-dark .boot { --ui-desk-ground: #16181d; --ui-card-fill: #22252c; --ui-head-fill: #2b2f38; --ui-card-edge: #3a3f4b; --ui-board-fill: var(--ui-card-fill); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
@@ -50,6 +50,7 @@ wa-tooltip kbd { margin-left: 4px; }
     gap: 2px;
     /* A faint white laid over the bar's own ground. */
     --ui-bar-lift: oklch(1 0 0 / .1);
+    --ui-bar-soft-ink: oklch(0.8532 0.0166 262.75);
     padding: 0 var(--ui-bar-padding);
     background: var(--ui-bar-fill);
     color: #eef0f4;
@@ -61,7 +62,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
 .ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
 .ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
-.ui-author { font-size: var(--ui-text-m); color: oklch(0.8532 0.0166 262.75); }
+.ui-author { font-size: var(--ui-text-m); color: var(--ui-bar-soft-ink); }
 .ui-heading.is-cut { pointer-events: auto; }
 .ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A basis of 0: the author takes only what the title leaves. */
@@ -70,6 +71,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
+.ui-bar.is-answer-gone .ui-answer-check { display: none; }
+/* Out of the flow, not hidden: a focused trial button keeps its focus. Shown, so its two-deep width can be read. */
+.ui-bar.is-sizing .ui-trial { position: absolute; }
+.ui-bar.is-sizing :is(.ui-trial, .ui-trial-all) { display: inline-flex !important; }
+/* Sized as "Trial 10", so a tenth trial changes no decision. */
+.ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
 .ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -325,6 +332,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-timer { font: 600 var(--ui-text-l) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
+.ui-answer-check { flex: none; margin-left: 6px; font-size: var(--ui-text-s); white-space: nowrap; color: var(--ui-bar-soft-ink); }
 
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
 .ui-trial { box-sizing: border-box; height: 36px; margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
@@ -478,14 +486,23 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-pin-toggle:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
 .ui-dark .ui-picker-row > .ui-pin-toggle { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); color: oklch(0.9241 0.0075 260.73); }
 
-.ui-paste-page { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--ui-desk-ground); font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
-.ui-paste { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
-.ui-paste h1 { font-size: var(--ui-text-xl); margin: 0; }
-.ui-paste-note { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
-.ui-dark .ui-paste-note { color: oklch(0.8 0.012 264); }
+.ui-paste-page, .boot-failure { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--ui-desk-ground); font: var(--ui-text-s)/1.35 var(--ui-font); color: var(--ui-ink); }
+.ui-paste, .boot-failure-panel { display: flex; flex-direction: column; gap: 8px; width: min(640px, 90vw); padding: 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
+.ui-paste h1, .boot-failure h1 { font-size: var(--ui-text-xl); margin: 0; }
+.ui-paste-note, .boot-failure p { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
+.ui-dark .ui-paste-note, .boot-failure.wa-dark p { color: oklch(0.8 0.012 264); }
 .ui-paste .ui-paste-open { align-self: flex-start; }
 .ui-paste-error { margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-dark .ui-paste { background: #22252c; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+
+/* The failure message (live/build-solve.mjs puts it in the body): the paste page's look on plain elements. */
+.boot-failure { text-align: left; }
+.boot-failure.wa-dark .boot-failure-panel { background: var(--ui-card-fill); box-shadow: 0 2px 10px oklch(0 0 0 / .5); }
+.boot-failure p.boot-failure-actions { display: flex; align-items: center; gap: 16px; margin: 0; font-size: var(--ui-text-m); }
+.boot-failure button { padding: 8px 16px; border: 0; border-radius: var(--ui-radius-m); background: var(--ui-accent); color: oklch(1 0 0); font: 600 var(--ui-text-m) var(--ui-font); cursor: pointer; }
+.boot-failure a { color: var(--ui-accent-deep); }
+.boot-failure.wa-dark a { color: var(--ui-accent-pale); }
+.boot-failure :is(a, button):focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 
 .ui-size-grid { display: grid; grid-template-columns: auto 132px auto; grid-template-rows: auto 88px auto; gap: 8px; place-items: center; }
 .ui-size-top { grid-area: 1 / 2; }

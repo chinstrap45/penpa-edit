@@ -60,7 +60,7 @@ const contrastViolations = async (page, scope) => {
 const WELCOME_DIALOG = '.ui-welcome'
 async function openWelcomeIn (theme) {
   const opened = await openIn(theme, { welcome: true })
-  await opened.page.getByRole('dialog', { name: 'Welcome to ChinStrap' }).waitFor()
+  await opened.page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
   await animationsDone(opened.page)
   return opened
 }
@@ -108,11 +108,11 @@ for (const theme of ['light', 'dark']) {
       }
     })
 
-    it('holds with the Change size dialog open', async (t) => {
+    it('holds with the Add or remove rows and columns dialog open', async (t) => {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
-      await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Change size' }).click()
-      await page.getByRole('dialog', { name: 'Change size' }).waitFor()
+      await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Add or remove rows and columns' }).click()
+      await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })

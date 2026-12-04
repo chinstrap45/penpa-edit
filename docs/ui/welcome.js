@@ -52,15 +52,16 @@
   onDeskReady(() => {
     const root = document.querySelector('.ui-root')
 
-    // Built afresh and removed on wa-after-hide, the end of its closing animation.
-    function start () {
-      const dialog = el('wa-dialog', { class: 'ui-welcome', label: 'Welcome to ChinStrap' }, [
+    // Built afresh and removed on wa-after-hide, the end of its closing animation, when `onClosed` runs.
+    function start (onClosed = () => {}) {
+      const dialog = el('wa-dialog', { class: 'ui-welcome', label: 'Welcome to chinstrap45' }, [
         el('div', { class: 'ui-welcome-columns' }, COLUMNS.map(column)),
         el('p', { class: 'ui-welcome-more' }, ['More tips are in Settings, under Help.']),
         el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, ['Start solving'])])
       dialog.addEventListener('wa-after-hide', (e) => {
         if (e.target === dialog) {
           dialog.remove()
+          onClosed()
         }
       })
       root.append(dialog)
@@ -70,7 +71,7 @@
     window.solveWelcome = { start }
     if (localStorage.getItem(WELCOME_KEY) !== WELCOME_SEEN) {
       localStorage.setItem(WELCOME_KEY, WELCOME_SEEN)
-      start()
+      start(engine.holdClock())
     }
   })
 })()

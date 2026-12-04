@@ -1020,26 +1020,42 @@
     }
   }
 
-  // Centred, else at the left end, else beside smaller buttons, and only then cut to the room left of the first control.
-  // The buttons are sized as if no trial box were open, so a trial never resizes or moves one: the heading yields to it.
+  function outerWidth (node) {
+    const { marginLeft, marginRight } = getComputedStyle(node)
+    return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
+  }
+
+  // Centred, else at the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
+  // the room left of the first control. The words also go where they would leave a two-deep trial box no free room. Both
+  // they and the buttons' size are decided as if no trial box were open, so a trial never resizes or moves a button: the
+  // heading yields to it.
   function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
     const title = heading.querySelector('h1')
     const author = heading.querySelector('.ui-author')
-    const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const room = (beside = controls) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+    // Read afresh at each use: a class set here can take a control out of the bar.
+    const controls = () => [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
+    const withoutTrial = () => controls().filter((node) => !node.matches('.ui-trial'))
+    const room = (beside = controls()) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
     const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
-    const withoutTrial = controls.filter((node) => !node.matches('.ui-trial'))
-    bar.classList.remove('is-heading-left', 'is-compact')
+    bar.classList.remove('is-heading-left', 'is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
-    if (!isClear(withoutTrial)) {
-      bar.classList.add('is-heading-left')
-      if (!isClear(withoutTrial)) {
-        bar.classList.add('is-compact')
-      }
+    // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
+    // pushes the controls along.
+    bar.classList.add('is-sizing')
+    const trialBox = bar.querySelector('.ui-trial')
+    if (trialBox && bar.querySelector('.ui-spacer').getBoundingClientRect().width < outerWidth(trialBox)) {
+      bar.classList.add('is-answer-gone')
     }
+    for (const step of ['is-heading-left', 'is-answer-gone', 'is-compact']) {
+      if (isClear(withoutTrial())) {
+        break
+      }
+      bar.classList.add(step)
+    }
+    bar.classList.remove('is-sizing')
     if (!isClear()) {
       bar.classList.add('is-heading-left')
     }
@@ -1064,10 +1080,15 @@
     new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardEmpty, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
+    // With a script missing the desk would lack a part, and its welcome dialog would make the failure message inert.
+    if (window.solvePage.hasFailed()) {
+      // Never settles, on purpose: the message has the desk's place, and nothing waiting for a desk may run.
+      return new Promise(() => {})
+    }
     const info = engine.getInfo()
     const desk = build(info)
     const hasRules = rulesCard.hasRules(info.rules)
@@ -1099,12 +1120,15 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      isCardNeverFilled: (id) => id === 'rules' && !hasRules,
+      isCardEmpty: (id) => emptyCards.has(id),
       setCardClosed: deskLayout.setCardClosed,
       setRecentEmpty: deskLayout.setRecentEmpty
     }
   })
-  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk is thrown
-  // again, so it shows as a page error.
-  window.deskReady.catch((error) => engine.ready.then(() => { throw error }, () => {}))
+  // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk shows the
+  // failure message and is thrown again, so it shows as a page error.
+  window.deskReady.catch((error) => engine.ready.then(() => {
+    window.solvePage.showFailure()
+    throw error
+  }, () => {}))
 })()

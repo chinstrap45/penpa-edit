@@ -395,6 +395,8 @@
     // Before the link loads, so a dark page does not open light; after, since a link's own view setting can set dark.
     applyTheme(shownTheme())
     const booting = penpaBoot.apply(this, arguments)
+    // From here `ready` settles; solve.html's own check at `pageshow` reads this.
+    window.solvePage.bootStarted = true
     booting.then(() => {
       if (pu.mmode !== 'solve') {
         return reopenInSolveMode()
@@ -413,10 +415,7 @@
         latchSolved()
         sw_timer.pause()
       }
-      if (document.hidden && sw_timer.isRunning()) {
-        sw_timer.pause()
-        startOnShow = true
-      }
+      waitForShowIfHidden()
       resolveBoot()
     }, rejectBoot).catch((error) => {
       // A throw with the puzzle already in solve mode is a bug in what follows boot(), not a damaged link.
@@ -437,6 +436,16 @@
   let latched = false
   // Set at the end of a boot that found the tab hidden: the clock waits for the first show.
   let startOnShow = false
+  // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
+  let clockResumed = false
+  // Counting tenths, as Penpa+'s own start does.
+  const startClock = () => sw_timer.start({ precision: 'secondTenths' })
+  function waitForShowIfHidden () {
+    if (document.hidden && sw_timer.isRunning()) {
+      sw_timer.pause()
+      startOnShow = true
+    }
+  }
   const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
@@ -513,14 +522,17 @@
     if (startOnShow && !document.hidden) {
       startOnShow = false
       if (!latched && !coverShows()) {
-        sw_timer.start({ precision: 'secondTenths' })
+        startClock()
       }
     }
   })
 
   function holdClockWhenSolved () {
     const penpaStart = sw_timer.start
-    sw_timer.start = function () {
+    sw_timer.start = function (options) {
+      if (!bootDone && Object.values(options?.startValues ?? {}).some((value) => value > 0)) {
+        clockResumed = true
+      }
       return latched ? undefined : penpaStart.apply(this, arguments)
     }
   }
@@ -1030,7 +1042,7 @@
     try {
       localStorage.setItem(ORIGINAL_IDS_KEY, JSON.stringify({ ...readOriginalIds(), [now]: original }))
     } catch (e) {
-      console.error(`Change size: could not remember the original puzzle id (${e.message}); the pins, settings and layout kept for this puzzle are not found for the resized one.`)
+      console.error(`Add or remove rows and columns: could not remember the original puzzle id (${e.message}); the pins, settings and layout kept for this puzzle are not found for the resized one.`)
     }
   }
 
@@ -1249,6 +1261,14 @@
       }
     },
 
+    // Whether the link carries an answer that Penpa+ compares the board with, so that solving it is announced.
+    hasAnswerCheck () {
+      boardCanvas()
+      // MVP gap: `solution` is what `check_solution` reads. An OR check skips an empty category, so one with none filled
+      // can never be solved, though Penpa+'s title still says its answer checking is enabled.
+      return pu.multisolution ? Array.from(pu.solution).some((category) => category.length > 0) : Boolean(pu.solution)
+    },
+
     // `change` runs `handler()` at most once per frame after the state may have changed; `timer` runs it on every tick of
     // the clock and whenever it starts, pauses, resets or becomes solved. Read `getTimer()` then; `solved` runs
     // `handler({ title, message })` (the setter's words, as text) when the puzzle is solved and was not solved since it
@@ -1364,6 +1384,26 @@
       boardCanvas()
       pressTimerButton('sw_start')
       wakeTimerHandlers()
+    },
+
+    // Holds a fresh clock at zero, stopped and uncovered; the returned function lets it run. A clock that resumed a time
+    // already spent, is solved or is paused by the solver is left alone.
+    holdClock () {
+      boardCanvas()
+      if (clockResumed || latched || coverShows()) {
+        return () => {}
+      }
+      // Penpa+ restarts the clock it paused for a hidden tab as the tab shows again.
+      const stopAgain = () => sw_timer.stop()
+      sw_timer.addEventListener('started', stopAgain)
+      sw_timer.stop()
+      return () => {
+        sw_timer.removeEventListener('started', stopAgain)
+        if (!coverShows()) {
+          startClock()
+          waitForShowIfHidden()
+        }
+      }
     },
 
     // A choice as `getThemeChoice` names it: it sets the page's theme and the board's, and is kept in localStorage for the
@@ -1691,6 +1731,13 @@
       }
     },
 
+    // Whether the grid's cells are squares in rows and columns (square, sudoku and kakuro grids): only there does Penpa+
+    // draw an Alt-drag rectangle or offer Sudoku's corner marks.
+    hasSquareCells () {
+      boardCanvas()
+      return pu.grid_is_square()
+    },
+
     // Where the rows and columns of a square-cell grid lie, in viewport px: the x of each column's centre, left to right, and
     // the y of each row's, top to bottom. The outside-clue margins are not rows or columns, and a cell taken out of the grid
     // leaves its row and column in place. With `framedOnly`, only the rows and columns inside the thick frame: the cells a
@@ -1855,7 +1902,7 @@
       return md5(JSON.stringify([pu.gridtype, pu.nx, pu.ny, pu.space, givens]))
     },
 
-    // The id the puzzle had before any Change size: this browser keys everything it keeps per puzzle on it. Only this
+    // The id the puzzle had before any `changeSize`: this browser keys everything it keeps per puzzle on it. Only this
     // browser knows it, so a link opened elsewhere after a resize has the new id.
     getOriginalPuzzleId () {
       const id = engine.getPuzzleId()

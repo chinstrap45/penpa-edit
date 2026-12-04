@@ -132,6 +132,7 @@ describe('the upstream merge script', () => {
       '.gitattributes': 'docs/solve.html merge=ours\nlive/** merge=ours\n',
       'live/build-solve.mjs': repoFile('live/build-solve.mjs'),
       'docs/index.html': repoFile('docs/index.html'),
+      'docs/js/solve_forward.js': repoFile('docs/js/solve_forward.js'),
       'docs/solve.html': repoFile('docs/solve.html')
     }
 

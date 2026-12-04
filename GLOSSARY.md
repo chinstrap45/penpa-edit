@@ -24,15 +24,16 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Tab cycle**: Tab and Shift+Tab stepping through the pins in the new solve UI. Not the Tab set, which only seeds them.
 - **Review page**: `docs/gallery.html` (the file keeps the name "gallery"): a list of representative puzzles, each opened in `solve.html` inside an iframe at a size the reviewer picks, for going through the solve page by hand.
 - **Upstream**: `swaroopg92/penpa-edit`, the Penpa+ this repo forks.
-- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`.
+- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `chinstrap45`, never
+  ChinStrap, the setter name (`AGENTS.md` names the exceptions).
 - **Redirect script**: `userscript/penpa-redirect.user.js`, which sends upstream's links to the fork.
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps merging. Not "core" or "backend".
 - **Owned file**: an upstream file the fork has taken over, marked `merge=ours`; a merge keeps our side.
-- **First release**: the fork's ChinStrap-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
-- **MVP**: the ChinStrap solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
+- **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
+- **MVP**: the chinstrap45 solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
   milestone before the First release. Not "prototype" (the throwaway variants on `prototype/solve-ui`).
 - **Shared MVP**: the MVP as other solvers first use it, before the engine split: the default solve page for solve links,
-  ChinStrap-branded, reached by fork links. The First release later is the same page on the split engine.
+  chinstrap45-branded, reached by fork links. The First release later is the same page on the split engine.
 - **Welcome**: the solve page's one dialog, shown once on a first visit (marked seen as it opens), showing three things
   to try, each as a picture; Start solving or Escape close it, and Settings' Help section replays it and lists what differs
   from Penpa+'s page. Not "tour": the stepped walk it replaced.
@@ -64,7 +65,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   handle makes that axis automatic again, and the card's place too once no size of it is the solver's; Reset layout
   does it for every card.
 - **Card**: one movable, resizable panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state, size and place stay: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one. Recent's room in its column is kept while it is hidden.
-- **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. Rules' checkbox is disabled on a link with no rules.
+- **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the
   history length, depth); Discard takes the history back with the Bridge's `undoTo`.

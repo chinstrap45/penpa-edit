@@ -57,12 +57,17 @@ describe('the Redirect script', () => {
     assertVersionBumped(onMaster, readFileSync(REDIRECT_SCRIPT, 'utf8'))
   })
 
-  it('names ChinStrap, the name the pages speak in, and not caneff, in what Tampermonkey shows', () => {
-    const { name, description } = headerOf()
-    for (const shown of [name, description]) {
-      assert.match(shown, /ChinStrap/)
-      assert.doesNotMatch(shown, /caneff/i)
-    }
+  // A manager tells scripts apart by @namespace plus @name, so a new name would install a second copy beside the old one (#643).
+  it('keeps the @name and @namespace an installed copy is known by', () => {
+    const { name, namespace } = headerOf()
+    assert.equal(name, 'Penpa+ to ChinStrap')
+    assert.equal(namespace, 'https://github.com/chinstrap45/penpa-edit')
+  })
+
+  it('describes itself with chinstrap45, the name the pages speak in, and not ChinStrap or caneff', () => {
+    const { description } = headerOf()
+    assert.match(description, /chinstrap45/)
+    assert.doesNotMatch(description, /ChinStrap\b|caneff/i)
   })
 
   it('matches upstream\'s pages, runs at document start and updates from the raw file on master', () => {
