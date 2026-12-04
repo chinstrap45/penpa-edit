@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPenpa, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -17,6 +18,12 @@ function headIdentity () {
 
 describe('the page head', () => {
   for (const [name, options] of PAGES) {
+    // The file's own title is what a tab shows before the scripts run, which then set it again.
+    it(`${name} is titled chinstrap45 in the file as served`, () => {
+      const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
+      assert.equal(source.match(/<title>(.*)<\/title>/)[1], 'chinstrap45')
+    })
+
     it(`${name} names chinstrap45 and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
