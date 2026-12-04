@@ -1064,7 +1064,7 @@
     new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardNeverFilled, setCardClosed, setRecentEmpty }`
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, fitToTools, closeableCards, isCardClosed, isCardEmpty, setCardClosed, setRecentEmpty }`
   // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
   // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
   window.deskReady = engine.ready.then(() => {
@@ -1104,7 +1104,7 @@
       fitToTools: deskLayout.fitToTools,
       closeableCards: CLOSEABLE_CARDS.map((id) => [id, CARD_TITLES[id]]),
       isCardClosed,
-      isCardNeverFilled: (id) => id === 'rules' && !hasRules,
+      isCardEmpty: (id) => emptyCards.has(id),
       setCardClosed: deskLayout.setCardClosed,
       setRecentEmpty: deskLayout.setRecentEmpty
     }

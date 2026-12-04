@@ -415,10 +415,7 @@
         latchSolved()
         sw_timer.pause()
       }
-      if (document.hidden && sw_timer.isRunning()) {
-        sw_timer.pause()
-        startOnShow = true
-      }
+      waitForShowIfHidden()
       resolveBoot()
     }, rejectBoot).catch((error) => {
       // A throw with the puzzle already in solve mode is a bug in what follows boot(), not a damaged link.
@@ -439,6 +436,16 @@
   let latched = false
   // Set at the end of a boot that found the tab hidden: the clock waits for the first show.
   let startOnShow = false
+  // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
+  let clockResumed = false
+  // Counting tenths, as Penpa+'s own start does.
+  const startClock = () => sw_timer.start({ precision: 'secondTenths' })
+  function waitForShowIfHidden () {
+    if (document.hidden && sw_timer.isRunning()) {
+      sw_timer.pause()
+      startOnShow = true
+    }
+  }
   const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
@@ -515,14 +522,17 @@
     if (startOnShow && !document.hidden) {
       startOnShow = false
       if (!latched && !coverShows()) {
-        sw_timer.start({ precision: 'secondTenths' })
+        startClock()
       }
     }
   })
 
   function holdClockWhenSolved () {
     const penpaStart = sw_timer.start
-    sw_timer.start = function () {
+    sw_timer.start = function (options) {
+      if (!bootDone && Object.values(options?.startValues ?? {}).some((value) => value > 0)) {
+        clockResumed = true
+      }
       return latched ? undefined : penpaStart.apply(this, arguments)
     }
   }
@@ -1368,6 +1378,26 @@
       wakeTimerHandlers()
     },
 
+    // Holds a fresh clock at zero, stopped and uncovered; the returned function lets it run. A clock that resumed a time
+    // already spent, is solved or is paused by the solver is left alone.
+    holdClock () {
+      boardCanvas()
+      if (clockResumed || latched || coverShows()) {
+        return () => {}
+      }
+      // Penpa+ restarts the clock it paused for a hidden tab as the tab shows again.
+      const stopAgain = () => sw_timer.stop()
+      sw_timer.addEventListener('started', stopAgain)
+      sw_timer.stop()
+      return () => {
+        sw_timer.removeEventListener('started', stopAgain)
+        if (!coverShows()) {
+          startClock()
+          waitForShowIfHidden()
+        }
+      }
+    },
+
     // A choice as `getThemeChoice` names it: it sets the page's theme and the board's, and is kept in localStorage for the
     // next visit.
     setTheme (choice) {
@@ -1691,6 +1721,13 @@
         right: origin.left + box.right,
         bottom: origin.top + box.bottom
       }
+    },
+
+    // Whether the grid's cells are squares in rows and columns (square, sudoku and kakuro grids): only there does Penpa+
+    // draw an Alt-drag rectangle or offer Sudoku's corner marks.
+    hasSquareCells () {
+      boardCanvas()
+      return pu.grid_is_square()
     },
 
     // Where the rows and columns of a square-cell grid lie, in viewport px: the x of each column's centre, left to right, and

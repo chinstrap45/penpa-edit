@@ -80,7 +80,9 @@ describe('a Restart across a reload', () => {
     const { context, page } = await openWithUnloadSaveOff(link, NUMBER_TOOL)
     t.after(() => context.close())
     await clickCell(page, FREE_CELL)
-    await page.keyboard.press('7')
+    // The digit is in the store before the Restart: with a clock still at zero, the progress after a Restart is the text saved
+    // before the digit, so a Restart that overtook the digit's save would change nothing there.
+    await changeAndWaitForSave(page, () => page.keyboard.press('7'))
     await settleTo(() => typedDigits(page), ['7'], 'a digit is on the board before the Restart')
     await changeAndWaitForSave(page, () => page.evaluate(() => engine.restart()))
 
