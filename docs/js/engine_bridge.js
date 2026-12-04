@@ -1361,7 +1361,6 @@
       if (clockResumed || latched || coverShows()) {
         return () => {}
       }
-      startOnShow = false
       // Penpa+ restarts the clock it paused for a hidden tab as the tab shows again.
       const stopAgain = () => sw_timer.stop()
       sw_timer.addEventListener('started', stopAgain)
