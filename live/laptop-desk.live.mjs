@@ -274,6 +274,17 @@ describe('the top bar on a laptop screen', () => {
     }
   }
 
+  it('moves a centred heading to the left end, still whole, when a two-deep trial takes the centre (#640)', async () => {
+    const page = await open(LONG_HEADING, WIDE)
+    const { read: centred } = await barState(page)
+    assert.equal(near(centred.heading.x + centred.heading.w / 2, centred.bar.x + centred.bar.w / 2), true, 'centred with no trial (the premise)')
+    await twoDeep(page)
+    await settleTo(async () => near((await barState(page)).read.heading.x, centred.bar.x + BAR_PADDING_PX), true, 'at the left end')
+    const { read } = await barState(page)
+    assert.deepEqual([read.titleCut, read.authorCut], [false, false], 'and whole')
+    assertClear(read)
+  })
+
   it('cuts a heading beside a two-deep trial at 1100px wide, leaving the buttons full size, and makes it whole again (#624, #640)', async () => {
     const page = await open(LONG_HEADING, TRIAL_NARROW)
     const whole = await barState(page)
