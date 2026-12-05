@@ -66,7 +66,6 @@ describe('the desk', () => {
     // A card order with Rules twice and no Mouse, beside a left width that would show.
     await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ left: 500, cards: { left: ['rules', 'rules'], right: ['pins', 'mode', 'recent'] } })), LAYOUT_KEY)
     await page.reload()
-    await card(page, 'Pinned').waitFor()
     await settleTo(() => page.evaluate(readCardsInPage, CARDS), cardsAtStart, 'a card order that does not hold each card once')
 
     const warnings = []
