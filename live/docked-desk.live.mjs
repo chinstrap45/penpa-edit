@@ -92,12 +92,12 @@ describe('the docked desk', () => {
     assert.deepEqual(widths(await readDesk(page)), first)
   })
 
-  it('holds the Board\'s width in a window made smaller, and gives the column widths back', async () => {
+  it('narrows the Board and the side columns in a window made smaller, and gives the column widths back', async () => {
     const page = await open(DESKTOP)
     const first = await readDesk(page)
     await page.setViewportSize({ width: 1600, height: 900 })
     const smaller = await readDesk(page)
-    assert.equal(smaller.cards.Board.w, first.cards.Board.w)
+    assert.ok(smaller.cards.Board.w < first.cards.Board.w, `the Board is ${smaller.cards.Board.w}px`)
     assert.ok(widths(smaller).left < widths(first).left, `the left column is ${widths(smaller).left}px`)
     assert.deepEqual(dockedFaults(smaller), [])
     await page.setViewportSize(DESKTOP)
