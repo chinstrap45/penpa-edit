@@ -4,7 +4,7 @@ import { settleTo } from './settle.mjs'
 
 // Box edges may differ by rounding.
 export const SLACK_PX = 1
-// desk.js's gaps: between two cards of a column, round and between the columns, and above and below them.
+// desk.js's gaps: between two cards of a column (a card bar's height), round and between the columns, and above and below them.
 export const CARD_GAP_PX = 10
 export const DESK_MARGIN_PX = 14
 export const TOP_MARGIN_PX = 12
@@ -103,6 +103,13 @@ export const columnBar = (page, side) => page.getByRole('separator', { name: `Re
 
 export async function dragColumnBar (page, side, dx) {
   await dragFrom(page, centre(await columnBar(page, side).boundingBox()), dx, 0)
+}
+
+// The bar under a side card, by the card's name.
+export const cardBar = (page, name) => page.getByRole('separator', { name: `Resize the ${name} card` })
+
+export async function dragCardBar (page, name, dy) {
+  await dragFrom(page, centre(await cardBar(page, name).boundingBox()), 0, dy)
 }
 
 const region = (page, name) => page.getByRole('region', { name, exact: true })
