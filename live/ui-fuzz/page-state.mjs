@@ -1,5 +1,5 @@
 // One snapshot of the solve page, what the UI fuzz's crash signals and rules (`rules.mjs`) read after every action:
-// the window, each card's rectangle, heading and background, the Board label and the name of the engine's tool, the Board
+// the window, each card's place, rectangle, heading and background, each side column's box and scroll, the Board label and the name of the engine's tool, the Board
 // card's scroll, the pins, Recent, Pinned's undo line, the theme, the dialogs, the undo state and the board, and the page's
 // errors so far. `rules.mjs` says what each field holds. Not a check itself.
 
@@ -30,6 +30,10 @@ function pageStateInPage () {
       current: chip.getAttribute('aria-pressed') === 'true'
     }
   })
+  const sideOf = (column) => column && (column.classList.contains('ui-column-left') ? 'left' : 'right')
+  // A column with no card shown is off the desk, so it has none.
+  const columns = Object.fromEntries([...document.querySelectorAll('.ui-column')].filter((column) => column.offsetParent !== null)
+    .map((column) => [sideOf(column), { rect: rect(column), scrollTop: column.scrollTop, scrollHeight: column.scrollHeight, clientHeight: column.clientHeight }]))
   const { chipLabel, toolKey } = window.toolGuide
   const tool = engine.getTool()
   const listed = engine.listTools().find((t) => toolKey(t) === toolKey(tool))
@@ -43,11 +47,14 @@ function pageStateInPage () {
     window: { width: innerWidth, height: innerHeight },
     cards: [...document.querySelectorAll('section.ui-card')].map((card) => ({
       name: card.getAttribute('aria-label'),
+      column: sideOf(card.closest('.ui-column')),
+      folded: card.classList.contains('is-folded'),
       shown: !card.hidden,
       rect: rect(card),
       heading: line(card.querySelector('.ui-head h2')),
       background: getComputedStyle(card).backgroundColor
     })),
+    columns,
     boardLabel: line(document.querySelector('[data-testid="board-tool-name"] .ui-tool-text')),
     toolName: listed ? chipLabel(listed) : tool.mode,
     boardScroll: { width: boardBody.scrollWidth, clientWidth: boardBody.clientWidth, height: boardBody.scrollHeight, clientHeight: boardBody.clientHeight },
