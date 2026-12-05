@@ -30,12 +30,13 @@
     '<rect x="98" y="56" width="64" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ui-pic-ink)">Discard</text>'
 
+  // Three columns of cards, the right column's lower card dashed as closed, the cursor on its ×.
   const ARRANGING = '<rect x="14" y="16" width="40" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
-    '<rect x="62" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
-    '<rect x="130" y="16" width="36" height="28" rx="5" fill="none" stroke="var(--ui-pic-line)" stroke-dasharray="3 3"/>' +
-    `<g transform="rotate(-4 146 66)"><rect x="126" y="50" width="42" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="${LIGHT_BLUE}" stroke-width="2"/>` +
-    '<path d="M126 60h42" stroke="var(--ui-pic-line)"/></g>' +
-    '<path d="M146 54l0 15 4-4 3 6 3-1.5-3-6 5-.5z" fill="var(--ui-pic-ink)" stroke="var(--ui-pic-paper)"/>'
+    '<rect x="60" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    '<rect x="126" y="16" width="40" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    `<rect x="126" y="54" width="40" height="34" rx="5" fill="none" stroke="${LIGHT_BLUE}" stroke-width="2" stroke-dasharray="3 3"/>` +
+    '<path d="M154 59l6 6M160 59l-6 6" stroke="var(--ui-pic-ink)" stroke-width="1.5"/>' +
+    '<path d="M157 63l0 15 4-4 3 6 3-1.5-3-6 5-.5z" fill="var(--ui-pic-ink)" stroke="var(--ui-pic-paper)"/>'
 
   const COLUMNS = [
     [PINNING, 'Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
