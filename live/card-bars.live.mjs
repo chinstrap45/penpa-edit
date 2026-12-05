@@ -98,14 +98,19 @@ describe('the bars between the cards of a column', () => {
     near(moved.cards.Mode.y, after.cards.Mode.y + 40, 'Mode\'s top')
   })
 
-  it('stops a drag at the card\'s smallest height one way and the bottom card\'s the other', async () => {
-    const page = await open()
+  it('stops a drag at the card\'s smallest height one way and the bottom card\'s the other, and saves nothing past either', async () => {
+    const page = await open(LAPTOP)
     await dragCardBar(page, 'Rules', -FAR_PX)
     near((await heights(page)).Rules, RULES_MIN_PX, 'Rules')
+    await reload(page)
+    near((await heights(page)).Rules, RULES_MIN_PX, 'Rules after a reload')
     await dragCardBar(page, 'Rules', FAR_PX)
     const tall = await readDesk(page)
     near(tall.cards.Mouse.h, MOUSE_MIN_PX, 'Mouse')
     assert.deepEqual(dockedFaults(tall), [])
+    // A height saved past the drag's end would show in a taller window.
+    await page.setViewportSize(DESKTOP)
+    near((await heights(page)).Rules, tall.cards.Rules.h, 'Rules in a taller window')
   })
 
   it('shrinks no tool card below its content height, from above or below', async () => {
