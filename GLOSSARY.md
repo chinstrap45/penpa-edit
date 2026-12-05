@@ -58,8 +58,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   one level below it, each a tool.
 - **Desk**: the solve page's work area under its top bar, holding the cards in three docked columns that fill it: a side
   column of Rules then Mouse, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
-  columns leave and the full height. One layout, the side columns' widths, is saved for every puzzle. A side column whose
-  cards are all closed or hidden goes away, and the Board takes its width.
+  columns leave and the full height. A side card's title bar drags it to another slot of either side column, where a drop
+  line shows it will land. One layout, the side columns' widths and each one's cards top to bottom, is saved for every
+  puzzle. A side column with no card shown goes away, and the Board takes its width.
 - **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
   from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout. Each
   side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
