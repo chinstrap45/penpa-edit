@@ -227,8 +227,10 @@ describe('the bars between the columns', () => {
   it('lets the column of a folded Pinned card narrow past the uncut Pinned width, and holds that width again on unfold', async () => {
     const page = await open()
     await page.setViewportSize(LAPTOP_NARROW)
+    // Read once the desk has settled at this size: the uncut width follows the text scale, which the window sets.
+    const narrow = await readColumns(page)
     const uncut = await uncutPinned(page)
-    near((await readColumns(page)).right, uncut, 'the right column')
+    near(narrow.right, uncut, 'the right column')
     await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
     const folded = await readColumns(page)
     assert.ok(folded.right < uncut - GRID_STEP_PX, `the right column is ${folded.right}, the uncut Pinned width ${uncut}`)
