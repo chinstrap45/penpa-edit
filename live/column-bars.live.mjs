@@ -31,6 +31,8 @@ const FAR_PX = 3000
 const WIDE_COLUMN_PX = 560
 // "Arrow, graphic, in a circle": the longest name a pin has.
 const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
+// A pin with a long name that makes neither tool card taller, so nothing but the pins lays the desk out again.
+const SHORT_CARDS_PIN = { mode: 'special', submode: 'nobulbthermo', style: null }
 const MAX_TABS = 40
 
 let link = null
@@ -78,8 +80,8 @@ async function widenBoth (page) {
   return wide
 }
 
-async function pinLongName (page) {
-  await page.evaluate((tool) => window.pinList.list.replace([tool, ...window.pinList.list.snapshot()]), LONG_NAMED_PIN)
+async function pinLongName (page, pin = LONG_NAMED_PIN) {
+  await page.evaluate((tool) => window.pinList.list.replace([tool, ...window.pinList.list.snapshot()]), pin)
   await settleTo(async () => (await pinChips(page).count()) > 0, true)
 }
 
@@ -290,7 +292,7 @@ describe('the bars between the columns', () => {
     const saved = await readColumns(page)
     await page.setViewportSize(SQUARE_ISH)
     near((await readColumns(page)).right, await uncutPinned(page), 'the right column')
-    await pinLongName(page)
+    await pinLongName(page, SHORT_CARDS_PIN)
     near((await readColumns(page)).right, saved.right, 'the right column')
   })
 
