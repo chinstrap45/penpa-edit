@@ -107,7 +107,12 @@ describe('the bars between the columns', () => {
   it('stops a drag at the column\'s least width one way and the Board\'s the other', async () => {
     const page = await open()
     await dragColumnBar(page, 'right', FAR_PX)
-    near((await readColumns(page)).right, RIGHT_COLUMN_MIN_PX, 'the right column')
+    const least = await readDesk(page)
+    near(columns(least).right, RIGHT_COLUMN_MIN_PX, 'the right column')
+    // A width saved past the drag's end would draw the desk otherwise once it is read back.
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(await readDesk(page), least)
     await dragColumnBar(page, 'left', -FAR_PX)
     near((await readColumns(page)).left, LEFT_COLUMN_MIN_PX, 'the left column')
     await dragColumnBar(page, 'right', -FAR_PX)
@@ -198,15 +203,27 @@ describe('the bars between the columns', () => {
     const wide = await widenBoth(page)
     await page.setViewportSize(MIDDLE)
     const middle = await readColumns(page)
-    await dragColumnBar(page, 'left', 50)
+    // The right bar moved last, so the left column is the one narrowed.
+    assert.ok(middle.left < wide.left - GRID_STEP_PX, JSON.stringify({ wide, middle }))
+    await dragColumnBar(page, 'right', -50)
     const dragged = await readColumns(page)
-    near(dragged.left, middle.left + 50, 'the left column')
-    near(dragged.right, middle.right, 'the right column')
-    near(dragged.board, middle.board - 50, 'the Board')
+    near(dragged.right, middle.right + 50, 'the right column')
     await page.setViewportSize(DESKTOP)
     const back = await readColumns(page)
-    near(back.left, dragged.left, 'the left column')
-    near(back.right, wide.right, 'the right column')
+    near(back.right, dragged.right, 'the right column')
+    near(back.left, wide.left, 'the left column, given its saved width back')
+  })
+
+  it('lets the column of a folded Pinned card narrow past the uncut Pinned width, and holds that width again on unfold', async () => {
+    const page = await open()
+    await page.setViewportSize(LAPTOP_NARROW)
+    const uncut = await uncutPinned(page)
+    near((await readColumns(page)).right, uncut, 'the right column')
+    await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
+    const folded = await readColumns(page)
+    assert.ok(folded.right < uncut - GRID_STEP_PX, `the right column is ${folded.right}, the uncut Pinned width ${uncut}`)
+    await page.getByRole('button', { name: 'Unfold Pinned card', exact: true }).click()
+    near((await readColumns(page)).right, uncut, 'the right column unfolded')
   })
 
   it('narrows no column when a hidden one comes back to the window its widths were set in', async () => {

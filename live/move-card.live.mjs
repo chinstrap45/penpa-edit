@@ -113,6 +113,30 @@ describe('moving a card on the docked desk', () => {
     assert.deepEqual(dockedFaults(await readDesk(page), ALL_RIGHT), [])
   })
 
+  it('lifts no card on a move with the button up, its pointerup lost outside the page', async () => {
+    const page = await open()
+    const before = await readDesk(page)
+    await page.evaluate(() => window.addEventListener('pointerdown', (e) => { window.pressedPointer = e.pointerId }, { capture: true, once: true }))
+    const from = await headPoint(page, 'Mouse')
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    // What the page hears after the button came up outside its window: a move with no button held.
+    await page.evaluate(({ x, y }) => window.dispatchEvent(new PointerEvent('pointermove', { pointerId: window.pressedPointer, isPrimary: true, buttons: 0, clientX: x, clientY: y })), await slotPoint(page, 'Mode', 'below'))
+    assert.equal(await dropLine(page).isVisible(), false, 'the drop line shows')
+    assert.equal(await page.locator('.ui-card.is-lifted').count(), 0, 'a card is lifted')
+    await page.mouse.up()
+    assert.deepEqual(await readDesk(page), before)
+  })
+
+  it('keeps a card dropped back in its own slot in its place among the hidden cards', async () => {
+    const page = await open()
+    await moveCard(page, 'Mode', 'below', 'Recent')
+    await page.getByRole('button', { name: 'Close Recent card' }).click()
+    await moveCard(page, 'Mode', 'below', 'Pinned')
+    await toggleInCardsMenu(page, 'Recent')
+    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Recent', 'Mode'] }), [])
+  })
+
   it('reopens a closed card in the slot it was moved to', async () => {
     const page = await open()
     await moveCard(page, 'Mouse', 'below', 'Mode')

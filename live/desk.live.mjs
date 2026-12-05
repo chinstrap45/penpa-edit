@@ -34,6 +34,16 @@ async function cardsOutside (page) {
   return outside
 }
 
+// Runs in the page. Each named card's box, or null for one not on the page.
+function readCardsInPage (names) {
+  return Object.fromEntries(names.map((name) => {
+    const node = document.querySelector(`section[aria-label="${name}"]`)
+    if (!node?.isConnected || node.offsetParent === null) return [name, null]
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return [name, [x, y, width, height].map(Math.round)]
+  }))
+}
+
 describe('the desk', () => {
   let opened
   let page
@@ -51,6 +61,13 @@ describe('the desk', () => {
     await page.reload()
     await card(page, 'Pinned').waitFor()
     await settleTo(() => boxOf(page, 'Pinned'), start, 'widths that are no numbers')
+
+    const cardsAtStart = await page.evaluate(readCardsInPage, CARDS)
+    // A card order with Rules twice and no Mouse, beside a left width that would show.
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ left: 500, cards: { left: ['rules', 'rules'], right: ['pins', 'mode', 'recent'] } })), LAYOUT_KEY)
+    await page.reload()
+    await card(page, 'Pinned').waitFor()
+    await settleTo(() => page.evaluate(readCardsInPage, CARDS), cardsAtStart, 'a card order that does not hold each card once')
 
     const warnings = []
     page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })

@@ -84,6 +84,7 @@ describe('the bars between the cards of a column', () => {
 
   it('stops a drag at the card\'s smallest height one way and the bottom card\'s the other, and saves nothing past either', async () => {
     const page = await open(LAPTOP)
+    assert.equal(await cardBar(page, 'Rules').getAttribute('aria-valuemin'), String(RULES_MIN_HEIGHT_PX))
     await dragCardBar(page, 'Rules', -FAR_PX)
     near((await heights(page)).Rules, RULES_MIN_HEIGHT_PX, 'Rules')
     await reload(page)

@@ -3,7 +3,7 @@
 // Read through the cards' bounding boxes, the board canvas's drawn size and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { BOARD_MIN_PX, DESK_MARGIN_PX, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_UNMEASURED_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { BOARD_MIN_PX, DESK_MARGIN_PX, dragColumnBar, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_UNMEASURED_PX, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { linkFromNewBoard, listedTools, openSolvePage, resetLayoutInSettings, shareOf, showRecent, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -18,6 +18,8 @@ const FIT_SLACK_PX = 12
 // The same for the Board card's width on a 30-column board, which widens 30 px per cell-size step, with its frame and rounding.
 const WIDE_BOARD_SLACK_PX = 50
 const GAP_SLACK_PX = 2
+// Further than the wide board's slack, so a Board card left narrowed misses its cap.
+const NARROWED_BY_PX = 2 * WIDE_BOARD_SLACK_PX
 const MOUSE_SHARES = 8
 const SHORT_RULES = 'Put a digit from 1 to 9 in every cell.'
 const RULES = Array.from({ length: 6 }, (_, i) => `Paragraph ${i + 1}: put a digit from 1 to 9 in every cell so no row, column or box repeats one, and the clues around the grid hold.`).join('\n\n')
@@ -106,6 +108,10 @@ describe('Reset layout fits the desk to the puzzle', () => {
   it('caps the Board card for a wide board and keeps every card at its minimum width', async () => {
     const page = await open({ cols: 30, rows: 10 }, FULL_HD, { waitForFit: false })
     await settleTo(() => boardFitsWidth(page), true)
+    const capped = (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w
+    // Narrowed by hand first, so only Reset layout can bring the card back to its cap.
+    await dragColumnBar(page, 'right', -NARROWED_BY_PX)
+    await settleTo(async () => capped - (await page.evaluate(readDeskInPage, CARDS)).cards.Board.w >= NARROWED_BY_PX / 2, true, 'the drag narrowed the Board card')
     const read = await reset(page, boardFitsWidth)
     const cap = read.desk.w - 4 * DESK_MARGIN_PX - LEFT_COLUMN_MIN_PX - RIGHT_COLUMN_UNMEASURED_PX
     assert.equal(cap - read.cards.Board.w <= WIDE_BOARD_SLACK_PX && read.cards.Board.w <= cap, true, `the Board card is ${read.cards.Board.w}px wide, the cap ${cap}px`)
