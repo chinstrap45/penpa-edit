@@ -607,12 +607,14 @@ describe('the desk holds together', () => {
   }
 
   const cardsOf = async (page) => (await page.evaluate(readDeskInPage, CARDS)).cards
+  // A resize to a smaller laptop shows in the Board's height: its width holds while the side columns have room to give.
+  const boardShrunk = (page, fresh) => settleTo(async () => (await cardsOf(page)).Board.h < fresh.Board.h, true)
 
   it('gives the same boxes after the window is resized and back', async () => {
     const page = await open(LAPTOPS[1])
     const fresh = (await deskSettled(page)).cards
     await page.setViewportSize(LAPTOPS[0])
-    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    await boardShrunk(page, fresh)
     await page.setViewportSize(LAPTOPS[1])
     await settleTo(() => cardsOf(page), fresh)
   })
@@ -623,7 +625,7 @@ describe('the desk holds together', () => {
     await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
     const zoomed = await cellSize(page)
     await page.setViewportSize(LAPTOPS[0])
-    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    await boardShrunk(page, fresh)
     assert.equal(await cellSize(page), zoomed)
   })
 
@@ -682,7 +684,7 @@ describe('the desk holds together', () => {
     const fresh = (await deskSettled(page)).cards
     assert.equal(fresh.Mouse.h > lineOnly.Mouse.h, true, `Mouse is ${fresh.Mouse.h}px with the pin, ${lineOnly.Mouse.h}px without`)
     await page.setViewportSize(LAPTOPS[0])
-    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    await boardShrunk(page, fresh)
     await page.setViewportSize(LAPTOPS[1])
     await settleTo(() => cardsOf(page), fresh)
   })

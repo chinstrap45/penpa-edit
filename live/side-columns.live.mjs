@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, sameBox, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
-import { cellSize, chipName, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
-import { pinChips } from './pin-card.mjs'
+import { cellSize, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -50,16 +50,6 @@ const galleryLink = async (id) => {
 const open = async (id, viewport) => openSolvePage(browser(), await galleryLink(id), { contextOptions: { viewport } })
 
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
-
-const readPinNamesInPage = () => [...document.querySelectorAll('section[aria-label="Pinned"] .ui-chip')].map((chip) => {
-  const label = chip.querySelector('.ui-chip-label')
-  return { chip: chip.querySelector('.ui-chip-main').getAttribute('aria-label'), shown: label.textContent, overflows: label.scrollWidth > label.clientWidth }
-})
-
-// The pins that show less than their whole name: overflowing, or shortened.
-const cutPins = async (page) => (await page.evaluate(readPinNamesInPage))
-  .filter(({ chip, shown, overflows }) => overflows || shown.replace(/\s+/g, '') !== chipName(chip).replace(/\s+/g, ''))
-  .map(({ chip, shown }) => `${chipName(chip)}: ${shown}`)
 
 // Gallery puzzles that open with nothing pinned.
 const NOTHING_PINNED = ['hex', 'triangle', 'no-rules']
