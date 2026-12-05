@@ -45,7 +45,7 @@
 
   // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
   const TIPS = [
-    'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
+    'The cards sit in three columns. Close one with ×; the Cards menu brings it back.',
     'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
     'Mode lists every tool this grid has.',
     'Try starts a trial. Keep or Discard it later.',

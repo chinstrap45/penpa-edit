@@ -1,7 +1,7 @@
-// Every card but the Board closes by its header × and reopens from the top bar's Cards menu: a closed card leaves its
-// column refitted with no overlap and nothing outside the window, stays closed through a reload, and comes back to its
-// automatic place. A column the solver resized keeps its sizes, an emptied column gives the fitted Board its width, and the
-// pins and the shortcut sheet keep working with cards closed. Read through the cards' bounding boxes; the clicks are real.
+// Every card but the Board closes by its header × and reopens from the top bar's Cards menu: its column stays docked and
+// filled, it stays closed through a reload, and it comes back to its place. An emptied column gives the Board its width,
+// and the pins and the shortcut sheet keep working with cards closed. Read through the cards' bounding boxes; the clicks
+// are real.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
@@ -9,7 +9,7 @@ import {
   toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
 } from './page.mjs'
 import { savePreset } from './pin-card.mjs'
-import { CARDS, dragFrom, handlePoint, headPoint, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -17,8 +17,6 @@ const FULL_HD = { viewport: { width: 1920, height: 1080 } }
 // The link carries rules, so there is a Rules card, and pins, so Z, X, C and V and Tab have tools.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 const PINS = ['Sudoku Normal', 'Line Normal', 'Wall']
-const LEFT = ['Rules', 'Mouse']
-const RIGHT = ['Pinned', 'Mode', 'Recent']
 const ROUNDING_PX = 2
 
 const read = (page) => steady(page, readDeskInPage, CARDS)
@@ -30,31 +28,8 @@ const open = async (contextOptions = FULL_HD) => {
 }
 
 const near = (a, b) => Math.abs(a - b) <= ROUNDING_PX
-const boxesMeet = (b, c) => b.x + ROUNDING_PX < c.x + c.w && c.x + ROUNDING_PX < b.x + b.w && b.y + ROUNDING_PX < c.y + c.h && c.y + ROUNDING_PX < b.y + b.h
 
-function assertTidy ({ desk, cards }, what) {
-  const shown = Object.entries(cards).filter(([, box]) => box)
-  const say = `${what}: ${JSON.stringify(cards)} in ${JSON.stringify(desk)}`
-  shown.forEach(([name, b], i) => {
-    assert.equal(b.x >= desk.x - ROUNDING_PX && b.y >= desk.y - ROUNDING_PX && b.x + b.w <= desk.x + desk.w + ROUNDING_PX &&
-      b.y + b.h <= desk.y + desk.h + ROUNDING_PX, true, `${name} is inside the desk; ${say}`)
-    shown.slice(i + 1).forEach(([other, c]) => assert.equal(boxesMeet(b, c), false, `${name} and ${other} do not overlap; ${say}`))
-  })
-  const columnTop = desk.y + TOP_MARGIN_PX
-  const columnBottom = desk.y + desk.h - TOP_MARGIN_PX
-  const left = LEFT.filter((name) => cards[name])
-  if (left.length === 1) {
-    const only = cards[left[0]]
-    assert.equal(near(only.y, columnTop) && near(only.y + only.h, columnBottom), true, `${left[0]} alone takes the left column; ${say}`)
-  }
-  const right = RIGHT.filter((name) => cards[name]).map((name) => [name, cards[name]])
-  right.forEach(([name, b], i) => {
-    assert.equal(near(b.x, right[0][1].x) && near(b.w, right[0][1].w), true, `${name} keeps the right column's place; ${say}`)
-    if (i > 0) assert.equal(b.y >= right[i - 1][1].y + right[i - 1][1].h, true, `${name} is under ${right[i - 1][0]}; ${say}`)
-  })
-  if (cards.Pinned) assert.equal(near(cards.Pinned.y, columnTop), true, `Pinned is at the column's top; ${say}`)
-  if (cards.Recent) assert.equal(near(cards.Recent.y + cards.Recent.h, columnBottom), true, `Recent is on the column's bottom; ${say}`)
-}
+const assertTidy = (desk, what) => assert.deepEqual(dockedFaults(desk), [], `${what}: ${JSON.stringify(desk)}`)
 
 function assertSamePlaces (now, was, what, names = CARDS) {
   names.forEach((name) => {
@@ -94,7 +69,7 @@ describe('Reset layout brings closed cards back', () => {
   afterEach(async () => { await opened?.context.close() })
 
   for (const [from, reset] of [['the Cards menu', resetFromMenu], ['Settings', resetLayoutInSettings]]) {
-    it(`from ${from}: cards closed, others moved and resized, give the first visit's desk`, async () => {
+    it(`from ${from}: cards closed give the first visit's desk`, async () => {
       opened = await open()
       const { page } = opened
       await savePreset(page, 'Mine')
@@ -110,9 +85,6 @@ describe('Reset layout brings closed cards back', () => {
       const first = await read(page)
       const firstMenu = await readCardsMenu(page)
       for (const name of ['Rules', 'Pinned', 'Recent']) await closeByX(page, name)
-      await dragFrom(page, await headPoint(page, 'Mode'), -300, 60)
-      await dragFrom(page, await handlePoint(page, 'Mouse', 'right'), 90, 0)
-      await dragFrom(page, await headPoint(page, 'Board'), 40, 30)
       const kept = await keptApartFromLayout(page)
 
       await reset(page)
@@ -146,7 +118,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
   afterEach(async () => { await opened?.context.close() })
 
   for (const name of CLOSEABLE_CARDS) {
-    it(`${name}: gone, its column refitted, still closed after a reload, back in its automatic place from the menu`, async () => {
+    it(`${name}: gone, its column still filled, still closed after a reload, back in its place from the menu`, async () => {
       opened = await open()
       const { page } = opened
       const fitted = await read(page)
@@ -196,63 +168,28 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     assertTidy(bare, 'only the Board')
   })
 
-  it('gives the fitted Board the width of a column whose cards are all closed', async () => {
+  it('gives the Board the width of a column whose cards are all closed', async () => {
     // At this size the 6x6 board is as wide as the columns leave it, so the freed width shows.
     opened = await open({ viewport: DESK_SIZE.viewport })
     const { page } = opened
-    const fitted = await read(page)
+    const before = await read(page)
     await closeByX(page, 'Rules')
     await closeByX(page, 'Mouse')
     const freed = await read(page)
-    assert.equal(freed.cards.Board.w > fitted.cards.Board.w + ROUNDING_PX, true,
-      `the Board widens from ${fitted.cards.Board.w}px, got ${freed.cards.Board.w}px`)
+    assert.equal(freed.cards.Board.w > before.cards.Board.w + ROUNDING_PX, true,
+      `the Board widens from ${before.cards.Board.w}px, got ${freed.cards.Board.w}px`)
     assertTidy(freed, 'Rules and Mouse closed')
-  })
-
-  it('closes a card in a column the solver resized by hand, and the other cards keep their sizes', async () => {
-    opened = await open()
-    const { page } = opened
-    await dragFrom(page, await handlePoint(page, 'Mode', 'bottom'), 0, -40)
-    const resized = await read(page)
-    await closeByX(page, 'Pinned')
-    assertSamePlaces(await read(page), resized, 'Pinned closed', ['Mode', 'Recent'])
-  })
-
-  it('closes Mouse under a Rules card the solver resized by hand, and Rules keeps its size', async () => {
-    opened = await open()
-    const { page } = opened
-    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
-    const resized = await read(page)
-    await closeByX(page, 'Mouse')
-    assertSamePlaces(await read(page), resized, 'Mouse closed', ['Rules'])
-  })
-
-  it('reopens a card into an emptied column of a changed layout without covering the Board', async () => {
-    opened = await open()
-    const { page } = opened
-    await closeByX(page, 'Rules')
-    await closeByX(page, 'Mouse')
-    await dragFrom(page, await headPoint(page, 'Board'), 20, 10)
-    await toggleInCardsMenu(page, 'Rules')
-    const { cards } = await read(page)
-    assert.notEqual(cards.Rules, null, 'Rules is shown')
-    assert.equal(boxesMeet(cards.Board, cards.Rules), false, `Rules does not cover the Board: ${JSON.stringify(cards)}`)
   })
 
   it('reopens a card into its column where the column sits now, after the window changed size while it was closed', async () => {
     opened = await open()
     const { page } = opened
-    // Pinned is the column's first card, so its own place from before the resize must not be read as the column's.
     await closeByX(page, 'Pinned')
-    // A hand-sized Rules card ends the fitted layout, and a wider window moves the right column with nothing put over another
-    // card, which the resize would mend by fitting the whole desk again.
-    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
-    await page.setViewportSize({ width: 2000, height: 1080 })
-    const resized = await read(page)
+    await page.setViewportSize({ width: 1600, height: 900 })
     await toggleInCardsMenu(page, 'Pinned')
-    const { cards } = await read(page)
-    assert.equal(near(cards.Pinned.x, resized.cards.Mode.x) && near(cards.Pinned.w, resized.cards.Mode.w), true,
-      `Pinned is back in the right column: ${JSON.stringify(cards)}`)
+    const reopened = await read(page)
+    assert.notEqual(reopened.cards.Pinned, null)
+    assertTidy(reopened, 'Pinned reopened')
   })
 })
 

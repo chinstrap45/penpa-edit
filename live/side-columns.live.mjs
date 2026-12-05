@@ -1,8 +1,8 @@
-// The widths of solve.html's fitted side columns: the right one as wide as the puzzle's pins need, what it gives up to
+// The measured widths of solve.html's side columns: the right one as wide as the puzzle's pins need, what it gives up to
 // Rules or the Board.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_FITTED_MIN_PX, sameBox, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, sameBox, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, chipName, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -69,7 +69,7 @@ const readHintInPage = () => {
   return { shown: hint.offsetWidth > 0, cutBy: Math.max(0, hint.scrollWidth - hint.clientWidth) }
 }
 
-describe('the fitted side columns on the gallery puzzles', () => {
+describe('the measured side columns on the gallery puzzles', () => {
   for (const [id, cells] of Object.entries(CELLS_UNFITTED)) {
     for (const [i, size] of SIZES.entries()) {
       it(`${id} at ${size.width}x${size.height}: whole pin names, no card over another, the grid no smaller`, async () => {
@@ -91,7 +91,7 @@ describe('the fitted side columns on the gallery puzzles', () => {
   }
 })
 
-describe('the right column of the fitted desk', () => {
+describe('the right column of a desk with no saved layout', () => {
   for (const [size, before] of LONG_RULES_UNFITTED) {
     it(`gives Rules what it gives up, on long rules at ${size.width}x${size.height}`, async () => {
       const { context, page } = await open('long-rules', size)
@@ -110,7 +110,7 @@ describe('the right column of the fitted desk', () => {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
       const { desk, cards } = await readDesk(page)
-      assert.equal(cards.Pinned.w, RIGHT_COLUMN_FITTED_MIN_PX)
+      assert.equal(cards.Pinned.w, RIGHT_COLUMN_MEASURED_MIN_PX)
       assert.ok(cards.Board.w > desk.w - 700, `the Board is ${cards.Board.w}px of ${desk.w}px`)
     } finally {
       await context.close()
@@ -122,7 +122,7 @@ describe('the right column of the fitted desk', () => {
     try {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
-      assert.equal((await readDesk(page)).cards.Pinned.w, RIGHT_COLUMN_FITTED_MIN_PX * TEXT_SCALE_MAX)
+      assert.equal((await readDesk(page)).cards.Pinned.w, RIGHT_COLUMN_MEASURED_MIN_PX * TEXT_SCALE_MAX)
       const cut = await page.evaluate(() => {
         const card = document.querySelector('section[aria-label="Mode"]').getBoundingClientRect()
         return [...document.querySelectorAll('section[aria-label="Mode"] .ui-stylebtn')]
@@ -175,7 +175,7 @@ describe('the right column of the fitted desk', () => {
     try {
       await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Close Pinned card' }).click()
       const { cards } = await readDesk(page)
-      assert.equal(cards.Mode.w, RIGHT_COLUMN_FITTED_MIN_PX)
+      assert.equal(cards.Mode.w, RIGHT_COLUMN_MEASURED_MIN_PX)
     } finally {
       await context.close()
     }

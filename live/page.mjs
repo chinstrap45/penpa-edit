@@ -125,7 +125,7 @@ function wipeStorageInPage () {
 const welcomeCloseErrors = []
 pageErrors.push(welcomeCloseErrors)
 
-// Not an init script: a context with one loses kept card layouts over a reload under load (desk.live.mjs failed 21 of 36 runs, against 0 without one).
+// Not an init script: a context with one loses kept layouts over a reload under load (the desk's live tests failed 21 of 36 runs, against 0 without one).
 function closeWelcomeOnEveryLoad (page) {
   page.on('domcontentloaded', () => {
     if (!new URL(page.url()).pathname.endsWith('/solve.html')) return
@@ -183,7 +183,9 @@ export function shadeInPage (cell) {
 export const barButton = (page, name) => page.locator('.ui-bar wa-button')
   .filter({ hasText: new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`) })
 
-export const LAYOUT_KEY = 'chinstrap-solve-layout-v1'
+export const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
+// The free desk's layout, which the docked desk never reads.
+export const FREE_LAYOUT_KEY = 'chinstrap-solve-layout-v1'
 // The end of the key desk.js keeps each closed card under.
 export const CLOSED_KEY_SUFFIX = '-closed-v1'
 

@@ -1,11 +1,11 @@
-// The desk of `solve.html`: every card moves and resizes, the layout is kept across reloads and puzzles' shared,
-// every card stays inside the window, and the board refits its card or zooms inside it. The UI is found by role and
-// accessible name or test id; the board's size is what its canvas draws.
+// The desk of `solve.html`: every card stays inside the window, a saved layout the desk did not write is read as none, the
+// Rules text has its own size, and the board refits its card or zooms inside it. The UI is found by role and accessible
+// name; the board's size is what its canvas draws.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool } from './page.mjs'
+import { boardAgainstCard, LAYOUT_KEY, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { CARDS, dragFrom, handlePoint, headPoint } from './desk-layout.mjs'
+import { CARDS } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -39,147 +39,21 @@ describe('the desk', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
-  it('keeps a moved and resized card after a reload, and Reset layout puts it back', async () => {
-    const start = await boxOf(page, 'Rules')
-    await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
-    await dragFrom(page, await handlePoint(page, 'Rules'), 40, 30)
-    const changed = await boxOf(page, 'Rules')
-    assert.notDeepEqual(changed, start)
-    assert.equal(changed.x, start.x + 120)
-    assert.equal(changed.y, start.y + 70)
-
+  it('treats a saved layout it did not write as none', async () => {
+    const start = await boxOf(page, 'Pinned')
+    // A left width that would show, beside values that are no widths.
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ left: 'wide', right: -5 })), LAYOUT_KEY)
     await page.reload()
-    await card(page, 'Rules').waitFor()
-    await settleTo(() => boxOf(page, 'Rules'), changed)
-
-    await resetLayoutInSettings(page)
-    await settleTo(() => boxOf(page, 'Rules'), start)
-  })
-
-  const HANDLE_DRAGS = [
-    { handle: 'top', dx: 0, dy: -40, fixed: ['right', 'bottom', 'left'] },
-    { handle: 'left', dx: -40, dy: 0, fixed: ['right', 'bottom', 'top'] },
-    { handle: 'top-left', dx: -40, dy: -30, fixed: ['right', 'bottom'] },
-    { handle: 'top-right', dx: 40, dy: -30, fixed: ['left', 'bottom'] },
-    { handle: 'bottom-left', dx: -40, dy: 30, fixed: ['right', 'top'] }
-  ]
-  const edgeOf = (box, edge) => ({ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height })[edge]
-
-  for (const { handle, dx, dy, fixed } of HANDLE_DRAGS) {
-    it(`resizes the Rules card from its ${handle} handle, keeps the size after a reload`, async () => {
-      // Moved clear of the desk's edges first, so every handle has room to grow into: the fitted layout puts Rules at the
-      // top of the desk, so down.
-      await dragFrom(page, await headPoint(page, 'Rules'), 80, 60)
-      const start = await boxOf(page, 'Rules')
-      await dragFrom(page, await handlePoint(page, 'Rules', handle), dx, dy)
-      const grown = await boxOf(page, 'Rules')
-      assert.equal(grown.width, start.width + Math.abs(dx))
-      assert.equal(grown.height, start.height + Math.abs(dy))
-      for (const edge of fixed) assert.equal(edgeOf(grown, edge), edgeOf(start, edge), `${edge} edge stays`)
-
-      await page.reload()
-      await card(page, 'Rules').waitFor()
-      await settleTo(() => boxOf(page, 'Rules'), grown)
-    })
-  }
-
-  it('gives Mouse the height a reload gives it after a tool change beside a Rules card resized by hand (#466)', async () => {
-    await page.setViewportSize({ width: 1400, height: 1100 })
-    await settleTo(async () => (await boardAgainstCard(page)).inside, true)
-    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -60)
-    const field = card(page, 'Mode').getByRole('combobox', { name: 'Tool' })
-    await field.click()
-    await field.fill('Number')
-    await field.press('Enter')
-    await field.press('Escape')
-    const mouse = await boxOf(page, 'Mouse')
-    await page.reload()
-    await card(page, 'Mouse').waitFor()
-    await settleTo(() => boxOf(page, 'Mouse'), mouse)
-  })
-
-  it('keeps the place of a card resized from its top edge that was never moved', async () => {
-    await dragFrom(page, await handlePoint(page, 'Rules', 'top'), 0, -30)
-    const grown = await boxOf(page, 'Rules')
-    await page.reload()
-    await card(page, 'Rules').waitFor()
-    await settleTo(() => boxOf(page, 'Rules'), grown)
-  })
-
-  it('keeps the Board card\'s box to the pixel after a top-edge drag and a reload (#264)', async () => {
-    await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -30)
-    const resized = await boxOf(page, 'Board')
-    await page.reload()
-    await card(page, 'Board').waitFor()
-    await settleTo(() => boxOf(page, 'Board'), resized)
-  })
-
-  it('keeps the Board card\'s box when it fills the desk, edge to edge, after a reload (#264)', async () => {
-    await dragFrom(page, await handlePoint(page, 'Board', 'left'), -2000, 0)
-    await dragFrom(page, await handlePoint(page, 'Board', 'right'), 2000, 0)
-    await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -2000)
-    await dragFrom(page, await handlePoint(page, 'Board', 'bottom'), 0, 2000)
-    const resized = await boxOf(page, 'Board')
-    await page.reload()
-    await card(page, 'Board').waitFor()
-    await settleTo(() => boxOf(page, 'Board'), resized)
-  })
-
-  it('leaves the Board card\'s Fit button clickable at its right end, under the top-right handle', async () => {
-    const fit = await card(page, 'Board').getByRole('button', { name: 'Fit' }).boundingBox()
-    const handle = await card(page, 'Board').getByTestId('resize-top-right').boundingBox()
-    assert.equal(handle.x >= fit.x + fit.width, true, `handle starts at ${handle.x}, the button ends at ${fit.x + fit.width}`)
-  })
-
-  it('stops the top and left handles at the minimum size and at the desk edge', async () => {
-    const start = await boxOf(page, 'Rules')
-    await dragFrom(page, await handlePoint(page, 'Rules', 'top-left'), 2000, 2000)
-    const shrunk = await boxOf(page, 'Rules')
-    assert.equal(shrunk.width, 200, 'minimum width')
-    assert.equal(shrunk.height, 80, 'minimum height')
-    assert.equal(shrunk.x + shrunk.width, start.x + start.width)
-    assert.equal(shrunk.y + shrunk.height, start.y + start.height)
-
-    await dragFrom(page, await handlePoint(page, 'Rules', 'top-left'), -3000, -3000)
-    const widest = await boxOf(page, 'Rules')
-    const desk = await page.locator('.ui-desk').boundingBox()
-    assert.equal(widest.x, Math.round(desk.x), 'left edge stops at the desk')
-    assert.equal(widest.y, Math.round(desk.y), 'top edge stops at the desk')
-  })
-
-  it('still moves the card by its title bar below the top strip', async () => {
-    const start = await boxOf(page, 'Rules')
-    await dragFrom(page, await headPoint(page, 'Rules'), 50, 40)
-    assert.deepEqual(await boxOf(page, 'Rules'), { ...start, x: start.x + 50, y: start.y + 40 })
-  })
-
-  const layoutKey = () => page.evaluate(() => Object.keys(localStorage).find((key) => {
-    try {
-      return typeof JSON.parse(localStorage.getItem(key))?.rules === 'object'
-    } catch (e) {
-      return false
-    }
-  }))
-
-  it('treats a kept layout it did not write as none', async () => {
-    const start = await boxOf(page, 'Rules')
-    await dragFrom(page, await headPoint(page, 'Rules'), 120, 70)
-    const key = await layoutKey()
-    assert.equal(typeof key, 'string', 'the moved card is kept')
-
-    // A width that would show, beside a height that is no number: the entry is another version's, so none of it is read.
-    await page.evaluate(([k, w]) => localStorage.setItem(k, JSON.stringify({ rules: { w, h: null } })), [key, start.width + 200])
-    await page.reload()
-    await card(page, 'Rules').waitFor()
-    await settleTo(() => boxOf(page, 'Rules'), start, 'an entry with a value that is no number')
+    await card(page, 'Pinned').waitFor()
+    await settleTo(() => boxOf(page, 'Pinned'), start, 'widths that are no numbers')
 
     const warnings = []
     page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
-    await page.evaluate((k) => localStorage.setItem(k, '{"rules":'), key)
+    await page.evaluate((key) => localStorage.setItem(key, '{"left":'), LAYOUT_KEY)
     await page.reload()
-    await card(page, 'Rules').waitFor()
-    await settleTo(() => boxOf(page, 'Rules'), start, 'a value that is no JSON')
-    assert.equal(warnings.some((w) => w.includes(key) && w.includes('unreadable')), true, `the console says the layout was unreadable: ${warnings}`)
+    await card(page, 'Pinned').waitFor()
+    await settleTo(() => boxOf(page, 'Pinned'), start, 'a value that is no JSON')
+    assert.equal(warnings.some((w) => w.includes(LAYOUT_KEY) && w.includes('unreadable')), true, `the console says the layout was unreadable: ${warnings}`)
   })
 
   const bodyFontSize = (name) => page.evaluate((n) => parseFloat(getComputedStyle(document.querySelector(`section[aria-label="${n}"] .ui-body`)).fontSize), name)
@@ -231,30 +105,17 @@ describe('the desk', () => {
 
   it('keeps every card inside the window after it shrinks', async () => {
     await useUnpinnedTool(page)
-    await dragFrom(page, await headPoint(page, 'Rules'), 300, 400)
-    for (const size of [{ width: 800, height: 520 }, { width: 640, height: 420 }]) {
+    for (const size of [{ width: 1100, height: 700 }, { width: 900, height: 560 }]) {
       await page.setViewportSize(size)
       await settleTo(() => cardsOutside(page), [], `in ${size.width}x${size.height}`)
     }
   })
 
-  it('keeps Recent inside the window, clear of Mode, when Pinned the solver moved down changes height (#294)', async () => {
-    await useUnpinnedTool(page)
-    await dragFrom(page, await headPoint(page, 'Pinned'), -240, 240)
-    // Five pins take a third row, one more than the empty card's two, and Surface, the tool the page opened on, stays in Recent.
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().filter((t) => t.mode !== 'surface').slice(0, 5)))
-    await settleTo(() => cardsOutside(page), [])
-    const [pinned, mode, recent] = await Promise.all(['Pinned', 'Mode', 'Recent'].map((name) => boxOf(page, name)))
-    assert.ok(mode.y >= pinned.y + pinned.height, `Mode (top ${mode.y}) clears Pinned (bottom ${pinned.y + pinned.height})`)
-    assert.ok(recent.y >= mode.y + mode.height, `Recent (top ${recent.y}) clears Mode (bottom ${mode.y + mode.height})`)
-  })
-
   it('refits the board when its card resizes, and + then − zooms it with the card scrolling', async () => {
-    await dragFrom(page, await handlePoint(page, 'Board'), -200, -150)
-    const fitted = await settle(async () => { const r = await boardAgainstCard(page); return r.inside }, true)
-    assert.equal(fitted, true, 'the smaller card still holds the whole board')
+    const wide = (await boardAgainstCard(page)).cardW
+    await page.setViewportSize({ width: 1000, height: 620 })
+    await settleTo(async () => { const r = await boardAgainstCard(page); return r.cardW < wide && r.inside }, true, 'the smaller card still holds the whole board')
     const small = await boardAgainstCard(page)
-    assert.ok(small.cardW < 900)
 
     const scrolls = () => page.evaluate(() => {
       const body = document.querySelector('section[aria-label="Board"] .ui-body')
@@ -266,7 +127,7 @@ describe('the desk', () => {
     await zoomIn.click()
     const bigger = await settle(async () => (await boardAgainstCard(page)).w > small.w, true)
     assert.equal(bigger, true, 'the board grows')
-    assert.equal(await scrolls(), true, 'the card scrolls')
+    await settleTo(scrolls, true, 'the card scrolls')
     const grown = (await boardAgainstCard(page)).w
 
     await page.getByRole('button', { name: 'Zoom out' }).click()

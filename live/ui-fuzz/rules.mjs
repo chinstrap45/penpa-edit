@@ -27,11 +27,6 @@
 
 // The keys the first pins show, in order (`SHORTCUT_SLOT_BY_CODE` in docs/ui/pins.js).
 export const PIN_KEYS = ['Z', 'X', 'C', 'V']
-// The action kinds by which the solver places a card by hand, and the one that gives the page its own layout back.
-// The desk lets the solver put a card anywhere on the desk (docs/ui/desk.js), over another one included; nothing else
-// the page does makes a new overlap on the solver's layout (`repairOverlaps` in desk.js).
-const PLACING_KINDS = ['card drag', 'card resize', 'interrupted drag']
-const RESET_LAYOUT = 'reset layout'
 const RECENT_CARD = 'Recent'
 const MODE_CARD = 'Mode'
 const PINNED_CARD = 'Pinned'
@@ -44,7 +39,6 @@ const SLACK_PX = 1
 const LIGHT_MIN_LUMINANCE = 0.4
 
 const shownCards = (page) => page.cards.filter((c) => c.shown)
-const solverPlaced = (history) => history.findLastIndex((kind) => PLACING_KINDS.includes(kind)) > history.lastIndexOf(RESET_LAYOUT)
 const box = ({ x, y, width, height }) => `${x},${y} ${width}x${height}`
 
 function overlaps (page) {
@@ -52,7 +46,7 @@ function overlaps (page) {
   return cards.flatMap((a, i) => cards.slice(i + 1).flatMap((b) => {
     const w = Math.min(a.rect.x + a.rect.width, b.rect.x + b.rect.width) - Math.max(a.rect.x, b.rect.x)
     const h = Math.min(a.rect.y + a.rect.height, b.rect.y + b.rect.height) - Math.max(a.rect.y, b.rect.y)
-    return w > SLACK_PX && h > SLACK_PX ? [{ key: `${a.name}|${b.name}`, line: `${a.name} and ${b.name} overlap by ${Math.round(w)}x${Math.round(h)} px` }] : []
+    return w > SLACK_PX && h > SLACK_PX ? [`${a.name} and ${b.name} overlap by ${Math.round(w)}x${Math.round(h)} px`] : []
   }))
 }
 
@@ -90,16 +84,8 @@ function offTheme (what, colour, theme) {
 
 export const RULES = [
   {
-    // On the page's own layout, no two cards overlap. A card the solver put over another stays there, so on the solver's
-    // layout only a pair that overlaps after a step and not before it is broken, unless the step was the solver placing a card.
     name: 'cards-do-not-overlap',
-    check: ({ now, before, action, history }) => {
-      const found = overlaps(now)
-      if (!solverPlaced(history)) return found.map((o) => o.line)
-      if (PLACING_KINDS.includes(action?.kind)) return []
-      const had = new Set(overlaps(before).map((o) => o.key))
-      return found.filter((o) => !had.has(o.key)).map((o) => `${o.line}, after a step that placed no card`)
-    }
+    check: ({ now }) => overlaps(now)
   },
   {
     name: 'cards-inside-window',
@@ -160,17 +146,16 @@ export const RULES = [
     name: 'reload-keeps-layout-and-pins',
     check: ({ now, before, action }) => {
       if (action?.kind !== 'reload') return []
-      // A card whose content lasts the visit only may change height on a reload, and each card stacked under it in its
-      // column must move by exactly as much: Recent's chips go (its bottom stays where it was), and so does Pinned's undo line
-      // (`undoLine`). A reload can bring back another tool than the one in use, and the Mode card's height follows the tool.
+      // A card whose content lasts the visit only may change height on a reload: Recent comes and goes with its chips, and
+      // Pinned loses its undo line (`undoLine`). A reload can bring back another tool than the one in use, and the Mode card's
+      // height follows the tool, as it does Recent's coming or going under it. Each card below in the column moves by exactly
+      // as much, and the column's bottom card still ends where the column ended.
       const toolChanged = before.tool.mode !== now.tool.mode || before.tool.submode !== now.tool.submode
-      const mayChange = { [RECENT_CARD]: true, [PINNED_CARD]: before.undoLine, [MODE_CARD]: toolChanged }
-      const grew = (name) => {
-        const [was, is] = [before, now].map((page) => page.cards.find((c) => c.name === name))
-        return mayChange[name] && was?.shown && is?.shown ? is.rect.height - was.rect.height : 0
-      }
-      const above = (rect) => before.cards.filter((c) => c.shown && mayChange[c.name] && Math.abs(rect.x - c.rect.x) <= SLACK_PX &&
-        rect.y >= c.rect.y + c.rect.height)
+      const recentShown = (page) => page.cards.some((c) => c.name === RECENT_CARD && c.shown)
+      const mayChange = { [PINNED_CARD]: before.undoLine, [MODE_CARD]: toolChanged || recentShown(before) !== recentShown(now) }
+      const sameColumn = (a, b) => Math.abs(a.rect.x - b.rect.x) <= SLACK_PX
+      const bottomOf = ({ rect }) => rect.y + rect.height
+      const columnOf = (page, card) => shownCards(page).filter((other) => sameColumn(card, other))
       const moved = before.cards.flatMap((was) => {
         const is = now.cards.find((c) => c.name === was.name)
         // Recent's history lasts the visit: a reload leaves it nothing but the current tool to list, which hides it, and can
@@ -178,18 +163,19 @@ export const RULES = [
         const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.every((r) => r.current))
         if (recentFollowsChips && is.shown !== was.shown) return []
         if (!is || is.shown !== was.shown) return [`the reload ${was.shown ? 'closed' : 'opened'} ${was.name}`]
-        // Recent's bottom stays on the desk's bottom, so a Recent that gets shorter ends lower, and the cards above it
-        // do not move it. Where the column has no room Recent stacks under them (desk.js placeRightColumn),
-        // so a Recent of the same height may still move with them.
-        const recentResized = was.name === RECENT_CARD && Math.abs(grew(was.name)) > SLACK_PX
-        const expected = {
-          ...was.rect,
-          y: recentResized ? was.rect.y - grew(was.name) : was.rect.y + above(was.rect).reduce((sum, c) => sum + grew(c.name), 0),
-          height: was.rect.height + grew(was.name)
-        }
+        if (!was.shown) return []
+        const grownAbove = columnOf(before, was).filter((c) => c.rect.y < was.rect.y).reduce((sum, c) => {
+          const after = now.cards.find((other) => other.name === c.name)
+          return sum + (after?.shown ? after.rect.height - c.rect.height : 0)
+        }, 0)
+        const isBottom = columnOf(now, is).every((c) => c.rect.y <= is.rect.y)
+        const y = was.rect.y + grownAbove
+        const height = isBottom
+          ? Math.max(...columnOf(before, was).map(bottomOf)) - y
+          : mayChange[was.name] ? is.rect.height : was.rect.height
+        const expected = { ...was.rect, y, height }
         const differs = (want) => ['x', 'y', 'width', 'height'].some((side) => Math.abs(is.rect[side] - want[side]) > SLACK_PX)
-        const moved = differs(expected) && differs(was.rect)
-        return was.shown && moved ? [`the reload moved ${was.name} from ${box(was.rect)} to ${box(is.rect)}`] : []
+        return differs(expected) && differs(was.rect) ? [`the reload moved ${was.name} from ${box(was.rect)} to ${box(is.rect)}`] : []
       })
       const pins = (page) => page.pins.map((p) => p.label).join(', ')
       return [...moved, ...(pins(now) === pins(before) ? [] : [`the reload changed the pins from ${pins(before)} to ${pins(now)}`])]

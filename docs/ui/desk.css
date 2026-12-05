@@ -81,24 +81,40 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* The docked desk: a side column, the Board and a side column. desk.js's margins are these gaps and padding. */
 .ui-desk {
     position: absolute;
     left: 0; right: 0; top: var(--ui-bar-height); bottom: 0;
-    background:
-        radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .09) 1px, transparent 0) 0 0 / 22px 22px,
-        var(--ui-desk-ground);
-    overflow: hidden;
+    box-sizing: border-box;
+    display: flex;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--ui-desk-ground);
+    overflow: auto;
 }
+.ui-column { display: flex; flex-direction: column; gap: 10px; flex: 0 1 auto; min-height: 0; }
+.ui-column-left { min-width: 260px; }
+.ui-column-right { min-width: 280px; }
+.ui-column:not(:has(> .ui-card:not([hidden]))) { display: none; }
+/* Each side card is as tall as its content, and the bottom shown one takes the rest of its column. Short of room, Rules and
+   Mode give theirs first, Rules down to 55% of the column (Chris, 2026-11-17); desk.js sets its content's height. */
+.ui-column > .ui-card { flex: 0 1 auto; }
+.ui-column > .ui-card:not([hidden]):not(:has(~ .ui-card:not([hidden]))) { flex-grow: 1; }
+.ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(80px, min(var(--ui-rules-need, 80px), 55%)); }
+.ui-column > .ui-card-mouse { min-height: 140px; }
+.ui-column > .ui-card-pins { min-height: 110px; }
+.ui-column > .ui-card-mode { flex-shrink: 1000; min-height: 170px; }
+.ui-column > .ui-card-recent { min-height: 56px; }
+.ui-column .ui-body { flex: 1 1 auto; min-height: 0; }
 
 .ui-card {
-    position: absolute;
+    position: relative;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     background: var(--ui-card-fill);
     border: 1px solid var(--ui-card-edge);
     border-radius: var(--ui-radius-l);
-    box-shadow: 0 2px 10px rgba(40, 35, 20, .14);
     z-index: 20;
 }
 .ui-head {
@@ -113,18 +129,14 @@ wa-tooltip kbd { margin-left: 4px; }
     background: var(--ui-head-fill);
     border-bottom: 1px solid #ddd7c8;
     border-radius: var(--ui-radius-l) var(--ui-radius-l) 0 0;
-    cursor: grab;
+    user-select: none;
 }
 .ui-head, .ui-settings-group legend { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
-.ui-card.is-sized .ui-body { flex: 1 1 auto; min-height: 0; }
-.ui-card-rules.is-sized .ui-body { max-height: none; }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
 .ui-head:has(.ui-unpin-all:not([hidden])) .ui-close { margin-left: 0; }
 .ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pins-hint-icon svg { vertical-align: -2px; }
-.ui-card.is-dragging { box-shadow: 0 12px 32px rgba(40, 35, 20, .32); }
-.ui-card.is-dragging .ui-head { cursor: grabbing; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
 .ui-head wa-button { cursor: pointer; font-size: var(--ui-text-s); --wa-form-control-height: 22px; --wa-form-control-padding-inline: .65em; }
 .ui-root { --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
@@ -136,28 +148,11 @@ wa-tooltip kbd { margin-left: 4px; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
-/* The edges a card is resized by: inside the card, over its border. The top edge is a thin strip, so the rest of the
-   title bar still moves the card, and the top corners are narrower than the others so they stay clear of the title bar's
-   buttons (its padding). */
-.ui-card { --ui-corner: 14px; --ui-top-corner: 9px; }
-.ui-resize { position: absolute; z-index: 3; }
-.ui-resize-top { top: 0; left: var(--ui-top-corner); right: var(--ui-top-corner); height: 5px; cursor: ns-resize; }
-.ui-resize-right { top: var(--ui-top-corner); right: 0; bottom: var(--ui-corner); width: 6px; cursor: ew-resize; }
-.ui-resize-bottom { left: var(--ui-corner); right: var(--ui-corner); bottom: 0; height: 6px; cursor: ns-resize; }
-.ui-resize-left { top: var(--ui-top-corner); left: 0; bottom: var(--ui-corner); width: 6px; cursor: ew-resize; }
-.ui-resize-top-left, .ui-resize-top-right { width: var(--ui-top-corner); height: var(--ui-top-corner); }
-.ui-resize-bottom-right, .ui-resize-bottom-left { width: var(--ui-corner); height: var(--ui-corner); }
-.ui-resize-top-left, .ui-resize-bottom-right { cursor: nwse-resize; }
-.ui-resize-top-right, .ui-resize-bottom-left { cursor: nesw-resize; }
-.ui-resize-top-left { top: 0; left: 0; }
-.ui-resize-top-right { top: 0; right: 0; }
-.ui-resize-bottom-right { right: 0; bottom: 0; }
-.ui-resize-bottom-left { left: 0; bottom: 0; }
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); }
 
 /* White, so the white canvas shows no box; the coordinates keep their tinted gutter. */
-.ui-card-board { background: var(--ui-board-fill); }
+.ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: 240px; min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
    board outgrows the card it starts at the top left and the body scrolls. */
@@ -188,7 +183,7 @@ wa-tooltip kbd { margin-left: 4px; }
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
 .ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: rgba(17, 24, 39, .08); }
 .ui-dark .ui-grid-coordinate-selected::before { background: rgba(255, 255, 255, .15); }
-.ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); max-height: 520px; font-size: calc(var(--ui-rules-text) * var(--ui-text-scale, 1)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
+.ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale, 1)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }
 .ui-rules-item { display: flex; }
@@ -231,8 +226,8 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Sticky at the list's foot, over the padding, taking no room and no clicks. */
 .ui-card-pins .ui-list { --ui-fade: 36px; scroll-padding-bottom: var(--ui-fade); }
 .ui-card-pins .ui-list.has-more::after { content: ''; display: block; position: sticky; bottom: -4px; height: var(--ui-fade); margin: calc(-1 * var(--ui-fade)) -4px 0; pointer-events: none; background: linear-gradient(transparent, var(--ui-list-ground) 85%); }
-/* A card's stacking context holds its floating list, so the card with an open list stacks above every card, even a raised one (desk.js stops raising one below this). */
-.ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-bar-z) - 1) !important; }
+/* A card's stacking context holds its floating list, so the card with an open list stacks above every card. */
+.ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-bar-z) - 1); }
 .ui-group-title { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); margin: 8px 4px 3px; }
 .ui-entry { padding: 4px 8px; border-radius: var(--ui-radius-m); cursor: pointer; }
 .ui-entry:hover { background: #f0ede4; }
@@ -354,8 +349,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-solved-message { white-space: pre-wrap; }
 .ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: var(--ui-label-ink); }
 
-.ui-dark .ui-desk { background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 22px 22px, var(--ui-desk-ground); }
-.ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); }
 .ui-root.ui-dark { --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
 .ui-dark .ui-head { background: var(--ui-head-fill); border-bottom-color: var(--ui-card-edge); color: #b9bfcb; }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }

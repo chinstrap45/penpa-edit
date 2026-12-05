@@ -89,7 +89,7 @@ function overlapOnToolPickInPage () {
   addEventListener('click', (e) => {
     if (!e.target.closest?.('[role=treeitem]')) return
     const board = document.querySelector('section.ui-card-board').getBoundingClientRect()
-    Object.assign(document.querySelector('section.ui-card-pins').style, { left: `${board.left + 20}px`, top: `${board.top + 20}px` })
+    Object.assign(document.querySelector('section.ui-card-pins').style, { position: 'fixed', left: `${board.left + 20}px`, top: `${board.top + 20}px` })
   })
 }
 

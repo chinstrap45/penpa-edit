@@ -8,7 +8,6 @@ import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolv
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
-import { dragFrom, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -140,7 +139,7 @@ describe('engine.getSettings and engine.setSetting', () => {
 const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']
 const LAPTOP = { width: 1366, height: 768 }
 const HELP_TIPS = [
-  'Drag a card by its title, resize it from any edge, close it with ×. Your layout is kept.',
+  'The cards sit in three columns. Close one with ×; the Cards menu brings it back.',
   'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
   'Mode lists every tool this grid has.',
   'Try starts a trial. Keep or Discard it later.',
@@ -929,8 +928,8 @@ describe('the desk\'s own settings in the dialog', () => {
     t.after(() => context.close())
     const mouse = page.getByRole('region', { name: 'Mouse' })
     const start = await mouse.boundingBox()
-    await dragFrom(page, await headPoint(page, 'Mouse'), 120, 70)
-    assert.notDeepEqual(await mouse.boundingBox(), start, 'the card moved')
+    await page.getByRole('button', { name: 'Close Mouse card' }).click()
+    await mouse.waitFor({ state: 'hidden' })
     await openSettings(page)
     await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()
     await settleTo(() => mouse.boundingBox(), start)
