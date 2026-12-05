@@ -2,7 +2,7 @@
 // what a narrow window does with it. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -119,6 +119,16 @@ describe('the bars between the columns', () => {
     const widest = await readDesk(page)
     near(columns(widest).board, BOARD_MIN_PX, 'the Board')
     assert.deepEqual(dockedFaults(widest), [])
+  })
+
+  it('keeps a column dragged to its least width that wide where a card dropped on the Board brings it back', async () => {
+    const page = await open()
+    await dragColumnBar(page, 'right', FAR_PX)
+    for (const name of ['Pinned', 'Mode']) await page.getByRole('button', { name: `Close ${name} card` }).click()
+    const { cards } = await readDesk(page)
+    await liftCard(page, 'Mouse', { x: cards.Board.x + cards.Board.w - RIGHT_COLUMN_MIN_PX / 2, y: cards.Board.y + cards.Board.h / 2 })
+    await page.mouse.up()
+    assert.deepEqual(dockedFaults(await readDesk(page), { left: ['Rules'], right: ['Mouse'] }), [])
   })
 
   for (const [side, grows] of [['left', -1], ['right', 1]]) {
