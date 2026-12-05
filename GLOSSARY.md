@@ -76,7 +76,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
   the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Bar
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole
-  content, and the column itself scrolls only when that does not fit.
+  content, and the column itself scrolls only when that, with Rules and Mouse at their smallest, does not fit.
 - **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
 - **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
   back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card. Folded cards are

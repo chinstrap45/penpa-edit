@@ -7,6 +7,7 @@ import { addContrastHelpers, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage,
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
+const TALLER = { width: 1366, height: 820 }
 const MOUSE_RIGHT = { left: ['Rules'], right: ['Pinned', 'Mode', 'Mouse', 'Recent'] }
 const ALL_RIGHT = { left: [], right: ['Pinned', 'Mode', 'Recent', 'Rules', 'Mouse'] }
 
@@ -88,6 +89,8 @@ describe('moving a card on the docked desk', () => {
 
   it('removes the left column when Rules and Mouse leave it, and brings it back when one returns', async () => {
     const page = await open()
+    // Tall enough for all five cards in one column: at 768 they are over it by a few pixels, and it scrolls.
+    await page.setViewportSize(TALLER)
     const before = await readDesk(page)
     await moveCard(page, 'Rules', 'below', 'Recent')
     await moveCard(page, 'Mouse', 'below', 'Rules')
