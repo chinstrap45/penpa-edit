@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, addTooltip, readStored, storeFlag, clamp } = window.uiKit
+  const { el, addTooltip, iconButton, readStored, storeFlag, clamp } = window.uiKit
   const { boardView, rulesCard } = window
 
   // desk.css's gaps: round and between the columns, above and below them, and between a column's cards.
@@ -21,7 +21,7 @@
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
-  // One layout for every puzzle: `left` and `right`, each side column's width, once measured.
+  // One layout for every puzzle: `left` and `right`, each side column's width, once measured, and `folded`, the folded cards.
   const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
   const HEADING_GAP_PX = 12
   // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
@@ -40,6 +40,9 @@
   // desk.css's least width of each side column.
   const COLUMN_MIN_WIDTH_PX = { left: 260, right: 280 }
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
+  const ARROW_DOWN_ICON = '<path d="M3.5 5.5h9L8 11z" fill="currentColor"/>'
+  const ARROW_RIGHT_ICON = '<path d="M5.5 3.5v9L11 8z" fill="currentColor"/>'
+  const foldLabel = (id, folded) => `${folded ? 'Unfold' : 'Fold'} ${CARD_TITLES[id]} card`
 
   function build (info) {
     const bar = el('header', { class: 'ui-bar' }, [
@@ -78,6 +81,14 @@
       cards[id].head.append(button)
       return [id, button]
     }))
+    // Every card the solver can close can also be folded to its title bar; the Board can do neither. `onFold` is set by the layout.
+    CLOSEABLE_CARDS.forEach((id) => {
+      const card = cards[id]
+      card.fold = iconButton(ARROW_DOWN_ICON, foldLabel(id, false), () => card.onFold())
+      card.fold.node.classList.add('ui-fold')
+      card.head.querySelector('h2').addEventListener('dblclick', () => card.onFold())
+      card.head.prepend(card.fold.node)
+    })
     cards.rules.head.append(el('span', { class: 'ui-rules-text' }, [rulesText.smaller, rulesText.bigger]))
     if (rulesCard.hasRules(info.rules)) {
       rulesCard.show(cards.rules.body, info.rules)
@@ -88,11 +99,13 @@
     return { bar, desk, columns, cards, zoom, rulesText, closeButtons }
   }
 
-  function readWidths () {
-    // An unreadable layout is only two widths, cheap to measure again.
-    const saved = readStored(LAYOUT_KEY, (stored) => stored !== null && typeof stored === 'object', {}, 'column widths')
-    return Object.fromEntries(Object.keys(COLUMNS).filter((side) => Number.isFinite(saved[side]) && saved[side] > 0)
+  function readLayout () {
+    // An unreadable layout is cheap to lose: the widths are measured again and every card opens unfolded.
+    const saved = readStored(LAYOUT_KEY, (stored) => stored !== null && typeof stored === 'object', {}, 'a desk layout')
+    const widths = Object.fromEntries(Object.keys(COLUMNS).filter((side) => Number.isFinite(saved[side]) && saved[side] > 0)
       .map((side) => [side, saved[side]]))
+    const folded = new Set(Array.isArray(saved.folded) ? CLOSEABLE_CARDS.filter((id) => saved.folded.includes(id)) : [])
+    return { widths, folded }
   }
 
   const columnWidthFor = (deskWidth, widest) => Math.max(MIN_COLUMN_WIDTH_PX,
@@ -100,7 +113,7 @@
 
   // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
   function createLayout (desk, columns, cards, emptyCards) {
-    let widths = readWidths()
+    let { widths, folded } = readLayout()
     // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card
     // closed. `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are
     // sized for at a card width. Each set by whoever knows the
@@ -111,6 +124,13 @@
     const hasShownCard = (side) => COLUMNS[side].some(isShown)
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
 
+    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, folded: [...folded] }))
+    const showFolds = (shownFolded) => CLOSEABLE_CARDS.forEach((id) => {
+      const isFolded = shownFolded.has(id)
+      cards[id].node.classList.toggle('is-folded', isFolded)
+      cards[id].fold.show(isFolded ? ARROW_RIGHT_ICON : ARROW_DOWN_ICON, foldLabel(id, isFolded))
+    })
+
     const showWidths = () => Object.entries(columns).forEach(([side, node]) => {
       node.style.width = `${widths[side] ?? UNMEASURED_WIDTH_PX[side]}px`
     })
@@ -118,11 +138,13 @@
     // desk.css lays the columns out; these are the heights it cannot read off a card's content.
     function sizeToContent () {
       const { rules, mouse, mode } = cards
-      if (isShown('rules')) {
+      if (isShown('rules') && !folded.has('rules')) {
         rules.node.style.setProperty('--ui-rules-need', `${rulesCard.height(rules, rules.node.offsetWidth)}px`)
       }
-      ;[[mouse, fit.mouseCardHeight], [mode, fit.modeCardHeight]].forEach(([{ node }, height]) => {
-        if (!node.hidden && height) {
+      ;[['mouse', mouse, fit.mouseCardHeight], ['mode', mode, fit.modeCardHeight]].forEach(([id, { node }, height]) => {
+        if (folded.has(id)) {
+          node.style.flexBasis = ''
+        } else if (!node.hidden && height) {
           node.style.flexBasis = `${height(node.offsetWidth)}px`
         }
       })
@@ -202,14 +224,18 @@
       if (!unsaved.length) {
         return
       }
+      // A folded card's body measures nothing, so the columns are measured with every card unfolded.
+      showFolds(new Set())
       const measured = measureWidths()
+      showFolds(folded)
       unsaved.forEach((side) => { widths[side] = measured[side] })
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify(widths))
+      save()
       showWidths()
     }
 
     function layout () {
       desk.style.setProperty('--ui-text-scale', textScale())
+      showFolds(folded)
       showWidths()
       if (fit.mouseCardHeight) {
         sizeToContent()
@@ -221,12 +247,23 @@
     function resetLayout () {
       localStorage.removeItem(LAYOUT_KEY)
       widths = {}
+      folded = new Set()
       CLOSEABLE_CARDS.forEach((id) => {
         storeFlag(closedKey(id), CARD_CLOSED, false)
         showOrHide(cards[id], id, emptyCards)
       })
       layout()
     }
+
+    CLOSEABLE_CARDS.forEach((id) => {
+      cards[id].onFold = () => {
+        if (!folded.delete(id)) {
+          folded.add(id)
+        }
+        save()
+        layout()
+      }
+    })
 
     function setCardClosed (id, closed) {
       storeFlag(closedKey(id), CARD_CLOSED, closed)
