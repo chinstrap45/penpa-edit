@@ -417,9 +417,16 @@ export const KINDS = [
     kind: 'card bar drag',
     area: 'layout',
     weight: 2,
-    arg: fc.tuple(fc.nat({ max: CLOSEABLE_CARDS.length - 1 }), MOVE),
-    label: ([c, dy]) => `drag the bar under the ${CLOSEABLE_CARDS[c]} card by ${MOVES[dy]}`,
-    run: (page, [c, dy]) => dragBar(cardBar(page, CLOSEABLE_CARDS[c]), () => dragCardBar(page, CLOSEABLE_CARDS[c], MOVES[dy]))
+    // Picked among the bars drawn: most cards have none, the bottom card of each column and a card over closed ones.
+    arg: fc.tuple(PICK, MOVE),
+    label: ([pick, dy]) => `drag drawn card bar ${pick} by ${MOVES[dy]}`,
+    run: async (page, [pick, dy]) => {
+      const drawn = []
+      for (const name of CLOSEABLE_CARDS) if (await cardBar(page, name).isVisible()) drawn.push(name)
+      if (!drawn.length) return NO_BAR
+      const name = drawn[pick % drawn.length]
+      return (await dragBar(cardBar(page, name), () => dragCardBar(page, name, MOVES[dy]))) ?? `the bar under ${name}`
+    }
   },
   {
     kind: 'card move',
