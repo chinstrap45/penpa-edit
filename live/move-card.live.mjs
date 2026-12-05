@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARDS, DESK_MARGIN_PX, dockedFaults, headPoint, liftCard, moveCard, readDeskInPage, slotPoint, steady } from './desk-layout.mjs'
-import { addContrastHelpers, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -119,9 +119,7 @@ describe('moving a card on the docked desk', () => {
     const moved = await readDesk(page)
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
     await reload(page)
-    await page.getByRole('button', { name: 'Cards', exact: true }).click()
-    await page.getByRole('menuitemcheckbox', { name: 'Mouse' }).click()
-    await page.keyboard.press('Escape')
+    await toggleInCardsMenu(page, 'Mouse')
     assert.deepEqual(await readDesk(page), moved)
   })
 

@@ -2,8 +2,8 @@
 // what a narrow window does with it. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, LEFT_CARDS, LEFT_COLUMN_MIN_PX, readDeskInPage, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
+import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -18,22 +18,16 @@ const SAVED_AT = { width: 1920, height: 950 }
 const LAPTOP_WIDE = { width: 1600, height: 900 }
 const LAPTOP = { width: 1366, height: 768 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
-// The side columns' widths at 1600×900 before the Board gave its blank room first (#689).
+// The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
 const SQUEEZED = { left: 426, right: 280 }
 // More than a step of the fitted grid: a whole cell pixel across this puzzle.
 const GRID_STEP_PX = 12
 // Narrower than both side columns and the Board at their smallest, with their gaps.
 const TOO_NARROW = { width: 760, height: 700 }
-const KEY_STEP_PX = 10
-// Further than any desk is wide.
-const FAR_PX = 3000
 // Wide enough each that a 1280px desk cannot hold both beside the Board it leaves at 1920.
 const WIDE_COLUMN_PX = 560
-// "Arrow, graphic, in a circle": the longest name a pin has.
-const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 // A pin with a long name that makes neither tool card taller, so nothing but the pins lays the desk out again.
 const SHORT_CARDS_PIN = { mode: 'special', submode: 'nobulbthermo', style: null }
-const MAX_TABS = 40
 
 let link = null
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
@@ -58,15 +52,6 @@ const uncutPinned = async (page) => {
   const uncut = await page.evaluate(() => window.deskReady.then((desk) => desk.fit.pinsCardWidthUncut()))
   assert.ok(uncut > RIGHT_COLUMN_MIN_PX, `the uncut Pinned width is ${uncut}`)
   return uncut
-}
-const near = (got, want, what) => assert.ok(Math.abs(got - want) <= SLACK_PX, `${what} is ${got}, not ${want}`)
-
-async function tabTo (page, target) {
-  for (let i = 0; i < MAX_TABS; i++) {
-    await page.keyboard.press('Tab')
-    if (await target.evaluate((node) => node === document.activeElement)) return
-  }
-  assert.fail(`Tab did not reach the bar in ${MAX_TABS} presses`)
 }
 
 // Both side columns dragged to `WIDE_COLUMN_PX`.
@@ -140,9 +125,9 @@ describe('the bars between the columns', () => {
       await tabTo(page, columnBar(page, side))
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('ArrowLeft')
-      near((await readColumns(page))[side], before[side] + grows * 2 * KEY_STEP_PX, `the ${side} column`)
+      near((await readColumns(page))[side], before[side] + grows * 2 * BAR_KEY_STEP_PX, `the ${side} column`)
       await page.keyboard.press('ArrowRight')
-      near((await readColumns(page))[side], before[side] + grows * KEY_STEP_PX, `the ${side} column`)
+      near((await readColumns(page))[side], before[side] + grows * BAR_KEY_STEP_PX, `the ${side} column`)
       assert.deepEqual(await currentTool(page), tool)
     })
   }
@@ -157,7 +142,7 @@ describe('the bars between the columns', () => {
     assert.equal(await columnBar(page, 'right').count(), 1)
   })
 
-  it('shrinks the side columns before the Board in a narrower window, and gives the dragged widths back', async () => {
+  it('narrows the Board to its grid, then the column whose bar did not move last, in a narrower window, and gives the dragged widths back', async () => {
     const page = await open()
     const wide = await widenBoth(page)
     await page.setViewportSize(MIDDLE)
@@ -180,7 +165,7 @@ describe('the bars between the columns', () => {
     assert.deepEqual(await readColumns(page), wide)
   })
 
-  it('shrinks the measured columns before the Board, never to the Board\'s least width beside a wide Rules', async () => {
+  it('narrows the measured columns to their least widths, never the Board to its least beside a wide Rules', async () => {
     const page = await open()
     const measured = await readColumns(page)
     await page.setViewportSize(LAPTOP_NARROW)
@@ -229,9 +214,7 @@ describe('the bars between the columns', () => {
     const before = await readColumns(page)
     for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close ${name} card` }).click()
     await dragColumnBar(page, 'right', -60)
-    await page.getByRole('button', { name: 'Cards', exact: true }).click()
-    for (const name of LEFT_CARDS) await page.getByRole('menuitemcheckbox', { name }).click()
-    await page.keyboard.press('Escape')
+    for (const name of LEFT_CARDS) await toggleInCardsMenu(page, name)
     const after = await readColumns(page)
     near(after.left, before.left, 'the left column')
     near(after.right, before.right + 60, 'the right column')

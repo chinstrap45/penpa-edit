@@ -75,7 +75,7 @@ describe('Reset layout brings closed cards back', () => {
       await savePreset(page, 'Mine')
       await setTheme(page, 'dark')
       await flipSettingsSwitch(page, 'Show board coordinates')
-      // The desk is fitted for the settings above, as a visit with them opens it.
+      // The desk is laid out for the settings above, as a visit with them opens it.
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)
@@ -121,8 +121,8 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     it(`${name}: gone, its column still filled, still closed after a reload, back in its place from the menu`, async () => {
       opened = await open()
       const { page } = opened
-      const fitted = await read(page)
-      assertTidy(fitted, 'the fitted desk')
+      const measured = await read(page)
+      assertTidy(measured, 'the measured desk')
 
       await closeByX(page, name)
       const closed = await read(page)
@@ -140,20 +140,20 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
       assert.equal(await cardsMenuItem(page, name).evaluate((node) => node.checked), false, `the menu shows ${name} closed`)
       await cardsMenuItem(page, name).click()
       await closeCardsMenu(page)
-      assertSamePlaces(await read(page), fitted, `${name} reopened`)
+      assertSamePlaces(await read(page), measured, `${name} reopened`)
     })
   }
 
   it('puts Mode at the right column\'s top with Pinned closed, and back where it was with Pinned open again', async () => {
     opened = await open()
     const { page } = opened
-    const fitted = await read(page)
-    assert.equal(fitted.cards.Mode.y > fitted.cards.Pinned.y + fitted.cards.Pinned.h + ROUNDING_PX, true, 'Mode starts below Pinned')
+    const measured = await read(page)
+    assert.equal(measured.cards.Mode.y > measured.cards.Pinned.y + measured.cards.Pinned.h + ROUNDING_PX, true, 'Mode starts below Pinned')
     await closeByX(page, 'Pinned')
     const closed = await read(page)
     assert.equal(near(closed.cards.Mode.y, closed.desk.y + TOP_MARGIN_PX), true, `Mode is at the column's top: ${JSON.stringify(closed.cards.Mode)}`)
     await toggleInCardsMenu(page, 'Pinned')
-    assertSamePlaces(await read(page), fitted, 'Pinned reopened', ['Pinned', 'Mode', 'Recent'])
+    assertSamePlaces(await read(page), measured, 'Pinned reopened', ['Pinned', 'Mode', 'Recent'])
   })
 
   it('lays out a desk with Rules and Recent closed, and one with every card but the Board closed', async () => {

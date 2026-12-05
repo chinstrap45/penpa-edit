@@ -1,15 +1,13 @@
 // Folding a side card of `solve.html`'s docked desk to its title bar. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, headPoint, LEFT_CARDS, readDeskInPage, RIGHT_CARDS, SLACK_PX, steady } from './desk-layout.mjs'
-import { CLOSED_KEY_SUFFIX, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk } from './page.mjs'
+import { assertNear, CARDS, dockedFaults, headPoint, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
+import { CLOSED_KEY_SUFFIX, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
-// "Arrow, graphic, in a circle": two columns of it are wider than the least right column, so the pins decide its width.
-const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 // A title bar's 28px and the card's two borders.
 const FOLDED_HEIGHT_PX = 30
 const SIDE_CARDS = [...LEFT_CARDS, ...RIGHT_CARDS]
@@ -21,8 +19,6 @@ const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 const foldButton = (page, name) => page.getByRole('button', { name: `Fold ${name} card`, exact: true })
 const unfoldButton = (page, name) => page.getByRole('button', { name: `Unfold ${name} card`, exact: true })
 const title = (page, name) => page.getByRole('region', { name, exact: true }).getByRole('heading', { name })
-
-const assertNear = (got, want, what) => assert.equal(Math.abs(got - want) <= SLACK_PX, true, `${what} is ${got}, not ${want}`)
 
 describe('a folded card', () => {
   let opened
@@ -127,9 +123,7 @@ describe('a folded card', () => {
       await page.reload()
       await waitForDesk(page)
       if (folded) await foldButton(page, 'Pinned').click()
-      await page.getByRole('button', { name: 'Cards', exact: true }).click()
-      await page.getByRole('menuitemcheckbox', { name: 'Mouse' }).click()
-      await page.keyboard.press('Escape')
+      await toggleInCardsMenu(page, 'Mouse')
       return (await readDesk(page)).cards.Mouse.w
     }
     const unfolded = await firstShownWidth(false)

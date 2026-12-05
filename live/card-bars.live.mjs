@@ -2,7 +2,7 @@
 // height kept, what an over-full column does, and a folded card's title bar. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { cardBar, CARDS, dockedFaults, dragCardBar, moveCard, readDeskInPage, SLACK_PX, steady } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, cardBar, CARDS, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, readDeskInPage, RULES_MIN_HEIGHT_PX, steady, tabTo } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips, pinnedCard } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -12,13 +12,6 @@ const browser = useBrowser()
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
 const SHORT = { width: 1920, height: 560 }
-const KEY_STEP_PX = 10
-// Further than any desk is tall.
-const FAR_PX = 3000
-// The least height of each reading card (desk.css).
-const RULES_MIN_PX = 80
-const MOUSE_MIN_PX = 140
-const MAX_TABS = 40
 // Rules, Pinned, Mode and Mouse in the left column.
 const ONE_COLUMN = { left: ['Rules', 'Pinned', 'Mode', 'Mouse'], right: ['Recent'] }
 
@@ -26,7 +19,6 @@ let link
 
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 const heights = async (page) => Object.fromEntries(Object.entries((await readDesk(page)).cards).map(([name, box]) => [name, box?.h]))
-const near = (got, want, what) => assert.ok(Math.abs(got - want) <= SLACK_PX, `${what} is ${got}, not ${want}`)
 const body = (page, name) => page.getByRole('region', { name, exact: true }).locator('.ui-body')
 const overflow = (page, name) => body(page, name).evaluate((node) => node.scrollHeight - node.clientHeight)
 
@@ -42,14 +34,6 @@ const cutChips = (page) => pinnedCard(page).evaluate((card) => {
 async function intoOneColumn (page) {
   await moveCard(page, 'Pinned', 'below', 'Rules')
   await moveCard(page, 'Mode', 'below', 'Pinned')
-}
-
-async function tabTo (page, target) {
-  for (let i = 0; i < MAX_TABS; i++) {
-    await page.keyboard.press('Tab')
-    if (await target.evaluate((node) => node === document.activeElement)) return
-  }
-  assert.fail(`Tab did not reach the bar in ${MAX_TABS} presses`)
 }
 
 describe('the bars between the cards of a column', () => {
@@ -101,12 +85,12 @@ describe('the bars between the cards of a column', () => {
   it('stops a drag at the card\'s smallest height one way and the bottom card\'s the other, and saves nothing past either', async () => {
     const page = await open(LAPTOP)
     await dragCardBar(page, 'Rules', -FAR_PX)
-    near((await heights(page)).Rules, RULES_MIN_PX, 'Rules')
+    near((await heights(page)).Rules, RULES_MIN_HEIGHT_PX, 'Rules')
     await reload(page)
-    near((await heights(page)).Rules, RULES_MIN_PX, 'Rules after a reload')
+    near((await heights(page)).Rules, RULES_MIN_HEIGHT_PX, 'Rules after a reload')
     await dragCardBar(page, 'Rules', FAR_PX)
     const tall = await readDesk(page)
-    near(tall.cards.Mouse.h, MOUSE_MIN_PX, 'Mouse')
+    near(tall.cards.Mouse.h, MOUSE_MIN_HEIGHT_PX, 'Mouse')
     assert.deepEqual(dockedFaults(tall), [])
     // A height saved past the drag's end would show in a taller window.
     await page.setViewportSize(DESKTOP)
@@ -136,9 +120,9 @@ describe('the bars between the cards of a column', () => {
     await tabTo(page, cardBar(page, 'Rules'))
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('ArrowDown')
-    near((await heights(page)).Rules, before.Rules + 2 * KEY_STEP_PX, 'Rules')
+    near((await heights(page)).Rules, before.Rules + 2 * BAR_KEY_STEP_PX, 'Rules')
     await page.keyboard.press('ArrowUp')
-    near((await heights(page)).Rules, before.Rules + KEY_STEP_PX, 'Rules')
+    near((await heights(page)).Rules, before.Rules + BAR_KEY_STEP_PX, 'Rules')
     assert.deepEqual(await currentTool(page), tool)
   })
 

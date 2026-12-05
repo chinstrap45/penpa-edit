@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CARD_GAP_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
+import { BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
 import { barButton, cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -14,8 +14,6 @@ const browser = useBrowser()
 const LAPTOPS = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1536, height: 864 }]
 const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
-// desk.css's least height of the Mouse card.
-const MOUSE_MIN_HEIGHT_PX = 140
 const TRIAL_NARROW = { width: 1100, height: 720 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
@@ -23,13 +21,9 @@ const HEADING_GAP_PX = 12
 const MIN_AUTHOR_PX = 60
 // desk.css's --ui-bar-padding.
 const BAR_PADDING_PX = 14
-// The Board card's smallest width (desk.css).
-const MIN_BOARD_WIDTH_PX = 240
 // Longer than a tooltip takes to show.
 const NO_TOOLTIP_MS = 600
 const HEAD_MAX_PX = 30
-// The share of the left column Rules stops at when Mouse needs the rest (Chris, 2026-11-17).
-const RULES_SHARE = 0.55
 
 const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n') }
 const LONG_LINE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Line Normal'] }
@@ -559,7 +553,7 @@ describe('the desk on a laptop screen', () => {
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
     await page.setViewportSize({ width: 800, height: 720 })
     const read = await deskSettled(page)
-    assert.equal(read.cards.Board.w <= MIN_BOARD_WIDTH_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
+    assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
     assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
     assert.equal(await label.getAttribute('title'), await text.textContent(), 'its whole text is its tooltip')

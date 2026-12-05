@@ -2,8 +2,8 @@
 // puzzle, its column widths measured only on a first visit and on Reset layout. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, LEFT_CARDS, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
-import { CLOSED_KEY_SUFFIX, FREE_LAYOUT_KEY, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, useBrowser, waitForDesk } from './page.mjs'
+import { CARDS, DESK_MARGIN_PX, dockedFaults, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
+import { CLOSED_KEY_SUFFIX, FREE_LAYOUT_KEY, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -12,8 +12,6 @@ const browser = useBrowser()
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
 const OTHER_PUZZLE = { ...LONG_RULES_PUZZLE, size: 8, rules: 'Shade some cells.' }
-// "Arrow, graphic, in a circle": two columns of it are wider than the least right column.
-const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 
 const links = new Map()
 function linkFor (puzzle) {
@@ -141,7 +139,7 @@ describe('the docked desk', () => {
       for (const name of names) await closeCard(page, name)
       const after = await readDesk(page)
       assert.deepEqual([...LEFT_CARDS, ...RIGHT_CARDS].filter((name) => names.includes(name) && after.cards[name]), [])
-      assert.equal(after.cards.Board.w, before.cards.Board.w + before.cards[names[0]].w + 14)
+      assert.equal(after.cards.Board.w, before.cards.Board.w + before.cards[names[0]].w + DESK_MARGIN_PX)
       assert.deepEqual(dockedFaults(after), [])
       await page.reload()
       await waitForDesk(page)
@@ -159,9 +157,7 @@ describe('the docked desk', () => {
     await page.reload()
     await waitForDesk(page)
     const right = (await readDesk(page)).cards.Pinned.w
-    await page.getByRole('button', { name: 'Cards', exact: true }).click()
-    await page.getByRole('menuitemcheckbox', { name: 'Mouse' }).click()
-    await page.keyboard.press('Escape')
+    await toggleInCardsMenu(page, 'Mouse')
     const shown = await readDesk(page)
     assert.deepEqual(dockedFaults(shown), [])
     assert.equal(shown.cards.Pinned.w, right)
@@ -177,6 +173,6 @@ describe('the docked desk', () => {
     const desk = await readDesk(page)
     assert.deepEqual(dockedFaults(desk), [])
     const column = desk.cards.Rules.h + desk.cards.Mouse.h
-    assert.ok(desk.cards.Rules.h >= 0.54 * column, `Rules is ${desk.cards.Rules.h}px of ${column}px`)
+    assert.ok(desk.cards.Rules.h >= RULES_SHARE * column - SLACK_PX, `Rules is ${desk.cards.Rules.h}px of ${column}px`)
   })
 })

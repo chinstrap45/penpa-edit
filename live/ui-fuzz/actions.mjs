@@ -259,7 +259,7 @@ export const KINDS = [
     label: (i) => `resize to ${WINDOW_SIZES[i].width}x${WINDOW_SIZES[i].height}`,
     run: async (page, i) => {
       await page.setViewportSize(WINDOW_SIZES[i])
-      await waitForDeskRefit(page)
+      await waitForDeskSettled(page)
     }
   },
   {
@@ -469,7 +469,7 @@ export const KINDS = [
         blur: () => page.evaluate(() => window.dispatchEvent(new Event('blur')))
       }[how]
       await mouseDrag(page, from, MOVES[MOVES.length - 2], MOVES[MOVES.length - 2], midway)
-      if (how === 'resize') await waitForDeskRefit(page)
+      if (how === 'resize') await waitForDeskSettled(page)
     }
   },
   {
@@ -564,9 +564,9 @@ export const KINDS = [
   }
 ]
 
-// The board refits in a ResizeObserver after `setViewportSize` has returned, so the step waits until the cards'
-// rectangles stop moving: a snapshot taken before would be a layout still on its way.
-const waitForDeskRefit = (page) => settle(() => page.evaluate(readDeskInPage, CARDS))
+// The desk lays out again and the board refits in a ResizeObserver after `setViewportSize` has returned, so the step
+// waits until the cards' rectangles stop moving: a snapshot taken before would be a layout still on its way.
+const waitForDeskSettled = (page) => settle(() => page.evaluate(readDeskInPage, CARDS))
 
 // `kind` and `arg` are what `rules.mjs` reads of the step.
 function commandOf (k, arg) {

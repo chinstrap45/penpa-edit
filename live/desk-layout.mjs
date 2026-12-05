@@ -1,4 +1,5 @@
 // The layout constants and reads the live tests of solve.html's desk share. Not a check itself, so `live/**/*.live.mjs` skips it.
+import assert from 'node:assert/strict'
 import { afterChange } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -11,12 +12,25 @@ export const TOP_MARGIN_PX = 12
 // desk.js's Mouse body slack for its borders, and rounding.
 export const MOUSE_SLACK_PX = 3
 export const MODE_MIN_HEIGHT_PX = 170
+// desk.js's least height of each reading card, and the share of the left column Rules stops at when Mouse needs the rest
+// (Chris, 2026-11-17).
+export const RULES_MIN_HEIGHT_PX = 80
+export const MOUSE_MIN_HEIGHT_PX = 140
+export const RULES_SHARE = 0.55
+// desk.js's step of a bar per arrow key.
+export const BAR_KEY_STEP_PX = 10
+// Further than any desk is wide or tall: a drag this far stops at a limit.
+export const FAR_PX = 3000
+// "Arrow, graphic, in a circle": the longest name a pin has.
+export const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 
 // The desk's cards, by name, in the order the fuzz's card actions index them.
 export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']
 // Each side column's cards, top to bottom.
 export const LEFT_CARDS = ['Rules', 'Mouse']
 export const RIGHT_CARDS = ['Pinned', 'Mode', 'Recent']
+
+export const assertNear = (got, want, what) => assert.ok(Math.abs(got - want) <= SLACK_PX, `${what} is ${got}, not ${want}`)
 
 export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((edge) => Math.abs(a[edge] - b[edge]) <= slack)
 
@@ -86,7 +100,7 @@ export function readDeskInPage (names) {
   }
 }
 
-export async function dragFrom (page, point, dx, dy) {
+async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()
   await page.mouse.move(point.x + dx, point.y + dy, { steps: 5 })
@@ -97,6 +111,17 @@ const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 }
 
 // The middle of a card's heading.
 export const headPoint = async (page, name) => centre(await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox())
+
+const MAX_TABS = 40
+
+// Presses Tab until `target` has the focus.
+export async function tabTo (page, target) {
+  for (let i = 0; i < MAX_TABS; i++) {
+    await page.keyboard.press('Tab')
+    if (await target.evaluate((node) => node === document.activeElement)) return
+  }
+  assert.fail(`Tab did not reach the target in ${MAX_TABS} presses`)
+}
 
 // The bar between a side column and the Board, by the side's name.
 export const columnBar = (page, side) => page.getByRole('separator', { name: `Resize the ${side} column` })

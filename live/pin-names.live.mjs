@@ -2,7 +2,7 @@
 // chip height that one row of two-line names does not change.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, overlappingCards, readDeskInPage, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { CARDS, overlappingCards, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { openSolvePage, useBrowser } from './page.mjs'
 import { pinChips, resizePinned } from './pin-card.mjs'
@@ -17,8 +17,6 @@ const TEXT_SCALES = [[LAPTOP, 1], [SIZES[3], TEXT_SCALE_MAX]]
 // desk.css's least height of a chip, its two 1px borders outside it.
 const CHIP_MIN_HEIGHT_PX = 40
 const CHIP_BORDERS_PX = 2
-// The narrowest a docked Pinned card gets (desk.css).
-const PINNED_MIN_WIDTH_PX = 280
 // The words the least card breaks at each size: at 2560x1440 these are wider than the card at its text scale.
 const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, []], [SIZES[2], []], [SIZES[3], ['DoubleMines', 'Minesweeper']]]
 const tool = (mode, submode = null) => ({ mode, submode, style: null })
@@ -122,7 +120,7 @@ describe('every tool pinned in turn in a fresh layout', () => {
   for (const [size, broken] of BROKEN_AT_LEAST_WIDTH) {
     it(`shows its whole name, one chip to a row and its words whole, in the least Pinned card at ${size.width}x${size.height}`, async () => {
       await onFreshDesk(size, async (page) => {
-        await resizePinned(page, PINNED_MIN_WIDTH_PX)
+        await resizePinned(page, RIGHT_COLUMN_MIN_PX)
         const chips = await readEveryTool(page)
         assert.deepEqual(chips.filter((c) => !c.whole).map((c) => c.full), [], 'names not whole')
         assert.deepEqual(splitWords(chips).filter((word) => !broken.includes(word)), [], 'words broken across lines')
@@ -188,7 +186,7 @@ const pinnedModes = (page) => page.evaluate(() => window.pinList.list.snapshot()
 describe('a Pinned card narrowed to one chip a row', () => {
   it('reorders by a drag onto the upper or lower half of a chip, wherever across it', async () => {
     await onFreshDesk(LAPTOP, async (page) => {
-      await resizePinned(page, PINNED_MIN_WIDTH_PX)
+      await resizePinned(page, RIGHT_COLUMN_MIN_PX)
       await pin(page, SIX_WITH_MODE.slice(1, 4))
       const [first, second, third] = await pinnedModes(page)
       const chip = (i) => pinChips(page).nth(i)
