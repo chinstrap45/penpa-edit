@@ -13,6 +13,7 @@ import { actionList, AREAS, KINDS, scriptedList, WINDOW_SIZES } from './ui-fuzz/
 import { parseFuzzArgs, replayCommand } from './ui-fuzz/command.mjs'
 import { runFuzz, runActionList } from './ui-fuzz/engine.mjs'
 import { uiFuzzPuzzles } from './ui-fuzz/puzzles.mjs'
+import { ruleViolations } from './ui-fuzz/rules.mjs'
 import { fuzzUi } from './ui-fuzz/run.mjs'
 import { openTarget } from './ui-fuzz/target.mjs'
 
@@ -53,9 +54,18 @@ const SCRIPT = [
   ['click', 11],
   ['undo', 'key'],
   ['redo', 'button'],
-  ['card drag', [2, 3, 1]],
-  ['card resize', [0, 7, 2, 2]],
-  ['card resize', [4, 0, 0, 0]],
+  ['column bar drag', [0, 6]],
+  ['column bar drag', [1, 1]],
+  // Mouse under Rules, Rules into the right column, then both left cards gone and one back to the empty column.
+  ['card bar drag', [1, 6]],
+  ['card move', [1, 3, 'above']],
+  ['card move', [0, 4, 'below']],
+  ['card move', [0, 5, 'above']],
+  ['card bar drag', [2, 0]],
+  ['fold card', [2, 'arrow']],
+  ['fold card', [3, 'double-click']],
+  ['fold card', [2, 'double-click']],
+  ['reload', null],
   ['interrupted drag', [1, 'Escape']],
   ['interrupted drag', [3, 'resize']],
   ['interrupted drag', [5, 'blur']],
@@ -70,11 +80,11 @@ const SCRIPT = [
   ['resize', 0]
 ]
 
-// Seed 1 hits a card overlap before the plants, so the in-page plants are hunted with seed 4 on akari.
-const PLANT_HUNT = ['--seed', '4', '--puzzle', 'akari']
+// A seed whose lists reach an in-page plant on akari in a list longer than its shrink.
+const plantHunt = (seed) => ['--seed', String(seed), '--puzzle', 'akari']
 // The same for a UI_PLANTS plant: a seed whose lists reach the plant before any other failure, on short lists, so the
 // hunt, its shrink and the clean rerun of its lists take about a minute.
-const UI_PLANT_HUNT = ['--seed', '3', '--puzzle', 'akari', '--max-steps', '6']
+const UI_PLANT_HUNT = ['--seed', '1', '--puzzle', 'akari', '--max-steps', '6']
 // A UI_PLANTS test's own time limit: over test:live's 60 s per test, which its three runs need on a loaded box.
 const UI_PLANT_TIMEOUT_MS = 240000
 const PLANT_FOCUS = ['mode']
@@ -99,6 +109,23 @@ function swallowPinKeysInPage () {
   }, true)
 }
 
+// Moves every side card by hand, off the top of its column, once the step's own gesture reaches the page.
+function gapOnGestureInPage ([type, selector]) {
+  addEventListener(type, (e) => {
+    if (e.target.closest?.(selector)) {
+      document.head.append(Object.assign(document.createElement('style'), { textContent: '.ui-column > .ui-card { margin-top: 30px }' }))
+    }
+  }, true)
+}
+
+// Each docked desk action, with the gesture of its own that plants the gap.
+const DESK_ACTIONS = [
+  { kind: 'column bar drag', seed: 1, gesture: ['pointerdown', '.ui-resize-bar[aria-orientation=vertical]'], last: /^drag the (left|right) column bar/ },
+  { kind: 'card bar drag', seed: 2, gesture: ['pointerdown', '.ui-card-bar'], last: /^drag the bar under the \w+ card/ },
+  { kind: 'card move', seed: 1, gesture: ['pointerup', '.ui-root.is-moving-card'], last: /^move the \w+ card/ },
+  { kind: 'fold card', seed: 1, gesture: ['click', '.ui-fold'], last: /^fold or unfold the \w+ card by its arrow/ }
+]
+
 const HANDFUL = 5
 const initScript = (inPage) => ({ setup: (context) => context.addInitScript(inPage) })
 
@@ -108,7 +135,7 @@ async function fuzzCommand (args, target) {
   return { output: lines.join('\n'), result }
 }
 
-async function findsAndReplays (target, error, { hunt = PLANT_HUNT, focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true } = {}) {
+async function findsAndReplays (target, error, { hunt = plantHunt(1), focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true } = {}) {
   const { output, result: found } = await fuzzCommand([...hunt, ...focus.flatMap((area) => ['--focus', area])], target)
   assert.equal(found.failed, true, `the run finds the plant, got ${output}`)
   assert.match(found.error, error)
@@ -179,8 +206,26 @@ describe('the solve page\'s UI fuzz', () => {
   })
 
   it('finds a broken rule that reads the step\'s action on a seeded run, and its replay fails again on the same step', async () => {
-    await findsAndReplays(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCV] left /, { focus: ['pinned'], last: /^press pin key [ZXCV]/, only: false })
+    await findsAndReplays(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCV] left /, { hunt: plantHunt(3), focus: ['pinned'], last: /^press pin key [ZXCV]/, only: false })
   })
+
+  it('names the column of a card moved by hand', async () => {
+    const target = await openTarget(browser())(puzzles[0])
+    try {
+      await target.page.locator('section.ui-card-mouse').evaluate((card) => { card.style.marginTop = '40px' })
+      const now = await target.snapshot()
+      assert.match(ruleViolations({ now, before: now, action: null, opened: now, history: [] }).join('; '), /^columns-filled: the left column has a 40 px gap above Mouse/)
+    } finally {
+      await target.close()
+    }
+  })
+
+  for (const { kind, seed, gesture, last } of DESK_ACTIONS) {
+    it(`finds a gap planted on a ${kind} and replays it from its printed path`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
+      const target = { setup: (context) => context.addInitScript(gapOnGestureInPage, gesture) }
+      await findsAndReplays(target, /columns-filled: the (left|right) column has a \d+ px gap above/, { hunt: plantHunt(seed), focus: ['layout'], last, only: false })
+    })
+  }
 
   it('gives no verdict when the time limit passes before the first list has run', async () => {
     // A page that never opens: the time limit fires while the first list waits for it.
