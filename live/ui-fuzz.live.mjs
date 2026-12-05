@@ -122,7 +122,7 @@ function gapOnGestureInPage ([type, selector]) {
 const DESK_ACTIONS = [
   { kind: 'column bar drag', seed: 1, gesture: ['pointerdown', '.ui-resize-bar[aria-orientation=vertical]'], last: /^drag the (left|right) column bar/ },
   { kind: 'card bar drag', seed: 2, gesture: ['pointerdown', '.ui-card-bar'], last: /^drag the bar under the \w+ card/ },
-  { kind: 'card move', seed: 1, gesture: ['pointerup', '.ui-root.is-moving-card'], last: /^(move|drag) the \w+ card/ },
+  { kind: 'card move', seed: 1, gesture: ['pointerup', '.ui-root.is-moving-card'], last: /^move the \w+ card/ },
   { kind: 'fold card', seed: 1, gesture: ['click', '.ui-fold'], last: /^fold or unfold the \w+ card by its arrow/ }
 ]
 
