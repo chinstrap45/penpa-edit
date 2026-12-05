@@ -58,7 +58,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   one level below it, each a tool.
 - **Desk**: the solve page's work area under its top bar, holding the cards in three docked columns that fill it: a side
   column of Rules then Mouse, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
-  columns leave and the full height. One layout, the side columns' widths, is saved for every puzzle. A side column whose
+  columns leave and the full height. One layout, the side columns' widths and the folded cards, is saved for every puzzle. A side column whose
   cards are all closed or hidden goes away, and the Board takes its width.
 - **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
   from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout. Each
@@ -66,6 +66,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   the column's bottom shown card takes the rest of it; where a column is too short, Rules (down to 55% of it) and Mode give
   their height first.
 - **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
+- **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
+  back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card. Folded cards are
+  saved in the desk's layout; Reset layout unfolds every card. The Board cannot fold. Not closing a card.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the

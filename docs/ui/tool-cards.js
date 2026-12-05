@@ -443,7 +443,7 @@
       // A pin added or dropped, or a current tool outside the pins, changes what the two cards are sized for; the desk is
       // laid out again only when that changes the height either card needs at its width.
       const needs = () => [[cards.mouse.node, fit.mouseCardHeight], [cards.mode.node, fit.modeCardHeight]]
-        .map(([node, height]) => (node.hidden ? '' : `${node.offsetWidth}:${height(node.offsetWidth)}`)).join(' ')
+        .map(([node, height]) => (node.matches('[hidden], .is-folded') ? '' : `${node.offsetWidth}:${height(node.offsetWidth)}`)).join(' ')
       let sizedFor = sizedTools().map(toolKey).join(' ')
       let needed = needs()
       const resizeForTools = () => {
