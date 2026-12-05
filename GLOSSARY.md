@@ -61,9 +61,11 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   columns leave and the full height. A side card's title bar drags it to another slot of either side column, where a drop
   line shows it will land. One layout, the side columns' widths and the Board's beside them, which column **Bar** moved
   last, each column's cards top to bottom, the card heights a **Bar** set and the folded cards, is saved for every puzzle. A side column with no card shown goes away,
-  and the Board takes its width. A window too narrow for the saved widths and the Board's takes room from the side columns
-  first, down to their smallest widths, the one whose column Bar moved last after the other (the left first before any has), and
-  only then from the Board, down to its smallest, saving none of it; past that the desk scrolls sideways.
+  and the Board takes its width. A window too narrow for the saved widths and the Board's takes room first from the Board,
+  down to its grid's width at the current zoom; then from the side columns, down to their smallest widths, the one whose
+  column Bar moved last after the other (the left first before any has), the column with the open Pinned card no further
+  than the width that wraps no pin's name; then from the Board and its grid, down to the Board's smallest. None of it is
+  saved; past that the desk scrolls sideways.
 - **Bar**: a thin strip with a grip mark, dragged, or moved 10px by an arrow key. The one between a side column and the
   Board widens the column and narrows the Board or the reverse. The one between two shown cards of a side column sets the
   upper card's height: the cards below move with it and the column's bottom unfolded card takes or gives the difference,
