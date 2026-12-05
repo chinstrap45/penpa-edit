@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, animationsDone, ANSWER_CELL, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, animationsDone, ANSWER_CELL, cellSize, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -38,8 +38,14 @@ async function enterDigit (page, digit = '1', cell = DIGIT_CELL) {
 }
 
 const paused = (page) => page.getByRole('region', { name: 'Paused' })
-const boardWidth = (page) => boardCard(page).evaluate((card) => card.getBoundingClientRect().width)
 const coverWidth = (page) => page.evaluate(() => document.getElementById('pause_canvas').style.width)
+
+// Waits on the cell size, which only the fit changes: the Board card is wider a frame before it.
+async function resizeAndRefit (page) {
+  const before = await cellSize(page)
+  await page.setViewportSize({ width: 1700, height: 1000 })
+  await settleTo(async () => (await cellSize(page)) !== before, true, 'the desk fitted the board to the new size')
+}
 
 // A solve page whose tab is hidden from before its first script: `document.hidden` is true and no visibilitychange has fired.
 const openHiddenSolve = () => openSolve({ setup: (context) => context.addInitScript(pretendHidden, true) })
@@ -264,9 +270,7 @@ describe('a hidden tab (#531)', () => {
     t.after(() => context.close())
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await setPageHidden(page, true)
-    const before = await boardWidth(page)
-    await page.setViewportSize({ width: 1700, height: 1000 })
-    await settleTo(async () => (await boardWidth(page)) !== before, true, 'the desk fitted the board to the new size')
+    await resizeAndRefit(page)
     await setPageHidden(page, false)
     const back = await timer(page)
     assert.equal(back.paused, false, 'the clock runs again')
@@ -280,10 +284,8 @@ describe('a hidden tab (#531)', () => {
     await button(page, 'Pause').click()
     await paused(page).waitFor()
     await setPageHidden(page, true)
-    const before = await boardWidth(page)
     const coverBefore = await coverWidth(page)
-    await page.setViewportSize({ width: 1700, height: 1000 })
-    await settleTo(async () => (await boardWidth(page)) !== before, true, 'the desk fitted the board to the new size')
+    await resizeAndRefit(page)
     assert.notEqual(await coverWidth(page), coverBefore, 'the cover was resized to the fitted board')
     await setPageHidden(page, false)
     const back = await timer(page)

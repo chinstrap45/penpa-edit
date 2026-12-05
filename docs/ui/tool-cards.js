@@ -370,7 +370,7 @@
     }
   }
 
-  onDeskReady(({ cards, relayout, fit, fitToTools }) => {
+  onDeskReady(({ cards, relayout, fit }) => {
     const tools = engine.listTools()
     // A tool the link does not list (Penpa+ was put in a hidden mode) is drawn with its mode's name alone.
     const toolFor = (current) => findTool(tools, current) ??
@@ -398,15 +398,6 @@
     function sizedTools () {
       const keys = new Set([...window.pinList.list.snapshot(), engine.getTool()].map(toolKey))
       return tools.filter((tool) => keys.has(toolKey(tool)))
-    }
-
-    function sizeMouseCard () {
-      // A closed card has no width to measure at; the desk sizes it again when it opens.
-      if (cards.mouse.node.hidden) {
-        return
-      }
-      cards.mouse.body.style.height = ''
-      cards.mouse.body.style.height = `${measureMouseBody(cards.mouse.body, sizedTools()) + MOUSE_BODY_SLACK_PX}px`
     }
 
     // `change` fires on every write Penpa+ makes to its page, the timer's tick and a board redraw included, and most find the
@@ -448,13 +439,11 @@
         const { node, body } = cards.mode
         return node.offsetHeight - body.offsetHeight + mode.measure(sizedTools(), cardWidth - (node.offsetWidth - body.offsetWidth))
       }
-      fit.sizeMouseBody = sizeMouseCard
-      sizeMouseCard()
       relayout()
       // A pin added or dropped, or a current tool outside the pins, changes what the two cards are sized for; the desk is
       // laid out again only when that changes the height either card needs at its width.
       const needs = () => [[cards.mouse.node, fit.mouseCardHeight], [cards.mode.node, fit.modeCardHeight]]
-        .map(([node, height]) => (node.hidden ? '' : `${node.offsetWidth}:${height(node.offsetWidth)}`)).join(' ')
+        .map(([node, height]) => (node.matches('[hidden], .is-folded') ? '' : `${node.offsetWidth}:${height(node.offsetWidth)}`)).join(' ')
       let sizedFor = sizedTools().map(toolKey).join(' ')
       let needed = needs()
       const resizeForTools = () => {
@@ -468,19 +457,10 @@
           return
         }
         needed = need
-        sizeMouseCard()
-        fitToTools()
+        relayout()
       }
       window.pinList.list.onChange(resizeForTools)
       engine.on('change', resizeForTools)
-    })
-    // The desk relays itself out on every resize; only a change in the Mouse card's height needs another pass.
-    window.addEventListener('resize', () => {
-      const before = cards.mouse.node.offsetHeight
-      sizeMouseCard()
-      if (!cards.mouse.node.hidden && cards.mouse.node.offsetHeight !== before) {
-        relayout()
-      }
     })
   })
 })()

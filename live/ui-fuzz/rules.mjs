@@ -8,8 +8,10 @@
 // order, this one last. It returns one readable line per violation; none means
 // the rule holds. A snapshot (`page-state.mjs`) holds:
 //   window            the window's { width, height }
-//   cards             one { name, shown, rect: { x, y, width, height }, heading: { text, lines }, background } per card,
+//   cards             one { name, column, folded, shown, rect: { x, y, width, height }, heading: { text, lines }, background }
+//                     per card, a side column's cards in its order, `column` its side ('left' or 'right', null for the Board),
 //                     `lines` the rows the heading's text takes and `background` the card's computed colour
+//   columns           per side column on the desk, `left` and `right`: { rect, scrollTop, scrollHeight, clientHeight }
 //   boardLabel        the Board card's tool label as { text, lines }
 //   toolName          the name the solve page gives the engine's current tool
 //   boardScroll       the Board card body's { width, clientWidth, height, clientHeight }: scroll sizes and visible sizes
@@ -25,14 +27,13 @@
 //   board             the solver's entries as text, the undo, redo and replay stacks left out
 //   errors            the page errors and `console.error` lines so far, which the engine reads as crash signals (`engine.mjs`)
 
+import { CARD_GAP_PX } from '../desk-layout.mjs'
+
 // The keys the first pins show, in order (`SHORTCUT_SLOT_BY_CODE` in docs/ui/pins.js).
 export const PIN_KEYS = ['Z', 'X', 'C', 'V']
-// The action kinds by which the solver places a card by hand, and the one that gives the page its own layout back.
-// The desk lets the solver put a card anywhere on the desk (docs/ui/desk.js), over another one included; nothing else
-// the page does makes a new overlap on the solver's layout (`repairOverlaps` in desk.js).
-const PLACING_KINDS = ['card drag', 'card resize', 'interrupted drag']
-const RESET_LAYOUT = 'reset layout'
 const RECENT_CARD = 'Recent'
+// The cards that scroll inside: they take what height the other cards of their column leave.
+const READING_CARDS = ['Rules', 'Mouse']
 const MODE_CARD = 'Mode'
 const PINNED_CARD = 'Pinned'
 // The mode in which a pin key types a letter instead (pins.js).
@@ -44,15 +45,52 @@ const SLACK_PX = 1
 const LIGHT_MIN_LUMINANCE = 0.4
 
 const shownCards = (page) => page.cards.filter((c) => c.shown)
-const solverPlaced = (history) => history.findLastIndex((kind) => PLACING_KINDS.includes(kind)) > history.lastIndexOf(RESET_LAYOUT)
 const box = ({ x, y, width, height }) => `${x},${y} ${width}x${height}`
+const bottomOf = ({ rect }) => rect.y + rect.height
+
+const scrolls = (column) => column !== undefined && column.scrollHeight > column.clientHeight
+
+// What of a card the window has to hold: in a column that scrolls the card may lie past the column's visible top or bottom,
+// so the column stands for it from top to bottom.
+function reachOf (page, { column, rect }) {
+  const side = page.columns[column]
+  return scrolls(side) ? { ...rect, y: side.rect.y, height: side.rect.height } : rect
+}
+
+function pastWindow (page, { x, y, width, height }) {
+  return x < -SLACK_PX || y < -SLACK_PX || x + width > page.window.width + SLACK_PX || y + height > page.window.height + SLACK_PX
+}
+
+// Each place a side column's shown cards leave a gap or overlap in its scrolled content, down to its end where one of them
+// is unfolded: with every card folded nothing takes the rest of the column.
+function columnFaults (page) {
+  return Object.entries(page.columns).flatMap(([side, column]) => {
+    const cards = shownCards(page).filter((c) => c.column === side).sort((a, b) => a.rect.y - b.rect.y)
+    if (!cards.length) return []
+    const faults = []
+    const check = (off, where) => {
+      if (Math.abs(off) > SLACK_PX) faults.push(`the ${side} column has a ${Math.round(Math.abs(off))} px ${off > 0 ? 'gap' : 'overlap'} ${where}`)
+    }
+    const top = column.rect.y - column.scrollTop
+    let y = top
+    for (const c of cards) {
+      check(c.rect.y - y, `above ${c.name}`)
+      y = bottomOf(c) + CARD_GAP_PX
+    }
+    if (cards.some((c) => !c.folded)) check(top + column.scrollHeight - bottomOf(cards.at(-1)), `below ${cards.at(-1).name}`)
+    return faults
+  })
+}
+
+// The cards of a snapshot, each where it lies in its column's content, so that a column's scroll moves none.
+const unscrolled = (page) => page.cards.map((c) => ({ ...c, rect: { ...c.rect, y: c.rect.y + (page.columns[c.column]?.scrollTop ?? 0) } }))
 
 function overlaps (page) {
   const cards = shownCards(page)
   return cards.flatMap((a, i) => cards.slice(i + 1).flatMap((b) => {
     const w = Math.min(a.rect.x + a.rect.width, b.rect.x + b.rect.width) - Math.max(a.rect.x, b.rect.x)
     const h = Math.min(a.rect.y + a.rect.height, b.rect.y + b.rect.height) - Math.max(a.rect.y, b.rect.y)
-    return w > SLACK_PX && h > SLACK_PX ? [{ key: `${a.name}|${b.name}`, line: `${a.name} and ${b.name} overlap by ${Math.round(w)}x${Math.round(h)} px` }] : []
+    return w > SLACK_PX && h > SLACK_PX ? [`${a.name} and ${b.name} overlap by ${Math.round(w)}x${Math.round(h)} px`] : []
   }))
 }
 
@@ -90,22 +128,17 @@ function offTheme (what, colour, theme) {
 
 export const RULES = [
   {
-    // On the page's own layout, no two cards overlap. A card the solver put over another stays there, so on the solver's
-    // layout only a pair that overlaps after a step and not before it is broken, unless the step was the solver placing a card.
     name: 'cards-do-not-overlap',
-    check: ({ now, before, action, history }) => {
-      const found = overlaps(now)
-      if (!solverPlaced(history)) return found.map((o) => o.line)
-      if (PLACING_KINDS.includes(action?.kind)) return []
-      const had = new Set(overlaps(before).map((o) => o.key))
-      return found.filter((o) => !had.has(o.key)).map((o) => `${o.line}, after a step that placed no card`)
-    }
+    check: ({ now }) => overlaps(now)
   },
   {
     name: 'cards-inside-window',
-    check: ({ now }) => shownCards(now).filter(({ rect }) => rect.x < -SLACK_PX || rect.y < -SLACK_PX ||
-      rect.x + rect.width > now.window.width + SLACK_PX || rect.y + rect.height > now.window.height + SLACK_PX)
+    check: ({ now }) => shownCards(now).filter((c) => pastWindow(now, reachOf(now, c)))
       .map((c) => `${c.name} (${box(c.rect)}) is not inside the ${now.window.width}x${now.window.height} window`)
+  },
+  {
+    name: 'columns-filled',
+    check: ({ now }) => columnFaults(now)
   },
   {
     // The fuzz has no zoom action, so the board is always at Fit: an action that zooms needs this rule to skip after it.
@@ -160,36 +193,46 @@ export const RULES = [
     name: 'reload-keeps-layout-and-pins',
     check: ({ now, before, action }) => {
       if (action?.kind !== 'reload') return []
-      // A card whose content lasts the visit only may change height on a reload, and each card stacked under it in its
-      // column must move by exactly as much: Recent's chips go (its bottom stays where it was), and so does Pinned's undo line
-      // (`undoLine`). A reload can bring back another tool than the one in use, and the Mode card's height follows the tool.
+      // A card whose content lasts the visit only may change height on a reload: Recent comes and goes with its chips, and
+      // Pinned loses its undo line (`undoLine`). A reload can bring back another tool than the one in use, and the Mode card's
+      // height follows the tool, as it does Recent's coming or going. The reading cards of such a card's column take up or
+      // give the difference. Each card below in the column moves by exactly as much, and the column's bottom card still ends
+      // where the column ended.
+      const [cardsBefore, cardsNow] = [unscrolled(before), unscrolled(now)]
+      const find = (cards, name) => cards.find((c) => c.name === name)
       const toolChanged = before.tool.mode !== now.tool.mode || before.tool.submode !== now.tool.submode
-      const mayChange = { [RECENT_CARD]: true, [PINNED_CARD]: before.undoLine, [MODE_CARD]: toolChanged }
-      const grew = (name) => {
-        const [was, is] = [before, now].map((page) => page.cards.find((c) => c.name === name))
-        return mayChange[name] && was?.shown && is?.shown ? is.rect.height - was.rect.height : 0
-      }
-      const above = (rect) => before.cards.filter((c) => c.shown && mayChange[c.name] && Math.abs(rect.x - c.rect.x) <= SLACK_PX &&
-        rect.y >= c.rect.y + c.rect.height)
-      const moved = before.cards.flatMap((was) => {
-        const is = now.cards.find((c) => c.name === was.name)
+      const recentShown = (cards) => find(cards, RECENT_CARD)?.shown ?? false
+      const recentChanged = recentShown(cardsBefore) !== recentShown(cardsNow)
+      const volatile = { [PINNED_CARD]: before.undoLine, [MODE_CARD]: toolChanged || recentChanged, [RECENT_CARD]: recentChanged }
+      const volatileColumns = new Set(cardsBefore.filter((c) => volatile[c.name]).map((c) => c.column))
+      const mayChange = (c) => volatile[c.name] || (volatileColumns.has(c.column) && (recentChanged || READING_CARDS.includes(c.name)))
+      // A column that comes or goes with Recent, alone in it, changes every width.
+      const columnsKept = Object.keys(before.columns).join() === Object.keys(now.columns).join()
+      const sides = columnsKept ? ['x', 'y', 'width', 'height'] : ['y', 'height']
+      const room = (c) => c?.shown ? c.rect.height + CARD_GAP_PX : 0
+      const moved = cardsBefore.flatMap((was, at) => {
+        const is = find(cardsNow, was.name)
         // Recent's history lasts the visit: a reload leaves it nothing but the current tool to list, which hides it, and can
         // bring back another tool than the one in use.
         const recentFollowsChips = was.name === RECENT_CARD && is && (is.shown ? toolChanged && now.recent.length > 0 : now.recent.every((r) => r.current))
         if (recentFollowsChips && is.shown !== was.shown) return []
         if (!is || is.shown !== was.shown) return [`the reload ${was.shown ? 'closed' : 'opened'} ${was.name}`]
-        // Recent's bottom stays on the desk's bottom, so a Recent that gets shorter ends lower, and the cards above it
-        // do not move it. Where the column has no room Recent stacks under them (desk.js placeRightColumn),
-        // so a Recent of the same height may still move with them.
-        const recentResized = was.name === RECENT_CARD && Math.abs(grew(was.name)) > SLACK_PX
-        const expected = {
-          ...was.rect,
-          y: recentResized ? was.rect.y - grew(was.name) : was.rect.y + above(was.rect).reduce((sum, c) => sum + grew(c.name), 0),
-          height: was.rect.height + grew(was.name)
-        }
-        const differs = (want) => ['x', 'y', 'width', 'height'].some((side) => Math.abs(is.rect[side] - want[side]) > SLACK_PX)
-        const moved = differs(expected) && differs(was.rect)
-        return was.shown && moved ? [`the reload moved ${was.name} from ${box(was.rect)} to ${box(is.rect)}`] : []
+        if (!was.shown || (!columnsKept && was.column === null)) return []
+        const inColumn = (c) => was.column !== null && c.column === was.column
+        const grownAbove = cardsBefore.slice(0, at).filter(inColumn).reduce((sum, c) => sum + room(find(cardsNow, c.name)) - room(c), 0)
+        const y = was.rect.y + grownAbove
+        const column = cardsNow.filter((c) => inColumn(c) && c.shown)
+        const isBottom = column.findLast((c) => !c.folded)?.name === was.name
+        // The bottom card ends as far over the column's end as the folded cards under it take.
+        const under = column.slice(column.findIndex((c) => c.name === was.name) + 1).reduce((sum, c) => sum + room(c), 0)
+        const columnEnd = () => Math.max(...cardsBefore.filter((c) => inColumn(c) && c.shown).map(bottomOf))
+        const scrolled = scrolls(before.columns[was.column]) || scrolls(now.columns[was.column])
+        const height = isBottom && !(scrolled && volatileColumns.has(was.column))
+          ? columnEnd() - under - y
+          : mayChange(was) ? is.rect.height : was.rect.height
+        const expected = { ...was.rect, y, height }
+        const differs = (want) => sides.some((side) => Math.abs(is.rect[side] - want[side]) > SLACK_PX)
+        return differs(expected) && differs(was.rect) ? [`the reload moved ${was.name} from ${box(was.rect)} to ${box(is.rect)}`] : []
       })
       const pins = (page) => page.pins.map((p) => p.label).join(', ')
       return [...moved, ...(pins(now) === pins(before) ? [] : [`the reload changed the pins from ${pins(before)} to ${pins(now)}`])]

@@ -56,15 +56,38 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   symbols), so that group's tree is four levels deep and the others three.
 - **Symbol entry**: a symbol of the Mode card's tree that comes in several sizes or colours; its sizes or colours are its variants,
   one level below it, each a tool.
-- **Desk**: the solve page's work area under its top bar, holding the cards; its layout is fitted to the window and puzzle when
-  the desk opens fresh, when Reset layout is pressed, and when the window changes size while no card has been moved or
-  resized. The places the solver gives cards hold for every puzzle; the cards' sizes hold only for the puzzle they were set on.
-- **Automatic size**: a card's width or height while the solver has not dragged that edge: the size a fresh load would
-  give it. Mode and Mouse are as tall as the tallest of the pinned tools and the current tool; in a column the solver
-  has not changed, Rules takes the rest of it, and under a Rules card the solver sized or moved, Mouse takes the rest of the column, and Recent is as tall as its chips (#306), both ending on the desk's bottom. A double-click on a dragged edge's
-  handle makes that axis automatic again, and the card's place too once no size of it is the solver's; Reset layout
-  does it for every card.
-- **Card**: one movable, resizable panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state, size and place stay: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one. Recent's room in its column is kept while it is hidden.
+- **Desk**: the solve page's work area under its top bar, holding the cards in three docked columns that fill it: a side
+  column of Rules then Mouse, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
+  columns leave and the full height. A side card's title bar drags it to another slot of either side column, where a drop
+  line shows it will land. One layout, the side columns' widths and the Board's beside them, which column **Bar** moved
+  last, each column's cards top to bottom, the card heights a **Bar** set and the folded cards, is saved for every puzzle. A side column with no card shown goes away,
+  and the Board takes its width. A window too narrow for the saved widths and the Board's takes room first from the Board,
+  down to its grid's width at the current zoom; then from the side columns, down to their smallest widths, the one whose
+  column Bar moved last after the other (the left first before any has), the column with the open Pinned card no further
+  than the width that wraps no pin's name; then from the Board and its grid, down to the Board's smallest. None of it is
+  saved; past that the desk scrolls sideways.
+- **Bar**: a thin strip with a grip mark, dragged, or moved 10px by an arrow key. The one between a side column and the
+  Board widens the column and narrows the Board or the reverse. The one between two shown cards of a side column sets the
+  upper card's height: the cards below move with it and the column's bottom unfolded card takes or gives the difference,
+  neither going under its smallest height, which for Pinned, Mode and Recent is the whole of its content. Under a folded
+  card, or with only folded cards below, it is a plain gap. What a Bar leaves is saved, until Reset layout. Not the top
+  bar.
+- **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
+  from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout; a
+  width a **Bar** set is saved and wins. Each
+  side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
+  the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Bar
+  set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole
+  content, and the column itself scrolls only when that, with Rules and Mouse at their smallest, does not fit.
+- **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
+- **Reading card**: Rules or Mouse, the side cards that are read and scroll inside when their column is short of room,
+  down to a least height (Rules 80px, Mouse 140px). Not a **Tool card**.
+- **Tool card**: Pinned, Mode or Recent, the side cards that pick a tool. A short column never cuts one under its
+  content: the reading cards give first, and past them the column scrolls (Chris, 2026-12-05).
+- **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
+  back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card. Folded cards are
+  saved in the desk's layout; Reset layout unfolds every card. The title bar's buttons that act on the body (Rules' −/+, Pinned's
+  Unpin all) are hidden while folded. The Board cannot fold. Not closing a card.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the

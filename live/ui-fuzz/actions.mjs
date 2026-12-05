@@ -1,7 +1,7 @@
 // Each action is one step that leaves the mouse up, no key held and no list or dialog open, so a shrunk list reads as plain
 // steps and replays from its numbers. A list names its puzzle first, so its path replays on the same one.
 import fc from 'fast-check'
-import { CARDS, readDeskInPage } from '../desk-layout.mjs'
+import { cardBar, CARDS, columnBar, dragCardBar, dragColumnBar, liftCard, moveCard, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
@@ -22,7 +22,12 @@ const UNDO_KEY = 'Control+z'
 const REDO_KEY = 'Control+y'
 export const AREAS = ['bar', 'board', 'pinned', 'mode', 'recent', 'layout', 'theme']
 const FOCUS_FACTOR = 5
-const HANDLES = ['top', 'right', 'bottom', 'left', 'top-left', 'top-right', 'bottom-right', 'bottom-left']
+const SIDES = ['left', 'right']
+// Where a moved card is dropped: a slot beside another side card, or the Board's end a side column with no card would take.
+const DROPS = [...CLOSEABLE_CARDS, ...SIDES.map((side) => `${side} end of the Board`)]
+const BOARD_END_INSET_PX = 20
+const SLOTS = ['above', 'below']
+const FOLDS = ['arrow', 'double-click']
 const MOVES = [-240, -80, -20, 0, 20, 80, 240]
 const MOVE = fc.nat({ max: MOVES.length - 1 })
 const DRAG_MOVES = 5
@@ -75,9 +80,9 @@ const card = (page, name) => page.getByRole('region', { name, exact: true })
 const settingsDialog = (page) => page.getByRole('dialog', { name: 'Settings' })
 const isDisabled = (locator) => locator.evaluate((node) => node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true')
 
-// What a step that found its control under another card resolves to: a solver may drag a card over another (desk.js keeps
-// only the fitted cards apart), and a click there reaches the card on top, so the step does nothing.
-const COVERED = 'covered by another card'
+// What a step that found its control under something else (an open list or popup) resolves to: a click there reaches what
+// is on top, so the step does nothing.
+const COVERED = 'covered by something else'
 
 async function reachable (locator) {
   await locator.scrollIntoViewIfNeeded()
@@ -107,13 +112,21 @@ async function clickNth (locator, pick, none) {
 const CARD_CLOSED = 'card closed'
 
 const isOpen = (page, name) => card(page, name).isVisible()
+const heading = (page, name) => card(page, name).locator('.ui-head h2')
 
-const inOpenCard = (name, run) => async (page, arg) => await isOpen(page, name) ? run(page, arg) : CARD_CLOSED
+const isFolded = (page, name) => button(card(page, name), `Unfold ${name} card`).isVisible()
+
+// A step inside a card needs it on the desk with its body showing.
+const inOpenCard = (name, run) => async (page, arg) => {
+  if (!await isOpen(page, name)) return CARD_CLOSED
+  if (await isFolded(page, name)) return 'card folded'
+  return run(page, arg)
+}
 
 async function headingCentre (page, name) {
   const section = card(page, name)
   if (!await section.isVisible()) return null
-  const box = await section.locator('.ui-head h2').boundingBox()
+  const box = await heading(page, name).boundingBox()
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
@@ -127,6 +140,23 @@ async function mouseDrag (page, from, dx, dy, midway) {
   } finally {
     await page.mouse.up()
   }
+}
+
+const NO_BAR = 'no bar to drag'
+
+// A bar is off the desk with its column or card, and a bar that can move nothing is not drawn.
+async function dragBar (bar, drag) {
+  if (!await bar.isVisible()) return NO_BAR
+  if (!await reachable(bar)) return COVERED
+  await drag()
+}
+
+// A card already dropped on the Board's end stays where it is unless that column is off the desk.
+async function dropOnBoardEnd (page, name, side) {
+  const box = await card(page, 'Board').boundingBox()
+  const x = side === 'left' ? box.x + BOARD_END_INSET_PX : box.x + box.width - BOARD_END_INSET_PX
+  await liftCard(page, name, { x, y: box.y + box.height / 2 })
+  await page.mouse.up()
 }
 
 async function inSettings (page, inDialog) {
@@ -229,7 +259,7 @@ export const KINDS = [
     label: (i) => `resize to ${WINDOW_SIZES[i].width}x${WINDOW_SIZES[i].height}`,
     run: async (page, i) => {
       await page.setViewportSize(WINDOW_SIZES[i])
-      await waitForDeskRefit(page)
+      await waitForDeskSettled(page)
     }
   },
   {
@@ -376,27 +406,58 @@ export const KINDS = [
     }))
   },
   {
-    kind: 'card drag',
+    kind: 'column bar drag',
     area: 'layout',
     weight: 2,
-    arg: fc.tuple(fc.nat({ max: CARDS.length - 1 }), MOVE, MOVE),
-    label: ([c, dx, dy]) => `drag the ${CARDS[c]} card by ${MOVES[dx]} ${MOVES[dy]}`,
-    run: async (page, [c, dx, dy]) => {
-      const from = await headingCentre(page, CARDS[c])
-      if (!from) return CARD_CLOSED
-      await mouseDrag(page, from, MOVES[dx], MOVES[dy])
+    arg: fc.tuple(fc.nat({ max: SIDES.length - 1 }), MOVE),
+    label: ([side, dx]) => `drag the ${SIDES[side]} column bar by ${MOVES[dx]}`,
+    run: (page, [side, dx]) => dragBar(columnBar(page, SIDES[side]), () => dragColumnBar(page, SIDES[side], MOVES[dx]))
+  },
+  {
+    kind: 'card bar drag',
+    area: 'layout',
+    weight: 2,
+    // Picked among the bars drawn: most cards have none, the bottom card of each column and a card over closed ones.
+    arg: fc.tuple(PICK, MOVE),
+    label: ([pick, dy]) => `drag drawn card bar ${pick} by ${MOVES[dy]}`,
+    run: async (page, [pick, dy]) => {
+      const drawn = []
+      for (const name of CLOSEABLE_CARDS) if (await cardBar(page, name).isVisible()) drawn.push(name)
+      if (!drawn.length) return NO_BAR
+      const name = drawn[pick % drawn.length]
+      return (await dragBar(cardBar(page, name), () => dragCardBar(page, name, MOVES[dy]))) ?? `the bar under ${name}`
     }
   },
   {
-    kind: 'card resize',
+    kind: 'card move',
+    area: 'layout',
+    weight: 3,
+    arg: fc.tuple(fc.nat({ max: CLOSEABLE_CARDS.length - 1 }), fc.nat({ max: DROPS.length - 1 }), fc.constantFrom(...SLOTS)),
+    label: ([c, to, where]) => `move the ${CLOSEABLE_CARDS[c]} card ${to < CLOSEABLE_CARDS.length ? `${where} the ${DROPS[to]} card` : `to the ${DROPS[to]}`}`,
+    run: async (page, [c, to, where]) => {
+      const name = CLOSEABLE_CARDS[c]
+      if (!await isOpen(page, name)) return CARD_CLOSED
+      const target = DROPS[to]
+      if (target === name) return 'onto itself'
+      if (to < CLOSEABLE_CARDS.length && !await isOpen(page, target)) return 'target closed'
+      if (!await reachable(heading(page, name))) return COVERED
+      if (to < CLOSEABLE_CARDS.length) await moveCard(page, name, where, target)
+      else await dropOnBoardEnd(page, name, SIDES[to - CLOSEABLE_CARDS.length])
+    }
+  },
+  {
+    kind: 'fold card',
     area: 'layout',
     weight: 2,
-    arg: fc.tuple(fc.nat({ max: CARDS.length - 1 }), fc.nat({ max: HANDLES.length - 1 }), MOVE, MOVE),
-    label: ([c, h, dx, dy]) => `resize the ${CARDS[c]} card from its ${HANDLES[h]} edge by ${MOVES[dx]} ${MOVES[dy]}`,
-    run: async (page, [c, h, dx, dy]) => {
-      if (!await isOpen(page, CARDS[c])) return CARD_CLOSED
-      const box = await card(page, CARDS[c]).getByTestId(`resize-${HANDLES[h]}`).boundingBox()
-      await mouseDrag(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, MOVES[dx], MOVES[dy])
+    arg: fc.tuple(fc.nat({ max: CLOSEABLE_CARDS.length - 1 }), fc.constantFrom(...FOLDS)),
+    label: ([c, by]) => `fold or unfold the ${CLOSEABLE_CARDS[c]} card by ${by === 'arrow' ? 'its arrow' : 'a double-click on its title'}`,
+    run: async (page, [c, by]) => {
+      const name = CLOSEABLE_CARDS[c]
+      if (!await isOpen(page, name)) return CARD_CLOSED
+      const control = by === 'arrow' ? card(page, name).getByRole('button', { name: /^(Fold|Unfold) / }) : heading(page, name)
+      if (!await reachable(control)) return COVERED
+      if (by === 'arrow') await control.click()
+      else await control.dblclick()
     }
   },
   {
@@ -415,7 +476,7 @@ export const KINDS = [
         blur: () => page.evaluate(() => window.dispatchEvent(new Event('blur')))
       }[how]
       await mouseDrag(page, from, MOVES[MOVES.length - 2], MOVES[MOVES.length - 2], midway)
-      if (how === 'resize') await waitForDeskRefit(page)
+      if (how === 'resize') await waitForDeskSettled(page)
     }
   },
   {
@@ -510,10 +571,9 @@ export const KINDS = [
   }
 ]
 
-// The desk refits a fitted layout on a timer once the window stops changing (`REFIT_DELAY_MS`, desk.js), after
-// `setViewportSize` has returned, so the step waits until the cards' rectangles stop moving: a snapshot taken before
-// would be a layout still on its way, and a reload compared against it would look like a move.
-const waitForDeskRefit = (page) => settle(() => page.evaluate(readDeskInPage, CARDS))
+// The desk lays out again and the board refits in a ResizeObserver after `setViewportSize` has returned, so the step
+// waits until the cards' rectangles stop moving: a snapshot taken before would be a layout still on its way.
+const waitForDeskSettled = (page) => settle(() => page.evaluate(readDeskInPage, CARDS))
 
 // `kind` and `arg` are what `rules.mjs` reads of the step.
 function commandOf (k, arg) {
@@ -538,14 +598,6 @@ export const actionList = (puzzles, { maxActions = DEFAULT_MAX_ACTIONS, replayPa
   const action = fc.oneof(...KINDS.map((k) => ({ weight: weight(k), arbitrary: k.arg.map((arg) => commandOf(k, arg)) })))
   return fc.commands([action], { maxCommands: maxActions, size: 'max', replayPath }).map((commands) => ({ puzzle, actions: commands, toString: () => String(commands) }))
 })
-
-// An action's argument as the tables above index it: a card by name, a resize handle, a move in pixels.
-const cardArg = (name) => CARDS.indexOf(name)
-const handleArg = (name) => HANDLES.indexOf(name)
-const moveArg = (px) => MOVES.indexOf(px)
-export const dragAction = (name, dx, dy) => ['card drag', [cardArg(name), moveArg(dx), moveArg(dy)]]
-export const interruptedDragAction = (name, how) => ['interrupted drag', [cardArg(name), how]]
-export const resizeAction = (name, edge, dx, dy) => ['card resize', [cardArg(name), handleArg(edge), moveArg(dx), moveArg(dy)]]
 
 export function scriptedList (actions) {
   return actions.map(([kind, arg]) => {

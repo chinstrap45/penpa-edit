@@ -1,11 +1,11 @@
 // The Mouse card can be closed: its × hides it, the top bar's Cards menu shows and hides it, the closed state
-// survives a reload, and with Mouse closed the fitted layout gives Rules the left column's whole height.
+// survives a reload, and with Mouse closed the desk gives Rules the left column's whole height.
 // Read through the cards' bounding boxes; the clicks are real.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, toggleInCardsMenu, useBrowser, waitForDesk, cellSize } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { TOP_MARGIN_PX, dragFrom, headPoint, readDeskInPage } from './desk-layout.mjs'
+import { TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
 
 // The link carries rules: with none there is no Rules card.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
@@ -67,13 +67,14 @@ describe('The Mouse card closes and reopens', () => {
     await settleTo(async () => (await read(page)).cards.Mouse === null, true, 'the menu hides Mouse again')
   })
 
-  it('gives Mouse its place back under Rules after a card was moved while Mouse was closed', async () => {
+  it('gives Mouse its place back under Rules after the window changed size while Mouse was closed', async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const before = await read(page)
     await page.getByRole('button', { name: 'Close Mouse card' }).click()
     await settleTo(() => fillsColumn(page), true)
-    await dragFrom(page, await headPoint(page, 'Board'), 30, 20)
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.setViewportSize(FULL_HD.viewport)
     await reopenFromMenu(page)
     assertSameSplit(await read(page), before)
   })

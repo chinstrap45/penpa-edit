@@ -8,14 +8,18 @@ import { RULES, ruleViolations } from '../live/ui-fuzz/rules.mjs'
 
 const LIGHT = 'rgb(251, 250, 247)'
 const DARK = 'rgb(34, 37, 44)'
-const card = (name, x, y, width, height, extra = {}) => ({ name, shown: true, rect: { x, y, width, height }, heading: { text: name, lines: 1 }, background: LIGHT, ...extra })
+const COLUMN_OF = { Rules: 'left', Mouse: 'left', Pinned: 'right', Mode: 'right', Recent: 'right' }
+const card = (name, x, y, width, height, extra = {}) => ({ name, column: COLUMN_OF[name] ?? null, folded: false, shown: true, rect: { x, y, width, height }, heading: { text: name, lines: 1 }, background: LIGHT, ...extra })
+// A side column from y 72 to 888, as the quiet page's are; `scrollHeight` past 816 makes it one that scrolls.
+const column = (x, width, extra = {}) => ({ rect: { x, y: 72, width, height: 816 }, scrollTop: 0, scrollHeight: 816, clientHeight: 816, ...extra })
 const pin = (shortcut, label, current = false) => ({ shortcut, label, current })
 
 // A snapshot of a quiet solve page at 1400x900, as `page-state.mjs` reads one: each field a test leaves alone holds.
 function quietPage (overrides = {}) {
   return {
     window: { width: 1400, height: 900 },
-    cards: [card('Board', 290, 72, 700, 816), card('Rules', 15, 72, 260, 61), card('Mouse', 15, 143, 260, 745), card('Pinned', 1005, 72, 380, 96)],
+    cards: [card('Board', 290, 72, 700, 816), card('Rules', 15, 72, 260, 61), card('Mouse', 15, 143, 260, 745), card('Pinned', 1005, 72, 380, 816)],
+    columns: { left: column(15, 260), right: column(1005, 380) },
     boardLabel: { text: 'Sudoku Normal', lines: 1 },
     toolName: 'Sudoku Normal',
     boardScroll: { width: 698, clientWidth: 698, height: 786, clientHeight: 786 },
@@ -61,34 +65,6 @@ describe('the UI fuzz rules', () => {
     it('leaves a closed card out', () => {
       assert.deepEqual(check('cards-do-not-overlap', { cards: [card('Board', 0, 0, 100, 100), card('Mouse', 50, 50, 100, 100, { shown: false })] }), [])
     })
-    describe('on a layout the solver made by dragging or resizing a card, until Reset layout', () => {
-      const apart = [card('Board', 0, 0, 100, 100), card('Mode', 100, 50, 50, 100)]
-      const over = [card('Board', 0, 0, 100, 100), card('Mode', 80, 50, 50, 100)]
-      it('holds when the solver places a card over another', () => {
-        for (const placing of ['card drag', 'card resize', 'interrupted drag']) {
-          assert.deepEqual(check('cards-do-not-overlap', { cards: over }, { before: { cards: apart }, action: action(placing), history: ['click', placing] }), [], placing)
-        }
-      })
-      it('holds while an overlap the solver made stays', () => {
-        for (const placing of ['card drag', 'card resize', 'interrupted drag']) {
-          assert.deepEqual(check('cards-do-not-overlap', { cards: over }, { before: { cards: over }, action: action('resize', 0), history: ['click', placing, 'resize'] }), [], placing)
-        }
-      })
-      it('fails for a pair a later step makes overlap, such as a smaller window', () => {
-        const cards = [...apart, card('Pinned', 200, 0, 100, 100)]
-        const squeezed = [over[0], over[1], card('Pinned', 200, 0, 100, 100)]
-        assert.deepEqual(check('cards-do-not-overlap', { cards: squeezed }, { before: { cards }, action: action('resize', 0), history: ['card drag', 'resize'] }),
-          ['Board and Mode overlap by 20x50 px, after a step that placed no card'])
-      })
-      it('fails for a pair that newly overlaps when checked after the last step', () => {
-        assert.deepEqual(check('cards-do-not-overlap', { cards: over }, { before: { cards: apart }, action: null, history: ['card resize', 'click'] }),
-          ['Board and Mode overlap by 20x50 px, after a step that placed no card'])
-      })
-      it('asks for the page\'s own layout again after Reset layout', () => {
-        assert.deepEqual(check('cards-do-not-overlap', { cards: over }, { before: { cards: over }, action: action('click', 0), history: ['card drag', 'reset layout', 'click'] }),
-          ['Board and Mode overlap by 20x50 px'])
-      })
-    })
   })
 
   describe('cards-inside-window', () => {
@@ -106,6 +82,54 @@ describe('the UI fuzz rules', () => {
     })
     it('leaves a closed card out', () => {
       assert.deepEqual(check('cards-inside-window', { cards: [card('Mouse', -50, 0, 100, 100, { shown: false })] }), [])
+    })
+    it('lets a card of a column that scrolls lie past the column\'s visible top or bottom, but not past the window\'s side', () => {
+      const scrolled = { columns: { left: column(15, 260, { scrollTop: 5, scrollHeight: 821 }) } }
+      assert.deepEqual(check('cards-inside-window', { ...scrolled, cards: [card('Rules', 15, -40, 260, 96), card('Mouse', 15, 890, 260, 96)] }), [])
+      assert.deepEqual(check('cards-inside-window', { ...scrolled, cards: [card('Mouse', -50, 890, 260, 96)] }),
+        ['Mouse (-50,890 260x96) is not inside the 1400x900 window'])
+    })
+    it('fails for a card past the window\'s bottom in a column that does not scroll', () => {
+      assert.deepEqual(check('cards-inside-window', { cards: [card('Mouse', 15, 890, 260, 96)] }),
+        ['Mouse (15,890 260x96) is not inside the 1400x900 window'])
+    })
+  })
+
+  describe('columns-filled', () => {
+    const left = (cards, extra) => check('columns-filled', { cards, columns: { left: column(15, 260, extra) } })
+    const rules = (y, height, extra) => card('Rules', 15, y, 260, height, extra)
+    const mouse = (y, height, extra) => card('Mouse', 15, y, 260, height, extra)
+    it('holds for cards one gap apart from the column\'s top to its bottom, in whatever order the snapshot lists them', () => {
+      assert.deepEqual(left([rules(72, 61), mouse(143, 745)]), [])
+      assert.deepEqual(left([mouse(72, 745), rules(827, 61)]), [])
+    })
+    it('holds within rounding', () => {
+      assert.deepEqual(left([rules(72.5, 61), mouse(143, 744.5)]), [])
+    })
+    it('fails for a gap above, between or below the cards, naming the column', () => {
+      assert.deepEqual(left([rules(102, 61), mouse(173, 715)]), ['the left column has a 30 px gap above Rules'])
+      assert.deepEqual(left([rules(72, 61), mouse(183, 705)]), ['the left column has a 40 px gap above Mouse'])
+      assert.deepEqual(left([rules(72, 61), mouse(143, 700)]), ['the left column has a 45 px gap below Mouse'])
+    })
+    it('fails for two cards closer than their gap, and for a card over another', () => {
+      assert.deepEqual(left([rules(72, 61), mouse(133, 755)]), ['the left column has a 10 px overlap above Mouse'])
+      assert.deepEqual(left([rules(72, 200), mouse(143, 745)]), ['the left column has a 139 px overlap above Mouse'])
+    })
+    it('names the right column too', () => {
+      assert.deepEqual(check('columns-filled', { cards: [card('Pinned', 1005, 72, 380, 96)] }), ['the right column has a 720 px gap below Pinned'])
+    })
+    it('asks no bottom of a column whose shown cards are all folded, and leaves a closed card out', () => {
+      assert.deepEqual(left([rules(72, 28, { folded: true }), mouse(110, 28, { folded: true })]), [])
+      assert.deepEqual(left([rules(72, 816), mouse(0, 0, { shown: false })]), [])
+    })
+    it('fails for a column whose bottom unfolded card stops short with a folded card under it', () => {
+      assert.deepEqual(left([rules(72, 100), mouse(182, 28, { folded: true })]), ['the left column has a 678 px gap below Mouse'])
+    })
+    it('reads a column that scrolls by its scrolled content', () => {
+      const scrolled = { scrollTop: 5, scrollHeight: 900 }
+      assert.deepEqual(left([rules(67, 61), mouse(138, 829)], scrolled), [])
+      assert.deepEqual(left([rules(67, 61), mouse(158, 809)], scrolled), ['the left column has a 20 px gap above Mouse'])
+      assert.deepEqual(left([rules(67, 61), mouse(118, 849)], scrolled), ['the left column has a 20 px overlap above Mouse'])
     })
   })
 
@@ -206,15 +230,9 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(check('reload-keeps-layout-and-pins', { cards }, { action: action('reload') }), [])
     })
     it('fails when a reload moves a card', () => {
-      const cards = quietPage().cards.map((c) => c.name === 'Pinned' ? card('Pinned', 1005, 300, 380, 96) : c)
+      const cards = quietPage().cards.map((c) => c.name === 'Pinned' ? card('Pinned', 1005, 300, 380, 816) : c)
       assert.deepEqual(check('reload-keeps-layout-and-pins', { cards }, { action: action('reload') }),
-        ['the reload moved Pinned from 1005,72 380x96 to 1005,300 380x96'])
-    })
-    it('holds when a reload empties Recent and its card gets shorter with its bottom where it was, but fails when it moves', () => {
-      const before = { cards: [card('Recent', 1005, 326, 380, 136)], recent: [pin(null, 'Line Normal')] }
-      assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: [card('Recent', 1005, 364, 380, 98)] }, { action: action('reload'), before }), [])
-      assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: [card('Recent', 1005, 300, 380, 98)] }, { action: action('reload'), before }),
-        ['the reload moved Recent from 1005,326 380x136 to 1005,300 380x98'])
+        ['the reload moved Pinned from 1005,72 380x816 to 1005,300 380x816'])
     })
     const withRecent = (shown) => [card('Recent', 1005, 326, 380, 136, { shown })]
     const reloaded = (was, is, extra = {}) => check('reload-keeps-layout-and-pins', { cards: withRecent(is.length > 0), recent: is, ...extra },
@@ -232,50 +250,74 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(reloaded([], LINE, { tool: { mode: 'line', submode: '1', style: 5 } }), [])
       assert.deepEqual(reloaded([], LINE), ['the reload opened Recent'])
     })
-    describe('when Pinned shrinks and Recent shrinks with its bottom on the desk\'s bottom (#392)', () => {
-      const column = (pinnedHeight, recentY, recentHeight) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Recent', 1006, recentY, 380, recentHeight)]
-      const before = { undoLine: true, cards: column(124.375, 808, 80), recent: [pin(null, 'Line Normal')] }
-      it('holds when Recent\'s bottom stays put while Pinned gets shorter', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 832, 56) }, { action: action('reload'), before }), [])
-      })
-      it('fails when Recent\'s bottom moves', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 810, 56) }, { action: action('reload'), before }),
-          ['the reload moved Recent from 1006,808 380x80 to 1006,810 380x56'])
-      })
-    })
     describe('when Pinned showed a preset\'s undo line, which a reload drops', () => {
-      const column = (pinnedHeight, modeY) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Mode', 1006, modeY, 380, 98)]
-      it('holds when Pinned gets shorter and the cards under it move up by as much', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 178) }, { action: action('reload'), before: { undoLine: true, cards: column(124.375, 206) } }), [])
+      // Mode is the column's bottom card, so it ends at 900 whatever is above it.
+      const stack = (pinnedHeight, modeY, modeHeight = 900 - modeY) => [card('Pinned', 1006, 72, 380, pinnedHeight), card('Mode', 1006, modeY, 380, modeHeight)]
+      const before = { undoLine: true, cards: stack(124, 206) }
+      const reload = (cards, was = before) => check('reload-keeps-layout-and-pins', { cards }, { action: action('reload'), before: was })
+      it('holds when Pinned gets shorter and the bottom card moves up by as much, still ending where it did', () => {
+        assert.deepEqual(reload(stack(96, 178)), [])
       })
       it('holds when a card under Pinned has the same rectangle after the reload as before', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 206) }, { action: action('reload'), before: { undoLine: true, cards: column(124.375, 206) } }), [])
+        assert.deepEqual(reload(stack(96, 206)), [])
       })
       it('fails when a card under Pinned moves by another amount', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 190) }, { action: action('reload'), before: { undoLine: true, cards: column(124.375, 206) } }),
-          ['the reload moved Mode from 1006,206 380x98 to 1006,190 380x98'])
+        assert.deepEqual(reload(stack(96, 190)), ['the reload moved Mode from 1006,206 380x694 to 1006,190 380x710'])
+      })
+      it('fails when the bottom card ends short of where the column ended', () => {
+        assert.deepEqual(reload(stack(96, 178, 694)), ['the reload moved Mode from 1006,206 380x694 to 1006,178 380x694'])
       })
       it('fails when Pinned changes height with no undo line shown', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: column(96.1875, 178) }, { action: action('reload'), before: { cards: column(124.375, 206) } }),
-          ['the reload moved Pinned from 1006,72 380x124.375 to 1006,72 380x96.1875', 'the reload moved Mode from 1006,206 380x98 to 1006,178 380x98'])
+        assert.deepEqual(reload(stack(96, 178), { cards: before.cards }),
+          ['the reload moved Pinned from 1006,72 380x124 to 1006,72 380x96'])
       })
     })
     describe('when the reload changes the tool (#263), which sets the Mode card\'s height (#252)', () => {
       const LINE = { mode: 'lineE', submode: '3', style: 3 }
       const SURFACE = { mode: 'surface', submode: null, style: 1 }
-      const column = (modeHeight, recentY) => [card('Pinned', 969, 72, 380, 120), card('Mode', 969, 202, 380, modeHeight), card('Recent', 969, recentY, 380, 98)]
-      const before = { tool: LINE, cards: column(137.71875, 350) }
+      const stack = (modeHeight, recentY) => [card('Pinned', 969, 72, 380, 120), card('Mode', 969, 202, 380, modeHeight), card('Recent', 969, recentY, 380, 900 - recentY)]
+      const before = { tool: LINE, cards: stack(138, 350) }
       it('holds when Mode changes height and the cards under it move by as much', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { tool: SURFACE, cards: column(168.71875, 381) }, { action: action('reload'), before }), [])
+        assert.deepEqual(check('reload-keeps-layout-and-pins', { tool: SURFACE, cards: stack(169, 381) }, { action: action('reload'), before }), [])
       })
       it('fails when a card under Mode moves by another amount', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { tool: SURFACE, cards: column(168.71875, 400) }, { action: action('reload'), before }),
-          ['the reload moved Recent from 969,350 380x98 to 969,400 380x98'])
+        assert.deepEqual(check('reload-keeps-layout-and-pins', { tool: SURFACE, cards: stack(169, 400) }, { action: action('reload'), before }),
+          ['the reload moved Recent from 969,350 380x550 to 969,400 380x500'])
       })
       it('fails when Mode changes height and the tool did not change', () => {
-        assert.deepEqual(check('reload-keeps-layout-and-pins', { tool: LINE, cards: column(168.71875, 381) }, { action: action('reload'), before }),
-          ['the reload moved Mode from 969,202 380x137.71875 to 969,202 380x168.71875', 'the reload moved Recent from 969,350 380x98 to 969,381 380x98'])
+        assert.deepEqual(check('reload-keeps-layout-and-pins', { tool: LINE, cards: stack(169, 381) }, { action: action('reload'), before }),
+          ['the reload moved Mode from 969,202 380x138 to 969,202 380x169'])
       })
+    })
+    it('holds when a column that scrolls comes back unscrolled, its cards where they were in it', () => {
+      const cards = (y) => [card('Rules', 15, y, 260, 80), card('Mouse', 15, y + 90, 260, 740)]
+      const before = { cards: cards(67), columns: { left: column(15, 260, { scrollTop: 5, scrollHeight: 830 }) } }
+      const now = { cards: cards(72), columns: { left: column(15, 260, { scrollHeight: 830 }) } }
+      assert.deepEqual(check('reload-keeps-layout-and-pins', now, { action: action('reload'), before }), [])
+    })
+    describe('when Recent was moved above other cards, and the reload takes it away', () => {
+      const LINE_TOOL = [pin(null, 'Line > Normal')]
+      const before = { recent: LINE_TOOL, cards: [card('Recent', 15, 72, 260, 90, { column: 'left' }), card('Rules', 15, 172, 260, 200), card('Mouse', 15, 382, 260, 506)] }
+      const reload = (cards) => check('reload-keeps-layout-and-pins', { cards, recent: [] }, { action: action('reload'), before })
+      const gone = card('Recent', 0, 0, 0, 0, { column: 'left', shown: false })
+      it('holds when the cards under it move up into its room, a reading card taking more height', () => {
+        assert.deepEqual(reload([gone, card('Rules', 15, 72, 260, 240), card('Mouse', 15, 322, 260, 566)]), [])
+      })
+      it('fails when a card under it moves by another amount', () => {
+        assert.deepEqual(reload([gone, card('Rules', 15, 72, 260, 240), card('Mouse', 15, 350, 260, 538)]),
+          ['the reload moved Mouse from 15,382 260x506 to 15,350 260x538'])
+      })
+    })
+    it('holds when Recent, alone in its column, goes and the Board takes its width', () => {
+      const before = { recent: [pin(null, 'Line > Normal')], cards: [card('Board', 15, 72, 700, 816), card('Recent', 729, 72, 380, 816)], columns: { right: column(729, 380) } }
+      const now = { recent: [], cards: [card('Board', 15, 72, 1094, 816), card('Recent', 0, 0, 0, 0, { shown: false })], columns: {} }
+      assert.deepEqual(check('reload-keeps-layout-and-pins', now, { action: action('reload'), before }), [])
+    })
+    it('fails when a reload moves a folded card under the bottom card', () => {
+      const cards = (y) => [card('Rules', 15, 72, 260, 778), card('Mouse', 15, y, 260, 28, { folded: true })]
+      assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: cards(860) }, { action: action('reload'), before: { cards: cards(860) } }), [])
+      assert.deepEqual(check('reload-keeps-layout-and-pins', { cards: cards(830) }, { action: action('reload'), before: { cards: cards(860) } }),
+        ['the reload moved Mouse from 15,860 260x28 to 15,830 260x28'])
     })
     it('fails when a reload drops a pin', () => {
       assert.deepEqual(check('reload-keeps-layout-and-pins', { pins: [pin('Z', 'Surface')] }, { action: action('reload') }),
@@ -328,7 +370,11 @@ describe('the unpin action (#295)', () => {
     const region = {
       isVisible: async () => true,
       locator: (selector) => { log.looked.push(selector); return selector === UNPIN_SELECTOR ? chipButtons : { count: async () => 0 } },
-      getByRole: (role, { name }) => { log.looked.push(`${role} ${name}`); return { count: async () => 1, nth: () => { log.clicked++; throw new Error('clicked Unpin all') } } }
+      getByRole: (role, { name }) => {
+        if (name === 'Unfold Pinned card') return { isVisible: async () => false }
+        log.looked.push(`${role} ${name}`)
+        return { count: async () => 1, nth: () => { log.clicked++; throw new Error('clicked Unpin all') } }
+      }
     }
     return { page: { getByRole: () => region }, log }
   }
@@ -362,12 +408,28 @@ describe('the actions inside a closable card (#342)', () => {
     }
   })
 
+  // A page where every card is open and `foldedName` is folded: only its Unfold button shows, and nothing else answers.
+  const pageWithFolded = (foldedName) => ({
+    evaluate: async () => { throw new Error('asked the page before checking the card') },
+    getByRole: () => ({
+      isVisible: async () => true,
+      getByRole: (role, { name }) => {
+        if (role !== 'button' || name !== `Unfold ${foldedName} card`) throw new Error(`looked for the ${role} ${name} before checking the card`)
+        return { isVisible: async () => true }
+      }
+    })
+  })
+
   for (const [name, kinds] of Object.entries(INSIDE)) {
     for (const kind of kinds) {
       it(`${kind} skips, touching nothing else, when the ${name} card is closed and the others are open`, async () => {
         const action = KINDS.find((k) => k.kind === kind)
         // An argument of the shape the kind draws, so the skip is the check's and not a failure to unpack one.
         assert.equal(await action.run(pageWithClosed(name), fc.sample(action.arg, 1)[0]), 'card closed')
+      })
+      it(`${kind} skips, touching nothing else, when the ${name} card is folded`, async () => {
+        const action = KINDS.find((k) => k.kind === kind)
+        assert.equal(await action.run(pageWithFolded(name), fc.sample(action.arg, 1)[0]), 'card folded')
       })
     }
   }

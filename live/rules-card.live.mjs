@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { loadLink, newBoardSolveLink, openSolvePage, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { dragFrom, headPoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -81,7 +80,6 @@ describe('the Rules card', () => {
     for (const [first, second] of [[withRules, without], [without, withRules]]) {
       const page = await open(SIX_LINES)
       await loadLink(page, first)
-      await dragFrom(page, await headPoint(page, 'Pinned'), 0, 30)
       await loadLink(page, second)
       if (second === without) {
         assert.equal(await page.getByRole('region', { name: 'Rules' }).count(), 0, 'a link with no rules shows no Rules card')

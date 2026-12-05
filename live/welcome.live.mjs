@@ -46,7 +46,7 @@ describe('the welcome dialog on a first visit', () => {
     assert.deepEqual(columns.map(({ top, ...column }) => column), [
       ['Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
       ['Try a guess', 'Press Try, then keep or discard everything you entered since.'],
-      ['Make it yours', 'Drag a card by its title, resize it from any edge, close it with ×.']
+      ['Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.']
     ].map(([heading, line]) => ({ parts: ['svg', 'h3', 'p'], hidden: 'true', heading, line })))
     assert.equal(new Set(columns.map((column) => column.top)).size, 1, 'side by side')
     assert.equal(await welcomeBox(page).evaluate((host) => Math.round(host.shadowRoot.querySelector('[part~="dialog"]').getBoundingClientRect().width)), 660)

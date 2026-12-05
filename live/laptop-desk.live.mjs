@@ -1,24 +1,19 @@
 // solve.html on a laptop screen: the top bar keeps its title clear of the controls (centred, else at the left end,
 // else with smaller buttons, and only then cut short, the whole of it on hover), every top-bar button names itself on
-// hover, and the fitted desk puts Rules over Mouse with no card over another and the right column in order down to the
+// hover, and the desk puts Rules over Mouse with no card over another and the right column in order down to the
 // desk's bottom. Read through bounding boxes and scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, dragFrom, handlePoint, headPoint, keepEntries, overlappingCards, placedEntry } from './desk-layout.mjs'
-import { barButton, afterChange, cellSize, LONG_RULES_PUZZLE, LAYOUT_KEY, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
-import { readRecording } from './recordings.mjs'
+import { BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
+import { barButton, cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-
-const KILLER = (await readRecording('solve/killer')).header.source
 
 const browser = useBrowser()
 
 const LAPTOPS = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1536, height: 864 }]
 const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
-// desk.js's gap between the Board and a card beside it.
-const DESK_MARGIN_PX = 14
 const TRIAL_NARROW = { width: 1100, height: 720 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
@@ -26,22 +21,14 @@ const HEADING_GAP_PX = 12
 const MIN_AUTHOR_PX = 60
 // desk.css's --ui-bar-padding.
 const BAR_PADDING_PX = 14
-// The Board card's smallest width (desk.js's MIN_SIZE).
-const MIN_BOARD_WIDTH_PX = 240
 // Longer than a tooltip takes to show.
 const NO_TOOLTIP_MS = 600
 const HEAD_MAX_PX = 30
-// desk.js's EDGE_MARGIN_PX: the least room a dragged card keeps to the desk's edges.
-const EDGE_MARGIN_PX = 8
-// The share of the left column Rules stops at when Mouse needs the rest (Chris, 2026-11-17).
-const RULES_SHARE = 0.55
 
 const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n') }
 const LONG_LINE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Line Normal'] }
 // Shape's Mouse rows stand taller than the card's least height at the left column's width, so Mouse is sized to them.
 const LONG_SHAPE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Shape'] }
-const OTHER_PUZZLE = { ...LONG_RULES_FOURFOLD, size: 8 }
-const ONE_LINE_RULES = { ...LONG_RULES_PUZZLE, rules: 'Shade some cells.' }
 
 function readBarInPage () {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
@@ -532,25 +519,9 @@ describe('the desk on a laptop screen', () => {
     assert.equal(Rules.h > Mouse.h, true, `Rules ${Rules.h}px, Mouse ${Mouse.h}px`)
   })
 
-  for (const after of ['the fitted layout', 'a window resize']) {
-    it(`keeps a right-column card's resize in ${after}`, async () => {
-      const page = await open(LAPTOPS[1])
-      await deskSettled(page)
-      if (after === 'a window resize') {
-        await page.setViewportSize(LAPTOPS[2])
-        await deskSettled(page)
-      }
-      const before = (await deskSettled(page)).cards.Pinned
-      await dragFrom(page, await handlePoint(page, 'Pinned'), -30, 40)
-      const read = await deskSettled(page)
-      assert.deepEqual({ w: Math.round(read.cards.Pinned.w), h: Math.round(read.cards.Pinned.h) }, { w: Math.round(before.w) - 30, h: Math.round(before.h) + 40 })
-    })
-  }
-
-  it('restacks the right column when a card grows after the solver moved a card of another column', async () => {
+  it('moves the cards under Pinned down when Pinned grows', async () => {
     const page = await open(LAPTOPS[1])
     await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Board'), 20, 20)
     await page.evaluate(() => {
       const taller = document.createElement('div')
       taller.style.height = '120px'
@@ -559,7 +530,7 @@ describe('the desk on a laptop screen', () => {
     const read = await deskSettled(page)
     const { Pinned, Mode } = read.cards
     assert.equal(Mode.y >= Pinned.y + Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${Mode.y}, Pinned ends at ${Pinned.y + Pinned.h}`)
-    assert.deepEqual(overlappingCards(read.cards).filter((pair) => !pair.includes('Board')), [])
+    assert.deepEqual(overlappingCards(read.cards), [])
   })
 
   it('names each header button of the Board and Rules cards on hover', async () => {
@@ -573,16 +544,16 @@ describe('the desk on a laptop screen', () => {
     }
   })
 
-  it('fits the header and keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card dragged to its narrowest', async () => {
+  it('fits the header and keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card at its narrowest', async () => {
     const page = await open(LAPTOPS[0])
     const label = page.getByTestId('board-tool-name')
     const text = label.locator('.ui-tool-text')
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    await dragFrom(page, await handlePoint(page, 'Board', 'right'), -1000, 0)
+    await page.setViewportSize({ width: 800, height: 720 })
     const read = await deskSettled(page)
-    assert.equal(read.cards.Board.w <= MIN_BOARD_WIDTH_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
+    assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
     assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
     assert.equal(await label.getAttribute('title'), await text.textContent(), 'its whole text is its tooltip')
@@ -629,263 +600,36 @@ describe('the desk holds together', () => {
     return opened.page
   }
 
-  async function openBeside (puzzle) {
-    const page = await opened.context.newPage()
-    await page.goto(opened.page.url().replace(/#.*/, '') + await linkFor(puzzle))
-    await waitForDesk(page)
-    return page
-  }
-
-  const keptLayout = (page) => page.evaluate((key) => localStorage.getItem(key), LAYOUT_KEY)
   const cardsOf = async (page) => (await page.evaluate(readDeskInPage, CARDS)).cards
+  // A resize to a smaller laptop shows in the Board's height: its width holds while the side columns have room to give.
+  const boardShrunk = (page, fresh) => settleTo(async () => (await cardsOf(page)).Board.h < fresh.Board.h, true)
 
-  const topAt = (page, a, b) => page.evaluate(([na, nb]) => {
-    const r = (n) => document.querySelector(`section[aria-label="${n}"]`).getBoundingClientRect()
-    const [ra, rb] = [r(na), r(nb)]
-    const x = (Math.max(ra.left, rb.left) + Math.min(ra.right, rb.right)) / 2
-    const y = (Math.max(ra.top, rb.top) + Math.min(ra.bottom, rb.bottom)) / 2
-    return document.elementFromPoint(x, y)?.closest('section')?.getAttribute('aria-label')
-  }, [a, b])
-
-  it('brings a card dragged by its header above the cards it now overlaps', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Board'), -200, 0)
-    assert.equal(await topAt(page, 'Board', 'Rules'), 'Board')
-  })
-
-  it('brings a card resized by a handle above the cards it now overlaps', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    await dragFrom(page, await handlePoint(page, 'Board', 'left'), -200, 0)
-    assert.equal(await topAt(page, 'Board', 'Mouse'), 'Board')
-  })
-
-  it('treats a header press that moves a pixel or three as a click: nothing is kept', async () => {
-    const page = await open(LAPTOPS[1])
-    await useUnpinnedTool(page)
-    const before = (await deskSettled(page)).cards
-    await dragFrom(page, await headPoint(page, 'Recent'), 1, 0)
-    await dragFrom(page, await headPoint(page, 'Rules'), 2, 2)
-    assert.equal(await keptLayout(page), null)
-    assert.deepEqual((await deskSettled(page)).cards, before)
-  })
-
-  it('stops a right-edge and a bottom-edge resize at the window', async () => {
-    const page = await open(LAPTOPS[1])
-    await useUnpinnedTool(page)
-    await deskSettled(page)
-    await dragFrom(page, await handlePoint(page, 'Pinned', 'right'), 600, 0)
-    await dragFrom(page, await handlePoint(page, 'Recent', 'bottom'), 0, 600)
-    const read = await deskSettled(page)
-    assert.equal(read.cards.Pinned.x + read.cards.Pinned.w <= LAPTOPS[1].width + SLACK_PX, true, `Pinned ends at ${read.cards.Pinned.x + read.cards.Pinned.w}`)
-    assert.equal(read.cards.Recent.y + read.cards.Recent.h <= LAPTOPS[1].height + SLACK_PX, true, `Recent ends at ${read.cards.Recent.y + read.cards.Recent.h}`)
-  })
-
-  it('keeps a dragged card the edge margin away from the desk\'s edges', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Rules'), -2000, -2000)
-    const read = await deskSettled(page)
-    assert.deepEqual({ x: read.cards.Rules.x - read.desk.x, y: read.cards.Rules.y - read.desk.y }, { x: EDGE_MARGIN_PX, y: EDGE_MARGIN_PX })
-  })
-
-  it('shows a card as picked up while it is dragged', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    const look = () => page.evaluate(() => {
-      const card = document.querySelector('section[aria-label="Rules"]')
-      return { cursor: getComputedStyle(card.querySelector('.ui-head')).cursor, shadow: getComputedStyle(card).boxShadow }
-    })
-    const still = await look()
-    const from = await headPoint(page, 'Rules')
-    await page.mouse.move(from.x, from.y)
-    await page.mouse.down()
-    await page.mouse.move(from.x + 30, from.y + 30, { steps: 3 })
-    const moving = await look()
-    await page.mouse.up()
-    assert.equal(moving.cursor, 'grabbing')
-    assert.notEqual(moving.shadow, still.shadow, 'a deeper shadow')
-    assert.deepEqual(await look(), still, 'and back once dropped')
-  })
-
-  it('refits an untouched layout after the window is resized and back: the same as a fresh load at each size', async () => {
-    const small = await openSolvePage(browser(), await linkFor(LONG_RULES_PUZZLE), { contextOptions: { viewport: LAPTOPS[0] } })
-    const freshSmall = (await deskSettled(small.page)).cards
-    await small.context.close()
+  it('gives the same boxes after the window is resized and back', async () => {
     const page = await open(LAPTOPS[1])
     const fresh = (await deskSettled(page)).cards
     await page.setViewportSize(LAPTOPS[0])
-    await settleTo(() => cardsOf(page), freshSmall)
+    await boardShrunk(page, fresh)
     await page.setViewportSize(LAPTOPS[1])
     await settleTo(() => cardsOf(page), fresh)
   })
 
-  it('keeps a zoom the solver set through the refit a window resize brings', async () => {
+  it('keeps a zoom the solver set through a window resize', async () => {
     const page = await open(LAPTOPS[1])
     const fresh = (await deskSettled(page)).cards
     await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
     const zoomed = await cellSize(page)
     await page.setViewportSize(LAPTOPS[0])
-    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    await boardShrunk(page, fresh)
     assert.equal(await cellSize(page), zoomed)
   })
 
-  for (const [card, dx, dy] of [['Recent', 0, 20], ['Board', 0, 20], ['Rules', -10, 0]]) {
-    it(`puts no card over another after ${card} is moved at 1920x1080 and the window shrinks to 1366x768`, async () => {
-      // The killer link carries no rules, so Rules is moved on a link that has them.
-      opened = await openSolvePage(browser(), card === 'Rules' ? await linkFor(LONG_RULES_PUZZLE) : KILLER, { contextOptions: { viewport: WIDE } })
-      const { page } = opened
-      if (card === 'Recent') await useUnpinnedTool(page)
-      await deskSettled(page)
-      await dragFrom(page, await headPoint(page, card), dx, dy)
-      assert.deepEqual(overlappingCards((await deskSettled(page)).cards), [], 'the move puts the card over none')
-      await page.setViewportSize(LAPTOPS[1])
-      // The resize event comes before the next frame.
-      await afterChange(page)
-      await settleTo(async () => overlappingCards((await page.evaluate(readDeskInPage, CARDS)).cards), [])
-    })
-  }
-
-  it('nudges a laptop-sized custom layout into a smaller window: no card over another or outside it, and a card that fit stays put (#344)', async () => {
-    const page = await open(LAPTOPS[2])
-    await useUnpinnedTool(page)
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Recent'), 0, -60)
-    const before = await deskSettled(page)
-    await page.setViewportSize(LAPTOPS[1])
-    const read = await deskSettled(page)
-    assert.deepEqual(overlappingCards(read.cards), [])
-    for (const name of CARDS) {
-      const { x, y, w, h } = read.cards[name]
-      assert.equal(x >= -SLACK_PX && y >= -SLACK_PX && x + w <= LAPTOPS[1].width + SLACK_PX && y + h <= LAPTOPS[1].height + SLACK_PX, true, `${name} inside the window: ${JSON.stringify(read.cards[name])}`)
-    }
-    const gaps = ({ desk, cards: { Recent } }) => ({ bottom: desk.y + desk.h - (Recent.y + Recent.h), right: desk.x + desk.w - (Recent.x + Recent.w), size: [Recent.w, Recent.h] })
-    assert.deepEqual(gaps(read), gaps(before), 'Recent needed no move, and keeps its gaps and size')
-  })
-
-  const APART_WHEN_WIDE = [
-    // In the smaller window Mouse comes up over the Board, too far across for the Board to narrow clear, and Pinned comes in over the
-    // Board with Mode in its way beside it.
-    ['narrows the Board clear of one card once another that kept it from narrowing has moved (#617)', {
-      board: { x: 50, y: 40, w: 700, h: 790 },
-      mouse: { x: 300, y: 856, w: 460, h: 146 },
-      pins: { x: 830, y: 415, w: 560, h: 356 },
-      mode: { x: 1400, y: 300, w: 374, h: 190 }
-    }, ({ Board, Pinned }) => assert.equal(Board.x + Board.w + DESK_MARGIN_PX, Pinned.x, 'the Board ends beside Pinned')],
-    // In the smaller window Mouse lies over both Mode and the Board, and has room beside the Board only once it is under Mode.
-    ['moves a card beside the Board once it has moved down from under another (#617)', {
-      board: { x: 970, y: 8, w: 320, h: 950 },
-      mouse: { x: 390, y: 300, w: 530, h: 580 },
-      pins: { x: 1500, y: 230, w: 370, h: 310 },
-      mode: { x: 190, y: 10, w: 430, h: 275 }
-    }, ({ Board, Mouse, Mode }) => {
-      assert.equal(Mouse.y, Mode.y + Mode.h + CARD_GAP_PX, 'Mouse is under Mode')
-      assert.equal(Mouse.x + Mouse.w + CARD_GAP_PX, Board.x, 'and beside the Board')
-    }]
-  ]
-  const shrinksClear = async (apart, checkPlaces) => {
-    opened = await openSolvePage(browser(), KILLER, { contextOptions: { viewport: WIDE } })
-    const { page } = opened
-    const { desk } = await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Mode'), -20, 0)
-    await keepEntries(page, Object.fromEntries(Object.entries(apart).map(([id, box]) => [id, placedEntry(box, { width: desk.w, height: desk.h })])))
-    await page.reload()
-    await waitForDesk(page)
-    assert.deepEqual(overlappingCards((await deskSettled(page)).cards), [], 'the cards start apart')
-    await page.setViewportSize({ width: 1600, height: 900 })
-    const read = await deskSettled(page)
-    assert.deepEqual(overlappingCards(read.cards), [], JSON.stringify(read.cards))
-    checkPlaces(read.cards)
-  }
-  for (const [title, apart, checkPlaces] of APART_WHEN_WIDE) {
-    it(title, () => shrinksClear(apart, checkPlaces))
-  }
-
-  it('keeps the solver\'s layout when a smaller window puts a card over another: nudged apart, never refitted (#344)', async () => {
-    const page = await open(LAPTOPS[2])
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Mouse'), 0, 300)
-    const kept = await keptLayout(page)
-    const { Mouse: placed } = (await deskSettled(page)).cards
-    await page.setViewportSize({ width: 1280, height: 720 })
-    const read = await deskSettled(page)
-    assert.deepEqual(overlappingCards(read.cards), [])
-    assert.notEqual(await keptLayout(page), null, 'the layout the solver made is still kept')
-    assert.notEqual(kept, null)
-    assert.equal(JSON.parse(await keptLayout(page)).mouse.placed, 1, 'Mouse is still the solver\'s card')
-    assert.deepEqual({ x: read.cards.Mouse.x, w: read.cards.Mouse.w }, { x: placed.x, w: placed.w }, 'and it keeps its column and width')
-  })
-
-  it('opens on the mended layout after a reload, once a smaller window had it fitted again', async () => {
-    opened = await openSolvePage(browser(), KILLER, { contextOptions: { viewport: WIDE } })
-    const { page } = opened
-    await useUnpinnedTool(page)
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Recent'), 0, 20)
-    await page.setViewportSize(LAPTOPS[1])
-    await afterChange(page)
-    const mended = (await deskSettled(page)).cards
-    await page.reload()
-    await waitForDesk(page)
-    // To the pixel: a card's own height is whole pixels while mended and may be a fraction after a reload.
-    const whole = (cards) => JSON.stringify(cards, (key, value) => (typeof value === 'number' ? Math.round(value) : value))
-    const kept = ({ Board, Mouse, Pinned }) => ({ Board, Mouse, Pinned })
-    await settleTo(async () => whole(kept(await cardsOf(page))), whole(kept(mended)))
-    // Recent's history lasts the visit, so the reloaded column is fitted without it, and it comes back where the solver put it.
-    await useUnpinnedTool(page)
-    const back = await deskSettled(page)
-    assert.deepEqual(overlappingCards(back.cards), [])
-    const anchor = ({ x, y, h }) => ({ x: Math.round(x), bottom: Math.round(y + h) })
-    assert.deepEqual(anchor(back.cards.Recent), anchor(mended.Recent))
-  })
-
-  it('lays the right column out again when nine pins make Pinned taller', async () => {
+  it('keeps the right column in order when nine pins make Pinned taller', async () => {
     const page = await open(LAPTOPS[1])
     await deskSettled(page)
     await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
-    const pinnedMode = async () => overlappingCards((await page.evaluate(readDeskInPage, CARDS)).cards).filter((pair) => pair === 'Pinned over Mode')
-    await settleTo(pinnedMode, [])
     const read = await deskSettled(page)
+    assert.deepEqual(overlappingCards(read.cards), [])
     assert.equal(read.cards.Mode.y >= read.cards.Pinned.y + read.cards.Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${read.cards.Mode.y}, Pinned ends at ${read.cards.Pinned.y + read.cards.Pinned.h}`)
-  })
-
-  it('moves an untouched card down from under Pinned when Pinned grows in a column the solver changed', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Pinned'), -10, 0)
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 9)))
-    const pinnedMode = async () => overlappingCards((await page.evaluate(readDeskInPage, CARDS)).cards).filter((pair) => pair === 'Pinned over Mode' || pair === 'Mode over Recent')
-    await settleTo(pinnedMode, [])
-  })
-
-  it('shows the Mode card\'s Style row at its smallest size', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
-    await dragFrom(page, await handlePoint(page, 'Mode', 'bottom-right'), -2000, -2000)
-    const hidden = await page.evaluate(() => {
-      const body = document.querySelector('section[aria-label="Mode"] .ui-body')
-      return body.querySelector('.ui-styles').getBoundingClientRect().bottom - body.getBoundingClientRect().bottom
-    })
-    assert.equal(hidden <= 0, true, `the Style row ends ${hidden}px below the body`)
-  })
-
-  it('shows one line of rules without a scrollbar at the Rules card\'s smallest size', async () => {
-    const page = await open(LAPTOPS[1], ONE_LINE_RULES)
-    await deskSettled(page)
-    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom-right'), -2000, -2000)
-    assert.equal((await deskSettled(page)).overflowY.Rules, 0)
-  })
-
-  it('shows one line of rules without a scrollbar at the Rules card\'s smallest size on a wide desk with its largest text', async () => {
-    const page = await open(HUGE, ONE_LINE_RULES)
-    await deskSettled(page)
-    const bigger = page.getByRole('button', { name: 'Bigger rules text' })
-    while (await bigger.isEnabled()) await bigger.click()
-    // Only the height: at the narrowest width this text is more than one line.
-    await dragFrom(page, await handlePoint(page, 'Rules', 'bottom'), 0, -3000)
-    assert.equal((await deskSettled(page)).overflowY.Rules, 0)
   })
 
   const mouseSpare = (page) => page.evaluate(async () => {
@@ -920,7 +664,7 @@ describe('the desk holds together', () => {
     assert.equal(spare <= padding + MOUSE_SLACK_PX, true, `Mouse has ${spare}px below the tallest tool's last row`)
   })
 
-  it('sizes Mouse for a pin added before a reload, the same as after a refit', async () => {
+  it('sizes Mouse for a pin added before a reload, the same as after a window resize', async () => {
     const page = await open(LAPTOPS[1], LONG_LINE_RULES)
     // The page opens on Surface, outside the pins; on the Line pin, Mouse is sized for Line alone.
     await page.keyboard.press('Tab')
@@ -934,7 +678,7 @@ describe('the desk holds together', () => {
     const fresh = (await deskSettled(page)).cards
     assert.equal(fresh.Mouse.h > lineOnly.Mouse.h, true, `Mouse is ${fresh.Mouse.h}px with the pin, ${lineOnly.Mouse.h}px without`)
     await page.setViewportSize(LAPTOPS[0])
-    await settleTo(async () => (await cardsOf(page)).Board.w < fresh.Board.w, true)
+    await boardShrunk(page, fresh)
     await page.setViewportSize(LAPTOPS[1])
     await settleTo(() => cardsOf(page), fresh)
   })
@@ -951,33 +695,6 @@ describe('the desk holds together', () => {
     const column = read.desk.h - 2 * TOP_MARGIN_PX
     assert.equal(read.cards.Rules.h <= RULES_SHARE * column + SLACK_PX, true, `Rules is ${read.cards.Rules.h}px of a ${column}px column`)
     assert.equal(read.overflowY.Rules > 0, true, 'and scrolls')
-  })
-
-  it('keeps a card the solver moved where it was on another puzzle, and fits the sizes to that puzzle', async () => {
-    const page = await open(LAPTOPS[1])
-    await useUnpinnedTool(page)
-    await deskSettled(page)
-    await dragFrom(page, await headPoint(page, 'Recent'), 0, 40)
-    const moved = (await deskSettled(page)).cards.Recent
-    const other = await openBeside(OTHER_PUZZLE)
-    await useUnpinnedTool(other)
-    const there = (await deskSettled(other)).cards
-    await other.close()
-    const fresh = await openSolvePage(browser(), await linkFor(OTHER_PUZZLE), { contextOptions: { viewport: LAPTOPS[1] } })
-    await useUnpinnedTool(fresh.page)
-    const fitted = (await deskSettled(fresh.page)).cards
-    await fresh.context.close()
-    assert.deepEqual({ x: there.Recent.x, y: there.Recent.y }, { x: moved.x, y: moved.y }, 'Recent keeps its place')
-    assert.deepEqual(there.Rules, fitted.Rules, 'Rules is sized for the long rules, as on a fresh desk')
-  })
-
-  it('mends a card kept from another puzzle that would sit over that puzzle\'s fitted cards', async () => {
-    const page = await open(LAPTOPS[1])
-    await deskSettled(page)
-    // Mouse just under the long-rules puzzle's short Rules, where the long rules' taller Rules card reaches.
-    await dragFrom(page, await headPoint(page, 'Mouse'), 0, 10)
-    const other = await openBeside(OTHER_PUZZLE)
-    assert.deepEqual(overlappingCards((await deskSettled(other)).cards), [])
   })
 
   it('gives a wide desk\'s spare width to the side columns, and their text grows with the desk', async () => {
