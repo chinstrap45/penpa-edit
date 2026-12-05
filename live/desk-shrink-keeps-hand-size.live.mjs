@@ -11,8 +11,6 @@ const browser = useBrowser()
 const BIG = { width: 1400, height: 900 }
 const SMALL = { width: 1366, height: 768 }
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
-// A long pin name keeps the right column wide, so the fitted Board sits left of the desk's middle and is kept by its left edge.
-const PINNED_TABS = ['Surface', 'Sudoku Normal']
 
 // The cards on the desk: Recent is not among them on a board no tool has been left on.
 async function readBoxes (page) {
@@ -28,12 +26,9 @@ const savedEntry = (page, id) => page.evaluate(([key, cardId]) => {
 describe('a card sized by hand in a window that shrinks and grows back (#528)', () => {
   let opened
   let page
-  async function open (tabs) {
-    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), tabs, SOME_RULES))
-    page = opened.page
-  }
   beforeEach(async () => {
-    await open()
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES))
+    page = opened.page
   })
   afterEach(async () => { await opened?.context.close() })
 
@@ -43,11 +38,11 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
   }
 
   // Resizes `name` by hand at the big window, then shrinks the window; returns the card's hand box, and its saved entry.
-  async function sizeThenShrink (name, handle, dx, dy) {
+  async function sizeThenShrink (name, handle, dx, dy, small = SMALL) {
     await dragFrom(page, await handlePoint(page, name, handle), dx, dy)
-    const hand = await readBoxes(page)
+    const hand = await stable(() => readBoxes(page))
     const entry = await savedEntry(page, name.toLowerCase())
-    await page.setViewportSize(SMALL)
+    await page.setViewportSize(small)
     return { hand, entry }
   }
 
@@ -95,25 +90,47 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
     })
   }
 
-  async function keepsCardPlacedOverBoard () {
-    await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -240)
-    await page.setViewportSize(SMALL)
-    await stable(() => readBoxes(page))
-    await dragFrom(page, await headPoint(page, 'Mouse'), 80, 80)
-    const placed = await stable(() => readBoxes(page))
-    assert.equal(overlaps(placed.Mouse, placed.Board), true, `Mouse was not placed over the Board: ${JSON.stringify(placed)}`)
-    await reload()
-    await settleTo(() => readBoxes(page), placed)
+  // The fitted Board of a desk this wide sits right of its middle, so a card there is kept by its right edge.
+  const WIDE = { width: 1920, height: 1000 }
+  const NARROWER = { width: 1880, height: 960 }
+  const DESKS = [
+    { side: 'left of', big: BIG, small: SMALL },
+    { side: 'right of', big: WIDE, small: NARROWER }
+  ]
+
+  const sitsRightOfMiddle = (box, desk) => box.x + box.w / 2 > desk.x + desk.w / 2
+
+  for (const { side, big, small } of DESKS) {
+    describe(`a Board sized by hand ${side} the desk's middle`, () => {
+      // Sizes the Board's height alone by hand in the big window, then shrinks the window; returns the card's hand box.
+      async function sizeHeightThenShrink () {
+        await page.setViewportSize(big)
+        await stable(() => readBoxes(page))
+        const { desk } = await page.evaluate(readDeskInPage, CARDS)
+        const { hand } = await sizeThenShrink('Board', 'top', 0, -240, small)
+        assert.equal(sitsRightOfMiddle(hand.Board, desk), side === 'right of', `the Board is not ${side} the middle: ${JSON.stringify(hand.Board)} on ${JSON.stringify(desk)}`)
+        await stable(() => readBoxes(page))
+        return hand.Board
+      }
+
+      it('keeps a card the solver placed over it in the smaller window where it was, after a reload', async () => {
+        await sizeHeightThenShrink()
+        await dragFrom(page, await headPoint(page, 'Mouse'), 80, 80)
+        const placed = await stable(() => readBoxes(page))
+        assert.equal(overlaps(placed.Mouse, placed.Board), true, `Mouse was not placed over the Board: ${JSON.stringify(placed)}`)
+        await reload()
+        await settleTo(() => readBoxes(page), placed)
+      })
+
+      it('returns to its box when the window grows back after a reload in the smaller one', async () => {
+        const hand = await sizeHeightThenShrink()
+        await reload()
+        await stable(() => readBoxes(page))
+        await page.setViewportSize(big)
+        await settleTo(async () => (await readBoxes(page)).Board, hand)
+      })
+    })
   }
-
-  // The fitted Board of this puzzle sits right of the desk's middle, so a reload places it from its right edge.
-  it('keeps a card the solver placed over the Board in the smaller window where it was, after a reload', { todo: '#664' }, keepsCardPlacedOverBoard)
-
-  it('keeps it there too with a Board left of the desk\'s middle', async () => {
-    await opened.context.close()
-    await open(PINNED_TABS)
-    await keepsCardPlacedOverBoard()
-  })
 
   it('keeps a card sized over a fitted one where it was, when the window it was sized in is the window it opens in', async () => {
     await dragFrom(page, await handlePoint(page, 'Board', 'top-right'), 20, -240)
