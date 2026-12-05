@@ -23,6 +23,11 @@ async function cardsOutside (page) {
   const size = page.viewportSize()
   const outside = []
   for (const name of CARDS) {
+    // A column whose tool cards are taller than the window scrolls (Chris, 2026-12-05): each card is read scrolled to.
+    await card(page, name).evaluate((node) => {
+      const column = node.closest('.ui-column')
+      if (column) column.scrollTop = node.offsetTop - column.offsetTop
+    })
     const box = await boxOf(page, name)
     if (box.x < 0 || box.y < 0 || box.x + box.width > size.width || box.y + box.height > size.height) outside.push(name)
   }

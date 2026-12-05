@@ -7,7 +7,7 @@ import {
   openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
   useUnpinnedTool
 } from './page.mjs'
-import { CARDS, dockedFaults, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARD_GAP_PX, CARDS, dockedFaults, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
 
 const browser = useBrowser()
@@ -124,12 +124,12 @@ describe('what a link leaves empty is hidden', () => {
     assert.deepEqual(await closedKeys(page), [])
   })
 
-  it('shows Recent on a short desk with every card still docked', async () => {
+  it('shows Recent under Mode on a desk too short for the tool cards, their column scrolling', async () => {
     const page = await open(await sudoku9x9(), { contextOptions: { viewport: { width: 1366, height: 450 } } })
     await useUnpinnedTool(page)
-    const shown = await read(page)
-    assert.notEqual(shown.cards.Recent, null)
-    assert.deepEqual(dockedFaults(shown), [])
+    const { Mode: mode, Recent: recent } = (await read(page)).cards
+    assert.ok(Math.abs(recent.y - (mode.y + mode.h + CARD_GAP_PX)) <= SLACK_PX, `Mode ends at ${mode.y + mode.h} and Recent starts at ${recent.y}`)
+    assert.ok(await page.locator('.ui-column-right').evaluate((column) => column.scrollHeight > column.clientHeight), 'the column scrolls')
   })
 
   it('keeps Recent closed once unticked, even with chips', async () => {
