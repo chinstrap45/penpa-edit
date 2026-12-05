@@ -2,9 +2,9 @@
 // chip height that one row of two-line names does not change.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, dragFrom, handlePoint, overlappingCards, PINNED_MIN_WIDTH_PX, readDeskInPage, sameBox, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { CARDS, overlappingCards, readDeskInPage, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
-import { LAYOUT_KEY, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { openSolvePage, useBrowser } from './page.mjs'
 import { pinChips, resizePinned } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -17,10 +17,11 @@ const TEXT_SCALES = [[LAPTOP, 1], [SIZES[3], TEXT_SCALE_MAX]]
 // desk.css's least height of a chip, its two 1px borders outside it.
 const CHIP_MIN_HEIGHT_PX = 40
 const CHIP_BORDERS_PX = 2
+// The narrowest a docked Pinned card gets (desk.css).
+const PINNED_MIN_WIDTH_PX = 280
 // The words the least card breaks at each size: at 2560x1440 these are wider than the card at its text scale.
 const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, []], [SIZES[2], []], [SIZES[3], ['DoubleMines', 'Minesweeper']]]
 const tool = (mode, submode = null) => ({ mode, submode, style: null })
-// The first needs as tall a Mode card as any of the six, so pinning the rest does not resize Mode, which would re-centre it.
 const SIX_WITH_MODE = [tool('number', '1'), tool('sudoku', '1'), tool('sudoku', '2'), tool('sudoku', '3'), tool('number', '7'), tool('line', '1')]
 // A name with no mode word, long enough to need two lines in a narrow card.
 const LONG_PLAIN = tool('symbol', 'arrow_GP_C')
@@ -179,17 +180,6 @@ describe('six tools with a mode word pinned in a fresh layout', () => {
         assert.deepEqual(overlappingCards((await steady(page, readDeskInPage, CARDS)).cards), [])
       })
     })
-
-    it(`do not move Mode or put Pinned over it at ${size.width}x${size.height}`, async () => {
-      await onFreshDesk(size, async (page) => {
-        await pin(page, SIX_WITH_MODE.slice(0, 1))
-        const before = (await steady(page, readDeskInPage, CARDS)).cards
-        await pin(page, SIX_WITH_MODE)
-        const after = (await steady(page, readDeskInPage, CARDS)).cards
-        assert.ok(sameBox(before.Mode, after.Mode), `Mode ${JSON.stringify(before.Mode)} then ${JSON.stringify(after.Mode)}`)
-        assert.deepEqual(overlappingCards(after), [])
-      })
-    })
   }
 })
 
@@ -208,45 +198,6 @@ describe('a Pinned card narrowed to one chip a row', () => {
       await settleTo(() => pinnedModes(page), [third, first, second])
       await chip(0).dragTo(chip(2), { targetPosition: { x: box.width * 0.2, y: box.height * 0.8 } })
       await settleTo(() => pinnedModes(page), [first, second, third])
-    })
-  })
-
-  // The puzzle's fitted desk with six pins, then Pinned dragged narrow by its left edge, which makes it grow over Mode's place.
-  const narrowBySix = async (page) => {
-    await pin(page, SIX_WITH_MODE)
-    await resetLayoutInSettings(page)
-    const fitted = (await steady(page, readDeskInPage, CARDS)).cards
-    await dragFrom(page, await handlePoint(page, 'Pinned', 'left'), fitted.Pinned.w - PINNED_MIN_WIDTH_PX, 0)
-    const narrow = (await steady(page, readDeskInPage, CARDS)).cards
-    assert.ok(narrow.Pinned.y + narrow.Pinned.h > fitted.Mode.y, 'Pinned has grown past where Mode was')
-    return { fitted, narrow }
-  }
-
-  for (const size of [LAPTOP, SIZES[2]]) {
-    it(`moves the fitted Mode card down as it grows, and keeps it there on reload, at ${size.width}x${size.height}`, async () => {
-      await onFreshDesk(size, async (page) => {
-        const { narrow } = await narrowBySix(page)
-        assert.deepEqual(overlappingCards(narrow), [])
-        await page.reload()
-        await waitForDesk(page)
-        assert.deepEqual(overlappingCards((await steady(page, readDeskInPage, CARDS)).cards), [], 'after a reload')
-      })
-    })
-  }
-
-  it('moves the fitted Mode card down on a layout saved while the narrow card stayed two rows shorter', async () => {
-    await onFreshDesk(LAPTOP, async (page) => {
-      const { fitted } = await narrowBySix(page)
-      const deskTop = await page.evaluate(() => document.querySelector('.ui-desk').getBoundingClientRect().top)
-      // What the page saved before one chip a row: the narrow Pinned, and Mode still at its fitted place.
-      await page.evaluate(([key, y, h]) => {
-        const layout = JSON.parse(localStorage.getItem(key))
-        Object.assign(layout.mode, { y, h })
-        localStorage.setItem(key, JSON.stringify(layout))
-      }, [LAYOUT_KEY, fitted.Mode.y - deskTop, fitted.Mode.h])
-      await page.reload()
-      await waitForDesk(page)
-      assert.deepEqual(overlappingCards((await steady(page, readDeskInPage, CARDS)).cards), [])
     })
   })
 })

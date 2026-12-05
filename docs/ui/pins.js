@@ -132,17 +132,6 @@
 
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
-    fit.pinsCardHeightAtThreeRows = () => {
-      const items = [...strip.children]
-      const rows = new Set(items.map((item) => item.offsetTop)).size
-      // A row not drawn yet is counted at a chip's least height, its borders outside it. A strip with no gap set reads
-      // `normal`, which is none.
-      const [item] = items
-      const leastRow = parseFloat(getComputedStyle(item).minHeight) + item.offsetHeight - item.clientHeight
-      const rowHeight = leastRow + (parseFloat(getComputedStyle(strip).rowGap) || 0)
-      return cards.pins.node.offsetHeight + Math.max(0, 3 - rows) * rowHeight
-    }
-
     let chips = []
     // 0 with nothing pinned, and for a closed card, whose strip measures nothing: the column's least width is the desk's.
     fit.pinsCardWidthUncut = () => {

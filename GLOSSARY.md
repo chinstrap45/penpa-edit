@@ -56,15 +56,16 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   symbols), so that group's tree is four levels deep and the others three.
 - **Symbol entry**: a symbol of the Mode card's tree that comes in several sizes or colours; its sizes or colours are its variants,
   one level below it, each a tool.
-- **Desk**: the solve page's work area under its top bar, holding the cards; its layout is fitted to the window and puzzle when
-  the desk opens fresh, when Reset layout is pressed, and when the window changes size while no card has been moved or
-  resized. The places the solver gives cards hold for every puzzle; the cards' sizes hold only for the puzzle they were set on.
-- **Automatic size**: a card's width or height while the solver has not dragged that edge: the size a fresh load would
-  give it. Mode and Mouse are as tall as the tallest of the pinned tools and the current tool; in a column the solver
-  has not changed, Rules takes the rest of it, and under a Rules card the solver sized or moved, Mouse takes the rest of the column, and Recent is as tall as its chips (#306), both ending on the desk's bottom. A double-click on a dragged edge's
-  handle makes that axis automatic again, and the card's place too once no size of it is the solver's; Reset layout
-  does it for every card.
-- **Card**: one movable, resizable panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state, size and place stay: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one. Recent's room in its column is kept while it is hidden.
+- **Desk**: the solve page's work area under its top bar, holding the cards in three docked columns that fill it: a side
+  column of Rules then Mouse, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
+  columns leave and the full height. One layout, the side columns' widths, is saved for every puzzle. A side column whose
+  cards are all closed or hidden goes away, and the Board takes its width.
+- **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
+  from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout. Each
+  side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
+  the column's bottom shown card takes the rest of it; where a column is too short, Rules (down to 55% of it) and Mode give
+  their height first.
+- **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the

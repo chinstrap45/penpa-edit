@@ -23,6 +23,7 @@ const REDO_KEY = 'Control+y'
 export const AREAS = ['bar', 'board', 'pinned', 'mode', 'recent', 'layout', 'theme']
 const FOCUS_FACTOR = 5
 const HANDLES = ['top', 'right', 'bottom', 'left', 'top-left', 'top-right', 'bottom-right', 'bottom-left']
+const EDGE_INSET_PX = 3
 const MOVES = [-240, -80, -20, 0, 20, 80, 240]
 const MOVE = fc.nat({ max: MOVES.length - 1 })
 const DRAG_MOVES = 5
@@ -75,9 +76,9 @@ const card = (page, name) => page.getByRole('region', { name, exact: true })
 const settingsDialog = (page) => page.getByRole('dialog', { name: 'Settings' })
 const isDisabled = (locator) => locator.evaluate((node) => node.hasAttribute('disabled') || node.getAttribute('aria-disabled') === 'true')
 
-// What a step that found its control under another card resolves to: a solver may drag a card over another (desk.js keeps
-// only the fitted cards apart), and a click there reaches the card on top, so the step does nothing.
-const COVERED = 'covered by another card'
+// What a step that found its control under something else (an open list or popup) resolves to: a click there reaches what
+// is on top, so the step does nothing.
+const COVERED = 'covered by something else'
 
 async function reachable (locator) {
   await locator.scrollIntoViewIfNeeded()
@@ -388,6 +389,7 @@ export const KINDS = [
     }
   },
   {
+    // A drag from a card's edge or corner, where nothing on the docked desk resizes it.
     kind: 'card resize',
     area: 'layout',
     weight: 2,
@@ -395,8 +397,9 @@ export const KINDS = [
     label: ([c, h, dx, dy]) => `resize the ${CARDS[c]} card from its ${HANDLES[h]} edge by ${MOVES[dx]} ${MOVES[dy]}`,
     run: async (page, [c, h, dx, dy]) => {
       if (!await isOpen(page, CARDS[c])) return CARD_CLOSED
-      const box = await card(page, CARDS[c]).getByTestId(`resize-${HANDLES[h]}`).boundingBox()
-      await mouseDrag(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, MOVES[dx], MOVES[dy])
+      const box = await card(page, CARDS[c]).boundingBox()
+      const along = (from, size, start, end) => (HANDLES[h].includes(start) ? from + EDGE_INSET_PX : HANDLES[h].includes(end) ? from + size - EDGE_INSET_PX : from + size / 2)
+      await mouseDrag(page, { x: along(box.x, box.width, 'left', 'right'), y: along(box.y, box.height, 'top', 'bottom') }, MOVES[dx], MOVES[dy])
     }
   },
   {
@@ -510,9 +513,8 @@ export const KINDS = [
   }
 ]
 
-// The desk refits a fitted layout on a timer once the window stops changing (`REFIT_DELAY_MS`, desk.js), after
-// `setViewportSize` has returned, so the step waits until the cards' rectangles stop moving: a snapshot taken before
-// would be a layout still on its way, and a reload compared against it would look like a move.
+// The board refits in a ResizeObserver after `setViewportSize` has returned, so the step waits until the cards'
+// rectangles stop moving: a snapshot taken before would be a layout still on its way.
 const waitForDeskRefit = (page) => settle(() => page.evaluate(readDeskInPage, CARDS))
 
 // `kind` and `arg` are what `rules.mjs` reads of the step.
@@ -538,14 +540,6 @@ export const actionList = (puzzles, { maxActions = DEFAULT_MAX_ACTIONS, replayPa
   const action = fc.oneof(...KINDS.map((k) => ({ weight: weight(k), arbitrary: k.arg.map((arg) => commandOf(k, arg)) })))
   return fc.commands([action], { maxCommands: maxActions, size: 'max', replayPath }).map((commands) => ({ puzzle, actions: commands, toString: () => String(commands) }))
 })
-
-// An action's argument as the tables above index it: a card by name, a resize handle, a move in pixels.
-const cardArg = (name) => CARDS.indexOf(name)
-const handleArg = (name) => HANDLES.indexOf(name)
-const moveArg = (px) => MOVES.indexOf(px)
-export const dragAction = (name, dx, dy) => ['card drag', [cardArg(name), moveArg(dx), moveArg(dy)]]
-export const interruptedDragAction = (name, how) => ['interrupted drag', [cardArg(name), how]]
-export const resizeAction = (name, edge, dx, dy) => ['card resize', [cardArg(name), handleArg(edge), moveArg(dx), moveArg(dy)]]
 
 export function scriptedList (actions) {
   return actions.map(([kind, arg]) => {

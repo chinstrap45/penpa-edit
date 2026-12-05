@@ -8,7 +8,7 @@
 
   const MAX_ENTRIES = 5
 
-  onDeskReady(({ cards, fit, fitToTools, setRecentEmpty }) => {
+  onDeskReady(({ cards, setRecentEmpty }) => {
     const tools = engine.listTools()
     const toolOf = (entry) => findTool(tools, entry)
 
@@ -45,22 +45,6 @@
     cards.recent.body.replaceChildren(strip)
     const drawChips = chipStrip(strip)
 
-    // Measured on a stand-in chip, with the card shown and hidden again in one task, so nothing sees it.
-    fit.recentCardHeightAtOneRow = () => {
-      const { node } = cards.recent
-      const { hidden } = node
-      const { height } = node.style
-      const probe = el('div', { class: 'ui-chip' })
-      strip.append(probe)
-      node.hidden = false
-      node.style.height = ''
-      const needed = node.offsetHeight
-      node.style.height = height
-      node.hidden = hidden
-      probe.remove()
-      return needed
-    }
-
     function render () {
       noteCurrentTool()
       const currentKey = toolKey(engine.getTool())
@@ -70,15 +54,9 @@
       const isEmpty = !hasOffered || shown.length === 0
       const signature = JSON.stringify([shown, currentKey, isEmpty])
       if (signature !== drawn) {
-        const isFirstDraw = drawn === ''
         drawn = signature
         drawChips(shown.map((entry) => chip(entry, toolKey(entry) === currentKey)))
-        // Recent is as tall as its chips, so the desk fits it again; the first draw comes before the tool cards
-        // give the desk their sizes, and the desk's first layout fits it. A card that comes or goes is placed by the
-        // desk as it does, with no other card fitted again.
-        if (!setRecentEmpty(isEmpty) && !isFirstDraw) {
-          fitToTools()
-        }
+        setRecentEmpty(isEmpty)
       }
     }
 

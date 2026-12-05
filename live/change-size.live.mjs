@@ -4,7 +4,6 @@ import { describe, it } from 'node:test'
 import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { dragFrom, handlePoint } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -315,7 +314,6 @@ describe('a resize keeps what the solver set on the puzzle', () => {
     await (await showSection(page, 'Checking')).getByRole('combobox', { name: 'Conflict detection' }).click()
     await page.getByRole('option', { name: 'Off for this puzzle' }).click()
     await closeSettings(page)
-    await dragFrom(page, await handlePoint(page, 'Rules'), 40, 30)
   }
 
   for (const resizes of [1, 2]) {

@@ -65,7 +65,7 @@ describe('solve.html on a solve link', () => {
 
   it('refits the board when the window resizes', async () => {
     const { page } = opened
-    // Read once the board has stopped changing: the fitted layout refits it a moment after the desk opens.
+    // Read once the board has stopped changing: the board refits its card a moment after the desk opens.
     const before = await settle(() => boardAgainstCard(page), null)
     await page.setViewportSize({ width: 900, height: 600 })
     const read = async () => { const r = await boardAgainstCard(page); return r.inside && r.w < before.w }

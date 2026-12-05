@@ -1,34 +1,55 @@
 // The layout constants and reads the live tests of solve.html's desk share. Not a check itself, so `live/**/*.live.mjs` skips it.
-import { afterChange, LAYOUT_KEY } from './page.mjs'
+import { afterChange } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 // Box edges may differ by rounding.
 export const SLACK_PX = 1
-// desk.js's gap between two cards of a column.
+// desk.js's gaps: between two cards of a column, round and between the columns, and above and below them.
 export const CARD_GAP_PX = 10
+export const DESK_MARGIN_PX = 14
+export const TOP_MARGIN_PX = 12
 // desk.js's Mouse body slack for its borders, and rounding.
 export const MOUSE_SLACK_PX = 3
-export const MOUSE_MIN_HEIGHT_PX = 140
 export const MODE_MIN_HEIGHT_PX = 170
-export const RECENT_MIN_HEIGHT_PX = 56
 
 // The desk's cards, by name, in the order the fuzz's card actions index them.
 export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']
-// desk.js's margin above and below the columns.
-export const TOP_MARGIN_PX = 12
+// Each side column's cards, top to bottom.
+export const LEFT_CARDS = ['Rules', 'Mouse']
+export const RIGHT_CARDS = ['Pinned', 'Mode', 'Recent']
 
 export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((edge) => Math.abs(a[edge] - b[edge]) <= slack)
 
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
-// desk.js's least width of the left column (Mouse's, in its MIN_SIZE), and its RIGHT_COLUMN_WIDTH_PX.
+// desk.js's least width of the left column and its unmeasured right one.
 export const LEFT_COLUMN_MIN_PX = 260
-export const RIGHT_COLUMN_UNFITTED_PX = 410
-// desk.js's least fitted right column at text scale 1, its greatest text scale (reached at 2560x1440), and the Pinned
-// card's least width, in its MIN_SIZE.
-export const RIGHT_COLUMN_FITTED_MIN_PX = 370
+export const RIGHT_COLUMN_UNMEASURED_PX = 410
+// desk.js's least measured right column at text scale 1, and its greatest text scale (reached at 2560x1440).
+export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
 export const TEXT_SCALE_MAX = 1.5
-export const PINNED_MIN_WIDTH_PX = 240
+
+// Each way a desk read by `readDeskInPage` is not docked: its shown columns and the Board side by side across it, each
+// column's shown cards in order down it, one gap apart.
+export function dockedFaults ({ desk, cards }) {
+  const columns = [LEFT_CARDS, ['Board'], RIGHT_CARDS].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
+  const faults = []
+  const check = (what, got, want) => { if (Math.abs(got - want) > SLACK_PX) faults.push(`${what} is ${got}, not ${want}`) }
+  let x = desk.x + DESK_MARGIN_PX
+  for (const names of columns) {
+    let y = desk.y + TOP_MARGIN_PX
+    for (const name of names) {
+      check(`${name}'s left`, cards[name].x, x)
+      check(`${name}'s width`, cards[name].w, cards[names[0]].w)
+      check(`${name}'s top`, cards[name].y, y)
+      y += cards[name].h + CARD_GAP_PX
+    }
+    check(`the bottom of ${names.at(-1)}`, y - CARD_GAP_PX, desk.y + desk.h - TOP_MARGIN_PX)
+    x += cards[names[0]].w + DESK_MARGIN_PX
+  }
+  check('the right end of the last column', x, desk.x + desk.w)
+  return faults
+}
 
 // Each pair of the cards (name to box, null for one not shown) that meet.
 export function overlappingCards (cards) {
@@ -63,14 +84,6 @@ export function readDeskInPage (names) {
   }
 }
 
-// A card's saved entry as a solver who placed and sized it by hand in a desk of `width` x `height` leaves it.
-export const placedEntry = (box, { width, height }) => ({ ...box, vw: width, vh: height, hw: 1, hh: 1, placed: 1 })
-
-// Puts entries over the page's kept layout, which the first card the solver drags writes, with the puzzle it is kept for.
-export const keepEntries = (page, entries) => page.evaluate(([key, kept]) => {
-  localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...kept }))
-}, [LAYOUT_KEY, entries])
-
 export async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()
@@ -80,8 +93,5 @@ export async function dragFrom (page, point, dx, dy) {
 
 const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
-// The middle of a card's heading, where a drag picks the card up.
+// The middle of a card's heading.
 export const headPoint = async (page, name) => centre(await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox())
-
-// The middle of one of a card's resize handles.
-export const handlePoint = async (page, name, handle = 'bottom-right') => centre(await page.getByRole('region', { name }).getByTestId(`resize-${handle}`).boundingBox())
