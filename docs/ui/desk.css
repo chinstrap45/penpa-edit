@@ -148,7 +148,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* The zoom group is used while solving, so it is never faint. */
 .ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-head .ui-zoom wa-button::part(base) { color: var(--ui-head-ink); }
 .ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
-.ui-head .ui-fold { margin-left: -6px; }
+.ui-head .ui-fold { margin-left: -6px; --wa-form-control-padding-inline: .3em; }
 .ui-head .ui-fold::part(base) { color: var(--ui-head-ink); }
 .ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
