@@ -33,8 +33,8 @@ export const TEXT_SCALE_MAX = 1.5
 
 // Each way a desk read by `readDeskInPage` is not docked: its shown columns and the Board side by side across it, each
 // column's shown cards in order down it, one gap apart.
-export function dockedFaults ({ desk, cards }) {
-  const columns = [LEFT_CARDS, ['Board'], RIGHT_CARDS].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
+export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
+  const columns = [left, ['Board'], right].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
   const faults = []
   const check = (what, got, want) => { if (Math.abs(got - want) > SLACK_PX) faults.push(`${what} is ${got}, not ${want}`) }
   let x = desk.x + DESK_MARGIN_PX
@@ -103,4 +103,25 @@ export const columnBar = (page, side) => page.getByRole('separator', { name: `Re
 
 export async function dragColumnBar (page, side, dx) {
   await dragFrom(page, centre(await columnBar(page, side).boundingBox()), dx, 0)
+}
+
+const region = (page, name) => page.getByRole('region', { name, exact: true })
+
+// Picks a card up by its heading and holds it over a point, the mouse still down.
+export async function liftCard (page, name, to) {
+  const from = await headPoint(page, name)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+}
+
+// A point in the upper or lower half of a shown card: the slot above it or below it.
+export async function slotPoint (page, name, where) {
+  const box = await region(page, name).boundingBox()
+  return { x: box.x + box.width / 2, y: box.y + box.height * (where === 'above' ? 0.25 : 0.75) }
+}
+
+export async function moveCard (page, name, where, target) {
+  await liftCard(page, name, await slotPoint(page, target, where))
+  await page.mouse.up()
 }

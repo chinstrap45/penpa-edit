@@ -109,7 +109,7 @@ wa-tooltip kbd { margin-left: 4px; }
    Mode give theirs first, Rules down to 55% of the column (Chris, 2026-11-17); desk.js sets its content's height. */
 .ui-column > .ui-card { flex: 0 1 auto; }
 .ui-column > .ui-card:not([hidden], .is-folded):not(:has(~ .ui-card:not([hidden], .is-folded))) { flex-grow: 1; }
-.ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(80px, min(var(--ui-rules-need, 80px), 55%)); }
+.ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(80px, min(var(--ui-rules-need, 80px), 55%, var(--ui-rules-spare, 55%))); }
 .ui-column > .ui-card-mouse { min-height: 140px; }
 .ui-column > .ui-card-pins { min-height: 110px; }
 .ui-column > .ui-card-mode { flex-shrink: 1000; min-height: 170px; }
@@ -119,6 +119,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
 .ui-card.is-folded .ui-body { display: none; }
 .ui-card.is-folded .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
+/* A side card moves by its title bar: desk.js lifts it and draws the line in the slot it would land in. */
+.ui-column .ui-head { cursor: grab; touch-action: none; }
+.ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }
+.ui-column > .ui-card.is-lifted { opacity: .5; outline: 2px dashed var(--ui-accent-ring); outline-offset: -2px; }
+.ui-drop-line { position: absolute; z-index: 40; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--ui-accent-ring); pointer-events: none; }
+.ui-drop-line::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ui-drop-room, 0px); background: var(--ui-accent-ring); opacity: .25; }
 
 .ui-card {
     position: relative;

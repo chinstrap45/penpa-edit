@@ -389,7 +389,7 @@ export const KINDS = [
     }
   },
   {
-    // A drag from a card's edge or corner, where nothing on the docked desk resizes it.
+    // A drag from a card's edge or corner, where nothing on the docked desk resizes it; from a side card's title bar it moves it.
     kind: 'card resize',
     area: 'layout',
     weight: 2,
