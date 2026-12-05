@@ -195,15 +195,56 @@
     // The room of a desk's width that its columns and the Board share, beside this many side columns.
     const roomBeside = (count) => desk.clientWidth - (2 + count) * DESK_MARGIN_PX
 
+    // The Board card's width round a grid as wide as the one drawn in it now, a scrollbar of its body's included.
+    const cardWidthRoundGrid = () => Math.ceil(cards.board.body.firstElementChild.getBoundingClientRect().width) +
+      cards.board.node.offsetWidth - boardView.bodyRoom().w
+
+    // Fits the board in a Board card this wide, reads, and gives the card and a zoom back.
+    function fittedAt (width, read) {
+      cards.board.node.style.flex = `0 0 ${width}px`
+      const zoomedTo = boardView.zoomedCellPx()
+      boardView.fitBoard()
+      const result = read()
+      cards.board.node.style.flex = ''
+      if (zoomedTo !== null) {
+        boardView.zoomBoardTo(zoomedTo)
+      }
+      return result
+    }
+
+    // The room the kept Board width has beside its grid at the current zoom: a zoomed grid is as drawn, a fitted one as it
+    // fits that width at the desk's height. None until the cards are sized, since nothing can fit the board before that.
+    function blankBesideGrid () {
+      if (!fit.mouseCardHeight) {
+        return 0
+      }
+      const grid = boardView.zoomedCellPx() === null ? fittedAt(board, cardWidthRoundGrid) : cardWidthRoundGrid()
+      return Math.max(0, board - Math.max(grid, BOARD_CARD_MIN_WIDTH_PX))
+    }
+
+    // The least a narrow window leaves a side column drawn this wide: the one with an open Pinned card keeps the width that
+    // wraps no pin's name, or all of its own where it is narrower than that already.
+    function leastWidth (side, width) {
+      const uncut = isShownIn(side, 'pins') && !folded.has('pins') ? fit.pinsCardWidthUncut?.() ?? 0 : 0
+      return Math.min(width, Math.max(COLUMN_MIN_WIDTH_PX[side], uncut))
+    }
+
     // Each side column's width as this window draws it. A window too narrow for the kept widths beside the Board's kept
-    // width takes the room from the side columns first, down to their least widths, the one whose bar moved last after the
-    // other (Chris, 2026-12-05); what is still short the Board gives (desk.css), and nothing narrowed is saved.
-    function drawnWidths () {
+    // width takes the room from the Board's blank beside its grid first, then from the side columns down to their least
+    // widths, the one whose bar moved last after the other (Chris, 2026-12-05); what is still short the Board gives
+    // (desk.css), and nothing narrowed is saved.
+    function widthsToDraw () {
       const shown = Object.keys(DEFAULT_COLUMNS).filter(hasShownCard)
       const drawn = Object.fromEntries(Object.keys(DEFAULT_COLUMNS).map((side) => [side, Math.max(widthOf(side), COLUMN_MIN_WIDTH_PX[side])]))
       let short = shown.reduce((sum, side) => sum + drawn[side], board) - roomBeside(shown.length)
+      if (short > 0) {
+        short -= blankBesideGrid()
+      }
       for (const side of [...shown].sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
-        const given = clamp(short, 0, drawn[side] - COLUMN_MIN_WIDTH_PX[side])
+        if (short <= 0) {
+          break
+        }
+        const given = Math.min(short, drawn[side] - leastWidth(side, drawn[side]))
         drawn[side] -= given
         short -= given
       }
@@ -213,9 +254,18 @@
     const boardBeside = (drawn) => Math.max(BOARD_CARD_MIN_WIDTH_PX, Math.floor(Object.keys(DEFAULT_COLUMNS)
       .reduce((room, side) => room - (hasShownCard(side) ? drawn[side] : widthOf(side)), roomBeside(2))))
 
-    const showWidths = () => Object.entries(drawnWidths()).forEach(([side, width]) => {
-      columns[side].style.width = `${width}px`
-    })
+    // Each side column's width as drawn now, by `showWidths`.
+    let drawnWidths = {}
+    function showWidths () {
+      drawnWidths = widthsToDraw()
+      Object.entries(drawnWidths).forEach(([side, width]) => {
+        columns[side].style.width = `${width}px`
+      })
+      // Finding the grid's width fits the board in another card, which a card left at its size would not undo.
+      if (fit.mouseCardHeight && boardView.zoomedCellPx() === null) {
+        boardView.fitBoard()
+      }
+    }
     // The default order is left out, so a desk no card has moved on follows the default.
     const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
     const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded] }))
@@ -235,13 +285,13 @@
     // drawn as it was: it gives room before the column whose bar this now is.
     function grabColumnBar (side) {
       const least = COLUMN_MIN_WIDTH_PX[side]
-      const drawn = drawnWidths()
+      const drawn = { ...drawnWidths }
       const from = drawn[side]
       const most = Math.max(from, roomFor(side))
       const widens = side === 'left' ? 1 : -1
       return (dx) => {
         const width = Math.round(clamp(from + widens * dx, least, most))
-        if (width !== drawnWidths()[side]) {
+        if (width !== drawnWidths[side]) {
           widths[side] = width
           lastBar = side
           board = boardBeside({ ...drawn, [side]: width })
@@ -381,17 +431,8 @@
       const leftMin = hasLeft ? COLUMN_MIN_WIDTH_PX.left : 0
       let rightWidth = hasRight ? Math.max(columnWidthFor(width, UNMEASURED_WIDTH_PX.right), COLUMN_MIN_WIDTH_PX.right) : 0
 
-      const board = cards.board
       const boardMax = Math.max(MIN_BOARD_WIDTH_PX, width - gaps - leftMin - rightWidth)
-      board.node.style.flex = `0 0 ${boardMax}px`
-      const zoomedTo = boardView.zoomedCellPx()
-      boardView.fitBoard()
-      const drawnWidth = board.body.firstElementChild.getBoundingClientRect().width
-      const boardWidth = Math.min(boardMax, Math.ceil(drawnWidth) + board.node.offsetWidth - boardView.bodyRoom().w)
-      board.node.style.flex = ''
-      if (zoomedTo !== null) {
-        boardView.zoomBoardTo(zoomedTo)
-      }
+      const boardWidth = Math.min(boardMax, fittedAt(boardMax, cardWidthRoundGrid))
 
       const leftMax = hasLeft ? Math.max(leftMin, width - gaps - boardWidth - rightWidth) : 0
       const hasMouse = isShownIn('left', 'mouse')
@@ -757,6 +798,11 @@
     desk.rulesText.smaller.addEventListener('click', () => stepRulesText(-1))
     desk.rulesText.bigger.addEventListener('click', () => stepRulesText(1))
     boardView.watch(desk.zoom, desk.cards.board.node)
+    // A narrow desk gives the side columns what the Board's grid leaves, so they follow the grid's size: a zoom, an option or
+    // a change of the puzzle's size. In the next frame, since a layout fits the board. Fit is heard by itself: it can draw the
+    // grid at the same size in a card it has room to widen.
+    new ResizeObserver(() => requestAnimationFrame(deskLayout.relayout)).observe(desk.cards.board.body.firstElementChild)
+    desk.zoom.fit.addEventListener('click', deskLayout.relayout)
     return {
       bar: desk.bar,
       cards: desk.cards,

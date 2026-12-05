@@ -27,7 +27,7 @@
     return e.getModifierState('CapsLock') || (isLetter && (e.key === e.key.toUpperCase()) !== e.shiftKey)
   }
 
-  onDeskReady(({ cards, fit }) => {
+  onDeskReady(({ cards, fit, relayout }) => {
     const tools = engine.listTools()
     const storageKey = STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const toolOf = (pin) => findTool(tools, pin)
@@ -51,6 +51,8 @@
     list.onChange(() => {
       save()
       render()
+      // A narrow desk's column keeps the width its pins' names need.
+      relayout()
     })
 
     window.uiKeys.describe('Tools', () => (list.length

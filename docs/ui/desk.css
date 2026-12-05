@@ -93,7 +93,7 @@ wa-tooltip kbd { margin-left: 4px; }
     overflow: auto;
 }
 /* Scrolls only once the tool cards, with the reading cards at their least, are taller than the desk. */
-.ui-column { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
+.ui-column { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
 .ui-column-left { min-width: 260px; }
 .ui-column-right { min-width: 280px; }
 /* A thin strip with a grip mark, in the gap between a side column and the Board or between two cards of a column; the
