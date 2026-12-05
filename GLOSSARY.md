@@ -80,6 +80,10 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole
   content, and the column itself scrolls only when that, with Rules and Mouse at their smallest, does not fit.
 - **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
+- **Reading card**: Rules or Mouse, the side cards that are read and scroll inside when their column is short of room,
+  down to a least height (Rules 80px, Mouse 140px). Not a **Tool card**.
+- **Tool card**: Pinned, Mode or Recent, the side cards that pick a tool. A short column never cuts one under its
+  content: the reading cards give first, and past them the column scrolls (Chris, 2026-12-05).
 - **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
   back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card. Folded cards are
   saved in the desk's layout; Reset layout unfolds every card. The title bar's buttons that act on the body (Rules' −/+, Pinned's

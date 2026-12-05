@@ -81,32 +81,32 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The docked desk: a side column, the Board and a side column, a bar between each. desk.js's margins are the bars' width,
-   the padding and the gap in a column. */
+/* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
+   lays the desk out by on `.ui-desk`. */
 .ui-desk {
     position: absolute;
     left: 0; right: 0; top: var(--ui-bar-height); bottom: 0;
     box-sizing: border-box;
     display: flex;
-    padding: 12px 14px;
+    padding: var(--ui-desk-top-margin) var(--ui-desk-margin);
     background: var(--ui-desk-ground);
     overflow: auto;
 }
 /* Scrolls only once the tool cards, with the reading cards at their least, are taller than the desk. */
 .ui-column { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
-.ui-column-left { min-width: 260px; }
-.ui-column-right { min-width: 280px; }
+.ui-column-left { min-width: var(--ui-left-min-width); }
+.ui-column-right { min-width: var(--ui-right-min-width); }
 /* A thin strip with a grip mark, in the gap between a side column and the Board or between two cards of a column; the
    whole gap takes the pointer. */
 :root { --ui-split-line: oklch(0.8 0.018 90); --ui-split-grip: oklch(0.53 0.022 90); }
 .wa-dark { --ui-split-line: oklch(0.36 0.02 264); --ui-split-grip: oklch(0.68 0.018 264); }
-.ui-resize-bar { position: relative; flex: none; width: 14px; cursor: col-resize; touch-action: none; outline: none; }
+.ui-resize-bar { position: relative; flex: none; width: var(--ui-desk-margin); cursor: col-resize; touch-action: none; outline: none; }
 .ui-resize-bar::before, .ui-resize-bar::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-radius: 999px; }
 .ui-resize-bar::before { top: 0; bottom: 0; width: 2px; background: var(--ui-split-line); }
 .ui-resize-bar::after { top: calc(50% - 18px); height: 36px; width: 4px; background: var(--ui-split-grip); }
 .ui-resize-bar:is(:hover, :active, :focus-visible)::before, .ui-resize-bar:is(:hover, :active, :focus-visible)::after { background: var(--ui-accent-ring); }
 .ui-resize-bar:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -2px; border-radius: var(--ui-radius-s); }
-.ui-card-bar { width: auto; height: 10px; cursor: row-resize; }
+.ui-card-bar { width: auto; height: var(--ui-card-gap); cursor: row-resize; }
 .ui-card-bar::before, .ui-card-bar::after { top: 50%; transform: translate(-50%, -50%); }
 .ui-card-bar::before { bottom: auto; left: 50%; width: 100%; height: 2px; }
 .ui-card-bar::after { width: 36px; height: 4px; }
@@ -115,14 +115,13 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column:not(:has(> .ui-card:not([hidden]))) { display: none; }
 /* Each side card is as tall as its content or the height its bar set (desk.js), and the bottom shown one takes the rest of
    its column. Short of room, Rules and Mouse give and scroll inside, Rules first and down to 55% of the column (Chris,
-   2026-11-17); the tool cards keep their whole content, so no chip is cut (Chris, 2026-12-05). desk.js's least heights of
-   Rules and Mouse are the ones here. */
+   2026-11-17); the tool cards keep their whole content, so no chip is cut (Chris, 2026-12-05). */
 .ui-column > .ui-card { flex: 0 1 auto; }
 .ui-column > .ui-card:not([hidden], .is-folded):not(:has(~ .ui-card:not([hidden], .is-folded))) { flex-grow: 1; }
-.ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(80px, min(var(--ui-rules-need, 80px), 55%, var(--ui-rules-spare, 55%))); }
+.ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(var(--ui-rules-min-height), min(var(--ui-rules-need, var(--ui-rules-min-height)), 55%, var(--ui-rules-spare, 55%))); }
 /* A set height is the solver's, so Rules keeps no share of a column that has one. */
-.ui-column.is-sized > .ui-card-rules { min-height: 80px; }
-.ui-column > .ui-card-mouse { min-height: 140px; }
+.ui-column.is-sized > .ui-card-rules { min-height: var(--ui-rules-min-height); }
+.ui-column > .ui-card-mouse { min-height: var(--ui-mouse-min-height); }
 .ui-column > .ui-card-pins { flex-shrink: 0; min-height: 110px; }
 .ui-column > .ui-card-mode { flex-shrink: 0; min-height: 170px; }
 .ui-column > .ui-card-recent { flex-shrink: 0; min-height: 56px; }
@@ -191,7 +190,7 @@ wa-tooltip kbd { margin-left: 4px; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); }
 
 /* White, so the white canvas shows no box; the coordinates keep their tinted gutter. */
-.ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: 240px; min-height: 200px; }
+.ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
    board outgrows the card it starts at the top left and the body scrolls. */
