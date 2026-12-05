@@ -285,6 +285,15 @@ describe('the bars between the columns', () => {
     await settleTo(() => page.locator('.ui-desk').evaluate((desk) => desk.scrollLeft > 0), true, 'a sideways wheel scrolls the desk')
   })
 
+  it('widens a narrowed right column back toward its saved width for a longer pinned name', async () => {
+    const page = await open(SAVED_AT)
+    const saved = await readColumns(page)
+    await page.setViewportSize(SQUARE_ISH)
+    near((await readColumns(page)).right, await uncutPinned(page), 'the right column')
+    await pinLongName(page)
+    near((await readColumns(page)).right, saved.right, 'the right column')
+  })
+
   it('gives the side columns the room a zoomed-out grid leaves, and takes it back on Fit', async () => {
     const page = await open(SAVED_AT)
     await page.setViewportSize(LAPTOP_WIDE)
