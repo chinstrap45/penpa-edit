@@ -127,7 +127,9 @@
     const showWidths = () => Object.entries(columns).forEach(([side, node]) => {
       node.style.width = `${widthOf(side)}px`
     })
-    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, cards: order }))
+    // The default order is left out, so a desk no card has moved on follows the default.
+    const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
+    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, cards: isDefaultOrder() ? undefined : order }))
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].map((id) => cards[id].node)))
     showOrder()
 
