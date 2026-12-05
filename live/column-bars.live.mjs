@@ -80,8 +80,8 @@ async function widenBoth (page) {
   return wide
 }
 
-async function pinLongName (page, pin = LONG_NAMED_PIN) {
-  await page.evaluate((tool) => window.pinList.list.replace([tool, ...window.pinList.list.snapshot()]), pin)
+async function pinLongName (page) {
+  await page.evaluate((tool) => window.pinList.list.replace([tool, ...window.pinList.list.snapshot()]), LONG_NAMED_PIN)
   await settleTo(async () => (await pinChips(page).count()) > 0, true)
 }
 
@@ -292,7 +292,7 @@ describe('the bars between the columns', () => {
     const saved = await readColumns(page)
     await page.setViewportSize(SQUARE_ISH)
     near((await readColumns(page)).right, await uncutPinned(page), 'the right column')
-    await pinLongName(page, SHORT_CARDS_PIN)
+    await page.evaluate((tool) => window.pinList.list.replace([...window.pinList.list.snapshot(), tool]), SHORT_CARDS_PIN)
     near((await readColumns(page)).right, saved.right, 'the right column')
   })
 
