@@ -102,6 +102,14 @@ describe('moving a card on the docked desk', () => {
     assert.equal(back.cards.Mouse.w, before.cards.Mouse.w)
   })
 
+  it('fits every card in one column with one of them folded', async () => {
+    const page = await open()
+    await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
+    await moveCard(page, 'Rules', 'below', 'Recent')
+    await moveCard(page, 'Mouse', 'below', 'Rules')
+    assert.deepEqual(dockedFaults(await readDesk(page), ALL_RIGHT), [])
+  })
+
   it('reopens a closed card in the slot it was moved to', async () => {
     const page = await open()
     await moveCard(page, 'Mouse', 'below', 'Mode')
@@ -121,14 +129,40 @@ describe('moving a card on the docked desk', () => {
     assert.deepEqual(dockedFaults(await readDesk(page)), [])
   })
 
-  it('leaves a click and a double-click on a title bar as they are', async () => {
+  it('starts no drag from a click on a title bar, even one that wavers', async () => {
     const page = await open()
     const before = await readDesk(page)
     const { x, y } = await headPoint(page, 'Mouse')
-    await page.mouse.click(x, y)
-    await page.mouse.dblclick(x, y)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 2, y + 1)
     await dropLine(page).waitFor({ state: 'hidden' })
+    await page.mouse.up()
     assert.deepEqual(await readDesk(page), before)
+  })
+
+  it('moves a folded card, still folded, and starts no drag from the fold arrow', async () => {
+    const page = await open()
+    const fold = page.getByRole('button', { name: 'Fold Mouse card', exact: true })
+    const unfold = page.getByRole('button', { name: 'Unfold Mouse card', exact: true })
+    const arrow = await fold.boundingBox()
+    const before = await readDesk(page)
+    await page.mouse.move(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2)
+    await page.mouse.down()
+    const to = await slotPoint(page, 'Mode', 'below')
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await dropLine(page).waitFor({ state: 'hidden' })
+    await page.mouse.up()
+    assert.deepEqual(await readDesk(page), before)
+    await fold.click()
+    const folded = await readDesk(page)
+    await moveCard(page, 'Mouse', 'above', 'Mode')
+    const moved = await readDesk(page)
+    assert.equal(moved.cards.Mouse.x, folded.cards.Mode.x)
+    assert.equal(moved.cards.Mouse.h, folded.cards.Mouse.h)
+    await reload(page)
+    assert.deepEqual(await readDesk(page), moved)
+    assert.equal(await unfold.count(), 1)
   })
 
   for (const theme of ['light', 'dark']) {
