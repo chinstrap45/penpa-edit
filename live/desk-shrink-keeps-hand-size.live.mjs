@@ -38,11 +38,11 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
   }
 
   // Resizes `name` by hand at the big window, then shrinks the window; returns the card's hand box, and its saved entry.
-  async function sizeThenShrink (name, handle, dx, dy) {
+  async function sizeThenShrink (name, handle, dx, dy, small = SMALL) {
     await dragFrom(page, await handlePoint(page, name, handle), dx, dy)
-    const hand = await readBoxes(page)
+    const hand = await stable(() => readBoxes(page))
     const entry = await savedEntry(page, name.toLowerCase())
-    await page.setViewportSize(SMALL)
+    await page.setViewportSize(small)
     return { hand, entry }
   }
 
@@ -98,7 +98,7 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
     { side: 'right of', big: WIDE, small: NARROWER }
   ]
 
-  const sitsRightOfMiddle = (box, viewport) => box.x + box.w / 2 > viewport.width / 2
+  const sitsRightOfMiddle = (box, desk) => box.x + box.w / 2 > desk.x + desk.w / 2
 
   for (const { side, big, small } of DESKS) {
     describe(`a Board sized by hand ${side} the desk's middle`, () => {
@@ -106,12 +106,11 @@ describe('a card sized by hand in a window that shrinks and grows back (#528)', 
       async function sizeHeightThenShrink () {
         await page.setViewportSize(big)
         await stable(() => readBoxes(page))
-        await dragFrom(page, await handlePoint(page, 'Board', 'top'), 0, -240)
-        const hand = (await stable(() => readBoxes(page))).Board
-        assert.equal(sitsRightOfMiddle(hand, big), side === 'right of', `the Board is not ${side} the middle: ${JSON.stringify(hand)}`)
-        await page.setViewportSize(small)
+        const { desk } = await page.evaluate(readDeskInPage, CARDS)
+        const { hand } = await sizeThenShrink('Board', 'top', 0, -240, small)
+        assert.equal(sitsRightOfMiddle(hand.Board, desk), side === 'right of', `the Board is not ${side} the middle: ${JSON.stringify(hand.Board)} on ${JSON.stringify(desk)}`)
         await stable(() => readBoxes(page))
-        return hand
+        return hand.Board
       }
 
       it('keeps a card the solver placed over it in the smaller window where it was, after a reload', async () => {

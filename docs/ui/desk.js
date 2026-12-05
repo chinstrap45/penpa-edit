@@ -722,8 +722,7 @@
         keepFitted([id])
         return
       }
-      // A card sized but never moved by the solver is anchored by its whole box in the desk it was sized in, which gives the same
-      // card in every desk, so another desk's nudge shows only: one of its numbers kept from here would move it on a reload.
+      // Its saved box is read against the desk it was sized in: one number of it kept from another desk moves it on a reload.
       if (entry && isOnlySized(id) && !isSavedInThisDesk(id)) {
         return
       }
