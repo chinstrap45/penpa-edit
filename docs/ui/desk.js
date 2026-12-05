@@ -17,11 +17,14 @@
   // The room a measure leaves the Board before the side columns take their widest.
   const MIN_BOARD_WIDTH_PX = 300
   const LEFT_WIDTH_STEP_PX = 8
+  // A press on a title bar that moves less than this is a click, not a drag.
+  const DRAG_START_PX = 4
   const SIDE_COLUMN_MAX_PX = 640
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
-  // One layout for every puzzle: `left` and `right`, each side column's width, once measured, and `folded`, the folded cards.
+  // One layout for every puzzle: `left` and `right`, each side column's width, once measured; `cards`, each side column's
+  // card ids top to bottom, once a card has moved; and `folded`, the folded cards.
   const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
   const HEADING_GAP_PX = 12
   // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
@@ -35,8 +38,8 @@
   // A card is off the desk while the solver has it closed or it has nothing to show.
   const showOrHide = (card, id, emptyCards) => { card.node.hidden = isCardClosed(id) || emptyCards.has(id) }
 
-  // Each side column's cards, top to bottom.
-  const COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
+  // Each side column's cards, top to bottom, until the solver moves one.
+  const DEFAULT_COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
   // desk.css's least width of each side column.
   const COLUMN_MIN_WIDTH_PX = { left: 260, right: 280 }
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
@@ -59,7 +62,7 @@
       const head = el('div', { class: 'ui-head' }, [el('h2', {}, [title])])
       cards[id] = { body, head, node: el('section', { class: `ui-card ui-card-${id}`, 'aria-label': title }, [head, body]) }
     })
-    const columns = Object.fromEntries(Object.entries(COLUMNS).map(([side, ids]) =>
+    const columns = Object.fromEntries(Object.entries(DEFAULT_COLUMNS).map(([side, ids]) =>
       [side, el('div', { class: `ui-column ui-column-${side}` }, ids.map((id) => cards[id].node))]))
     const desk = el('div', { class: 'ui-desk' }, [columns.left, cards.board.node, columns.right])
     const headButton = (content, label, hoverLabel = label) => {
@@ -96,24 +99,31 @@
     const root = el('div', { class: 'ui-root' }, [bar, desk])
     engine.ignoreChangesIn(root)
     document.body.append(root)
-    return { bar, desk, columns, cards, zoom, rulesText, closeButtons }
+    return { root, bar, desk, columns, cards, zoom, rulesText, closeButtons }
   }
 
+  const copyOrder = (order) => ({ left: [...order.left], right: [...order.right] })
+
+  // Each card once, over the two columns.
+  const isCardOrder = (order) => [order?.left, order?.right].every(Array.isArray) &&
+    [...order.left, ...order.right].sort().join() === Object.values(DEFAULT_COLUMNS).flat().sort().join()
+
   function readLayout () {
-    // An unreadable layout is cheap to lose: the widths are measured again and every card opens unfolded.
-    const saved = readStored(LAYOUT_KEY, (stored) => stored !== null && typeof stored === 'object', {}, 'a desk layout')
-    const widths = Object.fromEntries(Object.keys(COLUMNS).filter((side) => Number.isFinite(saved[side]) && saved[side] > 0)
+    // An unreadable layout is cheap to lose: the widths are measured again, and every card opens unfolded in its default place.
+    const saved = readStored(LAYOUT_KEY, (stored) => stored !== null && typeof stored === 'object' &&
+      (stored.cards === undefined || isCardOrder(stored.cards)), {}, 'a desk layout')
+    const widths = Object.fromEntries(Object.keys(DEFAULT_COLUMNS).filter((side) => Number.isFinite(saved[side]) && saved[side] > 0)
       .map((side) => [side, saved[side]]))
     const folded = new Set(Array.isArray(saved.folded) ? CLOSEABLE_CARDS.filter((id) => saved.folded.includes(id)) : [])
-    return { widths, folded }
+    return { widths, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), folded }
   }
 
   const columnWidthFor = (deskWidth, widest) => Math.max(MIN_COLUMN_WIDTH_PX,
     Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MIN_BOARD_WIDTH_PX) / 2)))
 
   // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
-  function createLayout (desk, columns, cards, emptyCards) {
-    let { widths, folded } = readLayout()
+  function createLayout (root, desk, columns, cards, emptyCards) {
+    let { widths, order, folded } = readLayout()
     // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card
     // closed. `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are
     // sized for at a card width. Each set by whoever knows the
@@ -121,10 +131,11 @@
     const fit = { mouseCardHeight: null, modeCardHeight: null, pinsCardWidthUncut: null }
 
     const isShown = (id) => !cards[id].node.hidden
-    const hasShownCard = (side) => COLUMNS[side].some(isShown)
+    const hasShownCard = (side) => order[side].some(isShown)
+    const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
 
-    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, folded: [...folded] }))
+    const widthOf = (side) => widths[side] ?? UNMEASURED_WIDTH_PX[side]
     const showFolds = (shownFolded) => CLOSEABLE_CARDS.forEach((id) => {
       const isFolded = shownFolded.has(id)
       cards[id].node.classList.toggle('is-folded', isFolded)
@@ -132,8 +143,13 @@
     })
 
     const showWidths = () => Object.entries(columns).forEach(([side, node]) => {
-      node.style.width = `${widths[side] ?? UNMEASURED_WIDTH_PX[side]}px`
+      node.style.width = `${widthOf(side)}px`
     })
+    // The default order is left out, so a desk no card has moved on follows the default.
+    const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
+    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, cards: isDefaultOrder() ? undefined : order, folded: [...folded] }))
+    const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].map((id) => cards[id].node)))
+    showOrder()
 
     // desk.css lays the columns out; these are the heights it cannot read off a card's content.
     function sizeToContent () {
@@ -148,6 +164,15 @@
           node.style.flexBasis = `${height(node.offsetWidth)}px`
         }
       })
+      if (isShown('rules') && !folded.has('rules')) {
+        // Rules keeps its least height only out of what the other cards of its column can spare, however many moved there.
+        const column = rules.node.parentElement
+        const others = [...column.children].filter((node) => node !== rules.node && !node.hidden)
+        // A folded card has no least height; it takes its title bar's.
+        const least = (node) => (node.matches('.is-folded') ? node.offsetHeight : parseFloat(getComputedStyle(node).minHeight))
+        const taken = others.reduce((sum, node) => sum + least(node) + CARD_GAP_PX, 0)
+        rules.node.style.setProperty('--ui-rules-spare', `${column.clientHeight - taken}px`)
+      }
     }
 
     // Each shown side column's width from its content. The Board is sized beside a right column of its unmeasured width, and
@@ -176,8 +201,8 @@
       }
 
       const leftMax = hasLeft ? Math.max(leftMin, width - gaps - boardWidth - rightWidth) : 0
-      const hasMouse = isShown('mouse')
-      const hasRules = isShown('rules')
+      const hasMouse = isShownIn('left', 'mouse')
+      const hasRules = isShownIn('left', 'rules')
       const neededHeight = (w) => (hasMouse ? fit.mouseCardHeight(w) : 0) + (hasRules ? rulesCard.height(cards.rules, w) : 0) +
         (hasMouse && hasRules ? CARD_GAP_PX : 0)
       // Both cards only get shorter as they widen, so the narrowest width that fits is found by halving; when none does,
@@ -220,7 +245,7 @@
 
     // A column is measured the first time it shows with no width saved for it, and never again until Reset layout.
     function measureUnsaved () {
-      const unsaved = Object.keys(COLUMNS).filter((side) => widths[side] === undefined && hasShownCard(side))
+      const unsaved = Object.keys(DEFAULT_COLUMNS).filter((side) => widths[side] === undefined && hasShownCard(side))
       if (!unsaved.length) {
         return
       }
@@ -247,6 +272,8 @@
     function resetLayout () {
       localStorage.removeItem(LAYOUT_KEY)
       widths = {}
+      order = copyOrder(DEFAULT_COLUMNS)
+      showOrder()
       folded = new Set()
       CLOSEABLE_CARDS.forEach((id) => {
         storeFlag(closedKey(id), CARD_CLOSED, false)
@@ -284,10 +311,146 @@
       layout()
     }
 
+    // `above` and `below` are the shown cards the slot lies between, the moved card left out, either one null at an end.
+    function moveCard (id, { side, above, below }) {
+      const next = copyOrder(order)
+      Object.values(next).forEach((ids) => ids.splice(0, ids.length, ...ids.filter((other) => other !== id)))
+      const at = above ? next[side].indexOf(above) + 1 : below ? next[side].indexOf(below) : 0
+      next[side].splice(at, 0, id)
+      const shownOf = (ids) => ids.filter((other) => other === id || isShown(other)).join()
+      // Put back where it is among the shown cards, it keeps its place among the hidden ones too.
+      if (Object.keys(next).every((key) => shownOf(next[key]) === shownOf(order[key]))) {
+        return
+      }
+      order = next
+      showOrder()
+      save()
+      layout()
+    }
+
+    // The side column's part of the desk: its own box while it shows, else the Board's end it would take.
+    function columnArea (side) {
+      if (hasShownCard(side)) {
+        return columns[side].getBoundingClientRect()
+      }
+      const board = cards.board.node.getBoundingClientRect()
+      const width = Math.min(widthOf(side), board.width / 2)
+      const left = side === 'left' ? board.left : board.right - width
+      return { left, right: left + width, width, top: board.top, bottom: board.bottom }
+    }
+
+    // The slot of a side column under a point, as `moveCard` takes it, with `line`, where the drop line goes. Null over
+    // the Board and off the desk: a card is never dropped beside the Board.
+    function slotAt (id, x, y) {
+      const view = desk.getBoundingClientRect()
+      if (y < view.top || y > view.bottom) {
+        return null
+      }
+      const side = Object.keys(columns).find((key) => {
+        const area = columnArea(key)
+        return x >= area.left - DESK_MARGIN_PX / 2 && x <= area.right + DESK_MARGIN_PX / 2
+      })
+      if (!side) {
+        return null
+      }
+      const area = columnArea(side)
+      const others = order[side].filter((other) => other !== id && isShown(other))
+      const boxOf = (other) => cards[other].node.getBoundingClientRect()
+      const found = others.findIndex((other) => y < boxOf(other).top + boxOf(other).height / 2)
+      const index = found === -1 ? others.length : found
+      const above = others[index - 1] ?? null
+      const below = others[index] ?? null
+      const lineY = below ? boxOf(below).top - CARD_GAP_PX / 2 : above ? boxOf(above).bottom + CARD_GAP_PX / 2 : area.top
+      // A column that is not on the desk has no cards to put a line between, so the room it would take is shaded under it.
+      const room = hasShownCard(side) ? 0 : area.bottom - area.top
+      return { side, above, below, line: { left: area.left, top: lineY, width: area.width, room } }
+    }
+
     layout()
     window.addEventListener('resize', layout)
+    watchCardDrags(root, cards, slotAt, moveCard)
 
     return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty }
+  }
+
+  // A side card is dragged by its title bar to a slot of either side column. The Board cannot be dragged.
+  function watchCardDrags (root, cards, slotAt, moveCard) {
+    const line = el('div', { class: 'ui-drop-line', 'aria-hidden': 'true' })
+    line.hidden = true
+    root.append(line)
+
+    function press (id, start) {
+      const { head, node } = cards[id]
+      let dragging = false
+      const showLine = (slot) => {
+        line.hidden = !slot
+        if (slot) {
+          const { left, top, width, room } = slot.line
+          Object.assign(line.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` })
+          line.style.setProperty('--ui-drop-room', `${room}px`)
+        }
+      }
+      const listening = new AbortController()
+      const end = () => {
+        listening.abort()
+        showLine(null)
+        node.classList.remove('is-lifted')
+        root.classList.remove('is-moving-card')
+        if (head.hasPointerCapture(start.pointerId)) {
+          head.releasePointerCapture(start.pointerId)
+        }
+      }
+      const listen = (target, type, handler, options) => target.addEventListener(type, handler, { ...options, signal: listening.signal })
+      listen(window, 'pointermove', (e) => {
+        if (e.pointerId !== start.pointerId) {
+          return
+        }
+        // The button was let go where no `pointerup` reached the page.
+        if (!(e.buttons & 1)) {
+          end()
+          return
+        }
+        if (!dragging) {
+          if (Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < DRAG_START_PX) {
+            return
+          }
+          dragging = true
+          // Captured only once it is a drag: a capture from the press would take a double-click from what is under it.
+          head.setPointerCapture(start.pointerId)
+          node.classList.add('is-lifted')
+          root.classList.add('is-moving-card')
+        }
+        showLine(slotAt(id, e.clientX, e.clientY))
+      })
+      listen(window, 'pointerup', (e) => {
+        if (e.pointerId !== start.pointerId) {
+          return
+        }
+        const slot = dragging ? slotAt(id, e.clientX, e.clientY) : null
+        end()
+        if (slot) {
+          moveCard(id, slot)
+        }
+      })
+      listen(window, 'pointercancel', end)
+      listen(window, 'blur', end)
+      // In the capture phase of the window, so the press cancels the drag and does nothing else: Penpa+ would clear the selection.
+      listen(window, 'keydown', (e) => {
+        if (dragging && e.key === 'Escape') {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          end()
+        }
+      }, { capture: true })
+    }
+
+    Object.values(DEFAULT_COLUMNS).flat().forEach((id) => {
+      cards[id].head.addEventListener('pointerdown', (e) => {
+        if (e.button === 0 && e.isPrimary && !e.target.closest('wa-button, button, input')) {
+          press(id, e)
+        }
+      })
+    })
   }
 
   function outerWidth (node) {
@@ -368,7 +531,7 @@
       showOrHide(desk.cards[id], id, emptyCards)
     })
     boardView.mount(desk.cards.board.body)
-    const deskLayout = createLayout(desk.desk, desk.columns, desk.cards, emptyCards)
+    const deskLayout = createLayout(desk.root, desk.desk, desk.columns, desk.cards, emptyCards)
     watchHeading(desk.bar)
     const resetLayout = () => {
       boardView.forgetZoom()

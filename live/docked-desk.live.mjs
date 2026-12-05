@@ -2,7 +2,7 @@
 // puzzle, its column widths measured only on a first visit and on Reset layout. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, dragFrom, headPoint, LEFT_CARDS, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
+import { CARDS, dockedFaults, LEFT_CARDS, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
 import { CLOSED_KEY_SUFFIX, FREE_LAYOUT_KEY, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -73,13 +73,6 @@ describe('the docked desk', () => {
     assert.deepEqual(after.cards.Pinned, before.cards.Pinned)
     assert.equal(after.cards.Mode.y, before.cards.Mode.y)
     assert.ok(after.cards.Mode.h < before.cards.Mode.h, `Mode was ${before.cards.Mode.h}px and is ${after.cards.Mode.h}px`)
-  })
-
-  it('does not move a card dragged by its title bar', async () => {
-    const page = await open()
-    const before = await readDesk(page)
-    for (const name of ['Rules', 'Board', 'Mode']) await dragFrom(page, await headPoint(page, name), 120, 90)
-    assert.deepEqual(await readDesk(page), before)
   })
 
   it('keeps every card\'s box through a reload after a long-named tool is pinned', async () => {
