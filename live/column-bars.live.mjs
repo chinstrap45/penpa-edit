@@ -291,6 +291,9 @@ describe('the bars between the columns', () => {
     const page = await open(SAVED_AT)
     const saved = await readColumns(page)
     await page.setViewportSize(SQUARE_ISH)
+    // Loaded narrow, so the tool cards were sized at these widths and ask for no layout of their own.
+    await page.reload()
+    await waitForDesk(page)
     near((await readColumns(page)).right, await uncutPinned(page), 'the right column')
     await page.evaluate((tool) => window.pinList.list.replace([...window.pinList.list.snapshot(), tool]), SHORT_CARDS_PIN)
     near((await readColumns(page)).right, saved.right, 'the right column')
