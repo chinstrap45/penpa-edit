@@ -229,24 +229,21 @@
 
     const isMoved = (id) => saved[id]?.x !== undefined
 
-    // `clamp` saves a smaller desk's clamp of a card the solver sized and never placed: the node shows only the room the desk
-    // leaves it, so the entry keeps the hand size and the place and desk it was sized in.
-    function saveCard (id, { resized = [], placed = false, clamp = false } = {}) {
+    function saveCard (id, { resized = [], placed = false } = {}) {
       const { node } = cards[id]
       isFitted = false
       const before = saved[id]
-      const keptSize = (axis, shown) => (clamp && isByHand(before, `h${axis}`) && before[axis] !== undefined ? before[axis] : shown)
       const entry = {
-        w: keptSize('w', node.offsetWidth),
+        w: node.offsetWidth,
         hw: Number(resized.includes('w') || isByHand(before, 'hw')),
         hh: Number(resized.includes('h') || isByHand(before, 'hh')),
         placed: Number(placed || isByHand(before, 'placed'))
       }
       if (keepsHeight(node)) {
-        entry.h = keptSize('h', node.offsetHeight)
+        entry.h = node.offsetHeight
       }
       if (isMoved(id)) {
-        Object.assign(entry, clamp ? { x: before.x, y: before.y, vw: before.vw, vh: before.vh } : { x: node.offsetLeft, y: node.offsetTop, vw: desk.clientWidth, vh: desk.clientHeight })
+        Object.assign(entry, { x: node.offsetLeft, y: node.offsetTop, vw: desk.clientWidth, vh: desk.clientHeight })
       }
       saved[id] = entry
       writeLayout()
@@ -725,10 +722,9 @@
         keepFitted([id])
         return
       }
-      // A card sized but never moved by the solver has no place of its own in another desk: the fit's place, anchored in the desk
-      // it was sized in, gives the same card in every desk, so a smaller desk's nudge shows only.
+      // A card sized but never moved by the solver is anchored by its whole box in the desk it was sized in, which gives the same
+      // card in every desk, so another desk's nudge shows only: one of its numbers kept from here would move it on a reload.
       if (entry && isOnlySized(id) && !isSavedInThisDesk(id)) {
-        saveCard(id, { clamp: true })
         return
       }
       if (entry) {
