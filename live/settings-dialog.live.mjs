@@ -139,7 +139,7 @@ describe('engine.getSettings and engine.setSetting', () => {
 const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']
 const LAPTOP = { width: 1366, height: 768 }
 const HELP_TIPS = [
-  'The cards sit in three columns. Close one with ×; the Cards menu brings it back.',
+  'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
   'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
   'Mode lists every tool this grid has.',
   'Try starts a trial. Keep or Discard it later.',

@@ -41,7 +41,7 @@
   const COLUMNS = [
     [PINNING, 'Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
     [GUESSING, 'Try a guess', 'Press Try, then keep or discard everything you entered since.'],
-    [ARRANGING, 'Make it yours', 'The cards sit in three columns. Close one with × and the Cards menu brings it back.']
+    [ARRANGING, 'Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.']
   ]
 
   function column ([picture, heading, line]) {
