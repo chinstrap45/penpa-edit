@@ -108,13 +108,17 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Each side card is as tall as its content, and the bottom shown one takes the rest of its column. Short of room, Rules and
    Mode give theirs first, Rules down to 55% of the column (Chris, 2026-11-17); desk.js sets its content's height. */
 .ui-column > .ui-card { flex: 0 1 auto; }
-.ui-column > .ui-card:not([hidden]):not(:has(~ .ui-card:not([hidden]))) { flex-grow: 1; }
+.ui-column > .ui-card:not([hidden], .is-folded):not(:has(~ .ui-card:not([hidden], .is-folded))) { flex-grow: 1; }
 .ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(80px, min(var(--ui-rules-need, 80px), 55%)); }
 .ui-column > .ui-card-mouse { min-height: 140px; }
 .ui-column > .ui-card-pins { min-height: 110px; }
 .ui-column > .ui-card-mode { flex-shrink: 1000; min-height: 170px; }
 .ui-column > .ui-card-recent { min-height: 56px; }
 .ui-column .ui-body { flex: 1 1 auto; min-height: 0; }
+/* A folded card is its title bar; the rest of its room goes to the bottom unfolded card. */
+.ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
+.ui-card.is-folded .ui-body { display: none; }
+.ui-card.is-folded .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
 
 .ui-card {
     position: relative;
@@ -153,6 +157,8 @@ wa-tooltip kbd { margin-left: 4px; }
 /* The zoom group is used while solving, so it is never faint. */
 .ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-head .ui-zoom wa-button::part(base) { color: var(--ui-head-ink); }
 .ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
+.ui-head .ui-fold { margin-left: -6px; --wa-form-control-padding-inline: .3em; }
+.ui-head .ui-fold::part(base) { color: var(--ui-head-ink); }
 .ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
