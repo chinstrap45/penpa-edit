@@ -7,6 +7,9 @@ import { CLOSED_KEY_SUFFIX, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, ope
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
+const DESKTOP = { width: 1920, height: 1000 }
+// "Arrow, graphic, in a circle": two columns of it are wider than the least right column, so the pins decide its width.
+const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 // A title bar's 28px and the card's two borders.
 const FOLDED_HEIGHT_PX = 30
 const SIDE_CARDS = [...LEFT_CARDS, ...RIGHT_CARDS]
@@ -78,7 +81,7 @@ describe('a folded card', () => {
     const page = await open()
     for (const name of ['Mouse', 'Rules', 'Mode']) await foldButton(page, name).click()
     await page.setViewportSize({ width: 1600, height: 900 })
-    await page.evaluate(() => window.pinList.list.replace([...window.pinList.list.snapshot(), { mode: 'symbol', submode: 'arrow_GP_C', style: null }]))
+    await page.evaluate((pin) => window.pinList.list.replace([...window.pinList.list.snapshot(), pin]), LONG_NAMED_PIN)
     const desk = await readDesk(page)
     for (const name of ['Mouse', 'Rules', 'Mode']) assertNear(desk.cards[name].h, FOLDED_HEIGHT_PX, `${name}'s height`)
   })
@@ -112,7 +115,8 @@ describe('a folded card', () => {
   })
 
   it('measures a column as if unfolded, the first time it shows', async () => {
-    const page = await open()
+    const page = await open(DESKTOP)
+    await page.evaluate((pin) => window.pinList.list.replace([...window.pinList.list.snapshot(), pin]), LONG_NAMED_PIN)
     const keys = LEFT_CARDS.map((name) => `chinstrap-solve-${name.toLowerCase()}${CLOSED_KEY_SUFFIX}`)
     const firstShownWidth = async (folded) => {
       // As a first visit with the left cards closed: no saved layout.
