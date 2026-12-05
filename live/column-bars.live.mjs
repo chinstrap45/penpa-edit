@@ -11,12 +11,14 @@ const browser = useBrowser()
 
 const DESKTOP = { width: 1920, height: 1000 }
 const LAPTOP_NARROW = { width: 1280, height: 800 }
+// Narrower than `DESKTOP` by less than one side column widened to `WIDE_COLUMN_PX` can give.
+const MIDDLE = { width: 1700, height: 950 }
 // Narrower than both side columns and the Board at their smallest, with their gaps.
 const TOO_NARROW = { width: 760, height: 700 }
 const KEY_STEP_PX = 10
 // Further than any desk is wide.
 const FAR_PX = 3000
-// Wide enough each that a 1280px desk cannot hold both beside the Board.
+// Wide enough each that a 1280px desk cannot hold both beside the Board it leaves at 1920.
 const WIDE_COLUMN_PX = 560
 // "Arrow, graphic, in a circle": the longest name a pin has.
 const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
@@ -119,14 +121,21 @@ describe('the bars between the columns', () => {
     assert.equal(await columnBar(page, 'right').count(), 1)
   })
 
-  it('takes a narrow window\'s width from the Board, then the columns, and gives the dragged widths back', async () => {
+  it('shrinks the side columns before the Board in a narrower window, and gives the dragged widths back', async () => {
     const page = await open()
     const wide = await widenBoth(page)
+    await page.setViewportSize(MIDDLE)
+    const middle = await readDesk(page)
+    assert.deepEqual(dockedFaults(middle), [])
+    near(columns(middle).board, wide.board, 'the Board')
+    near(columns(middle).right, wide.right, 'the column whose bar moved last')
+    near(columns(middle).left, wide.left - (DESKTOP.width - MIDDLE.width), 'the other column')
     await page.setViewportSize(LAPTOP_NARROW)
     const narrow = await readDesk(page)
     assert.deepEqual(dockedFaults(narrow), [])
-    near(columns(narrow).board, BOARD_MIN_PX, 'the Board')
-    assert.ok(columns(narrow).left < wide.left && columns(narrow).right < wide.right, JSON.stringify(columns(narrow)))
+    near(columns(narrow).left, LEFT_COLUMN_MIN_PX, 'the left column')
+    near(columns(narrow).right, RIGHT_COLUMN_MIN_PX, 'the right column')
+    assert.ok(columns(narrow).board < wide.board && columns(narrow).board > BOARD_MIN_PX, JSON.stringify(columns(narrow)))
     await page.reload()
     await waitForDesk(page)
     assert.deepEqual(await readDesk(page), narrow)
@@ -134,25 +143,61 @@ describe('the bars between the columns', () => {
     assert.deepEqual(await readColumns(page), wide)
   })
 
-  it('saves no narrowed width when a bar is moved in a narrow window', async () => {
+  it('shrinks the measured columns before the Board, never to the Board\'s least width beside a wide Rules', async () => {
     const page = await open()
-    const wide = await widenBoth(page)
-    await page.setViewportSize(LAPTOP_NARROW)
-    await readDesk(page)
-    // The Board has nothing to give, so widening is refused.
-    await columnBar(page, 'right').focus()
-    await page.keyboard.press('ArrowLeft')
-    await page.setViewportSize(DESKTOP)
-    assert.deepEqual(await readColumns(page), wide)
+    const measured = await readColumns(page)
     await page.setViewportSize(LAPTOP_NARROW)
     const narrow = await readColumns(page)
-    await columnBar(page, 'right').focus()
+    near(narrow.left, LEFT_COLUMN_MIN_PX, 'the left column')
+    near(narrow.right, RIGHT_COLUMN_MIN_PX, 'the right column')
+    assert.ok(narrow.board > 2 * BOARD_MIN_PX, `the Board is ${narrow.board}`)
+    await page.setViewportSize(DESKTOP)
+    assert.deepEqual(await readColumns(page), measured)
+  })
+
+  it('shrinks the other column first when the left bar moved last', async () => {
+    const page = await open()
+    await widenBoth(page)
+    await columnBar(page, 'left').focus()
     await page.keyboard.press('ArrowRight')
-    assert.ok((await readColumns(page)).right < narrow.right, 'the right column narrows')
+    const wide = await readColumns(page)
+    await page.setViewportSize(MIDDLE)
+    const middle = await readColumns(page)
+    near(middle.left, wide.left, 'the left column')
+    near(middle.board, wide.board, 'the Board')
+    assert.ok(middle.right < wide.right, JSON.stringify(middle))
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(await readColumns(page), middle)
+  })
+
+  it('moves a bar in a narrow window from where it is drawn, saving no other column\'s narrowed width', async () => {
+    const page = await open()
+    const wide = await widenBoth(page)
+    await page.setViewportSize(MIDDLE)
+    const middle = await readColumns(page)
+    await dragColumnBar(page, 'left', 50)
+    const dragged = await readColumns(page)
+    near(dragged.left, middle.left + 50, 'the left column')
+    near(dragged.right, middle.right, 'the right column')
+    near(dragged.board, middle.board - 50, 'the Board')
     await page.setViewportSize(DESKTOP)
     const back = await readColumns(page)
-    near(back.right, wide.right - KEY_STEP_PX, 'the right column')
-    near(back.left, wide.left, 'the left column')
+    near(back.left, dragged.left, 'the left column')
+    near(back.right, wide.right, 'the right column')
+  })
+
+  it('narrows no column when a hidden one comes back to the window its widths were set in', async () => {
+    const page = await open()
+    const before = await readColumns(page)
+    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close ${name} card` }).click()
+    await dragColumnBar(page, 'right', -60)
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    for (const name of LEFT_CARDS) await page.getByRole('menuitemcheckbox', { name }).click()
+    await page.keyboard.press('Escape')
+    const after = await readColumns(page)
+    near(after.left, before.left, 'the left column')
+    near(after.right, before.right + 60, 'the right column')
   })
 
   it('cuts no pinned name at the columns\' smallest widths, and scrolls the desk sideways past them', async () => {
