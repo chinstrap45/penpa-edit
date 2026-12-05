@@ -5,7 +5,7 @@
   const { el, addTooltip, readStored, storeFlag, clamp } = window.uiKit
   const { boardView, rulesCard } = window
 
-  // desk.css's gaps: round and between the columns, above and below them, and between a column's cards.
+  // desk.css's gaps: round the columns and between them (a bar's width), above and below them, and between a column's cards.
   const DESK_MARGIN_PX = 14
   const TOP_MARGIN_PX = 12
   const CARD_GAP_PX = 10
@@ -17,11 +17,14 @@
   // The room a measure leaves the Board before the side columns take their widest.
   const MIN_BOARD_WIDTH_PX = 300
   const LEFT_WIDTH_STEP_PX = 8
+  const BAR_KEY_STEP_PX = 10
+  // Which way each arrow key moves a bar between columns.
+  const BAR_KEY_DIRECTIONS = { ArrowLeft: -1, ArrowRight: 1 }
   const SIDE_COLUMN_MAX_PX = 640
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
-  // One layout for every puzzle: `left` and `right`, each side column's width, once measured.
+  // One layout for every puzzle: `left` and `right`, each side column's width, once measured or dragged.
   const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
   const HEADING_GAP_PX = 12
   // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
@@ -37,8 +40,9 @@
 
   // Each side column's cards, top to bottom.
   const COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
-  // desk.css's least width of each side column.
+  // desk.css's least width of each side column and of the Board.
   const COLUMN_MIN_WIDTH_PX = { left: 260, right: 280 }
+  const BOARD_CARD_MIN_WIDTH_PX = 240
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
 
   function build (info) {
@@ -58,7 +62,9 @@
     })
     const columns = Object.fromEntries(Object.entries(COLUMNS).map(([side, ids]) =>
       [side, el('div', { class: `ui-column ui-column-${side}` }, ids.map((id) => cards[id].node))]))
-    const desk = el('div', { class: 'ui-desk' }, [columns.left, cards.board.node, columns.right])
+    const bars = Object.fromEntries(Object.keys(COLUMNS).map((side) =>
+      [side, el('div', { class: 'ui-resize-bar', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': `Resize the ${side} column` })]))
+    const desk = el('div', { class: 'ui-desk' }, [columns.left, bars.left, cards.board.node, bars.right, columns.right])
     const headButton = (content, label, hoverLabel = label) => {
       const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' },
         label ? [el('span', { 'aria-hidden': 'true' }, [content]), el('span', { class: 'ui-sr-only' }, [label])] : [content])
@@ -85,7 +91,7 @@
     const root = el('div', { class: 'ui-root' }, [bar, desk])
     engine.ignoreChangesIn(root)
     document.body.append(root)
-    return { bar, desk, columns, cards, zoom, rulesText, closeButtons }
+    return { bar, desk, columns, bars, cards, zoom, rulesText, closeButtons }
   }
 
   function readWidths () {
@@ -98,8 +104,35 @@
   const columnWidthFor = (deskWidth, widest) => Math.max(MIN_COLUMN_WIDTH_PX,
     Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MIN_BOARD_WIDTH_PX) / 2)))
 
+  // A bar moves by a drag or by the arrow keys. `grab()` takes hold of it where it is and returns the move to a number of
+  // pixels from there, rightwards positive.
+  function moveBarBy (bar, grab) {
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) {
+        return
+      }
+      // Keeps focus and text selection where they are: a mouse drag leaves the keyboard on the board.
+      e.preventDefault()
+      bar.setPointerCapture(e.pointerId)
+      const from = e.clientX
+      const move = grab()
+      const follow = (moved) => move(moved.clientX - from)
+      bar.addEventListener('pointermove', follow)
+      bar.addEventListener('lostpointercapture', () => bar.removeEventListener('pointermove', follow), { once: true })
+    })
+    bar.addEventListener('keydown', (e) => {
+      const direction = BAR_KEY_DIRECTIONS[e.key]
+      if (!direction || e.altKey || e.ctrlKey || e.metaKey) {
+        return
+      }
+      // Or the arrow would scroll a desk wider than the window.
+      e.preventDefault()
+      grab()(direction * BAR_KEY_STEP_PX)
+    })
+  }
+
   // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
-  function createLayout (desk, columns, cards, emptyCards) {
+  function createLayout (desk, columns, bars, cards, emptyCards) {
     let widths = readWidths()
     // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card
     // closed. `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are
@@ -111,9 +144,38 @@
     const hasShownCard = (side) => COLUMNS[side].some(isShown)
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
 
+    const widthOf = (side) => widths[side] ?? UNMEASURED_WIDTH_PX[side]
     const showWidths = () => Object.entries(columns).forEach(([side, node]) => {
-      node.style.width = `${widths[side] ?? UNMEASURED_WIDTH_PX[side]}px`
+      node.style.width = `${widthOf(side)}px`
     })
+    const saveWidths = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify(widths))
+    // The widest a column can be drawn now: what it has and what the Board can still give.
+    const roomFor = (side) => columns[side].offsetWidth + cards.board.node.offsetWidth - BOARD_CARD_MIN_WIDTH_PX
+
+    const showBars = () => Object.entries(bars).forEach(([side, bar]) => { bar.hidden = !hasShownCard(side) })
+    // What assistive tech reads off a focusable separator, from the columns as drawn.
+    const describeBars = () => Object.entries(bars).filter(([, bar]) => !bar.hidden).forEach(([side, bar]) => {
+      bar.setAttribute('aria-valuemin', COLUMN_MIN_WIDTH_PX[side])
+      bar.setAttribute('aria-valuemax', Math.round(roomFor(side)))
+      bar.setAttribute('aria-valuenow', columns[side].offsetWidth)
+    })
+
+    // A move starts from the column's kept width, which a window too narrow for it draws smaller (desk.css): there the
+    // Board has nothing to give, so the column only narrows, and the other column's kept width stays.
+    function grabColumnBar (side) {
+      const least = COLUMN_MIN_WIDTH_PX[side]
+      const from = Math.max(widthOf(side), least)
+      const most = Math.max(from, roomFor(side))
+      const widens = side === 'left' ? 1 : -1
+      return (dx) => {
+        const width = Math.round(clamp(from + widens * dx, least, most))
+        if (width !== widthOf(side)) {
+          widths[side] = width
+          saveWidths()
+          layout()
+        }
+      }
+    }
 
     // desk.css lays the columns out; these are the heights it cannot read off a card's content.
     function sizeToContent () {
@@ -204,18 +266,20 @@
       }
       const measured = measureWidths()
       unsaved.forEach((side) => { widths[side] = measured[side] })
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify(widths))
+      saveWidths()
       showWidths()
     }
 
     function layout () {
       desk.style.setProperty('--ui-text-scale', textScale())
+      showBars()
       showWidths()
       if (fit.mouseCardHeight) {
         sizeToContent()
         measureUnsaved()
       }
       sizeToContent()
+      describeBars()
     }
 
     function resetLayout () {
@@ -247,6 +311,7 @@
       layout()
     }
 
+    Object.entries(bars).forEach(([side, bar]) => moveBarBy(bar, () => grabColumnBar(side)))
     layout()
     window.addEventListener('resize', layout)
 
@@ -331,7 +396,7 @@
       showOrHide(desk.cards[id], id, emptyCards)
     })
     boardView.mount(desk.cards.board.body)
-    const deskLayout = createLayout(desk.desk, desk.columns, desk.cards, emptyCards)
+    const deskLayout = createLayout(desk.desk, desk.columns, desk.bars, desk.cards, emptyCards)
     watchHeading(desk.bar)
     const resetLayout = () => {
       boardView.forgetZoom()

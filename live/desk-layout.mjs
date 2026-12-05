@@ -22,8 +22,10 @@ export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((e
 
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
-// desk.js's least width of the left column and its unmeasured right one.
+// desk.js's least width of each side column and of the Board, and its unmeasured right column.
 export const LEFT_COLUMN_MIN_PX = 260
+export const RIGHT_COLUMN_MIN_PX = 280
+export const BOARD_MIN_PX = 240
 export const RIGHT_COLUMN_UNMEASURED_PX = 410
 // desk.js's least measured right column at text scale 1, and its greatest text scale (reached at 2560x1440).
 export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
@@ -95,3 +97,10 @@ const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 }
 
 // The middle of a card's heading.
 export const headPoint = async (page, name) => centre(await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox())
+
+// The bar between a side column and the Board, by the side's name.
+export const columnBar = (page, side) => page.getByRole('separator', { name: `Resize the ${side} column` })
+
+export async function dragColumnBar (page, side, dx) {
+  await dragFrom(page, centre(await columnBar(page, side).boundingBox()), dx, 0)
+}
