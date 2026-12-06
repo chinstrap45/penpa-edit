@@ -108,6 +108,17 @@ for (const [name, open] of Object.entries(PAGES)) {
       assert.deepEqual(await marks(page), { line: {}, symbol: {} })
     })
 
+    it('puts its arrowhead in place of an × and turns an arrowhead the other way', async () => {
+      const page = await fresh()
+      await rightClickAt(page, await edgeBetween(page, at(1, 1), at(1, 2)))
+      const turned = await edgeBetween(page, at(1, 2), at(1, 3))
+      await rightClickAt(page, turned)
+      await rightClickAt(page, turned)
+      assert.deepEqual((await marks(page)).symbol, { [turned]: LEFT }, 'an × and a left arrowhead before the drag')
+      await drag(page, STROKE, 'right')
+      assert.deepEqual(await marks(page), await expectedStroke(page, STROKE, [RIGHT, RIGHT, DOWN]))
+    })
+
     it('takes back a whole right-drag stroke in one undo', async () => {
       const page = await fresh()
       await drag(page, STROKE, 'right')
