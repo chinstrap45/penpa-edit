@@ -1745,21 +1745,24 @@
     // The rows and columns of a blank ring that `cropBlankRing` has hidden are left out.
     // Null for any other grid type (`getGridArea` serves those).
     // MVP gap: the grid's cells are `pu.point` ids `row * pu.nx0 + column`, the grid proper being inside PENPA_MARGIN_CELLS and
-    // `pu.space` on each side; `pu.centerlist` is not read, since Box mode reorders and thins it. The thick frame is the
-    // `pu.frame` edges of value 2 that `draw_frameBold` draws, read as the box round their end points.
+    // `pu.space` on each side, as `reset_frame` lays it out. `pu.centerlist` is read only for a cell beyond that range, which Box
+    // mode put back into the blank space and the saved list keeps (#702): the range grows to hold it. Box mode reorders and thins
+    // the list inside the range, so a cell there is not read, and a taken-out cell leaves its row and column. The thick frame is
+    // the `pu.frame` edges of value 2 that `draw_frameBold` draws, read as the box round their end points.
     getGridAxes ({ framedOnly = false } = {}) {
       const origin = boardCanvas().getBoundingClientRect()
       if (!pu.grid_is_square()) {
         return null
       }
       const [top, bottom, left, right] = pu.space
-      const firstRow = PENPA_MARGIN_CELLS + top
-      const firstColumn = PENPA_MARGIN_CELLS + left
+      const placed = pu.centerlist.map((id) => ({ row: Math.floor(id / pu.nx0), column: id % pu.nx0 }))
+      const firstRow = Math.min(PENPA_MARGIN_CELLS + top, ...placed.map((c) => c.row))
+      const firstColumn = Math.min(PENPA_MARGIN_CELLS + left, ...placed.map((c) => c.column))
       const span = (count, at) => Array.from({ length: count }, (_, k) => at(k))
       const frame = framedOnly ? thickFrameBox() : null
       const inside = (v, from, to) => !frame || (v > from && v < to)
-      const columnCount = pu.nx0 - 2 * PENPA_MARGIN_CELLS - left - right
-      const rowCount = pu.ny0 - 2 * PENPA_MARGIN_CELLS - top - bottom
+      const columnCount = Math.max(pu.nx0 - PENPA_MARGIN_CELLS - right, ...placed.map((c) => c.column + 1)) - firstColumn
+      const rowCount = Math.max(pu.ny0 - PENPA_MARGIN_CELLS - bottom, ...placed.map((c) => c.row + 1)) - firstRow
       const kept = (list, count) => list.slice(croppedCells, count - croppedCells)
       return {
         columns: kept(span(columnCount, (k) => pu.point[firstRow * pu.nx0 + firstColumn + k].x), columnCount)
