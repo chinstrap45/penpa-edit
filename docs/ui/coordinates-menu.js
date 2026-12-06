@@ -29,7 +29,7 @@
     })
     toggle.node.classList.add('ui-coordinates-toggle')
 
-    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', 'aria-label': 'Board coordinates menu', title: 'Board coordinates menu' })
+    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', 'aria-label': 'Board coordinates options', title: 'Board coordinates options' })
     arrow.innerHTML = CHEVRON
 
     const chip = (text) => el('button', { type: 'button', class: 'ui-coordinates-chip' }, [text])

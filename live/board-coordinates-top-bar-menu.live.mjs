@@ -21,7 +21,7 @@ const KEYS = {
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 const HOLD_MS = 700
 const BUTTON = 'Board coordinates'
-const ARROW = 'Board coordinates menu'
+const ARROW = 'Board coordinates options'
 
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
 const button = (page) => page.getByRole('button', { name: BUTTON, exact: true })
