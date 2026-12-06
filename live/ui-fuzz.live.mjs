@@ -84,7 +84,7 @@ const SCRIPT = [
 const plantHunt = (seed) => ['--seed', String(seed), '--puzzle', 'akari']
 // The same for a UI_PLANTS plant: a seed whose lists reach the plant before any other failure, on short lists, so the
 // hunt, its shrink and the clean rerun of its lists take about a minute.
-const UI_PLANT_HUNT = ['--seed', '1', '--puzzle', 'akari', '--max-steps', '6']
+const UI_PLANT_HUNT = ['--seed', '3', '--puzzle', 'akari', '--max-steps', '6']
 // A UI_PLANTS test's own time limit: over test:live's 60 s per test, which its three runs need on a loaded box.
 const UI_PLANT_TIMEOUT_MS = 240000
 const PLANT_FOCUS = ['mode']
