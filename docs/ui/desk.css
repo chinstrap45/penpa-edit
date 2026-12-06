@@ -69,6 +69,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading.is-cut .ui-author { flex: 1 1 0; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
+.ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
 .ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
@@ -78,7 +79,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Sized as "Trial 10", so a tenth trial changes no decision. */
 .ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
-.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
+.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 6px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
