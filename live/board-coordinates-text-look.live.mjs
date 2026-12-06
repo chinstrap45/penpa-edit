@@ -7,13 +7,7 @@ import { settleTo } from './settle.mjs'
 import { SWITCH, boardLinkOf, showTheme } from './board-coordinates.mjs'
 
 const browser = useBrowser()
-const open = async (setup, look = 'new') => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look, setup })
-const seedOnce = (entries) => (context) => context.addInitScript((seed) => {
-  // About:blank has no storage; the marker makes it once, so a reload does not undo a later choice.
-  if (location.protocol === 'about:' || localStorage.getItem('seeded-by-test') !== null) return
-  localStorage.setItem('seeded-by-test', '1')
-  for (const [key, value] of Object.entries(seed)) localStorage.setItem(key, value)
-}, entries)
+const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
 const KEYS = {
   coordinates: 'chinstrap-solve-grid-numbers-v1',
@@ -63,7 +57,7 @@ describe('the board coordinates\' look', () => {
   })
 
   it('migrates a browser that had the coordinates on to today\'s look, once', async () => {
-    const { context, page } = await open(seedOnce({ [KEYS.coordinates]: '1' }))
+    const { context, page } = await open({ [KEYS.coordinates]: '1' })
     const look = await read(page)
     assert.deepEqual(look.sides, ['end', 'start'])
     assert.equal(look.fontSize, 19)
@@ -82,7 +76,7 @@ describe('the board coordinates\' look', () => {
   })
 
   it('keeps an earlier "Labels on all four sides" off after the migration', async () => {
-    const { context, page } = await open(seedOnce({ [KEYS.coordinates]: '1', [KEYS.sidesV1]: 'off' }))
+    const { context, page } = await open({ [KEYS.coordinates]: '1', [KEYS.sidesV1]: 'off' })
     assert.deepEqual((await read(page)).sides, ['start'])
     await context.close()
   })
@@ -229,7 +223,7 @@ describe('the board coordinates\' look', () => {
     })
 
     it('says which colour state is in force', async () => {
-      const { context, page } = await open(seedOnce({ [KEYS.coordinates]: '1' }))
+      const { context, page } = await open({ [KEYS.coordinates]: '1' })
       await openSettings(page)
       await showSection(page, 'Page')
       const field = page.locator('wa-dialog[open] .ui-colour-field', { hasText: 'Coordinate color' })

@@ -11,7 +11,7 @@ const browser = useBrowser()
 const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
 async function openIn (theme, { welcome = false, look } = {}) {
-  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome, look })
+  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome, look, served: true })
   await opened.page.addScriptTag({ path: AXE_SOURCE })
   await addContrastHelpers(opened.page)
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.

@@ -424,7 +424,9 @@ export async function loadLink (page, link) {
 }
 
 // What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
-// coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead.
+// coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
+// localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
+// reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
 export const OLD_COORDINATE_LOOK = {
   'chinstrap-solve-coordinates-size-v1': '100',
   'chinstrap-solve-coordinates-ink-v1': '"page-text"',
@@ -434,23 +436,12 @@ export const OLD_COORDINATE_LOOK = {
   'chinstrap-solve-coordinates-look-migrated-v1': '1'
 }
 
-export async function openSolvePage (browser, query, { look = 'old', setup, ...options } = {}) {
-  const seedOldLook = (look === 'old')
-    ? (context) => context.addInitScript((seed) => {
-      // Once per context, so a choice made later survives a reload; an about:blank page has no storage.
-        if (location.protocol === 'about:' || localStorage.getItem('chinstrap-solve-coordinates-look-migrated-v1') !== null) return
-        for (const [key, value] of Object.entries(seed)) localStorage.setItem(key, value)
-      }, OLD_COORDINATE_LOOK)
-    : async () => {}
-  const opened = await openPenpa(browser, query, {
-    solve: true,
-    contextOptions: DESK_SIZE,
-    ...options,
-    setup: async (context) => {
-      await seedOldLook(context)
-      await setup?.(context)
-    }
-  })
+export async function openSolvePage (browser, query, { look = 'old', storage = {}, contextOptions, ...options } = {}) {
+  const entries = { ...(look === 'old' ? OLD_COORDINATE_LOOK : {}), ...storage }
+  const storageState = options.served && Object.keys(entries).length
+    ? { cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value })) }] }
+    : undefined
+  const opened = await openPenpa(browser, query, { solve: true, contextOptions: { ...(contextOptions ?? DESK_SIZE), storageState }, ...options })
   await waitForDesk(opened.page)
   return opened
 }
