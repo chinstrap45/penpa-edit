@@ -15,14 +15,28 @@ export const SLACK_PX = 1.5
 // The drawn box includes the grid's outer line, which is a few px thick.
 export const DRAWN_SLACK_PX = 4
 
-function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square' }) {
+// `space` is the blank lines on every side's start (top and left) as one number, or [top, bottom, left, right]. Each side of `added` ('t', 'b',
+// 'l' or 'r') gets the line of cells just past the grid put back into that space, as Box mode does and a saved puzzle keeps (#702).
+function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square', added = [] }) {
   document.getElementById('gridtype').value = gridtype
   UserSettings.gridtype = gridtype
   document.getElementById('nb_size1').value = columns
   document.getElementById('nb_size2').value = rows
-  document.getElementById('nb_space1').value = space
-  document.getElementById('nb_space3').value = space
+  const [top, bottom, left, right] = Array.isArray(space) ? space : [space, 0, space, 0]
+  document.getElementById('nb_space1').value = top
+  document.getElementById('nb_space2').value = bottom
+  document.getElementById('nb_space3').value = left
+  document.getElementById('nb_space4').value = right
   create_newboard()
+  const rowOf = (id) => Math.floor(id / pu.nx0)
+  const columnOf = (id) => id % pu.nx0
+  const [firstId, lastId] = [Math.min(...pu.centerlist), Math.max(...pu.centerlist)]
+  const line = { t: [rowOf(firstId) - 1, rowOf(firstId) - 1, columnOf(firstId), columnOf(lastId)], b: [rowOf(lastId) + 1, rowOf(lastId) + 1, columnOf(firstId), columnOf(lastId)], l: [rowOf(firstId), rowOf(lastId), columnOf(firstId) - 1, columnOf(firstId) - 1], r: [rowOf(firstId), rowOf(lastId), columnOf(lastId) + 1, columnOf(lastId) + 1] }
+  for (const side of added) {
+    const [fromRow, toRow, fromColumn, toColumn] = line[side]
+    for (let j = fromRow; j <= toRow; j++) for (let i = fromColumn; i <= toColumn; i++) pu.centerlist.push(i + j * pu.nx0)
+  }
+  pu.centerlist.sort((a, b) => a - b)
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))
 }
