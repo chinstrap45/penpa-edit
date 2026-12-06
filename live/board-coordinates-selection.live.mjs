@@ -606,7 +606,7 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
-  it('shrinks a long name to fit inside the corner square, and sets it bold in the labels\' colour at most 62% of their size', async () => {
+  it('shrinks a long name to 10px and grows it left from the corner square, and sets it bold in the labels\' colour at most 62% of their size', async () => {
     const { context, page } = await open()
     await select(page, [[5, 3], [6, 3], [7, 3], [8, 3], [9, 3]])
     await named(page, 'r3c56789')
@@ -629,7 +629,10 @@ describe('the corner name of the selected cells (#699)', () => {
     })
     const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft))
     assert.ok(read.size <= read.labelSize * 0.62 + 0.01, `size ${read.size} within 62% of ${read.labelSize}`)
-    assert.ok(read.t.left >= read.layer.left - 0.5 && read.t.right <= read.layer.left + gutter + 0.5, 'inside the corner across')
+    // Too long for the square at 10px, it keeps its right edge at the square's and grows left over the card's margin.
+    assert.ok(read.size >= 10 - 0.01, `size ${read.size} at least 10px`)
+    assert.ok(read.t.right <= read.layer.left + gutter + 0.5, 'ends at the corner square\'s right edge')
+    assert.ok(read.t.left < read.layer.left, 'grows left over the margin')
     assert.ok(read.t.top >= read.layer.top - 0.5 && read.t.bottom <= read.layer.top + gutter + 0.5, 'inside the corner down')
     assert.ok(Number(read.weight) >= 700, 'bold')
     assert.equal(read.ink, read.labelInk, 'the labels\' colour')

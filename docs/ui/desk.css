@@ -219,7 +219,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(19px * var(--ui-text-scale, 1) * var(--ui-coord-size, 1) * .62); line-height: 1; font-weight: 700; color: var(--ui-coord-ink-light); user-select: none; }
 .ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
 /* Too long for the square at its smallest size: anchored at the square's bottom-right, the name grows up and to the left. */
-.ui-grid-corner-name-over { place-items: end; }
+.ui-grid-corner-name-over { display: flex; justify-content: flex-end; align-items: flex-end; }
 /* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }
