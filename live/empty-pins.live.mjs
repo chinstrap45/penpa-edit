@@ -3,7 +3,7 @@
 // Found by role and accessible name; the slots, which are only a picture, are read by their boxes and computed styles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, afterChange, ANSWER_CELL, cardBodyButtons, computedColour, makeNumberSolveLink, openSolvePage, setShortcuts, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
+import { addContrastHelpers, animationsDone, afterChange, ANSWER_CELL, cardBodyButtons, computedColour, makeNumberSolveLink, openSolvePage, setShortcuts, setTheme, setTool, typedDigits, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips, pinnedCard, withPinnedPage } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -260,11 +260,10 @@ describe('typing b on the board while shortcuts are on', () => {
       await clickCell(page, ANSWER_CELL)
       await page.keyboard.press(key)
       await afterChange(page)
-      return await page.evaluate(() => ({
-        typed: Object.values(pu.pu_a.number).map((entry) => entry[0]),
-        tool: engine.getTool(),
-        pin5: window.pinList.list.snapshot()[4]
-      }))
+      return {
+        typed: await typedDigits(page),
+        ...(await page.evaluate(() => ({ tool: engine.getTool(), pin5: window.pinList.list.snapshot()[4] })))
+      }
     } finally {
       await opened.context.close()
     }
