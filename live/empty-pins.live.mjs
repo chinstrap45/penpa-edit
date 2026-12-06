@@ -1,5 +1,5 @@
 // The Pinned card with nothing pinned: four empty slots in place of the chips, a line in the header saying how to pin,
-// and no Unpin all button. Also what "Z, X, C and V shortcuts" off takes away: every Z X C V letter the page shows.
+// and no Unpin all button. Also what "Z, X, C, V, B and N shortcuts" off takes away: every Z X C V B N letter the page shows.
 // Found by role and accessible name; the slots, which are only a picture, are read by their boxes and computed styles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -25,6 +25,7 @@ const empty = async (page) => {
   await page.evaluate(() => window.pinList.list.replace([]))
   await settleTo(() => slots(page).count(), 6)
 }
+const pinFirst = (page, count) => page.evaluate((n) => window.pinList.list.replace(engine.listTools().slice(0, n)), count)
 const rounded = (box) => Object.fromEntries(Object.entries(box).map(([edge, value]) => [edge, Math.round(value)]))
 
 describe('the Pinned card with nothing pinned', () => {
@@ -82,7 +83,6 @@ describe('the Pinned card with nothing pinned', () => {
     assert.equal(await hint(page).isVisible(), false)
   }))
 
-  const pinFirst = (page, count) => page.evaluate((n) => window.pinList.list.replace(engine.listTools().slice(0, n)), count)
   const chipTabs = (page) => pinChips(page).locator('.ui-chip-num').allInnerTexts().then((texts) => texts.map((t) => t.trim()))
 
   for (const [pins, empties] of [[0, 'ZXCVBN'], [1, 'XCVBN'], [3, 'VBN'], [5, 'N'], [6, ''], [7, '']]) {
@@ -177,7 +177,7 @@ describe('the Pinned card with nothing pinned', () => {
   }
 })
 
-describe('with the Z X C V shortcuts off in Settings', () => {
+describe('with the Z X C V B N shortcuts off in Settings', () => {
   const pinTabs = (page) => pinChips(page).locator('.ui-chip-num').evaluateAll((nodes) => nodes.map((n) => ({ text: n.textContent, shown: n.getBoundingClientRect().width > 0 })))
   const pinNames = (page) => cardBodyButtons(page, 'Pinned', { name: /^(?!Undo|Unpin|Save pins)/ }).evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
   const boardTab = (page) => page.evaluate(() => {
@@ -221,11 +221,10 @@ describe('with the Z X C V shortcuts off in Settings', () => {
 })
 
 describe('the B and N keys, slots 5 and 6', () => {
-  const pinSix = (page) => page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
   const currentChip = (page) => pinChips(page).evaluateAll((nodes) => nodes.findIndex((n) => n.classList.contains('is-current')))
 
   it('B jumps to pin 5 and N to pin 6', inPinnedPage(async (page) => {
-    await pinSix(page)
+    await pinFirst(page, 6)
     await settleTo(() => pinChips(page).count(), 6)
     await page.keyboard.press('b')
     await settleTo(() => currentChip(page), 4)
@@ -233,8 +232,8 @@ describe('the B and N keys, slots 5 and 6', () => {
     await settleTo(() => currentChip(page), 5)
   }))
 
-  it('B does nothing in Number mode, with Caps Lock on, or with shortcuts off', inPinnedPage(async (page) => {
-    await pinSix(page)
+  it('B does nothing with shortcuts off or with Caps Lock on', inPinnedPage(async (page) => {
+    await pinFirst(page, 6)
     await settleTo(() => pinChips(page).count(), 6)
     const start = await currentChip(page)
     await setShortcuts(page, false)
@@ -249,23 +248,44 @@ describe('the B and N keys, slots 5 and 6', () => {
 })
 
 describe('typing b on the board while shortcuts are on', () => {
-  const typed = async (mode, key) => {
+  const SUDOKU = { mode: 'sudoku', submode: '1' }
+  const NUMBER = { mode: 'number', submode: '1' }
+  // Opens a number board with six pins, selects its answer cell in `mode`, presses `key`, and reads what the cell holds and the tool in use.
+  const press = async (mode, key) => {
     const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     try {
       const { page } = opened
+      await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
       await page.evaluate((m) => engine.setTool(m), mode)
       await clickCell(page, ANSWER_CELL)
       await page.keyboard.press(key)
       await afterChange(page)
-      return await page.evaluate((cell) => JSON.stringify(Object.values(window.pu?.pu_a.number ?? {}).concat(Object.values(window.pu?.pu_a.numberS ?? {}))) + ':' + cell, ANSWER_CELL)
+      return await page.evaluate(() => ({
+        typed: Object.values(pu.pu_a.number).map((entry) => entry[0]),
+        tool: engine.getTool(),
+        pin5: window.pinList.list.snapshot()[4]
+      }))
     } finally {
       await opened.context.close()
     }
   }
+  const sameTool = (a, b) => a.mode === b.mode && (a.submode ?? null) === (b.submode ?? null)
 
-  it('types nothing in Sudoku mode, B with Caps Lock on does, and Number mode takes b', async () => {
-    const none = await typed({ mode: 'sudoku', submode: '1' }, 'b')
-    assert.equal(await typed({ mode: 'sudoku', submode: '1' }, 'B') !== none, true, 'B with Caps Lock reaches the cell')
-    assert.equal(await typed({ mode: 'number', submode: '1' }, 'b') !== none, true, 'b in Number mode reaches the cell')
+  it('b in Sudoku mode jumps to pin 5 and types nothing', async () => {
+    const { typed, tool, pin5 } = await press(SUDOKU, 'b')
+    assert.deepEqual(typed, [])
+    assert.equal(sameTool(tool, pin5), true, `the tool is pin 5, not ${JSON.stringify(tool)}`)
+  })
+
+  it('B with Caps Lock on types B and stays on the tool', async () => {
+    const { typed, tool } = await press(SUDOKU, 'B')
+    assert.deepEqual(typed, ['B'])
+    assert.equal(sameTool(tool, SUDOKU), true)
+  })
+
+  it('b in Number mode types b and stays on Number mode', async () => {
+    const { typed, tool } = await press(NUMBER, 'b')
+    assert.deepEqual(typed, ['b'])
+    assert.equal(sameTool(tool, NUMBER), true)
   })
 })

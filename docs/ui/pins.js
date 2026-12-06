@@ -335,7 +335,7 @@
       unpinAll.node.hidden = !list.length
       hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      // The pins take the shortcut slots in order and empty ones fill what is left, so the strip never has fewer than one per key.
+      // Empty slots fill the keys the pins have not taken, so the card's height does not jump with the first pin (#716).
       const emptySlots = SHORTCUT_LABELS.slice(chips.length).map((_, i) => emptySlot(chips.length + i))
       strip.replaceChildren(...chips, ...emptySlots)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)

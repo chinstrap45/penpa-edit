@@ -1,5 +1,5 @@
 // The keyboard shortcut sheet of `solve.html`: `?` or Settings → Help opens it, Escape closes it and hands the keyboard back,
-// its Z X C V row says whether the setting is on, and each group's keys do what the sheet says. Real key presses; the sheet is
+// its Z X C V B N row says whether the setting is on, and each group's keys do what the sheet says. Real key presses; the sheet is
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -83,7 +83,7 @@ describe('the keyboard shortcut sheet', () => {
   })
 
   for (const [on, word] of [[true, 'On'], [false, 'Off']]) {
-    it(`the Z X C V row says ${word} with the setting ${word.toLowerCase()}`, async (t) => {
+    it(`the Z X C V B N row says ${word} with the setting ${word.toLowerCase()}`, async (t) => {
       const { context, page } = await openSolve()
       t.after(() => context.close())
       await setShortcuts(page, on)
