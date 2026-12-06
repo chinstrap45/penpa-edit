@@ -152,9 +152,9 @@ describe('a Pinned chip', () => {
         const heights = () => page.evaluate(() => [...document.querySelectorAll('.ui-pins > *')].map((node) => node.offsetHeight))
         const least = CHIP_MIN_HEIGHT_PX * scale + CHIP_BORDERS_PX
         await pin(page, [])
-        assert.deepEqual(await heights(), [least, least, least, least], 'the empty slots')
+        assert.deepEqual(await heights(), Array(6).fill(least), 'the empty slots')
         await pin(page, [tool('surface'), SIX_WITH_MODE[1]])
-        assert.deepEqual(await heights(), [least, least], 'a one-line chip and a two-line one')
+        assert.deepEqual(await heights(), Array(6).fill(least), 'a one-line chip, a two-line one and four empty slots')
       })
     })
   }
