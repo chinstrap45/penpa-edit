@@ -92,12 +92,6 @@ describe('the Setter page', () => {
     assert.equal(await page.locator('.ui-timer').count(), 0)
     assert.equal(await page.evaluate(() => engine.getTimer().solved), false)
   })
-
-  it('leaves the blank ring of a framed board uncropped, even when the crop is asked for', async () => {
-    await page.evaluate(insetFrameBoardInPage, { columns: 11, rows: 11, ring: 2 })
-    await page.evaluate(() => engine.setCropWanted(true))
-    assert.equal(await page.evaluate(() => engine.getState().croppedCells), 0)
-  })
 })
 
 describe('the Setter page with no link', () => {
@@ -107,6 +101,19 @@ describe('the Setter page with no link', () => {
       await waitForDesk(page)
       assert.notEqual(await page.evaluate(() => pu.mmode), 'solve')
       assert.ok(await page.evaluate(() => pu.nx0 > 0 && pu.ny0 > 0))
+    } finally {
+      await context.close()
+    }
+  })
+
+  // On the blank grid: a board loaded from a link is never cropped here either way, so only this one can show the difference.
+  it('leaves the blank ring of a framed board uncropped, even when the crop is asked for', async () => {
+    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
+    try {
+      await waitForDesk(page)
+      await page.evaluate(insetFrameBoardInPage, { columns: 11, rows: 11, ring: 2 })
+      await page.evaluate(() => engine.setCropWanted(true))
+      assert.equal(await page.evaluate(() => engine.getState().croppedCells), 0)
     } finally {
       await context.close()
     }
