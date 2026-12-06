@@ -1,6 +1,6 @@
 // Line + direction marks (combi/linedir): a right-button drag through cell centres draws the line and an arrowhead the way
 // of the drag on each edge it crosses, in one stroke (zwegner's change, #717). A left-button or touch drag still draws a
-// plain line, and a right click on an edge still cycles its marks.
+// plain line (a right click on an edge, which this leaves alone, is live/mouse-card.live.mjs's).
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 import { board, linkFromNewBoard, openPenpa, openSolvePage, useBrowser } from './page.mjs'
@@ -18,7 +18,6 @@ const SQUARE = [at(1, 1), at(1, 2), at(2, 2), at(2, 1), at(1, 1)]
 const RIGHT = [7, 'inequality', 2]
 const LEFT = [5, 'inequality', 2]
 const DOWN = [8, 'inequality', 2]
-const CROSS = 98
 
 // A 4x4 board whose answer is the line round the 2x2 square at its top left, checked as a loop line.
 function squareAnswerLinkInPage ({ size, square }) {
@@ -101,7 +100,7 @@ for (const [name, open] of Object.entries(PAGES)) {
       assert.deepEqual(await marks(page), await expectedStroke(page, STROKE, [RIGHT, RIGHT, DOWN]))
     })
 
-    it('deletes the line and arrowheads with a right drag that starts on a same-way arrowhead', async () => {
+    it('deletes the line and arrowheads with a right drag whose first segment holds the line and a same-way arrowhead', async () => {
       const page = await fresh()
       await drag(page, STROKE, 'right')
       await drag(page, STROKE, 'right')
@@ -119,6 +118,12 @@ for (const [name, open] of Object.entries(PAGES)) {
       assert.deepEqual(await marks(page), await expectedStroke(page, STROKE, [RIGHT, RIGHT, DOWN]))
     })
 
+    it('keeps a right drag that jumps to a cell not beside it as one arrowhead from the cell it started on', async () => {
+      const page = await fresh()
+      await drag(page, [at(2, 2), at(3, 3)], 'right')
+      assert.deepEqual(await marks(page), { line: {}, symbol: { [await edgeBetween(page, at(2, 2), at(3, 2))]: DOWN } })
+    })
+
     it('takes back a whole right-drag stroke in one undo', async () => {
       const page = await fresh()
       await drag(page, STROKE, 'right')
@@ -132,18 +137,6 @@ for (const [name, open] of Object.entries(PAGES)) {
       assert.deepEqual(await marks(page), await expectedStroke(page, STROKE))
     })
 
-    it('cycles an edge × → arrowhead → the other way → clear on a right click', async () => {
-      const page = await fresh()
-      const edge = await edgeBetween(page, at(1, 1), at(1, 2))
-      const seen = []
-      for (let i = 0; i < 4; i++) {
-        await rightClickAt(page, edge)
-        const { line, symbol } = await marks(page)
-        seen.push(line[edge] ?? symbol[edge] ?? null)
-      }
-      assert.deepEqual(seen, [CROSS, LEFT, RIGHT, null])
-    })
-
     it('solves the answer with a loop drawn by a right drag, as by a left drag', async () => {
       for (const button of ['left', 'right']) {
         const page = await fresh()
@@ -154,19 +147,20 @@ for (const [name, open] of Object.entries(PAGES)) {
   })
 }
 
-// A phone's touch drag goes through the same handlers as on the day zwegner's change was reverted for breaking mobile
-// (swaroopg92/penpa-edit#184): it must still draw a plain line. index.html is the page a phone stays on.
+// Touch input's code path: zwegner's change was reverted for breaking mobile (swaroopg92/penpa-edit#184), so a touch drag
+// must still draw a plain line. The user agent only makes Penpa+ take its touch path (ondown_key); nothing here checks
+// the page at a phone's size.
 describe('Line + direction marks under a touch drag on index.html', () => {
-  const PHONE = {
+  const TOUCH_PATH = {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
     hasTouch: true
   }
 
   it('draws a plain line, no arrowheads', async (t) => {
-    const { context, page } = await openPenpa(browser(), await queryOf(), { contextOptions: PHONE })
+    const { context, page } = await openPenpa(browser(), await queryOf(), { contextOptions: TOUCH_PATH })
     t.after(() => context.close())
     await useLinedir(page)
-    assert.equal(await page.evaluate(() => window.ondown_key), 'touchstart', 'the page takes the phone path')
+    assert.equal(await page.evaluate(() => window.ondown_key), 'touchstart', 'the page takes its touch path')
     const cdp = await context.newCDPSession(page)
     const points = []
     for (const cell of STROKE) points.push(await cellPixel(page, cell))
