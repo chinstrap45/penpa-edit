@@ -216,6 +216,10 @@ describe('the Board coordinates button', () => {
     await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'Reset')
     await page.keyboard.press('ArrowDown')
+    await settleTo(() => focused(page), 'Pick range')
+    await page.keyboard.press('ArrowDown')
+    await settleTo(() => focused(page), 'Reset range')
+    await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'More settings…')
     await page.keyboard.press('Escape')
     await settleTo(() => isClosed(page), true)
@@ -253,10 +257,10 @@ describe('the Board coordinates button', () => {
   })
 })
 
-describe('Pick and Reset in the menu (#696)', () => {
+describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
-  const pickButtons = (page) => [page.getByRole('button', { name: 'Pick', exact: true }), page.getByRole('button', { name: 'Reset', exact: true })]
+  const pickButtons = (page) => ['Pick', 'Reset', 'Pick range', 'Reset range'].map((name) => page.getByRole('button', { name, exact: true }))
 
   it('are enabled on a square-cell grid with the coordinates on', async () => {
     opened = await open(ON)
