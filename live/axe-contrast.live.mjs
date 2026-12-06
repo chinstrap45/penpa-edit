@@ -96,7 +96,7 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
-    it('holds with the board coordinates on at the quiet defaults (#694)', async (t) => {
+    it('holds with the board coordinates on at the quiet defaults (#694; axe skips the aria-hidden labels, whose #8a8a8a on white is 3.45:1 by the spec\'s choice, so this judges the rest of the page)', async (t) => {
       const { context, page } = await openIn(theme, { look: 'new' })
       t.after(() => context.close())
       await flipSettingsSwitch(page, 'Show board coordinates')
