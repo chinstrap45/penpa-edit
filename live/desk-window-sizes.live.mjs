@@ -19,18 +19,7 @@ const TALL_NARROW = { width: 1080, height: 1920 }
 
 // LONG_RULES_PUZZLE on a grid so much taller than wide that a tall narrow window's Board, fitted to its height, leaves
 // width beside it, which a desk that is not tall would share out to the side columns.
-function tallGridLinkInPage ({ title, author, rules, tabs }) {
-  document.getElementById('nb_size1').value = 3
-  document.getElementById('nb_size2').value = 20
-  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
-  create_newboard()
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
-  UserSettings.tab_settings = tabs
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}
+const TALL_GRID_PUZZLE = { ...LONG_RULES_PUZZLE, size: 3, rows: 20 }
 
 // Runs in the page: the Board card body's box and its grid's, the document's scroll size and the window's.
 function gridInPage () {
@@ -48,16 +37,16 @@ const uncutPinned = (page) => page.evaluate(() => window.deskReady.then((desk) =
 
 let link
 let tallLink
-const linkOf = async (inPage) => inPage === tallGridLinkInPage
-  ? (tallLink ??= await linkFromNewBoard(browser(), inPage, LONG_RULES_PUZZLE))
-  : (link ??= await linkFromNewBoard(browser(), inPage, LONG_RULES_PUZZLE))
+const linkOf = async (puzzle) => puzzle === TALL_GRID_PUZZLE
+  ? (tallLink ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle))
+  : (link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle))
 
 describe('the desk on a fresh load at set window sizes', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
-  async function open (viewport, inPage = puzzleSolveLinkInPage) {
-    opened = await openSolvePage(browser(), await linkOf(inPage), { contextOptions: { viewport } })
+  async function open (viewport, puzzle = LONG_RULES_PUZZLE) {
+    opened = await openSolvePage(browser(), await linkOf(puzzle), { contextOptions: { viewport } })
     return opened.page
   }
   // Read once the desk has settled; the grid's box is read after it.
@@ -92,7 +81,7 @@ describe('the desk on a fresh load at set window sizes', () => {
   }
 
   it('keeps each side column at its least width, the right one at the uncut Pinned width, beside a grid that leaves blank at 1080x1920', async () => {
-    const page = await open(TALL_NARROW, tallGridLinkInPage)
+    const page = await open(TALL_NARROW, TALL_GRID_PUZZLE)
     const { cards, body, grid } = await read(page)
     assert.ok(Math.abs(cards.Mouse.w - LEFT_COLUMN_MIN_PX) <= SLACK_PX, `the left column is ${cards.Mouse.w}px wide`)
     const least = Math.max(RIGHT_COLUMN_MEASURED_MIN_PX, await uncutPinned(page))
@@ -123,7 +112,7 @@ describe('a saved layout in a window much wider or narrower than it was measured
   afterEach(async () => { await Promise.all(contexts.splice(0).map((context) => context.close())) })
 
   async function open (viewport) {
-    const opened = await openSolvePage(browser(), await linkOf(puzzleSolveLinkInPage), { contextOptions: { viewport } })
+    const opened = await openSolvePage(browser(), await linkOf(LONG_RULES_PUZZLE), { contextOptions: { viewport } })
     contexts.push(opened.context)
     return opened.page
   }
