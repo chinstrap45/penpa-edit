@@ -20,6 +20,8 @@ const LAPTOP = { width: 1366, height: 768 }
 // A window the narrower ones above are less than 20% narrower than, so a layout saved in it is squeezed there, not measured again.
 const SAVED_WIDE = { width: 1500, height: 950 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
+// The window a layout of wide columns is written for before TOO_NARROW squeezes it.
+const SEEDED = { width: 900, height: 700 }
 // The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
 const SQUEEZED = { left: 426, right: 280 }
 // More than a step of the fitted grid: a whole cell pixel across this puzzle.
@@ -280,10 +282,10 @@ describe('the bars between the columns', () => {
   }
 
   it('narrows to the smallest widths and the uncut Pinned width, no name cut, and scrolls the desk sideways past them', async () => {
-    const page = await open({ width: 900, height: 700 })
+    const page = await open(SEEDED)
     await pinLongName(page)
     // Wide columns saved in this window, which the narrower one squeezes (a window under 20% narrower is not measured again).
-    await page.evaluate(([key, deskWidth]) => localStorage.setItem(key, JSON.stringify({ left: 500, right: 560, board: 240, deskWidth, byHand: ['left', 'right'] })), [LAYOUT_KEY, 900])
+    await page.evaluate(([key, deskWidth]) => localStorage.setItem(key, JSON.stringify({ left: 500, right: 560, board: 240, deskWidth, byHand: ['left', 'right'] })), [LAYOUT_KEY, SEEDED.width])
     await page.reload()
     await waitForDesk(page)
     await page.setViewportSize(TOO_NARROW)

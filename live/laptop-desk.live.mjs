@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
+import { BAR_PADDING_PX, BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
 import { barButton, cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -19,8 +19,6 @@ const TRIAL_NARROW = { width: 1100, height: 720 }
 const HEADING_GAP_PX = 12
 // desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
 const MIN_AUTHOR_PX = 60
-// desk.css's --ui-bar-padding.
-const BAR_PADDING_PX = 14
 // Longer than a tooltip takes to show.
 const NO_TOOLTIP_MS = 600
 const HEAD_MAX_PX = 30
@@ -127,7 +125,7 @@ describe('the top bar on a laptop screen', () => {
   // The fixture's title is short; a heading this long reaches the first control at 1366 with the buttons at full size.
   const LONG_HEADING = { ...LONG_RULES_PUZZLE, title: 'Long rules (lorem ipsum)', author: 'Placeholder' }
 
-  it('draws the title and author at the left end at every width, never centred', async () => {
+  it('draws the title and author at the left end at 1920 and at 1366, whole and beside full-size buttons', async () => {
     const page = await open(LONG_HEADING, WIDE)
     const wide = await barAt(page, WIDE)
     assert.equal(near(wide.heading.x, wide.bar.x + BAR_PADDING_PX), true, `at the left end at ${WIDE.width}: ${JSON.stringify(wide.heading)}`)

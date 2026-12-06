@@ -3,12 +3,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, setTheme, showSection } from './page.mjs'
+import { BAR_PADDING_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
-// desk.css's --ui-bar-padding.
-const BAR_PADDING_PX = 14
 const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
 const PENPA_LICENCE_URL = `${PENPA_URL}/blob/master/LICENSE`
 const FORK_URL = 'https://github.com/chinstrap45/penpa-edit'
