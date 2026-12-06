@@ -1,10 +1,10 @@
-// Builds `docs/solve.html` from `docs/index.html` plus our parts, so an upstream change to `index.html` reaches
+// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so an upstream change to `index.html` reaches
 // the solve page at the next nightly upstream merge, which runs this script. Each edit names the exact text it
 // replaces, and that text must occur once in `index.html`: when upstream moves it, the build fails and says which edit,
-// rather than shipping a page that silently lacks our part. To change our part of the page, change EDITS and rerun
-// this script; `test/build-solve.test.mjs` fails when the committed file differs from the build, and the nightly merge's
+// rather than shipping a page that silently lacks our part. `edit.html` is the solve page with `EDIT_EDITS` on top. To change our
+// part of a page, change EDITS or EDIT_EDITS and rerun this script; `test/build-solve.test.mjs` fails when the committed file differs from the build, and the nightly merge's
 // build failing pushes nothing and files the issue (`.github/scripts/upstream-merge.sh`).
-// Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html)
+// Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html and docs/edit.html)
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -190,23 +190,45 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
   }
 ]
 
+// What the Setter page changes in the solve page: it has a puzzle even with no link (Penpa+'s default grid) and is flagged
+// for the bridge, which keeps the link in Edit mode and the solver's clock, solved state, saved progress and crop off.
+export const EDIT_EDITS = [
+  {
+    name: 'the Setter page flag',
+    find: "            THEME_KEY: 'chinstrap-solve-theme-v1',\n",
+    replace: "            setterPage: true,\n            THEME_KEY: 'chinstrap-solve-theme-v1',\n"
+  },
+  {
+    name: 'a Setter page with no link opens the default grid',
+    find: '            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,\n',
+    replace: '            hasPuzzleData: () => true,\n'
+  }
+]
+
 const occurrences = (text, part) => text.split(part).length - 1
 
-// `indexHtml` is the text of `docs/index.html`; returns the text of `docs/solve.html`.
-export function buildSolve (indexHtml) {
+function applyEdits (indexHtml, edits, source) {
   const eol = indexHtml.includes('\r\n') ? '\r\n' : '\n'
   const own = (text) => text.replaceAll('\n', eol)
   let html = indexHtml
-  for (const { name, find, replace } of EDITS) {
+  for (const { name, find, replace } of edits) {
     const count = occurrences(html, own(find))
     if (count !== 1) {
-      throw new Error(`build-solve: the text for the edit "${name}" occurs ${count} times in index.html, not once: port upstream's change into EDITS in live/build-solve.mjs`)
+      throw new Error(`build-solve: the text for the edit "${name}" occurs ${count} times in ${source}, not once: port upstream's change into EDITS in live/build-solve.mjs`)
     }
     html = html.replace(own(find), () => own(replace))
   }
   return html.endsWith('\n') ? html : html + eol
 }
 
+// `indexHtml` is the text of `docs/index.html`; returns the text of `docs/solve.html`.
+export const buildSolve = (indexHtml) => applyEdits(indexHtml, EDITS, 'index.html')
+
+// Returns the text of `docs/edit.html`.
+export const buildEdit = (indexHtml) => applyEdits(buildSolve(indexHtml), EDIT_EDITS, 'solve.html')
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await writeFile(new URL('solve.html', DOCS), buildSolve(await readFile(new URL('index.html', DOCS), 'utf8')))
+  const indexHtml = await readFile(new URL('index.html', DOCS), 'utf8')
+  await writeFile(new URL('solve.html', DOCS), buildSolve(indexHtml))
+  await writeFile(new URL('edit.html', DOCS), buildEdit(indexHtml))
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { EDITS, buildSolve } from '../live/build-solve.mjs'
+import { EDITS, buildEdit, buildSolve } from '../live/build-solve.mjs'
 
 const read = (name) => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
 
@@ -28,5 +28,21 @@ describe('the solve page build', () => {
     const lf = buildSolve(read('index.html').replaceAll('\r\n', '\n'))
     assert.doesNotMatch(lf, /\r/)
     assert.equal(lf.replaceAll('\n', '\r\n'), read('solve.html'))
+  })
+})
+
+describe('the Setter page build', () => {
+  it('reproduces the committed edit.html byte for byte (run node live/build-solve.mjs after an edit)', () => {
+    assert.equal(buildEdit(read('index.html')), read('edit.html'))
+  })
+
+  it('reaches edit.html with a change made to index.html', () => {
+    const changed = read('index.html').replace('<title>', '<title>upstream change ')
+    assert.match(buildEdit(changed), /<title>upstream change /)
+  })
+
+  it('is the solve page with the Setter page\'s own parts, and no solve page text of its own', () => {
+    assert.match(read('edit.html'), /setterPage: true/)
+    assert.doesNotMatch(read('solve.html'), /setterPage/)
   })
 })
