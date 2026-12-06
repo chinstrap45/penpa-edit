@@ -105,7 +105,7 @@ function overlapOnToolPickInPage () {
 
 function swallowPinKeysInPage () {
   addEventListener('keydown', (e) => {
-    if (/^Key[ZXCV]$/.test(e.code)) e.stopImmediatePropagation()
+    if (/^Key[ZXCVBN]$/.test(e.code)) e.stopImmediatePropagation()
   }, true)
 }
 
@@ -206,7 +206,7 @@ describe('the solve page\'s UI fuzz', () => {
   })
 
   it('finds a broken rule that reads the step\'s action on a seeded run, and its replay fails again on the same step', async () => {
-    await findsAndReplays(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCV] left /, { hunt: plantHunt(3), focus: ['pinned'], last: /^press pin key [ZXCV]/, only: false })
+    await findsAndReplays(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCVBN] left /, { hunt: plantHunt(3), focus: ['pinned'], last: /^press pin key [ZXCVBN]/, only: false })
   })
 
   it('names the column of a card moved by hand', async () => {

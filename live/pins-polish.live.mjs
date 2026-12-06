@@ -233,11 +233,11 @@ describe('pin colours', () => {
 })
 
 describe('the chips', () => {
-  it('label the first four Z, X, C and V and later ones with a blank tab', inPinnedPage(async (page) => {
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
-    await settleTo(async () => (await pinChips(page).count()), 6)
+  it('label the first six Z, X, C, V, B and N and later ones with a blank tab', inPinnedPage(async (page) => {
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 8)))
+    await settleTo(async () => (await pinChips(page).count()), 8)
     const keys = await pinChips(page).locator('.ui-chip-num').allInnerTexts()
-    assert.deepEqual(keys, ['Z', 'X', 'C', 'V', '', ''])
+    assert.deepEqual(keys, ['Z', 'X', 'C', 'V', 'B', 'N', '', ''])
   }))
 
   it('say Pin or Unpin in a title', inPinnedPage(async (page) => {
@@ -344,14 +344,14 @@ describe('a pin chip\'s tooltip', () => {
     await settleTo(() => titles(page), [line, `${corner} (hold Shift)`, surface])
   }))
 
-  it('follows a pin to its new slot, and a fifth pin has no jump key', inPinnedPage(async (page) => {
+  it('follows a pin to its new slot, and a seventh pin has no jump key', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
     const [line, corner, surface] = TITLES
     await page.evaluate(() => window.pinList.list.replace(window.pinList.list.snapshot().reverse()))
     await settleTo(() => titles(page), [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 5)))
-    await settleTo(async () => (await pinChips(page).count()), 5)
-    const fifth = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[4])).title)
-    assert.equal((await titles(page))[4], fifth)
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 7)))
+    await settleTo(async () => (await pinChips(page).count()), 7)
+    const seventh = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[6])).title)
+    assert.equal((await titles(page))[6], seventh)
   }))
 })

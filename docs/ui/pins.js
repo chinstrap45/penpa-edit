@@ -7,7 +7,7 @@
   const { el, iconButton, onDeskReady, readStored, toolNameNodes } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
-  const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
+  const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
   const NUMBER_MODE = 'number'
@@ -162,7 +162,7 @@
       hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
     cards.pins.head.append(hint, unpinAll.node)
 
-    // A picture of where the pins will go, one per shortcut key: nothing to click, and nothing for assistive tech.
+    // A picture of where the pins will go, one per shortcut key a pin has not taken: nothing to click, and nothing for assistive tech.
     const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
 
     let dragged = null
@@ -335,7 +335,9 @@
       unpinAll.node.hidden = !list.length
       hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      strip.replaceChildren(...(chips.length ? chips : SHORTCUT_LABELS.map((_, slot) => emptySlot(slot))))
+      // The pins take the shortcut slots in order and empty ones fill what is left, so the strip never has fewer than one per key.
+      const emptySlots = SHORTCUT_LABELS.slice(chips.length).map((_, i) => emptySlot(chips.length + i))
+      strip.replaceChildren(...chips, ...emptySlots)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

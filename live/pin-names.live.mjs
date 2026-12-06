@@ -51,7 +51,7 @@ const readChipsInPage = () => [...document.querySelectorAll('section[aria-label=
   const main = chip.querySelector('.ui-chip-main')
   const label = main.querySelector('.ui-chip-label')
   const mode = label.querySelector('.ui-mode')
-  const full = main.getAttribute('aria-label').replace(/^[ZXCV] /, '')
+  const full = main.getAttribute('aria-label').replace(/^[ZXCVBN] /, '')
   const nameNode = [...label.childNodes].at(-1)
   const rectsOf = (node, start, end) => {
     const range = document.createRange()

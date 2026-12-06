@@ -3,7 +3,8 @@
 // Found by role and accessible name; the slots, which are only a picture, are read by their boxes and computed styles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, afterChange, cardBodyButtons, computedColour, setShortcuts, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
+import { addContrastHelpers, animationsDone, afterChange, ANSWER_CELL, cardBodyButtons, computedColour, makeNumberSolveLink, openSolvePage, setShortcuts, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
+import { clickCell } from './replay.mjs'
 import { pinChips, pinnedCard, withPinnedPage } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -22,19 +23,19 @@ const hint = (page) => pinnedCard(page).getByTitle(HINT, { exact: true })
 const unpinAll = (page) => pinnedCard(page).getByRole('button', { name: 'Unpin all', exact: true })
 const empty = async (page) => {
   await page.evaluate(() => window.pinList.list.replace([]))
-  await settleTo(() => slots(page).count(), 4)
+  await settleTo(() => slots(page).count(), 6)
 }
 const rounded = (box) => Object.fromEntries(Object.entries(box).map(([edge, value]) => [edge, Math.round(value)]))
 
 describe('the Pinned card with nothing pinned', () => {
-  it('draws four empty slots two by two, lettered Z X C V, that nothing can click and assistive tech does not read', inPinnedPage(async (page) => {
+  it('draws six empty slots in two columns, lettered Z X C V B N, that nothing can click and assistive tech does not read', inPinnedPage(async (page) => {
     await empty(page)
-    assert.deepEqual(await slotTabs(page), ['Z', 'X', 'C', 'V'])
+    assert.deepEqual(await slotTabs(page), ['Z', 'X', 'C', 'V', 'B', 'N'])
     const boxes = await slots(page).evaluateAll((nodes) => nodes.map((n) => { const r = n.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)] }))
     assert.equal(new Set(boxes.map(([x]) => x)).size, 2, `two columns: ${JSON.stringify(boxes)}`)
-    assert.equal(new Set(boxes.map(([, y]) => y)).size, 2, `two rows: ${JSON.stringify(boxes)}`)
+    assert.equal(new Set(boxes.map(([, y]) => y)).size, 3, `three rows: ${JSON.stringify(boxes)}`)
     assert.equal(await slots(page).locator('button, a, input, [tabindex]').count(), 0)
-    assert.deepEqual(await slots(page).evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-hidden'))), ['true', 'true', 'true', 'true'])
+    assert.deepEqual(await slots(page).evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-hidden'))), Array(6).fill('true'))
     assert.doesNotMatch(await pinnedCard(page).locator('.ui-body').innerText(), /Nothing pinned/)
   }))
 
@@ -70,16 +71,58 @@ describe('the Pinned card with nothing pinned', () => {
     assert.ok(close.x + close.width <= card.x + card.width, 'the close button stays inside the card')
   }))
 
-  it('hides Unpin all, and the first pin brings it back and removes the line and the slots', inPinnedPage(async (page) => {
+  it('hides Unpin all, and the first pin brings it back and removes the line, and takes the first slot', inPinnedPage(async (page) => {
     await unpinAll(page).click()
-    await settleTo(() => slots(page).count(), 4)
+    await settleTo(() => slots(page).count(), 6)
     assert.equal(await unpinAll(page).count(), 0, 'no Unpin all with nothing pinned')
     await setTool(page, { mode: 'wall', submode: null })
     await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Wall' }).click()
     await settleTo(() => pinChips(page).count(), 1)
     assert.equal(await unpinAll(page).isVisible(), true)
-    assert.equal(await slots(page).count(), 0)
     assert.equal(await hint(page).isVisible(), false)
+  }))
+
+  const pinFirst = (page, count) => page.evaluate((n) => window.pinList.list.replace(engine.listTools().slice(0, n)), count)
+  const chipTabs = (page) => pinChips(page).locator('.ui-chip-num').allInnerTexts().then((texts) => texts.map((t) => t.trim()))
+
+  for (const [pins, empties] of [[0, 'ZXCVBN'], [1, 'XCVBN'], [3, 'VBN'], [5, 'N'], [6, ''], [7, '']]) {
+    it(`with ${pins} pins the strip holds ${empties.length} empty slots, lettered ${empties || 'none'}`, inPinnedPage(async (page) => {
+      await pinFirst(page, pins)
+      await settleTo(() => pinChips(page).count(), pins)
+      assert.deepEqual(await slotTabs(page), [...empties])
+      assert.deepEqual((await chipTabs(page)).slice(0, 6), [...'ZXCVBN'].slice(0, Math.min(pins, 6)))
+      assert.deepEqual(await slots(page).evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-hidden'))), [...empties].map(() => 'true'))
+    }))
+  }
+
+  it('pads to six slots with no letter when shortcuts are off and one pin', inPinnedPage(async (page) => {
+    await pinFirst(page, 1)
+    await setShortcuts(page, false)
+    await settleTo(() => slotTabs(page), ['', '', '', '', ''])
+    assert.deepEqual(await chipTabs(page), [''])
+  }))
+
+  it('keeps the card as tall with one pin as with none', inPinnedPage(async (page) => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await empty(page)
+    const height = async () => Math.round((await pinnedCard(page).boundingBox()).height)
+    const none = await height()
+    await pinFirst(page, 1)
+    await settleTo(() => pinChips(page).count(), 1)
+    assert.equal(await height(), none)
+  }))
+
+  it('drags a chip past another chip, and never onto an empty slot', inPinnedPage(async (page) => {
+    await pinFirst(page, 2)
+    await settleTo(() => pinChips(page).count(), 2)
+    const names = () => pinChips(page).locator('.ui-chip-label').allInnerTexts()
+    const before = await names()
+    await pinChips(page).first().dragTo(slots(page).first())
+    await afterChange(page)
+    assert.deepEqual(await names(), before)
+    const second = pinChips(page).nth(1)
+    await pinChips(page).first().dragTo(second, { targetPosition: { x: (await second.boundingBox()).width - 3, y: 5 } })
+    await settleTo(() => names(), [...before].reverse())
   }))
 
   const PIN_FROM = {
@@ -128,7 +171,7 @@ describe('the Pinned card with nothing pinned', () => {
           return ratio(over(parse(getComputedStyle(node).color), ground), ground)
         })
       })
-      assert.equal(ratios.length, 5)
+      assert.equal(ratios.length, 7)
       assert.deepEqual(ratios.filter((r) => r < WCAG_AA_TEXT), [])
     }))
   }
@@ -161,7 +204,7 @@ describe('with the Z X C V shortcuts off in Settings', () => {
     await page.getByRole('button', { name: 'Pause', exact: true }).click()
     await page.getByRole('region', { name: 'Paused' }).waitFor()
     await afterChange(page)
-    const tabs = () => page.locator('.ui-pins .ui-chip-num').allTextContents()
+    const tabs = () => page.locator('.ui-pins .ui-chip .ui-chip-num').allTextContents()
     assert.deepEqual(await tabs(), ['Z', 'X', 'C'])
     await setShortcuts(page, false)
     await afterChange(page)
@@ -171,8 +214,58 @@ describe('with the Z X C V shortcuts off in Settings', () => {
   it('takes the letters off the empty slots at once, and puts them back', inPinnedPage(async (page) => {
     await empty(page)
     await setShortcuts(page, false)
-    await settleTo(() => slotTabs(page), ['', '', '', ''])
+    await settleTo(() => slotTabs(page), ['', '', '', '', '', ''])
     await setShortcuts(page, true)
-    await settleTo(() => slotTabs(page), ['Z', 'X', 'C', 'V'])
+    await settleTo(() => slotTabs(page), ['Z', 'X', 'C', 'V', 'B', 'N'])
   }))
+})
+
+describe('the B and N keys, slots 5 and 6', () => {
+  const pinSix = (page) => page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
+  const currentChip = (page) => pinChips(page).evaluateAll((nodes) => nodes.findIndex((n) => n.classList.contains('is-current')))
+
+  it('B jumps to pin 5 and N to pin 6', inPinnedPage(async (page) => {
+    await pinSix(page)
+    await settleTo(() => pinChips(page).count(), 6)
+    await page.keyboard.press('b')
+    await settleTo(() => currentChip(page), 4)
+    await page.keyboard.press('n')
+    await settleTo(() => currentChip(page), 5)
+  }))
+
+  it('B does nothing in Number mode, with Caps Lock on, or with shortcuts off', inPinnedPage(async (page) => {
+    await pinSix(page)
+    await settleTo(() => pinChips(page).count(), 6)
+    const start = await currentChip(page)
+    await setShortcuts(page, false)
+    await page.keyboard.press('b')
+    await afterChange(page)
+    assert.equal(await currentChip(page), start)
+    await setShortcuts(page, true)
+    await page.keyboard.press('B')
+    await afterChange(page)
+    assert.equal(await currentChip(page), start)
+  }))
+})
+
+describe('typing b on the board while shortcuts are on', () => {
+  const typed = async (mode, key) => {
+    const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
+    try {
+      const { page } = opened
+      await page.evaluate((m) => engine.setTool(m), mode)
+      await clickCell(page, ANSWER_CELL)
+      await page.keyboard.press(key)
+      await afterChange(page)
+      return await page.evaluate((cell) => JSON.stringify(Object.values(window.pu?.pu_a.number ?? {}).concat(Object.values(window.pu?.pu_a.numberS ?? {}))) + ':' + cell, ANSWER_CELL)
+    } finally {
+      await opened.context.close()
+    }
+  }
+
+  it('types nothing in Sudoku mode, B with Caps Lock on does, and Number mode takes b', async () => {
+    const none = await typed({ mode: 'sudoku', submode: '1' }, 'b')
+    assert.equal(await typed({ mode: 'sudoku', submode: '1' }, 'B') !== none, true, 'B with Caps Lock reaches the cell')
+    assert.equal(await typed({ mode: 'number', submode: '1' }, 'b') !== none, true, 'b in Number mode reaches the cell')
+  })
 })

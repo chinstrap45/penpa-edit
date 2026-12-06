@@ -88,7 +88,7 @@ describe('the keyboard shortcut sheet', () => {
       t.after(() => context.close())
       await setShortcuts(page, on)
       await openWithQuestionMark(page)
-      const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V' })
+      const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V B N' })
       assert.equal(await row.count(), 1)
       assert.match(await row.innerText(), new RegExp(`\\b${word}\\b`))
       assert.equal((await row.innerText()).includes('turn it on in Settings > Help'), !on, 'off, the row says where to turn it on')
@@ -111,7 +111,7 @@ describe('the keyboard shortcut sheet', () => {
     t.after(() => context.close())
     await page.evaluate(() => window.pinList.list.replace([]))
     await openWithQuestionMark(page)
-    assert.deepEqual(await rowsOfGroup(page, 'Tools').allInnerTexts().then((texts) => texts.filter((text) => /Tab|Z X C V/.test(text))), [])
+    assert.deepEqual(await rowsOfGroup(page, 'Tools').allInnerTexts().then((texts) => texts.filter((text) => /Tab|Z X C V B N/.test(text))), [])
   })
 
   it('the Sudoku hold rows name the tools the held keys lend', async (t) => {

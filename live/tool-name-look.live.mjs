@@ -111,7 +111,7 @@ describe('a chip\'s name', () => {
     assert.deepEqual(chips.filter((c) => c.cut).map((c) => c.text), [])
     assert.deepEqual(chips.filter((c) => c.mode && !(c.modeSize < c.size)).map((c) => c.text), [])
     assert.deepEqual(chips.map((c) => c.mode), ['Sudoku', 'Sudoku', 'Sudoku', 'Line', 'Number', null])
-    assert.deepEqual(chips.map((c) => c.name), SIX_NAMES.map((name, i) => [['Z', 'X', 'C', 'V'][i], name].filter(Boolean).join(' ')))
+    assert.deepEqual(chips.map((c) => c.name), SIX_NAMES.map((name, i) => [['Z', 'X', 'C', 'V', 'B', 'N'][i], name].filter(Boolean).join(' ')))
     assert.deepEqual(chips.map((c) => c.title.includes(':')), SIX_NAMES.map(() => false), 'a chip that shows its name adds none to its tooltip')
   })
 
@@ -234,14 +234,14 @@ describe('the Board card\'s label', () => {
     it(`is a ${LABEL_PX}px copy of the current pin's chip in a ${HEADER_PX}px header, in the ${theme} theme`, async () => {
       const { page } = opened
       await setTheme(page, theme)
-      await pin(page, SIX)
+      await pin(page, [...SIX, WALL])
       await useTool(page, SIX[1])
       const lettered = await withKeycapTab(page, 'X')
       assert.deepEqual(lettered.tab, lettered.chipTab, 'the pin\'s letter on its colour')
       assert.deepEqual(lettered.sameAsChip, [], 'ring, tint and ink')
       assert.deepEqual([lettered.height, lettered.header, lettered.text, lettered.dotBeforeName], [LABEL_PX, HEADER_PX, 'Sudoku Corner', true])
       assert.ok(lettered.gap > 0, `a gap between the words: ${lettered.gap}`)
-      await useTool(page, SIX[5])
+      await useTool(page, WALL)
       const blank = await withKeycapTab(page, '')
       assert.deepEqual(blank.tab, blank.chipTab, 'a pin past the keys has a blank keycap tab')
       assert.deepEqual(blank.sameAsChip, [])
