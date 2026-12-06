@@ -516,7 +516,6 @@ describe('the selection band behind the labels of the selected rows and columns 
 
 // The name of the selected cells in the top-left corner of the gutters (#699).
 describe('the corner name of the selected cells (#699)', () => {
-  const CORNER = '.ui-grid-corner-name'
   // Cells as [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
   const select = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
   const nameIn = () => document.querySelector('.ui-grid-corner-name')?.textContent ?? null
@@ -617,12 +616,15 @@ describe('the corner name of the selected cells (#699)', () => {
       const text = document.createRange()
       text.selectNodeContents(node)
       const t = text.getBoundingClientRect()
-      const box = node.getBoundingClientRect()
       const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
       return {
-        t: { left: t.left, right: t.right, top: t.top, bottom: t.bottom }, box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
-        layer: { left: layer.left, top: layer.top }, size: parseFloat(getComputedStyle(node).fontSize), labelSize: parseFloat(getComputedStyle(label).fontSize),
-        weight: getComputedStyle(node).fontWeight, ink: getComputedStyle(node).color, labelInk: getComputedStyle(label).color
+        t: { left: t.left, right: t.right, top: t.top, bottom: t.bottom },
+        layer: { left: layer.left, top: layer.top },
+        size: parseFloat(getComputedStyle(node).fontSize),
+        labelSize: parseFloat(getComputedStyle(label).fontSize),
+        weight: getComputedStyle(node).fontWeight,
+        ink: getComputedStyle(node).color,
+        labelInk: getComputedStyle(label).color
       }
     })
     const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft))
