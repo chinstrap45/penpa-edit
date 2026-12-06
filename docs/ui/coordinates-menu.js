@@ -42,7 +42,7 @@
     const readout = el('span', { class: 'ui-coordinates-readout', 'aria-hidden': 'true' })
     const look = el('div', { class: 'ui-coordinates-row' }, [swatch, slider, readout])
 
-    const more = el('wa-button', { size: 's', appearance: 'plain' }, ['More settings…'])
+    const more = el('button', { type: 'button', class: 'ui-coordinates-more' }, ['More settings…'])
     const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [sides, look, more])
     const menu = el('wa-dropdown', { class: 'ui-coordinates-menu', placement: 'bottom-end' }, [arrow, panel])
     const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, menu])
