@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
+  const { isWanted, setWanted, SIZE_CHOICES, getLook, setLook, resetLook, PAGE_TEXT_INK, QUIET_INK, TEXT_INK, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -151,7 +151,10 @@
 
     const theme = el('wa-select', { label: 'Theme', size: 's', class: 'ui-theme-select' },
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
-    theme.addEventListener('change', () => engine.setTheme(theme.value))
+    theme.addEventListener('change', () => {
+      engine.setTheme(theme.value)
+      colourFields.forEach(({ show }) => show())
+    })
 
     const brightness = el('wa-select', { label: 'Board brightness in dark mode', size: 's' },
       BRIGHTNESS_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
@@ -164,6 +167,7 @@
       { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
       { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
       { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
+      { name: 'coordinatesBold', label: 'Bold coordinates', under: 'coordinates' },
       { name: 'crop', label: 'Crop a blank border' }
     ]
     const optionSwitches = new Map(BOARD_OPTIONS.map(({ name, label }) => {
@@ -173,6 +177,40 @@
     }))
     const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
       .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
+
+    const sizeSelect = el('wa-select', { label: 'Coordinate font size', size: 's' },
+      SIZE_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
+    sizeSelect.addEventListener('change', () => setLook('size', Number(sizeSelect.value)))
+
+    const isDarkPage = () => document.querySelector('.ui-root').classList.contains('ui-dark')
+    const pageTheme = () => (isDarkPage() ? 'dark' : 'light')
+    // A colour field says which of its states is in force: the default, a colour, or (the ink only) the page's text colour.
+    // `inForce` is the colour the page draws now, and `unsetName` what the field calls the unset state.
+    const colourField = (label, lookName, { inForce, unsetName }) => {
+      const picker = el('input', { type: 'color', 'aria-label': label })
+      const state = el('span', { class: 'ui-colour-state' })
+      const reset = el('wa-button', { size: 's' }, ['Default'])
+      const show = () => {
+        const saved = getLook(lookName)
+        picker.value = inForce(saved)
+        state.textContent = saved === null ? unsetName : saved === PAGE_TEXT_INK ? 'page text color' : saved
+      }
+      picker.addEventListener('input', () => {
+        setLook(lookName, picker.value)
+        show()
+      })
+      reset.addEventListener('click', () => {
+        resetLook(lookName)
+        show()
+      })
+      return { show, row: el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [label]), state, picker, reset]) }
+    }
+    const colourFields = [
+      colourField('Coordinate color', 'ink', { inForce: (v) => (v === null ? QUIET_INK[pageTheme()] : v === PAGE_TEXT_INK ? TEXT_INK[pageTheme()] : v), unsetName: 'default' }),
+      colourField('Coordinate band color (light theme)', 'band', { inForce: (v) => v ?? '#ffffff', unsetName: 'default' }),
+      colourField('Highlight color', 'highlight', { inForce: (v) => v ?? '#e5e7eb', unsetName: 'band tint' })
+    ]
+    subSettings.push(...[el('div', { class: 'ui-sub-setting' }, [sizeSelect]), ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
     const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
     const optionRows = BOARD_OPTIONS.filter(({ under }) => !under).map(({ name }) => {
       optionSwitches.get(name).addEventListener('change', showSubSettings)
@@ -220,6 +258,8 @@
       const applies = engine.getPuzzleSettings()
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
       optionSwitches.forEach((toggle, name) => { toggle.checked = isWanted(name) })
+      sizeSelect.value = String(getLook('size'))
+      colourFields.forEach(({ show }) => show())
       showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''

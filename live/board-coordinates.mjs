@@ -58,8 +58,8 @@ export function bodyViewInPage () {
 // than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
 export const GUTTER_PX = 30
 
-// The light theme's coordinate gutter, as desk.css writes it and as the pixels drawn behind a label.
-export const GUTTER_TINT_CSS = 'oklch(0.9096 0.0125 91.53)'
+// The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
+export const GUTTER_TINT_CSS = '#e4e1d8'
 export const GUTTER_TINT = [228, 225, 216]
 
 // Runs in the page, given a screenshot as base64: its pixels, as [r, g, b].

@@ -423,8 +423,34 @@ export async function loadLink (page, link) {
   await waitForDesk(page)
 }
 
-export async function openSolvePage (browser, query, options = {}) {
-  const opened = await openPenpa(browser, query, { solve: true, contextOptions: DESK_SIZE, ...options })
+// What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
+// coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead.
+export const OLD_COORDINATE_LOOK = {
+  'chinstrap-solve-coordinates-size-v1': '100',
+  'chinstrap-solve-coordinates-ink-v1': '"page-text"',
+  'chinstrap-solve-coordinates-band-v1': '"#e4e1d8"',
+  'chinstrap-solve-coordinates-bold-v1': '1',
+  'chinstrap-solve-labels-all-sides-v2': '1',
+  'chinstrap-solve-coordinates-look-migrated-v1': '1'
+}
+
+export async function openSolvePage (browser, query, { look = 'old', setup, ...options } = {}) {
+  const seedOldLook = (look === 'old')
+    ? (context) => context.addInitScript((seed) => {
+      // Once per context, so a choice made later survives a reload; an about:blank page has no storage.
+        if (location.protocol === 'about:' || localStorage.getItem('chinstrap-solve-coordinates-look-migrated-v1') !== null) return
+        for (const [key, value] of Object.entries(seed)) localStorage.setItem(key, value)
+      }, OLD_COORDINATE_LOOK)
+    : async () => {}
+  const opened = await openPenpa(browser, query, {
+    solve: true,
+    contextOptions: DESK_SIZE,
+    ...options,
+    setup: async (context) => {
+      await seedOldLook(context)
+      await setup?.(context)
+    }
+  })
   await waitForDesk(opened.page)
   return opened
 }
