@@ -528,7 +528,8 @@ export async function toggleInCardsMenu (page, name) {
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
 // A chip's text is its shortcut key (Z, X, C, V, B or N) and then the tool's name; a later chip has no key.
-export const chipName = (text) => text.replace(/\s+/g, ' ').trim().replace(/^[ZXCVBN] /, '')
+// A soft hyphen in a Pinned name is a break point, not a letter (#716).
+export const chipName = (text) => text.replaceAll('\u00AD', '').replace(/\s+/g, ' ').trim().replace(/^[ZXCVBN] /, '')
 
 export const currentTool = (page) => page.evaluate(() => engine.getTool())
 export const listedTools = (page) => page.evaluate(() => engine.listTools().map(({ mode, submode }) => ({ mode, submode })))
