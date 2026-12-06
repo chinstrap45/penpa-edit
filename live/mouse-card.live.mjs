@@ -70,6 +70,8 @@ const GREEN_X = sym([4, 'ox_E', 2])
 const GREY_X = sym([4, 'ox_G', 2])
 const ARROW_LEFT = sym([5, 'inequality', 2], 'edge')
 const ARROW_RIGHT = sym([7, 'inequality', 2], 'edge')
+// A right drag A → B → C in Line + direction marks.
+const LINEDIR_STROKE = [...times(2, `line@cell-cell=${LINE}`), ...times(2, ARROW_RIGHT)]
 const SURFACE_7 = 'surface@cell=7'
 const NUMBER_5 = 'number@cell=["5",2,"1"]'
 
@@ -236,6 +238,8 @@ const CASES = {
       cycle(rightClick(rightEdge(A)), [EDGE_CROSS], [ARROW_LEFT], [ARROW_RIGHT], [])]],
     Drag: drawAndErase([A, B, C], times(2, `line@cell-cell=${LINE}`)),
     'Right drag': [
+      ['through cell centres: the line and an arrowhead the way of the drag on each edge', [], [stage(rightDrag([A, B, C]), LINEDIR_STROKE)]],
+      ['starting on a line with a same-way arrowhead clears them', [rightDrag([A, B, C])], [stage(rightDrag([A, B, C]), cleared(LINEDIR_STROKE))]],
       ['from a cell toward an edge: an arrowhead, again the same way: clear', [],
         cycle(rightDrag([at(A), toward(A, 'e')]), [ARROW_RIGHT], [])],
       ['× on each edge it passes', [], [stage(rightDrag(EDGES_ABC), times(3, EDGE_CROSS))]],
