@@ -59,6 +59,7 @@
       const { canUndo, canRedo } = engine.getState()
       undo.node.toggleAttribute('disabled', !canUndo)
       redo.node.toggleAttribute('disabled', !canRedo)
+      setDark(bar.parentElement, engine.getSettings().theme === 'dark')
       const shown = engine.getLayer()
       choices.forEach(({ layer, node }) => {
         node.setAttribute('aria-checked', String(layer === shown))

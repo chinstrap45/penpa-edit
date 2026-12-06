@@ -2,7 +2,7 @@
 // setter-only tools are on the Mode card. Driven by clicks and read against `pu`; `solve.html` is checked to be the same as before.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, linkFromNewBoard, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { insetFrameBoardInPage, linkFromNewBoard, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -85,6 +85,13 @@ describe('the Setter page', () => {
       await settleTo(() => page.evaluate(() => engine.getTool().mode), tool.mode)
       await pinToggle.click()
       await settleTo(() => pinChips(page).count(), i + 1)
+    }
+  })
+
+  it('follows the theme, light and dark', async () => {
+    for (const theme of ['dark', 'light']) {
+      await setTheme(page, theme)
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('wa-dark')), theme === 'dark')
     }
   })
 
