@@ -177,6 +177,7 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/tool-cards.js",
             "./ui/keys.js",
             "./ui/top-bar.js",
+            "./ui/saved-puzzles.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
             "./ui/recent.js",
@@ -207,11 +208,6 @@ export const EDIT_EDITS = [
     name: 'the Setter page keeps its puzzles (#727)',
     find: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n',
     replace: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n            "./js/saved_puzzles.js",\n'
-  },
-  {
-    name: 'the Saved puzzles list in the top bar',
-    find: '            "./ui/top-bar.js",\n',
-    replace: '            "./ui/top-bar.js",\n            "./ui/saved-puzzles.js",\n'
   }
 ]
 
