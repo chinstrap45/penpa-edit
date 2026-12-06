@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
-import { settle } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_TINT, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
 
@@ -519,7 +519,7 @@ describe('the corner name of the selected cells (#699)', () => {
   // Cells as [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
   const select = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
   const nameIn = () => document.querySelector('.ui-grid-corner-name')?.textContent ?? null
-  const named = (page, expected) => settle(() => page.evaluate(nameIn), expected)
+  const named = (page, expected) => settleTo(() => page.evaluate(nameIn), expected, 'the corner name')
   const open = async () => {
     const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(opened.page, SWITCH)
@@ -590,7 +590,7 @@ describe('the corner name of the selected cells (#699)', () => {
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
     await page.mouse.click((await labelled('column', '4')).cx, (await labelled('row', '3')).cy)
-    await settle(async () => (await page.evaluate(labelsInPage)).filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text).slice(0, 5), ['-2', '-1', '0', '1', '2'])
+    await settleTo(async () => (await page.evaluate(labelsInPage)).filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text).slice(0, 5), ['-2', '-1', '0', '1', '2'], 'the picked labels')
     await select(page, [[5, 4], [6, 4]])
     await named(page, 'r2c23')
     // The range of picked rows and columns 1 to 3.
@@ -598,7 +598,7 @@ describe('the corner name of the selected cells (#699)', () => {
     await page.getByRole('button', { name: 'Pick range', exact: true }).click()
     await page.mouse.click((await labelled('column', '1')).cx, (await labelled('row', '1')).cy)
     await page.mouse.click((await labelled('column', '3')).cx, (await labelled('row', '3')).cy)
-    await settle(async () => (await page.evaluate(labelsInPage)).filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text), ['1', '2', '3'])
+    await settleTo(async () => (await page.evaluate(labelsInPage)).filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text), ['1', '2', '3'], 'the ranged labels')
     await select(page, [[4, 3], [5, 3], [6, 3], [7, 3]])
     await named(page, 'r1c123')
     await select(page, [[8, 3], [9, 3]])
