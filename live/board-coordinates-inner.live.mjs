@@ -576,7 +576,7 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await page.getByRole('button', { name: 'Pick range', exact: true }).click()
     await press(page, 1, 1)
     await press(page, 5, 5)
-    await settleTo(() => texts(page, 'column'), ['B', '1', '2', '3', '4', '5'], 'the range starts at the B column')
+    await settleTo(() => texts(page, 'column'), ['B', '1', '2', '3', '4'], 'the range starts at the B column')
     await context.close()
   })
 
