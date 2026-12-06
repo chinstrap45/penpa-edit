@@ -1,7 +1,7 @@
 body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(--ui-desk-ground); }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
-:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-height: 60px; }
+:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-base: 60px; --ui-bar-height: var(--ui-bar-base); }
 .wa-dark { --ui-ink: #e3e6eb; }
 /* The desk, its cards and its bar; the loading screen, the failure message and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
 :root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
@@ -27,6 +27,8 @@ wa-tooltip kbd { margin-left: 4px; }
 
 .ui-root {
     --ui-bar-padding: 14px;
+    /* `--ui-text-scale` is set on this element (desk.js), so the bar and the cards' headers read it too. */
+    --ui-bar-height: calc(var(--ui-bar-base) * var(--ui-text-scale, 1));
     --ui-bar-z: 950;
     /* White on it is 6.6:1. */
     --ui-neutral-colour: #585d68;
@@ -58,19 +60,18 @@ wa-tooltip kbd { margin-left: 4px; }
     z-index: var(--ui-bar-z);
 }
 /* The bar's buttons are on a dark ground in both themes (a menu opened from it is not). Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
-.ui-bar wa-button { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
-.ui-heading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
-.ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
-.ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
-.ui-author { font-size: var(--ui-text-m); color: var(--ui-bar-soft-ink); }
+.ui-bar wa-button { font-size: calc(var(--ui-text-m) * var(--ui-text-scale, 1)); --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
+.ui-heading { position: absolute; left: var(--ui-bar-padding); top: 50%; transform: translateY(-50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
+.ui-root .ui-title { margin: 0; font-size: calc(var(--ui-text-xl) * var(--ui-text-scale, 1)); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
+.ui-author { font-size: calc(var(--ui-text-m) * var(--ui-text-scale, 1)); color: var(--ui-bar-soft-ink); }
 .ui-heading.is-cut { pointer-events: auto; }
 .ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A basis of 0: the author takes only what the title leaves. */
 .ui-heading.is-cut .ui-author { flex: 1 1 0; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
-.ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
-.ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
+.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale, 1)); --wa-form-control-padding-inline: .6em; }
+.ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
 /* Out of the flow, not hidden: a focused trial button keeps its focus. Shown, so its two-deep width can be read. */
 .ui-bar.is-sizing .ui-trial { position: absolute; }
@@ -78,7 +79,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Sized as "Trial 10", so a tenth trial changes no decision. */
 .ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
-.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
+.ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale, 1)); margin: 0 10px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
@@ -159,7 +160,7 @@ wa-tooltip kbd { margin-left: 4px; }
     gap: 6px;
     /* One height for every card, with or without controls; the controls are sized to fit inside it. */
     box-sizing: border-box;
-    height: 28px;
+    height: calc(28px * var(--ui-text-scale, 1));
     flex: none;
     padding: 0 10px;
     background: var(--ui-head-fill);
@@ -167,14 +168,16 @@ wa-tooltip kbd { margin-left: 4px; }
     border-radius: var(--ui-radius-l) var(--ui-radius-l) 0 0;
     user-select: none;
 }
-.ui-head, .ui-settings-group legend { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
+.ui-head { font-size: calc(var(--ui-text-xs) * var(--ui-text-scale, 1)); }
+.ui-settings-group legend { font-size: var(--ui-text-xs); }
+.ui-head, .ui-settings-group legend { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
 .ui-card:not(.is-folded) .ui-head:has(.ui-unpin-all:not([hidden])) .ui-close { margin-left: 0; }
-.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pins-hint-icon svg { vertical-align: -2px; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
-.ui-head wa-button { cursor: pointer; font-size: var(--ui-text-s); --wa-form-control-height: 22px; --wa-form-control-padding-inline: .65em; }
+.ui-head wa-button { cursor: pointer; font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); --wa-form-control-height: calc(22px * var(--ui-text-scale, 1)); --wa-form-control-padding-inline: .65em; }
 .ui-root { --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
 .ui-head wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-head-faint); }
 /* The zoom group is used while solving, so it is never faint. */
@@ -369,10 +372,10 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
-.ui-timer { font: 600 var(--ui-text-l) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
+.ui-timer { font: 600 calc(var(--ui-text-l) * var(--ui-text-scale, 1)) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
-.ui-answer-check { flex: none; margin-left: 6px; font-size: var(--ui-text-s); white-space: nowrap; color: var(--ui-bar-soft-ink); }
+.ui-answer-check { flex: none; margin-left: 6px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
 
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
 .ui-trial { box-sizing: border-box; height: 36px; margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }

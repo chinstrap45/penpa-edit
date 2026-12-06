@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, animationsDone, ANSWER_CELL, cellSize, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, cellSize, DIGIT_CELL, openNumberBoard, openSolvePage, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -673,4 +673,52 @@ describe('the grouped bar (#624)', () => {
       text: ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all']
     })
   })
+})
+
+describe('the top bar and the card headers on a big screen', () => {
+  const LAPTOP = { width: 1366, height: 768 }
+  const UHD = { width: 3840, height: 2160 }
+  // desk.css's --ui-bar-padding.
+  const BAR_PADDING_PX = 14
+
+  const open = (viewport, theme) => openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport } }).then(async (opened) => {
+    await setTheme(opened.page, theme)
+    return opened
+  })
+
+  const sizes = (page) => page.evaluate(() => {
+    const shown = (selector) => [...document.querySelectorAll(selector)].find((node) => node.offsetWidth > 0)
+    const fontSize = (node) => parseFloat(getComputedStyle(node).fontSize)
+    return {
+      bar: document.querySelector('.ui-bar').getBoundingClientRect().height,
+      title: fontSize(document.querySelector('.ui-title')),
+      head: fontSize(shown('.ui-head')),
+      headHeight: shown('.ui-head').getBoundingClientRect().height,
+      button: shown('.ui-bar wa-button').getBoundingClientRect().height,
+      titleLeft: document.querySelector('.ui-title').getBoundingClientRect().left
+    }
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`grows the bar, its title and the card headers by the text scale, and leaves them at 1366x768, in the ${theme} theme`, async (t) => {
+      const small = await open(LAPTOP, theme)
+      t.after(() => small.context.close())
+      const big = await open(UHD, theme)
+      t.after(() => big.context.close())
+      const at1 = await sizes(small.page)
+      const at15 = await sizes(big.page)
+      assert.deepEqual({ bar: at1.bar, title: at1.title, head: at1.head, headHeight: at1.headHeight, button: at1.button }, { bar: 60, title: 22, head: 11, headHeight: 28, button: 38 })
+      for (const key of ['bar', 'title', 'head', 'headHeight', 'button']) {
+        assert.equal(at15[key], at1[key] * 1.5, `${key} at 3840x2160 is 1.5 times its size at 1366x768`)
+      }
+    })
+  }
+
+  for (const viewport of [LAPTOP, { width: 1920, height: 600 }, { width: 3440, height: 1440 }]) {
+    it(`draws the title's left edge at the bar's padding at ${viewport.width}x${viewport.height}`, async (t) => {
+      const { context, page } = await open(viewport, 'light')
+      t.after(() => context.close())
+      assert.equal((await sizes(page)).titleLeft, BAR_PADDING_PX)
+    })
+  }
 })

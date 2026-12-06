@@ -1,4 +1,4 @@
-// solve.html on a laptop screen: the top bar keeps its title clear of the controls (centred, else at the left end,
+// solve.html on a laptop screen: the top bar keeps its title clear of the controls (at the left end,
 // else with smaller buttons, and only then cut short, the whole of it on hover), every top-bar button names itself on
 // hover, and the desk puts Rules over Mouse with no card over another and the right column in order down to the
 // desk's bottom. Read through bounding boxes and scroll sizes.
@@ -124,19 +124,17 @@ describe('the top bar on a laptop screen', () => {
     return steady(page, readBarInPage)
   }
 
-  // The fixture's title is short; centring only overlaps the controls at 1366 with a heading this long.
+  // The fixture's title is short; a heading this long reaches the first control at 1366 with the buttons at full size.
   const LONG_HEADING = { ...LONG_RULES_PUZZLE, title: 'Long rules (lorem ipsum)', author: 'Placeholder' }
 
-  it('centres the title and author when there is room, and moves them to the left end when centring would overlap', async () => {
+  it('draws the title and author at the left end at every width, never centred', async () => {
     const page = await open(LONG_HEADING, WIDE)
     const wide = await barAt(page, WIDE)
-    assert.equal(near(wide.heading.x + wide.heading.w / 2, wide.bar.x + wide.bar.w / 2), true, `centred at ${WIDE.width}: ${JSON.stringify(wide.heading)}`)
+    assert.equal(near(wide.heading.x, wide.bar.x + BAR_PADDING_PX), true, `at the left end at ${WIDE.width}: ${JSON.stringify(wide.heading)}`)
     assert.deepEqual(overlapping(wide), [])
 
     const laptop = await barAt(page, LAPTOPS[1])
-    const centredRight = laptop.bar.x + (laptop.bar.w + laptop.heading.w) / 2
-    assert.equal(centredRight > Math.min(...laptop.controls.map((c) => c.x)), true, 'centred, the heading would reach the controls at 1366')
-    assert.equal(near(laptop.heading.x, laptop.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(laptop.heading)}`)
+    assert.equal(near(laptop.heading.x, laptop.bar.x + BAR_PADDING_PX), true, `at the left end at 1366: ${JSON.stringify(laptop.heading)}`)
     assert.deepEqual(overlapping(laptop), [])
     assert.equal(laptop.buttonHeight, wide.buttonHeight, 'the buttons keep their size while the left end has room')
     assert.equal(laptop.titleCut, false, 'the title is whole')
@@ -145,7 +143,7 @@ describe('the top bar on a laptop screen', () => {
   it('moves the heading clear of a control added to the bar after it was placed', async () => {
     const page = await open(LONG_HEADING, WIDE)
     const before = await barAt(page, WIDE)
-    assert.equal(near(before.heading.x + before.heading.w / 2, before.bar.x + before.bar.w / 2), true, 'centred to start with')
+    assert.equal(near(before.heading.x, before.bar.x + BAR_PADDING_PX), true, 'at the left end to start with')
     await page.evaluate(() => {
       const wide = document.createElement('span')
       Object.assign(wide.style, { display: 'inline-block', width: '600px', height: '20px' })
@@ -266,13 +264,13 @@ describe('the top bar on a laptop screen', () => {
     }
   }
 
-  it('moves a centred heading to the left end, still whole, when a two-deep trial takes the centre (#640)', async () => {
+  it('keeps the heading at the left end, still whole, when a two-deep trial opens (#640)', async () => {
     const page = await open(LONG_HEADING, WIDE)
-    const { read: centred } = await barState(page)
-    assert.equal(near(centred.heading.x + centred.heading.w / 2, centred.bar.x + centred.bar.w / 2), true, 'centred with no trial (the premise)')
+    const { read: before } = await barState(page)
+    assert.equal(near(before.heading.x, before.bar.x + BAR_PADDING_PX), true, 'at the left end with no trial (the premise)')
     await twoDeep(page)
-    await settleTo(async () => near((await barState(page)).read.heading.x, centred.bar.x + BAR_PADDING_PX), true, 'at the left end')
     const { read } = await barState(page)
+    assert.equal(near(read.heading.x, before.bar.x + BAR_PADDING_PX), true, 'still at the left end')
     assert.deepEqual([read.titleCut, read.authorCut], [false, false], 'and whole')
     assertClear(read)
   })
@@ -421,7 +419,7 @@ describe('the top bar on a laptop screen', () => {
     await settleTo(async () => (await shownTooltips(page)).length, 1, 'a cut heading has a tooltip')
     const wide = await barAt(page, HUGE)
     await settleTo(() => shownTooltips(page), [], 'which goes when the heading is whole under a still pointer')
-    assert.equal(near(wide.heading.x + wide.heading.w / 2, wide.bar.x + wide.bar.w / 2), true, `centred at ${HUGE.width}: ${JSON.stringify(wide.heading)}`)
+    assert.equal(near(wide.heading.x, wide.bar.x + BAR_PADDING_PX), true, `at the left end at ${HUGE.width}: ${JSON.stringify(wide.heading)}`)
     assert.deepEqual([wide.titleCut, wide.authorCut], [false, false], 'whole again')
     const back = await barAt(page, TRIAL_NARROW)
     assert.deepEqual(back.heading, closed.heading, 'and cut to the same room again')
