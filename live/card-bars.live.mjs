@@ -94,7 +94,8 @@ describe('the bars between the cards of a column', () => {
     near(tall.cards.Mouse.h, MOUSE_MIN_HEIGHT_PX, 'Mouse')
     assert.deepEqual(dockedFaults(tall), [])
     // A height saved past the drag's end would show in a taller window.
-    await page.setViewportSize(DESKTOP)
+    // As wide as the window it was saved in, or the layout would be measured again.
+    await page.setViewportSize({ width: LAPTOP.width, height: DESKTOP.height })
     near((await heights(page)).Rules, tall.cards.Rules.h, 'Rules in a taller window')
   })
 

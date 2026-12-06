@@ -240,9 +240,9 @@ export const LONG_RULES_PUZZLE = {
   tabs: ['Surface', 'Line Normal', 'Composite']
 }
 
-export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, outsideClues = [] }) {
+export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
   document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
+  document.getElementById('nb_size2').value = rows
   for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = outsideClues.length ? 1 : 0
   create_newboard()
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })

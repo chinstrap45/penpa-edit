@@ -134,7 +134,7 @@ describe('the desk', () => {
 
   it('refits the board when its card resizes, and + then − zooms it with the card scrolling', async () => {
     const wide = (await boardAgainstCard(page)).cardW
-    await page.setViewportSize({ width: 1000, height: 620 })
+    await page.setViewportSize({ width: 1200, height: 620 })
     await settleTo(async () => { const r = await boardAgainstCard(page); return r.cardW < wide && r.inside }, true, 'the smaller card still holds the whole board')
     const small = await boardAgainstCard(page)
 

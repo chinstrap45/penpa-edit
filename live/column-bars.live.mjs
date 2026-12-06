@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { currentTool, LAYOUT_KEY, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -17,7 +17,11 @@ const MIDDLE = { width: 1700, height: 950 }
 const SAVED_AT = { width: 1920, height: 950 }
 const LAPTOP_WIDE = { width: 1600, height: 900 }
 const LAPTOP = { width: 1366, height: 768 }
+// A window the narrower ones above are less than 20% narrower than, so a layout saved in it is squeezed there, not measured again.
+const SAVED_WIDE = { width: 1500, height: 950 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
+// The window a layout of wide columns is written for before TOO_NARROW squeezes it.
+const SEEDED = { width: 900, height: 700 }
 // The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
 const SQUEEZED = { left: 426, right: 280 }
 // More than a step of the fitted grid: a whole cell pixel across this puzzle.
@@ -167,28 +171,22 @@ describe('the bars between the columns', () => {
     near(columns(middle).right, wide.right, 'the column whose bar moved last')
     const boardGave = wide.board - columns(middle).board
     near(columns(middle).left, wide.left - (DESKTOP.width - MIDDLE.width - boardGave), 'the other column')
-    await page.setViewportSize(LAPTOP_NARROW)
-    const narrow = await readDesk(page)
-    assert.deepEqual(dockedFaults(narrow), [])
-    near(columns(narrow).left, LEFT_COLUMN_MIN_PX, 'the left column')
-    near(columns(narrow).right, await uncutPinned(page), 'the right column')
-    assert.ok(columns(narrow).board < wide.board && columns(narrow).board > BOARD_MIN_PX, JSON.stringify(columns(narrow)))
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(await readDesk(page), narrow)
+    assert.deepEqual(await readDesk(page), middle)
     await page.setViewportSize(DESKTOP)
     assert.deepEqual(await readColumns(page), wide)
   })
 
   it('narrows the measured columns to their least widths, never the Board to its least beside a wide Rules', async () => {
-    const page = await open()
+    const page = await open(SAVED_WIDE)
     const measured = await readColumns(page)
     await page.setViewportSize(LAPTOP_NARROW)
     const narrow = await readColumns(page)
     near(narrow.left, LEFT_COLUMN_MIN_PX, 'the left column')
     near(narrow.right, await uncutPinned(page), 'the right column')
     assert.ok(narrow.board > 2 * BOARD_MIN_PX, `the Board is ${narrow.board}`)
-    await page.setViewportSize(DESKTOP)
+    await page.setViewportSize(SAVED_WIDE)
     assert.deepEqual(await readColumns(page), measured)
   })
 
@@ -225,7 +223,7 @@ describe('the bars between the columns', () => {
   })
 
   it('lets the column of a folded Pinned card narrow past the uncut Pinned width, and holds that width again on unfold', async () => {
-    const page = await open()
+    const page = await open(SAVED_WIDE)
     await page.setViewportSize(LAPTOP_NARROW)
     // Read once the desk has settled at this size: the uncut width follows the text scale, which the window sets.
     const narrow = await readColumns(page)
@@ -270,7 +268,7 @@ describe('the bars between the columns', () => {
 
   for (const viewport of [LAPTOP, SQUARE_ISH]) {
     it(`cuts no pinned name and no part of the grid at ${viewport.width}x${viewport.height}`, async () => {
-      const page = await open(SAVED_AT)
+      const page = await open(SAVED_WIDE)
       await pinLongName(page)
       await resetLayoutInSettings(page)
       const saved = await readColumns(page)
@@ -278,15 +276,18 @@ describe('the bars between the columns', () => {
       assert.deepEqual(dockedFaults(await readDesk(page)), [])
       await assertNoBlank(page)
       assert.deepEqual(await cutPins(page), [])
-      await page.setViewportSize(SAVED_AT)
+      await page.setViewportSize(SAVED_WIDE)
       assert.deepEqual(await readColumns(page), saved)
     })
   }
 
   it('narrows to the smallest widths and the uncut Pinned width, no name cut, and scrolls the desk sideways past them', async () => {
-    const page = await open()
+    const page = await open(SEEDED)
     await pinLongName(page)
-    await resetLayoutInSettings(page)
+    // Wide columns saved in this window, which the narrower one squeezes (a window under 20% narrower is not measured again).
+    await page.evaluate(([key, deskWidth]) => localStorage.setItem(key, JSON.stringify({ left: 500, right: 560, board: 240, deskWidth, byHand: ['left', 'right'] })), [LAYOUT_KEY, SEEDED.width])
+    await page.reload()
+    await waitForDesk(page)
     await page.setViewportSize(TOO_NARROW)
     const { cards } = await readDesk(page)
     const uncut = await uncutPinned(page)
@@ -300,7 +301,7 @@ describe('the bars between the columns', () => {
   })
 
   it('widens a narrowed right column back toward its saved width for a longer pinned name', async () => {
-    const page = await open(SAVED_AT)
+    const page = await open(SAVED_WIDE)
     const saved = await readColumns(page)
     await page.setViewportSize(SQUARE_ISH)
     // Loaded narrow, so the tool cards were sized at these widths and ask for no layout of their own.
