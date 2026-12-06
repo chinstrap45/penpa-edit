@@ -3,7 +3,7 @@
 // Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, setTheme } from './page.mjs'
+import { cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
@@ -14,28 +14,32 @@ const KEYS = {
   coordinates: 'chinstrap-solve-grid-numbers-v1',
   sides: 'chinstrap-solve-labels-all-sides-v2',
   size: 'chinstrap-solve-coordinates-size-v1',
-  ink: 'chinstrap-solve-coordinates-ink-v1'
+  ink: 'chinstrap-solve-coordinates-ink-v1',
+  marker: 'chinstrap-solve-coordinates-look-migrated-v1'
 }
+// Labels on, with the one-time migration of an older browser's look already done, so the look is the quiet default.
+const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 const HOLD_MS = 700
 const BUTTON = 'Board coordinates'
 const ARROW = 'Board coordinates menu'
 
-const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
+const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
 const button = (page) => page.getByRole('button', { name: BUTTON, exact: true })
 const arrow = (page) => page.getByRole('button', { name: ARROW, exact: true })
 const menu = (page) => page.locator('wa-dropdown.ui-coordinates-menu')
 const isOpen = (page) => menu(page).evaluate((node) => node.open)
+// Shut for good: Web Awesome ignores an open that comes while its hide animation still runs.
+const isClosed = (page) => menu(page).evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
 const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
-const pressed = (page) => button(page).evaluate((node) => (node.shadowRoot.querySelector('button').getAttribute('aria-pressed')))
+const pressed = (page) => button(page).getAttribute('aria-pressed')
 const sidesOf = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort())
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')
   return label ? parseFloat(getComputedStyle(label).fontSize) : null
 })
-const boardWidth = (page) => page.evaluate(() => document.querySelector('.ui-card-board canvas').getBoundingClientRect().width)
 const focused = (page) => page.evaluate(() => {
   let f = document.activeElement
-  while (f?.shadowRoot?.activeElement) f = f.shadowRoot.activeElement
+  while (f?.shadowRoot?.activeElement && f.localName !== 'wa-button') f = f.shadowRoot.activeElement
   return f?.getAttribute('aria-label') ?? f?.textContent?.trim() ?? f?.tagName
 })
 const swatch = (page) => menu(page).getByLabel('Color', { exact: true })
@@ -55,7 +59,7 @@ describe('the Board coordinates button', () => {
     const { page } = opened
     assert.equal(await pressed(page), 'false')
     await button(page).click()
-    assert.equal(await settleTo(() => pressed(page), 'true'), 'true')
+    await settleTo(() => pressed(page), 'true')
     assert.equal(await stored(page, KEYS.coordinates), '1')
     assert.deepEqual(await sidesOf(page), ['start'])
     assert.equal(await isOpen(page), false, 'a plain click does not open the menu')
@@ -63,9 +67,9 @@ describe('the Board coordinates button', () => {
     assert.equal(await settingsSwitch(page).evaluate((node) => node.checked), true, 'Settings\' switch agrees')
     await page.keyboard.press('Escape')
     await page.reload()
-    assert.equal(await settleTo(() => pressed(page), 'true'), 'true', 'the state survives a reload')
+    await settleTo(() => pressed(page), 'true', 'the state survives a reload')
     await button(page).click()
-    assert.equal(await settleTo(() => pressed(page), 'false'), 'false')
+    await settleTo(() => pressed(page), 'false')
     assert.equal(await stored(page, KEYS.coordinates), null)
   })
 
@@ -73,78 +77,79 @@ describe('the Board coordinates button', () => {
     opened = await open()
     const { page } = opened
     await flipSettingsSwitch(page, 'Show board coordinates')
-    assert.equal(await settleTo(() => pressed(page), 'true'), 'true')
+    await settleTo(() => pressed(page), 'true')
   })
 
   it('the arrow, a right-click and a hold each open the menu', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await page.keyboard.press('Escape')
-    await settleTo(() => isOpen(page), false)
+    await settleTo(() => isClosed(page), true)
 
     await button(page).click({ button: 'right' })
-    assert.equal(await settleTo(() => isOpen(page), true), true, 'a right-click opens it')
+    await settleTo(() => isOpen(page), true, 'a right-click opens it')
     assert.equal(await stored(page, KEYS.coordinates), '1', 'a right-click does not toggle')
     await page.keyboard.press('Escape')
-    await settleTo(() => isOpen(page), false)
+    await settleTo(() => isClosed(page), true)
 
     const box = await button(page).boundingBox()
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
     await page.mouse.down()
     await page.waitForTimeout(HOLD_MS)
-    assert.equal(await settleTo(() => isOpen(page), true), true, 'a hold opens it')
+    await settleTo(() => isOpen(page), true, 'a hold opens it')
     await page.mouse.up()
     assert.equal(await stored(page, KEYS.coordinates), '1', 'the release of a hold does not toggle')
   })
 
   it('a Sides chip changes the sides at once, saves, and leaves the menu open', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     const two = page.getByRole('button', { name: '2 sides', exact: true })
     const four = page.getByRole('button', { name: '4 sides', exact: true })
     assert.equal(await two.getAttribute('aria-pressed'), 'true')
     assert.equal(await four.getAttribute('aria-pressed'), 'false')
-    const before = await boardWidth(page)
+    const before = await cellSize(page)
     await four.click()
-    assert.deepEqual(await settleTo(() => sidesOf(page), ['end', 'start']), ['end', 'start'])
+    await settleTo(() => sidesOf(page), ['end', 'start'])
     assert.equal(await stored(page, KEYS.sides), '1')
     assert.equal(await four.getAttribute('aria-pressed'), 'true')
     assert.equal(await two.getAttribute('aria-pressed'), 'false')
-    assert.ok(await boardWidth(page) < before, 'the board refits in the room the far labels take')
+    await settleTo(async () => (await cellSize(page)) < before, true, 'the board refits in the room the far labels take')
     assert.equal(await isOpen(page), true)
     await two.click()
-    assert.deepEqual(await settleTo(() => sidesOf(page), ['start']), ['start'])
+    await settleTo(() => sidesOf(page), ['start'])
     assert.equal(await stored(page, KEYS.sides), null)
   })
 
   it('dragging the slider resizes the labels and refits the board live, and saves once, on release', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     const slider = menu(page).getByRole('slider', { name: 'Size' })
     assert.equal(await slider.inputValue(), '60')
     const box = await slider.boundingBox()
     const sizeBefore = await labelSize(page)
-    const widthBefore = await boardWidth(page)
+    const cellBefore = await cellSize(page)
     // The thumb at 60 of 20..120 sits 40% along the track.
     await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 0.95, box.y + box.height / 2, { steps: 5 })
-    assert.ok(await settleTo(async () => (await labelSize(page)) > sizeBefore, true), 'the labels grow while dragging')
-    assert.ok(await boardWidth(page) < widthBefore, 'the board refits while dragging')
+    await settleTo(async () => (await labelSize(page)) > sizeBefore, true, 'the labels grow while dragging')
+    await settleTo(async () => (await cellSize(page)) < cellBefore, true, 'the board refits while dragging')
     assert.equal(await stored(page, KEYS.size), null, 'nothing is saved mid-drag')
     await page.mouse.up()
     const saved = Number(await stored(page, KEYS.size))
     assert.ok(saved > 60 && saved <= 120 && saved % 5 === 0, `saved ${saved}`)
     assert.equal(await menu(page).getByText(`${saved}%`, { exact: true }).count() > 0, true, 'the readout shows the percent')
-    assert.equal(await settleTo(() => isOpen(page), true), true, 'the menu stays open')
+    await settleTo(() => isOpen(page), true, 'the menu stays open')
   })
 
   it('after the slider is released a digit key enters a digit in the selected cell', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
+    await useTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, 12)
     await openMenuByArrow(page)
     const slider = menu(page).getByRole('slider', { name: 'Size' })
@@ -156,19 +161,19 @@ describe('the Board coordinates button', () => {
     assert.notEqual(await focused(page), 'Size', 'the slider no longer holds the focus')
     await page.keyboard.press('7')
     const digits = () => page.evaluate(() => JSON.stringify(Object.values(pu.pu_a.number ?? {}).map((v) => v[0])))
-    assert.equal(await settleTo(digits, '["7"]'), '["7"]')
+    await settleTo(digits, '["7"]')
   })
 
   it('a swatch choice recolors the labels, is saved, and shows in Settings', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await swatch(page).fill('#ff0000')
     assert.equal(await stored(page, KEYS.ink), '"#ff0000"')
     const color = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).color)
-    assert.equal(await settleTo(color, 'rgb(255, 0, 0)'), 'rgb(255, 0, 0)')
+    await settleTo(color, 'rgb(255, 0, 0)')
     await setTheme(page, 'dark')
-    assert.equal(await settleTo(color, 'rgb(255, 0, 0)'), 'rgb(255, 0, 0)', 'a chosen color holds in both themes')
+    await settleTo(color, 'rgb(255, 0, 0)', 'a chosen color holds in both themes')
     await page.getByRole('button', { name: 'More settings…' }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor()
     const field = page.locator('wa-dialog[open] input[type=color][aria-label="Coordinate color"]')
@@ -176,7 +181,7 @@ describe('the Board coordinates button', () => {
   })
 
   it('shows the quiet default in the swatch while no color is saved', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     assert.equal(await swatch(page).inputValue(), '#8a8a8a')
@@ -188,59 +193,59 @@ describe('the Board coordinates button', () => {
     await openMenuByArrow(page)
     await page.getByRole('button', { name: 'More settings…' }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor()
-    assert.equal(await settleTo(() => isOpen(page), false), false)
+    await settleTo(() => isClosed(page), true)
     assert.equal(await settingsSwitch(page).isVisible(), true, 'the Board coordinates switch is on show')
   })
 
   it('opens from the keyboard on its first control, moves with the arrow keys, and Escape returns the focus to the button', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()
     await page.keyboard.press('Enter')
-    assert.equal(await settleTo(() => isOpen(page), true), true)
-    assert.equal(await settleTo(() => focused(page), '2 sides'), '2 sides')
+    await settleTo(() => isOpen(page), true)
+    await settleTo(() => focused(page), '2 sides')
     await page.keyboard.press('ArrowRight')
-    assert.equal(await settleTo(() => focused(page), '4 sides'), '4 sides')
+    await settleTo(() => focused(page), '4 sides')
     await page.keyboard.press('ArrowDown')
-    assert.equal(await settleTo(() => focused(page), 'Color'), 'Color')
+    await settleTo(() => focused(page), 'Color')
     await page.keyboard.press('ArrowDown')
-    assert.equal(await settleTo(() => focused(page), 'Size'), 'Size')
+    await settleTo(() => focused(page), 'Size')
     await page.keyboard.press('ArrowRight')
     assert.equal(await stored(page, KEYS.size), '65', 'an arrow key on the slider steps and saves it')
     await page.keyboard.press('ArrowDown')
-    assert.equal(await settleTo(() => focused(page), 'More settings…'), 'More settings…')
+    await settleTo(() => focused(page), 'More settings…')
     await page.keyboard.press('Escape')
-    assert.equal(await settleTo(() => isOpen(page), false), false)
-    assert.equal(await settleTo(() => focused(page), BUTTON), BUTTON)
+    await settleTo(() => isClosed(page), true)
+    await settleTo(() => focused(page), BUTTON)
 
     await page.keyboard.press('ContextMenu')
-    assert.equal(await settleTo(() => isOpen(page), true), true, 'the Menu key opens it')
-    assert.equal(await settleTo(() => focused(page), '2 sides'), '2 sides')
+    await settleTo(() => isOpen(page), true, 'the Menu key opens it')
+    await settleTo(() => focused(page), '2 sides')
     await page.keyboard.press('Space')
     await page.keyboard.press('Escape')
-    await settleTo(() => isOpen(page), false)
+    await settleTo(() => isClosed(page), true)
 
     await arrow(page).focus()
     await page.keyboard.press('Space')
-    assert.equal(await settleTo(() => isOpen(page), true), true, 'Space on the arrow opens it')
+    await settleTo(() => isOpen(page), true, 'Space on the arrow opens it')
   })
 
   it('a press outside closes it and the focus returns to the button', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
-    await page.mouse.click(5, 400)
-    assert.equal(await settleTo(() => isOpen(page), false), false)
-    assert.equal(await settleTo(() => focused(page), BUTTON), BUTTON)
+    await page.mouse.click(3, 30)
+    await settleTo(() => isClosed(page), true)
+    await settleTo(() => focused(page), BUTTON)
   })
 
   it('a lost focus closes it', async () => {
-    opened = await open({ [KEYS.coordinates]: '1' })
+    opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => isOpen(page), true)
     await page.getByRole('button', { name: 'Settings', exact: true }).focus()
-    assert.equal(await settleTo(() => isOpen(page), false), false)
+    await settleTo(() => isClosed(page), true)
   })
 })

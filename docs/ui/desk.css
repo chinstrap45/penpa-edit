@@ -605,7 +605,7 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
 /* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu of Sides, Size and Color. */
 .ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
-.ui-coordinates-menu { position: absolute; right: 1px; bottom: 1px; }
+.ui-coordinates-menu { display: block; position: absolute; right: 1px; bottom: 1px; }
 .ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
 .ui-coordinates-arrow:hover, .ui-coordinates-arrow:focus-visible { opacity: 1; background: var(--ui-bar-lift); }
 .ui-coordinates-arrow:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: 0; }

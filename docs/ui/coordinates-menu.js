@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { addTooltip, el, iconButton, onDeskReady } = window.uiKit
+  const { el, iconButton, onDeskReady } = window.uiKit
   const { isWanted, setWanted, SIZE_CHOICES, getLook, setLook, previewSize, inkColour, PAGE_TEXT_INK } = window.boardView
 
   const ICON = '<path d="M2.5 5h11M2.5 11h11"/><path d="M5.5 2.5v11M10.5 2.5v11"/>'
@@ -29,9 +29,8 @@
     })
     toggle.node.classList.add('ui-coordinates-toggle')
 
-    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', 'aria-label': 'Board coordinates menu' })
+    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', 'aria-label': 'Board coordinates menu', title: 'Board coordinates menu' })
     arrow.innerHTML = CHEVRON
-    addTooltip(arrow, 'Board coordinates menu')
 
     const chip = (text) => el('button', { type: 'button', class: 'ui-coordinates-chip' }, [text])
     const twoSides = chip('2 sides')
@@ -79,6 +78,8 @@
     let lastPressWasOnBoard = false
 
     function openMenu (focusFirst) {
+      // The button's tooltip is open while the pointer is on it, and would take the first Escape, which closes one popup at a time.
+      document.querySelector(`wa-tooltip[for="${toggle.node.id}"]`)?.hide()
       showMenu()
       menu.open = true
       if (focusFirst) {
