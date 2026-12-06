@@ -25,13 +25,18 @@
   // A press on a title bar that moves less than this is a click, not a drag.
   const DRAG_START_PX = 4
   const SIDE_COLUMN_MAX_PX = 640
+  // A desk wider or narrower than the saved layout's by more than this share has its layout measured again.
+  const REMEASURE_SHARE = 0.2
+  // A resize is acted on once it has been still this long.
+  const RESIZE_SETTLE_MS = 200
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   // One layout for every puzzle: `left` and `right`, each side column's width, once measured or dragged; `board`, the Board's
   // width beside those two in the window they were set in; `lastBar`, the side whose bar moved last; `cards`, each side
   // column's card ids top to bottom, once a card has moved; `heights`, the height of each card a bar has set; and `folded`,
-  // the folded cards.
+  // the folded cards; `deskWidth`, the desk's width it was measured or saved at; and `byHand`, the sides whose width a column
+  // bar set.
   const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
   const HEADING_GAP_PX = 12
   // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
@@ -147,7 +152,10 @@
     const lastBar = SIDES.find((side) => side === saved.lastBar)
     const heights = Object.fromEntries(CLOSEABLE_CARDS.filter((id) => isSize(saved.heights?.[id]))
       .map((id) => [id, saved.heights[id]]))
-    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded }
+    const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
+    // A layout saved before `byHand` was kept knows only the side whose bar moved last as set by hand.
+    const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [lastBar].filter(Boolean))
+    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded, deskWidth, byHand, isStored: localStorage.getItem(LAYOUT_KEY) !== null }
   }
 
   const columnWidthFor = (deskWidth, widest) => Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MEASURED_BOARD_ROOM_PX) / 2))
@@ -183,7 +191,7 @@
 
   // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
   function createLayout (root, desk, columns, columnBars, cards, emptyCards) {
-    let { widths, board, lastBar, order, heights, folded } = readLayout()
+    let { widths, board, lastBar, order, heights, folded, deskWidth, byHand, isStored } = readLayout()
     // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card
     // closed. `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are
     // sized for at a card width. Each set by whoever knows the
@@ -193,7 +201,12 @@
     const isShown = (id) => !cards[id].node.hidden
     const hasShownCard = (side) => order[side].some(isShown)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
-    const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    const isTallDesk = () => desk.clientHeight > desk.clientWidth
+    // Measured under the bar at its unscaled height: the bar grows with this scale, so the desk's own height would feed back into it.
+    const textScale = () => {
+      const deskHeight = root.clientHeight - parseFloat(getComputedStyle(root).getPropertyValue('--ui-bar-base'))
+      return clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, deskHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    }
 
     const showFolds = (shownFolded) => CLOSEABLE_CARDS.forEach((id) => {
       const isFolded = shownFolded.has(id)
@@ -279,7 +292,11 @@
     }
     // The default order is left out, so a desk no card has moved on follows the default.
     const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
-    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded] }))
+    // Every save records the desk's width as it is now, so a later desk is compared with the one the layout was last set in.
+    const save = () => {
+      deskWidth = desk.clientWidth
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded], deskWidth, byHand: [...byHand] }))
+    }
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
     showOrder()
@@ -304,6 +321,7 @@
         const width = Math.round(clamp(from + widens * dx, least, most))
         if (width !== drawnWidths[side]) {
           widths[side] = width
+          byHand.add(side)
           lastBar = side
           board = boardBeside({ ...drawn, [side]: width })
           save()
@@ -432,9 +450,11 @@
       })
 
     // Each shown side column's width from its content. The Board is sized beside a right column of its unmeasured width, and
-    // width it does not need is shared out to the side columns. The right column then takes what its pins need: what it
-    // gives up of its share goes to the left column when Rules shows, and what it needs more comes out of the left column
-    // and the spare width, never out of the grid.
+    // width it does not need is shared out to the side columns, each up to SIDE_COLUMN_MAX_PX; what neither takes is the
+    // Board card's blank round its grid. The right column then takes what its pins need: what it gives up of its share goes
+    // to the left column, up to SIDE_COLUMN_MAX_PX, when Rules shows, and what it needs more comes out of the left column
+    // and the spare width, never out of the grid. A desk taller than it is wide shares nothing out and gives up nothing to
+    // the left column, so each column keeps its least width (the right one what its pins need) and the Board the rest.
     function measureWidths () {
       const width = desk.clientWidth
       const columnHeight = desk.clientHeight - 2 * TOP_MARGIN_PX
@@ -447,7 +467,7 @@
       const boardMax = Math.max(MEASURED_BOARD_ROOM_PX, width - gaps - leftMin - rightWidth)
       const boardWidth = Math.min(boardMax, fittedAt(boardMax))
 
-      const leftMax = hasLeft ? Math.max(leftMin, width - gaps - boardWidth - rightWidth) : 0
+      const leftMax = hasLeft ? Math.max(leftMin, Math.min(SIDE_COLUMN_MAX_PX, width - gaps - boardWidth - rightWidth)) : 0
       const hasMouse = isShownIn('left', 'mouse')
       const hasRules = isShownIn('left', 'rules')
       const neededHeight = (w) => (hasMouse ? fit.mouseCardHeight(w) : 0) + (hasRules ? rulesCard.height(cards.rules, w) : 0) +
@@ -468,11 +488,16 @@
         leftWidth = neededHeight(low) <= columnHeight ? low : high
       }
       // Each side column's share of the spare width: half, up to SIDE_COLUMN_MAX_PX, and what one cannot take goes to the other.
+      // What neither can take is the Board card's blank round its grid.
       const sideRoom = width - gaps - boardWidth
       const widened = (has, current, target) => (has ? clamp(target, current, Math.max(current, SIDE_COLUMN_MAX_PX)) : 0)
-      const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
-      rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
-      leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
+      // A desk taller than it is wide gives the Board the rest instead, so each column stays at its least width.
+      const isTall = isTallDesk()
+      if (!isTall) {
+        const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
+        rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
+        leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
+      }
 
       if (hasRight) {
         // The cards' text grows with the desk, so the column's least width does too.
@@ -483,14 +508,16 @@
         rightWidth = measured
         if (givenUp < 0) {
           leftWidth = Math.min(leftWidth, width - gaps - boardWidth - rightWidth)
-        } else if (hasRules) {
-          leftWidth += givenUp
+        } else if (hasRules && !isTall) {
+          // The left column takes it up to SIDE_COLUMN_MAX_PX: the rest is the Board card's blank round its grid.
+          leftWidth = widened(hasLeft, leftWidth, leftWidth + givenUp)
         }
       }
       return { left: Math.floor(leftWidth), right: Math.floor(rightWidth) }
     }
 
-    // A column is measured the first time it shows with no width saved for it, and never again until Reset layout.
+    // A column is measured the first time it shows with no width saved for it, and again once Reset layout or a desk more
+    // than REMEASURE_SHARE wider or narrower than the layout's (`adaptToDesk`) drops its width.
     function measureUnsaved () {
       const unsaved = SIDES.filter((side) => widths[side] === undefined && hasShownCard(side))
       if (!unsaved.length) {
@@ -507,7 +534,8 @@
     }
 
     function layout () {
-      desk.style.setProperty('--ui-text-scale', textScale())
+      root.style.setProperty('--ui-text-scale', textScale())
+      desk.classList.toggle('is-tall', isTallDesk())
       showBars()
       showFolds(folded)
       showCardBars()
@@ -521,9 +549,48 @@
       describeCardBars()
     }
 
+    // A desk much wider or narrower than the layout's: the widths no bar set and the heights are measured again, a width a bar
+    // set follows the desk's width within its least and SIDE_COLUMN_MAX_PX, and the folds stay. A stored layout with no
+    // recorded width is saved again at this desk's, and nothing else about it changes.
+    function adaptToDesk () {
+      if (deskWidth === undefined) {
+        if (isStored) {
+          save()
+        }
+        return false
+      }
+      const ratio = desk.clientWidth / deskWidth
+      if (Math.abs(ratio - 1) <= REMEASURE_SHARE) {
+        return false
+      }
+      SIDES.forEach((side) => {
+        if (!byHand.has(side)) {
+          delete widths[side]
+        } else if (widths[side] !== undefined) {
+          widths[side] = Math.round(clamp(widths[side] * ratio, COLUMN_MIN_WIDTH_PX[side], SIDE_COLUMN_MAX_PX))
+        }
+      })
+      heights = {}
+      board = boardBeside({ left: widthOf('left'), right: widthOf('right') })
+      save()
+      return true
+    }
+
+    let settling
+    function settleResize () {
+      clearTimeout(settling)
+      settling = setTimeout(() => {
+        if (adaptToDesk()) {
+          layout()
+        }
+      }, RESIZE_SETTLE_MS)
+    }
+
     function resetLayout () {
       localStorage.removeItem(LAYOUT_KEY)
       widths = {}
+      byHand = new Set()
+      deskWidth = desk.clientWidth
       board = BOARD_CARD_MIN_WIDTH_PX
       lastBar = undefined
       heights = {}
@@ -623,6 +690,7 @@
 
     Object.entries(columnBars).forEach(([side, bar]) => moveBarBy(bar, () => grabColumnBar(side)))
     CLOSEABLE_CARDS.forEach((id) => moveBarBy(cards[id].bar, () => grabCardBar(id)))
+    adaptToDesk()
     layout()
     // Pins and chips change these tool cards' heights, and with them what is left for Rules. Sized in the next frame: a
     // size changed inside the observer's own callback is reported as a page error.
@@ -632,6 +700,7 @@
     }))
     ;['pins', 'recent'].forEach((id) => toolHeights.observe(cards[id].node))
     window.addEventListener('resize', layout)
+    window.addEventListener('resize', settleResize)
     watchCardDrags(root, cards, slotAt, moveCard)
 
     return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty }
@@ -722,7 +791,7 @@
     return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
   }
 
-  // Centred, else at the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
+  // At the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
   // the room left of the first control. The words also go where they would leave a two-deep trial box no free room. Both
   // they and the buttons' size are decided as if no trial box were open, so a trial never resizes or moves a button: the
   // heading yields to it.
@@ -736,7 +805,7 @@
     const room = (beside = controls()) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
     const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
-    bar.classList.remove('is-heading-left', 'is-answer-gone', 'is-compact')
+    bar.classList.remove('is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
     // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
@@ -746,16 +815,13 @@
     if (trialBox && bar.querySelector('.ui-spacer').getBoundingClientRect().width < outerWidth(trialBox)) {
       bar.classList.add('is-answer-gone')
     }
-    for (const step of ['is-heading-left', 'is-answer-gone', 'is-compact']) {
+    for (const step of ['is-answer-gone', 'is-compact']) {
       if (isClear(withoutTrial())) {
         break
       }
       bar.classList.add(step)
     }
     bar.classList.remove('is-sizing')
-    if (!isClear()) {
-      bar.classList.add('is-heading-left')
-    }
     const cut = !isClear()
     if (cut) {
       heading.style.maxWidth = `${Math.max(0, room())}px`

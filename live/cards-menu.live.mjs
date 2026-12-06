@@ -75,7 +75,9 @@ describe('Reset layout brings closed cards back', () => {
       await savePreset(page, 'Mine')
       await setTheme(page, 'dark')
       await flipSettingsSwitch(page, 'Show board coordinates')
-      // The desk is laid out for the settings above, as a visit with them opens it.
+      // The desk is measured with the settings above, as a first visit with them is: board coordinates change the Board's
+      // width, so a layout measured before them would not be the one Reset layout measures.
+      await page.evaluate((key) => localStorage.removeItem(key), LAYOUT_KEY)
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)

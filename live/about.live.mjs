@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, setTheme, showSection } from './page.mjs'
+import { BAR_PADDING_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -29,20 +30,20 @@ function barBoxes () {
     title: rect(heading.querySelector('.ui-title')),
     controls: controls.map((node) => ({ ...rect(node), text: node.textContent.trim() })),
     compact: bar.classList.contains('is-compact'),
-    headingLeft: bar.classList.contains('is-heading-left')
+    barLeft: bar.getBoundingClientRect().left
   }
 }
 
 describe('the top bar at 1366x768', () => {
   for (const theme of ['light', 'dark']) {
-    it(`names Penpa+ once, in its text button, with the title centred and no control cut or crowded in the ${theme} theme`, async (t) => {
+    it(`names Penpa+ once, in its text button, with the title at the left end and no control cut or crowded in the ${theme} theme`, async (t) => {
       const { context, page } = await open(theme)
       t.after(() => context.close())
       const bar = page.locator('.ui-bar')
       assert.equal(await bar.getByText('Penpa+', { exact: true }).count(), 1, 'one visible mention of Penpa+')
       assert.equal(await bar.getByRole('link').count(), 0, 'and no credit link')
       const boxes = await page.evaluate(barBoxes)
-      assert.equal(boxes.headingLeft, false, 'the title stays centred')
+      assert.equal(boxes.title.left, boxes.barLeft + BAR_PADDING_PX, 'the title is at the bar\'s padding')
       assert.equal(boxes.compact, false, 'no button shrinks')
       for (const control of boxes.controls) {
         assert.equal(boxes.title.right <= control.left || boxes.title.left >= control.right, true, `the title clears ${control.text || 'a button'}: ${JSON.stringify([boxes.title, control])}`)

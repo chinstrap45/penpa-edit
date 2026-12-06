@@ -17,19 +17,20 @@ const HUGE = SIZES[4]
 
 // The cell size each gallery puzzle was drawn at, per size above, while the right column was never narrower than unfitted: the floor the
 // fitted columns keep.
+// The 1920x1080 and 2560x1440 entries are lower than they were: at those sizes the text scale is above 1, and the top bar and the card headers grow with it.
 const CELLS_UNFITTED = {
-  'sudoku-9x9': [53, 62, 69, 94, 130],
-  'sudoku-6x6': [76, 88, 99, 135, 186],
-  killer: [53, 62, 69, 94, 130],
-  starbattle: [41, 47, 53, 72, 100],
-  slitherlink: [89, 103, 115, 158, 218],
-  'or-shading': [89, 103, 115, 158, 218],
-  'long-rules': [48, 56, 63, 86, 118],
-  'outside-clues': [59, 68, 77, 105, 145],
+  'sudoku-9x9': [53, 62, 69, 93, 126],
+  'sudoku-6x6': [76, 88, 99, 133, 180],
+  killer: [53, 62, 69, 93, 126],
+  starbattle: [41, 47, 53, 72, 97],
+  slitherlink: [89, 103, 115, 156, 210],
+  'or-shading': [89, 103, 115, 156, 210],
+  'long-rules': [48, 56, 63, 85, 114],
+  'outside-clues': [59, 68, 77, 104, 140],
   rectangle: [35, 41, 46, 78, 120],
-  hex: [133, 155, 173, 237, 240],
+  hex: [133, 155, 173, 234, 240],
   triangle: [133, 155, 173, 240, 240],
-  'no-rules': [76, 88, 99, 135, 186]
+  'no-rules': [76, 88, 99, 133, 180]
 }
 // The Rules card's width beside the unfitted right column, which it now beats by RULES_GAIN_PX at least.
 const LONG_RULES_UNFITTED = [[SIZES[1], 264], [SIZES[2], 261]]
