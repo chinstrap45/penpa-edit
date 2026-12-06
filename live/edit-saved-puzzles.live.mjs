@@ -21,6 +21,13 @@ function newBoardEditLinkInPage () {
 
 const editLink = () => linkFromNewBoard(browser(), newBoardEditLinkInPage)
 const indexOf = (page) => page.evaluate((key) => localforage.getItem(key), INDEX_KEY)
+// The board as drawn: what a puzzle holds that `engine` does not report. A typed number stays after the cell's selection is gone.
+// The same empty cell is selected first, so the mark of the last typed cell does not tell a reloaded board from the one before.
+async function boardPicture (page) {
+  await setTool(page, { mode: 'number', submode: '1' })
+  await clickCell(page, 0)
+  return page.evaluate(() => document.getElementById('canvas').toDataURL())
+}
 const historyLength = (page) => page.evaluate(() => engine.getState().historyLength)
 
 // Types `count` givens, one per cell, so a puzzle is told from another by how many changes it holds.
@@ -59,10 +66,11 @@ describe('the Setter page\'s Saved puzzles', () => {
     await openEditPage(await editLink())
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 1)
+    const before = await boardPicture(page)
     await page.goto('about:blank')
     await page.goto(base)
     await waitForDesk(page)
-    assert.equal(await historyLength(page), 2)
+    assert.equal(await boardPicture(page), before)
     assert.equal(new URL(page.url()).hash, '', 'the link left the address, since the saved copy is what a reload opens')
   })
 
@@ -71,6 +79,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await openEditPage(linkA)
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
+    const pictureA = await boardPicture(page)
     await openLink(page, base, await linkFromNewBoard(browser(), newBoardEditLinkInPage))
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 2)
@@ -84,15 +93,14 @@ describe('the Setter page\'s Saved puzzles', () => {
     await rows(page).nth(1).locator('.ui-saved-open').click()
     await page.waitForEvent('load')
     await waitForDesk(page)
-    assert.equal(await historyLength(page), 1, 'the older puzzle, with its one change, is open')
+    assert.equal(await boardPicture(page), pictureA, 'the older puzzle, with its one given, is open')
 
     await savedButton(page).click()
     await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
     await settleTo(() => rows(page).count(), 1)
     const left = await indexOf(page)
-    assert.equal(left.length, 1)
-    assert.equal(await page.evaluate((key) => localforage.getItem(key), `${INDEX_KEY}:${stored[0].id}`) === null ||
-      left[0].id === stored[0].id, true)
+    assert.deepEqual(left.map((entry) => entry.id), [stored[1].id], 'the newest is gone and the older stays')
+    assert.equal(await page.evaluate((key) => localforage.getItem(key), `${INDEX_KEY}:${stored[0].id}`), null, 'its data is gone too')
   })
 
   it('drops the oldest for the 101st and names it', async () => {
