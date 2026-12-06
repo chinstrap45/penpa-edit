@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { currentTool, LAYOUT_KEY, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -280,9 +280,12 @@ describe('the bars between the columns', () => {
   }
 
   it('narrows to the smallest widths and the uncut Pinned width, no name cut, and scrolls the desk sideways past them', async () => {
-    const page = await open()
+    const page = await open({ width: 900, height: 700 })
     await pinLongName(page)
-    await resetLayoutInSettings(page)
+    // Wide columns saved in this window, which the narrower one squeezes (a window under 20% narrower is not measured again).
+    await page.evaluate(([key, deskWidth]) => localStorage.setItem(key, JSON.stringify({ left: 500, right: 560, board: 240, deskWidth, byHand: ['left', 'right'] })), [LAYOUT_KEY, 900])
+    await page.reload()
+    await waitForDesk(page)
     await page.setViewportSize(TOO_NARROW)
     const { cards } = await readDesk(page)
     const uncut = await uncutPinned(page)
