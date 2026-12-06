@@ -81,4 +81,6 @@ rules and genre fields (`saveinfo*`), and Tab settings (which modes the link off
 ## Ruling (Chris, 2026-12-06)
 
 Path 3's shape: setter mode is built now as the fork's own cards and dialogs over new Bridge calls, never on
-Penpa+'s own setter dialogs; the answer-check setup waits for the split (#9). Recorded on #279.
+Penpa+'s own setter dialogs. The answer-check setup is built now too, through one Bridge call that ticks the
+hidden `#answersetting` checkboxes (as a link's load does, general.js:2362-2378); "Largest single risks" overstated
+the checkbox coupling as a reason to wait. Recorded on #279.
