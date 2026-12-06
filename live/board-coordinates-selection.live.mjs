@@ -2,7 +2,7 @@
 // cells Penpa+ draws. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, setTheme, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_TINT, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
@@ -645,6 +645,33 @@ describe('the corner name of the selected cells (#699)', () => {
     assert.ok(Math.abs(sizes.name - sizes.label * 0.62) < 0.01, `name ${sizes.name}px, label ${sizes.label}px`)
     await context.close()
   })
+
+  for (const theme of ['light', 'dark']) {
+    it(`keeps a name at 10px or more at 60% labels in ${theme}, clear of every label and cell`, async () => {
+      const { context, page } = await open()
+      await setTheme(page, theme)
+      await page.evaluate(() => window.boardView.setLook('size', 60))
+      for (const [cells, expected] of [[[[5, 3]], 'r3c5'], [[[5, 3], [6, 3], [7, 3]], 'r3c567'], [[[2, 3], [2, 7], [6, 7]], '3 cells']]) {
+        await select(page, cells)
+        await named(page, expected)
+        const read = await page.evaluate(() => {
+          const node = document.querySelector('.ui-grid-corner-name')
+          const text = document.createRange()
+          text.selectNodeContents(node)
+          const t = text.getBoundingClientRect()
+          const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+          const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+          const labels = [...document.querySelectorAll('.ui-grid-coordinate:not(.ui-grid-coordinate-cornered)')].map((l) => { const r = l.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } })
+          return { t: { left: t.left, right: t.right, top: t.top, bottom: t.bottom }, size: parseFloat(getComputedStyle(node).fontSize), cellsLeft: layer.left + gutter, cellsTop: layer.top + gutter, labels }
+        })
+        assert.ok(read.size >= 10 - 0.01, `${expected} at ${read.size}px`)
+        const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+        assert.ok(!read.labels.some((l) => meets(read.t, l)), `${expected} lies on a label`)
+        assert.ok(read.t.right <= read.cellsLeft + 0.5 || read.t.bottom <= read.cellsTop + 0.5, `${expected} lies on a cell`)
+      }
+      await context.close()
+    })
+  }
 
   it('stays in the corner when the board scrolls', async () => {
     const { context, page } = await open()

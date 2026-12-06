@@ -291,6 +291,9 @@
     return columns === 1 || rows === 1 ? `r${run('row')}c${run('column')}` : `${named.length} cells`
   }
 
+  // The smallest size a corner name is drawn at, the labels' size being as small as it is at the quiet default.
+  const CORNER_NAME_FLOOR_PX = 10
+
   function showCornerName () {
     const marked = hasSquareLabels && isWanted('cornerName') ? engine.getMarkedAxes() : null
     if (!marked) {
@@ -302,9 +305,11 @@
     const text = document.createRange()
     text.selectNodeContents(node)
     const width = text.getBoundingClientRect().width
-    if (width > gutter) {
-      node.style.fontSize = `${(parseFloat(getComputedStyle(node).fontSize) * gutter) / width}px`
-    }
+    const size = parseFloat(getComputedStyle(node).fontSize)
+    const fitted = Math.max(CORNER_NAME_FLOOR_PX, Math.min(size, (size * gutter) / width))
+    node.style.fontSize = `${fitted}px`
+    // A name that still does not fit at the floor grows up and to the left from the square's bottom-right, over the card's margin.
+    node.classList.toggle('ui-grid-corner-name-over', (width * fitted) / size > gutter)
   }
 
   function markSelectedLabels () {
