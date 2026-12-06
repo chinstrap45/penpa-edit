@@ -59,7 +59,7 @@ describe('reading a parameter', () => {
 
 describe('a pasted link', () => {
   const data = '?m=solve&p=a+b'
-  for (const origin of ['https://swaroopg92.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']) {
+  for (const origin of ['https://swaroopg92.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io', 'https://zwegner.github.io']) {
     it(`from ${origin} gives its puzzle data as \`#\` data`, () => {
       assert.equal(link.puzzleDataOfLink(`${origin}/penpa-edit/solve.html${data}`), '#m=solve&p=a+b')
     })
@@ -72,6 +72,7 @@ describe('a pasted link', () => {
   it('is null for another origin, another path, no `p=` or no link at all', () => {
     assert.equal(link.puzzleDataOfLink('https://example.com/penpa-edit/?p=abc'), null)
     assert.equal(link.puzzleDataOfLink('https://chinstrap45.github.io/other/?p=abc'), null)
+    assert.equal(link.puzzleDataOfLink('https://zwegner.github.io/other/?p=abc'), null)
     assert.equal(link.puzzleDataOfLink('https://chinstrap45.github.io/penpa-edit/?fbclid=1'), null)
     assert.equal(link.puzzleDataOfLink('not a link'), null)
   })

@@ -9,6 +9,7 @@ const browser = useBrowser()
 
 const UPSTREAM = 'https://swaroopg92.github.io/penpa-edit/'
 const FORK = 'https://chinstrap45.github.io/penpa-edit/'
+const ZWEGNER = 'https://zwegner.github.io/penpa-edit/'
 // The fork's address before the move to chinstrap45: a link shared then must still open.
 const OLD_FORK = 'https://caneff.github.io/penpa-edit/'
 
@@ -41,6 +42,7 @@ describe('solve.html with no puzzle data', () => {
     ['upstream host, puzzle in the query', `${UPSTREAM}?${AKARI_SOLVE.slice(1)}`, AKARI_SOLVE],
     ['fork host, puzzle in the query', `${FORK}solve.html?${AKARI_SOLVE.slice(1)}`, AKARI_SOLVE],
     ['fork\'s old host, solve.html', `${OLD_FORK}solve.html${AKARI_SOLVE}`, AKARI_SOLVE],
+    ['zwegner host, solve.html', `${ZWEGNER}solve.html${AKARI_SOLVE}`, AKARI_SOLVE],
     ['upstream host, puzzle and answer in the query', `${UPSTREAM}?${AKARI_SOLVE.slice(1)}${ANSWER}`, AKARI_SOLVE + ANSWER],
     ['upstream host, a query without p= and the puzzle in the #', `${UPSTREAM}?fbclid=abc${AKARI_SOLVE}`, AKARI_SOLVE],
     ['upstream host, a query whose parameter only ends in p=, and the puzzle in the #', `${UPSTREAM}?sp=1${AKARI_SOLVE}`, AKARI_SOLVE],
@@ -72,6 +74,7 @@ describe('solve.html with no puzzle data', () => {
     ['a Penpa+ link whose # part holds no puzzle', `${UPSTREAM}#m=solve`],
     ['a Penpa+ link whose query has no p= and # has none', `${UPSTREAM}?fbclid=abc#m=solve`],
     ['a link on a Penpa+ host but another path', `https://swaroopg92.github.io/other/${AKARI_SOLVE}`],
+    ['a link on zwegner\'s host but another path', `https://zwegner.github.io/other/${AKARI_SOLVE}`],
     ['a link on another host with Penpa+\'s path', `https://example.com/penpa-edit/${AKARI_SOLVE}`],
     ['a link that is not a Penpa+ link', `https://example.com/page${AKARI_SOLVE}`],
     ['text that is not a link', 'hello']
