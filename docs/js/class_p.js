@@ -7399,6 +7399,10 @@ class Puzzle {
         if (ev.target.id !== "" && ['INPUT', 'TEXTAREA'].includes(ev.target.tagName))
             return false;
 
+        // caneff: selected page text is what a copy means, even with cells selected
+        if (getSelection().toString() !== "")
+            return false;
+
         if (!this.selection.length)
             return false;
 
