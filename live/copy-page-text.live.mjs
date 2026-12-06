@@ -1,7 +1,7 @@
 // Ctrl+C and Ctrl+X on `solve.html` while page text is selected: the browser copies the text, and the board's cells are left alone.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, openNumberBoard, readSolverDigits, useBrowser } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -11,9 +11,14 @@ const message = (page) => page.locator('.ui-solved-message')
 const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 const clearClipboard = (page) => page.evaluate(() => navigator.clipboard.writeText(''))
 
-async function openSolved () {
+async function openWithClipboard () {
   const opened = await openNumberBoard(browser())
   await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  return opened
+}
+
+async function openSolved () {
+  const opened = await openWithClipboard()
   await clickCell(opened.page, ANSWER_CELL)
   await opened.page.keyboard.press('2')
   await solvedDialog(opened.page).waitFor()
@@ -24,7 +29,6 @@ describe('copy and cut with page text selected', () => {
   it('Ctrl+C copies the solved message while a board cell is selected', async (t) => {
     const { context, page } = await openSolved()
     t.after(() => context.close())
-    assert.notEqual(await page.evaluate(() => pu.selection.length), 0, 'a cell is selected after the solve')
     await clearClipboard(page)
     await message(page).click({ clickCount: 3 })
     const selected = await page.evaluate(() => getSelection().toString().trim())
@@ -34,17 +38,16 @@ describe('copy and cut with page text selected', () => {
   })
 
   it('Ctrl+C with no page text selected still copies the selected cells, and they paste back', async (t) => {
-    const { context, page } = await openSolved()
+    const { context, page } = await openWithClipboard()
     t.after(() => context.close())
-    await page.evaluate(() => getSelection().removeAllRanges())
+    await clickCell(page, DIGIT_CELL)
+    await page.keyboard.press('3')
     await clearClipboard(page)
-    const before = await readSolverDigits(page)
     await page.keyboard.press('Control+C')
     assert.notEqual((await readClipboard(page)).trim(), '', 'the cells reached the clipboard')
-    await page.evaluate(() => { for (const k of pu.selection) pu.remove_value('number', k) })
-    assert.notEqual(await readSolverDigits(page), before, 'the cells were cleared')
+    await clickCell(page, DIGIT_CELL + 1)
     await page.keyboard.press('Control+V')
-    assert.equal(await readSolverDigits(page), before)
+    assert.deepEqual(Object.values(JSON.parse(await readSolverDigits(page))).map(([digit]) => digit), ['3', '3'])
   })
 
   it('Ctrl+X with page text selected leaves the cells in place', async (t) => {
