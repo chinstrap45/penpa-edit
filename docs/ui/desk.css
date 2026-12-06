@@ -619,5 +619,10 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-coordinates-swatch { flex: none; width: 28px; height: 24px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
 .ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; }
 .ui-coordinates-readout { flex: none; min-width: 3.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-coordinates-chip:disabled { opacity: .5; cursor: not-allowed; }
+/* Pick mode: a crosshair over the board, a prompt dark on pale yellow over the top labels, and a purple fill on the cell under the pointer. */
+.ui-picking .ui-card-board canvas { cursor: crosshair !important; }
+.ui-pick-line { position: absolute; left: 50%; top: calc(var(--ui-coordinates-gutter, 30px) / 2 + var(--ui-stick-y, 0px)); transform: translate(-50%, -50%); z-index: 2; max-width: 100%; padding: 2px 10px; border-radius: 4px; background: #fff4b8; color: #1f2937; font-size: var(--ui-text-s); white-space: nowrap; pointer-events: none; }
+.ui-pick-shade { position: absolute; background: rgb(124 58 237 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }
