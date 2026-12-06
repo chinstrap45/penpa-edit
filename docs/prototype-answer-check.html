@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway (branch prototype/answer-check). Question: how should edit.html's answer-check setup look (#279, Q7)?
+     Three variants on one page, switched by ?variant=A|B|C and the bar at the bottom: A Penpa+'s table as it is, B one list
+     with a One/Several switch and drawn layers marked and ticked, C a summary of chips with the rest behind Add and Details.
+     The board is a picture; "On the Solution layer" in the prototype panel stands in for what the setter has drawn. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: answer check</title>
+<link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">
+<link rel="stylesheet" href="./ui/desk.css">
+<style>
+  html, body { margin: 0; height: 100%; font-family: var(--ui-font); color: var(--ui-ink); background: var(--ui-desk-ground); }
+  .p-bar { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--ui-bar-fill); color: #fff; font-size: var(--ui-text-l); }
+  .p-bar .tag { font-size: var(--ui-text-xs); padding: 2px 8px; border-radius: 99px; background: var(--ui-accent); }
+  .p-desk { display: flex; gap: 8px; padding: 8px; height: calc(100% - 64px); box-sizing: border-box; }
+  .p-board { flex: 1 1 0; min-width: 0; }
+  .p-board .ui-body { display: flex; align-items: center; justify-content: center; height: calc(100% - 48px); background: #fff; /* the canvas stays white in dark */ border-radius: 0 0 var(--ui-radius-l) var(--ui-radius-l); }
+  .p-side { width: 340px; flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .p-side > .ui-card { min-height: 0; }
+  .p-side .ui-body { overflow: auto; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--ui-accent); }
+
+  /* The prototype's own controls: dashed, so they read as not part of the design. */
+  .p-proto { position: fixed; left: 8px; bottom: 8px; width: 250px; padding: 8px 10px; font-size: 12px; background: #fffbe6; color: #3a3320; border: 2px dashed #c9a227; border-radius: 8px; z-index: 90; }
+  .p-proto b { display: block; margin: 4px 0 2px; }
+  .p-proto label { display: inline-block; margin-right: 8px; white-space: nowrap; }
+  .p-proto pre { margin: 4px 0 0; max-height: 140px; overflow: auto; white-space: pre-wrap; font-size: 11px; background: #fff; padding: 4px; border-radius: 4px; }
+  .p-switcher { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: #111; color: #fff; border-radius: 99px; box-shadow: 0 4px 14px #0006; z-index: 99; font-size: 13px; }
+  .p-switcher button { background: #333; color: #fff; border: 0; border-radius: 99px; width: 28px; height: 28px; cursor: pointer; font-size: 15px; }
+
+  /* A: Penpa+'s table. */
+  .va table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .va th { text-align: center; font-size: 11px; padding: 4px; border-bottom: 1px solid var(--ui-card-edge); }
+  .va td { padding: 3px 4px; border-bottom: 1px solid color-mix(in oklch, var(--ui-card-edge) 50%, transparent); }
+  .va td.c { text-align: center; width: 54px; }
+  .va .note { margin: 8px 0 0; color: var(--ui-note-ink); font-size: 12px; }
+  .va .gen { margin-top: 8px; }
+
+  /* B: one list. */
+  .seg { display: flex; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); overflow: hidden; margin-bottom: 8px; }
+  .seg button { flex: 1; padding: 5px 0; border: 0; background: transparent; color: var(--ui-ink); font: inherit; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ui-accent); color: #fff; }
+  .seg-hint { margin: -2px 0 8px; font-size: 12px; color: var(--ui-note-ink); }
+  .vb ul { list-style: none; margin: 0; padding: 0; }
+  .vb li.row { display: flex; align-items: center; gap: 6px; padding: 3px 2px; border-radius: var(--ui-radius-s); }
+  .vb li.row label { flex: 1; cursor: pointer; }
+  .vb li.row.is-drawn label { font-weight: 600; }
+  .vb li.opt { padding: 1px 2px 1px 26px; font-size: 12px; color: var(--ui-note-ink); }
+  .drawn { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); white-space: nowrap; }
+  .wa-dark .drawn { background: var(--ui-accent-shade); color: #fff; }
+  .warn { font-size: 12px; color: oklch(0.5 0.15 40); }
+  .vb .sep { margin: 6px 0 4px; font-size: 11px; color: var(--ui-label-ink); text-transform: uppercase; letter-spacing: .06em; }
+  .foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--ui-card-edge); font-size: 12px; display: flex; gap: 8px; align-items: center; }
+  .foot span { flex: 1; color: var(--ui-note-ink); }
+  .btn { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); cursor: pointer; }
+
+  /* C: summary. */
+  .vc .big { font-size: var(--ui-text-m); margin: 0 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 99px; background: var(--ui-accent); color: #fff; font-size: 13px; }
+  .chip button { border: 0; background: transparent; color: #fff; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+  .vc select { font: inherit; font-size: 13px; padding: 3px; border-radius: var(--ui-radius-s); border: 1px solid var(--ui-field-edge); background: var(--ui-card-fill); color: var(--ui-ink); }
+  .vc .line { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .vc details { margin-top: 8px; font-size: 12px; }
+  .vc details summary { cursor: pointer; color: var(--ui-label-ink); }
+  .vc details label { display: block; margin: 3px 0 3px 8px; }
+</style>
+</head>
+<body class="ui-root">
+<div class="p-bar">Untitled puzzle <span class="tag">Edit</span><span style="flex:1"></span><span style="font-size:13px;opacity:.8">Problem | <b>Solution</b></span></div>
+<div class="p-desk">
+  <section class="ui-card p-board"><div class="ui-head"><h2>Board</h2></div><div class="ui-body" id="board"></div></section>
+  <div class="p-side"><section class="ui-card"><div class="ui-head"><h2>Answer check</h2></div><div class="ui-body" id="card"></div></section></div>
+</div>
+
+<div class="p-proto">
+  <b>PROTOTYPE controls (not the design)</b>
+  <b>On the Solution layer:</b><span id="drawnBoxes"></span>
+  <div style="margin-top:6px"><button class="btn" id="reopen">Open the card as new</button> <label><input type="checkbox" id="dark"> Dark</label></div>
+  <b>What edit.html would tick in #answersetting:</b><pre id="state"></pre>
+</div>
+<div class="p-switcher"><button id="prev" aria-label="Previous variant">←</button><span id="vlabel"></span><button id="next" aria-label="Next variant">→</button></div>
+
+<script>
+// One layer per Penpa+ category. `and` / `or`: the single-answer and several-answer checkbox ids; null where Penpa+ has none.
+const LAYERS = [
+  { k: 'surface', name: 'Shading', penpa: 'Shading - DG (Dark Grey), GR, LG, BL (Black):', and: 'sol_surface', or: 'sol_or_surface',
+    opts: [{ name: 'Match exact colours', penpa: 'Surface - Match exact colors:', and: 'sol_surface_exact', or: 'sol_or_surface_exact', before: true }] },
+  { k: 'number', name: 'Numbers', penpa: 'Number - Normal, L, M, S - Green, Blue, Red', and: 'sol_number', or: 'sol_or_number' },
+  { k: 'line', name: 'Lines', penpa: 'Line - Green, Double only:', and: 'sol_loopline', or: 'sol_or_loopline',
+    opts: [{ name: 'Match exact line styles', penpa: 'Line - Match exact styles:', and: 'sol_loopline_exact', or: 'sol_or_loopline_exact', before: true },
+           { name: 'Ignore line segments given in the puzzle', penpa: 'Line - Ignore Given Line Segments:', and: 'sol_ignoreloopline', or: null }] },
+  { k: 'edge', name: 'Edges', penpa: 'Edge - Green, Double:', and: 'sol_loopedge', or: 'sol_or_loopedge',
+    opts: [{ name: 'Match exact edge styles', penpa: 'Edge - Match exact styles:', and: 'sol_loopedge_exact', or: 'sol_or_loopedge_exact', before: true },
+           { name: 'Ignore edges on the grid border and givens', penpa: 'Edge - Ignore Edges on Grid Border / Givens:', and: 'sol_ignoreborder', or: null }] },
+  { k: 'wall', name: 'Walls', penpa: 'Wall - Green:', and: 'sol_wall', or: 'sol_or_wall' },
+  { k: 'square', name: 'Squares', penpa: 'Shape - Shape - Square - Option 2:', and: 'sol_square', or: 'sol_or_square' },
+  { k: 'circle', name: 'Circles', penpa: 'Shape - Shape - Circle - M size - Options 1 & 2:', and: 'sol_circle', or: 'sol_or_circle' },
+  { k: 'tri', name: 'Corner triangles', penpa: 'Shape - Shape - Corner triangle - Options 1 to 4:', and: 'sol_tri', or: 'sol_or_tri' },
+  { k: 'arrow', name: 'Arrows', penpa: 'Shape - Arrow - Small - Options 1 to 8:', and: 'sol_arrow', or: 'sol_or_arrow' },
+  { k: 'math', name: 'Math signs', penpa: 'Shape - Number - Math - Black, Green - Options 2 & 3:', and: 'sol_math', or: 'sol_or_math' },
+  { k: 'battleship', name: 'Battleships', penpa: 'Shape - Special 1 - Battleship - Black - Options 1 to 6', and: 'sol_battleship', or: 'sol_or_battleship' },
+  { k: 'tent', name: 'Tents', penpa: 'Shape - Special 1 - Tent - Option 2:', and: 'sol_tent', or: 'sol_or_tent' },
+  { k: 'star', name: 'Stars', penpa: 'Shape - Special 1 - Star - Options 1 to 3:', and: 'sol_star', or: 'sol_or_star' },
+  { k: 'akari', name: 'Lightbulbs', penpa: 'Shape - Special 2 - Lightbulb - Option 3:', and: 'sol_akari', or: 'sol_or_akari' },
+  { k: 'mine', name: 'Mines', penpa: 'Shape - Special 2 - Minesweeper - Option 4:', and: 'sol_mine', or: 'sol_or_mine' }
+]
+const VARIANTS = { A: "Penpa+'s table", B: 'One list, drawn ticked', C: 'Summary chips' }
+const params = new URLSearchParams(location.search)
+let variant = VARIANTS[params.get('variant')] ? params.get('variant') : 'A'
+
+// The state the prototype shows: what the setter drew, and the card's choices.
+let drawn = new Set(['surface', 'number', 'line'])
+let several = false
+let ticked = new Set() // Penpa+ ids, either column
+const firstOpen = () => {
+  ticked = new Set()
+  if (variant !== 'A') drawn.forEach((k) => ticked.add(LAYERS.find((l) => l.k === k)[several ? 'or' : 'and']))
+}
+const idOf = (item) => item[several ? 'or' : 'and']
+const layersOn = () => LAYERS.filter((l) => ticked.has(idOf(l)))
+
+const el = (tag, attrs = {}, kids = []) => {
+  const n = document.createElement(tag)
+  Object.entries(attrs).forEach(([k, v]) => k.startsWith('on') ? n.addEventListener(k.slice(2), v) : v !== false && n.setAttribute(k, v === true ? '' : v))
+  kids.forEach((c) => n.append(c))
+  return n
+}
+const box = (id, onchange) => el('input', { type: 'checkbox', id: 'x-' + id, checked: ticked.has(id), onchange: (e) => { e.target.checked ? ticked.add(id) : ticked.delete(id); onchange?.(); render() } })
+
+function renderA () {
+  const rows = []
+  LAYERS.forEach((l) => {
+    const line = (item) => el('tr', {}, [el('td', {}, [item.penpa]),
+      ...['and', 'or'].map((col) => el('td', { class: 'c' }, item[col] ? [box(item[col])] : []))])
+    ;(l.opts || []).filter((o) => o.before).forEach((o) => rows.push(line(o)))
+    rows.push(line(l))
+    ;(l.opts || []).filter((o) => !o.before).forEach((o) => rows.push(line(o)))
+  })
+  const anyAnd = [...ticked].some((id) => !id.startsWith('sol_or_'))
+  const anyOr = [...ticked].some((id) => id.startsWith('sol_or_'))
+  several = anyOr && !anyAnd
+  return el('div', { class: 'va' }, [
+    el('table', {}, [el('tr', {}, [el('th', { style: 'text-align:left' }, ['Answer check setting']), el('th', {}, ['Single answer (AND)']), el('th', {}, ['Multiple answers (OR)'])]), ...rows]),
+    el('p', { class: 'note' }, [ticked.size ? `${ticked.size} boxes ticked.` : 'Nothing ticked: the puzzle has no answer check.']),
+    el('button', { class: 'btn gen' }, ['Generate answer check'])
+  ])
+}
+
+function seg () {
+  const set = (v) => () => { // Moving between columns carries each tick across, where the other column has the box.
+    if (several === v) return
+    const all = LAYERS.flatMap((l) => [l, ...(l.opts || [])])
+    const next = new Set()
+    all.forEach((i) => { if (ticked.has(i[several ? 'or' : 'and']) && i[v ? 'or' : 'and']) next.add(i[v ? 'or' : 'and']) })
+    several = v; ticked = next; render()
+  }
+  return [el('div', { class: 'seg', role: 'group', 'aria-label': 'How many answers' }, [
+    el('button', { 'aria-pressed': String(!several), onclick: set(false) }, ['One answer']),
+    el('button', { 'aria-pressed': String(several), onclick: set(true) }, ['Several answers'])]),
+  el('p', { class: 'seg-hint' }, [several ? 'A solve that matches any of the answers you enter passes.' : 'A solve must match the answer on the Solution layer.'])]
+}
+
+function renderB () {
+  const row = (l) => {
+    const on = ticked.has(idOf(l))
+    const kids = [el('li', { class: 'row' + (drawn.has(l.k) ? ' is-drawn' : '') }, [box(idOf(l)), el('label', { for: 'x-' + idOf(l) }, [l.name]),
+      drawn.has(l.k) ? el('span', { class: 'drawn', title: 'You drew this on the Solution layer' }, ['drawn']) : ''])]
+    if (on) (l.opts || []).filter((o) => idOf(o)).forEach((o) => kids.push(el('li', { class: 'opt' }, [box(idOf(o)), ' ', el('label', { for: 'x-' + idOf(o) }, [o.name])])))
+    if (drawn.has(l.k) && !on) kids.push(el('li', { class: 'opt warn' }, ['Drawn but not checked: solvers can leave it out.']))
+    if (!drawn.has(l.k) && on) kids.push(el('li', { class: 'opt warn' }, ['Checked but nothing drawn: every solve must leave it empty.']))
+    return kids
+  }
+  const used = LAYERS.filter((l) => drawn.has(l.k) || ticked.has(idOf(l)))
+  const rest = LAYERS.filter((l) => !used.includes(l))
+  const n = layersOn().length
+  return el('div', { class: 'vb' }, [...seg(),
+    el('ul', {}, used.flatMap(row)),
+    el('div', { class: 'sep' }, ['Other layers']),
+    el('ul', {}, rest.flatMap(row)),
+    el('div', { class: 'foot' }, [el('span', {}, [n ? `Checks ${n} layer${n > 1 ? 's' : ''}.` : 'No answer check.']),
+      el('button', { class: 'btn', onclick: () => { firstOpen(); render() } }, ['Check what is drawn'])])])
+}
+
+function renderC () {
+  const on = layersOn()
+  const off = LAYERS.filter((l) => !on.includes(l))
+  const add = el('select', { onchange: (e) => { ticked.add(idOf(LAYERS.find((l) => l.k === e.target.value))); render() } },
+    [el('option', { value: '' }, ['Add a layer…']), ...off.sort((a, b) => drawn.has(b.k) - drawn.has(a.k)).map((l) => el('option', { value: l.k }, [l.name + (drawn.has(l.k) ? ' (drawn)' : '')]))])
+  const opts = on.flatMap((l) => (l.opts || []).filter((o) => idOf(o)).map((o) => el('label', {}, [box(idOf(o)), ' ', l.name + ': ' + o.name.toLowerCase()])))
+  const missing = [...drawn].filter((k) => !on.some((l) => l.k === k)).map((k) => LAYERS.find((l) => l.k === k).name)
+  return el('div', { class: 'vc' }, [
+    el('p', { class: 'big' }, [on.length ? 'A solve is right when these match:' : 'No answer check: solvers are not told when they finish.']),
+    el('div', { class: 'chips' }, on.map((l) => el('span', { class: 'chip' }, [l.name, el('button', { 'aria-label': 'Remove ' + l.name, onclick: () => { ticked.delete(idOf(l)); render() } }, ['×'])]))),
+    el('div', { class: 'line' }, [add]),
+    missing.length ? el('p', { class: 'warn' }, [`Drawn but not checked: ${missing.join(', ')}.`]) : '',
+    el('div', { class: 'line' }, ['Answers:', el('select', { onchange: (e) => seg()[0].children[e.target.value === '1' ? 1 : 0].click() },
+      [el('option', { value: '0', selected: !several }, ['One']), el('option', { value: '1', selected: several }, ['Several, any one passes'])])]),
+    opts.length ? el('details', {}, [el('summary', {}, [`Details (${opts.length})`]), ...opts]) : ''
+  ])
+}
+
+function renderBoard () { // A 6x6 picture of what is drawn on the Solution layer.
+  const s = 6, c = 56, svg = [`<svg width="${s * c + 20}" height="${s * c + 20}" viewBox="-10 -10 ${s * c + 20} ${s * c + 20}">`]
+  if (drawn.has('surface')) [[0, 1], [1, 3], [2, 0], [3, 4], [4, 2], [5, 5]].forEach(([r, k]) => svg.push(`<rect x="${k * c}" y="${r * c}" width="${c}" height="${c}" fill="#444"/>`))
+  for (let i = 0; i <= s; i++) svg.push(`<line x1="0" y1="${i * c}" x2="${s * c}" y2="${i * c}" stroke="#999"/><line x1="${i * c}" y1="0" x2="${i * c}" y2="${s * c}" stroke="#999"/>`)
+  svg.push(`<rect x="0" y="0" width="${s * c}" height="${s * c}" fill="none" stroke="#000" stroke-width="3"/>`)
+  if (drawn.has('number')) [[0, 0, 3], [2, 2, 1], [4, 4, 2], [1, 5, 4]].forEach(([r, k, v]) => svg.push(`<text x="${k * c + c / 2}" y="${r * c + c / 2 + 9}" text-anchor="middle" font-size="26" fill="#2a6">${v}</text>`))
+  if (drawn.has('line')) svg.push(`<polyline points="${[[0, 2], [0, 3], [1, 3]].map(([r, k]) => `${k * c + c / 2},${r * c + c / 2}`).join(' ')} ${[[1, 4], [2, 4], [2, 5], [3, 5]].map(([r, k]) => `${k * c + c / 2},${r * c + c / 2}`).join(' ')}" fill="none" stroke="#2a6" stroke-width="6"/>`)
+  if (drawn.has('circle')) svg.push(`<circle cx="${1.5 * c}" cy="${4.5 * c}" r="18" fill="none" stroke="#000" stroke-width="2"/>`)
+  if (drawn.has('star')) svg.push(`<text x="${3.5 * c}" y="${5.5 * c + 10}" text-anchor="middle" font-size="30">★</text>`)
+  svg.push('</svg>')
+  document.getElementById('board').innerHTML = svg.join('')
+}
+
+function render () {
+  const card = document.getElementById('card')
+  card.replaceChildren(({ A: renderA, B: renderB, C: renderC })[variant]())
+  renderBoard()
+  document.getElementById('vlabel').textContent = `${variant} (${VARIANTS[variant]})`
+  document.getElementById('state').textContent = JSON.stringify({ multisolution: several, ticked: [...ticked].sort() }, null, 1)
+}
+
+document.getElementById('drawnBoxes').append(...LAYERS.map((l) => el('label', {}, [el('input', { type: 'checkbox', checked: drawn.has(l.k), onchange: (e) => { e.target.checked ? drawn.add(l.k) : drawn.delete(l.k); render() } }), ' ' + l.name])))
+document.getElementById('reopen').onclick = () => { firstOpen(); render() }
+document.getElementById('dark').onchange = (e) => { document.documentElement.classList.toggle('wa-dark', e.target.checked); document.documentElement.classList.toggle('ui-dark', e.target.checked) }
+const go = (by) => { const keys = Object.keys(VARIANTS); variant = keys[(keys.indexOf(variant) + by + keys.length) % keys.length]; params.set('variant', variant); history.replaceState(null, '', '?' + params); firstOpen(); render() }
+document.getElementById('prev').onclick = () => go(-1)
+document.getElementById('next').onclick = () => go(1)
+document.addEventListener('keydown', (e) => { if (e.target.closest('input, select, textarea')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1) })
+firstOpen(); render()
+</script>
+</body>
+</html>
