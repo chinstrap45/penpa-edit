@@ -8,6 +8,7 @@ export const SWITCH = 'Show board coordinates'
 export const FAR_SWITCH = 'Labels on all four sides'
 
 export const SELECTION_SWITCH = 'Highlight the selected row and column'
+export const CORNER_SWITCH = 'Name selected cells in the top-left corner'
 
 // Cell centres and labels may differ by rounding.
 export const SLACK_PX = 1.5

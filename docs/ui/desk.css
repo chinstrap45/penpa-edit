@@ -209,6 +209,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
+/* The corner square where the two gutters meet, slid with them. At most 62% of a label's size; board-view.js shrinks it when the name does not fit. */
+.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(19px * var(--ui-text-scale, 1) * var(--ui-coord-size, 1) * .62); line-height: 1; font-weight: 700; color: var(--ui-coord-ink-light); user-select: none; }
+.ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
 /* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }

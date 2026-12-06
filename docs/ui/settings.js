@@ -168,6 +168,7 @@
       { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
       { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
       { name: 'coordinatesBold', label: 'Bold coordinates', under: 'coordinates' },
+      { name: 'cornerName', label: 'Name selected cells in the top-left corner', under: 'coordinates' },
       { name: 'crop', label: 'Crop a blank border' }
     ]
     const optionSwitches = new Map(BOARD_OPTIONS.map(({ name, label }) => {
@@ -259,6 +260,10 @@
       const applies = engine.getPuzzleSettings()
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
       optionSwitches.forEach((toggle, name) => { toggle.checked = isWanted(name) })
+      const naming = optionSwitches.get('cornerName')
+      naming.disabled = !engine.hasSquareCells()
+      // On its row: Web Awesome's switch takes `title` for its own input and never shows it on the switch.
+      naming.parentElement.title = naming.disabled ? 'Naming cells needs a grid of square cells.' : ''
       sizeSelect.value = String(getLook('size'))
       colourFields.forEach(({ show }) => show())
       showSubSettings()
