@@ -1,7 +1,7 @@
 // Ctrl+C and Ctrl+X on `solve.html` while page text is selected: the browser copies the text, and the board's cells are left alone.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, openNumberBoard, useBrowser } from './page.mjs'
+import { ANSWER_CELL, openNumberBoard, readSolverDigits, useBrowser } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -10,7 +10,6 @@ const solvedDialog = (page) => page.getByRole('dialog', { name: 'Puzzle solved' 
 const message = (page) => page.locator('.ui-solved-message')
 const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 const clearClipboard = (page) => page.evaluate(() => navigator.clipboard.writeText(''))
-const answerCells = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
 
 async function openSolved () {
   const opened = await openNumberBoard(browser())
@@ -39,21 +38,21 @@ describe('copy and cut with page text selected', () => {
     t.after(() => context.close())
     await page.evaluate(() => getSelection().removeAllRanges())
     await clearClipboard(page)
-    const before = await answerCells(page)
+    const before = await readSolverDigits(page)
     await page.keyboard.press('Control+C')
     assert.notEqual((await readClipboard(page)).trim(), '', 'the cells reached the clipboard')
     await page.evaluate(() => { for (const k of pu.selection) pu.remove_value('number', k) })
-    assert.notEqual(await answerCells(page), before, 'the cells were cleared')
+    assert.notEqual(await readSolverDigits(page), before, 'the cells were cleared')
     await page.keyboard.press('Control+V')
-    assert.equal(await answerCells(page), before)
+    assert.equal(await readSolverDigits(page), before)
   })
 
   it('Ctrl+X with page text selected leaves the cells in place', async (t) => {
     const { context, page } = await openSolved()
     t.after(() => context.close())
-    const before = await answerCells(page)
+    const before = await readSolverDigits(page)
     await message(page).click({ clickCount: 3 })
     await page.keyboard.press('Control+X')
-    assert.equal(await answerCells(page), before)
+    assert.equal(await readSolverDigits(page), before)
   })
 })
