@@ -334,10 +334,10 @@ wa-tooltip kbd { margin-left: 4px; }
 /* One width, lettered or blank, so the labels line up. */
 .ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale, 1)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps between words, then at a syllable with a hyphen,
+/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps between words, then at a break point pins.js put in the word (a soft hyphen),
    and inside a word only as a last resort (Chris, 2026-12-06, #716). Every chip and slot keeps room for the two lines, so a row's height does not follow its pins. */
 .ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale, 1)); }
-.ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; hyphens: auto; overflow-wrap: break-word; line-height: 1.15; }
+.ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
 .ui-pins .ui-chip-label .ui-mode { display: block; font-size: .78em; line-height: 1.15; }
 .ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale, 1) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }

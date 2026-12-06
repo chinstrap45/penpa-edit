@@ -21,6 +21,17 @@
   const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
         `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
+  // Where a long word of a pinned name may break, drawn as a hyphen at the line's end (Chris, 2026-12-06, #716): a soft hyphen, so
+  // only a chip's label carries it, never the tool catalog's names. A CamelCase word breaks at each case change; any other word
+  // that is wider than a chip's label breaks where this table says.
+  const SOFT_HYPHEN = '\u00AD'
+  const BREAK_POINTS = { battleship: 'Battle|ship', minesweeper: 'Mine|sweeper' }
+  const breakable = (name) => name.split(' ').map((word) => {
+    const [, letters, trailing] = /^(.*?)([^A-Za-z]*)$/.exec(word)
+    const marked = BREAK_POINTS[letters.toLowerCase()]?.replace('|', SOFT_HYPHEN) ?? letters.replace(/([a-z])(?=[A-Z])/g, `$1${SOFT_HYPHEN}`)
+    return marked + trailing
+  }).join(' ')
+
   // Penpa+ tells Caps Lock by the letter's case against Shift, so a keyboard with it on is read the same here.
   function capsLockIsOn (e) {
     const isLetter = e.key.length === 1 && e.key.toLowerCase() !== e.key.toUpperCase()
@@ -179,7 +190,8 @@
     function chip (pin, slot, current) {
       const label = chipLabel(toolOf(pin))
       const shortcut = slotKey(slot)
-      const text = el('span', { class: 'ui-chip-label' }, toolNameNodes(nameParts(toolOf(pin))))
+      const parts = nameParts(toolOf(pin))
+      const text = el('span', { class: 'ui-chip-label' }, toolNameNodes({ ...parts, name: breakable(parts.name) }))
       // The space is not drawn (flex items drop it); it keeps the chip's text readable as "Z Wall".
       const main = el('button', {
         type: 'button',
