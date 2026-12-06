@@ -539,6 +539,47 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await context.close()
   })
 
+  const LETTERS_KEY = 'chinstrap-solve-coordinates-letters-v1'
+  const withLetters = { ...ON, [LETTERS_KEY]: '1' }
+
+  it('Letters on: the labels before 1 are letters, the lowest A, and the inner grid and the far ring keep their numbers (#698)', async () => {
+    const { context, page } = await open({}, withLetters)
+    await startPick(page)
+    await press(page, 2, 2)
+    await settleTo(() => texts(page, 'column'), ['A', 'B', '1', '2', '3', '4', '5'], 'two columns before 1 are two distinct letters, B nearest 1')
+    assert.deepEqual(await texts(page, 'row'), ['A', 'B', '1', '2', '3', '4', '5'], 'rows')
+    await context.close()
+  })
+
+  it('Letters off: the same labels read 0 and -1 (#698)', async () => {
+    const { context, page } = await open()
+    await startPick(page)
+    await press(page, 2, 2)
+    await settleTo(() => texts(page, 'column'), range(-1, 7), 'columns')
+    await context.close()
+  })
+
+  it('Letters on: a lone 0 before 1 stays 0, and the far ring reads 6 (#698)', async () => {
+    const { context, page } = await open({}, withLetters)
+    await startPick(page)
+    await press(page, 1, 1)
+    await settleTo(() => texts(page, 'column'), range(0, 7), 'a ring of only 0 is not lettered')
+    await context.close()
+  })
+
+  it('Letters on: letters are decided over the whole grid, so a labelled range that cuts off the first label still shows the second as B (#698)', async () => {
+    const { context, page } = await open({}, withLetters)
+    await startPick(page)
+    await press(page, 2, 2)
+    await settleTo(() => texts(page, 'column'), ['A', 'B', '1', '2', '3', '4', '5'], 'the pick is made')
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Pick range', exact: true }).click()
+    await press(page, 1, 1)
+    await press(page, 5, 5)
+    await settleTo(() => texts(page, 'column'), ['B', '1', '2', '3', '4', '5'], 'the range starts at the B column')
+    await context.close()
+  })
+
   it('changes no cell content, adds no undo step and keeps the selection', async () => {
     const { context, page } = await open()
     await useTool(page, { mode: 'number', submode: '1' })
