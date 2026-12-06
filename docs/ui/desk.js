@@ -451,7 +451,7 @@
       const boardMax = Math.max(MEASURED_BOARD_ROOM_PX, width - gaps - leftMin - rightWidth)
       const boardWidth = Math.min(boardMax, fittedAt(boardMax))
 
-      const leftMax = hasLeft ? Math.max(leftMin, width - gaps - boardWidth - rightWidth) : 0
+      const leftMax = hasLeft ? Math.max(leftMin, Math.min(SIDE_COLUMN_MAX_PX, width - gaps - boardWidth - rightWidth)) : 0
       const hasMouse = isShownIn('left', 'mouse')
       const hasRules = isShownIn('left', 'rules')
       const neededHeight = (w) => (hasMouse ? fit.mouseCardHeight(w) : 0) + (hasRules ? rulesCard.height(cards.rules, w) : 0) +
@@ -472,11 +472,16 @@
         leftWidth = neededHeight(low) <= columnHeight ? low : high
       }
       // Each side column's share of the spare width: half, up to SIDE_COLUMN_MAX_PX, and what one cannot take goes to the other.
+      // What neither can take is the Board card's blank round its grid.
       const sideRoom = width - gaps - boardWidth
       const widened = (has, current, target) => (has ? clamp(target, current, Math.max(current, SIDE_COLUMN_MAX_PX)) : 0)
-      const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
-      rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
-      leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
+      // A desk taller than it is wide gives the Board the rest instead, so each column stays at its least width.
+      const isTall = desk.clientHeight > width
+      if (!isTall) {
+        const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
+        rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
+        leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
+      }
 
       if (hasRight) {
         // The cards' text grows with the desk, so the column's least width does too.
@@ -487,8 +492,9 @@
         rightWidth = measured
         if (givenUp < 0) {
           leftWidth = Math.min(leftWidth, width - gaps - boardWidth - rightWidth)
-        } else if (hasRules) {
-          leftWidth += givenUp
+        } else if (hasRules && !isTall) {
+          // The left column takes it up to SIDE_COLUMN_MAX_PX: the rest is the Board card's blank round its grid.
+          leftWidth = widened(hasLeft, leftWidth, leftWidth + givenUp)
         }
       }
       return { left: Math.floor(leftWidth), right: Math.floor(rightWidth) }
@@ -512,6 +518,7 @@
 
     function layout () {
       root.style.setProperty('--ui-text-scale', textScale())
+      desk.classList.toggle('is-tall', desk.clientHeight > desk.clientWidth)
       showBars()
       showFolds(folded)
       showCardBars()

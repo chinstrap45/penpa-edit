@@ -201,6 +201,8 @@ wa-tooltip kbd { margin-left: 4px; }
 /* The coloured frame is the one line round the board. Penpa+'s 1px border on the mounted board stays, unseen, so the board does
    not move; the ground stops inside it, or it would draw the line again. */
 .ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
+/* A desk taller than it is wide puts the fitted grid at the top of the card, still centred across it. */
+.ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
 .ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: oklch(0.9096 0.0125 91.53); background-color: var(--ui-gutter-ground); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
