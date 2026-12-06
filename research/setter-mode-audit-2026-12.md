@@ -77,3 +77,8 @@ rules and genre fields (`saveinfo*`), and Tab settings (which modes the link off
 - **New grid across 14 types.** Each type has its own size and option fields; the solve page so far handles
   square, Sudoku and Kakuro best (Board coordinates, crop).
 - **Tests.** The Safety net records solving only; setter recordings and expected files are new (#279 item 6).
+
+## Ruling (Chris, 2026-12-06)
+
+Path 3's shape: setter mode is built now as the fork's own cards and dialogs over new Bridge calls, never on
+Penpa+'s own setter dialogs; the answer-check setup waits for the split (#9). Recorded on #279.
