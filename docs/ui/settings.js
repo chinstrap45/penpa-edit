@@ -86,7 +86,7 @@
       choose(next)
       tabs[next].focus()
     })
-    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0) }
+    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(Math.max(0, sections.findIndex(([name]) => name === title))) }
   }
 
   onDeskReady(({ bar, resetLayout }) => {
@@ -252,7 +252,8 @@
       ['About', [about, contact]]])
     const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings' }, [sections.node])
     // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
-    function openDialog () {
+    // On the section named `section`, and with the row of the option `show` in view.
+    function openDialog ({ section, show } = {}) {
       const current = engine.getSettings()
       controls.forEach((show, name) => show(current[name]))
       const applies = engine.getPuzzleSettings()
@@ -265,11 +266,17 @@
       cleared.textContent = ''
       theme.value = engine.getThemeChoice()
       brightness.value = String(getBrightness())
-      sections.chooseFirst()
+      if (section) {
+        sections.choose(section)
+      } else {
+        sections.chooseFirst()
+      }
       dialog.open = true
+      optionSwitches.get(show)?.scrollIntoView({ block: 'nearest' })
     }
+    window.uiSettings = { open: openDialog }
 
-    bar.append(iconButton(GEAR_ICON, 'Settings', openDialog).node)
+    bar.append(iconButton(GEAR_ICON, 'Settings', () => openDialog()).node)
     document.querySelector('.ui-root').append(dialog, clearDialog)
   })
 })()
