@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import vm from 'node:vm'
-import { FORK_URL as FORK, RAW_SCRIPT_URL, REDIRECT_SCRIPT, UPSTREAM_URL as UPSTREAM } from './redirect-urls.mjs'
+import { FORK_URL as FORK, RAW_SCRIPT_URL, REDIRECT_SCRIPT, UPSTREAM_URL as UPSTREAM, ZWEGNER_URL as ZWEGNER } from './redirect-urls.mjs'
 
 function redirectOf (href) {
   let target = null
@@ -15,6 +15,8 @@ function headerOf () {
   const header = readFileSync(REDIRECT_SCRIPT, 'utf8').match(/\/\/ ==UserScript==\n([\s\S]*?)\/\/ ==\/UserScript==/)[1]
   return Object.fromEntries([...header.matchAll(/^\/\/ @(\S+)\s+(.*)$/gm)].map(([, key, value]) => [key, value.trim()]))
 }
+
+const matchesOf = () => [...readFileSync(REDIRECT_SCRIPT, 'utf8').matchAll(/^\/\/ @match\s+(\S+)$/gm)].map(([, value]) => value)
 
 const VERSION_LINE = /^\/\/ @version\s+(\S+)$/m
 const versionOf = (text) => text.match(VERSION_LINE)[1]
@@ -72,7 +74,7 @@ describe('the Redirect script', () => {
 
   it('matches upstream\'s pages, runs at document start and updates from the raw file on master', () => {
     const header = headerOf()
-    assert.equal(header.match, UPSTREAM + '*')
+    assert.deepEqual(matchesOf(), [UPSTREAM + '*', ZWEGNER + '*'])
     assert.equal(header['run-at'], 'document-start')
     assert.equal(header.updateURL, RAW_SCRIPT_URL)
     assert.equal(header.downloadURL, RAW_SCRIPT_URL)
@@ -106,6 +108,17 @@ describe('the Redirect script', () => {
   it('does not take m=solvex or a p= value containing m=solve for a solve link', () => {
     assert.equal(redirectOf(UPSTREAM + '#m=solvex&p=abc'), FORK + '#m=solvex&p=abc')
     assert.equal(redirectOf(UPSTREAM + '#m=edit&p=xm=solve'), FORK + '#m=edit&p=xm=solve')
+  })
+
+  it('sends a zwegner link where the same swaroopg92 link would go, data unchanged', () => {
+    for (const tail of ['index.html#m=solve&p=abc%2Fdef', '#m=solve&p=abc', '?m=solve&p=abc', '#m=edit&p=abc', 'index.html?x=1#p=abc', '']) {
+      assert.equal(redirectOf(ZWEGNER + tail), redirectOf(UPSTREAM + tail), tail)
+    }
+    assert.equal(redirectOf(ZWEGNER + '#m=solve&p=abc'), FORK + 'solve.html#m=solve&p=abc')
+  })
+
+  it('leaves a zwegner page on another path alone', () => {
+    assert.equal(redirectOf('https://zwegner.github.io/other/#m=solve&p=abc'), null)
   })
 
   it('leaves the fork alone, solve.html and index.html both', () => {
