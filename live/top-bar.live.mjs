@@ -557,7 +557,7 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
+const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Board coordinates', 'Board coordinates options', 'Settings']
 
 // A bar button's drawn parts, each colour as the RGBA bytes it paints.
 function barButtonLookInPage (node) {
@@ -576,7 +576,7 @@ describe('the grouped bar (#624)', () => {
   it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Cards', 'Settings'])
+    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Cards', 'Board coordinates', 'Settings'])
 
     await page.getByRole('button', { name: 'Keep', exact: true }).focus()
     const visited = []
@@ -587,7 +587,7 @@ describe('the grouped bar (#624)', () => {
     assert.deepEqual(visited, DEEP_TRIAL_TAB_ORDER)
   })
 
-  it('draws each divider 1px by 24px with 10px on each side, hidden from assistive tech, and the bar\'s gap at 2px', async (t) => {
+  it('draws each divider 1px by 24px with 6px on each side, hidden from assistive tech, and the bar\'s gap at 2px', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await addContrastHelpers(page)
@@ -596,7 +596,7 @@ describe('the grouped bar (#624)', () => {
       const box = divider.getBoundingClientRect()
       return { w: box.width, h: box.height, margins: `${style.marginLeft} ${style.marginRight}`, fill: window.__helpers().parse(style.backgroundColor), hidden: divider.getAttribute('aria-hidden') }
     }))
-    const divider = { w: 1, h: 24, margins: '10px 10px', fill: await paintOf(page, 'oklch(1 0 0 / .16)'), hidden: 'true' }
+    const divider = { w: 1, h: 24, margins: '6px 6px', fill: await paintOf(page, 'oklch(1 0 0 / .16)'), hidden: 'true' }
     assert.deepEqual(read, [divider, divider])
     assert.equal(await page.locator('.ui-bar').evaluate((bar) => getComputedStyle(bar).columnGap), '2px')
   })
@@ -636,7 +636,8 @@ describe('the grouped bar (#624)', () => {
         const ring = await page.evaluate(() => {
           const { parse, over, ratio } = window.__helpers()
           const host = document.activeElement
-          const style = getComputedStyle(host.shadowRoot.querySelector('[part~="base"]'))
+          // A Web Awesome button rings its inner base; a native control (the labels button's arrow) rings itself.
+          const style = getComputedStyle(host.shadowRoot?.querySelector('[part~="base"]') ?? host)
           // What the ring is drawn on: the bar, under the trial box's own fill for a button inside it.
           const ground = window.__groundOf(host.parentElement.closest('.ui-trial') ?? document.querySelector('.ui-bar'), parse, over)
           return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }

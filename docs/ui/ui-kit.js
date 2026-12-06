@@ -71,7 +71,7 @@
   // `icon` is 16x16 SVG markup drawn in currentColor. `show(icon, label)` does nothing when that icon is already shown, even with
   // a new label.
   function iconButton (icon, label, onClick, shortcut = null) {
-    const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' })
+    const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's', class: 'ui-icon-button' })
     const text = el('span', { class: 'ui-sr-only' })
     node.append(text)
     node.addEventListener('click', onClick)

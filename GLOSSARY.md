@@ -90,6 +90,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   saved in the desk's layout; Reset layout unfolds every card. The title bar's buttons that act on the body (Rules' −/+, Pinned's
   Unpin all) are hidden while folded. The Board cannot fold. Not closing a card.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.
+- **Board coordinates menu**: the menu of the top bar's Board coordinates button, which sits beside the Cards button. A click on the button's body switches the board coordinates on or off, the same saved setting as Settings' switch; the corner arrow, a right-click or a hold opens the menu, which holds **Sides** (2 sides or 4 sides), **Look** (a color swatch and the size slider, saved as Settings' Color and Font size are) and More settings…, which opens Settings on the switch.
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the
   history length, depth); Discard takes the history back with the Bridge's `undoTo`.

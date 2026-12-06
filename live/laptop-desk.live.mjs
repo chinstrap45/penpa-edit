@@ -322,6 +322,7 @@ describe('the top bar on a laptop screen', () => {
       Pause: 'Pause F4',
       'Penpa+': 'Open this puzzle in Penpa+',
       Cards: 'Cards',
+      'Board coordinates': 'Board coordinates',
       Settings: 'Settings'
     }
     // Two trials on, so the trial buttons that show only during one are there to hover.

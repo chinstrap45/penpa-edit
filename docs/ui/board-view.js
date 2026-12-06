@@ -71,13 +71,20 @@
     return readStored(key, isValid, fallback, what)
   }
 
+  // The label colour in force in `theme`: the saved colour, the theme's page text colour, or the quiet default.
+  function inkColour (theme) {
+    const ink = getLook('ink')
+    return ink === null ? QUIET_INK[theme] : ink === PAGE_TEXT_INK ? TEXT_INK[theme] : ink
+  }
+
+  // A size the size slider is dragging through, drawn but not yet saved.
+  let sizePreview = null
+
   // On the card's body, as the brightness is. An unset band or highlight colour leaves desk.css's own.
   function showLook () {
-    const size = getLook('size')
-    body.style.setProperty('--ui-coord-size', String(size / 100))
-    const ink = getLook('ink')
+    body.style.setProperty('--ui-coord-size', String((sizePreview ?? getLook('size')) / 100))
     for (const theme of ['light', 'dark']) {
-      body.style.setProperty(`--ui-coord-ink-${theme}`, ink === null ? QUIET_INK[theme] : ink === PAGE_TEXT_INK ? TEXT_INK[theme] : ink)
+      body.style.setProperty(`--ui-coord-ink-${theme}`, inkColour(theme))
     }
     body.style.setProperty('--ui-coord-weight', isWanted('coordinatesBold') ? '700' : '400')
     for (const [name, property] of [['band', '--ui-coord-band'], ['highlight', '--ui-coord-highlight']]) {
@@ -93,6 +100,9 @@
   // A value at its default is not saved. The gutter follows the size, so a size change refits the board.
   function setLook (name, value) {
     const { key, fallback } = LOOK[name]
+    if (name === 'size') {
+      sizePreview = null
+    }
     storeFlag(key, JSON.stringify(value), value !== fallback)
     showLook()
     if (name === 'size') {
@@ -100,6 +110,16 @@
       if (!isZoomed) {
         fitBoard()
       }
+    }
+  }
+
+  // Draws the labels at `percent` and refits, without saving it: the slider's step, until its release saves.
+  function previewSize (percent) {
+    sizePreview = percent
+    showLook()
+    drawCoordinates()
+    if (!isZoomed) {
+      fitBoard()
     }
   }
 
@@ -317,6 +337,8 @@
     } else {
       storeAndRefit(key, stored, wanted === storedIsOn)
     }
+    // Other controls that show the option (the top bar's coordinates button) follow it.
+    window.dispatchEvent(new Event('ui-board-option'))
   }
 
   const getBrightness = () => readStored(BRIGHTNESS_KEY, (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
@@ -509,6 +531,8 @@
     QUIET_INK,
     TEXT_INK,
     setLook,
+    previewSize,
+    inkColour,
     resetLook,
     BRIGHTNESS_CHOICES,
     getBrightness,
