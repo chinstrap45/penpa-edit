@@ -55,6 +55,7 @@
       "pu",
       "readEngineState",
       "redraw_grid",
+      "SavedPuzzles",
       "saveProgressNow",
       "savetext_clone",
       "set_circle_style",

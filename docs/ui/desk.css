@@ -606,3 +606,13 @@ body { overflow: hidden; }
 .boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
+/* The Setter page's Saved puzzles: the list in its dialog, and the message under the bar. */
+.ui-saved-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ui-saved-row { display: flex; align-items: center; gap: 8px; }
+.ui-saved-open { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border: 1px solid var(--ui-card-edge); border-radius: 6px; background: transparent; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
+.ui-saved-open:hover { background: var(--ui-head-fill); }
+.ui-saved-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-saved-time { flex: none; opacity: .75; }
+.ui-saved-empty { margin: 0; }
+.ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
+.ui-saved-notice[hidden] { display: none; }

@@ -202,6 +202,16 @@ export const EDIT_EDITS = [
     name: 'a Setter page with no link opens the default grid',
     find: '            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,\n',
     replace: '            hasPuzzleData: () => true,\n'
+  },
+  {
+    name: 'the Setter page keeps its puzzles (#727)',
+    find: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n',
+    replace: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n            "./js/saved_puzzles.js",\n'
+  },
+  {
+    name: 'the Saved puzzles list in the top bar',
+    find: '            "./ui/top-bar.js",\n',
+    replace: '            "./ui/top-bar.js",\n            "./ui/saved-puzzles.js",\n'
   }
 ]
 
