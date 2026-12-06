@@ -28,7 +28,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root {
     --ui-bar-padding: 14px;
     /* `--ui-text-scale` is set on this element (desk.js), so the bar and the cards' headers read it too. */
-    --ui-bar-height: calc(var(--ui-bar-base) * var(--ui-text-scale, 1));
+    --ui-bar-height: round(calc(var(--ui-bar-base) * var(--ui-text-scale, 1)), 1px);
     --ui-bar-z: 950;
     /* White on it is 6.6:1. */
     --ui-neutral-colour: #585d68;
@@ -160,7 +160,8 @@ wa-tooltip kbd { margin-left: 4px; }
     gap: 6px;
     /* One height for every card, with or without controls; the controls are sized to fit inside it. */
     box-sizing: border-box;
-    height: calc(28px * var(--ui-text-scale, 1));
+    /* Whole pixels: a card's measured height rounds by its place on the desk, so a fractional header would measure differently in two places. */
+    height: round(calc(28px * var(--ui-text-scale, 1)), 1px);
     flex: none;
     padding: 0 10px;
     background: var(--ui-head-fill);

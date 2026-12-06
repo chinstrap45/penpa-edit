@@ -193,7 +193,11 @@
     const isShown = (id) => !cards[id].node.hidden
     const hasShownCard = (side) => order[side].some(isShown)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
-    const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    // Measured under the bar at its unscaled height: the bar grows with this scale, so the desk's own height would feed back into it.
+    const textScale = () => {
+      const deskHeight = root.clientHeight - parseFloat(getComputedStyle(root).getPropertyValue('--ui-bar-base'))
+      return clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, deskHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    }
 
     const showFolds = (shownFolded) => CLOSEABLE_CARDS.forEach((id) => {
       const isFolded = shownFolded.has(id)

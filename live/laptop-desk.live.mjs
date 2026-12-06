@@ -136,7 +136,8 @@ describe('the top bar on a laptop screen', () => {
     const laptop = await barAt(page, LAPTOPS[1])
     assert.equal(near(laptop.heading.x, laptop.bar.x + BAR_PADDING_PX), true, `at the left end at 1366: ${JSON.stringify(laptop.heading)}`)
     assert.deepEqual(overlapping(laptop), [])
-    assert.equal(laptop.buttonHeight, wide.buttonHeight, 'the buttons keep their size while the left end has room')
+    const smaller = await barAt(page, LAPTOPS[0])
+    assert.equal(laptop.buttonHeight, smaller.buttonHeight, 'the buttons keep their size while the left end has room')
     assert.equal(laptop.titleCut, false, 'the title is whole')
   })
 
