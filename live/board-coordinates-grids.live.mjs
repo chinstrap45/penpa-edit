@@ -389,6 +389,32 @@ describe('board coordinates dividers', () => {
     }
   })
 
+  it('are decided once for the board at every size, even where only the columns crowd', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    // Measured from the labels' boxes, not the code's own helper: whether the gap between two neighbours' boxes is under a quarter of the font size.
+    const crowds = () => page.evaluate(() => {
+      const gap = (axis) => {
+        const own = [...document.querySelectorAll(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`)].map((n) => n.getBoundingClientRect())
+        const size = parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize)
+        return Math.min(...own.slice(1).map((r, i) => (axis === 'column' ? r.left - own[i].right : r.top - own[i].bottom))) < size * 0.25
+      }
+      return { column: gap('column'), row: gap('row') }
+    })
+    const seen = new Set()
+    for (let percent = 20; percent <= 120; percent += 5) {
+      await setSize(page, percent)
+      const { column, row } = await crowds()
+      const lines = await page.evaluate(dividersInPage)
+      const counts = ['column', 'row'].map((axis) => lines.filter((d) => d.axis === axis).length)
+      seen.add(`${column}/${row}`)
+      assert.equal(counts[0] > 0, column || row, `columns are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
+      assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
+    }
+    assert.ok(seen.has('true/false'), `some size crowds only the columns (seen ${[...seen]})`)
+    await context.close()
+  })
+
   it('go when the labels shrink away from each other and come back when they grow', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
