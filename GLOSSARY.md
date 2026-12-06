@@ -26,7 +26,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Upstream**: `swaroopg92/penpa-edit`, the Penpa+ this repo forks.
 - **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `chinstrap45`, never
   ChinStrap, the setter name (`AGENTS.md` names the exceptions).
-- **Redirect script**: `userscript/penpa-redirect.user.js`, which sends upstream's links to the fork.
+- **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links (upstream's, and Zach Wegner's copy's) to the fork.
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps merging. Not "core" or "backend".
 - **Owned file**: an upstream file the fork has taken over, marked `merge=ours`; a merge keeps our side.
 - **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
