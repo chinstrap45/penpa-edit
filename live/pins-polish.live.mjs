@@ -158,21 +158,29 @@ describe('unpin undo', () => {
     await settleTo(() => pinLabels(page), names)
   }))
 
-  it('a click on the end edge of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
+  it('a click on the start of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
     const main = pinChips(page).nth(2).locator('.ui-chip-main')
-    const { width, height } = await main.boundingBox()
-    await main.click({ position: { x: width - 1, y: height / 2 } })
+    const { height } = await main.boundingBox()
+    await main.click({ position: { x: 40, y: height / 2 } })
     assert.equal((await pinChipTexts(page)).length, 3)
     assert.equal(await main.getAttribute('aria-pressed'), 'true')
     assert.equal(await undoLine(page).textContent(), '')
   }))
 
-  it('the minus sits clear of the label and is still a fair target', inPinnedPage(async (page) => {
+  it('the minus lies over the chip\'s end in the chip\'s own fill only while the chip is pointed at, and is still a fair target', inPinnedPage(async (page) => {
     const chip = pinChips(page).first()
-    const main = await chip.locator('.ui-chip-main').boundingBox()
-    const minus = await chip.locator('.ui-chip-unpin').boundingBox()
-    assert.ok(minus.x - (main.x + main.width) >= 4, `${minus.x - (main.x + main.width)}px between label and minus`)
-    assert.ok(minus.width >= 22 && minus.height >= 18, `the minus is ${minus.width} x ${minus.height}`)
+    const minus = chip.locator('.ui-chip-unpin')
+    const lookOf = () => minus.evaluate((node) => ({ opacity: getComputedStyle(node).opacity, fill: getComputedStyle(node).backgroundColor, chipFill: getComputedStyle(node.parentElement).backgroundColor }))
+    await page.mouse.move(0, 0)
+    assert.equal((await lookOf()).opacity, '0')
+    await chip.hover()
+    const hovered = await lookOf()
+    assert.equal(hovered.opacity, '0.6')
+    assert.equal(hovered.fill, hovered.chipFill, 'solid, in the chip\'s own fill')
+    assert.notEqual(hovered.fill, 'rgba(0, 0, 0, 0)')
+    const [box, edge] = [await minus.boundingBox(), await chip.boundingBox()]
+    assert.ok(edge.x + edge.width - (box.x + box.width) <= 2, `the minus ends at ${box.x + box.width}, the chip at ${edge.x + edge.width}`)
+    assert.ok(box.width >= 22 && box.height >= 18, `the minus is ${box.width} x ${box.height}`)
   }))
 })
 

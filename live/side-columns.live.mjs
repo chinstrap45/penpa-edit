@@ -134,7 +134,8 @@ describe('the right column of a desk with no saved layout', () => {
       assert.equal((await readDesk(page)).cards.Pinned.w, before.Pinned.w, 'pinning moves no column')
       await resetLayoutInSettings(page)
       const after = (await readDesk(page)).cards
-      assert.ok(after.Pinned.w > before.Pinned.w, `Pinned is ${after.Pinned.w}px, was ${before.Pinned.w}px`)
+      // The names need less room now that the minus takes none (Chris, 2026-12-06, #716), so the column may keep its width.
+      assert.ok(after.Pinned.w >= before.Pinned.w, `Pinned is ${after.Pinned.w}px, was ${before.Pinned.w}px`)
       assert.deepEqual(await cutPins(page), [], 'the fit shows the new name whole')
     } finally {
       await context.close()

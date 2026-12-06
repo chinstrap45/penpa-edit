@@ -138,7 +138,7 @@ describe('a chip', () => {
     const [long, other] = await readChips(page, 'Pinned')
     assert.deepEqual({ cut: long.cut, overflow: long.overflow }, { cut: false, overflow: 'clip' })
     assert.equal(Math.round(long.width), Math.round(other.width))
-    assert.ok(long.labelRight <= long.lastLeft, `label ends at ${long.labelRight}, minus starts at ${long.lastLeft}`)
+    // The minus lies over the end of the label (Chris, 2026-12-06, #716), so the label runs to the chip's end and the minus stays inside the chip.
     assert.ok(long.lastRight <= long.right, `minus ends at ${long.lastRight}, chip at ${long.right}`)
     const title = await pinChips(page).first().locator('.ui-chip-main').getAttribute('title')
     assert.ok(title?.length > 0, 'the chip has a tooltip')

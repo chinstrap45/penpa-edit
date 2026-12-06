@@ -17,8 +17,10 @@ const TEXT_SCALES = [[LAPTOP, 1], [SIZES[3], TEXT_SCALE_MAX]]
 // desk.css's least height of a chip, its two 1px borders outside it.
 const CHIP_MIN_HEIGHT_PX = 40
 const CHIP_BORDERS_PX = 2
-// The words the least card breaks at each size: at 2560x1440 these are wider than the card at its text scale.
-const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, []], [SIZES[2], []], [SIZES[3], ['DoubleMines', 'Minesweeper']]]
+// The words a chip breaks inside, a last resort (Chris, 2026-12-06, #716): a word wider than the chip's 120px least width, at the
+// default card and at the least one. Chromium here has no hyphenation dictionary, so none of the breaks carries a hyphen.
+const BROKEN_AT_DEFAULT = [[SIZES[0], ['water,']], [LAPTOP, ['water,']], [SIZES[2], ['water,']], [SIZES[3], []]]
+const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, ['DoubleMines', 'Minesweeper', 'arrows,', 'triangle', 'water,'], false], [SIZES[2], [], true], [SIZES[3], [], true]]
 const tool = (mode, submode = null) => ({ mode, submode, style: null })
 const SIX_WITH_MODE = [tool('number', '1'), tool('sudoku', '1'), tool('sudoku', '2'), tool('sudoku', '3'), tool('number', '7'), tool('line', '1')]
 // A name with no mode word, long enough to need two lines in a narrow card.
@@ -105,26 +107,26 @@ const readEveryTool = async (page) => {
 const splitWords = (chips) => [...new Set(chips.flatMap((c) => c.split))].sort()
 
 describe('every tool pinned in turn in a fresh layout', () => {
-  for (const size of SIZES) {
+  for (const [size, broken] of BROKEN_AT_DEFAULT) {
     it(`shows its whole name in its chip at ${size.width}x${size.height}, on one line under a mode word`, async () => {
       await onFreshDesk(size, async (page) => {
         const chips = await readEveryTool(page)
         assert.deepEqual(chips.filter((c) => !c.whole).map((c) => c.full), [], 'names not whole')
         assert.deepEqual(chips.filter((c) => c.mode && c.nameLines !== 1).map((c) => c.full), [], 'names on two lines under their mode')
-        assert.deepEqual(splitWords(chips), [], 'words broken across lines')
+        assert.deepEqual(splitWords(chips), broken, 'words broken across lines')
         assert.equal(chips.some((c) => c.alone), false, 'two chips to a row')
       })
     })
   }
 
-  for (const [size, broken] of BROKEN_AT_LEAST_WIDTH) {
-    it(`shows its whole name, one chip to a row and its words whole, in the least Pinned card at ${size.width}x${size.height}`, async () => {
+  for (const [size, broken, alone] of BROKEN_AT_LEAST_WIDTH) {
+    it(`shows its whole name, a word broken only where it cannot fit, in the least Pinned card at ${size.width}x${size.height}`, async () => {
       await onFreshDesk(size, async (page) => {
         await resizePinned(page, RIGHT_COLUMN_MIN_PX)
         const chips = await readEveryTool(page)
         assert.deepEqual(chips.filter((c) => !c.whole).map((c) => c.full), [], 'names not whole')
-        assert.deepEqual(splitWords(chips).filter((word) => !broken.includes(word)), [], 'words broken across lines')
-        assert.equal(chips.every((c) => c.alone), true, 'one chip to a row')
+        assert.deepEqual(splitWords(chips), broken, 'words broken across lines')
+        assert.equal(chips.every((c) => c.alone), alone, alone ? 'one chip to a row' : 'two chips to a row')
         assert.ok(chips.some((c) => c.full === 'Number Candidates'), 'the one tool with a short name is among them')
       })
     })
@@ -161,7 +163,7 @@ describe('a Pinned chip', () => {
 
   it('wraps a long name between words, its chip growing', async () => {
     await onFreshDesk(LAPTOP, async (page) => {
-      await resizePinned(page, 340)
+      await resizePinned(page, 300)
       await pin(page, [LONG_PLAIN, tool('surface')])
       const [long] = await readChips(page)
       assert.deepEqual([long.whole, long.split], [true, []])
@@ -186,7 +188,8 @@ const pinnedModes = (page) => page.evaluate(() => window.pinList.list.snapshot()
 describe('a Pinned card narrowed to one chip a row', () => {
   it('reorders by a drag onto the upper or lower half of a chip, wherever across it', async () => {
     await onFreshDesk(LAPTOP, async (page) => {
-      await resizePinned(page, RIGHT_COLUMN_MIN_PX)
+      // Narrower than two 120px chips and the strip's gap need, so each chip has its row.
+      await resizePinned(page, 200)
       await pin(page, SIX_WITH_MODE.slice(1, 4))
       const [first, second, third] = await pinnedModes(page)
       const chip = (i) => pinChips(page).nth(i)
