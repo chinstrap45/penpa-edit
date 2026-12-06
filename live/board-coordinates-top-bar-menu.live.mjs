@@ -3,7 +3,7 @@
 // Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme } from './page.mjs'
+import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { boardLinkOf } from './board-coordinates.mjs'
@@ -160,8 +160,7 @@ describe('the Board coordinates button', () => {
     await page.mouse.up()
     assert.notEqual(await focused(page), 'Size', 'the slider no longer holds the focus')
     await page.keyboard.press('7')
-    const digits = () => page.evaluate(() => JSON.stringify(Object.values(pu.pu_a.number ?? {}).map((v) => v[0])))
-    await settleTo(digits, '["7"]')
+    await settleTo(() => typedDigits(page), ['7'])
   })
 
   it('a swatch choice recolors the labels, is saved, and shows in Settings', async () => {
