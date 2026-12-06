@@ -43,6 +43,12 @@
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92
   const FULL_BRIGHTNESS = 100
+  // The pick of row 1, column 1, per puzzle: `{ row, col }`, the picked cell's own row and column counted from 0 in the uncropped grid.
+  // The index lists the puzzles that have one, the newest last.
+  const PICK_KEY_PREFIX = 'chinstrap-solve-coordinates-pick-v1-'
+  const PICK_INDEX_KEY = 'chinstrap-solve-coordinates-pick-index-v1'
+  const PICK_KEPT = 50
+  const PICK_PROMPT = 'Click the cell to make row 1, column 1. Esc cancels.'
   // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
   const LABEL_MATCH_PX = 1
 
@@ -184,6 +190,13 @@
     return { columns: numbered(axes.columns), rows: numbered(axes.rows) }
   }
 
+  // Every row and column the board shows, counted from the pick: the ones before it read 0, -1 and so on. `cropped` is how many
+  // rows and columns the crop hides before the first one shown.
+  function pickedLabels (axes, pick, cropped) {
+    const count = (ats, from) => ats.map((at, i) => ({ at, text: cropped + i - from + 1, band: false }))
+    return { columns: count(axes.columns, pick.col), rows: count(axes.rows, pick.row) }
+  }
+
   // Puts one label per column and row in the gutter outside the board, which is the cropped board when a blank ring has been cropped (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
     const wanted = isWanted('coordinates')
@@ -194,11 +207,13 @@
     drawnLabels = []
     gutterBands = []
     if (!wanted) {
+      endPick()
       return
     }
-    const axes = engine.getGridAxes({ framedOnly: isWanted('innerGridOnly') })
+    const pick = shownPick()
+    const axes = engine.getGridAxes({ framedOnly: !pick && isWanted('innerGridOnly') })
     const rows = axes ? null : engine.getGridRows()
-    const labels = axes ? numberLabels(axes) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
+    const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
     // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
@@ -226,6 +241,9 @@
       ...gutterBands,
       ...sides.flatMap(([side, far]) => labels.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => labels.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
+    if (isPicking) {
+      coordinatesLayer.append(...pickLayer(box))
+    }
     stickCoordinates()
     markSelectedLabels()
   }
@@ -313,6 +331,212 @@
       node.classList.toggle('ui-grid-coordinate-cornered', isCornered)
     }
   }
+
+  // --- The pick of row 1, column 1 ---
+
+  let isPicking = false
+  // The cell the pointer is over in pick mode, as a pick, or null off the grid.
+  let pointed = null
+  // The saved pick as read for the open puzzle, and whether it was read yet.
+  let savedPick = null
+  let isPickRead = false
+  let warnedPick = null
+
+  const pickKey = () => PICK_KEY_PREFIX + engine.getOriginalPuzzleId()
+  const isWholeNumber = (v) => Number.isInteger(v) && v >= 0
+  const isPickShape = (v) => v !== null && typeof v === 'object' && isWholeNumber(v.row) && isWholeNumber(v.col)
+
+  function pickIndex () {
+    return readStored(PICK_INDEX_KEY, (v) => Array.isArray(v) && v.every((id) => typeof id === 'string'), [], 'a list of puzzle ids')
+  }
+
+  // The puzzle's id goes to the newest end of the index, and the oldest puzzles past the kept number lose their pick.
+  function touchPickIndex () {
+    const id = engine.getOriginalPuzzleId()
+    const index = [...pickIndex().filter((other) => other !== id), id]
+    for (const old of index.splice(0, Math.max(0, index.length - PICK_KEPT))) {
+      localStorage.removeItem(PICK_KEY_PREFIX + old)
+    }
+    localStorage.setItem(PICK_INDEX_KEY, JSON.stringify(index))
+  }
+
+  function readPick () {
+    if (!isPickRead) {
+      isPickRead = true
+      savedPick = readStored(pickKey(), isPickShape, null, 'a row and column of whole numbers')
+      if (savedPick) {
+        touchPickIndex()
+      }
+    }
+    return savedPick
+  }
+
+  // How many rows and columns the grid has, the cropped ones included, from the axes of the whole grid.
+  function gridSize () {
+    const axes = engine.getGridAxes()
+    const hidden = 2 * engine.getState().croppedCells
+    return axes ? { rows: axes.rows.length + hidden, columns: axes.columns.length + hidden } : null
+  }
+
+  // The saved pick, or none for a pick outside the grid the puzzle has now (which warns once).
+  function savedPickInGrid () {
+    const pick = readPick()
+    const size = pick ? gridSize() : null
+    if (!size) {
+      return null
+    }
+    if (pick.row < size.rows && pick.col < size.columns) {
+      return pick
+    }
+    if (warnedPick !== pick) {
+      warnedPick = pick
+      console.warn(`${pickKey()} holds row ${pick.row}, column ${pick.col}, which is outside the puzzle's ${size.rows} x ${size.columns} grid. It is read as no pick.`)
+    }
+    return null
+  }
+
+  // The pick the labels count from: the cell the pointer is over in pick mode, else the saved one.
+  const shownPick = () => (isPicking && pointed) || savedPickInGrid()
+
+  // The cell at a viewport point as a pick, or null for a point off the cells (the margin, a label, a band).
+  function cellAtPoint (x, y, target) {
+    const axes = engine.getGridAxes()
+    if (!axes || (target instanceof Element && target.closest('.ui-grid-coordinate, .ui-gutter-band'))) {
+      return null
+    }
+    const near = (ats, at) => {
+      const gaps = ats.slice(1).map((v, i) => v - ats[i])
+      const half = (gaps.length ? Math.min(...gaps) : cellPx) / 2
+      const i = ats.findIndex((v) => Math.abs(v - at) <= half)
+      return i
+    }
+    const [column, row] = [near(axes.columns, x), near(axes.rows, y)]
+    const cropped = engine.getState().croppedCells
+    return column < 0 || row < 0 ? null : { row: cropped + row, col: cropped + column }
+  }
+
+  // The prompt over the top labels, and the fill on the pointed cell.
+  function pickLayer (box) {
+    const nodes = [el('div', { class: 'ui-pick-line' }, [PICK_PROMPT])]
+    if (pointed) {
+      const axes = engine.getGridAxes()
+      const cropped = engine.getState().croppedCells
+      const [x, y] = [axes.columns[pointed.col - cropped], axes.rows[pointed.row - cropped]]
+      const half = (axes.columns.length > 1 ? axes.columns[1] - axes.columns[0] : cellPx) / 2
+      nodes.push(el('div', { class: 'ui-pick-shade', style: `left:${x - half - box.left}px;top:${y - half - box.top}px;width:${2 * half}px;height:${2 * half}px` }))
+    }
+    return nodes
+  }
+
+  const isSamePick = (a, b) => a === b || (a && b && a.row === b.row && a.col === b.col)
+
+  function pointAt (e) {
+    const cell = cellAtPoint(e.clientX, e.clientY, e.target)
+    if (!isSamePick(cell, pointed)) {
+      pointed = cell
+      drawCoordinates()
+    }
+  }
+
+  // The press that picks, and the mouse events and click it would otherwise bring, never reach Penpa+. The click is dropped only
+  // until the press's release is handled, so a click a key makes later is left alone.
+  function swallowPress () {
+    const swallow = (e) => e.stopImmediatePropagation()
+    const types = ['mousedown', 'mouseup', 'click']
+    const stop = () => {
+      window.removeEventListener('pointerup', release, true)
+      window.removeEventListener('pointercancel', release, true)
+      for (const type of types) {
+        window.removeEventListener(type, swallow, true)
+      }
+    }
+    const release = () => setTimeout(stop, 0)
+    for (const type of types) {
+      window.addEventListener(type, swallow, true)
+    }
+    window.addEventListener('pointerup', release, true)
+    window.addEventListener('pointercancel', release, true)
+  }
+
+  function onPickPress (e) {
+    e.stopImmediatePropagation()
+    e.preventDefault()
+    swallowPress()
+    const cell = e.button === 0 ? cellAtPoint(e.clientX, e.clientY, e.target) : null
+    endPick()
+    if (cell) {
+      setPick(cell)
+    }
+  }
+
+  function onPickKey (e) {
+    if (e.key === 'Escape') {
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      endPick()
+    }
+  }
+
+  function startPick () {
+    if (isPicking || !canPick()) {
+      return
+    }
+    isPicking = true
+    pointed = null
+    document.documentElement.classList.add('ui-picking')
+    window.addEventListener('pointerdown', onPickPress, true)
+    window.addEventListener('pointermove', pointAt, true)
+    window.addEventListener('keydown', onPickKey, true)
+    drawCoordinates()
+  }
+
+  function endPick () {
+    if (!isPicking) {
+      return
+    }
+    isPicking = false
+    pointed = null
+    document.documentElement.classList.remove('ui-picking')
+    window.removeEventListener('pointerdown', onPickPress, true)
+    window.removeEventListener('pointermove', pointAt, true)
+    window.removeEventListener('keydown', onPickKey, true)
+    drawCoordinates()
+  }
+
+  function setPick (pick) {
+    savedPick = pick
+    isPickRead = true
+    localStorage.setItem(pickKey(), JSON.stringify(pick))
+    touchPickIndex()
+    afterPickChange()
+  }
+
+  // Forgets this puzzle's pick: label 1 goes back to where "Number the inner grid only" puts it.
+  function resetPick () {
+    savedPick = null
+    isPickRead = true
+    localStorage.removeItem(pickKey())
+    localStorage.setItem(PICK_INDEX_KEY, JSON.stringify(pickIndex().filter((id) => id !== engine.getOriginalPuzzleId())))
+    afterPickChange()
+  }
+
+  // The labels' count moves the gutter's width (a wider number), so the board is refitted unless the solver zoomed.
+  function afterPickChange () {
+    drawCoordinates()
+    if (!isZoomed) {
+      fitBoard()
+    }
+  }
+
+  // Why Pick and Reset are unavailable now, or null when they are available.
+  function pickRefusal () {
+    if (!isWanted('coordinates')) {
+      return 'Turn the board coordinates on to pick row 1, column 1.'
+    }
+    return engine.hasSquareCells() ? null : 'Picking row 1, column 1 needs a grid of square cells.'
+  }
+
+  const canPick = () => pickRefusal() === null
 
   function storeAndRefit (key, value, on) {
     storeFlag(key, value, on)
@@ -525,6 +749,9 @@
     forgetZoom: () => { isZoomed = false },
     isWanted,
     setWanted,
+    startPick,
+    resetPick,
+    pickRefusal,
     SIZE_CHOICES,
     getLook,
     PAGE_TEXT_INK,

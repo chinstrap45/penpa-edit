@@ -5,7 +5,7 @@
   'use strict'
 
   const { el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, SIZE_CHOICES, getLook, setLook, previewSize, inkColour, PAGE_TEXT_INK } = window.boardView
+  const { isWanted, setWanted, startPick, resetPick, pickRefusal, SIZE_CHOICES, getLook, setLook, previewSize, inkColour, PAGE_TEXT_INK } = window.boardView
 
   const ICON = '<path d="M2.5 5h11M2.5 11h11"/><path d="M5.5 2.5v11M10.5 2.5v11"/>'
   const CHEVRON = '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 2.75 4 5.25l2.5-2.5"/></svg>'
@@ -43,11 +43,15 @@
     const look = el('div', { class: 'ui-coordinates-row' }, [swatch, slider, readout])
 
     const more = el('button', { type: 'button', class: 'ui-coordinates-more' }, ['More settings…'])
-    const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [sides, look, more])
+    const pick = el('button', { type: 'button', class: 'ui-coordinates-chip' }, ['Pick'])
+    const reset = el('button', { type: 'button', class: 'ui-coordinates-chip' }, ['Reset'])
+    const origin = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Row 1, column 1' }, [el('span', { class: 'ui-coordinates-name' }, ['Row 1, column 1']), pick, reset])
+
+    const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [sides, look, origin, more])
     const menu = el('wa-dropdown', { class: 'ui-coordinates-menu', placement: 'bottom-end' }, [arrow, panel])
     const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, menu])
 
-    const controls = () => [twoSides, fourSides, swatch, slider, more]
+    const controls = () => [twoSides, fourSides, swatch, slider, pick, reset, more].filter((control) => !control.disabled)
 
     // The swatch says which value is in effect, as Settings' field does: the quiet default, a color, or the page's text color.
     const inkName = () => ({ null: 'default', [PAGE_TEXT_INK]: 'page text color' }[getLook('ink')] ?? getLook('ink'))
@@ -61,6 +65,13 @@
       swatch.value = inkColour(pageTheme())
       const title = `Color: ${inkName()}. The default color is set in More settings.`
       swatch.title = title
+      // Pick and Reset say why they are off, on the button, as a disabled button takes no hover of its own.
+      const refusal = pickRefusal()
+      for (const button of [pick, reset]) {
+        button.disabled = refusal !== null
+        button.title = refusal ?? ''
+      }
+      origin.title = refusal ?? ''
     }
 
     // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads.
@@ -142,6 +153,15 @@
     swatch.addEventListener('input', () => {
       setLook('ink', swatch.value)
       showMenu()
+    })
+
+    pick.addEventListener('click', () => {
+      menu.open = false
+      startPick()
+    })
+    reset.addEventListener('click', () => {
+      resetPick()
+      menu.open = false
     })
 
     more.addEventListener('click', () => {

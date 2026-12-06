@@ -212,6 +212,10 @@ describe('the Board coordinates button', () => {
     await page.keyboard.press('ArrowRight')
     assert.equal(await stored(page, KEYS.size), '65', 'an arrow key on the slider steps and saves it')
     await page.keyboard.press('ArrowDown')
+    await settleTo(() => focused(page), 'Pick')
+    await page.keyboard.press('ArrowDown')
+    await settleTo(() => focused(page), 'Reset')
+    await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'More settings…')
     await page.keyboard.press('Escape')
     await settleTo(() => isClosed(page), true)
@@ -246,5 +250,36 @@ describe('the Board coordinates button', () => {
     await settleTo(() => isOpen(page), true)
     await page.getByRole('button', { name: 'Settings', exact: true }).focus()
     await settleTo(() => isClosed(page), true)
+  })
+})
+
+describe('Pick and Reset in the menu (#696)', () => {
+  let opened
+  afterEach(async () => { await opened?.context.close() })
+  const pickButtons = (page) => [page.getByRole('button', { name: 'Pick', exact: true }), page.getByRole('button', { name: 'Reset', exact: true })]
+
+  it('are enabled on a square-cell grid with the coordinates on', async () => {
+    opened = await open(ON)
+    await openMenuByArrow(opened.page)
+    for (const b of pickButtons(opened.page)) assert.equal(await b.isDisabled(), false)
+  })
+
+  it('are disabled, with a tooltip saying why, while the coordinates are off', async () => {
+    opened = await open()
+    await openMenuByArrow(opened.page)
+    for (const b of pickButtons(opened.page)) {
+      assert.equal(await b.isDisabled(), true)
+      assert.match(await b.getAttribute('title'), /coordinates on/)
+    }
+  })
+
+  it('are disabled on a hex grid', async () => {
+    const link = await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' })
+    opened = await openSolvePage(browser(), link, { served: true, look: 'new', storage: ON })
+    await openMenuByArrow(opened.page)
+    for (const b of pickButtons(opened.page)) {
+      assert.equal(await b.isDisabled(), true)
+      assert.match(await b.getAttribute('title'), /square cells/)
+    }
   })
 })

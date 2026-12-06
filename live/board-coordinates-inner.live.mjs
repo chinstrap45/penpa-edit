@@ -3,8 +3,9 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { pointPixel } from './replay.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird } from './board-coordinates.mjs'
 
@@ -476,5 +477,176 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     assert.ok(farColumn.bottom <= view.bottom + SLACK_PX && farColumn.bottom >= view.bottom - GUTTER_PX - SLACK_PX, `column ${farColumn.text} sits at the card's bottom edge: ${farColumn.bottom} vs ${view.bottom}`)
     assert.ok(farRow.right <= view.right + SLACK_PX && farRow.right >= view.right - GUTTER_PX - SLACK_PX, `row ${farRow.text} sits at the card's right edge: ${farRow.right} vs ${view.right}`)
     await context.close()
+  })
+})
+
+// The labels button menu's Pick and Reset (#696): a press on a cell makes it row 1, column 1, and every row and column the board shows is then labelled from it.
+describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
+  const COLUMNS = 7
+  const ROWS = 7
+  const NX0 = COLUMNS + 4
+  const PICK_KEY = (id) => `chinstrap-solve-coordinates-pick-v1-${id}`
+  const ON = { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-look-migrated-v1': '1' }
+  // A 7 x 7 grid with a framed 5 x 5 inside it and a clue on its ring, so the ring is not cropped away.
+  const open = async (options = {}, storage = ON) => {
+    const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options })
+    return openSolvePage(browser(), link, { served: true, look: 'new', storage })
+  }
+  const cellAt = (page, row, column) => pointPixel(page, (row + 2) * NX0 + column + 2)
+  const texts = async (page, axis, side = 'start') => (await page.evaluate(labelsInPage)).filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
+  // Web Awesome ignores an open that comes while its hide animation still runs.
+  const menuIsShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
+  const startPick = async (page) => {
+    await settleTo(() => menuIsShut(page), true, 'the menu is shut')
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+  }
+  const press = async (page, row, column) => {
+    const { x, y } = await cellAt(page, row, column)
+    await page.mouse.click(x, y)
+  }
+  const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
+  const selectionOf = (page) => page.evaluate(() => ({ cursor: engine.getFocusRect()?.cell, selection: readEngineState().selection }))
+  const history = (page) => page.evaluate(() => engine.getState().historyLength)
+
+  it('makes the pressed cell row 1, column 1 with the inner grid only on: rows and columns before it read 0, -1, and the ring is labelled', async () => {
+    const { context, page } = await open()
+    assert.deepEqual(await texts(page, 'column'), range(1, 5), 'the inner grid is numbered 1 to 5 before the pick')
+    await startPick(page)
+    await press(page, 4, 3)
+    // The framed 5 x 5 is rows and columns 1 to 5 of the 7 x 7: the pick at row 4, column 3 (from 0) is label 1.
+    await settleTo(() => texts(page, 'column'), range(-2, 7), 'columns count from the picked column, the ring included')
+    assert.deepEqual(await texts(page, 'row'), range(-3, 7), 'rows count from the picked row')
+    await context.close()
+  })
+
+  it('does the same with the inner grid only off', async () => {
+    const { context, page } = await open({}, { ...ON, 'chinstrap-solve-number-grid-only-v1': 'all' })
+    await startPick(page)
+    await press(page, 2, 5)
+    await settleTo(() => texts(page, 'column'), range(-4, 7), 'columns')
+    assert.deepEqual(await texts(page, 'row'), range(-1, 7), 'rows')
+    await context.close()
+  })
+
+  it('puts 1 on a clue-ring cell picked with the inner grid only on', async () => {
+    const { context, page } = await open()
+    await startPick(page)
+    await press(page, 0, 1)
+    await settleTo(() => texts(page, 'column'), range(0, 7), 'the ring column is label 1')
+    assert.deepEqual((await texts(page, 'column'))[1], '1')
+    assert.deepEqual((await texts(page, 'row'))[0], '1')
+    await context.close()
+  })
+
+  it('changes no cell content, adds no undo step and keeps the selection', async () => {
+    const { context, page } = await open()
+    await useTool(page, { mode: 'number', submode: '1' })
+    const first = await cellAt(page, 2, 2)
+    await page.mouse.click(first.x, first.y)
+    const before = { history: await history(page), selection: await selectionOf(page), digits: await typedDigits(page) }
+    await startPick(page)
+    await press(page, 4, 4)
+    await settleTo(() => texts(page, 'column'), range(-3, 7), 'the pick is made')
+    assert.equal(await history(page), before.history, 'no undo step')
+    assert.deepEqual(await typedDigits(page), before.digits, 'no digit')
+    assert.deepEqual(await selectionOf(page), before.selection, 'the selection is as it was')
+    // The press ended pick mode, so the next press is the board's again.
+    const next = await cellAt(page, 3, 3)
+    await page.mouse.click(next.x, next.y)
+    assert.notDeepEqual(await selectionOf(page), before.selection, 'a later press selects')
+    await context.close()
+  })
+
+  it('recounts from the cell under the pointer in pick mode, and restores the saved count off the grid', async () => {
+    const { context, page } = await open()
+    await startPick(page)
+    const { x, y } = await cellAt(page, 3, 4)
+    await page.mouse.move(x, y)
+    await settleTo(() => texts(page, 'column'), range(-3, 7), 'columns count from the pointed cell')
+    assert.deepEqual(await texts(page, 'row'), range(-2, 7), 'rows count from the pointed cell')
+    assert.equal(await page.locator('.ui-pick-shade').count(), 1, 'the pointed cell is filled')
+    await page.mouse.move(2, 2)
+    await settleTo(() => texts(page, 'column'), range(1, 5), 'off the grid the saved count returns')
+    assert.equal(await page.locator('.ui-pick-shade').count(), 0, 'the fill is gone')
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('pick'))), false, 'pointing saved nothing')
+    await context.close()
+  })
+
+  it('ends pick mode with nothing saved on Escape, on a press off every cell and on a press with another button', async () => {
+    const { context, page } = await open()
+    const inPickMode = () => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
+    await startPick(page)
+    assert.equal(await inPickMode(), true)
+    await page.keyboard.press('Escape')
+    assert.equal(await inPickMode(), false, 'Escape')
+    await startPick(page)
+    await page.mouse.click(2, 2)
+    assert.equal(await inPickMode(), false, 'a press off the board')
+    await startPick(page)
+    const { x, y } = await cellAt(page, 3, 3)
+    await page.mouse.click(x, y, { button: 'right' })
+    assert.equal(await inPickMode(), false, 'a press with the secondary button')
+    assert.deepEqual(await texts(page, 'column'), range(1, 5), 'nothing was picked')
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('pick'))), false, 'nothing saved')
+    await context.close()
+  })
+
+  it('survives a reload, and Reset returns the switch\'s rule and removes the saved row', async () => {
+    const { context, page } = await open()
+    await startPick(page)
+    await press(page, 4, 3)
+    await settleTo(() => texts(page, 'column'), range(-2, 7), 'picked')
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(() => texts(page, 'column'), range(-2, 7), 'the pick is back after a reload')
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await settleTo(() => texts(page, 'column'), range(1, 5), 'Reset')
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), false, 'the row is gone')
+    await context.close()
+  })
+
+  it('keeps the newest 50 puzzles\' picks, and opening a puzzle moves it to the newest end', async () => {
+    const { context, page } = await open()
+    await startPick(page)
+    await press(page, 4, 3)
+    await settleTo(() => texts(page, 'column'), range(-2, 7), 'picked')
+    const mine = await page.evaluate(() => engine.getOriginalPuzzleId())
+    await page.evaluate((id) => {
+      const key = (n) => `chinstrap-solve-coordinates-pick-v1-${n}`
+      const index = ['old-0', ...Array.from({ length: 49 }, (_, i) => `p${i}`)]
+      for (const n of index) localStorage.setItem(key(n), JSON.stringify({ row: 1, col: 1 }))
+      localStorage.removeItem(key(id))
+      localStorage.setItem('chinstrap-solve-coordinates-pick-index-v1', JSON.stringify(index))
+    }, mine)
+    await startPick(page)
+    await press(page, 3, 3)
+    const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-')))
+    assert.equal(keys.length, 50, 'fifty rows')
+    assert.ok(!keys.includes(PICK_KEY('old-0')), 'the oldest puzzle\'s pick is gone')
+    assert.ok(keys.includes(PICK_KEY(mine)), 'the open puzzle\'s pick is kept')
+    // Opening a puzzle moves it to the newest end.
+    await page.evaluate((id) => localStorage.setItem('chinstrap-solve-coordinates-pick-index-v1', JSON.stringify([id, 'p0', 'p1'])), mine)
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(() => page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap-solve-coordinates-pick-index-v1')).at(-1)), mine, 'the opened puzzle is the newest')
+    await context.close()
+  })
+
+  it('reads a saved pick outside the grid, or unreadable, as none and warns', async () => {
+    const { context, page } = await open()
+    const id = await page.evaluate(() => engine.getOriginalPuzzleId())
+    await context.close()
+    for (const saved of [JSON.stringify({ row: 40, col: 1 }), 'not json']) {
+      const opened = await open({}, { ...ON, [PICK_KEY(id)]: saved })
+      const warnings = []
+      opened.page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
+      await opened.page.reload()
+      await waitForDesk(opened.page)
+      assert.deepEqual(await texts(opened.page, 'column'), range(1, 5), `${saved} reads as none`)
+      assert.ok(warnings.some((w) => w.includes(PICK_KEY(id))), `${saved} warns`)
+      await opened.context.close()
+    }
   })
 })
