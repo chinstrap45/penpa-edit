@@ -25,13 +25,18 @@
   // A press on a title bar that moves less than this is a click, not a drag.
   const DRAG_START_PX = 4
   const SIDE_COLUMN_MAX_PX = 640
+  // A desk wider or narrower than the saved layout's by more than this share has its layout measured again.
+  const REMEASURE_SHARE = 0.2
+  // A resize is acted on once it has been still this long.
+  const RESIZE_SETTLE_MS = 200
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
   const TEXT_SCALE_MAX = 1.5
   // One layout for every puzzle: `left` and `right`, each side column's width, once measured or dragged; `board`, the Board's
   // width beside those two in the window they were set in; `lastBar`, the side whose bar moved last; `cards`, each side
   // column's card ids top to bottom, once a card has moved; `heights`, the height of each card a bar has set; and `folded`,
-  // the folded cards.
+  // the folded cards; `deskWidth`, the desk's width it was measured or saved at; and `byHand`, the sides whose width a column
+  // bar set.
   const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
   const HEADING_GAP_PX = 12
   // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
@@ -147,7 +152,9 @@
     const lastBar = SIDES.find((side) => side === saved.lastBar)
     const heights = Object.fromEntries(CLOSEABLE_CARDS.filter((id) => isSize(saved.heights?.[id]))
       .map((id) => [id, saved.heights[id]]))
-    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded }
+    const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
+    const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [])
+    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded, deskWidth, byHand }
   }
 
   const columnWidthFor = (deskWidth, widest) => Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MEASURED_BOARD_ROOM_PX) / 2))
@@ -183,7 +190,7 @@
 
   // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
   function createLayout (root, desk, columns, columnBars, cards, emptyCards) {
-    let { widths, board, lastBar, order, heights, folded } = readLayout()
+    let { widths, board, lastBar, order, heights, folded, deskWidth, byHand } = readLayout()
     // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card
     // closed. `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are
     // sized for at a card width. Each set by whoever knows the
@@ -283,7 +290,7 @@
     }
     // The default order is left out, so a desk no card has moved on follows the default.
     const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
-    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded] }))
+    const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded], deskWidth, byHand: [...byHand] }))
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
     showOrder()
@@ -308,6 +315,7 @@
         const width = Math.round(clamp(from + widens * dx, least, most))
         if (width !== drawnWidths[side]) {
           widths[side] = width
+          byHand.add(side)
           lastBar = side
           board = boardBeside({ ...drawn, [side]: width })
           save()
@@ -532,9 +540,45 @@
       describeCardBars()
     }
 
+    // A desk much wider or narrower than the layout's: the widths no bar set and the heights are measured again, a width a bar
+    // set follows the desk's width within its least and SIDE_COLUMN_MAX_PX, and the folds stay. A layout with no recorded
+    // width takes this desk's, and nothing else changes.
+    function adaptToDesk () {
+      const now = desk.clientWidth
+      const ratio = deskWidth === undefined ? 1 : now / deskWidth
+      if (Math.abs(ratio - 1) <= REMEASURE_SHARE) {
+        deskWidth ??= now
+        return false
+      }
+      SIDES.forEach((side) => {
+        if (!byHand.has(side)) {
+          delete widths[side]
+        } else if (widths[side] !== undefined) {
+          widths[side] = Math.round(clamp(widths[side] * ratio, COLUMN_MIN_WIDTH_PX[side], SIDE_COLUMN_MAX_PX))
+        }
+      })
+      heights = {}
+      deskWidth = now
+      board = boardBeside({ left: widthOf('left'), right: widthOf('right') })
+      save()
+      return true
+    }
+
+    let settling
+    function settleResize () {
+      clearTimeout(settling)
+      settling = setTimeout(() => {
+        if (adaptToDesk()) {
+          layout()
+        }
+      }, RESIZE_SETTLE_MS)
+    }
+
     function resetLayout () {
       localStorage.removeItem(LAYOUT_KEY)
       widths = {}
+      byHand = new Set()
+      deskWidth = desk.clientWidth
       board = BOARD_CARD_MIN_WIDTH_PX
       lastBar = undefined
       heights = {}
@@ -634,6 +678,7 @@
 
     Object.entries(columnBars).forEach(([side, bar]) => moveBarBy(bar, () => grabColumnBar(side)))
     CLOSEABLE_CARDS.forEach((id) => moveBarBy(cards[id].bar, () => grabCardBar(id)))
+    adaptToDesk()
     layout()
     // Pins and chips change these tool cards' heights, and with them what is left for Rules. Sized in the next frame: a
     // size changed inside the observer's own callback is reported as a page error.
@@ -643,6 +688,7 @@
     }))
     ;['pins', 'recent'].forEach((id) => toolHeights.observe(cards[id].node))
     window.addEventListener('resize', layout)
+    window.addEventListener('resize', settleResize)
     watchCardDrags(root, cards, slotAt, moveCard)
 
     return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty }

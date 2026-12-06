@@ -1,10 +1,12 @@
 // solve.html's desk on a fresh load at odd window shapes: a side column keeps to SIDE_COLUMN_MAX_PX, a tall narrow window
 // gives the Board the width, and the board is whole in view with the page unscrolled. Read through the cards' boxes and the
-// document's scroll size.
+// document's scroll size. A saved layout is measured again in a window more than 20% wider or narrower than the one it was
+// saved in, read through the saved layout and the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, RIGHT_COLUMN_MIN_PX, steady } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser } from './page.mjs'
+import { CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady } from './desk-layout.mjs'
+import { LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk } from './page.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -78,4 +80,94 @@ describe('the desk on a fresh load at set window sizes', () => {
       assert.ok(grid.y - body.y <= CARD_PADDING_PX + SLACK_PX, `the grid is ${grid.y - body.y}px below the body's top`)
     })
   }
+})
+
+const LAPTOP = { width: 1366, height: 768 }
+const BIG = { width: 2560, height: 1440 }
+// A window less than 20% wider than LAPTOP.
+const NEARBY = { width: 1500, height: 840 }
+
+const saved = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LAYOUT_KEY)
+const boxes = async (page) => {
+  const { cards } = await steady(page, readDeskInPage, CARDS)
+  return Object.fromEntries(Object.entries(cards).map(([name, c]) => [name, c && { w: c.w, h: c.h }]))
+}
+
+describe('a saved layout in a window much wider or narrower than it was saved in', () => {
+  const contexts = []
+  afterEach(async () => { await Promise.all(contexts.splice(0).map((context) => context.close())) })
+
+  async function open (viewport) {
+    link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
+    const opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    contexts.push(opened.context)
+    return opened.page
+  }
+  async function reloadAt (page, viewport) {
+    await page.setViewportSize(viewport)
+    await page.reload()
+    await waitForDesk(page)
+  }
+  async function freshBoxes (viewport) {
+    return boxes(await open(viewport))
+  }
+
+  it('measures the widths and card heights again, as a fresh load does', async () => {
+    const page = await open(LAPTOP)
+    await boxes(page)
+    await dragCardBar(page, 'Rules', 30)
+    await dragCardBar(page, 'Pinned', 30)
+    assert.ok(Object.keys((await saved(page)).heights).length > 0, 'a bar set a height')
+    await reloadAt(page, BIG)
+    const fresh = await freshBoxes(BIG)
+    await settleTo(async () => JSON.stringify(await boxes(page)), JSON.stringify(fresh))
+    assert.deepEqual((await saved(page)).heights, {})
+  })
+
+  it('scales a width a column bar set by the width ratio, within its least width and 640px', async () => {
+    const page = await open(LAPTOP)
+    await boxes(page)
+    await dragColumnBar(page, 'left', -80)
+    const before = await saved(page)
+    assert.deepEqual(before.byHand, ['left'])
+    await reloadAt(page, BIG)
+    const { desk, cards } = await steady(page, readDeskInPage, CARDS)
+    const want = Math.min(SIDE_COLUMN_MAX_PX, Math.max(LEFT_COLUMN_MIN_PX, Math.round(before.left * desk.w / before.deskWidth)))
+    assert.ok(want < SIDE_COLUMN_MAX_PX, `the scaled width ${want}px is under the cap a measure would reach`)
+    assert.ok(Math.abs(cards.Mouse.w - want) <= SLACK_PX, `the left column is ${cards.Mouse.w}px, not ${want}`)
+    const fresh = await freshBoxes(BIG)
+    assert.ok(Math.abs(cards.Pinned.w - fresh.Pinned.w) <= SLACK_PX, `the right column is ${cards.Pinned.w}px, a fresh load's is ${fresh.Pinned.w}px`)
+    assert.equal(Math.round((await saved(page)).left), want)
+  })
+
+  it('keeps a folded card folded', async () => {
+    const page = await open(LAPTOP)
+    await boxes(page)
+    await page.getByRole('button', { name: 'Fold Rules card' }).click()
+    await reloadAt(page, BIG)
+    await page.getByRole('button', { name: 'Unfold Rules card' }).waitFor()
+    assert.deepEqual((await saved(page)).folded, ['rules'])
+  })
+
+  it('measures again once a resize stops, and leaves a resize under 20% alone', async () => {
+    const page = await open(LAPTOP)
+    await boxes(page)
+    const before = await saved(page)
+    await page.setViewportSize(NEARBY)
+    await boxes(page)
+    assert.deepEqual(await saved(page), before)
+    await page.setViewportSize(BIG)
+    const fresh = await freshBoxes(BIG)
+    await settleTo(async () => JSON.stringify(await boxes(page)), JSON.stringify(fresh))
+    assert.ok((await saved(page)).deskWidth > before.deskWidth * 1.2)
+  })
+
+  it('keeps a layout with no recorded size exactly, at any window', async () => {
+    const page = await open(LAPTOP)
+    const layout = { left: 500, right: 450, heights: { mouse: 220 }, folded: ['pins'] }
+    await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [LAYOUT_KEY, layout])
+    await reloadAt(page, BIG)
+    const after = await saved(page)
+    assert.deepEqual({ left: after.left, right: after.right, heights: after.heights, folded: after.folded }, layout)
+  })
 })
