@@ -29,8 +29,8 @@
     })
     toggle.node.classList.add('ui-coordinates-toggle')
 
-    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', 'aria-label': 'Board coordinates options', title: 'Board coordinates options' })
-    arrow.innerHTML = CHEVRON
+    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', title: 'Board coordinates options' }, [el('span', { class: 'ui-sr-only' }, ['Board coordinates options'])])
+    arrow.insertAdjacentHTML('afterbegin', CHEVRON)
 
     const chip = (text) => el('button', { type: 'button', class: 'ui-coordinates-chip' }, [text])
     const twoSides = chip('2 sides')
