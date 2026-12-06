@@ -60,9 +60,12 @@ rules and genre fields (`saveinfo*`), and Tab settings (which modes the link off
    dialogs unstyled. A few tickets. Against the ruling on #279 (build on the Engine API after the split, so
    the setter UI is not reworked twice, Chris, 2026-11-17).
 2. **The #279 plan: setter UI on the Engine API, after #9.** New grid, Share and info, answer check, Load,
-   constraints, transform, all rebuilt as cards and dialogs. About the size of the solve MVP (#373) again, the
-   map's estimate; this count does not change it. Blocked: #9 is open, `class_p.js` is not yet owned
-   (no `.gitattributes` line).
+   constraints, transform, all rebuilt as cards and dialogs. About 8-13 tickets: the switch (1), New grid (1-2,
+   square, Sudoku and Kakuro first), Share and info (1-2), the answer check (1-2), constraints, transform,
+   visibility, custom message and Tab set (2-3), Load (0-1, `docs/ui/paste-link.js` already reads links),
+   setter recordings (1-2). Well under the map's "the solve MVP again" (2026-11-17), which predates the desk,
+   cards, Mode tree, pins, Recent, keys and Settings the setter page reuses. The large cost is the split it
+   waits on, not the setter UI. Blocked: #9 is open, `class_p.js` is not yet owned (no `.gitattributes` line).
 3. **Hybrid**: path 1 for drawing givens and the solution now (the toggle and the catalog are thin and outlive
    the split), path 2 for the dialogs. Its cost is the Bridge seam for the toggle, small, redone at the split.
 
