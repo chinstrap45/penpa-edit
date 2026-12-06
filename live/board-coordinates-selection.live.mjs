@@ -636,6 +636,16 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
+  it('draws a name that fits at 62% of the label size, no larger', async () => {
+    const { context, page } = await open()
+    await page.evaluate(() => window.boardView.setLook('size', 120))
+    await select(page, [[5, 3]])
+    await named(page, 'r3c5')
+    const sizes = await page.evaluate(() => ({ name: parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize), label: parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize) }))
+    assert.ok(Math.abs(sizes.name - sizes.label * 0.62) < 0.01, `name ${sizes.name}px, label ${sizes.label}px`)
+    await context.close()
+  })
+
   it('stays in the corner when the board scrolls', async () => {
     const { context, page } = await open()
     await zoomIn(page)
