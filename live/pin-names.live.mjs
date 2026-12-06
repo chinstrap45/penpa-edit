@@ -161,6 +161,18 @@ describe('a Pinned chip', () => {
     })
   }
 
+  it('shows Minesweeper and DoubleMines whole, broken inside the word, in the least Pinned card', async () => {
+    await onFreshDesk(LAPTOP, async (page) => {
+      await resizePinned(page, RIGHT_COLUMN_MIN_PX)
+      const tools = await page.evaluate(() => engine.listTools().filter((t) => ['Minesweeper', 'DoubleMines'].includes(window.toolGuide.chipLabel(t))).map(({ mode, submode }) => ({ mode, submode, style: null })))
+      assert.equal(tools.length, 2)
+      await pin(page, tools)
+      const chips = await readChips(page)
+      assert.deepEqual(chips.map((c) => [c.full, c.whole]).sort(), [['DoubleMines', true], ['Minesweeper', true]])
+      assert.deepEqual(splitWords(chips), ['DoubleMines', 'Minesweeper'], 'no hyphenation dictionary in this Chromium, so the break is inside the word')
+    })
+  })
+
   it('wraps a long name between words, its chip growing', async () => {
     await onFreshDesk(LAPTOP, async (page) => {
       await resizePinned(page, 300)
