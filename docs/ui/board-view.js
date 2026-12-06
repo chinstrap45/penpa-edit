@@ -10,7 +10,7 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
-  // The six display options, by name. Each keeps the key and value it was first saved as, so a setting made then holds
+  // The seven display options, by name. Each keeps the key and value it was first saved as, so a setting made then holds
   // (two keys no longer say what they are). Some save their off state, so an unset key is on.
   const OPTIONS = {
     coordinates: { key: 'chinstrap-solve-grid-numbers-v1', stored: '1', storedIsOn: true, redo: 'refit' },
@@ -19,7 +19,8 @@
     // v2: v1 saved `off` and read absent as on. Now absent is off, so a v1 `off` still reads as off, and the migration below carries an on over.
     farLabels: { key: 'chinstrap-solve-labels-all-sides-v2', stored: '1', storedIsOn: true, redo: 'refit' },
     selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' },
-    coordinatesBold: { key: 'chinstrap-solve-coordinates-bold-v1', stored: '1', storedIsOn: true, redo: 'look' }
+    coordinatesBold: { key: 'chinstrap-solve-coordinates-bold-v1', stored: '1', storedIsOn: true, redo: 'look' },
+    cornerName: { key: 'chinstrap-solve-coordinates-corner-name-v1', stored: '1', storedIsOn: true, redo: 'corner' }
   }
   // The coordinate labels' look, each under its own key and absent at its default.
   const LABELS_V1_KEY = 'chinstrap-solve-labels-all-sides-v1'
@@ -258,6 +259,41 @@
     }
     stickCoordinates()
     markSelectedLabels()
+    showCornerName()
+  }
+
+  // The name of the cells the board marks, in the labels' own numbers: `r3c5`, `r3c567` for cells of one row, `r357c5` for one column, `N cells` otherwise,
+  // and nothing for none. A run with a label that is not a single digit (10, 0, -1) has commas between its labels. A cell outside the labelled range has no
+  // label and is left out.
+  function cornerNameOf (cells, box) {
+    const own = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
+    const labelAt = (axis, px) => own(axis).find((l) => Math.abs(l.at + (axis === 'column' ? box.left : box.top) - px) <= LABEL_MATCH_PX)
+    const named = cells.map((c) => ({ column: labelAt('column', c.column), row: labelAt('row', c.row) })).filter((c) => c.column && c.row)
+    const run = (axis) => {
+      const labels = [...new Set(named.map((c) => c[axis]))].sort((a, b) => a.at - b.at).map((l) => l.text)
+      return labels.join(labels.every((text) => /^[1-9]$/.test(text)) ? '' : ',')
+    }
+    const [columns, rows] = ['column', 'row'].map((axis) => new Set(named.map((c) => c[axis])).size)
+    if (named.length === 0) {
+      return ''
+    }
+    return columns === 1 || rows === 1 ? `r${run('row')}c${run('column')}` : `${named.length} cells`
+  }
+
+  function showCornerName () {
+    const marked = hasSquareLabels && isWanted('cornerName') ? engine.getMarkedAxes() : null
+    if (!marked) {
+      return
+    }
+    const gutter = coordinatesGutter()
+    const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())])
+    coordinatesLayer.append(node)
+    const text = document.createRange()
+    text.selectNodeContents(node)
+    const width = text.getBoundingClientRect().width
+    if (width > gutter) {
+      node.style.fontSize = `${(parseFloat(getComputedStyle(node).fontSize) * gutter) / width}px`
+    }
   }
 
   function markSelectedLabels () {
@@ -641,7 +677,10 @@
       // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
       engine.setCropWanted(wanted)
     }
-    if (redo === 'bands') {
+    if (redo === 'corner') {
+      storeFlag(key, stored, wanted === storedIsOn)
+      drawCoordinates()
+    } else if (redo === 'bands') {
       storeFlag(key, stored, wanted === storedIsOn)
       markSelectedLabels()
     } else if (redo === 'look') {
