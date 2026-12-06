@@ -337,9 +337,9 @@ describe('board coordinates dividers', () => {
     const keys = Object.keys(cells).map((k) => k.split(',').map(Number))
     const firstRow = Math.min(...keys.map((k) => k[0]))
     const firstColumn = Math.min(...keys.map((k) => k[1]))
-    for (const axis of ['column', 'row']) {
-      const own = lines.filter((d) => d.axis === axis && d.side === 'start').sort((a, b) => a.left - b.left || a.top - b.top)
-      assert.equal(own.length, 35, `${axis}s have a divider between each of the 36 labels`)
+    for (const [axis, side] of ['column', 'row'].flatMap((a) => ['start', 'end'].map((s) => [a, s]))) {
+      const own = lines.filter((d) => d.axis === axis && d.side === side).sort((a, b) => a.left - b.left || a.top - b.top)
+      assert.equal(own.length, 35, `${axis}s have a divider between each of the 36 labels on the ${side} side`)
       own.forEach((d, i) => {
         const cell = axis === 'column' ? cells[`${firstRow},${firstColumn + i}`] : cells[`${firstRow + i},${firstColumn}`]
         const at = axis === 'column' ? (d.left + d.right) / 2 : (d.top + d.bottom) / 2
@@ -371,6 +371,22 @@ describe('board coordinates dividers', () => {
       assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${percent}% has none`)
     }
     await context.close()
+  })
+
+  it('are decided once for the board: a crowded axis divides the other axis too, on each side drawn', async () => {
+    for (const storage of [{ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v2': '1' }, { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v1': 'off' }]) {
+      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 9 }), { served: true, look: 'new', storage })
+      const lines = await page.evaluate(dividersInPage)
+      const sides = storage['chinstrap-solve-labels-all-sides-v2'] ? ['end', 'start'] : ['start']
+      for (const axis of ['column', 'row']) {
+        for (const side of sides) {
+          const n = lines.filter((d) => d.axis === axis && d.side === side).length
+          assert.equal(n, axis === 'column' ? 35 : 8, `${axis} dividers on the ${side} side of a 36x9 (only its columns crowd)`)
+        }
+      }
+      assert.deepEqual([...new Set(lines.map((d) => d.side))].sort(), sides)
+      await context.close()
+    }
   })
 
   it('go when the labels shrink away from each other and come back when they grow', async () => {
