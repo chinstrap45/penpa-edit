@@ -1155,7 +1155,7 @@
     return cell.right - cell.left
   }
 
-  let isCropWanted = !setterPage
+  let isCropWanted = true
 
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
   // square or has no thick frame.
