@@ -208,6 +208,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
+.ui-gutter-divider { position: absolute; background: rgba(0, 0, 0, .06); pointer-events: none; }
+.ui-dark .ui-gutter-divider { background: rgba(255, 255, 255, .06); }
+.ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
+.ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
+.ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
+.ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
 /* The corner square where the two gutters meet, slid with them. At most 62% of a label's size; board-view.js shrinks it when the name does not fit. */
 .ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(19px * var(--ui-text-scale, 1) * var(--ui-coord-size, 1) * .62); line-height: 1; font-weight: 700; color: var(--ui-coord-ink-light); user-select: none; }

@@ -262,6 +262,9 @@
       ...gutterBands,
       ...sides.flatMap(([side, far]) => drawn.columns.map((c) => label('column', side, c, c.at - box.left, far ? box.height - gutter / 2 : gutter / 2))),
       ...sides.flatMap(([side, far]) => drawn.rows.map((r) => label('row', side, r, far ? box.width - gutter / 2 : gutter / 2, r.at - box.top))))
+    if (axes) {
+      drawDividers()
+    }
     if (isPicking) {
       coordinatesLayer.append(...pickLayer(box))
     }
@@ -326,6 +329,31 @@
       node.classList.add('ui-grid-coordinate-selected')
     }
     snapSelectionBands()
+  }
+
+  // How near two neighbouring labels' ink may come, as a share of the font size, before a faint divider is drawn between them.
+  const DIVIDER_CROWD = 0.25
+
+  // Draws a hairline at every boundary between two neighbouring labels, on both axes and every side drawn, when the labels of either axis crowd (controller ruling, #706:
+  // crowding is decided once per board, so a board with one crowded axis is divided on both), behind the labels so the selection band paints over them.
+  // The boundary is halfway between the two labels' centres, which are the cell centres, so it lies on the grid's own cell boundary.
+  // Each axis is judged from its start side's labels, which the far side repeats.
+  function drawDividers () {
+    const ownOf = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start').sort((a, b) => a.at - b.at)
+    const isCrowded = (axis) => {
+      const own = ownOf(axis)
+      const length = (l) => (axis === 'column' ? l.node.offsetWidth : l.node.offsetHeight)
+      return own.some((l, i) => i > 0 && l.at - own[i - 1].at - (length(l) + length(own[i - 1])) / 2 < parseFloat(getComputedStyle(l.node).fontSize) * DIVIDER_CROWD)
+    }
+    if (!['column', 'row'].some(isCrowded)) {
+      return
+    }
+    const lines = ['column', 'row'].flatMap((axis) => {
+      const own = ownOf(axis)
+      return [...new Set(drawnLabels.filter((l) => l.axis === axis).map((l) => l.side))].flatMap((side) => own.slice(1).map((l, i) =>
+        el('span', { class: 'ui-gutter-divider', 'data-axis': axis, 'data-side': side, style: `${axis === 'column' ? 'left' : 'top'}:${(l.at + own[i].at) / 2}px` })))
+    })
+    drawnLabels[0].node.before(...lines)
   }
 
   // The edge on the board's border rounds inward, so the border pixel stays untouched.
