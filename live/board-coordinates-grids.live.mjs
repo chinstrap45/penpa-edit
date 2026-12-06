@@ -318,3 +318,70 @@ describe('board coordinates when the board is zoomed past its card and scrolled'
     })
   }
 })
+
+// The faint dividers between labels that crowd (#706): a hairline on every boundary between two neighbouring labels of an axis, square-cell grids only.
+const dividersInPage = () => [...document.querySelectorAll('.ui-gutter-divider')].map((node) => {
+  const r = node.getBoundingClientRect()
+  const style = getComputedStyle(node)
+  return { axis: node.dataset.axis, side: node.dataset.side, left: r.left, right: r.right, top: r.top, bottom: r.bottom, colour: style.backgroundColor, events: style.pointerEvents }
+})
+
+const setSize = (page, percent) => page.evaluate((p) => window.boardView.setLook('size', p), percent)
+
+describe('board coordinates dividers', () => {
+  it('sit on every boundary between neighbouring labels of a 36x36, in the right colour for each theme', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const lines = await page.evaluate(dividersInPage)
+    const { cells } = await readCells(page)
+    const keys = Object.keys(cells).map((k) => k.split(',').map(Number))
+    const firstRow = Math.min(...keys.map((k) => k[0]))
+    const firstColumn = Math.min(...keys.map((k) => k[1]))
+    for (const axis of ['column', 'row']) {
+      const own = lines.filter((d) => d.axis === axis && d.side === 'start').sort((a, b) => a.left - b.left || a.top - b.top)
+      assert.equal(own.length, 35, `${axis}s have a divider between each of the 36 labels`)
+      own.forEach((d, i) => {
+        const cell = axis === 'column' ? cells[`${firstRow},${firstColumn + i}`] : cells[`${firstRow + i},${firstColumn}`]
+        const at = axis === 'column' ? (d.left + d.right) / 2 : (d.top + d.bottom) / 2
+        const boundary = axis === 'column' ? cell.right : cell.bottom
+        assert.ok(Math.abs(at - boundary) <= SLACK_PX, `${axis} divider ${i + 1} is on the cell boundary: ${at} vs ${boundary}`)
+      })
+    }
+    const drawnSides = (await page.evaluate(labelsInPage)).map((l) => l.side)
+    assert.deepEqual([...new Set(lines.map((d) => d.side))].sort(), [...new Set(drawnSides)].sort(), 'every side drawn has dividers, and no other')
+    assert.ok(lines.every((d) => d.events === 'none'), 'a press goes through a divider')
+    assert.ok(lines.every((d) => d.colour === 'rgba(0, 0, 0, 0.06)'), 'black at 6% in light')
+    await showTheme(page, 'dark')
+    assert.ok((await page.evaluate(dividersInPage)).every((d) => d.colour === 'rgba(255, 255, 255, 0.06)'), 'white at 6% in dark')
+    await context.close()
+  })
+
+  it('show on all four sides when the labels are, and not on a 9x9 at any size', async () => {
+    const wide = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true, look: 'new', storage: { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v2': '1' } })
+    assert.deepEqual([...new Set((await wide.page.evaluate(dividersInPage)).map((d) => d.side))].sort(), ['end', 'start'])
+    await wide.context.close()
+    const hex = await openSolvePage(browser(), await boardLink({ columns: 20, rows: 20, gridtype: 'hex' }), { served: true })
+    await flipSettingsSwitch(hex.page, SWITCH)
+    assert.equal((await hex.page.evaluate(dividersInPage)).length, 0, 'a grid that is not square-celled has none, crowded or not')
+    await hex.context.close()
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    for (const percent of [20, 40, 60, 80, 100, 120]) {
+      await setSize(page, percent)
+      assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${percent}% has none`)
+    }
+    await context.close()
+  })
+
+  it('go when the labels shrink away from each other and come back when they grow', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
+    assert.ok(await count() > 0)
+    await setSize(page, 20)
+    await settleTo(count, 0, 'a small size removes them')
+    await setSize(page, 120)
+    await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
+    await context.close()
+  })
+})
