@@ -11,12 +11,12 @@ function redirectOf (href) {
   return target
 }
 
-function headerOf () {
+const headerLines = () => {
   const header = readFileSync(REDIRECT_SCRIPT, 'utf8').match(/\/\/ ==UserScript==\n([\s\S]*?)\/\/ ==\/UserScript==/)[1]
-  return Object.fromEntries([...header.matchAll(/^\/\/ @(\S+)\s+(.*)$/gm)].map(([, key, value]) => [key, value.trim()]))
+  return [...header.matchAll(/^\/\/ @(\S+)\s+(.*)$/gm)].map(([, key, value]) => [key, value.trim()])
 }
-
-const matchesOf = () => [...readFileSync(REDIRECT_SCRIPT, 'utf8').matchAll(/^\/\/ @match\s+(\S+)$/gm)].map(([, value]) => value)
+const headerOf = () => Object.fromEntries(headerLines())
+const matchesOf = () => headerLines().filter(([key]) => key === 'match').map(([, value]) => value)
 
 const VERSION_LINE = /^\/\/ @version\s+(\S+)$/m
 const versionOf = (text) => text.match(VERSION_LINE)[1]
@@ -72,7 +72,7 @@ describe('the Redirect script', () => {
     assert.doesNotMatch(description, /ChinStrap\b|caneff/i)
   })
 
-  it('matches upstream\'s pages, runs at document start and updates from the raw file on master', () => {
+  it('matches upstream\'s and zwegner\'s pages, runs at document start and updates from the raw file on master', () => {
     const header = headerOf()
     assert.deepEqual(matchesOf(), [UPSTREAM + '*', ZWEGNER + '*'])
     assert.equal(header['run-at'], 'document-start')

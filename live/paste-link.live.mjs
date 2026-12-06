@@ -9,8 +9,8 @@ const browser = useBrowser()
 
 const UPSTREAM = 'https://swaroopg92.github.io/penpa-edit/'
 const FORK = 'https://chinstrap45.github.io/penpa-edit/'
-// The fork's address before the move to chinstrap45: a link shared then must still open.
 const ZWEGNER = 'https://zwegner.github.io/penpa-edit/'
+// The fork's address before the move to chinstrap45: a link shared then must still open.
 const OLD_FORK = 'https://caneff.github.io/penpa-edit/'
 
 async function openBare () {

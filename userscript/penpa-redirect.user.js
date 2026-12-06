@@ -12,13 +12,13 @@
 // ==/UserScript==
 
 (function () {
-  // Penpa+'s address, and Zach Wegner's copy of it.
-  const UPSTREAM_URLS = ['https://swaroopg92.github.io/penpa-edit/', 'https://zwegner.github.io/penpa-edit/']
+  // Upstream's address, and Zach Wegner's copy of Penpa+.
+  const PENPA_URLS = ['https://swaroopg92.github.io/penpa-edit/', 'https://zwegner.github.io/penpa-edit/']
   const FORK_URL = 'https://chinstrap45.github.io/penpa-edit/'
 
-  const upstream = UPSTREAM_URLS.find((url) => location.href.startsWith(url))
-  if (upstream) {
-    const tail = location.href.slice(upstream.length)
+  const penpa = PENPA_URLS.find((url) => location.href.startsWith(url))
+  if (penpa) {
+    const tail = location.href.slice(penpa.length)
     const data = tail.replace(/^[^?#]*/, '')
     // A solve link says `m=solve` in its query or its # data. It opens on solve.html whatever page it named.
     const isSolve = data.split(/[?#&]/).includes('m=solve')
