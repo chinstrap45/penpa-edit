@@ -193,7 +193,11 @@
     const isShown = (id) => !cards[id].node.hidden
     const hasShownCard = (side) => order[side].some(isShown)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
-    const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, desk.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    // Measured under the bar at its unscaled height: the bar grows with this scale, so the desk's own height would feed back into it.
+    const textScale = () => {
+      const deskHeight = root.clientHeight - parseFloat(getComputedStyle(root).getPropertyValue('--ui-bar-base'))
+      return clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, deskHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
+    }
 
     const showFolds = (shownFolded) => CLOSEABLE_CARDS.forEach((id) => {
       const isFolded = shownFolded.has(id)
@@ -507,7 +511,7 @@
     }
 
     function layout () {
-      desk.style.setProperty('--ui-text-scale', textScale())
+      root.style.setProperty('--ui-text-scale', textScale())
       showBars()
       showFolds(folded)
       showCardBars()
@@ -722,7 +726,7 @@
     return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
   }
 
-  // Centred, else at the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
+  // At the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
   // the room left of the first control. The words also go where they would leave a two-deep trial box no free room. Both
   // they and the buttons' size are decided as if no trial box were open, so a trial never resizes or moves a button: the
   // heading yields to it.
@@ -736,7 +740,7 @@
     const room = (beside = controls()) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
     const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
-    bar.classList.remove('is-heading-left', 'is-answer-gone', 'is-compact')
+    bar.classList.remove('is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
     // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
@@ -746,16 +750,13 @@
     if (trialBox && bar.querySelector('.ui-spacer').getBoundingClientRect().width < outerWidth(trialBox)) {
       bar.classList.add('is-answer-gone')
     }
-    for (const step of ['is-heading-left', 'is-answer-gone', 'is-compact']) {
+    for (const step of ['is-answer-gone', 'is-compact']) {
       if (isClear(withoutTrial())) {
         break
       }
       bar.classList.add(step)
     }
     bar.classList.remove('is-sizing')
-    if (!isClear()) {
-      bar.classList.add('is-heading-left')
-    }
     const cut = !isClear()
     if (cut) {
       heading.style.maxWidth = `${Math.max(0, room())}px`
