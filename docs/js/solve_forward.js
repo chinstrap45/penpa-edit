@@ -5,8 +5,8 @@ window.penpaLink = (() => {
   const MARK_KEY = 'ui'
   const MARK_VALUE = 'penpa'
   const MARK = `${MARK_KEY}=${MARK_VALUE}`
-  // Upstream's address, the fork's, and the fork's address before the move, kept so a link shared then still opens.
-  const ORIGINS = ['https://swaroopg92.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
+  // Upstream's address, Zach Wegner's copy of it, the fork's, and the fork's address before the move, kept so a link shared then still opens.
+  const ORIGINS = ['https://swaroopg92.github.io', 'https://zwegner.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
   const PATH = '/penpa-edit/'
 
   function splitAtHash (data) {
