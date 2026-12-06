@@ -7,7 +7,7 @@ import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPag
 import { settle, settleTo } from './settle.mjs'
 import { pointPixel } from './replay.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -647,6 +647,261 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
       assert.deepEqual(await texts(opened.page, 'column'), range(1, 5), `${saved} reads as none`)
       assert.ok(warnings.some((w) => w.includes(PICK_KEY(id))), `${saved} warns`)
       await opened.context.close()
+    }
+  })
+})
+
+// The prompt of pick mode sits in the Board card's header (Chris, 2026-12-06, Decision 4), and Pick range's two presses.
+describe('Pick range, the labelled cells (#697)', () => {
+  const COLUMNS = 12
+  const ROWS = 9
+  const NX0 = COLUMNS + 4
+  const RANGE_KEY = (id) => `chinstrap-solve-coordinates-range-v1-${id}`
+  const RANGE_INDEX = 'chinstrap-solve-coordinates-range-index-v1'
+  // Every label on every side, the inner grid's rule off, so the labels are the grid's own columns and rows.
+  const ON = { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-look-migrated-v1': '1', 'chinstrap-solve-number-grid-only-v1': 'all', 'chinstrap-solve-labels-all-sides-v2': '1' }
+  const open = async (options = {}, storage = ON) => {
+    const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options })
+    return openSolvePage(browser(), link, { served: true, look: 'new', storage })
+  }
+  const cellAt = (page, row, column) => pointPixel(page, (row + 2) * NX0 + column + 2)
+  const labels = (page) => page.evaluate(labelsInPage)
+  const texts = async (page, axis, side = 'start') => (await labels(page)).filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
+  const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
+  const menuIsShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
+  const openMenu = async (page) => {
+    await settleTo(() => menuIsShut(page), true, 'the menu is shut')
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+  }
+  const startRange = async (page) => {
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Pick range', exact: true }).click()
+  }
+  const press = async (page, row, column) => {
+    const { x, y } = await cellAt(page, row, column)
+    await page.mouse.click(x, y)
+  }
+  const stored = (page, prefix) => page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix)
+  const inPickMode = (page) => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
+
+  it('leaves columns 10 to 12 with no top or bottom label for a range of r1c1 to r9c9, every other label and the gutter where they were', async () => {
+    const { context, page } = await open()
+    const before = await labels(page)
+    assert.deepEqual(await texts(page, 'column'), range(1, 12))
+    await startRange(page)
+    await press(page, 0, 0)
+    await press(page, 8, 8)
+    await settleTo(() => texts(page, 'column'), range(1, 9), 'the top labels')
+    assert.deepEqual(await texts(page, 'column', 'end'), range(1, 9), 'the bottom labels')
+    assert.deepEqual(await texts(page, 'row'), range(1, 9), 'rows are all inside')
+    const after = await labels(page)
+    for (const l of after) {
+      const was = before.find((b) => b.axis === l.axis && b.side === l.side && b.text === l.text)
+      assert.ok(Math.abs(was.left - l.left) < 1 && Math.abs(was.top - l.top) < 1, `${l.axis} ${l.text} ${l.side} did not move`)
+    }
+    assert.equal(await page.locator('.ui-gutter-band').count(), 4, 'every band is still drawn')
+    await context.close()
+  })
+
+  it('takes the two presses in either order, and Escape after the first saves nothing', async () => {
+    const { context, page } = await open()
+    await startRange(page)
+    await press(page, 8, 8)
+    assert.equal(await inPickMode(page), true, 'one press leaves the mode on')
+    await press(page, 0, 0)
+    await settleTo(() => texts(page, 'column'), range(1, 9), 'the reverse order')
+    assert.equal(await inPickMode(page), false)
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Reset range', exact: true }).click()
+    await settleTo(() => texts(page, 'column'), range(1, 12), 'Reset range')
+    await startRange(page)
+    await press(page, 2, 2)
+    await page.keyboard.press('Escape')
+    assert.equal(await inPickMode(page), false, 'Escape ends it')
+    assert.deepEqual(await texts(page, 'column'), range(1, 12), 'nothing was cut')
+    assert.deepEqual(await stored(page, 'chinstrap-solve-coordinates-range-v1-'), [], 'nothing saved')
+    await startRange(page)
+    await page.mouse.click(2, 2)
+    assert.equal(await inPickMode(page), false, 'a press off every cell ends it')
+    await context.close()
+  })
+
+  it('leaves the labels as saved through both presses, with only the fill following the pointer', async () => {
+    const { context, page } = await open()
+    await startRange(page)
+    const same = async (what) => assert.deepEqual((await labels(page)).map((l) => [l.axis, l.side, l.text]), saved, what)
+    await page.mouse.move(2, 2)
+    const saved = (await labels(page)).map((l) => [l.axis, l.side, l.text])
+    await press(page, 1, 1)
+    await same('after the first press')
+    const { x, y } = await cellAt(page, 3, 4)
+    await page.mouse.move(x, y)
+    await settleTo(async () => (await page.locator('.ui-pick-shade').boundingBox())?.width > 3 * (await cellSize(page)), true, 'the fill follows the pointer')
+    await same('with the pointer over another cell')
+    const shade = await page.locator('.ui-pick-shade').boundingBox()
+    const cell = await cellSize(page)
+    assert.ok(Math.abs(shade.width - 4 * cell) < 2 && Math.abs(shade.height - 3 * cell) < 2, 'the fill is the rectangle')
+    await page.keyboard.press('Escape')
+    await same('after Escape')
+    await context.close()
+  })
+
+  it('survives a reload, and each Reset forgets only its own setting', async () => {
+    const { context, page } = await open()
+    await startRange(page)
+    await press(page, 0, 0)
+    await press(page, 8, 8)
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+    await press(page, 1, 1)
+    await settleTo(() => texts(page, 'column'), range(0, 10).slice(0, 9).map((v, i) => String(i)), 'the pick counts from column 2, the range keeps 9 columns')
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(() => texts(page, 'column'), range(0, 9), 'both are back after a reload')
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await settleTo(() => texts(page, 'column'), range(1, 9), 'Reset under row 1, column 1 keeps the range')
+    assert.equal((await stored(page, 'chinstrap-solve-coordinates-range-v1-')).length, 1)
+    await startRange(page)
+    await press(page, 0, 0)
+    await press(page, 8, 8)
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+    await press(page, 1, 1)
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Reset range', exact: true }).click()
+    await settleTo(() => texts(page, 'column'), range(0, 12), 'Reset range keeps the pick')
+    assert.equal((await stored(page, 'chinstrap-solve-coordinates-pick-v1-')).length, 1)
+    assert.deepEqual(await stored(page, 'chinstrap-solve-coordinates-range-v1-'), [])
+    await context.close()
+  })
+
+  it('keeps the newest 50 puzzles\' ranges, and reads a range outside the grid, or unreadable, as none and warns', async () => {
+    const { context, page } = await open()
+    await startRange(page)
+    await press(page, 0, 0)
+    await press(page, 4, 4)
+    await settleTo(() => texts(page, 'column'), range(1, 5), 'ranged')
+    const mine = await page.evaluate(() => engine.getOriginalPuzzleId())
+    await page.evaluate(([id, indexKey]) => {
+      const index = ['old-0', ...Array.from({ length: 49 }, (_, i) => `p${i}`)]
+      for (const n of index) localStorage.setItem(`chinstrap-solve-coordinates-range-v1-${n}`, JSON.stringify({ row1: 1, col1: 1, row2: 2, col2: 2 }))
+      localStorage.removeItem(`chinstrap-solve-coordinates-range-v1-${id}`)
+      localStorage.setItem(indexKey, JSON.stringify(index))
+    }, [mine, RANGE_INDEX])
+    await startRange(page)
+    await press(page, 0, 0)
+    await press(page, 3, 3)
+    const keys = await stored(page, 'chinstrap-solve-coordinates-range-v1-')
+    assert.equal(keys.length, 50, 'fifty rows')
+    assert.ok(!keys.includes(RANGE_KEY('old-0')), 'the oldest puzzle\'s range is gone')
+    assert.ok(keys.includes(RANGE_KEY(mine)), 'the open puzzle\'s range is kept')
+    await context.close()
+    for (const saved of [JSON.stringify({ row1: 0, col1: 0, row2: 40, col2: 2 }), 'not json']) {
+      const opened = await open({}, { ...ON, [RANGE_KEY(mine)]: saved })
+      const warnings = []
+      opened.page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
+      await opened.page.reload()
+      await waitForDesk(opened.page)
+      assert.deepEqual(await texts(opened.page, 'column'), range(1, 12), `${saved} reads as none`)
+      assert.ok(warnings.some((w) => w.includes(RANGE_KEY(mine))), `${saved} warns`)
+      await opened.context.close()
+    }
+  })
+
+  it('draws no selection band for a row or column outside the range, each axis on its own', async () => {
+    const { context, page } = await open({}, { ...ON, 'chinstrap-solve-hover-band-v1': '1' })
+    await startRange(page)
+    await press(page, 0, 0)
+    await press(page, 8, 8)
+    await settleTo(() => texts(page, 'column'), range(1, 9), 'ranged')
+    await useTool(page, { mode: 'sudoku', submode: '1' })
+    const banded = () => page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => `${n.dataset.axis} ${n.textContent}`))
+    const outside = await cellAt(page, 2, 10)
+    await page.mouse.click(outside.x, outside.y)
+    await afterChange(page)
+    assert.deepEqual([...new Set(await banded())].sort(), ['row 3'], 'the row inside is banded, the column cut is not')
+    const inside = await cellAt(page, 2, 3)
+    await page.mouse.click(inside.x, inside.y)
+    await afterChange(page)
+    assert.deepEqual([...new Set(await banded())].sort(), ['column 4', 'row 3'])
+    await context.close()
+  })
+
+  it('is disabled with the coordinates off, with a reason on the button', async () => {
+    const { context, page } = await open({}, {})
+    await openMenu(page)
+    for (const name of ['Pick range', 'Reset range']) {
+      const button = page.getByRole('button', { name, exact: true })
+      assert.equal(await button.isDisabled(), true, name)
+      assert.match(await button.getAttribute('title'), /coordinates on/)
+    }
+    await context.close()
+  })
+
+  describe('the instruction line, in the Board card\'s header (Decision 4)', () => {
+    const lineOf = (page) => page.evaluate(() => {
+      const line = document.querySelector('.ui-card-board .ui-head .ui-pick-line')
+      if (!line || line.hidden) return null
+      const box = line.getBoundingClientRect()
+      const head = line.closest('.ui-head')
+      const kids = [...head.children].filter((n) => n !== line && !n.hidden && n.getBoundingClientRect().width > 0)
+      return {
+        text: line.textContent,
+        cut: line.scrollWidth > line.clientWidth,
+        covers: [...document.querySelectorAll('.ui-grid-coordinate')].filter((n) => { const r = n.getBoundingClientRect(); return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top }).length,
+        overlaps: kids.filter((n) => { const r = n.getBoundingClientRect(); return r.left < box.right - 0.5 && r.right > box.left + 0.5 }).map((n) => n.tagName),
+        afterTitle: Boolean(head.querySelector('h2').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(line.compareDocumentPosition(head.querySelector('.ui-zoom')) & Node.DOCUMENT_POSITION_FOLLOWING),
+        insideHead: box.top >= head.getBoundingClientRect().top && box.bottom <= head.getBoundingClientRect().bottom
+      }
+    })
+
+    it('fits the header at 1366 x 768 with the add-rows icon, the Surface button and the zoom group, wrapping nothing and covering no control', async () => {
+      const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: COLUMNS, rows: ROWS, ring: 0, clue: false })
+      const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new', storage: ON, contextOptions: { viewport: { width: 1366, height: 768 } } })
+      await startRange(page)
+      const lines = [await lineOf(page)]
+      await press(page, 0, 0)
+      lines.push(await lineOf(page))
+      await press(page, 8, 8)
+      await openMenu(page)
+      await page.getByRole('button', { name: 'Pick', exact: true }).click()
+      lines.push(await lineOf(page))
+      for (const line of lines) {
+        assert.equal(line.cut, false, `${line.text} is whole`)
+        assert.deepEqual(line.overlaps, [], `${line.text} covers no control`)
+        assert.equal(line.covers, 0, `${line.text} covers no label`)
+      }
+      await context.close()
+    })
+
+    for (const theme of ['light', 'dark']) {
+      it(`shows each press's line beside BOARD and covers no label, in ${theme}`, async () => {
+        const { context, page } = await open()
+        await showTheme(page, theme)
+        const expected = ['Click the first labelled cell · Esc', 'Click the last labelled cell · Esc']
+        await startRange(page)
+        for (const text of expected) {
+          const line = await lineOf(page)
+          assert.equal(line.text, text)
+          assert.equal(line.afterTitle, true, 'between the BOARD title and the zoom buttons')
+          assert.equal(line.insideHead, true)
+          assert.equal(line.covers, 0, 'no label span is covered')
+          assert.deepEqual(line.overlaps, [], 'no control is covered')
+          assert.equal(line.cut, false, 'the text fits')
+          if (text === expected[0]) await press(page, 0, 0)
+        }
+        await press(page, 8, 8)
+        assert.equal(await lineOf(page), null, 'the line goes with the mode')
+        await openMenu(page)
+        await page.getByRole('button', { name: 'Pick', exact: true }).click()
+        const line = await lineOf(page)
+        assert.equal(line.text, 'Click a cell for row 1, column 1 · Esc')
+        assert.equal(line.covers, 0)
+        assert.deepEqual(line.overlaps, [])
+        assert.equal(line.cut, false)
+        await context.close()
+      })
     }
   })
 })
