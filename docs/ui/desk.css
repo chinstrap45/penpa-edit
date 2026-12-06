@@ -312,9 +312,9 @@ wa-tooltip kbd { margin-left: 4px; }
 }
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
-/* Two columns, or one where two would be narrower than a chip needs to keep its words whole (146px at 13px text); 3px is
+/* Two columns, or one where two would be narrower than a chip needs to keep its words whole (120px at 13px text; Chris, 2026-12-06, #716, so a one-column desk's card holds two chips a row); 3px is
    half the strip's gap. */
-.ui-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(146px * var(--ui-text-scale, 1)))), 1fr)); }
+.ui-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(120px * var(--ui-text-scale, 1)))), 1fr)); }
 .ui-recent { display: flex; flex-wrap: wrap; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
@@ -334,10 +334,10 @@ wa-tooltip kbd { margin-left: 4px; }
 /* One width, lettered or blank, so the labels line up. */
 .ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale, 1)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps, inside a word only where the
-   word alone does not fit. Every chip and slot keeps room for the two lines, so a row's height does not follow its pins. */
+/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps between words, never inside one
+   (Chris, 2026-12-06, #716). Every chip and slot keeps room for the two lines, so a row's height does not follow its pins. */
 .ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale, 1)); }
-.ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
+.ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.15; }
 .ui-pins .ui-chip-label .ui-mode { display: block; font-size: .78em; line-height: 1.15; }
 .ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale, 1) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
@@ -362,9 +362,11 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
 .ui-chip .ui-pin-toggle { padding: 0 8px; }
 .ui-chip .ui-pin-toggle { opacity: .55; }
-/* A pin's minus keeps its room while unseen, so no label moves. */
-.ui-pins .ui-chip-unpin { opacity: 0; }
-.ui-pins .ui-chip:is(:hover, :focus-within) .ui-chip-unpin { opacity: .6; }
+/* A pin's minus takes no room of its own (Chris, 2026-12-06, #716): it lies over the end of the name, in the chip's own fill (current
+   tint and hover included, whatever the theme), only while the chip is pointed at or holds focus, and takes no click before. */
+.ui-pins .ui-chip { position: relative; }
+.ui-pins .ui-chip-unpin { position: absolute; top: 0; right: 0; bottom: 0; margin: 0; background: inherit; border-radius: 0 var(--ui-radius-m) var(--ui-radius-m) 0; opacity: 0; pointer-events: none; }
+.ui-pins .ui-chip:is(:hover, :focus-within) .ui-chip-unpin { opacity: .6; pointer-events: auto; }
 .ui-chip .ui-pin-toggle:hover, .ui-pins .ui-chip .ui-chip-unpin:is(:hover, :focus) { opacity: 1; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
