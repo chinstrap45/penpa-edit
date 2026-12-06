@@ -35,7 +35,7 @@ line + arrows in the same direction". In Composite > Line + direction marks (`co
 - zwegner: a right-drag through cell centres draws the line and puts an arrowhead on each edge it crosses, pointing the
   way of the drag, in one stroke; starting a right-drag on a segment that already has a line and an arrowhead the same
   way deletes them along the drag. The right-drag uses normal point detection, not `flex`, in this mode (`main.js`).
-- upstream (and this fork): left-drag draws the line; a right-drag from a cell toward one edge puts one arrowhead on
+- upstream: left-drag draws the line; a right-drag from a cell toward one edge puts one arrowhead on
   that edge on mouse-up (`re_combi_linedir_up`). A directed loop takes a line stroke, then one right-drag per arrow.
 
 Upstream merged zwegner's change and then reverted it: `ff6d2cb6` "reverted linedir original code" (Swaroop, 2025-05-06).
@@ -45,8 +45,12 @@ code. The new changes were not working on mobile. I liked the idea that right cl
 arrow. I retained the new functions but need to revisit later to implement this idea by ensuring it continues to work on
 mobile." What failed on mobile is not stated; zwegner's move handler drops the old `mouse_click !== 2 && center` guard on
 the line drag, which touch input also passes through. Not reproduced here. The revert left `re_combi_linedir_get_arrow_side` and `re_combi_linedir_make_arrow` in
-`docs/js/class_p.js` unused by the move handler. The fork's `combi/linedir` entry in `docs/ui/tool-guide.js` describes
-the upstream behaviour.
+`docs/js/class_p.js` unused by the move handler.
+
+This fork has zwegner's right-drag since #717 (`re_combi_linedir_right_drag`), reached only while a right mouse button
+is held (`mouse_click` 2), so touch keeps upstream's path (Chris, 2026-12-06). It keeps upstream's mouse-up arrowhead
+for a right-drag that reaches no neighbouring cell, and leaves `main.js` alone: `flex` detection is normal detection
+for this mode. Phones were not checked.
 
 Not checked: what else zwegner's copy changes (its other commits since 2023 include Ctrl+A select all, clipboard on
 cells, and outlined text).
