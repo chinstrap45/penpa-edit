@@ -8,6 +8,7 @@ import { settle, settleTo } from './settle.mjs'
 const PENPA_URL = new URL('../docs/index.html', import.meta.url).href
 
 const SOLVE_URL = new URL('../docs/solve.html', import.meta.url).href
+const EDIT_URL = new URL('../docs/edit.html', import.meta.url).href
 
 export const PENPA_ORIGIN = 'https://penpa.test'
 
@@ -59,12 +60,12 @@ export function jsRequest (file) {
 // `cookies` (as `context.cookies()` returns them) start in the context; Chromium keeps no cookie for `file://`, so a
 // cookie test passes `served: true` to be served `docs/` from `https://penpa.test/`, answered from this checkout.
 // `url` opens that address (plus `query`) instead of the checkout's page, `solve: true` opens `solve.html` in place of the
-// default page, `ready` is the page function that says the page is up (default: `pu` exists), and `setup(context)` runs
+// default page, `edit: true` opens `edit.html` the same way (an edit link is no solve link: `markedForPenpa` leaves it as it is), `ready` is the page function that says the page is up (default: `pu` exists), and `setup(context)` runs
 // before the page opens.
 // `contextOptions` go to `browser.newContext`. solve.html's welcome dialog is closed on every page of the context as it shows,
 // unless `welcome` is true. `dialogs` holds the message of every native dialog the page opened, each dismissed, and `errors` every page
 // error and `console.error` so far.
-export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false } = {}) {
+export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions })
   if (!welcome) context.on('page', closeWelcomeOnEveryLoad)
   if (cookies.length) await context.addCookies(cookies)
@@ -74,9 +75,9 @@ export async function openPenpa (browser, query = '', { cookies = [], served = f
   onErrors(page, (e) => errors.push(e))
   const dialogs = []
   page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss() })
-  await page.goto((url ?? penpaAddress(served, solve)) + (solve ? query : markedForPenpa(query)))
+  await page.goto((url ?? penpaAddress(served, solve, edit)) + (solve || edit ? query : markedForPenpa(query)))
   await page.waitForFunction(ready)
-  if (solve && !welcome) await welcomeClosed(page)
+  if ((solve || edit) && !welcome) await welcomeClosed(page)
   return { context, page, dialogs, errors }
 }
 
@@ -128,7 +129,7 @@ pageErrors.push(welcomeCloseErrors)
 // Not an init script: a context with one loses kept layouts over a reload under load (the desk's live tests failed 21 of 36 runs, against 0 without one).
 function closeWelcomeOnEveryLoad (page) {
   page.on('domcontentloaded', () => {
-    if (!new URL(page.url()).pathname.endsWith('/solve.html')) return
+    if (!/\/(solve|edit)\.html$/.test(new URL(page.url()).pathname)) return
     page.evaluate(closeWelcomeInPage).catch((e) => {
       // A page that navigated on or closed has no welcome left to close; its next load is handled by its own event.
       if (!page.isClosed() && !/Execution context was destroyed|Target .*closed/.test(e.message)) welcomeCloseErrors.push(`closing the welcome: ${e.message}`)
@@ -160,9 +161,9 @@ async function penpaContext (browser, { served, setup, contextOptions }) {
   return context
 }
 
-function penpaAddress (served, solve = false) {
-  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : '/')
-  return solve ? SOLVE_URL : PENPA_URL
+function penpaAddress (served, solve = false, edit = false) {
+  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : edit ? '/edit.html' : '/')
+  return solve ? SOLVE_URL : edit ? EDIT_URL : PENPA_URL
 }
 
 function onErrors (page, add) {

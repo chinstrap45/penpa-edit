@@ -79,6 +79,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
 .ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
+/* The Setter page's Problem / Solution switch: two buttons that read as one control, the shown layer filled. */
+.ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-bar-lift); border-radius: 6px; overflow: hidden; }
+.ui-layer { padding: 4px 12px; border: 0; background: transparent; color: var(--ui-btn-ink); font: inherit; cursor: pointer; }
+.ui-layer:hover { background: var(--ui-bar-lift); }
+.ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
+.ui-layer:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: -2px; }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it

@@ -25,7 +25,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
   and the name the pages speak in; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
   change notice, the autosave and the recorder subscribe to, none of them patching `Puzzle` for it (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
-  (the nightly upstream merge runs it, and the script's header says how, #431); `docs/gallery.html`, `docs/gallery.js` and
+  (the nightly upstream merge runs it, and the script's header says how, #431); `docs/edit.html` is the Setter page (#724, spec #723), built by the same script from `solve.html` with `EDIT_EDITS`, never edited by hand: the same `engine_bridge.js` and
+  `docs/ui/` run it with `window.solvePage.setterPage` set, which keeps an edit link in Edit mode and the clock, solved state, saved progress and crop off (`engine.isSetterPage`, `getLayer`, `setLayer`), and `openPenpa`'s `edit: true` opens it; `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to chinstrap45 button to `solve.html` (#364);

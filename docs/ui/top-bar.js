@@ -29,10 +29,55 @@
     return hours ? `${hours}:${minutes}:${rest}` : `${minutes}:${rest}`
   }
 
+  const LAYERS = [['problem', 'Problem'], ['solution', 'Solution']]
+
+  // The Setter page's bar: Undo and Redo, which follow the layer shown, and the switch between the layers.
+  function fillSetterBar (bar, undo, redo) {
+    window.uiKeys.describe('Page', [
+      { keys: UNDO_KEY, text: 'Undo' },
+      { keys: REDO_KEY, text: 'Redo' },
+      { keys: 'F2 / F3', text: 'Draw the Problem / the Solution' }
+    ])
+    const choices = LAYERS.map(([layer, label]) => {
+      const node = el('button', { type: 'button', role: 'radio', class: 'ui-layer' }, [label])
+      node.addEventListener('click', () => engine.setLayer(layer))
+      return { layer, node }
+    })
+    const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, choices.map((c) => c.node))
+    // A radio group takes the arrows to move between its radios, as the browser's own does.
+    group.addEventListener('keydown', (event) => {
+      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
+      if (step) {
+        const at = choices.findIndex((c) => c.layer === engine.getLayer())
+        const next = choices[(at + step + choices.length) % choices.length]
+        engine.setLayer(next.layer)
+        next.node.focus()
+        event.preventDefault()
+      }
+    })
+    const render = () => {
+      const { canUndo, canRedo } = engine.getState()
+      undo.node.toggleAttribute('disabled', !canUndo)
+      redo.node.toggleAttribute('disabled', !canRedo)
+      const shown = engine.getLayer()
+      choices.forEach(({ layer, node }) => {
+        node.setAttribute('aria-checked', String(layer === shown))
+        node.tabIndex = layer === shown ? 0 : -1
+      })
+    }
+    bar.append(undo.node, redo.node, el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' }), group)
+    engine.on('change', render)
+    render()
+  }
+
   onDeskReady(({ bar, cards }) => {
     // The shortcuts are Penpa+'s own keys (main.js), which the solve page passes on.
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
+    if (engine.isSetterPage) {
+      fillSetterBar(bar, undo, redo)
+      return
+    }
 
     const trial = createTrial()
     const tryButton = textButton('Try', 'Enter a guess you can keep or discard', () => {

@@ -327,7 +327,8 @@
   document.head.appendChild(chromeStyle)
 
   // All are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
-  const { THEME_KEY, THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData } = window.solvePage
+  // `setterPage` is edit.html's: it keeps an edit link in Edit mode, with the solver's clock, solved state, saved progress and crop off.
+  const { THEME_KEY, THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData, setterPage } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
 
   // MVP gap: Penpa+ keeps its theme in its `color_theme` cookie, which Penpa+'s own page shares. Taken off the list of
@@ -355,7 +356,7 @@
   window.advancecontrol_off = function () {}
 
   // Resolves when boot() has loaded the link's puzzle in solve mode; rejects with boot()'s error, or with the error of
-  // what follows it here. An edit link never resolves: the page reloads. A page with no link never resolves either.
+  // what follows it here. An edit link on solve.html never resolves: the page reloads. A page with no link never resolves either.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
   // The UI answers a rejected `ready` with its paste page, so no popup and none of Penpa+'s page may stay.
   function dropFailedLink (error) {
@@ -386,7 +387,9 @@
       // and the CSS keeps it hidden. Nothing here waits on it: `ready` never settles.
       return penpaBoot.apply(this, arguments)
     }
-    holdClockWhenSolved()
+    if (!setterPage) {
+      holdClockWhenSolved()
+    }
     UserSettings.outline_text = getCookie(OUTLINE_COOKIE) !== '0'
     const savedShortcuts = getCookie(SHORTCUTS_COOKIE)
     if (savedShortcuts !== null) {
@@ -398,7 +401,7 @@
     // From here `ready` settles; solve.html's own check at `pageshow` reads this.
     window.solvePage.bootStarted = true
     booting.then(() => {
-      if (pu.mmode !== 'solve') {
+      if (!setterPage && pu.mmode !== 'solve') {
         return reopenInSolveMode()
       }
       applyTheme(shownTheme())
@@ -407,6 +410,9 @@
         UserSettings.draw_edges = linkDrawEdges
       }
       bootDone = true
+      if (setterPage) {
+        return resolveBoot()
+      }
       if (localStorage.getItem(conflictOffKey()) === CONFLICT_OFF_FLAG && UserSettings.conflict_detection === CONFLICT_ON) {
         UserSettings.conflict_detection = CONFLICT_OFF_THIS_PUZZLE
       }
@@ -1149,7 +1155,7 @@
     return cell.right - cell.left
   }
 
-  let isCropWanted = true
+  let isCropWanted = !setterPage
 
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
   // square or has no thick frame.
@@ -1222,11 +1228,36 @@
     return null
   }
 
+  const LAYER_QA = { problem: 'pu_q', solution: 'pu_a' }
+
   const engine = {
     ready,
 
     // False when the page opened with no link: `ready` then never settles and no puzzle is loaded.
     hasPuzzle: hasPuzzleData(),
+
+    // True on edit.html, the Setter page: no clock, no solved state, no saved progress, and both layers drawable.
+    isSetterPage: Boolean(setterPage),
+
+    // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, what the solver is given) or 'solution' (`pu.pu_a`, the
+    // answer). Only the Setter page switches it; on the solve page it is always 'solution', as Penpa+'s solve mode sets.
+    getLayer () {
+      boardCanvas()
+      return pu.mode.qa === 'pu_q' ? 'problem' : 'solution'
+    },
+
+    setLayer (layer) {
+      boardCanvas()
+      if (!setterPage) {
+        throw new Error('engine.setLayer: only the Setter page switches layers')
+      }
+      if (!Object.hasOwn(LAYER_QA, layer)) {
+        throw new RangeError(`engine.setLayer: the layer is 'problem' or 'solution', got ${String(layer)}`)
+      }
+      pu.mode_qa(LAYER_QA[layer])
+      // The border colour F2 and F3 give each layer (main.js checkFunctionKeys).
+      document.getElementById('dvique').style.borderColor = layer === 'problem' ? Color.BLACK_LIGHT : Color.GREEN_LIGHT
+    },
 
     // The page's theme, 'light' or 'dark': read without a puzzle open, which `getSettings` needs.
     getShownTheme () {
@@ -1695,7 +1726,7 @@
     // Turns the cropping of a blank ring on or off (on at first) and applies it now. The crop is made again after every redraw.
     setCropWanted (wanted) {
       boardCanvas()
-      isCropWanted = Boolean(wanted)
+      isCropWanted = Boolean(wanted) && !setterPage
       cropBlankRing()
     },
 
