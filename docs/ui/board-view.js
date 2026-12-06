@@ -435,13 +435,8 @@
 
   const rangeBetween = (a, b) => ({ row1: Math.min(a.row, b.row), col1: Math.min(a.col, b.col), row2: Math.max(a.row, b.row), col2: Math.max(a.col, b.col) })
 
-  // The range the labels are cut to: the rectangle from the first press to the pointer while the range is picked, else the saved one.
-  function shownRange () {
-    if (isPicking && isPickingRange && rangeFirst) {
-      return rangeBetween(rangeFirst, pointed ?? rangeFirst)
-    }
-    return savedRangeInGrid()
-  }
+  // The range the labels are cut to: the saved one, through both presses of Pick range too, so the labels change once, when the second press saves.
+  const shownRange = savedRangeInGrid
 
   // The labels of the rows and columns inside the range, numbered as they were: a cut label leaves the others where they are.
   function withinRange (labels, range) {

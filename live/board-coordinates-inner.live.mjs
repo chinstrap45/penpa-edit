@@ -726,17 +726,23 @@ describe('Pick range, the labelled cells (#697)', () => {
     await context.close()
   })
 
-  it('cuts the labels while the second corner is pointed, with the numbers where they are, and fills the rectangle', async () => {
+  it('leaves the labels as saved through both presses, with only the fill following the pointer', async () => {
     const { context, page } = await open()
     await startRange(page)
+    const same = async (what) => assert.deepEqual((await labels(page)).map((l) => [l.axis, l.side, l.text]), saved, what)
+    await page.mouse.move(2, 2)
+    const saved = (await labels(page)).map((l) => [l.axis, l.side, l.text])
     await press(page, 1, 1)
+    await same('after the first press')
     const { x, y } = await cellAt(page, 3, 4)
     await page.mouse.move(x, y)
-    await settleTo(() => texts(page, 'column'), range(2, 4), 'columns 2 to 5')
-    assert.deepEqual(await texts(page, 'row'), range(2, 3), 'rows 2 to 4')
+    await settleTo(async () => (await page.locator('.ui-pick-shade').boundingBox())?.width > 3 * (await cellSize(page)), true, 'the fill follows the pointer')
+    await same('with the pointer over another cell')
     const shade = await page.locator('.ui-pick-shade').boundingBox()
     const cell = await cellSize(page)
     assert.ok(Math.abs(shade.width - 4 * cell) < 2 && Math.abs(shade.height - 3 * cell) < 2, 'the fill is the rectangle')
+    await page.keyboard.press('Escape')
+    await same('after Escape')
     await context.close()
   })
 
