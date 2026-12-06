@@ -10,15 +10,34 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
-  // The five display options, by name. Each keeps the key and value it was first saved as, so a setting made then holds
-  // (two keys no longer say what they are). Most save their off state, so an unset key is on.
+  // The six display options, by name. Each keeps the key and value it was first saved as, so a setting made then holds
+  // (two keys no longer say what they are). Some save their off state, so an unset key is on.
   const OPTIONS = {
     coordinates: { key: 'chinstrap-solve-grid-numbers-v1', stored: '1', storedIsOn: true, redo: 'refit' },
     crop: { key: 'chinstrap-solve-crop-blank-border-off-v1', stored: '1', storedIsOn: false, redo: 'crop' },
     innerGridOnly: { key: 'chinstrap-solve-number-grid-only-v1', stored: 'all', storedIsOn: false, redo: 'refit' },
-    farLabels: { key: 'chinstrap-solve-labels-all-sides-v1', stored: 'off', storedIsOn: false, redo: 'refit' },
-    selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' }
+    // v2: v1 saved `off` and read absent as on. Now absent is off, so a v1 `off` still reads as off, and the migration below carries an on over.
+    farLabels: { key: 'chinstrap-solve-labels-all-sides-v2', stored: '1', storedIsOn: true, redo: 'refit' },
+    selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' },
+    coordinatesBold: { key: 'chinstrap-solve-coordinates-bold-v1', stored: '1', storedIsOn: true, redo: 'look' }
   }
+  // The coordinate labels' look, each under its own key and absent at its default.
+  const LABELS_V1_KEY = 'chinstrap-solve-labels-all-sides-v1'
+  const SIZE_CHOICES = Array.from({ length: 21 }, (_, i) => 20 + i * 5)
+  // Saved ink: a #rrggbb colour (both themes), this (the colour the labels had before the look was adjustable, which follows the theme), or nothing (the quiet default).
+  const PAGE_TEXT_INK = 'page-text'
+  const QUIET_INK = { light: '#8a8a8a', dark: '#f3f4f6' }
+  const TEXT_INK = { light: '#111827', dark: '#f3f4f6' }
+  const isColour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+  const LOOK = {
+    size: { key: 'chinstrap-solve-coordinates-size-v1', fallback: 60, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in percent' },
+    ink: { key: 'chinstrap-solve-coordinates-ink-v1', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
+    band: { key: 'chinstrap-solve-coordinates-band-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour' },
+    highlight: { key: 'chinstrap-solve-coordinates-highlight-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour' }
+  }
+  // What a browser that turned the coordinates on before the look was adjustable saw: the 19px bold labels on all four sides.
+  const MIGRATED_KEY = 'chinstrap-solve-coordinates-look-migrated-v1'
+  const LEGACY_LOOK = { size: 100, ink: PAGE_TEXT_INK, band: '#e4e1d8' }
   // How bright the dark theme draws the board, in percent of its own colours (desk.css).
   const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
@@ -28,6 +47,63 @@
   const LABEL_MATCH_PX = 1
 
   let body = null
+
+  // Once, on the first load of this version: a browser that had the coordinates on keeps the look it had, as its own choice.
+  function migrateLook () {
+    if (localStorage.getItem(MIGRATED_KEY) !== null) {
+      return
+    }
+    if (localStorage.getItem(OPTIONS.coordinates.key) !== null) {
+      for (const name of Object.keys(LEGACY_LOOK)) {
+        localStorage.setItem(LOOK[name].key, JSON.stringify(LEGACY_LOOK[name]))
+      }
+      localStorage.setItem(OPTIONS.coordinatesBold.key, OPTIONS.coordinatesBold.stored)
+      if (localStorage.getItem(LABELS_V1_KEY) !== 'off') {
+        localStorage.setItem(OPTIONS.farLabels.key, OPTIONS.farLabels.stored)
+      }
+    }
+    localStorage.setItem(MIGRATED_KEY, '1')
+  }
+  migrateLook()
+
+  function getLook (name) {
+    const { key, fallback, isValid, what } = LOOK[name]
+    return readStored(key, isValid, fallback, what)
+  }
+
+  // On the card's body, as the brightness is. An unset band or highlight colour leaves desk.css's own.
+  function showLook () {
+    const size = getLook('size')
+    body.style.setProperty('--ui-coord-size', String(size / 100))
+    const ink = getLook('ink')
+    for (const theme of ['light', 'dark']) {
+      body.style.setProperty(`--ui-coord-ink-${theme}`, ink === null ? QUIET_INK[theme] : ink === PAGE_TEXT_INK ? TEXT_INK[theme] : ink)
+    }
+    body.style.setProperty('--ui-coord-weight', isWanted('coordinatesBold') ? '700' : '400')
+    for (const [name, property] of [['band', '--ui-coord-band'], ['highlight', '--ui-coord-highlight']]) {
+      const colour = getLook(name)
+      if (colour === null) {
+        body.style.removeProperty(property)
+      } else {
+        body.style.setProperty(property, colour)
+      }
+    }
+  }
+
+  // A value at its default is not saved. The gutter follows the size, so a size change refits the board.
+  function setLook (name, value) {
+    const { key, fallback } = LOOK[name]
+    storeFlag(key, JSON.stringify(value), value !== fallback)
+    showLook()
+    if (name === 'size') {
+      drawCoordinates()
+      if (!isZoomed) {
+        fitBoard()
+      }
+    }
+  }
+
+  const resetLook = (name) => setLook(name, LOOK[name].fallback)
 
   let cellPx = null
   // True from the solver's first - or + until Fit (or a layout reset) refits the board.
@@ -235,6 +311,9 @@
     if (redo === 'bands') {
       storeFlag(key, stored, wanted === storedIsOn)
       markSelectedLabels()
+    } else if (redo === 'look') {
+      storeFlag(key, stored, wanted === storedIsOn)
+      showLook()
     } else {
       storeAndRefit(key, stored, wanted === storedIsOn)
     }
@@ -372,6 +451,7 @@
   function mount (boardBody) {
     body = boardBody
     showBrightness(getBrightness())
+    showLook()
     engine.mount(body)
     engine.setCropWanted(isWanted('crop'))
     boardBox = body.firstElementChild
@@ -423,6 +503,13 @@
     forgetZoom: () => { isZoomed = false },
     isWanted,
     setWanted,
+    SIZE_CHOICES,
+    getLook,
+    PAGE_TEXT_INK,
+    QUIET_INK,
+    TEXT_INK,
+    setLook,
+    resetLook,
     BRIGHTNESS_CHOICES,
     getBrightness,
     setBrightness

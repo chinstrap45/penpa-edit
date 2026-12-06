@@ -423,8 +423,25 @@ export async function loadLink (page, link) {
   await waitForDesk(page)
 }
 
-export async function openSolvePage (browser, query, options = {}) {
-  const opened = await openPenpa(browser, query, { solve: true, contextOptions: DESK_SIZE, ...options })
+// What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
+// coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
+// localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
+// reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
+export const OLD_COORDINATE_LOOK = {
+  'chinstrap-solve-coordinates-size-v1': '100',
+  'chinstrap-solve-coordinates-ink-v1': '"page-text"',
+  'chinstrap-solve-coordinates-band-v1': '"#e4e1d8"',
+  'chinstrap-solve-coordinates-bold-v1': '1',
+  'chinstrap-solve-labels-all-sides-v2': '1',
+  'chinstrap-solve-coordinates-look-migrated-v1': '1'
+}
+
+export async function openSolvePage (browser, query, { look = 'old', storage = {}, contextOptions, ...options } = {}) {
+  const entries = { ...(look === 'old' ? OLD_COORDINATE_LOOK : {}), ...storage }
+  const storageState = options.served && Object.keys(entries).length
+    ? { cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value })) }] }
+    : undefined
+  const opened = await openPenpa(browser, query, { solve: true, contextOptions: { ...(contextOptions ?? DESK_SIZE), storageState }, ...options })
   await waitForDesk(opened.page)
   return opened
 }
