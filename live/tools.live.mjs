@@ -580,7 +580,9 @@ describe('the Mouse card and the title bar', () => {
     [{ mode: 'combi', submode: 'linex' }, 'Line x', [['Right click', '× on the edge → clear'],
       ['Drag', 'line through cell centres; starting on a line: clear it'], ['Right drag', 'from an edge: × on each edge it passes; starting on a ×: clear them']]],
     [{ mode: 'combi', submode: 'linedir' }, 'Line x<>', [['Right click', 'edge: × → arrowhead one way → the other way → clear'], ['Drag', 'line through cell centres; starting on a line: clear it'],
-      ['Right drag', 'from a cell toward an edge: arrowhead on that edge pointing that way → clear (same way); ' +
+      ['Right drag', 'through cell centres: line, and on each edge it crosses an arrowhead pointing the way of the drag; ' +
+        'starting on a line with a same-way arrowhead: clear them; ' +
+        'from a cell toward an edge: arrowhead on that edge pointing that way → clear (same way); ' +
         'from an edge: × on each edge it passes (starting on a mark: as a right click there; starting on the last arrowhead: clear the marks it passes)']]],
     [{ mode: 'number', submode: '7' }, 'Number Candidates', [['Left click', 'only that cell selected'],
       ['Drag', 'many cells selected'], ['Digit', 'candidate in the selected cells, again: removed'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],

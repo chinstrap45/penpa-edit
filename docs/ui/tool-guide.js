@@ -256,7 +256,9 @@
       left: NOTHING,
       right: `edge: × → arrowhead one way → the other way → ${CYCLE_END}`,
       drag: `line through cell centres; ${clearing('a line')}`,
-      more: [['Right drag', `from a cell toward an edge: arrowhead on that edge pointing that way → ${CYCLE_END} (same way); ` +
+      more: [['Right drag', 'through cell centres: line, and on each edge it crosses an arrowhead pointing the way of the drag; ' +
+                'starting on a line with a same-way arrowhead: clear them; ' +
+                `from a cell toward an edge: arrowhead on that edge pointing that way → ${CYCLE_END} (same way); ` +
                 'from an edge: × on each edge it passes (starting on a mark: as a right click there; starting on the last arrowhead: clear the marks it passes)']]
     },
     'combi/yajilin': {
