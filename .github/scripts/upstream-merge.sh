@@ -62,7 +62,7 @@ for file in ${owned:+"${owned_files[@]}"}; do
   fi
 done
 
-# solve.html is built from index.html: rebuild it so an upstream change to index.html reaches it. A build that
+# solve.html and edit.html are built from index.html: rebuild them so an upstream change to index.html reaches it. A build that
 # fails (upstream moved text an edit of live/build-solve.mjs names) leaves nothing merged and says which edit.
 if [[ -f live/build-solve.mjs ]]; then
   if ! build_error=$(node live/build-solve.mjs 2>&1); then
@@ -70,7 +70,7 @@ if [[ -f live/build-solve.mjs ]]; then
     git merge --abort
     exit 1
   fi
-  git add docs/solve.html
+  git add docs/solve.html docs/edit.html
 fi
 
 message=(-m "Merge $upstream")
