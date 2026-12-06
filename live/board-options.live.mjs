@@ -1,10 +1,10 @@
-// The board's seven display options: each is saved under the key and value it was first saved with, so a setting made
+// The board's eight display options: each is saved under the key and value it was first saved with, so a setting made
 // before the options had one table still holds, and a reload keeps each. `isWanted` and `setWanted` read and write them by name.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, showSection } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { SWITCH, CORNER_SWITCH, boardLinkOf } from './board-coordinates.mjs'
+import { SWITCH, CORNER_SWITCH, LETTERS_SWITCH, boardLinkOf } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -17,7 +17,8 @@ const OPTIONS = [
   { name: 'farLabels', key: 'chinstrap-solve-labels-all-sides-v2', stored: '1', storedMeansOn: true, wantedAtFirst: false },
   { name: 'selectionBand', key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedMeansOn: false, wantedAtFirst: true },
   { name: 'coordinatesBold', key: 'chinstrap-solve-coordinates-bold-v1', stored: '1', storedMeansOn: true, wantedAtFirst: false },
-  { name: 'cornerName', key: 'chinstrap-solve-coordinates-corner-name-v1', stored: '1', storedMeansOn: true, wantedAtFirst: false }
+  { name: 'cornerName', key: 'chinstrap-solve-coordinates-corner-name-v1', stored: '1', storedMeansOn: true, wantedAtFirst: false },
+  { name: 'letters', key: 'chinstrap-solve-coordinates-letters-v1', stored: '1', storedMeansOn: true, wantedAtFirst: false }
 ]
 
 const isWanted = (page, name) => page.evaluate((n) => window.boardView.isWanted(n), name)
@@ -68,4 +69,34 @@ describe('the corner name switch (#699)', () => {
     assert.match(await switchIn(page).evaluate((n) => n.parentElement.title), /square cells/)
     await context.close()
   })
+})
+
+describe('the Letters switch (#698)', () => {
+  const switchIn = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: LETTERS_SWITCH })
+  const showPage = async (page) => { await openSettings(page); await showSection(page, 'Page') }
+
+  it('is a sub-setting of the coordinates, hidden while they are off, and enabled on a square grid', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true })
+    await showPage(page)
+    assert.equal(await switchIn(page).isVisible(), false, 'hidden while the coordinates are off')
+    await closeSettings(page)
+    await flipSettingsSwitch(page, SWITCH)
+    await showPage(page)
+    assert.equal(await switchIn(page).isVisible(), true)
+    assert.equal(await switchIn(page).evaluate((n) => n.disabled), false)
+    await context.close()
+  })
+
+  it('is disabled, with a tooltip saying why, on a grid that is not square', async () => {
+    const { context, page } = await open6Hex()
+    await flipSettingsSwitch(page, SWITCH)
+    await showPage(page)
+    assert.equal(await switchIn(page).evaluate((n) => n.disabled), true)
+    assert.match(await switchIn(page).evaluate((n) => n.parentElement.title), /square cells/)
+    await context.close()
+  })
+
+  async function open6Hex () {
+    return openSolvePage(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
+  }
 })

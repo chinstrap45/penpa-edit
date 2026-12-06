@@ -9,6 +9,7 @@ export const FAR_SWITCH = 'Labels on all four sides'
 
 export const SELECTION_SWITCH = 'Highlight the selected row and column'
 export const CORNER_SWITCH = 'Name selected cells in the top-left corner'
+export const LETTERS_SWITCH = 'Letters for the labels before 1'
 
 // Cell centres and labels may differ by rounding.
 export const SLACK_PX = 1.5
