@@ -6,12 +6,15 @@
 // The engine fields canonical state (`live/canonical-state.mjs`) is written from, as plain JSON data, so a state read
 // from a live page and one read back from a recording file are the same. The timer and the progress kept in storage
 // under `md5(pu.url)` are never read. Global, so the live tests read the page with the same function.
+// A setter's page (any mode but Solve) adds the Problem layer and the cells of the grid, which Box changes.
 function readEngineState () {
   const plain = (board) => Object.fromEntries(Object.entries(pu[board]).map(([k, v]) => [k, v instanceof Stack ? v.__a : v]))
   const editMode = pu.mode[pu.mode.qa].edit_mode
   // The third element, the input orientation `set_orientation` stores, exists only once a mode has set one.
   const [submode, style, orientation = null] = pu.mode[pu.mode.qa][editMode]
+  const setter = pu.mmode === 'solve' ? {} : { pu_q: plain('pu_q'), pu_q_col: plain('pu_q_col'), centerlist: pu.centerlist }
   return JSON.parse(JSON.stringify({
+    ...setter,
     pu_a: plain('pu_a'),
     pu_a_col: plain('pu_a_col'),
     mode: { qa: pu.mode.qa, edit_mode: editMode, submode, style, orientation },
@@ -54,7 +57,9 @@ function readEngineState () {
   function modeStep (p) {
     const mode = p.mode[p.mode.qa].edit_mode
     const [submode, style, orientation] = p.mode[p.mode.qa][mode]
-    return mode === 'number' ? { kind: 'mode', mode, submode, style, orientation } : { kind: 'mode', mode, submode, style }
+    // A setter's tool is per layer, and switching the layer (`mode_qa`) ends in a `mode_set`.
+    const layer = p.mmode === 'solve' ? {} : { layer: p.mode.qa }
+    return mode === 'number' ? { kind: 'mode', ...layer, mode, submode, style, orientation } : { kind: 'mode', ...layer, mode, submode, style }
   }
 
   // The hook (tool_calls.js) reports an outermost call, so a call the engine makes from inside another is not a step of its own, and
