@@ -248,7 +248,11 @@ describe('a sudoku with blank rows and columns added on the solve page', () => {
       await clickCell(page, y * size + x)
       for (const key of digits) await page.keyboard.press(key)
     }
-    const resize = (page, sides, change) => page.evaluate(([list, by]) => list.forEach((side) => engine.changeSize(side, by)), [sides, change])
+    // The board moves a frame or two after a size change, and a cell clicked in that gap is missed.
+    const resize = async (page, sides, change) => {
+      await page.evaluate(([list, by]) => list.forEach((side) => engine.changeSize(side, by)), [sides, change])
+      await afterChange(page)
+    }
     const marks = (page) => page.evaluate(marksInPage, [corner.cell, centre.cell])
     async function openMarked (t, options) {
       const opened = await openSolvePage(browser(), (await readRecording(id)).header.source, options)

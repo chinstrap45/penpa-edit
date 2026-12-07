@@ -5,8 +5,13 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 :root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-base: 60px; --ui-bar-height: var(--ui-bar-base); --ui-text-scale: 1; }
 .wa-dark { --ui-ink: #e3e6eb; }
 /* The desk, its cards and its bar; the loading screen, the failure message and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
-:root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
-.wa-dark, .boot-dark .boot { --ui-desk-ground: #16181d; --ui-card-fill: #22252c; --ui-head-fill: #2b2f38; --ui-card-edge: #3a3f4b; --ui-board-fill: var(--ui-card-fill); }
+/* The `-plain` colours are hex on purpose: Chromium drops a near-grey hex's hue in an oklch mix, so the Solution tint stays amber; the same colour written in oklch mixes to mauve. */
+:root { --ui-desk-plain: #e7e4dc; --ui-card-plain: #fbfaf7; --ui-head-plain: #ece8de; --ui-bar-plain: #2b2f38; }
+:root { --ui-desk-ground: var(--ui-desk-plain); --ui-card-fill: var(--ui-card-plain); --ui-head-fill: var(--ui-head-plain); --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: var(--ui-bar-plain); }
+.wa-dark, .boot-dark .boot { --ui-desk-plain: #16181d; --ui-card-plain: #22252c; --ui-head-plain: #2b2f38; --ui-desk-ground: var(--ui-desk-plain); --ui-card-fill: var(--ui-card-plain); --ui-head-fill: var(--ui-head-plain); --ui-card-edge: oklch(0.3678 0.0217 267.44); --ui-board-fill: var(--ui-card-plain); }
+/* The Setter page while the Solution layer is drawn (top-bar.js sets the class): amber in every surface but the board, so the colours a setter draws with read true. */
+:root.ui-solution-layer { --ui-tint: oklch(0.75 0.15 70); --ui-desk-ground: color-mix(in oklch, var(--ui-desk-plain) 82%, var(--ui-tint)); --ui-card-fill: color-mix(in oklch, var(--ui-card-plain) 93%, var(--ui-tint)); --ui-head-fill: color-mix(in oklch, var(--ui-head-plain) 80%, var(--ui-tint)); --ui-bar-fill: color-mix(in oklch, var(--ui-bar-plain) 72%, var(--ui-tint)); }
+:root.ui-solution-layer.wa-dark { --ui-desk-ground: color-mix(in oklch, var(--ui-desk-plain) 73%, var(--ui-tint)); --ui-card-fill: color-mix(in oklch, var(--ui-card-plain) 85%, var(--ui-tint)); --ui-head-fill: color-mix(in oklch, var(--ui-head-plain) 67%, var(--ui-tint)); --ui-bar-fill: color-mix(in oklch, var(--ui-bar-plain) 58%, var(--ui-tint)); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
 
 /* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, pills, circles and Web Awesome's own. */
@@ -87,6 +92,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-layer { padding: 4px 12px; border: 0; background: transparent; color: var(--ui-btn-ink); font: inherit; cursor: pointer; }
 .ui-layer:hover { background: var(--ui-bar-lift); }
 .ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
+.ui-solution-layer .ui-layer[aria-checked="true"] { background: oklch(0.55 0.14 60); }
 .ui-layer:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: -2px; }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -423,8 +429,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: var(--ui-label-ink); }
 
 .ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); }
+.ui-dark .ui-card-board { background: var(--ui-board-fill); }
 .ui-root.ui-dark { --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
 .ui-dark .ui-head { background: var(--ui-head-fill); border-bottom-color: var(--ui-card-edge); color: #b9bfcb; }
+/* On the amber ground the usual inks fall below WCAG AA contrast, so the Solution layer draws these stronger. */
+.ui-solution-layer .ui-root:not(.ui-dark) .ui-head { color: var(--ui-note-ink); }
+.ui-solution-layer .ui-dark .ui-head, .ui-solution-layer .ui-dark .ui-preset-save::part(base) { color: var(--ui-head-ink); }
 .ui-dark .ui-card-rules .ui-body { color: #d3d7de; }
 .ui-dark .ui-rules-line a { color: #8fb4ff; }
 .ui-dark .ui-paused { background: #2b2f38; color: #e3e6eb; }
@@ -647,7 +657,7 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-saved-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-saved-time { flex: none; opacity: .75; }
 .ui-saved-empty { margin: 0; }
-.ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
+.ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: calc(var(--ui-bar-z) - 1); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-saved-notice[hidden] { display: none; }
 wa-dialog.ui-share { --width: 560px; }
 wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 12px; }
@@ -694,6 +704,7 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-answer-warn { color: oklch(0.5 0.15 40); }
 .wa-dark .ui-answer-warn { color: oklch(0.78 0.12 55); }
 .ui-answer-sep { margin: 6px 0 4px; font-size: 11px; color: var(--ui-label-ink); text-transform: uppercase; letter-spacing: .06em; }
+.ui-dark .ui-answer-sep { color: oklch(0.75 0.015 264); }
 .ui-answer-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--ui-card-edge); font-size: 12px; display: flex; gap: 8px; align-items: center; }
 .ui-answer-foot span { flex: 1; color: var(--ui-note-ink); }
 .ui-answer-reset { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); cursor: pointer; }

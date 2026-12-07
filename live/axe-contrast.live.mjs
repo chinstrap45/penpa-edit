@@ -1,17 +1,28 @@
 // WCAG AA colour contrast on `solve.html`, read by axe-core's `color-contrast` rule on the loaded page: with a puzzle
 // loaded, with Settings open, with another dialog open and on the welcome dialog, in each theme. A planted low-contrast
 // colour must fail it, so a pass is a check that can fail.
+// `edit.html` is read once in each theme: a puzzle loaded, the Solution layer drawn.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection, SITE_NAME } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openPenpa, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection, waitForDesk, DESK_SIZE, SITE_NAME } from './page.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
 async function openIn (theme, { welcome = false, look } = {}) {
-  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome, look, served: true })
+  return readyForAxe(await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome, look, served: true }), theme)
+}
+
+async function openSetterIn (theme) {
+  const opened = await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true, served: true, contextOptions: DESK_SIZE })
+  await waitForDesk(opened.page)
+  return readyForAxe(opened, theme)
+}
+
+async function readyForAxe (opened, theme) {
   await opened.page.addScriptTag({ path: AXE_SOURCE })
   await addContrastHelpers(opened.page)
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.
@@ -120,6 +131,16 @@ for (const theme of ['light', 'dark']) {
       t.after(() => context.close())
       await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Add or remove rows and columns' }).click()
       await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page), [])
+    })
+
+    it('holds on the Setter page with the Solution layer drawn (#783)', async (t) => {
+      const { context, page } = await openSetterIn(theme)
+      t.after(() => context.close())
+      await page.getByRole('radio', { name: 'Solution', exact: true }).click()
+      await settleTo(() => page.evaluate(() => engine.getLayer()), 'solution')
+      await page.mouse.move(0, 0)
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
     })
