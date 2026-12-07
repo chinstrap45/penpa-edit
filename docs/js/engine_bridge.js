@@ -1331,6 +1331,82 @@
     return null
   }
 
+  // The grid types the Setter page's New grid offers, with the fields of Penpa+'s own New grid dialog each takes (`nb_*`, general.js `make_class`).
+  // A field is `{ key, label, kind: 'number' | 'choice' | 'toggle', value }`, plus `min` and `max` or `options: [[value, label]]`. A type is
+  // `{ label, fields, refusal(values), write(values) }`: `refusal` is the message for values the fields alone cannot refuse, `write` puts them in Penpa+'s boxes.
+  const numberField = (key, label, value, min, max) => ({ key, label, kind: 'number', value, min, max })
+  const SUDOKU_SIZE_BOXES = { 8: 'nb_sudoku6', 6: 'nb_sudoku5', 4: 'nb_sudoku8' }
+  const SUDOKU_CLUE_BOXES = { all: 'nb_sudoku2', topLeft: 'nb_sudoku3' }
+  const GRID_TYPES = {
+    square: {
+      label: 'Square',
+      fields: [
+        numberField('columns', 'Columns', 10, 1, 100),
+        numberField('rows', 'Rows', 10, 1, 100),
+        numberField('spaceOver', 'White space above', 0, 0, 20),
+        numberField('spaceUnder', 'White space below', 0, 0, 20),
+        numberField('spaceLeft', 'White space on the left', 0, 0, 20),
+        numberField('spaceRight', 'White space on the right', 0, 0, 20)
+      ],
+      refusal: (v) => (v.spaceOver + v.spaceUnder >= v.rows || v.spaceLeft + v.spaceRight >= v.columns)
+        ? 'The white space has to leave at least one row and one column of the grid.'
+        : null,
+      write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows, nb_space1: v.spaceOver, nb_space2: v.spaceUnder, nb_space3: v.spaceLeft, nb_space4: v.spaceRight })
+    },
+    sudoku: {
+      label: 'Sudoku',
+      fields: [
+        { key: 'size', label: 'Size', kind: 'choice', value: 9, options: [[9, '9\u00d79'], [8, '8\u00d78'], [6, '6\u00d76'], [4, '4\u00d74']] },
+        { key: 'outsideClues', label: 'Outside clues', kind: 'choice', value: 'none', options: [['none', 'None'], ['all', 'On every side'], ['topLeft', 'Top and left only']] },
+        { key: 'diagonalDown', label: 'Diagonal from top left to bottom right', kind: 'toggle', value: false },
+        { key: 'diagonalUp', label: 'Diagonal from top right to bottom left', kind: 'toggle', value: false }
+      ],
+      refusal: () => null,
+      write: (v) => writeBoxes({
+        nb_sudoku1: v.diagonalDown,
+        nb_sudoku4: v.diagonalUp,
+        ...Object.fromEntries(Object.entries(SUDOKU_CLUE_BOXES).map(([clues, box]) => [box, v.outsideClues === clues])),
+        ...Object.fromEntries(Object.entries(SUDOKU_SIZE_BOXES).map(([size, box]) => [box, v.size === Number(size)]))
+      })
+    },
+    kakuro: {
+      label: 'Kakuro',
+      fields: [numberField('columns', 'Columns', 10, 1, 100), numberField('rows', 'Rows', 10, 1, 100)],
+      refusal: () => null,
+      write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows })
+    }
+  }
+
+  // Penpa+'s New grid boxes, by id: a checkbox takes a boolean, the rest a value.
+  function writeBoxes (values) {
+    for (const [id, value] of Object.entries(values)) {
+      const box = document.getElementById(id)
+      if (typeof value === 'boolean') {
+        box.checked = value
+      } else {
+        box.value = value
+      }
+    }
+  }
+
+  const fieldRefusal = (field, value) => {
+    if (field.kind === 'number') {
+      return Number.isInteger(value) && value >= field.min && value <= field.max ? null : `${field.label} is a whole number from ${field.min} to ${field.max}.`
+    }
+    if (field.kind === 'choice') {
+      return field.options.some(([option]) => option === value) ? null : `${field.label} is not one of its choices.`
+    }
+    return typeof value === 'boolean' ? null : `${field.label} is on or off.`
+  }
+
+  // Penpa+ keeps these fields across a new board, since it is the same document; a puzzle of its own starts without the last one's.
+  function resetPuzzleFields () {
+    for (const id of ['saveinfotitle', 'saveinfoauthor', 'saveinfosource', 'saveinforules', 'custom_message']) {
+      document.getElementById(id).value = ''
+    }
+    answerCheckBoxes().forEach((box) => { box.checked = false })
+  }
+
   const engine = {
     ready,
 
@@ -1402,6 +1478,46 @@
       requireSetterPage('loadLink')
       const refusal = await loadLinkOf(text.trim())
       return refusal === null ? { loaded: true } : { loaded: false, message: refusal }
+    },
+
+    // The grid types New grid offers, each `{ type, label, fields }`; see GRID_TYPES for a field.
+    listGridTypes () {
+      return Object.entries(GRID_TYPES).map(([type, { label, fields }]) => ({ type, label, fields: fields.map((field) => ({ ...field })) }))
+    },
+
+    // The Setter page's New grid: makes a grid of `type` the way Penpa+'s New grid dialog does, from `values` (the `key`s of that type's fields; one left out
+    // takes the field's value), and opens it as a new Saved puzzles entry, so the open puzzle stays as its own, reloading the page on it.
+    // Resolves `{ created: false, message }` and leaves the open puzzle for values it refuses.
+    // MVP gap: writes the boxes of Penpa+'s New grid dialog and calls `create_newboard()`, then reloads on the link that makes.
+    async newGrid (type, values = {}) {
+      boardCanvas()
+      requireSetterPage('newGrid')
+      if (!Object.hasOwn(GRID_TYPES, type)) {
+        throw new RangeError(`engine.newGrid: no grid type ${String(type)}`)
+      }
+      const { fields, refusal, write } = GRID_TYPES[type]
+      const unknown = Object.keys(values).filter((key) => !fields.some((field) => field.key === key))
+      if (unknown.length > 0) {
+        throw new RangeError(`engine.newGrid: ${type} has no field ${unknown.join(', ')}`)
+      }
+      const given = Object.fromEntries(fields.map((field) => [field.key, Object.hasOwn(values, field.key) ? values[field.key] : field.value]))
+      const message = fields.map((field) => fieldRefusal(field, given[field.key])).find((text) => text !== null) ?? refusal(given)
+      if (message !== null) {
+        return { created: false, message }
+      }
+      // Saved first, so the puzzle open now is kept as it is when the new one takes the page.
+      await SavedPuzzles.whenWritten()
+      UserSettings.gridtype = type
+      write(given)
+      resetPuzzleFields()
+      const before = pu
+      // The page may draw cells past what Penpa+'s own New grid takes (create_newboard refuses a size over PENPA_CELL_SIZE_MAX, in silence); the reload refits.
+      withFields(UserSettings, { _displaysize: Math.min(UserSettings._displaysize, PENPA_CELL_SIZE_MAX) }, () => create_newboard())
+      if (pu === before) {
+        throw new Error(`engine.newGrid: Penpa+ made no ${type} grid from ${JSON.stringify(given)}`)
+      }
+      pu.checkall_status()
+      return await SavedPuzzles.openAsNew() ? { created: true } : { created: false, message: 'The grid was made, but could not be kept in Saved puzzles.' }
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.

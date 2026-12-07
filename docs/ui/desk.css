@@ -632,6 +632,7 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-load-form { display: flex; flex-direction: column; gap: 8px; }
 .ui-load-problem { white-space: pre-line; margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-load-problem[hidden] { display: none; }
+.ui-new-grid-fields { display: flex; flex-direction: column; gap: 8px; }
 
 /* The Setter page's Answer check card (#726). */
 .ui-card-answer .ui-body { overflow: auto; padding: 10px 12px; }
