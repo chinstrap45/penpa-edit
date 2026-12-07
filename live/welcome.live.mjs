@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { settleTo } from './settle.mjs'
-import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, pretendHidden, setPageHidden, showSection, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, pretendHidden, setPageHidden, showSection, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN, SITE_NAME } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
 
-const welcome = (page) => page.getByRole('dialog', { name: 'Welcome to chinstrap45' })
+const welcome = (page) => page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` })
 // The dialog's own element, which holds its slotted text and buttons; the role above is its inner <dialog>, in a shadow root.
 const welcomeBox = (page) => page.locator('wa-dialog.ui-welcome')
 const startButton = (page) => welcomeBox(page).getByRole('button', { name: 'Start solving', exact: true })

@@ -201,6 +201,8 @@ export const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
 export const WELCOME_KEY = 'chinstrap-solve-tour-v1'
 export const WELCOME_SEEN = 'seen'
 
+export const SITE_NAME = 'Penpa (chinstrap45 fork)'
+
 export const GIVEN_CELL = 0
 // Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which index.html does not have).
 export const BLACK_SURFACE = 4

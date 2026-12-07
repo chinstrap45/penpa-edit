@@ -1,7 +1,7 @@
 // Served over one origin so the two pages share the progress store. The timer is not checked: it is a running clock.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
+import { board, DIGIT_CELL, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk, SITE_NAME } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -11,7 +11,7 @@ const PENPA_CELL = 15
 
 const entered = async (page) => (await board(page)).entered
 const open = (page) => page.getByRole('button', { name: 'Penpa+', exact: true })
-const backButton = (page) => page.getByRole('button', { name: 'Back to chinstrap45', exact: true })
+const backButton = (page) => page.getByRole('button', { name: `Back to ${SITE_NAME}`, exact: true })
 const waitForPenpa = (page) => page.waitForFunction(() => typeof pu !== 'undefined' && !document.querySelector('section[aria-label="Board"]'))
 
 async function openWithEntries () {
@@ -66,7 +66,7 @@ describe('the Penpa+ button', () => {
   })
 })
 
-describe('the Back to chinstrap45 button on index.html', () => {
+describe('the Back to Penpa (chinstrap45 fork) button on index.html', () => {
   it('opens solve.html with every entry made on index.html', async () => {
     const { context, page, link } = await openWithEntries()
     await open(page).click()
@@ -104,7 +104,7 @@ describe('the Back to chinstrap45 button on index.html', () => {
   it('is not on index.html in edit mode', async () => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     assert.equal(await page.locator('#top_button #savetext').count(), 1, 'Penpa+\'s top row is on the page')
-    assert.equal(await backButton(page).count(), 0, 'no Back to chinstrap45 button')
+    assert.equal(await backButton(page).count(), 0, 'no Back button')
     await context.close()
   })
 

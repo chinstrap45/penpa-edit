@@ -163,7 +163,7 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
   {
     name: 'solve UI scripts',
     find: `            "./js/progress_autosave.js", // caneff: saves progress after each change (#162)
-            "./js/chinstrap_button.js" // caneff: a Back to chinstrap45 button back to solve.html (#364)
+            "./js/chinstrap_button.js" // caneff: a Back to Penpa (chinstrap45 fork) button back to solve.html (#364)
 `,
     replace: `            "./ui/vendor/webawesome/webawesome.iife.js",
             "./ui/ui-kit.js",

@@ -143,7 +143,7 @@ const HELP_TIPS = [
   'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
   'Mode lists every tool this grid has.',
   'Try starts a trial. Keep or Discard it later.',
-  'Penpa+ opens this puzzle in Penpa+; its Back to chinstrap45 button brings you back.'
+  'Penpa+ opens this puzzle in Penpa+; its Back to Penpa (chinstrap45 fork) button brings you back.'
 ]
 
 const chosenSections = (page) => page.getByRole('tab').evaluateAll((tabs) => tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => tab.textContent))
