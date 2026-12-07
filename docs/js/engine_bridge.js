@@ -1254,9 +1254,11 @@
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
-  // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place.
+  // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place. A line break
+  // (`<br>`, which puzzlink_import.js puts before the detail) stays a line break.
   function takePenpaError () {
-    const text = Swal.getHtmlContainer()?.textContent ?? null
+    const container = Swal.getHtmlContainer()
+    const text = container && [...container.childNodes].map((node) => node.nodeName === 'BR' ? '\n' : node.textContent).join('')
     const popup = Swal.getPopup()
     if (popup) {
       // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
@@ -1291,7 +1293,7 @@
   async function loadLinkOf (text) {
     if (PUZZLINK_URL.test(text)) {
       if (!import_puzzlink(text)) {
-        return takePenpaError() ?? 'Penpa+ could not import this puzz.link link.'
+        return takePenpaError() || 'Penpa+ could not import this puzz.link link.'
       }
       return await SavedPuzzles.openAsNew() ? null : 'The puzzle opened, but could not be kept in Saved puzzles.'
     }

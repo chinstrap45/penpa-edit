@@ -84,6 +84,14 @@ describe('the Setter page\'s Load dialog', () => {
     })
   }
 
+  it('puts the detail of a puzz.link import error on its own line under the sentence', async () => {
+    await submitLink(page, 'https://puzz.link/p?nonsense/zzz')
+    await settleTo(() => problem(page).isVisible(), true, 'the message shows')
+    const lines = (await problem(page).innerText()).split('\n')
+    assert.deepEqual(lines.map((line) => line.slice(0, 5)), ['This ', 'Error'])
+    assert.match(lines[0], /The board is unchanged\.$/)
+  })
+
   it('turns a solve link away, since it holds no puzzle to edit', async () => {
     const solveLink = 'https://chinstrap45.github.io/penpa-edit/solve.html' + await page.evaluate(solveHashInPage)
     const before = await page.evaluate(puzzleInPage)
