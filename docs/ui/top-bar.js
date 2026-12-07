@@ -61,6 +61,7 @@
       redo.node.toggleAttribute('disabled', !canRedo)
       setDark(bar.parentElement, engine.getSettings().theme === 'dark')
       const shown = engine.getLayer()
+      document.documentElement.classList.toggle('ui-solution-layer', shown === 'solution')
       choices.forEach(({ layer, node }) => {
         node.setAttribute('aria-checked', String(layer === shown))
         node.tabIndex = layer === shown ? 0 : -1
