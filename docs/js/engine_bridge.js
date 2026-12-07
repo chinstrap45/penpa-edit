@@ -1334,11 +1334,20 @@
   }
 
   // The grid types the Setter page's New grid offers, with the fields of Penpa+'s own New grid dialog each takes (`nb_*`, general.js `make_class`).
-  // A field is `{ key, label, kind: 'number' | 'choice' | 'toggle', value }`, plus `min` and `max` or `options: [[value, label]]`. A type is
+  // A field is `{ key, label, kind: 'number' | 'choice' | 'toggle', value }`, plus `min` and `max` (and `step` for a number that need not be whole) or
+  // `options: [[value, label]]`. A type is
   // `{ label, fields, refusal(values), write(values) }`: `refusal` is the message for values the fields alone cannot refuse, `write` puts them in Penpa+'s boxes.
   const numberField = (key, label, value, min, max) => ({ key, label, kind: 'number', value, min, max })
   const SUDOKU_SIZE_BOXES = { 8: 'nb_sudoku6', 6: 'nb_sudoku5', 4: 'nb_sudoku8' }
   const SUDOKU_CLUE_BOXES = { all: 'nb_sudoku2', topLeft: 'nb_sudoku3' }
+  // The largest side and white space `make_class` and Penpa+'s boxes take on a grid that is not square (its `gridmax`).
+  const SIDE_MAX = 20
+  const sideField = (value) => numberField('side', 'Side', value, 1, SIDE_MAX)
+  const spaceField = (key, label) => numberField(key, label, 0, 0, SIDE_MAX)
+  // A grid whose only field is its side: the Cube and the six uniform tilings.
+  const sideType = (label, value) => ({ label, fields: [sideField(value)], refusal: () => null, write: (v) => writeBoxes({ nb_size1: v.side }) })
+  // The Triangle and the Pyramid take a border of less than a third of the side.
+  const borderRefusal = (v) => v.border * 3 >= v.side ? 'The white space border has to be less than a third of the side.' : null
   const GRID_TYPES = {
     square: {
       label: 'Square',
@@ -1371,11 +1380,47 @@
         ...Object.fromEntries(Object.entries(SUDOKU_SIZE_BOXES).map(([size, box]) => [box, v.size === Number(size)]))
       })
     },
+    hex: {
+      label: 'Hexagon',
+      fields: [sideField(5), spaceField('space', 'White space on each side')],
+      refusal: (v) => v.space >= v.side ? 'The white space has to be less than the side.' : null,
+      write: (v) => writeBoxes({ nb_size1: v.side, nb_space1: v.space })
+    },
+    tri: {
+      label: 'Triangle',
+      fields: [sideField(6), spaceField('border', 'White space border'), spaceField('cutCorners', 'Cut corners')],
+      refusal: borderRefusal,
+      write: (v) => writeBoxes({ nb_size1: v.side, nb_space1: v.border, nb_space2: v.cutCorners })
+    },
+    pyramid: {
+      label: 'Pyramid',
+      fields: [sideField(6), spaceField('border', 'White space border')],
+      refusal: borderRefusal,
+      write: (v) => writeBoxes({ nb_size1: v.side, nb_space1: v.border })
+    },
+    iso: sideType('Cube', 5),
     kakuro: {
       label: 'Kakuro',
       fields: [numberField('columns', 'Columns', 10, 1, 100), numberField('rows', 'Rows', 10, 1, 100)],
       refusal: () => null,
       write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows })
+    },
+    tetrakis_square: sideType('Tetrakis square', 4),
+    truncated_square: sideType('Truncated square', 4),
+    snub_square: sideType('Snub square', 4),
+    cairo_pentagonal: sideType('Cairo pentagonal', 4),
+    rhombitrihexagonal: sideType('Rhombitrihexagonal', 4),
+    deltoidal_trihexagonal: sideType('Deltoidal trihexagonal', 4),
+    penrose_P3: {
+      label: 'Penrose P3',
+      fields: [
+        sideField(4),
+        numberField('order', 'Order', 5, 3, 30),
+        numberField('asymmetry', 'Rotational asymmetry', 0, 0, 29),
+        { ...numberField('seed', 'Tiling seed', 0.1, 0.001, 0.999), step: 0.001 }
+      ],
+      refusal: (v) => v.asymmetry >= v.order ? 'Rotational asymmetry has to be less than the order.' : null,
+      write: (v) => writeBoxes({ nb_size1: v.side, nb_size2: v.order, nb_penrose1: v.asymmetry, nb_penrose2: v.seed })
     }
   }
 
@@ -1393,7 +1438,10 @@
 
   const fieldRefusal = (field, value) => {
     if (field.kind === 'number') {
-      return Number.isInteger(value) && value >= field.min && value <= field.max ? null : `${field.label} is a whole number from ${field.min} to ${field.max}.`
+      const whole = field.step === undefined
+      return (whole ? Number.isInteger(value) : Number.isFinite(value)) && value >= field.min && value <= field.max
+        ? null
+        : `${field.label} is a ${whole ? 'whole ' : ''}number from ${field.min} to ${field.max}.`
     }
     if (field.kind === 'choice') {
       return field.options.some(([option]) => option === value) ? null : `${field.label} is not one of its choices.`

@@ -26,7 +26,7 @@
 
     function control (field) {
       if (field.kind === 'number') {
-        const node = el('wa-input', { label: field.label, type: 'number', min: String(field.min), max: String(field.max), value: String(field.value) })
+        const node = el('wa-input', { label: field.label, type: 'number', min: String(field.min), max: String(field.max), step: String(field.step ?? 1), value: String(field.value) })
         return { key: field.key, node, read: () => (node.value === '' ? NaN : Number(node.value)) }
       }
       if (field.kind === 'choice') {
