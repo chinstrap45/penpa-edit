@@ -7,6 +7,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode,
   with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
   Problem is `pu.pu_q` (what the solver is given), Solution is `pu.pu_a` (the answer); both are `pu.mode.qa`.
+- **Saved puzzles**: the Setter page's list of unfinished puzzles (#727), up to 100, kept in this browser under keys of its own (`docs/js/saved_puzzles.js`, never a solve's progress keys). The open puzzle is saved after each change, as the link data of `pu.maketext()`; each puzzle has an id given when the page loads it, since the edit link changes with every edit. The top bar's list shows each title (or "Untitled") with its last change, newest first, and opens or deletes any. The 101st drops the oldest and a notice names it; a failed write is shown on the page. `edit.html` with no link opens the newest.
 - **Mode**: one of Penpa+'s top-row input modes (Surface, Line, Number, Shape, Sudoku, ...), in `pu.mode[pu.mode.qa].edit_mode`.
 - **Sub-mode**: the choice within a mode (Number's Normal, Long, Candidates, ...).
 - **Style**: the color or look choice within a sub-mode (the digit keys pick one in Surface).

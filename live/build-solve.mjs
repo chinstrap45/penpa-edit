@@ -177,6 +177,7 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/tool-cards.js",
             "./ui/keys.js",
             "./ui/top-bar.js",
+            "./ui/saved-puzzles.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
             "./ui/recent.js",
@@ -202,6 +203,11 @@ export const EDIT_EDITS = [
     name: 'a Setter page with no link opens the default grid',
     find: '            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,\n',
     replace: '            hasPuzzleData: () => true,\n'
+  },
+  {
+    name: 'the Setter page keeps its puzzles (#727)',
+    find: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n',
+    replace: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n            "./js/saved_puzzles.js",\n'
   }
 ]
 

@@ -380,7 +380,7 @@
     }
   }
   const penpaBoot = window.boot
-  window.boot = function () {
+  const bootPage = function () {
     if (!hasPuzzleData()) {
       document.body.classList.add('engine-no-puzzle')
       // Penpa+'s own handlers (a click anywhere, saving on unload) need its blank board, so boot() makes it as usual
@@ -411,6 +411,7 @@
       }
       bootDone = true
       if (setterPage) {
+        SavedPuzzles.afterLoad()
         return resolveBoot()
       }
       if (localStorage.getItem(conflictOffKey()) === CONFLICT_OFF_FLAG && UserSettings.conflict_detection === CONFLICT_ON) {
@@ -432,6 +433,17 @@
       rejectBoot(error)
     })
     return booting
+  }
+  window.boot = bootPage
+  // The Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled before main.js's onload
+  // runs boot() and uses the canvas it makes. The page is booting from the start of onload, as solve.html's check at `pageshow` asks.
+  if (setterPage) {
+    const penpaOnload = window.onload
+    window.onload = async function () {
+      window.solvePage.bootStarted = true
+      await SavedPuzzles.beforeBoot()
+      return penpaOnload.apply(this, arguments)
+    }
   }
 
   // ---- The solved state. Penpa+ shows its SweetAlert2 popup (fireworks, its own fonts) on every solve and pauses the
@@ -1238,6 +1250,11 @@
 
     // True on edit.html, the Setter page: no clock, no solved state, no saved progress, and both layers drawable.
     isSetterPage: Boolean(setterPage),
+
+    // The Setter page's Saved puzzles (saved_puzzles.js): `list()` is `{ id, title, changed }` newest first, `open(id)` reloads the page on one,
+    // `remove(id)` deletes one, `onChange(fn)` and `onNotice(fn)` hear a changed list and a message to show. Null on the solve page.
+    // Read when asked, since saved_puzzles.js loads after this file.
+    get savedPuzzles () { return setterPage ? SavedPuzzles : null },
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, what the solver is given) or 'solution' (`pu.pu_a`, the
     // answer). Only the Setter page switches it; on the solve page it is always 'solution', as Penpa+'s solve mode sets.

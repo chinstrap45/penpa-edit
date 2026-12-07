@@ -1,0 +1,54 @@
+// The Setter page's Saved puzzles (#727): a top-bar button opening the list of kept puzzles, newest first, each opened or deleted, and the
+// message shown when keeping one failed or the oldest was dropped. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+(function () {
+  'use strict'
+
+  const { el, onDeskReady, textButton } = window.uiKit
+
+  const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+
+  onDeskReady(({ bar }) => {
+    if (!engine.isSetterPage) {
+      return
+    }
+    const saved = engine.savedPuzzles
+
+    const rows = el('ul', { class: 'ui-saved-list' })
+    const empty = el('p', { class: 'ui-saved-empty' }, ['Nothing is saved yet. A puzzle is kept here as you change it.'])
+    const dialog = el('wa-dialog', { label: 'Saved puzzles' }, [empty, rows,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const openButton = textButton('Saved puzzles', 'Go back to a puzzle kept in this browser', () => { dialog.open = true })
+
+    const notice = el('div', { class: 'ui-saved-notice', role: 'alert', hidden: '' })
+    const noticeText = el('span')
+    const dismiss = el('wa-button', { appearance: 'plain', size: 's' }, ['Dismiss'])
+    dismiss.addEventListener('click', () => { notice.hidden = true })
+    notice.append(noticeText, dismiss)
+
+    function row (puzzle) {
+      const open = el('button', { type: 'button', class: 'ui-saved-open' }, [
+        el('span', { class: 'ui-saved-title' }, [puzzle.title || 'Untitled']),
+        el('span', { class: 'ui-saved-time' }, [timeText(puzzle.changed)])
+      ])
+      open.addEventListener('click', () => saved.open(puzzle.id))
+      const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's', 'aria-label': `Delete ${puzzle.title || 'Untitled'}` }, ['Delete'])
+      remove.addEventListener('click', () => saved.remove(puzzle.id))
+      return el('li', { class: 'ui-saved-row' }, [open, remove])
+    }
+
+    function render () {
+      const puzzles = saved.list()
+      empty.hidden = puzzles.length > 0
+      rows.replaceChildren(...puzzles.map(row))
+    }
+
+    saved.onChange(render)
+    saved.onNotice((text) => {
+      noticeText.textContent = text
+      notice.hidden = false
+    })
+    render()
+    bar.append(openButton.node)
+    bar.after(dialog, notice)
+  })
+})()
