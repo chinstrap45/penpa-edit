@@ -242,10 +242,7 @@ const CASES = {
       ['starting on a line with a same-way arrowhead clears them', [rightDrag([A, B, C])], [stage(rightDrag([A, B, C]), cleared(LINEDIR_STROKE))]],
       ['from a cell toward an edge: an arrowhead, again the same way: clear', [],
         cycle(rightDrag([at(A), toward(A, 'e')]), [ARROW_RIGHT], [])],
-      ['× on each edge it passes', [], [stage(rightDrag(EDGES_ABC), times(3, EDGE_CROSS))]],
-      ['starting on a × steps only that one on', [rightDrag(EDGES_ABC)], [stage(rightDrag(EDGES_ABC), ['line@edge=-', ARROW_LEFT])]],
-      ['starting on the last arrowhead clears them', [rightDrag(EDGES_ABC), rightClick(rightEdge(A)), rightClick(rightEdge(A))],
-        [stage(rightDrag(EDGES_ABC), ['symbol@edge=-', ...times(2, 'line@edge=-')])]]
+      ['from an edge: the line and arrowheads from the cell across it', [], [stage(rightDrag([rightEdge(A), B, C]), LINEDIR_STROKE)]]
     ]
   },
   'combi/yajilin': {

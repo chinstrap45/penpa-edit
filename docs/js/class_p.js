@@ -92,6 +92,8 @@ COMPRESS_SUB = [
     ["null", "zO"],
 ];
 
+const LINEDIR_EDGE_PRESSED = 57; // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet (#768)
+
 class Puzzle {
     constructor(gridtype) {
         this.gridtype = gridtype;
@@ -10985,11 +10987,27 @@ class Puzzle {
         }
     }
 
-    // caneff: a right-button drag from a cell centre draws the line and its arrowheads in one stroke (#717). Upstream
+    // caneff: a move after a right press on an edge (#768). The centre of a cell beside the edge turns it into a right drag
+    // from the cell on the other side; a frame edge has none on the board there, so it never does. A move with no right
+    // button down is a Ctrl + left drag (mouseevent turns its press into a right one), which steps the edge at once, as
+    // upstream's press does (downright steps when mouse_mode is not down_right).
+    re_combi_linedir_edge_pressed_move(num) {
+        if (this.mouse_click !== 2) {
+            this.re_combi_linedir_downright(0, 0, this.last);
+            return;
+        }
+        const cells = this.point[this.last].neighbor;
+        if (cells.includes(num) && cells.every((cell) => this.centerlist.includes(cell))) {
+            this.last = cells.find((cell) => cell !== num);
+            this.drawing_mode = 100;
+        }
+    }
+
+    // caneff: a right-button drag through cell centres draws the line and its arrowheads in one stroke (#717). Upstream
     // dropped this for breaking touch (swaroopg92/penpa-edit#184): main.js sets mouse_click 2 during a move only for a held
     // right button, so a touch never comes here. It records under the press's undo group, which make_arrow does not, so
     // one undo takes back the stroke. Until a segment is drawn, drawing_mode stays 100 and this.last the pressed cell, so
-    // a drag that reaches no neighbouring centre still gets re_combi_linedir_up's one arrowhead.
+    // a drag from a centre that reaches no neighbouring one still gets re_combi_linedir_up's one arrowhead.
     re_combi_linedir_right_drag(num) {
         const line_style = 3;
         if (this.mouse_click !== 2 || ![100, line_style, 0].includes(this.drawing_mode) || this.point[num].type !== 0) {
@@ -11026,7 +11044,8 @@ class Puzzle {
     }
 
     re_combi_linedir_move(x, y, num) {
-        if (this.re_combi_linedir_right_drag(num)) return; // caneff: a right-button drag from a cell centre (#717)
+        if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_edge_pressed_move(num); // caneff: a right press on an edge is still undecided between a click and a stroke (#768)
+        if (this.re_combi_linedir_right_drag(num)) return; // caneff: a right-button drag through cell centres (#717)
         let leftdir = [5, "inequality", 2];
         let rightdir = [7, "inequality", 2];
         let updir = [6, "inequality", 2];
@@ -11080,6 +11099,12 @@ class Puzzle {
     }
 
     re_combi_linedir_downright(x, y, num) {
+        // caneff: a right press on an edge may start a drag, so it does not step the edge; the release, or a Ctrl + left drag's first move, calls this again to step it. A touch arrives as down_left (#768)
+        if (this.mouse_mode === "down_right" && this.re_combi_linedir_is_edge(num)) {
+            this.drawing_mode = LINEDIR_EDGE_PRESSED;
+            this.last = num;
+            return;
+        }
         let leftdir = [5, "inequality", 2];
         let rightdir = [7, "inequality", 2];
         let updir = [6, "inequality", 2];
@@ -11149,6 +11174,7 @@ class Puzzle {
     }
 
     re_combi_linedir_up(x, y, num) {
+        if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_downright(x, y, this.last); // caneff: no stroke, so the click steps the edge; mouse_mode is "up" here (#768)
         // This feature is only for laptop
         // Right click drag from center of cell in the direction and will put a directed symbol on the edge
         if (this.drawing_mode == 100 &&
