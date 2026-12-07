@@ -627,7 +627,6 @@ describe('the corner name of the selected cells (#699)', () => {
         labelInk: getComputedStyle(label).color
       }
     })
-    const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft))
     assert.ok(read.size <= read.labelSize * 0.62 + 0.01, `size ${read.size} within 62% of ${read.labelSize}`)
     // Too long for the square at 10px, it sits outside it, but inside the board card.
     const view = await page.evaluate(bodyViewInPage)
