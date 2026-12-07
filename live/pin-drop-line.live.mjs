@@ -9,6 +9,7 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)
 
+// At rest the strip holds no line at all, so the desk's card-move line is the only one on the page.
 const line = (page) => pinnedCard(page).locator('.ui-pins .ui-drop-line')
 const lineBox = async (page) => (await line(page).isVisible()) ? await line(page).boundingBox() : null
 const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
@@ -33,7 +34,8 @@ describe('the drop line of a dragged Pinned chip', () => {
     assert.ok(second.x > first.x + first.width / 2, 'two chips share a row')
     // Third chip over the left half of the first: the line stands at the first chip's left edge, as tall as the chip.
     await dragOver(page, 2, { x: first.x + 4, y: first.y + first.height / 2 })
-    await lineIs(page, (box) => box && box.height >= first.height - 2 && box.width <= 6 && Math.abs(box.x + box.width / 2 - first.x) <= 5, 'an upright line at the first chip\'s left edge')
+    const strip = await pinnedCard(page).locator('.ui-pins').boundingBox()
+    await lineIs(page, (box) => box && box.height >= first.height - 2 && box.width <= 6 && box.x >= strip.x - 0.5 && box.x <= first.x + 3, 'an upright line at the first chip\'s left edge, inside the strip')
     // The right half of the first chip: the line moves into the gap between the first and the second.
     await page.mouse.move(first.x + first.width - 4, first.y + first.height / 2, { steps: 3 })
     await lineIs(page, (box) => box && box.x > first.x + first.width - 2 && box.x + box.width < second.x + 2, 'in the gap between the first and the second')
@@ -63,6 +65,32 @@ describe('the drop line of a dragged Pinned chip', () => {
     await page.mouse.move(second.x + second.width - 4, second.y - 20, { steps: 6 })
     await lineIs(page, (box) => box === null, 'the pointer left the card')
     await page.mouse.up()
+    assert.deepEqual(await pinChipTexts(page), before)
+  }))
+
+  it('goes over a gap between chips and over an empty slot, where a release drops nothing', inPinnedPage(async (page) => {
+    const first = await pinChips(page).nth(0).boundingBox()
+    const second = await pinChips(page).nth(1).boundingBox()
+    const slot = await pinnedCard(page).locator('.ui-slot').first().boundingBox()
+    await dragOver(page, 2, { x: first.x + 4, y: first.y + first.height / 2 })
+    await lineIs(page, (box) => box !== null, 'a line over a chip')
+    await page.mouse.move((first.x + first.width + second.x) / 2, first.y + first.height / 2, { steps: 3 })
+    await lineIs(page, (box) => box === null, 'over the gap between chips')
+    await page.mouse.move(first.x + 4, first.y + first.height / 2, { steps: 3 })
+    await lineIs(page, (box) => box !== null, 'a line over a chip again')
+    await page.mouse.move(slot.x + slot.width / 2, slot.y + slot.height / 2, { steps: 3 })
+    await lineIs(page, (box) => box === null, 'over an empty slot')
+    await page.mouse.up()
+  }))
+
+  it('goes when the chip is released off every chip, and the order stays', inPinnedPage(async (page) => {
+    const before = await pinChipTexts(page)
+    const first = await pinChips(page).nth(0).boundingBox()
+    await dragOver(page, 2, { x: first.x + 4, y: first.y + first.height / 2 })
+    await lineIs(page, (box) => box !== null, 'a line over a chip')
+    await page.mouse.move(first.x + 4, first.y - 20, { steps: 4 })
+    await page.mouse.up()
+    await lineIs(page, (box) => box === null, 'the line goes with the drag')
     assert.deepEqual(await pinChipTexts(page), before)
   }))
 

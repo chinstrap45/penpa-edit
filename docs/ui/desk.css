@@ -144,7 +144,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }
 .ui-column > .ui-card.is-lifted { opacity: .5; outline: 2px dashed var(--ui-accent-ring); outline-offset: -2px; }
 .ui-drop-line { position: absolute; z-index: 40; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--ui-accent-ring); pointer-events: none; }
-.ui-pins { position: relative; }
 /* A line between chips side by side stands upright; the strip's own drop line has no room band under it. */
 .ui-drop-line.is-pin.is-vertical { width: 4px; margin: 0 0 0 -2px; }
 .ui-drop-line.is-pin::after { display: none; }
@@ -337,7 +336,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
 /* Two columns, or one where two would be narrower than a chip needs to keep its words whole (120px at 13px text; Chris, 2026-12-06, #716, so a one-column desk's card holds two chips a row); 3px is
    half the strip's gap. */
-.ui-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(120px * var(--ui-text-scale)))), 1fr)); }
+.ui-pins { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(120px * var(--ui-text-scale)))), 1fr)); }
 .ui-recent { display: flex; flex-wrap: wrap; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */

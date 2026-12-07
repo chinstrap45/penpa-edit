@@ -157,7 +157,7 @@
       const around = cards.pins.node.offsetWidth - strip.clientWidth
       strip.style.gridTemplateColumns = ''
       // A strip with no gap set reads `normal`, which is none.
-      return Math.ceil(2 * widest + (parseFloat(getComputedStyle(strip).columnGap) || 0)) + around
+      return Math.ceil(2 * widest + gapPx(getComputedStyle(strip).columnGap)) + around
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
@@ -174,8 +174,26 @@
     cards.pins.head.append(hint, unpinAll.node)
 
     // A picture of where the pins will go, one per shortcut key a pin has not taken: nothing to click, and nothing for assistive tech.
-    // The line goes when the drag leaves the card: `dragleave` bubbles from every chip, and a browser may leave its `relatedTarget`
-    // empty, so only a pointer that is no longer over the strip counts.
+    const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
+
+    let dragged = null
+
+    // The drop line: a `.ui-drop-line` as the desk's card drop uses, in the strip only while a chip is dragged over a place it can land. It
+    // is taken out of the strip, not hidden, so the card-move line stays the only `.ui-drop-line` on the page at rest.
+    const dropLine = el('div', { class: 'ui-drop-line is-pin', 'aria-hidden': 'true' })
+    const hideDropLine = () => dropLine.remove()
+
+    // The line goes when the pointer is over no chip: a gap, an empty slot, or off the strip, where a release drops nothing. A chip's own
+    // handler, which runs first, has placed the line for a pointer over a chip. `dragenter` and `dragover` both come, as for a chip.
+    const overNoChip = (e) => {
+      if (dragged && !e.target.closest?.('.ui-chip')) {
+        hideDropLine()
+      }
+    }
+    strip.addEventListener('dragenter', overNoChip)
+    strip.addEventListener('dragover', overNoChip)
+    // Off the strip the browser sends only `dragleave`, and it bubbles from every chip, so only a pointer no longer over the strip counts
+    // (a browser may leave `relatedTarget` empty).
     strip.addEventListener('dragleave', (e) => {
       const { left, right, top, bottom } = strip.getBoundingClientRect()
       if (e.clientX <= left || e.clientX >= right || e.clientY <= top || e.clientY >= bottom) {
@@ -183,14 +201,10 @@
       }
     })
 
-    const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
-
-    let dragged = null
-
-    // The drop line, one element the strip keeps across redraws: a `.ui-drop-line` as the desk's card drop uses, hidden while no chip is dragged over the card.
-    const dropLine = el('div', { class: 'ui-drop-line is-pin', 'aria-hidden': 'true' })
-    dropLine.hidden = true
-    const hideDropLine = () => { dropLine.hidden = true }
+    // A grid gap reads `normal` where none is set, which is none.
+    const gapPx = (value) => parseFloat(value) || 0
+    // Half the line's 4px thickness (`.ui-drop-line` in desk.css): the least a vertical line's centre stands from the strip's edge.
+    const LINE_HALF_PX = 2
 
     // Which side of `node` a drop at `e` lands on: the one rule the drop and the line both read. A chip that has its row to itself has
     // its neighbours above and below, else beside it.
@@ -216,15 +230,15 @@
       const y = (value) => value - frame.top - strip.clientTop + strip.scrollTop
       dropLine.classList.toggle('is-vertical', !alone)
       if (alone) {
-        const gap = parseFloat(style.rowGap) || 0
+        const gap = gapPx(style.rowGap)
         const at = before ? box.top - gap / 2 : box.bottom + gap / 2
         Object.assign(dropLine.style, { left: `${x(box.left)}px`, top: `${y(at)}px`, width: `${box.width}px`, height: '' })
       } else {
-        const gap = parseFloat(style.columnGap) || 0
-        const at = Math.min(Math.max(before ? box.left - gap / 2 : box.right + gap / 2, frame.left + strip.clientLeft + 2), frame.right - strip.clientLeft - 2)
+        const gap = gapPx(style.columnGap)
+        const at = Math.min(Math.max(before ? box.left - gap / 2 : box.right + gap / 2, frame.left + strip.clientLeft + LINE_HALF_PX), frame.right - strip.clientLeft - LINE_HALF_PX)
         Object.assign(dropLine.style, { left: `${x(at)}px`, top: `${y(box.top)}px`, height: `${box.height}px`, width: '' })
       }
-      dropLine.hidden = false
+      strip.append(dropLine)
     }
 
     // The hold key works only in Sudoku, where `holdTools` lists it.
@@ -407,7 +421,7 @@
       chips = pins.map((pin, i) => chip(pin, i, i === index))
       // Empty slots fill the keys the pins have not taken, so the card's height does not jump with the first pin (#716).
       const emptySlots = SHORTCUT_LABELS.slice(chips.length).map((_, i) => emptySlot(chips.length + i))
-      strip.replaceChildren(...chips, ...emptySlots, dropLine)
+      strip.replaceChildren(...chips, ...emptySlots)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }
