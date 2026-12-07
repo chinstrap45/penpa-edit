@@ -43,7 +43,8 @@ function setPuzzleInPage ({ given, answer }) {
 }
 
 const hashOf = (link) => link.slice(link.indexOf('#'))
-const shareDialog = (page) => page.getByRole('dialog', { name: 'Share' })
+// The dialog's rows are the host's children, outside the inner dialog that holds the role.
+const shareDialog = (page) => page.locator('wa-dialog.ui-share')
 const copyButton = (page, name) => shareDialog(page).getByRole('button', { name: `Copy ${name} link` })
 
 async function fillShare (page) {
@@ -51,8 +52,8 @@ async function fillShare (page) {
   await dialog.locator('wa-input[label="Title"] input').fill(TITLE)
   await dialog.locator('wa-input[label="Author"] input').fill(AUTHOR)
   await dialog.locator('wa-input[label="Source"] input').fill(SOURCE)
-  await dialog.locator('wa-textarea[label="Rules"] textarea').fill(RULES)
-  await dialog.locator('wa-textarea[label="Message when solved"] textarea').fill(MESSAGE)
+  await dialog.getByLabel('Rules', { exact: true }).fill(RULES)
+  await dialog.getByLabel('Message when solved').fill(MESSAGE)
 }
 
 const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
@@ -68,7 +69,7 @@ describe('the Setter page\'s Share dialog', () => {
     await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.evaluate(setPuzzleInPage, { given: GIVEN_CELL, answer: ANSWER_CELL })
     await barButton(page, 'Share').click()
-    await shareDialog(page).waitFor()
+    await shareDialog(page).locator('wa-input[label="Title"] input').waitFor()
     await fillShare(page)
   })
   afterEach(async () => { await opened?.context.close() })
@@ -136,7 +137,7 @@ describe('the Setter page\'s Share dialog', () => {
   it('writes the genre picked, which the links carry', async () => {
     const dialog = shareDialog(page)
     await dialog.locator('wa-select[label="Genre"]').click()
-    await page.getByRole('option', { name: 'classic', exact: true }).click()
+    await page.locator('wa-option[value="classic"]').click()
     await page.keyboard.press('Escape')
     await settleTo(() => page.evaluate(() => engine.getShareInfo().genres), ['classic'])
     const link = await copied('edit')

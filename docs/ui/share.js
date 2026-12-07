@@ -6,11 +6,11 @@
   const { el, onDeskReady, textButton } = window.uiKit
 
   const LINKS = [
-    ['edit', 'Edit link', 'Opens the puzzle for editing, to keep working on it.'],
-    ['solve', 'Solve link', 'For solvers. Carries the answer check when one is set.'],
-    ['clone', 'Clone link', 'Opens a copy to edit, with the answer check as it is.'],
-    ['contest', 'Contest link', 'For a contest: solvers get no answer check.'],
-    ['replay', 'Replay link', 'Opens the solve page with the solution drawn in as a replay.']
+    ['edit', 'Opens the puzzle for editing, to keep working on it.'],
+    ['solve', 'For solvers. Has the answer check when one is set.'],
+    ['clone', 'Opens a copy to edit.'],
+    ['contest', 'Penpa+\'s contest solve link.'],
+    ['replay', 'Penpa+\'s replay link, with the solution layer as the replay.']
   ]
 
   onDeskReady(({ bar }) => {
@@ -18,16 +18,21 @@
       return
     }
 
-    const input = (tag, label, key, attrs = {}) => {
-      const field = el(tag, { label, autocomplete: 'off', spellcheck: 'false', ...attrs })
+    const wired = (field, key) => {
       field.addEventListener('change', () => engine.setShareInfo({ [key]: field.value }))
       return field
     }
-    const title = input('wa-input', 'Title', 'title')
-    const author = input('wa-input', 'Author', 'author')
-    const source = input('wa-input', 'Source', 'source')
-    const rules = input('wa-textarea', 'Rules', 'rules', { rows: '4' })
-    const message = input('wa-textarea', 'Message when solved', 'message', { rows: '2', hint: 'Shown to a solver who finishes, when the solve link has an answer check.' })
+    const title = wired(el('wa-input', { label: 'Title', autocomplete: 'off', spellcheck: 'false' }), 'title')
+    const author = wired(el('wa-input', { label: 'Author', autocomplete: 'off', spellcheck: 'false' }), 'author')
+    const source = wired(el('wa-input', { label: 'Source', autocomplete: 'off', spellcheck: 'false' }), 'source')
+    // The Web Awesome bundle has no textarea (VENDOR.md); a native one, in a label, keeps the bundle as it is.
+    const textArea = (label, key, rows, hint) => {
+      const field = wired(el('textarea', { rows: String(rows) }), key)
+      const node = el('label', { class: 'ui-share-text' }, [el('span', {}, [label]), field, ...(hint ? [el('span', { class: 'ui-share-hint' }, [hint])] : [])])
+      return { node, field }
+    }
+    const rules = textArea('Rules', 'rules', 4)
+    const message = textArea('Message when solved', 'message', 2, 'Shown to a solver who finishes, when the solve link has an answer check.')
 
     const genre = el('wa-select', { label: 'Genre', multiple: '', clearable: '', 'max-options-visible': '4' },
       engine.listGenres().flatMap(({ group, tags }) => [
@@ -55,10 +60,11 @@
       }
     }
 
-    const rows = LINKS.map(([name, label, hint]) => {
-      const button = el('wa-button', { size: 's', 'aria-label': `Copy ${name} link` }, ['Copy'])
+    // The button's own text is its accessible name, since a label on the host does not reach the button inside it.
+    const rows = LINKS.map(([name, hint]) => {
+      const button = el('wa-button', { size: 's' }, [`Copy ${name} link`])
       button.addEventListener('click', () => copy(name))
-      return el('li', { class: 'ui-share-link' }, [el('span', {}, [el('strong', {}, [label]), el('span', { class: 'ui-share-hint' }, [hint])]), button])
+      return el('li', { class: 'ui-share-link' }, [button, el('span', { class: 'ui-share-hint' }, [hint])])
     })
 
     const testSolve = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Test solve'])
@@ -71,7 +77,7 @@
     })
 
     const dialog = el('wa-dialog', { label: 'Share', class: 'ui-share' }, [
-      title, author, source, rules, genre, message,
+      title, author, source, rules.node, genre, message.node,
       el('ul', { class: 'ui-share-links' }, rows),
       status, problem,
       testSolve,
@@ -83,8 +89,8 @@
       title.value = info.title
       author.value = info.author
       source.value = info.source
-      rules.value = info.rules
-      message.value = info.message
+      rules.field.value = info.rules
+      message.field.value = info.message
       genre.value = info.genres
       tell('', false)
       dialog.open = true
