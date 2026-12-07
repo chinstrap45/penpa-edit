@@ -485,7 +485,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     await context.close()
   })
 
-  for (const [theme, ink] of [['light', 'rgba(17, 24, 39, 0.08)'], ['dark', 'rgba(255, 255, 255, 0.15)']]) {
+  for (const [theme, ink] of [['light', 'oklch(0.2101 0.0318 264.66 / 0.08)'], ['dark', 'oklch(1 0 0 / 0.15)']]) {
     it(`inks the band ${ink} in the ${theme} theme`, async () => {
       const { context, page } = await openNineByNine()
       await showTheme(page, theme)
