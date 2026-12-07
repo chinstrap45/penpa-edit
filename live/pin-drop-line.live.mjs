@@ -94,6 +94,17 @@ describe('the drop line of a dragged Pinned chip', () => {
     assert.deepEqual(await pinChipTexts(page), before)
   }))
 
+  it('goes when the drag is cancelled with Escape over a chip, and the order stays', inPinnedPage(async (page) => {
+    const before = await pinChipTexts(page)
+    const first = await pinChips(page).nth(0).boundingBox()
+    await dragOver(page, 2, { x: first.x + 4, y: first.y + first.height / 2 })
+    await lineIs(page, (box) => box !== null, 'a line over a chip')
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await lineIs(page, (box) => box === null, 'the line goes with the cancelled drag')
+    assert.deepEqual(await pinChipTexts(page), before)
+  }))
+
   it('stands horizontal between chips that each have a row to themselves', inPinnedPage(async (page) => {
     await resizePinned(page, 150)
     await settleTo(async () => (await pinChips(page).nth(1).boundingBox()).y > (await pinChips(page).nth(0).boundingBox()).y, true)
