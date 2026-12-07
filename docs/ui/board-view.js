@@ -291,6 +291,11 @@
     return columns === 1 || rows === 1 ? `r${run('row')}c${run('column')}` : `${named.length} cells`
   }
 
+  // The smallest size a corner name is drawn at, the labels' size being as small as it is at the quiet default.
+  const CORNER_NAME_FLOOR_PX = 10
+  // The name drawn last: its node, and the text's width and height at the size it was fitted to.
+  let cornerName = null
+
   function showCornerName () {
     const marked = hasSquareLabels && isWanted('cornerName') ? engine.getMarkedAxes() : null
     if (!marked) {
@@ -302,9 +307,34 @@
     const text = document.createRange()
     text.selectNodeContents(node)
     const width = text.getBoundingClientRect().width
-    if (width > gutter) {
-      node.style.fontSize = `${(parseFloat(getComputedStyle(node).fontSize) * gutter) / width}px`
+    const size = parseFloat(getComputedStyle(node).fontSize)
+    const fitted = Math.max(CORNER_NAME_FLOOR_PX, Math.min(size, (size * gutter) / width))
+    node.style.fontSize = `${fitted}px`
+    cornerName = { node, width: (width * fitted) / size, height: fitted }
+    placeCornerName()
+  }
+
+  // Where the corner name goes, the card's visible box being where it must stay. Left from the corner square's right edge when it fits there; else wholly
+  // above the top gutter, in the margin over the column labels, its left edge at the square's or as far right as keeps it in the box. With no room above
+  // either (the board slid to the box's top) it takes the left place, clipped.
+  function placeCornerName () {
+    if (!cornerName || !cornerName.node.isConnected) {
+      return
     }
+    const { node, width, height } = cornerName
+    const gutter = coordinatesGutter()
+    const view = visibleBox(boardBox.parentElement)
+    const box = coordinatesLayer.getBoundingClientRect()
+    const square = { left: box.left + slides.x, top: box.top + slides.y }
+    const textLeft = square.left + gutter - width
+    const isLeft = width <= gutter || textLeft >= view.left || square.top - view.top < height
+    node.classList.toggle('ui-grid-corner-name-over', width > gutter)
+    if (isLeft) {
+      node.style.translate = ''
+      return
+    }
+    const left = Math.max(view.left, Math.min(square.left, view.right - width))
+    node.style.translate = `${left - textLeft}px ${-gutter}px`
   }
 
   function markSelectedLabels () {
@@ -391,6 +421,7 @@
       band.hidden = slideOf[band.dataset.edge] === 0
     }
     hideCorneredLabels(box)
+    placeCornerName()
   }
 
   // A corner of a banded edge belongs to neither edge's labels: one left there would lie on the other edge's label, or
