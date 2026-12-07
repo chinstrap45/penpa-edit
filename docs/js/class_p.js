@@ -10918,13 +10918,23 @@ class Puzzle {
         return [arrowdir, side];
     }
 
-    // caneff: Line + direction marks on hex and triangle grids (#721). `inequality` 1-6 are arrowheads 60 degrees apart, number 1
-    // drawn at 180 degrees on a hex grid and 210 on a triangle one (draw_inequality in class_hex.js and class_tri.js), so the
-    // arrowhead for a step from one point to another is the one nearest the step's angle, in the board's own coordinates.
+    // caneff: Line + direction marks on hex and triangle grids (#721). `inequality` 1-6 are arrowheads 60 degrees apart, number n
+    // with its tip at (n - 1) * 60 + 180 degrees on a hex grid and + 210 on a triangle one (draw_inequality in class_hex.js and
+    // class_tri.js), turned by rotate_theta when drawn. The points are already turned and mirrored, so the step's angle on the
+    // screen goes back through rotate_theta's steps in reverse before the nearest arrowhead is chosen: it is then drawn
+    // pointing the way of the step, on a rotated or flipped board too.
     re_combi_linedir_arrow_toward(from, to) {
-        const angle = Math.atan2(this.point[to].y - this.point[from].y, this.point[to].x - this.point[from].x) * 180 / Math.PI;
+        let angle = Math.atan2(this.point[to].y - this.point[from].y, this.point[to].x - this.point[from].x) * 180 / Math.PI;
+        if (this.reflect[1] === -1) angle = (360 - angle + 360) % 360;
+        if (this.reflect[0] === -1) angle = (180 - angle + 360) % 360;
+        angle -= this.theta;
         const zero = this.gridtype === "tri" ? 210 : 180;
         return [(((Math.round((angle - zero) / 60) % 6) + 6) % 6) + 1, "inequality", 2];
+    }
+
+    // caneff: whether a hex or triangle grid's point is one of the edges (types 2-4) a cell has, which carry the marks (#721)
+    re_combi_linedir_is_edge(num) {
+        return this.point[num].type >= 2 && this.point[num].type <= 4;
     }
 
     // caneff: the edge two neighbouring cells share: one of a's edges that lists b among its two cells
@@ -10941,8 +10951,9 @@ class Puzzle {
     // caneff: a right-drag from a cell centre ends at the edge of the cell that lies nearest the drag's direction; [arrowhead, edge]
     re_combi_linedir_toward_drag(cell, dx, dy) {
         const from = this.point[cell];
-        const cosine = (edge) => ((this.point[edge].x - from.x) * dx + (this.point[edge].y - from.y) * dy) / Math.hypot(this.point[edge].x - from.x, this.point[edge].y - from.y);
-        const edge = this.point[cell].neighbor.reduce((best, e) => (cosine(e) > cosine(best) ? e : best));
+        // the edge's direction from the centre, as a share of the drag (the drag's own length is the same for every edge)
+        const alignment = (edge) => ((this.point[edge].x - from.x) * dx + (this.point[edge].y - from.y) * dy) / Math.hypot(this.point[edge].x - from.x, this.point[edge].y - from.y);
+        const edge = this.point[cell].neighbor.reduce((best, e) => (alignment(e) > alignment(best) ? e : best));
         return [this.re_combi_linedir_arrow_toward(cell, this.point[edge].neighbor.find((c) => c !== cell)), edge];
     }
 
@@ -10984,7 +10995,8 @@ class Puzzle {
         if (this.mouse_click !== 2 || ![100, line_style, 0].includes(this.drawing_mode) || this.point[num].type !== 0) {
             return false;
         }
-        // pu.point[k].adjacent lists up, left, right, down; get_arrow_side takes up, down, left, right
+        // On a square grid pu.point[k].adjacent lists up, left, right, down and get_arrow_side takes up, down, left, right;
+        // on a hex or tri grid it ignores the direction (#721)
         const step = this.last === -1 ? -1 : this.point[this.last].adjacent.indexOf(num);
         if (step === -1 && this.drawing_mode === 100) {
             return true;
@@ -11022,7 +11034,7 @@ class Puzzle {
         let horizontal = (this.point[num].type === 2);
         let vertical = (this.point[num].type === 3);
         let center = (this.point[num].type === 0);
-        if (!this.grid_is_square()) horizontal = this.point[num].type >= 2 && this.point[num].type <= 4; // caneff: every edge of a hex or tri cell (#721)
+        if (!this.grid_is_square()) horizontal = this.re_combi_linedir_is_edge(num); // caneff: every edge of a hex or tri cell (#721)
         let drawing_modes = [50, 52, 53, 54, 55, 56];
 
         if (this.drawing_mode != -1 &&
@@ -11074,7 +11086,7 @@ class Puzzle {
         let downdir = [8, "inequality", 2];
         let horizontal = (this.point[num].type === 2);
         let vertical = (this.point[num].type === 3);
-        if (!this.grid_is_square() && this.point[num].type >= 2 && this.point[num].type <= 4) [updir, downdir, horizontal, vertical] = [...this.re_combi_linedir_edge_arrows(num), true, false]; // caneff: every edge cycles its two arrowheads across it (#721)
+        if (!this.grid_is_square() && this.re_combi_linedir_is_edge(num)) [updir, downdir, horizontal, vertical] = [...this.re_combi_linedir_edge_arrows(num), true, false]; // caneff: every edge cycles its two arrowheads across it (#721)
 
         if (horizontal) {
             if (!this[this.mode.qa].line[num] && !this[this.mode.qa].symbol[num]) { // Insert cross
@@ -11153,7 +11165,7 @@ class Puzzle {
 
             // get direction of the mouse drag/move
             if ((x - this.lastx) ** 2 + (y - this.lasty) ** 2 > (0.3 * this.size) ** 2) {
-                arrowdirection = this.grid_is_square() ? this.direction_loop4(x, y, this.lastx, this.lasty) : 0; // caneff: direction_loop4 is the square grid's (#721)
+                arrowdirection = this.grid_is_square() ? this.direction_loop4(x, y, this.lastx, this.lasty) : 0; // caneff: direction_loop4 is the square grid's; 0 only says the drag was long enough, the hex or tri override below picks the edge (#721)
             }
 
             // 3 - right

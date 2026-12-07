@@ -19,6 +19,7 @@ linedirDragCases('index.html', browser, {
 
 linedirAngledCases('index.html', browser, {
   open: (query) => openPenpa(browser(), query),
+  offered: (page) => page.evaluate(() => !document.getElementById('li_linedir').classList.contains('is_hidden') && !document.getElementById('combisub_linedir').parentElement.classList.contains('is_hidden')),
   useLinedir,
   undo: (page) => page.evaluate(() => pu.undo())
 })
@@ -32,15 +33,17 @@ describe('Line + direction marks under a touch drag on index.html', () => {
     hasTouch: true
   }
 
-  // A touch drag through `cells` (indexes into the centre list) on the board at `query`; the marks it left.
-  async function touchDrag (t, query, cells) {
+  // A touch drag through `cells` (indexes into the centre list, or a function of the page that gives them) on the board at `query`; the page after it.
+  async function touchDrag (t, query, cellsOf) {
     const { context, page } = await openPenpa(browser(), query, { contextOptions: TOUCH_PATH })
     t.after(() => context.close())
     await useLinedir(page)
     assert.equal(await page.evaluate(() => window.ondown_key), 'touchstart', 'the page takes its touch path')
     const cdp = await context.newCDPSession(page)
     const points = []
+    const cells = typeof cellsOf === 'function' ? (await page.evaluate(cellsOf)).cells : cellsOf
     for (const cell of cells) points.push(await cellPixel(page, cell))
+    t.cells = cells
     const touch = (type, { x, y }) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
     await touch('touchStart', points[0])
     for (let i = 1; i < points.length; i++) {
@@ -60,11 +63,8 @@ describe('Line + direction marks under a touch drag on index.html', () => {
 
   for (const gridtype of ['hex', 'tri']) {
     it(`draws a plain line, no arrowheads, on a ${gridtype} grid`, async (t) => {
-      const { context, page: probe } = await openPenpa(browser(), await angledLink(browser(), gridtype))
-      const { cells } = await probe.evaluate(strokeInPage)
-      await context.close()
-      const page = await touchDrag(t, await angledLink(browser(), gridtype), cells)
-      assert.deepEqual(await marks(page), await expectedStroke(page, cells))
+      const page = await touchDrag(t, await angledLink(browser(), gridtype), strokeInPage)
+      assert.deepEqual(await marks(page), await expectedStroke(page, t.cells))
     })
   }
 })

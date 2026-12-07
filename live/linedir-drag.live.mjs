@@ -14,6 +14,7 @@ linedirDragCases('the solve page', browser, {
 
 linedirAngledCases('the solve page', browser, {
   open: (query) => openSolvePage(browser(), query),
+  offered: (page) => page.evaluate(() => engine.listTools().some((tool) => tool.mode === 'combi' && tool.submode === 'linedir')),
   useLinedir: (page) => setTool(page, { mode: 'combi', submode: 'linedir' }),
   undo: (page) => page.evaluate(() => engine.undo())
 })
