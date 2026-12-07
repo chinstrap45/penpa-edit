@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 import { board, linkFromNewBoard } from './page.mjs'
+import { boardLinkOf } from './board-coordinates.mjs'
 import { cellPixel, pointPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -34,7 +35,7 @@ export const squareAnswerLink = async (browser) => { query ??= linkFromNewBoard(
 // The point halfway between two cells' centres: the edge they share.
 const edgeBetween = (page, a, b) => page.evaluate(([a, b]) => {
   const [p, q] = [pu.point[pu.centerlist[a]], pu.point[pu.centerlist[b]]]
-  return pu.point.findIndex((point) => point && point.x === (p.x + q.x) / 2 && point.y === (p.y + q.y) / 2)
+  return pu.point.findIndex((point) => point && point.type > 1 && Math.abs(point.x - (p.x + q.x) / 2) < 1e-6 && Math.abs(point.y - (p.y + q.y) / 2) < 1e-6)
 }, [a, b])
 
 const lineKey = (page, a, b) => page.evaluate(([a, b]) => pu.line_key(pu.centerlist[a], pu.centerlist[b]), [a, b])
@@ -135,4 +136,185 @@ export function linedirDragCases (name, browser, driver) {
       }
     })
   })
+}
+
+// Hex and triangle grids (#721). `inequality` 1-6 are arrowheads 60 degrees apart; number n has its tip at (n - 1) * 60 + ARROW_ZERO
+// degrees before the board's rotation and flip, read off draw_inequality in class_hex.js and class_tri.js.
+const ARROW_ZERO = { hex: 180, tri: 210 }
+
+// The arrowhead that is drawn pointing from one point to another on the page as it is now: the one whose tip, turned by
+// Penpa+'s own rotate_theta as drawing turns it, lies along the step. Not the engine's formula.
+const drawnArrow = (page, gridtype, from, to) => page.evaluate(([zero, from, to]) => {
+  const want = Math.atan2(to.y - from.y, to.x - from.x)
+  for (let n = 1; n <= 6; n++) {
+    const tip = pu.rotate_theta((n - 1) * 60 + zero)
+    if (Math.cos(tip) * Math.cos(want) + Math.sin(tip) * Math.sin(want) > 0.99) return [n, 'inequality', 2]
+  }
+  return null
+}, [ARROW_ZERO[gridtype], from, to])
+
+// Three cells in a row of neighbours near the middle of the board, as indexes into the centre list: the first, one beside it,
+// and one beside that which is not the first. Each cell's centre, as Penpa+ keeps it, comes with them.
+export const strokeInPage = () => {
+  const centres = pu.centerlist
+  const near = (id) => pu.point[id].adjacent.filter((a) => centres.includes(a))
+  const first = centres[Math.floor(centres.length / 2)]
+  const second = near(first)[0]
+  const third = near(second).find((a) => a !== first)
+  const ids = [first, second, third]
+  return { cells: ids.map((id) => centres.indexOf(id)), centres: ids.map((id) => ({ x: pu.point[id].x, y: pu.point[id].y })) }
+}
+
+export const angledLink = (browser, gridtype) => boardLinkOf(browser, { columns: 5, rows: 5, gridtype })
+
+// How the board is turned or mirrored before a case, run in the page.
+const VARIANTS = {
+  'as made': () => {},
+  'rotated 30 degrees': () => pu.rotate_grid(30),
+  'rotated 90 degrees': () => pu.rotate_grid(90),
+  'flipped left to right': () => pu.rotate_LR(),
+  'flipped top to bottom': () => pu.rotate_UD(),
+  'rotated 60 degrees and flipped left to right': () => { pu.rotate_grid(60); pu.rotate_LR() }
+}
+
+// `driver` as in linedirDragCases, but `open` takes the link of an empty board and `offered(page)` says whether Composite offers
+// the tool (a yes or no read on that page's own tool list).
+export function linedirAngledCases (name, browser, driver) {
+  for (const gridtype of ['hex', 'tri']) {
+    describe(`Line + direction marks on a ${gridtype} grid on ${name}`, () => {
+      const opened = []
+      after(async () => { await Promise.all(opened.map((o) => o.context.close())) })
+
+      async function fresh (variant = 'as made') {
+        const o = await driver.open(await angledLink(browser(), gridtype))
+        opened.push(o)
+        await o.page.evaluate(VARIANTS[variant])
+        await driver.useLinedir(o.page)
+        return o.page
+      }
+
+      const expected = async (page, { cells, centres }) => {
+        const arrows = [await drawnArrow(page, gridtype, centres[0], centres[1]), await drawnArrow(page, gridtype, centres[1], centres[2])]
+        return expectedStroke(page, cells, arrows)
+      }
+
+      it('is offered in Composite', async () => {
+        const page = await fresh()
+        assert.equal(await driver.offered(page), true)
+        assert.equal(await page.evaluate(() => penpa_modes[pu.gridtype].combisub.includes('linedir') && penpa_modes[pu.gridtype].li.includes('linedir')), true)
+      })
+
+      for (const variant of Object.keys(VARIANTS)) {
+        it(`draws the line and an arrowhead the way of the drag on each crossed edge in one right-button drag, the board ${variant}`, async () => {
+          const page = await fresh(variant)
+          const stroke = await page.evaluate(strokeInPage)
+          await drag(page, stroke.cells, 'right')
+          const made = await marks(page)
+          assert.deepEqual(made, await expected(page, stroke))
+          assert.ok(Object.values(made.symbol).every((arrow) => arrow[0] >= 1), 'a drawn arrowhead for each edge')
+        })
+      }
+
+      // Hand-worked: a hex cell's neighbours are at 60-degree steps and number 4 points right, 5 down and right; a tri cell's
+      // neighbour below it is straight down on the screen, which number 5 points at.
+      if (gridtype === 'hex') {
+        it('points the arrowheads right, then down and right, for a drag east then south-east', async () => {
+          const page = await fresh()
+          const cells = await page.evaluate(() => {
+            const middle = pu.centerlist[Math.floor(pu.centerlist.length / 2)]
+            const east = pu.point[middle].adjacent[3] // adjacent lists up-left, up-right, left, right, down-left, down-right
+            const southeast = pu.point[east].adjacent[5]
+            return [middle, east, southeast].map((id) => pu.centerlist.indexOf(id))
+          })
+          await drag(page, cells, 'right')
+          assert.deepEqual((await marks(page)).symbol, {
+            [await edgeBetween(page, cells[0], cells[1])]: [4, 'inequality', 2],
+            [await edgeBetween(page, cells[1], cells[2])]: [5, 'inequality', 2]
+          })
+        })
+      } else {
+        it('points the arrowhead down for a drag to the cell below', async () => {
+          const page = await fresh()
+          const cells = await page.evaluate(() => {
+            // the cell nearest the middle of the list whose third neighbour, adjacent[2], is on the board and straight below it
+            const below = (id) => pu.point[id].adjacent[2]
+            const order = pu.centerlist.slice().sort((a, b) => Math.abs(pu.centerlist.indexOf(a) - pu.centerlist.length / 2) - Math.abs(pu.centerlist.indexOf(b) - pu.centerlist.length / 2))
+            const upper = order.find((id) => pu.centerlist.includes(below(id)) && pu.point[below(id)].x === pu.point[id].x && pu.point[below(id)].y > pu.point[id].y)
+            return [upper, below(upper)].map((id) => pu.centerlist.indexOf(id))
+          })
+          await drag(page, cells, 'right')
+          assert.deepEqual((await marks(page)).symbol, { [await edgeBetween(page, cells[0], cells[1])]: [5, 'inequality', 2] })
+        })
+      }
+
+      it('takes back a right-drag stroke in one undo', async () => {
+        const page = await fresh()
+        const stroke = await page.evaluate(strokeInPage)
+        await drag(page, stroke.cells, 'right')
+        await driver.undo(page)
+        assert.deepEqual(await marks(page), { line: {}, symbol: {} })
+      })
+
+      it('draws a plain line with a left-button drag', async () => {
+        const page = await fresh()
+        const stroke = await page.evaluate(strokeInPage)
+        await drag(page, stroke.cells, 'left')
+        assert.deepEqual(await marks(page), await expectedStroke(page, stroke.cells))
+      })
+
+      for (const variant of ['as made', 'flipped left to right', 'rotated 30 degrees']) {
+        it(`cycles × → arrowhead → the other way → clear on a right click on an edge, the arrowheads across it, the board ${variant}`, async () => {
+          const page = await fresh(variant)
+          const stroke = await page.evaluate(strokeInPage)
+          const edge = await edgeBetween(page, stroke.cells[0], stroke.cells[1])
+          const across = [await drawnArrow(page, gridtype, stroke.centres[0], stroke.centres[1]), await drawnArrow(page, gridtype, stroke.centres[1], stroke.centres[0])]
+          const clicks = []
+          for (let i = 0; i < 4; i++) {
+            await rightClickAt(page, edge)
+            clicks.push(await marks(page))
+          }
+          assert.deepEqual(clicks[0], { line: { [edge]: 98 }, symbol: {} })
+          const [first, second] = [clicks[1].symbol[edge], clicks[2].symbol[edge]]
+          assert.deepEqual([first, second].sort(), across.slice().sort(), 'both ways across the edge, one after the other')
+          assert.deepEqual(clicks[1].line, {})
+          assert.deepEqual(clicks[3], { line: {}, symbol: {} })
+        })
+      }
+
+      it('puts × on each edge a right drag crosses when it starts on an edge', async () => {
+        const page = await fresh()
+        const stroke = await page.evaluate(() => {
+          const edgeOf = (a, b) => pu.point[a].neighbor.find((e) => pu.point[e].neighbor.includes(b))
+          const centres = pu.centerlist
+          const first = centres[Math.floor(centres.length / 2)]
+          // Hex: east and east again, across edges of the one kind (type 4) the tool's drag did not cover before #721; tri has no east.
+          const near = (id) => pu.point[id].adjacent.filter((a) => centres.includes(a))
+          const second = pu.gridtype === 'hex' ? pu.point[first].adjacent[3] : near(first)[0]
+          const third = pu.gridtype === 'hex' ? pu.point[second].adjacent[3] : near(second).find((a) => a !== first)
+          return { cells: [first, second, third].map((id) => centres.indexOf(id)), edges: [edgeOf(first, second), edgeOf(second, third)] }
+        })
+        const [e1, e2] = stroke.edges
+        const start = await pointPixel(page, e1)
+        await page.mouse.move(start.x, start.y)
+        await page.mouse.down({ button: 'right' })
+        for (const point of [await cellPixel(page, stroke.cells[1]), await pointPixel(page, e2)]) await page.mouse.move(point.x, point.y, { steps: 8 })
+        await page.mouse.up({ button: 'right' })
+        assert.deepEqual(await marks(page), { line: { [e1]: 98, [e2]: 98 }, symbol: {} })
+      })
+
+      it('puts one arrowhead on the edge a right drag from a cell centre toward it crosses', async () => {
+        const page = await fresh()
+        const stroke = await page.evaluate(strokeInPage)
+        const edge = await edgeBetween(page, stroke.cells[0], stroke.cells[1])
+        const { x, y } = await pointPixel(page, edge)
+        const from = await cellPixel(page, stroke.cells[0])
+        await page.mouse.move(from.x, from.y)
+        await page.mouse.down({ button: 'right' })
+        // Past the edge: Penpa+ reads a drag shorter than 0.3 of a cell as none, and a tri cell's centre is 0.29 from its edges.
+        await page.mouse.move(from.x + (x - from.x) * 1.35, from.y + (y - from.y) * 1.35, { steps: 8 })
+        await page.mouse.up({ button: 'right' })
+        assert.deepEqual(await marks(page), { line: {}, symbol: { [edge]: await drawnArrow(page, gridtype, stroke.centres[0], stroke.centres[1]) } })
+      })
+    })
+  }
 }
