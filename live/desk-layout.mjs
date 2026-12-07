@@ -163,3 +163,23 @@ export async function moveCard (page, name, where, target) {
   await liftCard(page, name, await slotPoint(page, target, where))
   await page.mouse.up()
 }
+
+// The top bar of `solve.html`, one box for each control and the heading shown in it.
+export function readBarInPage () {
+  const bar = document.querySelector('.ui-bar')
+  const outer = bar.getBoundingClientRect()
+  const items = [...bar.children].filter((node) => !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
+    .map((node) => { const r = node.getBoundingClientRect(); return { name: node.matches('.ui-timer') ? 'clock' : node.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height } })
+  const title = bar.querySelector('.ui-title')
+  const author = bar.querySelector('.ui-author')
+  return {
+    labelShown: bar.querySelector('.ui-answer-check').getBoundingClientRect().width > 0,
+    compact: bar.classList.contains('is-compact'),
+    cut: [title, author].some((node) => node.scrollWidth > node.clientWidth),
+    bar: { left: outer.left, right: outer.right },
+    items
+  }
+}
+
+export const overlapping = ({ items }) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
+export const outside = ({ bar, items }) => items.filter((item) => item.x < bar.left - SLACK_PX || item.x + item.w > bar.right + SLACK_PX).map((item) => item.name)

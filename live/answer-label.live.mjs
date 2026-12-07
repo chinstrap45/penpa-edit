@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
 import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
-import { overlaps, SLACK_PX, steady } from './desk-layout.mjs'
+import { outside, overlapping, readBarInPage, steady } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
@@ -130,25 +130,6 @@ const LONG_HEADED = { ...HEADED, title: 'A sixty character title that no narrow 
 const WIDTHS = Array.from({ length: 31 }, (_, i) => 1500 - i * 20)
 const NARROW = 1100
 
-function readBarInPage () {
-  const bar = document.querySelector('.ui-bar')
-  const outer = bar.getBoundingClientRect()
-  const items = [...bar.children].filter((node) => !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
-    .map((node) => { const r = node.getBoundingClientRect(); return { name: node.matches('.ui-timer') ? 'clock' : node.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height } })
-  const title = bar.querySelector('.ui-title')
-  const author = bar.querySelector('.ui-author')
-  return {
-    labelShown: bar.querySelector('.ui-answer-check').getBoundingClientRect().width > 0,
-    compact: bar.classList.contains('is-compact'),
-    cut: [title, author].some((node) => node.scrollWidth > node.clientWidth),
-    bar: { left: outer.left, right: outer.right },
-    items
-  }
-}
-
-const overlapping = ({ items }) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
-const outside = ({ bar, items }) => items.filter((item) => item.x < bar.left - SLACK_PX || item.x + item.w > bar.right + SLACK_PX).map((item) => item.name)
-
 async function barAt (page, width) {
   await page.setViewportSize({ width, height: 720 })
   return steady(page, readBarInPage)
@@ -162,7 +143,7 @@ async function tryTwice (page) {
   await page.getByText('Trial 2', { exact: true }).waitFor()
 }
 
-const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
+const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Set a puzzle', 'Cards', 'Settings']
 const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
 
 // At each width, reads the bar with no trial and two deep, and checks the words, the buttons' size and their places stay.
