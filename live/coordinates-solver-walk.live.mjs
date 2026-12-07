@@ -1,5 +1,6 @@
-// Spec #693's closing check: one solver's walk through the whole spec on solve.html, driven as a solver drives it.
-// Blind to: phones and tablets, and anything TESTING.md's links exercise that no test opens (AGENTS.md § End-to-end seam).
+// One solver's walk through the board coordinates on solve.html, as a solver drives them: the top-bar labels button, the quiet
+// look, 4 sides from the menu, Pick, Letters, Pick range, the corner name, and all of it kept through a reload. Each feature has its
+// own file; this one guards them working together.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, flipSettingsSwitch, useTool } from './page.mjs'
@@ -25,7 +26,7 @@ const boardState = (page) => page.evaluate(() => JSON.stringify({ history: engin
 const drag = async (page, from, to) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 5 }); await page.mouse.up() }
 const numbers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i))
 
-describe('spec #693: board coordinates as Adjustable Grid Labels has them', () => {
+describe('board coordinates, one solver\'s walk', () => {
   it('a new solver turns the labels on from the top bar, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps it all through a reload', async () => {
     const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
     const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
@@ -83,18 +84,6 @@ describe('spec #693: board coordinates as Adjustable Grid Labels has them', () =
     await page.waitForFunction(() => typeof pu !== 'undefined' && document.querySelectorAll('.ui-grid-coordinate').length > 0)
     await settleTo(() => texts(page, 'column'), numbers(1, 5), 'the range and pick after a reload')
     assert.deepEqual(await texts(page, 'column', 'end'), numbers(1, 5), '4 sides after a reload')
-    await context.close()
-  })
-
-  it('a browser that had the labels on before keeps today\'s look, once', async () => {
-    const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
-    const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new', storage: { 'chinstrap-solve-grid-numbers-v1': '1' } })
-    await settleTo(() => texts(page, 'column', 'end'), numbers(1, 9), 'four sides, as before')
-    const look = await labelLook(page)
-    assert.ok(Math.abs(look.size - 19) < 0.05, `19px, got ${look.size}`)
-    assert.equal(look.color, 'rgb(17, 24, 39)', 'today\'s ink')
-    assert.equal(look.weight, '700', 'bold')
-    assert.equal(await page.evaluate(() => localStorage.getItem('chinstrap-solve-coordinates-look-migrated-v1')), '1', 'the step is marked as run')
     await context.close()
   })
 })
