@@ -1242,6 +1242,12 @@
 
   const LAYER_QA = { problem: 'pu_q', solution: 'pu_a' }
 
+  function requireSetterPage (call) {
+    if (!setterPage) {
+      throw new Error(`engine.${call}: only the Setter page has it`)
+    }
+  }
+
   const engine = {
     ready,
 
@@ -1274,6 +1280,57 @@
       pu.mode_qa(LAYER_QA[layer])
       // The border colour F2 and F3 give each layer (main.js checkFunctionKeys).
       document.getElementById('dvique').style.borderColor = layer === 'problem' ? Color.BLACK_LIGHT : Color.GREEN_LIGHT
+    },
+
+    // The Setter page's Share fields, as values: `genres` are tags from `listGenres()`, and `message` is what a solver who finishes is told.
+    // MVP gap: read from the fields where load() puts them.
+    getShareInfo () {
+      boardCanvas()
+      requireSetterPage('getShareInfo')
+      return {
+        ...engine.getInfo(),
+        source: document.getElementById('saveinfosource').value,
+        genres: [...pu.user_tags],
+        message: document.getElementById('custom_message').value
+      }
+    },
+
+    // Writes the fields `values` names (the keys of `getShareInfo()`'s result), leaving the others, and keeps the puzzle in Saved puzzles.
+    setShareInfo (values) {
+      boardCanvas()
+      requireSetterPage('setShareInfo')
+      const fields = { title: 'saveinfotitle', author: 'saveinfoauthor', source: 'saveinfosource', rules: 'saveinforules', message: 'custom_message' }
+      for (const [key, value] of Object.entries(values)) {
+        if (key === 'genres') {
+          set_genre_tags(value)
+        } else if (Object.hasOwn(fields, key)) {
+          document.getElementById(fields[key]).value = value
+        } else {
+          throw new RangeError(`engine.setShareInfo: unknown field ${key}`)
+        }
+      }
+      return SavedPuzzles.keep()
+    },
+
+    // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
+    listGenres () {
+      return penpa_tags.options_groups.map((group) => ({ group, tags: [...penpa_tags.options[group]] }))
+    },
+
+    // The five links the Setter page writes, in Penpa+'s format (so Penpa+'s own page opens each), as full addresses. The solve, contest
+    // and replay links name `solve.html`, the page a solver is sent to. The solve link carries the answer check when one is set.
+    getLinks () {
+      boardCanvas()
+      requireSetterPage('getLinks')
+      const forSolvePage = (link) => link.replace(/edit\.html(?=#)/, 'solve.html')
+      const answerCheckSet = !pu.checkall_status()
+      return {
+        edit: pu.maketext(),
+        solve: forSolvePage(answerCheckSet ? pu.maketext_solve_solution() : pu.maketext_solve()),
+        clone: pu.maketext_duplicate(),
+        contest: forSolvePage(pu.maketext_compsolve()),
+        replay: forSolvePage(pu.maketext_replay())
+      }
     },
 
     // The page's theme, 'light' or 'dark': read without a puzzle open, which `getSettings` needs.
