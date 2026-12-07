@@ -717,6 +717,24 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
+  it('keeps the labels on their cells when the gutter widens on a zoomed board, which is not refitted', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await zoomIn(page)
+    // How far column 1's and row 1's labels lie from the gutters' inner corner.
+    const offsets = () => page.evaluate(() => {
+      const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+      const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+      const [column, row] = ['column', 'row'].map((axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`))
+      return [Math.round(parseFloat(column.style.left) - gutter), Math.round(parseFloat(row.style.top) - gutter), Math.round(layer.width - gutter)]
+    })
+    const before = await offsets()
+    await flipSettingsSwitch(page, CORNER_SWITCH)
+    assert.deepEqual(await offsets(), before)
+    await context.close()
+  })
+
   it('stays in the corner when the board scrolls', async () => {
     const { context, page } = await open()
     await zoomIn(page)
