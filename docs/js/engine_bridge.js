@@ -1530,7 +1530,7 @@
     isSetterPage: Boolean(setterPage),
 
     // The Setter page's Saved puzzles (saved_puzzles.js): `list()` is `{ id, title, changed }` newest first, `open(id)` reloads the page on one,
-    // `remove(id)` deletes one, `thumbnail(id)` resolves its board picture or null, `onChange(fn)` and `onNotice(fn)` hear a changed list and a message to show. Null on the solve page.
+    // `remove(id)` deletes one, `thumbnail(id)` resolves its thumbnail or null, `onChange(fn)` and `onNotice(fn)` hear a changed list and a message to show. Null on the solve page.
     // Read when asked, since saved_puzzles.js loads after this file.
     get savedPuzzles () { return setterPage ? SavedPuzzles : null },
 

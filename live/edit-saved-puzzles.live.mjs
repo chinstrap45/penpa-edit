@@ -34,6 +34,7 @@ async function typeGivens (page, count) {
 
 const savedButton = (page) => page.getByRole('button', { name: 'Saved puzzles' })
 const rows = (page) => page.locator('.ui-saved-row')
+const thumbBox = (page, row) => rows(page).nth(row).locator('.ui-saved-thumb')
 
 // What the first row's thumbnail shows: its size on screen and as stored, and how many colours its pixels have.
 const thumbOfFirstRow = (page) => rows(page).first().locator('.ui-saved-thumb img').evaluate(async (img) => {
@@ -76,7 +77,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       await settleTo(() => rows(page).first().locator('.ui-saved-thumb img').count(), 1)
       const { colours, ...thumb } = await thumbOfFirstRow(page)
       assert.deepEqual(thumb, { shown: 48, stored, type: 'data:image/webp' })
-      assert.ok(colours > 1, 'the picture is not one colour')
+      assert.ok(colours > 1, 'the thumbnail is not one colour')
     })
   }
 
@@ -91,34 +92,49 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.evaluate((id) => localforage.removeItem(SAVED_THUMB_KEY(id)), older.id)
     await savedButton(page).click()
     await settleTo(() => page.locator('.ui-saved-thumb img').count(), 1)
-    assert.equal(await rows(page).nth(1).locator('.ui-saved-thumb img').count(), 0)
+    await settleTo(() => thumbBox(page, 1).getAttribute('title'), 'No thumbnail yet')
+    assert.equal(await thumbBox(page, 1).locator('img').count(), 0)
     const sizeOf = (locator) => locator.evaluate((node) => [node.offsetWidth, node.offsetHeight])
-    assert.deepEqual(await sizeOf(rows(page).nth(1).locator('.ui-saved-thumb')), await sizeOf(rows(page).nth(0).locator('.ui-saved-thumb')))
+    assert.deepEqual(await sizeOf(thumbBox(page, 1)), await sizeOf(thumbBox(page, 0)))
     assert.deepEqual(await sizeOf(rows(page).nth(1)), await sizeOf(rows(page).nth(0)))
   })
 
-  it('keeps and lists a puzzle whose thumbnail cannot be written, and drops its old picture', async () => {
+  it('keeps and lists a puzzle whose thumbnail cannot be written, and drops its old thumbnail', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
-    const [{ id }] = await indexOf(page)
+    const [{ id, changed }] = await indexOf(page)
     const before = await savedDataOf(page, id)
-    assert.notEqual(await savedThumbOf(page, id), null, 'it had a picture')
-    await page.evaluate(() => {
+    assert.notEqual(await savedThumbOf(page, id), null, 'it had a thumbnail')
+    await page.evaluate((thumbKey) => {
       const setItem = localforage.setItem.bind(localforage)
-      localforage.setItem = (key, value) => key.endsWith(':thumb') ? Promise.reject(new Error('the disk is full')) : setItem(key, value)
-    })
+      localforage.setItem = (key, value) => key === thumbKey ? Promise.reject(new Error('the disk is full')) : setItem(key, value)
+    }, await page.evaluate((puzzleId) => SAVED_THUMB_KEY(puzzleId), id))
     await clickCell(page, 9)
     await page.keyboard.press('3')
     await settleTo(() => historyLength(page), 2)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     assert.notEqual(await savedDataOf(page, id), before, 'the change was kept')
+    assert.ok((await indexOf(page))[0].changed > changed, 'and the list took it')
     assert.equal(await savedThumbOf(page, id), null)
     assert.equal(await page.getByRole('alert').isVisible(), false, 'nothing to tell: the puzzle is kept')
     await savedButton(page).click()
     await settleTo(() => rows(page).count(), 1)
-    assert.equal(await rows(page).first().locator('.ui-saved-thumb img').count(), 0)
+    await settleTo(() => thumbBox(page, 0).getAttribute('title'), 'No thumbnail yet')
+    assert.equal(await thumbBox(page, 0).locator('img').count(), 0)
+  })
+
+  it('shows an empty box, and says why on it, for a stored thumbnail that is not an image', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const [{ id }] = await indexOf(page)
+    await page.evaluate((puzzleId) => localforage.setItem(SAVED_THUMB_KEY(puzzleId), { damaged: true }), id)
+    await savedButton(page).click()
+    await settleTo(() => thumbBox(page, 0).getAttribute('title'), 'The thumbnail could not be read')
+    assert.equal(await thumbBox(page, 0).locator('img').count(), 0)
   })
 
   it('brings an edited puzzle back as it was when the page reopens with no link', async () => {

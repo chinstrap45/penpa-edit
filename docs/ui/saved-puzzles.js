@@ -27,7 +27,13 @@
 
     function thumbnail (id) {
       const box = el('span', { class: 'ui-saved-thumb' })
-      saved.thumbnail(id).then((src) => { if (src) box.append(el('img', { src, alt: '' })) })
+      saved.thumbnail(id).then((src) => {
+        if (src) box.append(el('img', { src, alt: '' }))
+        else box.title = 'No thumbnail yet'
+      }, (err) => {
+        console.warn('saved puzzles: a thumbnail could not be read:', err)
+        box.title = 'The thumbnail could not be read'
+      })
       return box
     }
 

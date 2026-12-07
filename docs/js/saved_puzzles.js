@@ -6,7 +6,8 @@ const SAVED_LIMIT = 100
 const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
 // A puzzle's link data, and the name of the lock on it.
 const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
-// A picture of the puzzle's board, a data URL, its longer side SAVED_THUMB_PX CSS px at up to 2 device px each.
+// A thumbnail of the puzzle's board, a data URL. Its longer side is SAVED_THUMB_PX px at up to 2 device px each, twice the 48px box desk.css
+// shows it in, so it stays sharp.
 const SAVED_THUMB_KEY = (id) => `${SAVED_PUZZLE_KEY(id)}:thumb`
 const SAVED_THUMB_PX = 96
 // sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
@@ -92,7 +93,7 @@ const SavedPuzzles = (function () {
     }
   }
 
-  // Best effort, so the puzzle is still kept: one with no new picture has none, rather than an out of date one.
+  // Best effort, so the puzzle is still kept. After a failure the old thumbnail is out of date, so its removal is tried too.
   async function keepThumbnail (id) {
     try {
       await localforage.setItem(SAVED_THUMB_KEY(id), boardThumbnail())
@@ -200,14 +201,13 @@ const SavedPuzzles = (function () {
 
     whenWritten,
 
-    // The puzzle's thumbnail, or null when it has none or it cannot be read: the list shows an empty box for either.
+    // The puzzle's thumbnail, or null when it has none. Rejects when it cannot be read or what is stored is not an image.
     async thumbnail (id) {
-      try {
-        return await localforage.getItem(SAVED_THUMB_KEY(id))
-      } catch (err) {
-        console.warn('saved puzzles: a thumbnail could not be read:', err)
-        return null
+      const stored = await localforage.getItem(SAVED_THUMB_KEY(id))
+      if (stored !== null && !String(stored).startsWith('data:image/')) {
+        throw new Error('what is stored is not an image')
       }
+      return stored
     },
 
     // The open puzzle's id: a puzzle opened again from the list keeps it.
