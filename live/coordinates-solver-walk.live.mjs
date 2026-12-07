@@ -71,11 +71,13 @@ describe('board coordinates, one solver\'s walk', () => {
     await settleTo(() => texts(page, 'column'), numbers(1, 5), 'columns outside the range are unlabelled')
     assert.deepEqual(await texts(page, 'row'), numbers(1, 5), 'rows outside the range are unlabelled')
 
-    // Corner name: three cells in the picked row, all inside the labelled range, by their count.
+    // Corner name: three cells in the picked row, all inside the labelled range, by their count, at a readable size.
     await flipSettingsSwitch(page, CORNER_SWITCH)
     await useTool(page, { mode: 'number', submode: '1' })
     await drag(page, await cellAt(page, '1', '1'), await cellAt(page, '3', '1'))
     await settleTo(() => cornerName(page), '3 cells', 'the corner counts the selection')
+    const nameSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize))
+    assert.ok(nameSize >= 10 - 0.05, `the corner name is at least 10px, got ${nameSize}`)
 
     // A reload keeps the sides, the pick (the range's labels count from it) and the range.
     await page.reload()

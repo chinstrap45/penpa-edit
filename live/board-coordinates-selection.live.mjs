@@ -667,33 +667,55 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
+  const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+  const scaleAndSize = (page, scale, size) => page.evaluate(({ scale, size }) => {
+    document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', scale)
+    window.boardView.setLook('size', size)
+  }, { scale, size })
+
   for (const columns of [9, 12]) {
-    it(`stays inside the corner square on a ${columns} by ${columns} board at label sizes 8, 11 and 24 and text scales 1 and 2`, async () => {
+    it(`widens the gutter to hold the widest name at 10px times the text scale, only while the name is on, on a ${columns} by ${columns} board`, async () => {
       const { context, page } = await openSolvePage(browser(), await boardLink({ columns, rows: columns }), { served: true })
       await flipSettingsSwitch(page, SWITCH)
-      await flipSettingsSwitch(page, CORNER_SWITCH)
       await useTool(page, SELECT_TOOL)
-      for (const scale of ['1', '2']) {
+      for (const scale of [1, 2]) {
         for (const size of [8, 11, 24]) {
-          await page.evaluate(({ scale, size }) => {
-            document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', scale)
-            window.boardView.setLook('size', size)
-          }, { scale, size })
+          const base = size * scale * 30 / 19
+          const setting = `labels ${size}px, scale ${scale}`
+          await scaleAndSize(page, String(scale), size)
+          assert.ok(Math.abs(await page.evaluate(gutterInPage) - base) < 0.1, `${setting}: the gutter with the name off is ${await page.evaluate(gutterInPage)}px, not ${base}`)
+          await flipSettingsSwitch(page, CORNER_SWITCH)
           for (const [cells, expected] of [[[[columns, columns]], `r${columns}c${columns}`], [cellsOf(columns, columns * columns), `${columns * columns} cells`]]) {
             await select(page, cells)
             await named(page, expected)
-            const { square, gutter, main, unit } = await page.evaluate(cornerNameLayoutInPage)
-            const where = `${expected} at labels ${size}px, scale ${scale}`
-            assert.ok(Math.abs(gutter - size * Number(scale) * 30 / 19) < 0.1, `${where}: the gutter is ${gutter}px`)
+            const { square, main, unit } = await page.evaluate(cornerNameLayoutInPage)
+            const where = `${expected} at ${setting}`
+            assert.ok(main.size >= 10 * scale - 0.05, `${where}: drawn at ${main.size}px`)
             for (const line of [main, unit].filter((l) => l.width > 0)) {
               assert.ok(line.left >= square.left - 0.5 && line.right <= square.right + 0.5 && line.top >= square.top - 0.5 && line.bottom <= square.bottom + 0.5, `${where}: ${JSON.stringify(line)} leaves the square ${JSON.stringify(square)}`)
             }
+            if (cells.length === 1) {
+              const gutter = await page.evaluate(gutterInPage)
+              // The widest name's width at 10px times the scale; the gutter holds it with under 2.5px to spare, or is the labels' own.
+              const needed = main.width * 10 * scale / main.size
+              assert.ok(gutter >= Math.max(base, needed) - 0.1 && gutter <= Math.max(base, needed + 2.5) + 0.1, `${where}: gutter ${gutter}px, the labels' ${base}px, the name needs ${needed}px`)
+            }
           }
+          await flipSettingsSwitch(page, CORNER_SWITCH)
         }
       }
       await context.close()
     })
   }
+
+  it('keeps the board inside its card when the gutter widens', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await flipSettingsSwitch(page, CORNER_SWITCH)
+    await settleTo(() => page.evaluate(() => { const body = document.querySelector('.ui-card-board .ui-body'); return [body.scrollWidth - body.clientWidth, body.scrollHeight - body.clientHeight] }), [0, 0], 'no scrollbar')
+    await context.close()
+  })
 
   it('stays in the corner when the board scrolls', async () => {
     const { context, page } = await open()

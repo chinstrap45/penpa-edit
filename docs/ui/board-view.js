@@ -20,8 +20,8 @@
     farLabels: { key: 'chinstrap-solve-labels-all-sides-v2', stored: '1', storedIsOn: true, redo: 'refit' },
     selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' },
     coordinatesBold: { key: 'chinstrap-solve-coordinates-bold-v1', stored: '1', storedIsOn: true, redo: 'look' },
-    cornerName: { key: 'chinstrap-solve-coordinates-corner-name-v1', stored: '1', storedIsOn: true, redo: 'corner' },
-    letters: { key: 'chinstrap-solve-coordinates-letters-v1', stored: '1', storedIsOn: true, redo: 'corner' }
+    cornerName: { key: 'chinstrap-solve-coordinates-corner-name-v1', stored: '1', storedIsOn: true, redo: 'refit' },
+    letters: { key: 'chinstrap-solve-coordinates-letters-v1', stored: '1', storedIsOn: true, redo: 'refit' }
   }
   // The coordinate labels' look, each under its own key and absent at its default.
   const LABELS_V1_KEY = 'chinstrap-solve-labels-all-sides-v1'
@@ -260,15 +260,23 @@
       endPick()
       return
     }
-    const pick = shownPick()
-    const axes = engine.getGridAxes({ framedOnly: !pick && isWanted('innerGridOnly') })
-    const rows = axes ? null : engine.getGridRows()
-    const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
+    const read = () => {
+      const pick = shownPick()
+      const axes = engine.getGridAxes({ framedOnly: !pick && isWanted('innerGridOnly') })
+      const rows = axes ? null : engine.getGridRows()
+      const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
+      // The labelled range cuts labels, not the gutter: the bands are laid out from every label the grid has. The range is the saved one through
+      // both presses of Pick range too, so the labels change once, when the second press saves.
+      return { axes, rows, labels, drawn: axes ? withinRange(labels, savedRangeInGrid()) : labels }
+    }
+    let { axes, rows, labels, drawn } = read()
+    const widest = axes && isWanted('cornerName') ? widestCellName(drawn) : null
+    // The labels' places are the cells' places on screen, which a gutter of another width moves.
+    if (showCornerRoom(widest)) {
+      ({ axes, rows, labels, drawn } = read())
+    }
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    // The labelled range cuts labels, not the gutter: the bands are laid out from every label the grid has. The range is the saved one through
-    // both presses of Pick range too, so the labels change once, when the second press saves.
-    const drawn = axes ? withinRange(labels, savedRangeInGrid()) : labels
     // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
     const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
@@ -302,7 +310,7 @@
     }
     stickCoordinates()
     markSelectedLabels()
-    showCornerName()
+    showCornerName(widest)
   }
 
   // The two lines of the corner name of the cells the board marks, in the labels' own numbers: `r3c5` for one cell, the count over `cells` for more, and nothing
@@ -318,31 +326,56 @@
     return [named.length ? `r${named[0].row.text}c${named[0].column.text}` : '', '']
   }
 
-  // The longest name any one cell of this board has, which the size is fitted to, so the size does not change with the selection.
-  function widestCellName () {
-    const widest = (axis) => drawnLabels.filter((l) => l.axis === axis).sort((a, b) => b.node.offsetWidth - a.node.offsetWidth)[0]?.text ?? ''
-    return `r${widest('row')}c${widest('column')}`
-  }
-
-  // The corner name is drawn at 62% of the label size (desk.css) but at least this, and smaller than either where the corner square needs it.
-  const CORNER_NAME_FLOOR_PX = 10
+  // The smallest size a corner name is drawn at, before the text scale. The gutter widens to hold the board's widest one-cell name at it.
+  const CORNER_NAME_MIN_PX = 10
   // Room left in the corner square for what text measuring rounds off.
   const CORNER_NAME_SLACK_PX = 1
+  const cornerNameMinPx = () => CORNER_NAME_MIN_PX * parseFloat(getComputedStyle(body).getPropertyValue('--ui-text-scale'))
 
-  function showCornerName () {
-    const marked = hasSquareLabels && isWanted('cornerName') ? engine.getMarkedAxes() : null
+  // The width of a text in the corner name's type, at a size in px.
+  function cornerTextWidths (texts, size) {
+    const lines = texts.map((text) => el('span', {}, [text]))
+    const probe = el('span', { class: 'ui-grid-corner-name', style: `font-size:${size}px` }, lines)
+    coordinatesLayer.append(probe)
+    const widths = lines.map((line) => line.getBoundingClientRect().width)
+    probe.remove()
+    return widths
+  }
+
+  // The longest name any one cell of this board has, which the size and the gutter are fitted to, so neither changes with the selection.
+  function widestCellName (labels) {
+    const widest = (texts) => {
+      const widths = cornerTextWidths(texts, CORNER_NAME_MIN_PX)
+      return texts[widths.indexOf(Math.max(...widths))] ?? ''
+    }
+    return `r${widest(labels.rows.map((l) => String(l.text)))}c${widest(labels.columns.map((l) => String(l.text)))}`
+  }
+
+  // Sets the least width the gutter has for the corner name, none without a name, and says whether the gutter changed.
+  function showCornerRoom (widest) {
+    const before = coordinatesGutter()
+    if (widest === null) {
+      body.style.removeProperty('--ui-corner-name-room')
+    } else {
+      const [width] = cornerTextWidths([widest], cornerNameMinPx())
+      body.style.setProperty('--ui-corner-name-room', `${Math.ceil(width + CORNER_NAME_SLACK_PX)}px`)
+    }
+    return coordinatesGutter() !== before
+  }
+
+  function showCornerName (widest) {
+    const marked = widest === null ? null : engine.getMarkedAxes()
     if (!marked) {
       return
     }
     const gutter = coordinatesGutter()
     const [name, unit] = cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())
-    const line = el('span', {}, [widestCellName()])
-    const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [line, el('span', { class: 'ui-grid-corner-unit' }, [unit])])
+    const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [el('span', {}, [name]), el('span', { class: 'ui-grid-corner-unit' }, [unit])])
     coordinatesLayer.append(node)
+    // desk.css gives 62% of the label size.
     const size = parseFloat(getComputedStyle(node).fontSize)
-    const fitting = (size * (gutter - CORNER_NAME_SLACK_PX)) / line.getBoundingClientRect().width
-    node.style.fontSize = `${Math.min(Math.max(CORNER_NAME_FLOOR_PX, size), fitting)}px`
-    line.textContent = name
+    const [width] = cornerTextWidths([widest], size)
+    node.style.fontSize = `${Math.min(Math.max(cornerNameMinPx(), size), (size * (gutter - CORNER_NAME_SLACK_PX)) / width)}px`
   }
 
   function markSelectedLabels () {
@@ -748,10 +781,7 @@
       // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
       engine.setCropWanted(wanted)
     }
-    if (redo === 'corner') {
-      storeFlag(key, stored, wanted === storedIsOn)
-      drawCoordinates()
-    } else if (redo === 'bands') {
+    if (redo === 'bands') {
       storeFlag(key, stored, wanted === storedIsOn)
       markSelectedLabels()
     } else if (redo === 'look') {
