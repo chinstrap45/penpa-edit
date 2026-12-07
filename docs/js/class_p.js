@@ -92,6 +92,8 @@ COMPRESS_SUB = [
     ["null", "zO"],
 ];
 
+const LINEDIR_EDGE_PRESSED = 57; // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet (#768)
+
 class Puzzle {
     constructor(gridtype) {
         this.gridtype = gridtype;
@@ -10985,6 +10987,21 @@ class Puzzle {
         }
     }
 
+    // caneff: a right press on an edge, while its button is held (#768). The centre of a cell beside the edge turns it into a
+    // right drag from the cell on the other side. A move with no right button down is a Ctrl + left drag (mouseevent turns
+    // its press into a right one), which steps the edge and goes on as upstream does.
+    re_combi_linedir_edge_pressed_move(num) {
+        if (this.mouse_click !== 2) {
+            this.re_combi_linedir_downright(0, 0, this.last);
+            return;
+        }
+        const cells = this.point[this.last].neighbor;
+        if (this.point[num].type === 0 && cells.includes(num)) {
+            this.last = cells.find((cell) => cell !== num);
+            this.drawing_mode = 100;
+        }
+    }
+
     // caneff: a right-button drag from a cell centre draws the line and its arrowheads in one stroke (#717). Upstream
     // dropped this for breaking touch (swaroopg92/penpa-edit#184): main.js sets mouse_click 2 during a move only for a held
     // right button, so a touch never comes here. It records under the press's undo group, which make_arrow does not, so
@@ -11026,6 +11043,7 @@ class Puzzle {
     }
 
     re_combi_linedir_move(x, y, num) {
+        if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_edge_pressed_move(num); // caneff: (#768)
         if (this.re_combi_linedir_right_drag(num)) return; // caneff: a right-button drag from a cell centre (#717)
         let leftdir = [5, "inequality", 2];
         let rightdir = [7, "inequality", 2];
@@ -11080,6 +11098,12 @@ class Puzzle {
     }
 
     re_combi_linedir_downright(x, y, num) {
+        // caneff: a right press on an edge may start a drag, so the edge is stepped on the release; a touch arrives as down_left (#768)
+        if (this.mouse_mode === "down_right" && this.re_combi_linedir_is_edge(num)) {
+            this.drawing_mode = LINEDIR_EDGE_PRESSED;
+            this.last = num;
+            return;
+        }
         let leftdir = [5, "inequality", 2];
         let rightdir = [7, "inequality", 2];
         let updir = [6, "inequality", 2];
@@ -11149,6 +11173,7 @@ class Puzzle {
     }
 
     re_combi_linedir_up(x, y, num) {
+        if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_downright(x, y, this.last); // caneff: no drag, so the click steps the edge (#768)
         // This feature is only for laptop
         // Right click drag from center of cell in the direction and will put a directed symbol on the edge
         if (this.drawing_mode == 100 &&

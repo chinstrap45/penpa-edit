@@ -13,6 +13,7 @@ const useLinedir = (page) => page.evaluate(() => { pu.mode_set('combi'); pu.subc
 linedirDragCases('index.html', browser, {
   open: (query) => openPenpa(browser(), query),
   useLinedir,
+  useLinex: (page) => page.evaluate(() => { pu.mode_set('combi'); pu.subcombimode('linex') }),
   undo: (page) => page.evaluate(() => pu.undo()),
   solved: (page) => page.evaluate(() => pu.sol_flag === 1)
 })
@@ -34,7 +35,8 @@ describe('Line + direction marks under a touch drag on index.html', () => {
   }
 
   // A touch drag through `cells` (indexes into the centre list, or a function of the page that gives them) on the board at `query`; the page after it.
-  async function touchDrag (t, query, cellsOf) {
+  // `fromEdge` starts the touch on the edge the first two cells share, in place of the first cell's centre.
+  async function touchDrag (t, query, cellsOf, { fromEdge } = {}) {
     const { context, page } = await openPenpa(browser(), query, { contextOptions: TOUCH_PATH })
     t.after(() => context.close())
     await useLinedir(page)
@@ -44,6 +46,7 @@ describe('Line + direction marks under a touch drag on index.html', () => {
     const cells = typeof cellsOf === 'function' ? (await page.evaluate(cellsOf)).cells : cellsOf
     for (const cell of cells) points.push(await cellPixel(page, cell))
     t.cells = cells
+    if (fromEdge) points[0] = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
     const touch = (type, { x, y }) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
     await touch('touchStart', points[0])
     for (let i = 1; i < points.length; i++) {
@@ -59,6 +62,12 @@ describe('Line + direction marks under a touch drag on index.html', () => {
   it('draws a plain line, no arrowheads', async (t) => {
     const page = await touchDrag(t, await squareAnswerLink(browser()), STROKE)
     assert.deepEqual(await marks(page), await expectedStroke(page, STROKE))
+  })
+
+  it('puts only an × on the edge it starts on', async (t) => {
+    const page = await touchDrag(t, await squareAnswerLink(browser()), STROKE, { fromEdge: true })
+    const edge = await page.evaluate(([a, b]) => pu.point[pu.centerlist[a]].neighbor.find((e) => pu.point[e].neighbor.includes(pu.centerlist[b])), STROKE)
+    assert.deepEqual(await marks(page), { line: { [edge]: 98 }, symbol: {} })
   })
 
   for (const gridtype of ['hex', 'tri']) {

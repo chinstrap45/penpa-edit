@@ -51,6 +51,8 @@ This fork has zwegner's right-drag since #717 (`re_combi_linedir_right_drag`), r
 is held (`mouse_click` 2), so touch keeps upstream's path (Chris, 2026-12-06). It keeps upstream's mouse-up arrowhead
 for a right-drag that reaches no neighbouring cell, and leaves `main.js` alone: `flex` detection is normal detection
 for this mode. Phones were not checked.
+Since #768 a right-drag from an edge draws too: reaching a centre beside that edge starts the stroke on the cell across
+it, and the edge's own step (× → arrowhead → arrowhead → empty) happens on the release of a press that reached none.
 
 Not checked: what else zwegner's copy changes (its other commits since 2023 include Ctrl+A select all, clipboard on
 cells, and outlined text).

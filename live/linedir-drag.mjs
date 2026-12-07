@@ -56,6 +56,20 @@ async function rightClickAt (page, point) {
   await page.mouse.click(x, y, { button: 'right' })
 }
 
+// A drag that presses on the point `start` and goes through the centres of `cells`, in `steps` moves to each.
+async function dragFrom (page, start, cells, button, steps = 8) {
+  const first = await pointPixel(page, start)
+  await page.mouse.move(first.x, first.y)
+  await page.mouse.down({ button })
+  for (const cell of cells) {
+    const { x, y } = await cellPixel(page, cell)
+    await page.mouse.move(x, y, { steps })
+  }
+  await page.mouse.up({ button })
+}
+
+const ROW = [at(1, 1), at(1, 2), at(1, 3)]
+
 // The lines and edge marks entered, keyed as Penpa+ keys them.
 export async function marks (page) {
   const { entered } = await board(page)
@@ -72,7 +86,7 @@ export async function expectedStroke (page, cells, arrows) {
   return { line, symbol }
 }
 
-// `driver`: `open(query)` opens the page, and `useLinedir(page)`, `undo(page)` and `solved(page)` are that page's calls.
+// `driver`: `open(query)` opens the page, and `useLinedir(page)`, `useLinex(page)`, `undo(page)` and `solved(page)` are that page's calls.
 export function linedirDragCases (name, browser, driver) {
   describe(`Line + direction marks on ${name}`, () => {
     const opened = []
@@ -120,6 +134,93 @@ export function linedirDragCases (name, browser, driver) {
       await drag(page, STROKE, 'right')
       await driver.undo(page)
       assert.deepEqual(await marks(page), { line: {}, symbol: {} })
+    })
+
+    it('draws the line and its arrowheads with a right drag from an edge, with no ×, and takes it all back in one undo', async () => {
+      const page = await fresh()
+      await dragFrom(page, await edgeBetween(page, ROW[0], ROW[1]), ROW.slice(1), 'right')
+      assert.deepEqual(await marks(page), await expectedStroke(page, ROW, [RIGHT, RIGHT]))
+      await driver.undo(page)
+      assert.deepEqual(await marks(page), { line: {}, symbol: {} })
+    })
+
+    it('points a right drag from an edge the way it is dragged', async () => {
+      const page = await fresh()
+      await dragFrom(page, await edgeBetween(page, ROW[0], ROW[1]), [ROW[0]], 'right')
+      assert.deepEqual(await marks(page), await expectedStroke(page, [ROW[1], ROW[0]], [LEFT]))
+    })
+
+    for (const [held, clicks] of [['an ×', 1], ['an arrowhead pointing the other way', 2]]) {
+      it(`puts its arrowhead on a starting edge that holds ${held}`, async () => {
+        const page = await fresh()
+        const edge = await edgeBetween(page, ROW[0], ROW[1])
+        for (let i = 0; i < clicks; i++) await rightClickAt(page, edge)
+        await dragFrom(page, edge, ROW.slice(1), 'right')
+        assert.deepEqual(await marks(page), await expectedStroke(page, ROW, [RIGHT, RIGHT]))
+      })
+    }
+
+    it('deletes along a right drag from an edge whose segment holds the line and a same-way arrowhead', async () => {
+      const page = await fresh()
+      const edge = await edgeBetween(page, ROW[0], ROW[1])
+      await dragFrom(page, edge, ROW.slice(1), 'right')
+      await dragFrom(page, edge, ROW.slice(1), 'right')
+      assert.deepEqual(await marks(page), { line: {}, symbol: {} })
+    })
+
+    it('steps an edge × → arrowhead → the other way → clear on right clicks, each on the release', async () => {
+      const page = await fresh()
+      const edge = await edgeBetween(page, ROW[0], ROW[1])
+      const { x, y } = await pointPixel(page, edge)
+      await page.mouse.move(x, y)
+      await page.mouse.down({ button: 'right' })
+      assert.deepEqual(await marks(page), { line: {}, symbol: {} }, 'nothing on the press')
+      await page.mouse.up({ button: 'right' })
+      const steps = [await marks(page)]
+      for (let i = 0; i < 3; i++) {
+        await rightClickAt(page, edge)
+        steps.push(await marks(page))
+      }
+      assert.deepEqual(steps, [
+        { line: { [edge]: 98 }, symbol: {} },
+        { line: {}, symbol: { [edge]: LEFT } },
+        { line: {}, symbol: { [edge]: RIGHT } },
+        { line: {}, symbol: {} }
+      ])
+    })
+
+    // Whether Penpa+ takes a left press on an edge as the edge or as r1c1's centre turns on a pixel (its edge zone is
+    // 1% of a cell), so only the segment both give is asserted.
+    it('draws a plain line with a left drag from an edge, with no mark on the edge', async () => {
+      const page = await fresh()
+      const edge = await edgeBetween(page, ROW[0], ROW[1])
+      await dragFrom(page, edge, ROW.slice(1), 'left')
+      const made = await marks(page)
+      assert.deepEqual(made.symbol, {})
+      assert.equal(made.line[edge], undefined)
+      assert.equal(made.line[await lineKey(page, ROW[1], ROW[2])], 3)
+    })
+
+    // One move to each centre, so no move lands on a second edge.
+    it('steps the starting edge on a Ctrl + left drag from it', async () => {
+      const page = await fresh()
+      const edge = await edgeBetween(page, ROW[0], ROW[1])
+      await page.keyboard.down('Control')
+      await dragFrom(page, edge, ROW.slice(1), 'left', 1)
+      await page.keyboard.up('Control')
+      assert.deepEqual(await marks(page), { line: { [edge]: 98 }, symbol: {} })
+    })
+
+    it('keeps Line + X marks painting × along a right drag from an edge', async () => {
+      const page = await fresh()
+      await driver.useLinex(page)
+      const edges = [await edgeBetween(page, ROW[0], ROW[1]), await edgeBetween(page, ROW[1], ROW[2])]
+      const [from, to] = [await pointPixel(page, edges[0]), await pointPixel(page, edges[1])]
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down({ button: 'right' })
+      await page.mouse.move(to.x, to.y, { steps: 8 })
+      await page.mouse.up({ button: 'right' })
+      assert.deepEqual(await marks(page), { line: { [edges[0]]: 98, [edges[1]]: 98 }, symbol: {} })
     })
 
     it('draws a plain line with a left-button drag', async () => {
@@ -281,25 +382,11 @@ export function linedirAngledCases (name, browser, driver) {
         })
       }
 
-      it('puts × on each edge a right drag crosses when it starts on an edge', async () => {
+      it('draws the line and its arrowheads with a right drag that starts on an edge', async () => {
         const page = await fresh()
-        const stroke = await page.evaluate(() => {
-          const edgeOf = (a, b) => pu.point[a].neighbor.find((e) => pu.point[e].neighbor.includes(b))
-          const centres = pu.centerlist
-          const first = centres[Math.floor(centres.length / 2)]
-          // Hex: east and east again, across edges of the one kind (type 4) the tool's drag did not cover before #721; tri has no east.
-          const near = (id) => pu.point[id].adjacent.filter((a) => centres.includes(a))
-          const second = pu.gridtype === 'hex' ? pu.point[first].adjacent[3] : near(first)[0]
-          const third = pu.gridtype === 'hex' ? pu.point[second].adjacent[3] : near(second).find((a) => a !== first)
-          return { cells: [first, second, third].map((id) => centres.indexOf(id)), edges: [edgeOf(first, second), edgeOf(second, third)] }
-        })
-        const [e1, e2] = stroke.edges
-        const start = await pointPixel(page, e1)
-        await page.mouse.move(start.x, start.y)
-        await page.mouse.down({ button: 'right' })
-        for (const point of [await cellPixel(page, stroke.cells[1]), await pointPixel(page, e2)]) await page.mouse.move(point.x, point.y, { steps: 8 })
-        await page.mouse.up({ button: 'right' })
-        assert.deepEqual(await marks(page), { line: { [e1]: 98, [e2]: 98 }, symbol: {} })
+        const stroke = await page.evaluate(strokeInPage)
+        await dragFrom(page, await edgeBetween(page, stroke.cells[0], stroke.cells[1]), stroke.cells.slice(1), 'right')
+        assert.deepEqual(await marks(page), await expected(page, stroke))
       })
 
       it('puts one arrowhead on the edge a right drag from a cell centre toward it crosses', async () => {
