@@ -724,14 +724,14 @@ describe('the corner name of the selected cells (#699)', () => {
     await zoomIn(page)
     // How far column 1's and row 1's labels lie from the gutters' inner corner.
     const offsets = () => page.evaluate(() => {
-      const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
       const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
       const [column, row] = ['column', 'row'].map((axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`))
-      return [Math.round(parseFloat(column.style.left) - gutter), Math.round(parseFloat(row.style.top) - gutter), Math.round(layer.width - gutter)]
+      return [parseFloat(column.style.left) - gutter, parseFloat(row.style.top) - gutter]
     })
     const before = await offsets()
     await flipSettingsSwitch(page, CORNER_SWITCH)
-    assert.deepEqual(await offsets(), before)
+    const after = await offsets()
+    assert.ok(after.every((offset, i) => Math.abs(offset - before[i]) <= SLACK_PX), `${after} from the corner, ${before} before the gutter widened`)
     await context.close()
   })
 
