@@ -1407,6 +1407,21 @@
     answerCheckBoxes().forEach((box) => { box.checked = false })
   }
 
+  // The Setter page's Transform: what Penpa+'s Transform dialog (`#rotation`, general.js `rotation`) does, by the name the Bridge gives each button. `run` is what
+  // main.js's click handler of that button calls; a turn refits the board to the window after it. `inverse` is the action that puts a turn or a flip back.
+  // `rotate_reset` and `rotate_center` only move and fit the board, so they have none and are not undone.
+  const TRANSFORMS = {
+    rotateLeft: { label: 'Rotate left', inverse: 'rotateRight', run: () => { pu.rotate_left(); pu.rotate_size() } },
+    rotateRight: { label: 'Rotate right', inverse: 'rotateLeft', run: () => { pu.rotate_right(); pu.rotate_size() } },
+    flipHorizontal: { label: 'Flip left and right', inverse: 'flipHorizontal', run: () => pu.rotate_LR() },
+    flipVertical: { label: 'Flip top and bottom', inverse: 'flipVertical', run: () => pu.rotate_UD() },
+    center: { label: 'Move board to the middle', run: () => pu.rotate_center() },
+    fit: { label: 'Fit window to board', run: () => pu.rotate_size() },
+    reset: { label: 'Reset the board\'s place and size', run: () => pu.rotate_reset() }
+  }
+  // The turns and flips made on this page and not yet undone, newest last. They are not in Penpa+'s undo, which never records them.
+  const transformsDone = []
+
   const engine = {
     ready,
 
@@ -1518,6 +1533,36 @@
       }
       pu.checkall_status()
       return await SavedPuzzles.openAsNew() ? { created: true } : { created: false, message: 'The grid was made, but could not be kept in Saved puzzles.' }
+    },
+
+    // The Setter page's Transform actions, each `{ action, label, undoable }` in Penpa+'s order; `undoable` is a turn or a flip, which `undoTransform` puts back.
+    listTransforms () {
+      return Object.entries(TRANSFORMS).map(([action, { label, inverse }]) => ({ action, label, undoable: inverse !== undefined }))
+    },
+
+    // The Setter page's Transform: does `action` (a name `listTransforms` gives) as Penpa+'s Transform dialog's button does.
+    // MVP gap: calls Penpa+'s `rotate_*` on `pu`, which turn the drawn points and the `theta` and `reflect` its links write.
+    transform (action) {
+      requireSetterPage('transform')
+      if (!Object.hasOwn(TRANSFORMS, action)) {
+        throw new RangeError(`engine.transform: no action ${String(action)}; the actions are ${Object.keys(TRANSFORMS).join(', ')}`)
+      }
+      boardCanvas()
+      TRANSFORMS[action].run()
+      if (TRANSFORMS[action].inverse !== undefined) {
+        transformsDone.push(action)
+      }
+    },
+
+    // Puts back the last turn or flip `transform` made on this page and not yet undone. Returns whether there was one.
+    undoTransform () {
+      requireSetterPage('undoTransform')
+      if (transformsDone.length === 0) {
+        return false
+      }
+      boardCanvas()
+      TRANSFORMS[TRANSFORMS[transformsDone.pop()].inverse].run()
+      return true
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
