@@ -807,10 +807,12 @@ describe('Set a puzzle', () => {
     await enterDigit(page)
     const address = page.url()
     const board = await boardPicture(page)
+    // Read before the new tab's scripts run: Penpa+ rewrites an address as it loads.
+    await context.addInitScript(() => { window.openedAt = window.location.href })
 
     const [setter] = await Promise.all([context.waitForEvent('page'), button(page, 'Set a puzzle').click()])
     await waitForDesk(setter)
-    assert.equal(setter.url(), `${PENPA_ORIGIN}/edit.html`)
+    assert.equal(await setter.evaluate(() => window.openedAt), `${PENPA_ORIGIN}/edit.html`)
     assert.equal(await setter.evaluate(() => window.opener), null)
     await page.bringToFront()
     assert.equal(page.url(), address)
