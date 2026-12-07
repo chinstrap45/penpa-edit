@@ -33,7 +33,7 @@ const labelSize = (page) => page.evaluate(() => {
 const focused = (page) => page.evaluate(() => {
   let f = document.activeElement
   while (f?.shadowRoot?.activeElement && f.localName !== 'wa-button') f = f.shadowRoot.activeElement
-  return f?.getAttribute('aria-label') ?? f?.textContent?.trim() ?? f?.tagName
+  return f?.getAttribute('aria-label') ?? f?.querySelector('.ui-sr-only')?.textContent ?? f?.textContent?.trim() ?? f?.tagName
 })
 const swatch = (page) => menu(page).getByLabel('Color', { exact: true })
 const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: 'Show board coordinates' })
