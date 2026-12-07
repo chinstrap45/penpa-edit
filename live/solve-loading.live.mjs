@@ -541,6 +541,8 @@ describe('solve.html when the desk cannot be built', () => {
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
     const made = (await board(page)).entered
     assert.equal(Object.keys(made.number).length, 1)
+    // The autosave's write is not done when the typing returns, and a reload drops it.
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     broken = true
     await page.reload()
     await failureShown(page)
