@@ -1,5 +1,5 @@
 // `edit.html`'s Saved puzzles (#727): the open puzzle is kept as it changes and comes back on a reload with no link, a list of up to 100 opens and
-// deletes any of them, each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write, an unreadable list and a puzzle whose data is gone are shown, and a
+// deletes any of them, each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write (whose message sits above the cards), an unreadable list and a puzzle whose data is gone are shown, and a
 // second tab opens a copy of a puzzle another tab has open. Driven through the page's own controls and `engine`.
 /* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- saved_puzzles.js defines them in the page */
 import assert from 'node:assert/strict'
@@ -210,6 +210,33 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 1)
     await settleTo(() => notice(page), 'Could not save this puzzle: the disk is fullDismiss')
   })
+
+  for (const [layout, closeSideCards] of [['at the default layout', false], ['with the Board card widest', true]]) {
+    it(`shows the message above the cards ${layout}, where its Dismiss can be clicked (#784)`, async () => {
+      await openEditPage(await editLink())
+      await settleTo(async () => (await indexOf(page))?.length, 1)
+      if (closeSideCards) {
+        const closeButtons = page.locator('.ui-column .ui-close:visible')
+        while (await closeButtons.count()) await closeButtons.first().click()
+      }
+      await page.evaluate(() => {
+        localforage.setItem = () => Promise.reject(new Error('the disk is full'))
+      })
+      await typeGivens(page, 1)
+      await page.getByRole('alert').waitFor()
+      const dismiss = page.getByRole('alert').getByRole('button', { name: 'Dismiss' })
+      const centreOf = async (locator) => {
+        const { x, y, width, height } = await locator.boundingBox()
+        return { x: x + width / 2, y: y + height / 2 }
+      }
+      const inNotice = (point) => page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.ui-saved-notice') !== null, point)
+      assert.equal(await inNotice(await centreOf(page.getByRole('alert'))), true, 'the notice is on top at its centre')
+      const button = await centreOf(dismiss)
+      assert.equal(await inNotice(button), true, 'and at its Dismiss button')
+      await page.mouse.click(button.x, button.y)
+      await settleTo(() => page.getByRole('alert').isVisible(), false)
+    })
+  }
 
   it('never reads or writes a key of a solve\'s progress once the page is up', async () => {
     await openEditPage(await editLink())

@@ -6,6 +6,8 @@
 
   // Ctrl+D goes to the browser too (isBrowserKey), so Penpa+'s own clone on it is dropped.
   const BROWSER_KEYS = ['F1', 'F2', 'F3', 'F5', 'F11', 'F12', 'PageDown', 'Home', 'Alt']
+  // Penpa+'s Problem and Solution keys: the Setter page lets them through to it, the solve page keeps them from its setter-mode question.
+  const LAYER_KEYS = ['F2', 'F3']
   const BROWSER_ALT_KEYS = ['ArrowLeft', 'ArrowRight']
   // The browser's tab switch, kept except where the Centre tool is in use: Ctrl lends it in Sudoku and Ctrl + digit then writes a mark.
   const BROWSER_CTRL_DIGIT = /^Digit[1-9]$/
@@ -30,7 +32,7 @@
 
   function isBrowserKey (e) {
     const ctrl = e.ctrlKey || e.metaKey
-    return BROWSER_KEYS.includes(e.key) ||
+    return (BROWSER_KEYS.includes(e.key) && !(engine.isSetterPage && LAYER_KEYS.includes(e.key))) ||
             (e.altKey && BROWSER_ALT_KEYS.includes(e.key)) ||
             (ctrl && e.key.toLowerCase() === 'd') ||
             (ctrl && BROWSER_CTRL_DIGIT.test(e.code) && !centreToolInUse())
