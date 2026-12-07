@@ -307,6 +307,7 @@ class Puzzle_hex extends Puzzle {
                 switch (submode) {
                     case "tents":
                     case "linex":
+                    case "linedir": // caneff: Line + direction marks (#721)
                     case "yajilin":
                         type = [0, 2, 3, 4];
                         break;
