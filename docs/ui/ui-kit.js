@@ -68,7 +68,7 @@
     })
   }
 
-  // `icon` is 16x16 SVG markup drawn in currentColor. `show(icon, label)` does nothing when that icon is already shown, even with
+  // `icon` is 16x16 SVG markup drawn in currentColor, or a whole `<svg>` used as it is. `show(icon, label)` does nothing when that icon is already shown, even with
   // a new label.
   function iconButton (icon, label, onClick, shortcut = null) {
     const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's', class: 'ui-icon-button' })
@@ -83,7 +83,7 @@
       }
       shown = nextIcon
       node.querySelector('svg')?.remove()
-      node.insertAdjacentHTML('afterbegin', '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
+      node.insertAdjacentHTML('afterbegin', nextIcon.startsWith('<svg') ? nextIcon : '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
                 `stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${nextIcon}</svg>`)
       text.textContent = nextLabel
       tooltip.replaceChildren(nextLabel, ...(shortcut ? [' ', ...keycaps(shortcut)] : []))
