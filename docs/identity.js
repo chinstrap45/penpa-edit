@@ -1,5 +1,5 @@
 const Identity = {
-  // For messages speaking in the first person
+  // The site's name, as its pages say it
   appOwner: 'Penpa (chinstrap45 fork)',
   // For dismissing popups
   okButtonText: 'OK',

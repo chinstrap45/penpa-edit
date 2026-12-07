@@ -75,7 +75,7 @@
 
     // Built afresh and removed on wa-after-hide, the end of its closing animation, when `onClosed` runs.
     function start (onClosed = () => {}) {
-      const dialog = el('wa-dialog', { class: 'ui-welcome', label: 'Welcome to Penpa (chinstrap45 fork)' }, [
+      const dialog = el('wa-dialog', { class: 'ui-welcome', label: `Welcome to ${Identity.appOwner}` }, [
         el('div', { class: 'ui-welcome-columns' }, COLUMNS.map(column)),
         el('p', { class: 'ui-welcome-more' }, ['More tips are in Settings, under Help.']),
         el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, [close])])

@@ -28,7 +28,7 @@ describe('the title in the file as served', () => {
 
 describe('the page head', () => {
   for (const [name, options] of [...PAGES, ['edit.html', { edit: true }]]) {
-    it(`${name} is named "${SITE_NAME}" in its title and link preview, gives the fork's address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
+    it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives the fork's address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
       const head = await page.evaluate(headIdentity)

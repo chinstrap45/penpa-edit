@@ -66,7 +66,7 @@ describe('the Penpa+ button', () => {
   })
 })
 
-describe('the Back to Penpa (chinstrap45 fork) button on index.html', () => {
+describe(`the Back to ${SITE_NAME} button on index.html`, () => {
   it('opens solve.html with every entry made on index.html', async () => {
     const { context, page, link } = await openWithEntries()
     await open(page).click()
@@ -108,6 +108,12 @@ describe('the Back to Penpa (chinstrap45 fork) button on index.html', () => {
     await context.close()
   })
 
+  it('names the site in its tooltip', async () => {
+    const { context, page } = await openPenpa(browser(), await makeNumberSolveLink(browser()), { served: true })
+    assert.equal(await backButton(page).getAttribute('title'), `Open this puzzle on the ${SITE_NAME} solve page`)
+    await context.close()
+  })
+
   it('asks first when the progress is not being saved, and opens solve.html only on "Open anyway"', async () => {
     const { context, page } = await openWithEntries()
     await open(page).click()
@@ -116,6 +122,7 @@ describe('the Back to Penpa (chinstrap45 fork) button on index.html', () => {
     await backButton(page).click()
     const dialog = page.getByRole('dialog', { name: 'Progress is not being saved' })
     await dialog.waitFor()
+    assert.equal((await dialog.textContent()).includes(`so the ${SITE_NAME} solve page would open the puzzle`), true, 'the popup names the site')
     await page.getByRole('button', { name: 'Stay here', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
     assert.equal(new URL(page.url()).pathname, '/index.html', 'Stay here stays')
