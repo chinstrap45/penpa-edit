@@ -59,7 +59,8 @@ describe('the drop line of a dragged Pinned chip', () => {
     await lineIs(page, (box) => box === null, 'over its own place')
     await page.mouse.move(second.x + second.width - 4, second.y + second.height / 2, { steps: 3 })
     await lineIs(page, (box) => box !== null, 'a line a third time')
-    await page.mouse.move(5, 5, { steps: 6 })
+    // Straight up into the card's title bar, so no chip is crossed on the way out.
+    await page.mouse.move(second.x + second.width - 4, second.y - 20, { steps: 6 })
     await lineIs(page, (box) => box === null, 'the pointer left the card')
     await page.mouse.up()
     assert.deepEqual(await pinChipTexts(page), before)
