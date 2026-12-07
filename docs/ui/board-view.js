@@ -31,6 +31,7 @@
   // The size as first saved, in percent of a 19px label.
   const SIZE_PERCENT_KEY = 'chinstrap-solve-coordinates-size-v1'
   const SIZE_PERCENT_BASE_PX = 19
+  const SIZE_PERCENT_CHOICES = Array.from({ length: 21 }, (_, i) => 20 + i * 5)
   const SIZE_CONVERTED_KEY = 'chinstrap-solve-coordinates-size-converted-v1'
   // Saved ink: a #rrggbb colour (both themes), this (the colour the labels had before the look was adjustable, which follows the theme), or nothing (the quiet default).
   const PAGE_TEXT_INK = 'page-text'
@@ -81,7 +82,7 @@
     if (localStorage.getItem(SIZE_CONVERTED_KEY) !== null) {
       return
     }
-    const percent = readStored(SIZE_PERCENT_KEY, Number.isFinite, null, 'a label size in percent')
+    const percent = readStored(SIZE_PERCENT_KEY, (v) => SIZE_PERCENT_CHOICES.includes(v), null, 'a label size in percent')
     if (percent !== null) {
       const px = clamp(Math.round(percent * SIZE_PERCENT_BASE_PX / 100), SIZE_CHOICES[0], SIZE_CHOICES.at(-1))
       localStorage.setItem(LOOK.size.key, JSON.stringify(px))

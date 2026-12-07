@@ -58,7 +58,7 @@ describe('the board coordinates\' look', () => {
     assert.equal(await stored(page, KEYS.marker), '1')
     await showTheme(page, 'dark')
     assert.equal((await read(page)).color, 'rgb(243, 244, 246)', 'today\'s ink in dark')
-    await page.evaluate((k) => window.boardView.setLook('size', 14))
+    await page.evaluate(() => window.boardView.setLook('size', 14))
     await page.reload()
     await waitForDesk(page)
     assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 14, 'a change sticks and the step does not run again')
@@ -112,13 +112,22 @@ describe('the board coordinates\' look', () => {
   const percentSaved = (percent) => ({ [KEYS.coordinates]: '1', [KEYS.marker]: '1', [KEYS.sizePercentV1]: String(percent) })
 
   for (const [percent, px] of [[60, 11], [100, 19], [20, 8], [120, 23]]) {
-    it(`converts a saved ${percent}% to ${px} px, once`, async () => {
+    it(`converts a saved ${percent}% to ${px} px`, async () => {
       const { context, page } = await open(percentSaved(percent))
       assert.equal(await stored(page, KEYS.size), String(px))
       assert.equal((await read(page)).fontSize, px)
       await context.close()
     })
   }
+
+  it('converts no percent the old control could not have saved', async () => {
+    for (const percent of [0, 63, 1000]) {
+      const { context, page } = await open(percentSaved(percent))
+      assert.equal(await stored(page, KEYS.size), null, `${percent}%`)
+      assert.equal((await read(page)).fontSize, 11, `${percent}%`)
+      await context.close()
+    }
+  })
 
   it('does not read the percent key again after the conversion, even once the size is back at its default', async () => {
     const { context, page } = await open(percentSaved(100))
