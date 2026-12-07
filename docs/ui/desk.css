@@ -621,7 +621,7 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
 .ui-coordinates-arrow:hover, .ui-coordinates-arrow:focus-visible { opacity: 1; background: var(--ui-bar-lift); }
 .ui-coordinates-arrow:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: 0; }
-.ui-coordinates-toggle.is-on::part(base) { background: var(--ui-bar-lift); box-shadow: inset 0 0 0 1px var(--ui-accent-light); }
+.ui-coordinates-toggle.is-on::part(base) { background: var(--ui-bar-lift); }
 .ui-coordinates-panel { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 260px; padding: 10px 12px; font-size: var(--ui-text-s); }
 .ui-coordinates-row { display: flex; align-items: center; gap: 8px; }
 .ui-coordinates-name { margin-right: auto; }

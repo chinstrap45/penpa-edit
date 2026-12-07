@@ -163,6 +163,33 @@ describe('the Board coordinates button', () => {
     await settleTo(() => typedDigits(page), ['7'])
   })
 
+  it('shows on with the bar\'s lift fill and no accent outline, and the keyboard focus ring still shows', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    const base = () => page.locator('.ui-coordinates-toggle').evaluate((node) => {
+      const b = getComputedStyle(node.shadowRoot.querySelector('[part~="base"]'))
+      const probe = Object.assign(document.createElement('i'), { style: 'background:var(--ui-bar-lift)' })
+      node.parentElement.append(probe)
+      const liftColor = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return { background: b.backgroundColor, liftColor, shadow: b.boxShadow, outlineStyle: b.outlineStyle, outlineWidth: b.outlineWidth }
+    })
+    for (const theme of ['light', 'dark']) {
+      await setTheme(page, theme)
+      await page.mouse.click(1, 1)
+      await page.evaluate(() => document.activeElement?.blur())
+      const rest = await base()
+      assert.equal(rest.background, rest.liftColor, `${theme}: the lift fill shows while on`)
+      assert.equal(rest.shadow, 'none', `${theme}: no accent outline while on and unfocused`)
+      await button(page).focus()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Tab')
+      await settleTo(() => focused(page), BUTTON)
+      const ring = await base()
+      assert.ok(ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) > 0, `${theme}: the focus ring shows on keyboard focus`)
+    }
+  })
+
   it('a swatch choice recolors the labels, is saved, and shows in Settings', async () => {
     opened = await open(ON)
     const { page } = opened
