@@ -2,7 +2,7 @@
 // button's action on the board, and Penpa+'s "clear saved settings". Driven by clicks; the solve link is opened on `solve.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, openPenpa, openSettings, closeSettings, flipSettingsSwitch, openSolvePage, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { barButton, linkFromNewBoard, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { newBoardInPage } from './edit-share.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -135,8 +135,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
 
 describe('the solve page beside the setter settings', () => {
   it('has no Setter section, no middle button setting and no Tab set button', async () => {
-    const link = await linkFromNewBoard(browser(), newBoardInPage)
-    const solve = await openSolvePage(browser(), link)
+    const solve = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     try {
       assert.equal(await barButton(solve.page, 'Tab set').count(), 0)
       assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)

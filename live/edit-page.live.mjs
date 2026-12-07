@@ -1,8 +1,8 @@
 // `edit.html`, the Setter page: an edit link stays in Edit mode, a Problem / Solution switch picks the layer a drawing lands in, and the
-// setter-only tools are on the Mode card. Driven by clicks and read against `pu`; `solve.html` is checked to be the same as before.
+// setter-only tools are on the Mode card. Driven by clicks and read against `pu`;
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, linkFromNewBoard, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { insetFrameBoardInPage, linkFromNewBoard, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -127,14 +127,21 @@ describe('the Setter page with no link', () => {
   })
 })
 
-describe('solve.html next to the Setter page', () => {
-  it('still reloads an edit link as its solve link', async () => {
-    const { context, page } = await openSolvePage(browser(), await editLink())
-    try {
-      await settleTo(() => page.evaluate(() => pu.mmode), 'solve')
-      assert.equal(await page.evaluate(() => location.pathname.split('/').pop()), 'solve.html')
-    } finally {
-      await context.close()
-    }
+describe('the Setter page\'s welcome and settings', () => {
+  it('welcomes a setter, with the answer layer in place of Try', async (t) => {
+    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, welcome: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    const dialog = page.locator('wa-dialog.ui-welcome')
+    await page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
+    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Make it yours'])
+    assert.equal(await dialog.getByRole('button', { name: 'Start setting', exact: true }).count(), 1)
+  })
+
+  it('has no Crop a blank border switch, since the page never crops', async (t) => {
+    const { context, page } = await openEditPage(await editLink())
+    t.after(() => context.close())
+    const settings = await openSettings(page)
+    assert.equal(await settings.locator('wa-switch', { hasText: 'Show board coordinates' }).count(), 1)
+    assert.equal(await settings.locator('wa-switch', { hasText: 'Crop a blank border' }).count(), 0)
   })
 })

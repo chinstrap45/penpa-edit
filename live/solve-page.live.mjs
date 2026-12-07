@@ -77,21 +77,6 @@ describe('solve.html on a solve link', () => {
   })
 })
 
-describe('solve.html on an edit link', () => {
-  it('opens it in solve mode, with the board in its card', async (t) => {
-    const links = await linkFromNewBoard(browser(), linksInPage, { title: TITLE, author: AUTHOR, rules: RULES })
-    const { context, page } = await openPenpa(browser(), links.edit, { solve: true })
-    t.after(() => context.close())
-    await page.getByRole('region', { name: 'Board' }).waitFor()
-    assert.equal(await page.getByRole('heading', { name: TITLE, level: 1 }).textContent(), TITLE)
-    const read = async () => (await boardAgainstCard(page)).inside
-    await settleTo(read, true)
-    assert.equal(await page.evaluate(() => engine.getInfo().title), TITLE)
-    // The engine API does not say which mode Penpa+ opened the link in, so Penpa+ is asked.
-    assert.equal(await page.evaluate(() => pu.mmode), 'solve')
-  })
-})
-
 describe('solve.html on the sample puzzle link', () => {
   it('opens a real puzzle link without a page error', async (t) => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
@@ -343,7 +328,7 @@ describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
   })
 })
 
-// A link that should have opened in solve mode but did not would reload forever; the bridge stops and says so.
+// A solve link that did not open in solve mode is not the Setter page's: the bridge stops and says so.
 describe('a solve link that opens in another mode', () => {
   it('rejects engine.ready and ends on the paste page', async (t) => {
     const general = readFileSync(new URL('../docs/js/general.js', import.meta.url), 'utf8')

@@ -4,7 +4,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 
 - **Penpa+**: the puzzle editor and solver at `https://swaroopg92.github.io/penpa-edit/`. Not "Penpa" alone, which names the older original.
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
-- **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode,
+- **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode (`index.html` on a desktop screen and `solve.html` send one there),
   with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
   Problem is `pu.pu_q` (what the solver is given), Solution is `pu.pu_a` (the answer); both are `pu.mode.qa`.
 - **Share**: the Setter page's dialog (#725, `docs/ui/share.js`) for the puzzle's Title, Author, Source, Rules, Genre and the message a solver who finishes sees, with a button that copies each of the five links (edit, solve, clone, contest, replay) and a Test solve button that opens the solve link on `solve.html` in a new tab. The links are Penpa+'s own, written by `engine.getLinks()`: the solve, contest and replay ones name `solve.html`, and the solve link carries the answer check when one is set.
@@ -36,13 +36,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links (upstream's, and Zach Wegner's copy's) to the fork.
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps merging. Not "core" or "backend".
 - **Owned file**: an upstream file the fork has taken over, marked `merge=ours`; a merge keeps our side.
-- **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
+- **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves.
 - **MVP**: the chinstrap45 solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
   milestone before the First release. Not "prototype" (the throwaway variants on `prototype/solve-ui`).
 - **Shared MVP**: the MVP as other solvers first use it, before the engine split: the default solve page for solve links,
   chinstrap45-branded, reached by fork links. The First release later is the same page on the split engine.
-- **Welcome**: the solve page's one dialog, shown once on a first visit (marked seen as it opens), showing three things
-  to try, each as a picture; Start solving or Escape close it, and Settings' Help section replays it and lists what differs
+- **Welcome**: the one dialog of the solve page and the Setter page, shown once on a first visit (marked seen as it opens), showing three things
+  to try, each as a picture (the Setter page's second is the Solution layer, in place of Try); Start solving (there, Start setting) or Escape close it, and Settings' Help section replays it and lists what differs
   from Penpa+'s page. Not "tour": the stepped walk it replaced.
 - **Board coordinates**: the Settings switch that labels the board's columns and rows in a gutter outside the board, never on it. A **blank ring** (the unframed cells between the thick frame and the grid's edge, holding nothing in the puzzle and no solver entry) is cropped before the board is fitted (unless the "Crop a blank border" Settings switch, on at first, is off: nothing is then cropped), by the same depth on every side, the smallest any side has: a given or a solver's entry in the ring, or an outside-clue margin, stops the crop on its side and so on every side, and the board grows back when one appears. The board then fits, zooms and sizes as an ordinary board of the framed grid would, so a solver can name a place
   in chat. When the board is scrolled in its card the labels stay at the card's edges, over the cells, each such edge on a **gutter band** (#632): a plain strip in the gutter's colour, as deep as the gutter and as long as the board shows (not a selection band or a reference band). A press on a gutter band does nothing to the cell under it, a drag begun on the board passes over it, the arrow keys keep the cursor's cell clear of it, and a label that would reach into a corner of a banded edge is hidden. A square-cell grid gets its own row and column numbers. A hex, triangle, pyramid or truncated-square grid gets one number per row of cells and letters across as bands (#350), repeated on the far sides like a square grid's numbers; every other shape gets reference bands.

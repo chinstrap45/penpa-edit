@@ -148,6 +148,21 @@ describe('the Setter page\'s New grid dialog', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
+  it('makes a Kakuro with no white space after a puzzle that has some', async () => {
+    await press(page)
+    await choose(page, 'Grid type', 'square')
+    for (const side of ['above', 'below', 'on the left', 'on the right']) {
+      await fillNumber(page, `White space ${side}`, 2)
+    }
+    await create(page)
+    await waitForDesk(page)
+    await press(page)
+    await choose(page, 'Grid type', 'kakuro')
+    await create(page)
+    await waitForDesk(page)
+    assert.deepEqual(await page.evaluate(() => pu.space), [0, 0, 0, 0])
+  })
+
   for (const [name, { type, fill, boxes }] of Object.entries(CASES)) {
     it(`makes ${name} as Penpa+'s own dialog does, beside the puzzle open before`, async () => {
       const expected = await withPage(browser(), '', async (penpa) => {

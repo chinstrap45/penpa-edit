@@ -182,13 +182,15 @@
 
     // The board's display options, one switch each, saved as it changes. An option `under` another is a sub-setting of it,
     // hidden, not disabled, while that one is off: a switch that cannot be used has nothing to offer.
-    const BOARD_OPTIONS = [
+    const ALL_BOARD_OPTIONS = [
       { name: 'coordinates', label: 'Show board coordinates' },
       { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
       { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
       { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
       { name: 'crop', label: 'Crop a blank border' }
     ]
+    // The Setter page never crops (engine.setCropWanted).
+    const BOARD_OPTIONS = ALL_BOARD_OPTIONS.filter(({ name }) => !(engine.isSetterPage && name === 'crop'))
     const optionSwitches = new Map(BOARD_OPTIONS.map(({ name, label }) => {
       const toggle = el('wa-switch', {}, [label])
       toggle.addEventListener('change', () => setWanted(name, toggle.checked))
