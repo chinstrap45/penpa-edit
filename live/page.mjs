@@ -180,8 +180,12 @@ export function shadeInPage (cell) {
 
 // The top bar's `wa-button` named `name` to screen readers. Not a role locator, which finds the native button inside its
 // shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
-export const barButton = (page, name) => page.locator('.ui-bar wa-button')
-  .filter({ hasText: new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`) })
+export const barButton = (page, name) => {
+  const buttons = page.locator('.ui-bar wa-button')
+  const hasText = new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`)
+  // An icon with text in it (Board coordinates) adds that text to the button's own, so an icon button is also found by its name span.
+  return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
+}
 
 export const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
 // The free desk's layout, which the docked desk never reads.

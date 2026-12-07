@@ -7,7 +7,13 @@
   const { el, iconButton, onDeskReady } = window.uiKit
   const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
-  const ICON = '<path d="M2.5 5h11M2.5 11h11"/><path d="M5.5 2.5v11M10.5 2.5v11"/>'
+  // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
+  const ICON = '<svg width="16" height="16" viewBox="-0.5 -0.5 17 17" aria-hidden="true">' +
+    '<rect x="5.7" y="5.7" width="9.8" height="9.8" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/>' +
+    '<path d="M10.6 5.7v9.8M5.7 10.6h9.8" stroke="currentColor" stroke-width="1"/>' +
+    '<g font-size="5.3" font-weight="700" fill="currentColor" font-family="system-ui" text-anchor="middle">' +
+    '<text x="8.15" y="3.85">1</text><text x="13.05" y="3.85">2</text><text x="2.3" y="10.05">1</text><text x="2.3" y="14.95">2</text>' +
+    '</g></svg>'
   const CHEVRON = '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 2.75 4 5.25l2.5-2.5"/></svg>'
   const HOLD_MS = 500
   const SETTINGS_SECTION = 'Page'
