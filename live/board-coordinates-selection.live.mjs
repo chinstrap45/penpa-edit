@@ -2,7 +2,7 @@
 // cells Penpa+ draws. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, setTheme, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_TINT, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
@@ -537,30 +537,22 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
-  it('names one cell, cells in a row, cells in a column, and any other cells by their count', async () => {
+  it('names one cell, and two or more cells by their count, whatever their shape', async () => {
     const { context, page } = await open()
+    const all = Array.from({ length: 81 }, (_, i) => [(i % 9) + 1, Math.floor(i / 9) + 1])
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
-    await select(page, [[5, 3], [6, 3], [7, 3]])
-    await named(page, 'r3c567')
-    await select(page, [[5, 3], [5, 5], [5, 7]])
-    await named(page, 'r357c5')
-    await select(page, [[2, 3], [2, 7], [6, 7]])
-    await named(page, '3 cells')
-    await select(page, [[2, 3], [3, 3], [2, 4], [3, 4]])
-    await named(page, '4 cells')
-    await context.close()
-  })
-
-  it('puts commas between the labels of a run that crosses label 10', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 9 }), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await flipSettingsSwitch(page, CORNER_SWITCH)
-    await useTool(page, SELECT_TOOL)
-    await select(page, [[9, 1], [10, 1]])
-    await named(page, 'r1c9,10')
-    await select(page, [[9, 1], [10, 1], [11, 1]])
-    await named(page, 'r1c9,10,11')
+    for (const [cells, expected] of [
+      [[[5, 3], [6, 3]], '2 cells'],
+      [[[5, 3], [6, 3], [7, 3]], '3 cells'],
+      [[[5, 3], [5, 5], [5, 7]], '3 cells'],
+      [[[2, 3], [2, 7], [6, 7]], '3 cells'],
+      [all.slice(0, 12), '12 cells'],
+      [all, '81 cells']
+    ]) {
+      await select(page, cells)
+      await named(page, expected)
+    }
     await context.close()
   })
 
@@ -593,25 +585,25 @@ describe('the corner name of the selected cells (#699)', () => {
     await settleTo(async () => (await columnTexts(page)).slice(0, 5), ['-2', '-1', '0', '1', '2'], 'the picked labels')
   }
 
-  it('puts commas between the labels of a run with 0, a negative label or a letter', async () => {
+  it('names one cell by its label: 0, a negative label or a letter', async () => {
     const { context, page } = await open()
     await pickColumn4Row3(page)
-    await select(page, [[3, 3], [4, 3]])
-    await named(page, 'r1c0,1')
-    await select(page, [[2, 3], [3, 3]])
-    await named(page, 'r1c-1,0')
+    await select(page, [[3, 3]])
+    await named(page, 'r1c0')
+    await select(page, [[2, 3]])
+    await named(page, 'r1c-1')
     await flipSettingsSwitch(page, LETTERS_SWITCH)
     await settleTo(async () => (await columnTexts(page)).slice(0, 4), ['A', 'B', 'C', '1'], 'the labels before 1 are letters')
-    await select(page, [[1, 3], [2, 3]])
-    await named(page, 'r1cA,B')
+    await select(page, [[1, 3]])
+    await named(page, 'r1cA')
     await context.close()
   })
 
   it('counts from the picked cell, and leaves out a cell outside the range', async () => {
     const { context, page } = await open()
     await pickColumn4Row3(page)
-    await select(page, [[5, 4], [6, 4]])
-    await named(page, 'r2c23')
+    await select(page, [[5, 4]])
+    await named(page, 'r2c2')
     // The range of picked rows and columns 1 to 3.
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick range', exact: true }).click()
@@ -619,119 +611,167 @@ describe('the corner name of the selected cells (#699)', () => {
     await page.mouse.click((await labelled(page, 'column', '3')).cx, (await labelled(page, 'row', '3')).cy)
     await settleTo(() => columnTexts(page), ['1', '2', '3'], 'the ranged labels')
     await select(page, [[4, 3], [5, 3], [6, 3], [7, 3]])
-    await named(page, 'r1c123')
+    await named(page, '3 cells')
+    await select(page, [[6, 3], [7, 3]])
+    await named(page, 'r1c3')
     await select(page, [[8, 3], [9, 3]])
     await named(page, '')
     await context.close()
   })
 
-  it('shrinks a long name to 10px and keeps it in the card, and sets it bold in the labels\' colour at most 62% of their size', async () => {
-    const { context, page } = await open()
-    await select(page, [[5, 3], [6, 3], [7, 3], [8, 3], [9, 3]])
-    await named(page, 'r3c56789')
-    const read = await page.evaluate(() => {
-      const node = document.querySelector('.ui-grid-corner-name')
-      const label = document.querySelector('.ui-grid-coordinate')
-      const text = document.createRange()
-      text.selectNodeContents(node)
-      const t = text.getBoundingClientRect()
-      const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
-      return {
-        t: { left: t.left, right: t.right, top: t.top, bottom: t.bottom },
-        layer: { left: layer.left, top: layer.top },
-        size: parseFloat(getComputedStyle(node).fontSize),
-        labelSize: parseFloat(getComputedStyle(label).fontSize),
-        weight: getComputedStyle(node).fontWeight,
-        ink: getComputedStyle(node).color,
-        labelInk: getComputedStyle(label).color
-      }
-    })
-    assert.ok(read.size <= read.labelSize * 0.62 + 0.01, `size ${read.size} within 62% of ${read.labelSize}`)
-    // Too long for the square at 10px, it sits outside it, but inside the board card.
-    const view = await page.evaluate(bodyViewInPage)
-    assert.ok(read.size >= 10 - 0.01, `size ${read.size} at least 10px`)
-    assert.ok(read.t.left >= view.left - 0.5 && read.t.right <= view.right + 0.5 && read.t.top >= view.top - 0.5, 'inside the card')
-    assert.ok(Number(read.weight) >= 700, 'bold')
-    assert.equal(read.ink, read.labelInk, 'the labels\' colour')
-    await context.close()
-  })
-
-  it('draws a name that fits at 62% of the label size, no larger', async () => {
+  it('sets the name bold in the labels\' colour, 62% of their size when that fits', async () => {
     const { context, page } = await open()
     await page.evaluate(() => window.boardView.setLook('size', 23))
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
-    const sizes = await page.evaluate(() => ({ name: parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize), label: parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize) }))
-    assert.ok(Math.abs(sizes.name - sizes.label * 0.62) < 0.01, `name ${sizes.name}px, label ${sizes.label}px`)
+    const read = await page.evaluate(() => {
+      const name = getComputedStyle(document.querySelector('.ui-grid-corner-name'))
+      const label = getComputedStyle(document.querySelector('.ui-grid-coordinate'))
+      return { size: parseFloat(name.fontSize), labelSize: parseFloat(label.fontSize), weight: name.fontWeight, ink: name.color, labelInk: label.color }
+    })
+    assert.ok(Math.abs(read.size - read.labelSize * 0.62) < 0.01, `name ${read.size}px, label ${read.labelSize}px`)
+    assert.equal(read.weight, '700')
+    assert.equal(read.ink, read.labelInk)
     await context.close()
   })
 
-  // The corner name's text box, font size, the cells' top-left corner and every label box not hidden in a corner, in viewport px.
+  // The corner square, the box of each of the name's two lines' text (the second empty for one cell) and each line's font size, in viewport px.
   function cornerNameLayoutInPage () {
     const node = document.querySelector('.ui-grid-corner-name')
-    const text = document.createRange()
-    text.selectNodeContents(node)
-    const t = text.getBoundingClientRect()
-    const layer = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
+    const [main, unit] = [...node.children].map((line) => {
+      const text = document.createRange()
+      text.selectNodeContents(line)
+      const { left, right, top, bottom, width, height } = text.getBoundingClientRect()
+      return { left, right, top, bottom, width, height, size: parseFloat(getComputedStyle(line).fontSize) }
+    })
+    const { left, right, top, bottom } = node.getBoundingClientRect()
     const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
-    const labels = [...document.querySelectorAll('.ui-grid-coordinate:not(.ui-grid-coordinate-cornered)')].map((l) => { const r = l.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } })
-    return { t: { left: t.left, right: t.right, top: t.top, bottom: t.bottom }, size: parseFloat(getComputedStyle(node).fontSize), cellsLeft: layer.left + gutter, cellsTop: layer.top + gutter, labels }
+    return { square: { left, right, top, bottom }, gutter, main, unit }
   }
-  const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
-  async function assertInCard (page, t, expected) {
+  async function assertInCard (page, box, expected) {
     const view = await page.evaluate(bodyViewInPage)
-    assert.ok(t.left >= view.left - 0.5 && t.right <= view.right + 0.5 && t.top >= view.top - 0.5 && t.bottom <= view.bottom + 0.5, `${expected} at ${JSON.stringify(t)} leaves the card ${JSON.stringify(view)}`)
+    assert.ok(box.left >= view.left - 0.5 && box.right <= view.right + 0.5 && box.top >= view.top - 0.5 && box.bottom <= view.bottom + 0.5, `${expected} at ${JSON.stringify(box)} leaves the card ${JSON.stringify(view)}`)
   }
+  const cellsOf = (columns, count) => Array.from({ length: count }, (_, i) => [(i % columns) + 1, Math.floor(i / columns) + 1])
 
-  for (const theme of ['light', 'dark']) {
-    it(`keeps a name at 10px or more at 11 px labels in ${theme}, clear of every label and cell`, async () => {
-      const { context, page } = await open()
-      await setTheme(page, theme)
-      await page.evaluate(() => window.boardView.setLook('size', 11))
-      for (const [cells, expected] of [[[[5, 3]], 'r3c5'], [[[5, 3], [6, 3], [7, 3]], 'r3c567'], [[[2, 3], [2, 7], [6, 7]], '3 cells']]) {
-        await select(page, cells)
-        await named(page, expected)
-        const read = await page.evaluate(cornerNameLayoutInPage)
-        assert.ok(read.size >= 10 - 0.01, `${expected} at ${read.size}px`)
-        assert.ok(!read.labels.some((l) => meets(read.t, l)), `${expected} lies on a label`)
-        assert.ok(read.t.right <= read.cellsLeft + 0.5 || read.t.bottom <= read.cellsTop + 0.5, `${expected} lies on a cell`)
-      }
-      await context.close()
-    })
-  }
+  it('keeps one size and place for the main line whatever is selected, the word cells smaller under it', async () => {
+    const { context, page } = await open()
+    const reads = []
+    for (const [cells, expected] of [[[[5, 3]], 'r3c5'], [[[5, 3], [6, 3], [7, 3]], '3 cells'], [[[2, 3], [2, 7], [6, 7]], '3 cells'], [cellsOf(9, 12), '12 cells']]) {
+      await select(page, cells)
+      await named(page, expected)
+      reads.push(await page.evaluate(cornerNameLayoutInPage))
+    }
+    const mainOf = ({ main }) => ({ size: main.size, top: main.top, height: main.height })
+    for (const read of reads.slice(1)) {
+      assert.deepEqual(mainOf(read), mainOf(reads[0]))
+      assert.ok(read.unit.size < read.main.size, `cells at ${read.unit.size}px under ${read.main.size}px`)
+      assert.ok(read.unit.top > read.main.top && read.unit.bottom > read.main.bottom, 'cells is under the number')
+    }
+    await context.close()
+  })
 
-  for (const theme of ['light', 'dark']) {
-    it(`keeps a long name inside the board card at 11 px labels in ${theme}, above the gutter when it cannot go left`, async () => {
-      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 9 }), { served: true })
+  const gutterInPage = () => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+  const scaleAndSize = (page, scale, size) => page.evaluate(({ scale, size }) => {
+    document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', scale)
+    window.boardView.setLook('size', size)
+  }, { scale, size })
+
+  for (const columns of [9, 12]) {
+    it(`widens the gutter to hold the widest name at 10px times the text scale, only while the name is on, on a ${columns} by ${columns} board`, async () => {
+      const { context, page } = await openSolvePage(browser(), await boardLink({ columns, rows: columns }), { served: true })
       await flipSettingsSwitch(page, SWITCH)
-      await flipSettingsSwitch(page, CORNER_SWITCH)
       await useTool(page, SELECT_TOOL)
-      await setTheme(page, theme)
-      await page.evaluate(() => window.boardView.setLook('size', 11))
-      const twelve = Array.from({ length: 12 }, (_, i) => [i + 1, (i % 9) + 1])
-      for (const [cells, expected] of [[[[9, 1], [10, 1], [11, 1]], 'r1c9,10,11'], [twelve, '12 cells']]) {
-        await select(page, cells)
-        await named(page, expected)
-        const read = await page.evaluate(cornerNameLayoutInPage)
-        const t = read.t
-        await assertInCard(page, t, expected)
-        assert.ok(!read.labels.some((l) => meets(t, l)), `${expected} lies on a label`)
-        assert.ok(t.right <= read.cellsLeft + 0.5 || t.bottom <= read.cellsTop + 0.5, `${expected} lies on a cell`)
+      for (const scale of [1, 2]) {
+        for (const size of [8, 11, 24]) {
+          const base = size * scale * 30 / 19
+          const setting = `labels ${size}px, scale ${scale}`
+          await scaleAndSize(page, String(scale), size)
+          assert.ok(Math.abs(await page.evaluate(gutterInPage) - base) < 0.1, `${setting}: the gutter with the name off is ${await page.evaluate(gutterInPage)}px, not ${base}`)
+          await flipSettingsSwitch(page, CORNER_SWITCH)
+          for (const [cells, expected] of [[[[columns, columns]], `r${columns}c${columns}`], [cellsOf(columns, columns * columns), `${columns * columns} cells`]]) {
+            await select(page, cells)
+            await named(page, expected)
+            const { square, main, unit } = await page.evaluate(cornerNameLayoutInPage)
+            const where = `${expected} at ${setting}`
+            assert.ok(main.size >= 10 * scale - 0.05, `${where}: drawn at ${main.size}px`)
+            for (const line of [main, unit].filter((l) => l.width > 0)) {
+              assert.ok(line.left >= square.left - 0.5 && line.right <= square.right + 0.5 && line.top >= square.top - 0.5 && line.bottom <= square.bottom + 0.5, `${where}: ${JSON.stringify(line)} leaves the square ${JSON.stringify(square)}`)
+            }
+            if (cells.length === 1) {
+              const gutter = await page.evaluate(gutterInPage)
+              // The widest name's width at 10px times the scale; the gutter holds it with under 2.5px to spare, or is the labels' own.
+              const needed = main.width * 10 * scale / main.size
+              assert.ok(gutter >= Math.max(base, needed) - 0.1 && gutter <= Math.max(base, needed + 2.5) + 0.1, `${where}: gutter ${gutter}px, the labels' ${base}px, the name needs ${needed}px`)
+            }
+          }
+          await flipSettingsSwitch(page, CORNER_SWITCH)
+        }
       }
       await context.close()
     })
   }
 
-  it('keeps a long name wholly in the card when the board is scrolled and there is no room above the gutter', async () => {
+  it('keeps the board inside its card when the gutter widens', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await flipSettingsSwitch(page, CORNER_SWITCH)
+    await settleTo(() => page.evaluate(() => { const body = document.querySelector('.ui-card-board .ui-body'); return [body.scrollWidth - body.clientWidth, body.scrollHeight - body.clientHeight] }), [0, 0], 'no scrollbar')
+    await context.close()
+  })
+
+  it('keeps the labels on their cells when the gutter widens on a zoomed board, which is not refitted', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 12 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await zoomIn(page)
+    // How far column 1's and row 1's labels lie from the gutters' inner corner, before and right after the switch, in one task, so no later redraw hides a stale place.
+    const { before, after } = await page.evaluate(() => {
+      const offsets = () => {
+        const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+        const [column, row] = ['column', 'row'].map((axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`))
+        return [parseFloat(column.style.left) - gutter, parseFloat(row.style.top) - gutter]
+      }
+      const before = offsets()
+      window.boardView.setWanted('cornerName', true)
+      return { before, after: offsets() }
+    })
+    assert.ok(after.every((offset, i) => Math.abs(offset - before[i]) <= SLACK_PX), `${after} from the corner, ${before} before the gutter widened`)
+    await context.close()
+  })
+
+  it('keeps the gutter still while a pick\'s preview relabels under the pointer', async () => {
+    const { context, page } = await open()
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    const first = await labelled(page, 'column', '1')
+    const last = await labelled(page, 'column', '9')
+    const row = await labelled(page, 'row', '3')
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+    await page.mouse.move(first.cx, row.cy)
+    await settleTo(async () => (await columnTexts(page))[0], '1', 'the preview from column 1')
+    const gutter = await page.evaluate(gutterInPage)
+    // From column 9 the columns before it read -8 to 0, wider names than any of 1 to 9.
+    await page.mouse.move(last.cx, row.cy, { steps: 4 })
+    await settleTo(async () => (await columnTexts(page))[0], '-7', 'the preview from column 9')
+    assert.equal(await page.evaluate(gutterInPage), gutter)
+    await page.keyboard.press('Escape')
+    await context.close()
+  })
+
+  it('stays inside the corner square on a zoomed, scrolled board', async () => {
     const { context, page } = await open()
     await page.evaluate(() => window.boardView.setLook('size', 11))
     await zoomIn(page)
     await scrollThird(page)
     await select(page, [[2, 3], [2, 7], [6, 7]])
     await named(page, '3 cells')
-    const read = await page.evaluate(cornerNameLayoutInPage)
-    assert.ok(read.t.right - read.t.left > (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft))), 'the name is wider than the corner square')
-    await assertInCard(page, read.t, '3 cells')
+    const { square, main, unit } = await page.evaluate(cornerNameLayoutInPage)
+    for (const line of [main, unit]) {
+      assert.ok(line.left >= square.left - 0.5 && line.right <= square.right + 0.5 && line.top >= square.top - 0.5 && line.bottom <= square.bottom + 0.5, `${JSON.stringify(line)} leaves the square ${JSON.stringify(square)}`)
+    }
+    await assertInCard(page, square, '3 cells')
     await context.close()
   })
 
