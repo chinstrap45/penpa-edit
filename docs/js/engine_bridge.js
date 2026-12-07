@@ -1407,6 +1407,33 @@
     answerCheckBoxes().forEach((box) => { box.checked = false })
   }
 
+  // The Setter page's background image, by the Bridge's names, with the box of Penpa+'s Edit Background dialog each is written to.
+  const BACKGROUND_NUMBERS = {
+    x: { label: 'From the left', min: -Infinity, max: Infinity, blank: false },
+    y: { label: 'From the top', min: -Infinity, max: Infinity, blank: false },
+    width: { label: 'Width', min: 1, max: Infinity, blank: true },
+    height: { label: 'Height', min: 1, max: Infinity, blank: true },
+    opacity: { label: 'Opacity', min: 0, max: 100, blank: false },
+    threshold: { label: 'White above', min: 0, max: 255, blank: false }
+  }
+  const BACKGROUND_TOGGLES = { foreground: 'foreground', maskWhite: 'mask_white' }
+  // What Penpa+'s dialog shows before an image is set: its boxes' own values, with both checkboxes clear.
+  const NO_BACKGROUND = { url: '', x: 0, y: 0, width: null, height: null, opacity: 100, threshold: 240, foreground: false, maskWhite: false }
+  const IMAGE_NOT_LOADED = 'The image could not be loaded. Check the address; the site that holds the image must also let other pages use it.'
+
+  function backgroundRefusal (values) {
+    for (const [key, { label, min, max, blank }] of Object.entries(BACKGROUND_NUMBERS)) {
+      const value = values[key]
+      if (!(blank && value === null) && !(Number.isInteger(value) && value >= min && value <= max)) {
+        const range = Number.isFinite(max) ? ` from ${min} to ${max}` : Number.isFinite(min) ? ` of ${min} or more` : ''
+        return `${label} is a whole number${range}${blank ? ', or blank' : ''}.`
+      }
+    }
+    return null
+  }
+
+  const isImageReady = (image) => Boolean(image?.complete && image.naturalWidth > 0)
+
   // The Setter page's Transform: what Penpa+'s Transform dialog (`#rotation`, general.js `rotation`) does, by the name the Bridge gives each button. `run` is what
   // main.js's click handler of that button calls; a turn refits the board to the window after it. `inverse` is the action that puts a turn or a flip back.
   // `rotate_reset` and `rotate_center` only move and fit the board, so they have none and are not undone.
@@ -1571,6 +1598,86 @@
       }
       turnOrFlip(TRANSFORMS[transformsDone.pop()].inverse)
       return true
+    },
+
+    // The Setter page's background image: `{ url, x, y, width, height, opacity, threshold, foreground, maskWhite }`, `url` '' with none set and
+    // `width` and `height` null for the image's own. Positions and sizes are the board's pixels. `maskWhite` clears each pixel above `threshold`.
+    // MVP gap: reads `pu.bg_image_data`, which Penpa+'s links write.
+    getBackground () {
+      boardCanvas()
+      requireSetterPage('getBackground')
+      const data = pu.bg_image_data
+      if (!data.url) {
+        return { ...NO_BACKGROUND }
+      }
+      return {
+        url: data.url,
+        ...Object.fromEntries(Object.keys(BACKGROUND_NUMBERS).map((key) => [key, data[key] ?? NO_BACKGROUND[key]])),
+        ...Object.fromEntries(Object.entries(BACKGROUND_TOGGLES).map(([key, penpa]) => [key, Boolean(data[penpa])]))
+      }
+    },
+
+    // Sets the keys of `getBackground()`'s result that `values` names, leaving the others, and keeps the puzzle in Saved puzzles; `url` '' takes the
+    // image away. Resolves `{ shown: true }` once the board is drawn with it, or `{ shown: false, message }`: for a refused number nothing changes,
+    // and for an image that does not load the address stays in the puzzle, as Penpa+ keeps it.
+    // MVP gap: writes the boxes of Penpa+'s Edit Background dialog and calls what their `change` events call.
+    async setBackground (values) {
+      boardCanvas()
+      requireSetterPage('setBackground')
+      const unknown = Object.keys(values).filter((key) => !Object.hasOwn(NO_BACKGROUND, key))
+      if (unknown.length > 0) {
+        throw new RangeError(`engine.setBackground: unknown field ${unknown.join(', ')}`)
+      }
+      const wanted = { ...engine.getBackground(), ...values }
+      const message = backgroundRefusal(wanted)
+      if (message !== null) {
+        return { shown: false, message }
+      }
+      const sameImage = wanted.url === pu.bg_image_data.url && isImageReady(pu.bg_image)
+      if (!sameImage) {
+        // Penpa+ reads the image's pixels on every change and throws on one with none, so an image not loaded is let go first.
+        if (pu.bg_image) {
+          pu.bg_image.onload = null
+          pu.bg_image = null
+        }
+        pu.bg_image_canvas = null
+      }
+      writeBoxes({
+        bg_image_url: wanted.url,
+        ...Object.fromEntries(Object.keys(BACKGROUND_NUMBERS).map((key) => [`bg_image_${key}`, wanted[key] ?? ''])),
+        ...Object.fromEntries(Object.entries(BACKGROUND_TOGGLES).map(([key, penpa]) => [`bg_image_${penpa}`, wanted[key]]))
+      })
+      pu.update_bg_image_attrs()
+      if (sameImage) {
+        await SavedPuzzles.keep()
+        return { shown: true }
+      }
+      pu.update_bg_image_url()
+      // Takes the old image off the board while the new one loads.
+      pu.redraw()
+      const image = pu.bg_image
+      const loaded = new Promise((resolve) => {
+        image.addEventListener('load', () => resolve(true))
+        image.addEventListener('error', () => resolve(false))
+      })
+      await SavedPuzzles.keep()
+      return wanted.url === '' || await loaded ? { shown: true } : { shown: false, message: IMAGE_NOT_LOADED }
+    },
+
+    // Whether the Solution layer is drawn while the Problem layer is the one shown, which is Penpa+'s Visibility. A reload starts with it on.
+    getSolutionShown () {
+      boardCanvas()
+      requireSetterPage('getSolutionShown')
+      return UserSettings.show_solution
+    },
+
+    setSolutionShown (shown) {
+      boardCanvas()
+      requireSetterPage('setSolutionShown')
+      if (typeof shown !== 'boolean') {
+        throw new TypeError(`engine.setSolutionShown: true or false, got ${String(shown)}`)
+      }
+      UserSettings.show_solution = shown
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
