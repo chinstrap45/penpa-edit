@@ -174,9 +174,58 @@
     cards.pins.head.append(hint, unpinAll.node)
 
     // A picture of where the pins will go, one per shortcut key a pin has not taken: nothing to click, and nothing for assistive tech.
+    // The line goes when the drag leaves the card: `dragleave` bubbles from every chip, and a browser may leave its `relatedTarget`
+    // empty, so only a pointer that is no longer over the strip counts.
+    strip.addEventListener('dragleave', (e) => {
+      const { left, right, top, bottom } = strip.getBoundingClientRect()
+      if (e.clientX <= left || e.clientX >= right || e.clientY <= top || e.clientY >= bottom) {
+        hideDropLine()
+      }
+    })
+
     const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
 
     let dragged = null
+
+    // The drop line, one element the strip keeps across redraws: a `.ui-drop-line` as the desk's card drop uses, hidden while no chip is dragged over the card.
+    const dropLine = el('div', { class: 'ui-drop-line is-pin', 'aria-hidden': 'true' })
+    dropLine.hidden = true
+    const hideDropLine = () => { dropLine.hidden = true }
+
+    // Which side of `node` a drop at `e` lands on: the one rule the drop and the line both read. A chip that has its row to itself has
+    // its neighbours above and below, else beside it.
+    function dropSide (node, e) {
+      const { left, top, width, height } = node.getBoundingClientRect()
+      const alone = width > strip.clientWidth / 2
+      return { alone, before: alone ? e.clientY < top + height / 2 : e.clientX < left + width / 2 }
+    }
+
+    // Whether `list.move(dragged, target, before)` would change nothing: the chip dropped on itself, or into the gap it already stands in.
+    function movesNothing (target, before) {
+      const from = list.indexOf(dragged)
+      const into = list.indexOf(target) + (before ? 0 : 1)
+      return from === list.indexOf(target) || into === from || into === from + 1
+    }
+
+    // Draws the line in the gap on `side` of `node`, in the strip's own coordinates; the gap is the strip's, and a line at the strip's edge is kept inside it.
+    function showDropLine (node, { alone, before }) {
+      const frame = strip.getBoundingClientRect()
+      const box = node.getBoundingClientRect()
+      const style = getComputedStyle(strip)
+      const x = (value) => value - frame.left - strip.clientLeft + strip.scrollLeft
+      const y = (value) => value - frame.top - strip.clientTop + strip.scrollTop
+      dropLine.classList.toggle('is-vertical', !alone)
+      if (alone) {
+        const gap = parseFloat(style.rowGap) || 0
+        const at = before ? box.top - gap / 2 : box.bottom + gap / 2
+        Object.assign(dropLine.style, { left: `${x(box.left)}px`, top: `${y(at)}px`, width: `${box.width}px`, height: '' })
+      } else {
+        const gap = parseFloat(style.columnGap) || 0
+        const at = Math.min(Math.max(before ? box.left - gap / 2 : box.right + gap / 2, frame.left + strip.clientLeft + 2), frame.right - strip.clientLeft - 2)
+        Object.assign(dropLine.style, { left: `${x(at)}px`, top: `${y(box.top)}px`, height: `${box.height}px`, width: '' })
+      }
+      dropLine.hidden = false
+    }
 
     // The hold key works only in Sudoku, where `holdTools` lists it.
     function chipTitle (pin, slot) {
@@ -224,22 +273,31 @@
       // the chip's own button is the solver's click. A reorder redraws the strip and detaches this button, which no point is over.
       node.addEventListener('dragend', (e) => {
         dragged = null
+        hideDropLine()
         if (main.contains(document.elementFromPoint(e.clientX, e.clientY))) {
           choose()
         }
       })
-      node.addEventListener('dragover', (e) => {
+      // A browser sends `dragenter` when the pointer crosses into a child of the chip and `dragover` only while it stays in one, so
+      // both place the line.
+      const over = (e) => {
         if (dragged) {
           e.preventDefault()
+          const side = dropSide(node, e)
+          if (movesNothing(pin, side.before)) {
+            hideDropLine()
+          } else {
+            showDropLine(node, side)
+          }
         }
-      })
+      }
+      node.addEventListener('dragenter', over)
+      node.addEventListener('dragover', over)
       node.addEventListener('drop', (e) => {
         if (dragged) {
           e.preventDefault()
-          const { left, top, width, height } = node.getBoundingClientRect()
-          // A chip that has its row to itself has its neighbours above and below, else beside it.
-          const alone = width > strip.clientWidth / 2
-          list.move(dragged, pin, alone ? e.clientY < top + height / 2 : e.clientX < left + width / 2)
+          hideDropLine()
+          list.move(dragged, pin, dropSide(node, e).before)
         }
       })
       return node
@@ -349,7 +407,7 @@
       chips = pins.map((pin, i) => chip(pin, i, i === index))
       // Empty slots fill the keys the pins have not taken, so the card's height does not jump with the first pin (#716).
       const emptySlots = SHORTCUT_LABELS.slice(chips.length).map((_, i) => emptySlot(chips.length + i))
-      strip.replaceChildren(...chips, ...emptySlots)
+      strip.replaceChildren(...chips, ...emptySlots, dropLine)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

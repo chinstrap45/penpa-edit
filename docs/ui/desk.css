@@ -144,6 +144,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }
 .ui-column > .ui-card.is-lifted { opacity: .5; outline: 2px dashed var(--ui-accent-ring); outline-offset: -2px; }
 .ui-drop-line { position: absolute; z-index: 40; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--ui-accent-ring); pointer-events: none; }
+.ui-pins { position: relative; }
+/* A line between chips side by side stands upright; the strip's own drop line has no room band under it. */
+.ui-drop-line.is-pin.is-vertical { width: 4px; margin: 0 0 0 -2px; }
+.ui-drop-line.is-pin::after { display: none; }
 .ui-drop-line::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ui-drop-room, 0px); background: var(--ui-accent-ring); opacity: .25; }
 
 .ui-card {
