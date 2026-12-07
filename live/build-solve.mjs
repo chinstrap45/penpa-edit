@@ -183,6 +183,8 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/load-puzzle.js",
             "./ui/new-grid.js",
             "./ui/transform.js",
+            "./ui/background.js",
+            "./ui/layer-visibility.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
             "./ui/recent.js",

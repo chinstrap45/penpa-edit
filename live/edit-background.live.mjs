@@ -34,13 +34,12 @@ function redImageInPage () {
   return canvas.toDataURL()
 }
 
-// The canvas pixel at a board point, and a cell's middle as one.
-const pixelInPage = ({ x, y }) => [...pu.canvas.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3)
-const cellMiddleInPage = (cell) => {
-  const { x, y } = pu.point[pu.centerlist[cell]]
+// The canvas's colour at a point in the board's own units, which an image's place and size are given in; the canvas holds more pixels than that.
+const pixelInPage = ({ x, y }) => {
   const scale = pu.canvas.width / pu.canvasx
-  return { x: x * scale, y: y * scale }
+  return [...pu.canvas.getContext('2d').getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3)
 }
+const cellMiddleInPage = (cell) => ({ x: pu.point[pu.centerlist[cell]].x, y: pu.point[pu.centerlist[cell]].y })
 
 const pixel = (page, at) => page.evaluate(pixelInPage, at)
 const cellPixel = async (page, cell) => pixel(page, await page.evaluate(cellMiddleInPage, cell))
@@ -58,11 +57,14 @@ const openDialog = (page) => barButton(page, 'Background').click()
 const apply = (page) => dialog(page).getByRole('button', { name: 'Apply', exact: true }).click()
 const backgroundData = (page) => page.evaluate(() => ({ ...pu.bg_image_data }))
 
-async function putImage (page, url, values = {}) {
+async function putImage (page, url, values = {}, switches = []) {
   await openDialog(page)
   await field(page, 'Image address').fill(url)
   for (const [name, value] of Object.entries(values)) {
     await field(page, name).fill(String(value))
+  }
+  for (const name of switches) {
+    await toggle(page, name).click()
   }
   await apply(page)
 }
@@ -97,10 +99,7 @@ describe('the Setter page\'s Background dialog', () => {
   })
 
   it('draws the image over the grid when asked to', async () => {
-    await openDialog(page)
-    await toggle(page, 'Draw in front of the grid').click()
-    await dialog(page).getByRole('button', { name: 'Close', exact: true }).click()
-    await putImage(page, image, PLACED)
+    await putImage(page, image, PLACED, ['Draw in front of the grid'])
     await settleTo(async () => isRed(await cellPixel(page, GIVEN_AT)), true)
   })
 
@@ -146,6 +145,25 @@ describe('the Setter page\'s Background dialog', () => {
     await putImage(page, 'data:image/png;base64,AAAA', PLACED)
     await settleTo(async () => /could not be loaded/.test(await dialog(page).getByRole('alert').textContent()), true)
     assert.equal(await dialog(page).evaluate((node) => node.open), true)
+  })
+
+  it('takes a good address after one that did not load', async () => {
+    await putImage(page, 'data:image/png;base64,AAAA', PLACED)
+    await settleTo(async () => /could not be loaded/.test(await dialog(page).getByRole('alert').textContent()), true)
+    await field(page, 'Image address').fill(image)
+    await apply(page)
+    await settleTo(async () => isRed(await pixel(page, CORNER)), true)
+  })
+
+  it('changes the opacity of the image already there', async () => {
+    await putImage(page, image, PLACED)
+    await settleTo(async () => isRed(await pixel(page, CORNER)), true)
+    await putImage(page, image, { 'Opacity (%)': 50 })
+    await settleTo(async () => isPink(await pixel(page, CORNER)), true)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(async () => isPink(await pixel(page, CORNER)), true)
   })
 
   it('refuses a width that is not a whole number above zero, and leaves the board', async () => {
