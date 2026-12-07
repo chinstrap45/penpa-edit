@@ -5,9 +5,9 @@ The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files
 being merged; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
 The plan is the `/wayfinder` map on the tracker. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here (Chris,
-2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `chinstrap45`, the repo owner's name, and
-never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
-installed copy is known by it) keep it (Chris, 2026-12-03). A link preview (`og:title`, `twitter:title`) reads `Penpa (chinstrap45)` (Chris, 2026-12-07). The page's identity only stops naming Swaroop or upstream as its owner,
+2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
+(Chris, 2026-12-07), and never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
+installed copy is known by it) keep it (Chris, 2026-12-03). The page's identity only stops naming Swaroop or upstream as its owner,
 with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
 - **Read `docs/agents.md` first**: upstream's architecture overview and its four rules for AI agents (minimal modifications, readability, no
@@ -29,7 +29,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `docs/ui/` (plus the setter's own cards and dialogs, which only it loads) run it with `window.solvePage.setterPage` set, which keeps an edit link in Edit mode and the clock, solved state, saved progress and crop off (`engine.isSetterPage`, `getLayer`, `setLayer`), and `openPenpa`'s `edit: true` opens it; `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
-  UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to chinstrap45 button to `solve.html` (#364);
+  UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to Penpa (chinstrap45 fork) button to `solve.html` (#364);
   `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html` and an edit link to `edit.html`, unless the link carries the mark the Penpa+ button adds (#376, #735). `penpaLink.isEditLink` is the one reader of an edit link, for that forward, `solve.html`'s send-on and the Setter page's Load: a link with no `m` is one, and a solve's Clone (`m=edit` with `l=solvedup`) is not, and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `chinstrap-solve-theme-v1` localStorage key

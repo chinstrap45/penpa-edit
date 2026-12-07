@@ -2,7 +2,7 @@
 // setter-only tools are on the Mode card. Driven by clicks and read against `pu`;
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -125,7 +125,7 @@ describe('the Setter page\'s welcome and settings', () => {
     const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, welcome: true, contextOptions: DESK_SIZE })
     t.after(() => context.close())
     const dialog = page.locator('wa-dialog.ui-welcome')
-    await page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
+    await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
     assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Pin your tools', 'Draw the answer', 'Make it yours'])
     assert.equal(await dialog.getByRole('button', { name: 'Start setting', exact: true }).count(), 1)
   })

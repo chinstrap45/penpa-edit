@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openPenpa, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection, waitForDesk, DESK_SIZE } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openPenpa, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection, waitForDesk, DESK_SIZE, SITE_NAME } from './page.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -71,7 +71,7 @@ const contrastViolations = async (page, scope) => {
 const WELCOME_DIALOG = '.ui-welcome'
 async function openWelcomeIn (theme) {
   const opened = await openIn(theme, { welcome: true })
-  await opened.page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
+  await opened.page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
   await animationsDone(opened.page)
   return opened
 }
