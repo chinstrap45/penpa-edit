@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
-  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, readExpected, recordingText, withoutDuplicateDrops, writeExpected, writeRecording
+  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording
 } from '../live/recordings.mjs'
 
 // What `source` imports or re-exports, statically or not: an `import`/`export ... from` over any number of lines, a bare
@@ -57,6 +57,14 @@ describe('withoutDuplicateDrops', () => {
   it('leaves out the selection and the redo stacks\' lengths, as a duplicate link drops them', () => {
     const state = 'pu_a.command_redo.length = 3\npu_a_col.command_redo.length = 1\nselection = [1,2]\nsurface.4 = 1\n'
     assert.equal(withoutDuplicateDrops(state), 'surface.4 = 1\n')
+  })
+})
+
+describe('withoutEditLinkDrops', () => {
+  it('leaves out the selection and both layers\' undo, redo and replay, as an edit link drops them, and keeps their marks', () => {
+    const state = 'pu_q.command_undo.length = 3\npu_a_col.command_redo.length = 1\npu_a.command_replay = []\n' +
+      'pu_a_col.command_replay.0 = [1]\nselection = [1,2]\npu_q.number.4 = [1]\ncenterlist = [4]\n'
+    assert.equal(withoutEditLinkDrops(state), 'pu_q.number.4 = [1]\ncenterlist = [4]\n')
   })
 })
 

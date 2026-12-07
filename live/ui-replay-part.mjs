@@ -1,17 +1,21 @@
-// The UI driver compared with the engine driver on both pages, split into parts run side by side. A PR replays the
+// The UI driver compared with the engine driver on Penpa+'s page and on the fork's page for the recording (`edit.html` for a setter's, else `solve.html`), split into parts run side by side. A PR replays the
 // hand-made recordings and a sample (the Safety net map's standing ruling, #6); REPLAY_UI_CORPUS=all (the nightly) replays every one. Not a check itself, so
 // `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { shareOf, useBrowser } from './page.mjs'
-import { listRecordings, readRecording } from './recordings.mjs'
+import { isSetterRecording, listRecordings, readRecording } from './recordings.mjs'
 import { compareDrivers } from './replay.mjs'
 import { TIER_C_FOLDER } from './tier-c.mjs'
 import { corpusTestTitle } from './ui-corpus-title.mjs'
 
 export const UI_REPLAY_PARTS = 4
 
-const TARGETS = [{ name: "Penpa+'s page", solve: false }, { name: 'solve.html', solve: true }]
+const TARGETS = [
+  { name: "Penpa+'s page", takes: () => true, options: {} },
+  { name: 'solve.html', takes: (recording) => !isSetterRecording(recording), options: { solve: true } },
+  { name: 'edit.html', takes: isSetterRecording, options: { edit: true } }
+]
 
 // Tier C's full solves replayed on every PR: those whose replay takes seconds. The 9x9 sudoku and the killer take tens
 // of seconds each.
@@ -28,9 +32,10 @@ const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].
 //   on the recorded point;
 //   genre/yin-yang: a drag whose point on the board's edge scales to a pixel just outside the canvas on solve.html;
 //   grid/uniform-special: a point exactly midway between two, whose whole pixel the lower index wins, so only a pixel
-//   a step further out reaches the recorded one.
+//   a step further out reaches the recorded one;
+//   setter/square, setter/penrose-p3: the layer switch and the setter-only tools, on a square grid and a tiling.
 const GENERATED_SAMPLE = ['genre/compass', 'genre/shimaguni', 'paint/multicolor-clear-keys', 'genre-tool/combi-linedir',
-  'genre/alternation', 'genre/masyu', 'genre/yin-yang', 'grid/uniform-special']
+  'genre/alternation', 'genre/masyu', 'genre/yin-yang', 'grid/uniform-special', 'setter/square', 'setter/penrose-p3']
 
 async function uiReplayIds (ids, all = process.env.REPLAY_UI_CORPUS === 'all') {
   if (all) return ids
@@ -50,12 +55,12 @@ export async function uiReplayPartIds (part, all) {
 export async function uiReplayPart (fileUrl) {
   const part = Number(/ui-replay-(\d+)\.live\.mjs$/.exec(fileUrl)[1])
   const browser = useBrowser()
-  const ids = await uiReplayPartIds(part)
-  for (const { name, solve } of TARGETS) {
+  const recordings = await Promise.all((await uiReplayPartIds(part)).map(async (id) => ({ id, recording: await readRecording(id) })))
+  for (const { name, takes, options } of TARGETS) {
     describe(`the UI driver on ${name}, recordings part ${part + 1} of ${UI_REPLAY_PARTS}`, () => {
-      for (const id of ids) {
+      for (const { id, recording } of recordings.filter((r) => takes(r.recording))) {
         it(corpusTestTitle(id), async () => {
-          assert.equal(await compareDrivers(browser(), await readRecording(id), { id, solve }), null)
+          assert.equal(await compareDrivers(browser(), recording, { id, ...options }), null)
         })
       }
     })

@@ -15,6 +15,13 @@ function engineState ({ pu_a: puA = {}, pu_a_col: puAcol = {} } = {}) {
 }
 
 describe('canonicalState', () => {
+  it('writes a setter\'s Problem layer and grid cells, which a solve\'s state does not have', () => {
+    const solve = engineState()
+    const setter = { ...solve, pu_q: { number: { 5: [3, 1, '1'] } }, pu_q_col: { number: {} }, centerlist: [5, 6] }
+    const added = canonicalState(setter).split('\n').filter((l) => !canonicalState(solve).split('\n').includes(l))
+    assert.deepEqual(added, ['pu_q.number.5 = [3,1,"1"]', 'pu_q_col.number = {}', 'centerlist = [5,6]'])
+  })
+
   it('writes one entry per line, keys sorted, whatever order they were added in', () => {
     const forward = engineState({ pu_a: { line: { '12,13': 3, '5,6': 3 }, number: { 5: [3, 2, '1'] } } })
     const backward = engineState({ pu_a: { number: { 5: [3, 2, '1'] }, line: { '5,6': 3, '12,13': 3 } } })

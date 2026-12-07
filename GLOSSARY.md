@@ -104,13 +104,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   Discard undoes to that length with `undoTo`, and an undo by hand to below it ends the Stage.
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up; the solve page always
   ends it (key-up, a lost window, a hidden tab, a dialog, Tab or a tool picked).
-- **Recording**: one solve kept for replay: a list of steps a human reviewed once, plus the expected states the tool
+- **Recording**: one solve, or one setting session on the Setter page, kept for replay: a list of steps a human reviewed once, plus the expected states the tool
   generated from them. Not "trace" (Playwright's word) or "script". A failing fuzz run is saved as one, unreviewed and
   with no expected states until its bug is fixed.
 - **Folder**: the first part of a recording's id, the directory it sits in under `live/recordings/`: a Mode family, `genre`, `grid`,
-  `solve` or `fuzz`. Not the Mode family itself, which only some folders are.
+  `setter`, `solve` or `fuzz`. Not the Mode family itself, which only some folders are.
 - **Step**: one input in a recording, in board terms: a pointer gesture on a board point, a content key, a mode change
-  named by its mode, sub-mode (Shape's or Composite's tool) and style (and Number's orientation), a selection key
+  named by its mode, sub-mode (Shape's or Composite's tool) and style (and Number's orientation, and a setter's layer), a selection key
   (Escape or Ctrl+A), or an undo or redo. Solve mode checks the answer after every input, so the
   verdict is in every checkpoint and no step runs it.
   A pointer Step's `action` field is the gesture's phase, not an **Action** (Chris, 2026-11-24).
@@ -131,7 +131,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Engine API**: the calls and events the solve UI uses to read and drive the engine. It starts as the Bridge's
   interface; the split re-implements it over the engine's own code. Not a second interface the UI is ported to.
 - **Canonical state**: the engine's state written out the same way every time, so two replays can be compared line by
-  line; timestamps and timers are left out.
+  line; timestamps and timers are left out. It holds the answer layer, and outside Solve mode also the Problem layer and
+  the grid's cells.
 - **Header**: the first lines of a link's saved text, holding the grid settings, Title, Author, Source and Rules as comma separated fields; `docs/js/header_text.js` escapes the text in them.
 - **Safety net**: the recordings, the tests and the CI checks the migration runs under. Its live files (`SAFETY_NET_FILES` in
   `live/run-live.mjs`) are the recordings' replays, the fuzz, Tier C, the plants and the upstream links; a PR whose change
@@ -142,7 +143,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   inputs are what that page loads and what those files import or read; a PR that changes none of them skips it (#315).
 - **Plant**: a one-line bug served in place of a file while a test runs, to measure whether the safety net catches it
   (`live/plants.mjs`). A plant in `docs/js/` is served while recordings replay, and is caught when a replay with it differs
-  from its expected file, fails its duplicate-link round trip, throws at a step, or raises a page error or `console.error`.
+  from its expected file, fails its round trip (a duplicate link, or a setter's edit link), throws at a step, or raises a page error or `console.error`.
   A plant in `docs/ui/` (`UI_PLANTS`) is caught when the UI fuzz finds it, shrinks it and replays it.
 - **UI fuzz**: random lists of actions on `solve.html`, checked by rules (`live/ui-fuzz/`, `npm run fuzz:ui`). Not the
   recordings' fuzz (`live/fuzz.mjs`), which drives the engine.
