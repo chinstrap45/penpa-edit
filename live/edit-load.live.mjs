@@ -80,7 +80,7 @@ describe('the Setter page\'s Load dialog', () => {
   })
 
   const UNREADABLE = {
-    'nothing': '',
+    nothing: '',
     'text that is no link': 'not a link at all',
     'a Penpa+ link with damaged data': 'https://chinstrap45.github.io/penpa-edit/edit.html#m=edit&p=notvaliddata',
     'a puzz.link link it cannot import': 'https://puzz.link/p?starbattle/10/10/'
