@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, animationsDone, ANSWER_CELL, cellSize, DIGIT_CELL, openNumberBoard, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, openNumberBoard, openSolvePage, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { BAR_PADDING_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -674,4 +675,81 @@ describe('the grouped bar (#624)', () => {
       text: ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all']
     })
   })
+})
+
+describe('the top bar and the card headers on a big screen', () => {
+  const LAPTOP = { width: 1366, height: 768 }
+  const UHD = { width: 3840, height: 2160 }
+
+  const open = (viewport, theme) => openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport } }).then(async (opened) => {
+    await setTheme(opened.page, theme)
+    return opened
+  })
+
+  const sizes = (page) => page.evaluate(() => {
+    const shown = (selector) => [...document.querySelectorAll(selector)].find((node) => node.offsetWidth > 0)
+    const fontSize = (node) => parseFloat(getComputedStyle(node).fontSize)
+    return {
+      bar: document.querySelector('.ui-bar').getBoundingClientRect().height,
+      title: fontSize(document.querySelector('.ui-title')),
+      head: fontSize(shown('.ui-head')),
+      headHeight: shown('.ui-head').getBoundingClientRect().height,
+      button: shown('.ui-bar wa-button').getBoundingClientRect().height,
+      titleLeft: document.querySelector('.ui-title').getBoundingClientRect().left
+    }
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`grows the bar, its title and the card headers by the text scale, and leaves them at 1366x768, in the ${theme} theme`, async (t) => {
+      const small = await open(LAPTOP, theme)
+      t.after(() => small.context.close())
+      const big = await open(UHD, theme)
+      t.after(() => big.context.close())
+      const at1 = await sizes(small.page)
+      const at15 = await sizes(big.page)
+      assert.deepEqual({ bar: at1.bar, title: at1.title, head: at1.head, headHeight: at1.headHeight, button: at1.button }, { bar: 60, title: 22, head: 11, headHeight: 28, button: 38 })
+      for (const key of ['bar', 'title', 'head', 'headHeight', 'button']) {
+        assert.equal(at15[key], at1[key] * 1.5, `${key} at 3840x2160 is 1.5 times its size at 1366x768`)
+      }
+    })
+  }
+
+  for (const theme of ['light', 'dark']) {
+    it(`grows the trial box and its depth label with the bar, its Keep and Discard buttons inside it, at 3840x2160, in the ${theme} theme`, async (t) => {
+      const small = await open(LAPTOP, theme)
+      t.after(() => small.context.close())
+      const big = await open(UHD, theme)
+      t.after(() => big.context.close())
+      const trialSizes = async (page) => {
+        await barButton(page, 'Try').click()
+        await page.locator('.ui-trial').waitFor()
+        return page.evaluate(() => {
+          const box = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }
+          const trial = document.querySelector('.ui-trial')
+          return {
+            box: box(trial),
+            depth: parseFloat(getComputedStyle(trial.querySelector('.ui-trial-depth')).fontSize),
+            buttons: [...trial.querySelectorAll('wa-button')].filter((node) => node.offsetWidth > 0).map((node) => ({ text: node.textContent.trim(), ...box(node) }))
+          }
+        })
+      }
+      const at1 = await trialSizes(small.page)
+      const at15 = await trialSizes(big.page)
+      assert.equal(at15.box.bottom - at15.box.top, (at1.box.bottom - at1.box.top) * 1.5, 'the trial box is 1.5 times as tall')
+      assert.equal(at15.depth, at1.depth * 1.5, 'its depth label\'s text is 1.5 times as big')
+      assert.deepEqual(at15.buttons.map((b) => b.text), ['Keep', 'Discard'])
+      for (const button of at15.buttons) {
+        assert.ok(button.top >= at15.box.top && button.bottom <= at15.box.bottom && button.right <= at15.box.right,
+          `${button.text} is inside the trial box: ${JSON.stringify([button, at15.box])}`)
+      }
+    })
+  }
+
+  for (const viewport of [LAPTOP, { width: 1920, height: 600 }, { width: 3440, height: 1440 }]) {
+    it(`draws the title's left edge at the bar's padding at ${viewport.width}x${viewport.height}`, async (t) => {
+      const { context, page } = await open(viewport, 'light')
+      t.after(() => context.close())
+      assert.equal((await sizes(page)).titleLeft, BAR_PADDING_PX)
+    })
+  }
 })

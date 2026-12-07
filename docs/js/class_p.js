@@ -7399,6 +7399,10 @@ class Puzzle {
         if (ev.target.id !== "" && ['INPUT', 'TEXTAREA'].includes(ev.target.tagName))
             return false;
 
+        // caneff: selected page text is what a copy means, even with cells selected
+        if (getSelection().toString() !== "")
+            return false;
+
         if (!this.selection.length)
             return false;
 
@@ -10941,7 +10945,47 @@ class Puzzle {
         }
     }
 
+    // caneff: a right-button drag from a cell centre draws the line and its arrowheads in one stroke (#717). Upstream
+    // dropped this for breaking touch (swaroopg92/penpa-edit#184): main.js sets mouse_click 2 during a move only for a held
+    // right button, so a touch never comes here. It records under the press's undo group, which make_arrow does not, so
+    // one undo takes back the stroke. Until a segment is drawn, drawing_mode stays 100 and this.last the pressed cell, so
+    // a drag that reaches no neighbouring centre still gets re_combi_linedir_up's one arrowhead.
+    re_combi_linedir_right_drag(num) {
+        const line_style = 3;
+        if (this.mouse_click !== 2 || ![100, line_style, 0].includes(this.drawing_mode) || this.point[num].type !== 0) {
+            return false;
+        }
+        // pu.point[k].adjacent lists up, left, right, down; get_arrow_side takes up, down, left, right
+        const step = this.last === -1 ? -1 : this.point[this.last].adjacent.indexOf(num);
+        if (step === -1 && this.drawing_mode === 100) {
+            return true;
+        }
+        if (step !== -1) {
+            const qa = this[this.mode.qa];
+            const key = this.line_key(num, this.last);
+            const [arrow, side] = this.re_combi_linedir_get_arrow_side(this.last, [0, 2, 3, 1][step]);
+            const has_line = qa.line[key] !== undefined;
+            if (this.drawing_mode === 100) {
+                const same_way = has_line && JSON.stringify(qa.symbol[side]) === JSON.stringify(arrow);
+                this.drawing_mode = same_way ? 0 : line_style;
+            }
+            if (this.drawing_mode === 0) {
+                if (has_line) this.remove_value("line", key, true);
+                if (qa.line[side] !== undefined) this.remove_value("line", side);
+                if (qa.symbol[side] !== undefined) this.remove_value("symbol", side);
+            } else {
+                if (!has_line) this.re_line("line", key, line_style, this.undoredo_counter);
+                if (qa.line[side] !== undefined) this.remove_value("line", side); // an × gives way to the arrowhead
+                if (JSON.stringify(qa.symbol[side]) !== JSON.stringify(arrow)) this.set_value("symbol", side, arrow);
+            }
+        }
+        this.last = num;
+        this.redraw();
+        return true;
+    }
+
     re_combi_linedir_move(x, y, num) {
+        if (this.re_combi_linedir_right_drag(num)) return; // caneff: a right-button drag from a cell centre (#717)
         let leftdir = [5, "inequality", 2];
         let rightdir = [7, "inequality", 2];
         let updir = [6, "inequality", 2];

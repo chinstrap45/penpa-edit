@@ -33,7 +33,7 @@ const CONTROLS = [
   { name: 'local_storage', section: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
   { name: 'auto_save_history', section: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
   { name: 'reload_button', section: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
-  { name: 'shortcuts_enabled', section: 'Help', toggle: 'Z, X, C and V shortcuts', from: true, to: false }
+  { name: 'shortcuts_enabled', section: 'Help', toggle: 'Z, X, C, V, B and N shortcuts', from: true, to: false }
 ]
 
 const openSolve = (query = AKARI_SOLVE, options = {}) => openSolvePage(browser(), query, { served: true, ...options })
@@ -140,7 +140,7 @@ const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']
 const LAPTOP = { width: 1366, height: 768 }
 const HELP_TIPS = [
   'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
-  'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
+  'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
   'Mode lists every tool this grid has.',
   'Try starts a trial. Keep or Discard it later.',
   'Penpa+ opens this puzzle in Penpa+; its Back to chinstrap45 button brings you back.'
@@ -229,7 +229,7 @@ describe('the Settings dialog', () => {
     assert.equal(await own.getByRole('button', { name: 'Reset layout' }).count(), 1)
     assert.equal(await own.getByRole('button', { name: 'Show the welcome' }).count(), 0)
     const help = await showSection(page, 'Help')
-    assert.equal(await help.getByRole('switch', { name: 'Z, X, C and V shortcuts' }).count(), 1)
+    assert.equal(await help.getByRole('switch', { name: 'Z, X, C, V, B and N shortcuts' }).count(), 1)
     assert.equal(await help.getByRole('button', { name: 'Keyboard shortcuts' }).count(), 1)
     assert.equal(await help.getByRole('button', { name: 'Show the welcome' }).count(), 1)
     assert.deepEqual(await help.getByRole('listitem').allTextContents(), HELP_TIPS)
@@ -726,14 +726,14 @@ describe('the keys', () => {
     const modeNow = () => page.evaluate(() => engine.getTool().mode)
 
     await openSettings(page)
-    await flipSwitch(page, 'Z, X, C and V shortcuts')
+    await flipSwitch(page, 'Z, X, C, V, B and N shortcuts')
     await closeSettings(page)
     await setTool(page, start)
     await page.keyboard.press('z')
     assert.equal(await modeNow(), start.mode, 'Z does nothing with shortcuts off')
 
     await openSettings(page)
-    await flipSwitch(page, 'Z, X, C and V shortcuts')
+    await flipSwitch(page, 'Z, X, C, V, B and N shortcuts')
     await closeSettings(page)
     await page.keyboard.press('z')
     await settleTo(modeNow, firstPin.mode, 'Z jumps to the first pin with shortcuts on')

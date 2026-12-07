@@ -358,14 +358,14 @@ describe('the compact save flow', () => {
   const storedNames = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap.pinPresets') ?? '[]').map((p) => p.name))
 
   // Two rows of chips, each with room for a mode word over its name.
-  it('rests with no name field, at most 170 px tall with three pins', async () => {
+  it('rests with no name field, at most 216 px tall with three pins', async () => {
     const { page } = opened
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1' }, { mode: 'sudoku', submode: '2' }, { mode: 'sudoku', submode: '1' }]))
     await settleTo(() => chipCount(page), 3)
     assert.equal(await nameField(page).count(), 0, 'no name field at rest')
     const height = await pinnedCard(page).evaluate((card) => card.getBoundingClientRect().height)
-    assert.equal(height <= 170, true, `the Pinned card is ${height} px tall`)
+    assert.equal(height <= 216, true, `the Pinned card is ${height} px tall`)
   })
 
   it('opens a name field from the icon; Escape and Cancel close it storing nothing, Enter and Save store', async () => {

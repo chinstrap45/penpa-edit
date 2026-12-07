@@ -187,14 +187,14 @@ describe('chip text', () => {
     const { page } = opened
     await pinTools(page, SIX)
     await settleTo(() => chipTexts(region(page, 'Pinned')), SIX_LABELS)
-    const keys = ['Z ', 'X ', 'C ', 'V ', '', '']
+    const keys = ['Z ', 'X ', 'C ', 'V ', 'B ', 'N ']
     for (const [i, label] of SIX_LABELS.entries()) {
       const named = region(page, 'Pinned').getByRole('button', { name: `${keys[i]}${label}`, exact: true })
       assert.equal(await named.count(), 1, `${label} names its chip`)
       assert.equal(await region(page, 'Pinned').getByRole('button', { name: `Unpin ${label}`, exact: true }).getAttribute('title'), `Unpin ${label}`)
     }
     const titles = await mains(page, 'Pinned').evaluateAll((nodes) => nodes.map((n) => n.title))
-    assert.deepEqual(titles, ['Digits (Z)', 'Corner marks (X, hold Shift)', 'Line (C)', 'Wall (V)', 'Number', 'Shade cells'])
+    assert.deepEqual(titles, ['Digits (Z)', 'Corner marks (X, hold Shift)', 'Line (C)', 'Wall (V)', 'Number (B)', 'Shade cells (N)'])
   })
 
   it('is the full name on a Recent chip, as its accessible name and pin label too', async () => {

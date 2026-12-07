@@ -240,9 +240,9 @@ export const LONG_RULES_PUZZLE = {
   tabs: ['Surface', 'Line Normal', 'Composite']
 }
 
-export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, outsideClues = [] }) {
+export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
   document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
+  document.getElementById('nb_size2').value = rows
   for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = outsideClues.length ? 1 : 0
   create_newboard()
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
@@ -544,8 +544,9 @@ export async function toggleInCardsMenu (page, name) {
 
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
-// A chip's text is its shortcut key (Z, X, C or V) and then the tool's name; a later chip has no key.
-export const chipName = (text) => text.replace(/\s+/g, ' ').trim().replace(/^[ZXCV] /, '')
+// A chip's text is its shortcut key (Z, X, C, V, B or N) and then the tool's name; a later chip has no key.
+// A soft hyphen in a Pinned name is a break point, not a letter (#716).
+export const chipName = (text) => text.replaceAll('\u00AD', '').replace(/\s+/g, ' ').trim().replace(/^[ZXCVBN] /, '')
 
 export const currentTool = (page) => page.evaluate(() => engine.getTool())
 export const listedTools = (page) => page.evaluate(() => engine.listTools().map(({ mode, submode }) => ({ mode, submode })))

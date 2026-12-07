@@ -94,7 +94,8 @@ describe('the bars between the cards of a column', () => {
     near(tall.cards.Mouse.h, MOUSE_MIN_HEIGHT_PX, 'Mouse')
     assert.deepEqual(dockedFaults(tall), [])
     // A height saved past the drag's end would show in a taller window.
-    await page.setViewportSize(DESKTOP)
+    // As wide as the window it was saved in, or the layout would be measured again.
+    await page.setViewportSize({ width: LAPTOP.width, height: DESKTOP.height })
     near((await heights(page)).Rules, tall.cards.Rules.h, 'Rules in a taller window')
   })
 
@@ -174,6 +175,42 @@ describe('the bars between the cards of a column', () => {
     assert.ok(short.cards.Rules.h < tall.cards.Rules.h, JSON.stringify(short.cards))
     await page.setViewportSize(DESKTOP)
     assert.deepEqual(await readDesk(page), tall)
+  })
+
+  it('keeps a pinned Battleship chip\'s words whole in the one-column desk, and its unpin button usable', async () => {
+    const page = await open(LAPTOP)
+    await intoOneColumn(page)
+    await page.evaluate(() => {
+      const { chipLabel } = window.toolGuide
+      const ship = engine.listTools().find((tool) => chipLabel(tool).includes('Battleship'))
+      window.pinList.list.replace([ship, ...engine.listTools().slice(0, 2)])
+    })
+    await settleTo(() => pinChips(page).count(), 3)
+    const ship = pinChips(page).first()
+    // Each word of the label lies on one line, inside the chip's main button.
+    const split = await ship.evaluate((chip) => {
+      const label = chip.querySelector('.ui-chip-label')
+      const room = chip.querySelector('.ui-chip-main').getBoundingClientRect()
+      const words = []
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const match of node.textContent.matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(node, match.index)
+          range.setEnd(node, match.index + match[0].length)
+          const boxes = range.getClientRects()
+          if (boxes.length !== 1 || boxes[0].right > room.right + 1) words.push(match[0])
+        }
+      }
+      return words
+    })
+    assert.deepEqual(split, [])
+    const unpin = ship.getByRole('button', { name: /^Unpin /, includeHidden: true })
+    await unpin.focus()
+    assert.equal(await unpin.evaluate((node) => node === document.activeElement), true, 'the unpin button takes focus')
+    await ship.hover()
+    await unpin.click()
+    await settleTo(() => pinChips(page).count(), 2)
   })
 
   it('scrolls the column only once the tool cards alone overflow it', async () => {

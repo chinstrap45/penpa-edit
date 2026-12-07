@@ -168,8 +168,8 @@ describe('the UI fuzz rules', () => {
   })
 
   describe('pin-keys-select-their-pin', () => {
-    it('holds for keys Z X C V on the first four pins and none after', () => {
-      const pins = [pin('Z', 'a'), pin('X', 'b'), pin('C', 'c'), pin('V', 'd'), pin(null, 'e')]
+    it('holds for keys Z X C V B N on the first six pins and none after', () => {
+      const pins = [pin('Z', 'a'), pin('X', 'b'), pin('C', 'c'), pin('V', 'd'), pin('B', 'e'), pin('N', 'f'), pin(null, 'g')]
       assert.deepEqual(check('pin-keys-select-their-pin', { pins }), [])
     })
     it('fails for a pin labelled with the wrong key', () => {
