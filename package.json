@@ -41,6 +41,7 @@
       "encrypt_data",
       "engine",
       "errorMsg",
+      "deleteCookie",
       "getCookie",
       "setCookie",
       "import_puzzlink",
