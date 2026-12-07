@@ -634,6 +634,10 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-load-problem[hidden] { display: none; }
 .ui-new-grid-fields { display: flex; flex-direction: column; gap: 8px; }
 
+/* The Setter page's Transform dialog (#731). */
+.ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
+
 /* The Setter page's Answer check card (#726). */
 .ui-card-answer .ui-body { overflow: auto; padding: 10px 12px; }
 .ui-answer-switch { display: flex; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); overflow: hidden; margin-bottom: 8px; }
