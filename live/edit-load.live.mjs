@@ -101,6 +101,7 @@ describe('the Setter page\'s Load dialog', () => {
     const before = await page.evaluate(puzzleInPage)
     await submitLink(page, solveLink)
     await settleTo(() => problem(page).isVisible(), true, 'the message shows')
+    assert.match(await problem(page).textContent(), /solve link/)
     assert.equal(await page.evaluate(puzzleInPage), before)
   })
 })
