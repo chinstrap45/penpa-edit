@@ -25,14 +25,20 @@
   }
   // The coordinate labels' look, each under its own key and absent at its default.
   const LABELS_V1_KEY = 'chinstrap-solve-labels-all-sides-v1'
-  const SIZE_CHOICES = Array.from({ length: 21 }, (_, i) => 20 + i * 5)
+  // A label's font size in px at text scale 1; desk.css multiplies it by the page's text scale.
+  const SIZE_CHOICES = Array.from({ length: 17 }, (_, i) => 8 + i)
+  const SIZE_HINT = 'Label size at normal page size'
+  // The size as first saved, in percent of a 19px label.
+  const SIZE_PERCENT_KEY = 'chinstrap-solve-coordinates-size-v1'
+  const SIZE_PERCENT_BASE_PX = 19
+  const SIZE_CONVERTED_KEY = 'chinstrap-solve-coordinates-size-converted-v1'
   // Saved ink: a #rrggbb colour (both themes), this (the colour the labels had before the look was adjustable, which follows the theme), or nothing (the quiet default).
   const PAGE_TEXT_INK = 'page-text'
   const QUIET_INK = { light: '#8a8a8a', dark: '#f3f4f6' }
   const TEXT_INK = { light: '#111827', dark: '#f3f4f6' }
   const isColour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
   const LOOK = {
-    size: { key: 'chinstrap-solve-coordinates-size-v1', fallback: 60, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in percent' },
+    size: { key: 'chinstrap-solve-coordinates-size-v2', fallback: 11, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in px' },
     ink: { key: 'chinstrap-solve-coordinates-ink-v1', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
     band: { key: 'chinstrap-solve-coordinates-band-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'default', pickerStart: '#ffffff' },
     highlight: { key: 'chinstrap-solve-coordinates-highlight-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'band tint', pickerStart: '#e5e7eb' }
@@ -44,7 +50,7 @@
   const OPTION_EVENT = 'ui-board-option'
   // What a browser that turned the coordinates on before the look was adjustable saw: the 19px bold labels on all four sides.
   const MIGRATED_KEY = 'chinstrap-solve-coordinates-look-migrated-v1'
-  const LEGACY_LOOK = { size: 100, ink: PAGE_TEXT_INK, band: '#e4e1d8' }
+  const LEGACY_LOOK = { size: SIZE_PERCENT_BASE_PX, ink: PAGE_TEXT_INK, band: '#e4e1d8' }
   // How bright the dark theme draws the board, in percent of its own colours (desk.css).
   const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
@@ -69,6 +75,20 @@
   let body = null
   // The pick mode's instruction, in the Board card's header.
   let pickLine = null
+
+  // Once: a size saved in percent becomes the same size in px. The marker, not the new key, records it, as a size back at its default has no key.
+  function convertPercentSize () {
+    if (localStorage.getItem(SIZE_CONVERTED_KEY) !== null) {
+      return
+    }
+    const percent = readStored(SIZE_PERCENT_KEY, Number.isFinite, null, 'a label size in percent')
+    if (percent !== null) {
+      const px = clamp(Math.round(percent * SIZE_PERCENT_BASE_PX / 100), SIZE_CHOICES[0], SIZE_CHOICES.at(-1))
+      localStorage.setItem(LOOK.size.key, JSON.stringify(px))
+    }
+    localStorage.setItem(SIZE_CONVERTED_KEY, '1')
+  }
+  convertPercentSize()
 
   // Once, on the first load of this version: a browser that had the coordinates on keeps the look it had, as its own choice.
   function migrateLook () {
@@ -115,7 +135,7 @@
 
   // On the card's body, as the brightness is. An unset band or highlight colour leaves desk.css's own.
   function showLook () {
-    body.style.setProperty('--ui-coord-size', String((sizePreview ?? getLook('size')) / 100))
+    body.style.setProperty('--ui-coord-size', `${sizePreview ?? getLook('size')}px`)
     for (const theme of ['light', 'dark']) {
       body.style.setProperty(`--ui-coord-ink-${theme}`, inkColour(theme))
     }
@@ -143,9 +163,9 @@
     }
   }
 
-  // Draws the labels at `percent` and refits, without saving it: the slider's step, until its release saves.
-  function previewSize (percent) {
-    sizePreview = percent
+  // Draws the labels at `px` and refits, without saving it: the slider's step, until its release saves.
+  function previewSize (px) {
+    sizePreview = px
     showLook()
     redrawAndRefit()
   }
@@ -962,6 +982,7 @@
     resetRange,
     pickRefusal,
     SIZE_CHOICES,
+    SIZE_HINT,
     getLook,
     setLook,
     previewSize,

@@ -38,7 +38,7 @@ describe('board coordinates, one solver\'s walk', () => {
     await settleTo(() => texts(page, 'column'), numbers(1, 9), 'top labels 1 to 9')
     assert.deepEqual(await texts(page, 'column', 'end'), [], 'two sides by default')
     const look = await labelLook(page)
-    assert.ok(Math.abs(look.size - 11.4) < 0.05, `60% of 19px, got ${look.size}`)
+    assert.equal(look.size, 11)
     assert.equal(look.color, 'rgb(138, 138, 138)')
     assert.equal(look.weight, '400')
 

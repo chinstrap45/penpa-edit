@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, SIZE_CHOICES, getLook, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
+  const { isWanted, setWanted, SIZE_CHOICES, SIZE_HINT, getLook, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -189,8 +189,8 @@
     const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
       .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
 
-    const sizeSelect = el('wa-select', { label: 'Coordinate font size', size: 's' },
-      SIZE_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
+    const sizeSelect = el('wa-select', { label: 'Coordinate font size', title: SIZE_HINT, size: 's' },
+      SIZE_CHOICES.map((px) => el('wa-option', { value: String(px) }, [`${px} px`])))
     sizeSelect.addEventListener('change', () => setLook('size', Number(sizeSelect.value)))
 
     // A colour field says which of its states is in force: unset, a colour, or (the ink only) the page's text colour.

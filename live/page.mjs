@@ -432,7 +432,8 @@ export const COORDINATE_KEYS = {
   coordinates: 'chinstrap-solve-grid-numbers-v1',
   sidesV1: 'chinstrap-solve-labels-all-sides-v1',
   sides: 'chinstrap-solve-labels-all-sides-v2',
-  size: 'chinstrap-solve-coordinates-size-v1',
+  sizePercentV1: 'chinstrap-solve-coordinates-size-v1',
+  size: 'chinstrap-solve-coordinates-size-v2',
   ink: 'chinstrap-solve-coordinates-ink-v1',
   bold: 'chinstrap-solve-coordinates-bold-v1',
   band: 'chinstrap-solve-coordinates-band-v1',
@@ -447,7 +448,7 @@ export const OLD_GUTTER_TINT = '#e4e1d8'
 // localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
 // reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
 export const OLD_COORDINATE_LOOK = {
-  [COORDINATE_KEYS.size]: '100',
+  [COORDINATE_KEYS.size]: '19',
   [COORDINATE_KEYS.ink]: '"page-text"',
   [COORDINATE_KEYS.band]: JSON.stringify(OLD_GUTTER_TINT),
   [COORDINATE_KEYS.bold]: '1',

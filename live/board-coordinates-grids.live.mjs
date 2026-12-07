@@ -327,7 +327,7 @@ const dividersInPage = () => [...document.querySelectorAll('.ui-gutter-divider')
   return { axis: node.dataset.axis, side: node.dataset.side, left: r.left, right: r.right, top: r.top, bottom: r.bottom, colour: style.backgroundColor, events: style.pointerEvents }
 })
 
-const setSize = (page, percent) => page.evaluate((p) => window.boardView.setLook('size', p), percent)
+const setSize = (page, px) => page.evaluate((p) => window.boardView.setLook('size', p), px)
 
 describe('board coordinates dividers', () => {
   it('sit on every boundary between neighbouring labels of a 36x36, in the right colour for each theme', async () => {
@@ -367,9 +367,9 @@ describe('board coordinates dividers', () => {
     await hex.context.close()
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    for (const percent of [20, 40, 60, 80, 100, 120]) {
-      await setSize(page, percent)
-      assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${percent}% has none`)
+    for (const px of [8, 11, 15, 19, 24]) {
+      await setSize(page, px)
+      assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${px} px has none`)
     }
     await context.close()
   })
@@ -403,14 +403,14 @@ describe('board coordinates dividers', () => {
       return { column: gap('column'), row: gap('row') }
     })
     const seen = new Set()
-    for (let percent = 20; percent <= 120; percent += 5) {
-      await setSize(page, percent)
+    for (let px = 8; px <= 24; px++) {
+      await setSize(page, px)
       const { column, row } = await crowds()
       const lines = await page.evaluate(dividersInPage)
       const counts = ['column', 'row'].map((axis) => lines.filter((d) => d.axis === axis).length)
       seen.add(`${column}/${row}`)
-      assert.equal(counts[0] > 0, column || row, `columns are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
-      assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${percent}% (crowd ${column}/${row})`)
+      assert.equal(counts[0] > 0, column || row, `columns are divided exactly when either axis crowds, at ${px} px (crowd ${column}/${row})`)
+      assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${px} px (crowd ${column}/${row})`)
     }
     assert.ok(seen.has('true/false'), `some size crowds only the columns (seen ${[...seen]})`)
     await context.close()
@@ -421,9 +421,9 @@ describe('board coordinates dividers', () => {
     await flipSettingsSwitch(page, SWITCH)
     const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
     assert.ok(await count() > 0)
-    await setSize(page, 20)
+    await setSize(page, 8)
     await settleTo(count, 0, 'a small size removes them')
-    await setSize(page, 120)
+    await setSize(page, 24)
     await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
     await context.close()
   })

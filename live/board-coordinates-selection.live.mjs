@@ -658,7 +658,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
   it('draws a name that fits at 62% of the label size, no larger', async () => {
     const { context, page } = await open()
-    await page.evaluate(() => window.boardView.setLook('size', 120))
+    await page.evaluate(() => window.boardView.setLook('size', 23))
     await select(page, [[5, 3]])
     await named(page, 'r3c5')
     const sizes = await page.evaluate(() => ({ name: parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize), label: parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize) }))
@@ -684,10 +684,10 @@ describe('the corner name of the selected cells (#699)', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`keeps a name at 10px or more at 60% labels in ${theme}, clear of every label and cell`, async () => {
+    it(`keeps a name at 10px or more at 11 px labels in ${theme}, clear of every label and cell`, async () => {
       const { context, page } = await open()
       await setTheme(page, theme)
-      await page.evaluate(() => window.boardView.setLook('size', 60))
+      await page.evaluate(() => window.boardView.setLook('size', 11))
       for (const [cells, expected] of [[[[5, 3]], 'r3c5'], [[[5, 3], [6, 3], [7, 3]], 'r3c567'], [[[2, 3], [2, 7], [6, 7]], '3 cells']]) {
         await select(page, cells)
         await named(page, expected)
@@ -701,13 +701,13 @@ describe('the corner name of the selected cells (#699)', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`keeps a long name inside the board card at 60% labels in ${theme}, above the gutter when it cannot go left`, async () => {
+    it(`keeps a long name inside the board card at 11 px labels in ${theme}, above the gutter when it cannot go left`, async () => {
       const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 12, rows: 9 }), { served: true })
       await flipSettingsSwitch(page, SWITCH)
       await flipSettingsSwitch(page, CORNER_SWITCH)
       await useTool(page, SELECT_TOOL)
       await setTheme(page, theme)
-      await page.evaluate(() => window.boardView.setLook('size', 60))
+      await page.evaluate(() => window.boardView.setLook('size', 11))
       const twelve = Array.from({ length: 12 }, (_, i) => [i + 1, (i % 9) + 1])
       for (const [cells, expected] of [[[[9, 1], [10, 1], [11, 1]], 'r1c9,10,11'], [twelve, '12 cells']]) {
         await select(page, cells)
@@ -724,7 +724,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
   it('keeps a long name wholly in the card when the board is scrolled and there is no room above the gutter', async () => {
     const { context, page } = await open()
-    await page.evaluate(() => window.boardView.setLook('size', 60))
+    await page.evaluate(() => window.boardView.setLook('size', 11))
     await zoomIn(page)
     await scrollThird(page)
     await select(page, [[2, 3], [2, 7], [6, 7]])
