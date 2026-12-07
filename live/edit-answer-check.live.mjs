@@ -151,6 +151,15 @@ describe('the Setter page\'s Answer check card', () => {
     await settleTo(() => card(page).locator('.ui-answer-warn').allTextContents(), ['Drawn but not checked: solvers can leave it out.'])
   })
 
+  it('shows a layer whose only ticked box is its exact option as ticked, with the option under it', async () => {
+    await drawAnswer(page, { shade: false })
+    await page.evaluate(() => engine.setAnswerCheck({ ticked: ['sol_surface_exact'] }))
+    await openCard()
+    assert.equal(await layerBox(page, 'Shading').isChecked(), true)
+    assert.equal(await optionBox(page, 'Match exact colours').isChecked(), true)
+    assert.deepEqual(await ticked(page), ['sol_surface_exact'], 'opening the card left the check as it was')
+  })
+
   it('resets the ticks to the drawn layers with Check what is drawn', async () => {
     await drawAnswer(page)
     await openCard()
