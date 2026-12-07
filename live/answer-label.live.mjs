@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
 import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
-import { overlaps, SLACK_PX, steady } from './desk-layout.mjs'
+import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
@@ -129,25 +129,8 @@ const HEADED = { title: 'A title of some length', author: 'An author', rules: 'S
 const LONG_HEADED = { ...HEADED, title: 'A sixty character title that no narrow bar can hold in full!', author: 'An author with thirty letters!' }
 const WIDTHS = Array.from({ length: 31 }, (_, i) => 1500 - i * 20)
 const NARROW = 1100
-
-function readBarInPage () {
-  const bar = document.querySelector('.ui-bar')
-  const outer = bar.getBoundingClientRect()
-  const items = [...bar.children].filter((node) => !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
-    .map((node) => { const r = node.getBoundingClientRect(); return { name: node.matches('.ui-timer') ? 'clock' : node.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height } })
-  const title = bar.querySelector('.ui-title')
-  const author = bar.querySelector('.ui-author')
-  return {
-    labelShown: bar.querySelector('.ui-answer-check').getBoundingClientRect().width > 0,
-    compact: bar.classList.contains('is-compact'),
-    cut: [title, author].some((node) => node.scrollWidth > node.clientWidth),
-    bar: { left: outer.left, right: outer.right },
-    items
-  }
-}
-
-const overlapping = ({ items }) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
-const outside = ({ bar, items }) => items.filter((item) => item.x < bar.left - SLACK_PX || item.x + item.w > bar.right + SLACK_PX).map((item) => item.name)
+// Wide enough that a short heading's bar still shows the words.
+const WITH_WORDS = 1320
 
 async function barAt (page, width) {
   await page.setViewportSize({ width, height: 720 })
@@ -156,13 +139,7 @@ async function barAt (page, width) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
-async function tryTwice (page) {
-  await button(page, 'Try').click()
-  await button(page, 'Try').click()
-  await page.getByText('Trial 2', { exact: true }).waitFor()
-}
-
-const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Settings']
+const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Set a puzzle', 'Cards', 'Settings']
 const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
 
 // At each width, reads the bar with no trial and two deep, and checks the words, the buttons' size and their places stay.
@@ -218,15 +195,16 @@ describe('the answer check label in a bar short of room', () => {
 
   it('goes where keeping it would leave a two-deep trial no room, so a short heading\'s bar moves no button either', async (t) => {
     const { page } = await open(t, await makeNumberSolveLink(browser()))
-    assert.equal(await assertTrialMovesNothing(page, [1200, 1040, 1000]), true, 'widths with the words and without (the premise)')
+    assert.equal(await assertTrialMovesNothing(page, [WITH_WORDS, 1040, 1000]), true, 'widths with the words and without (the premise)')
   })
 
   it('keeps its decision into a tenth trial, whose label is wider', async (t) => {
     const { page } = await open(t, await makeNumberSolveLink(browser()))
     // The narrowest width that shows the words, where the least room is to spare.
-    let width = 1200
+    let width = WITH_WORDS
     while ((await barAt(page, width - 2)).labelShown) width -= 2
     const none = await barAt(page, width)
+    assert.equal(none.labelShown, true, 'the words show at this width (the premise)')
     for (let depth = 1; depth <= 10; depth++) await button(page, 'Try').click()
     await page.getByText('Trial 10', { exact: true }).waitFor()
     const deep = await steady(page, readBarInPage)

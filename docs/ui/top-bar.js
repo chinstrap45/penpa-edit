@@ -131,6 +131,10 @@
 
     openInPenpa.node.classList.add('ui-open-penpa')
 
+    // Never with the current link: an edit copy of a contest puzzle would show its solution layer.
+    const setPuzzle = textButton('Set a puzzle', 'Start a new puzzle on the Setter page',
+      () => window.open(new URL('edit.html', window.location.href), '_blank', 'noopener'))
+
     const notSavedDialog = confirmDialog({
       label: 'Progress is not being saved',
       text: 'Saving in this browser is off or was cleared, so Penpa+ would open the puzzle without what you entered here.',
@@ -185,7 +189,7 @@
     const divider = () => el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' })
     // Restart clears everything, so a divider and the clock keep it off undo, redo and Try.
     // The trial box opens leftwards into the bar's free room, so a Try never moves the button under the pointer.
-    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node)
+    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, setPuzzle.node)
     // Added once the label is in the bar: the tooltip finds it by id.
     addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
     bar.after(restartDialog, notSavedDialog, solvedDialog)
