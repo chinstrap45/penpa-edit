@@ -6,9 +6,11 @@ import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CE
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { BAR_PADDING_PX, outside, overlapping, readBarInPage, steady } from './desk-layout.mjs'
+import { BAR_PADDING_PX, outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
 
 const browser = useBrowser()
+
+const LAPTOP = { width: 1366, height: 768 }
 
 // How long a "the timer held" check watches a paused timer; a held clock cannot be waited for, only watched.
 const HOLD_WATCH_MS = 1500
@@ -678,7 +680,6 @@ describe('the grouped bar (#624)', () => {
 })
 
 describe('the top bar and the card headers on a big screen', () => {
-  const LAPTOP = { width: 1366, height: 768 }
   const UHD = { width: 3840, height: 2160 }
 
   const open = (viewport, theme) => openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport } }).then(async (opened) => {
@@ -827,7 +828,7 @@ describe('Set a puzzle', () => {
     assert.equal(await barButton(page, 'Set a puzzle').count(), 0)
   })
 
-  for (const viewport of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
+  for (const viewport of [LAPTOP, { width: 1280, height: 720 }]) {
     it(`leaves every control inside the bar and clear of the others at ${viewport.width}x${viewport.height}, with and without a two-deep trial`, async (t) => {
       const { context, page } = await openSolve({ contextOptions: { viewport } })
       t.after(() => context.close())
@@ -838,9 +839,7 @@ describe('Set a puzzle', () => {
         assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.scrollWidth - bar.clientWidth), 0, `${when}: no overflow`)
       }
       await assertFits('no trial')
-      await button(page, 'Try').click()
-      await button(page, 'Try').click()
-      await page.getByText('Trial 2', { exact: true }).waitFor()
+      await tryTwice(page)
       await assertFits('two trials')
     })
   }

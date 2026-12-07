@@ -183,3 +183,10 @@ export function readBarInPage () {
 
 export const overlapping = ({ items }) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
 export const outside = ({ bar, items }) => items.filter((item) => item.x < bar.left - SLACK_PX || item.x + item.w > bar.right + SLACK_PX).map((item) => item.name)
+
+export async function tryTwice (page) {
+  const tryButton = page.getByRole('button', { name: 'Try', exact: true })
+  await tryButton.click()
+  await tryButton.click()
+  await page.getByText('Trial 2', { exact: true }).waitFor()
+}
