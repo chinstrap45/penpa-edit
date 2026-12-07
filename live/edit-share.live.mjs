@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, linkFromNewBoard, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { answerCellInPage, answerKeysInPage, newBoardInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -16,31 +17,6 @@ const SOURCE = 'https://example.test/?id=1&x=2'
 const RULES = 'Place digits, one per cell.\nNo repeats.'
 const MESSAGE = 'Well done, you finished it & more'
 const LINKS = ['edit', 'solve', 'clone', 'contest', 'replay']
-
-function newBoardInPage () {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
-// A given in the Problem layer, its answer in the Solution layer, and the number answer check ticked.
-function setPuzzleInPage ({ given, answer }) {
-  const type = (index, digit) => {
-    pu.mode_set('number')
-    pu.cursol = pu.centerlist[index]
-    pu.selection = [pu.cursol]
-    pu.key_number(digit)
-  }
-  pu.mode_qa('pu_q')
-  type(given, '1')
-  pu.mode_qa('pu_a')
-  type(answer, '2')
-  pu.mode_qa('pu_q')
-  pu.redraw()
-  document.getElementById('sol_number').checked = true
-}
 
 const hashOf = (link) => link.slice(link.indexOf('#'))
 // The dialog's rows are the host's children, outside the inner dialog that holds the role.
@@ -83,18 +59,19 @@ describe('the Setter page\'s Share dialog', () => {
   }
 
   it('copies five links, each opening on index.html as the same puzzle, the edit and clone links in Edit mode and the rest in Solve mode', async () => {
-    const original = await page.evaluate(() => ({ given: pu.pu_q.number, answer: pu.pu_a.number, gridtype: pu.gridtype }))
+    const original = await page.evaluate(puzzleInPage)
     for (const name of LINKS) {
       const link = await copied(name)
       const penpa = await openPenpa(browser(), hashOf(link))
       try {
-        const shown = await penpa.page.evaluate(() => ({ given: pu.pu_q.number, gridtype: pu.gridtype, solveMode: pu.mmode === 'solve' }))
-        assert.deepEqual(shown, { given: original.given, gridtype: original.gridtype, solveMode: name !== 'edit' && name !== 'clone' }, name)
+        const shown = await penpa.page.evaluate(puzzleInPage)
+        assert.deepEqual({ given: shown.given, gridtype: shown.gridtype, solveMode: shown.solveMode },
+          { given: original.given, gridtype: original.gridtype, solveMode: name !== 'edit' && name !== 'clone' }, name)
       } finally {
         await penpa.context.close()
       }
     }
-    assert.deepEqual(Object.keys(original.answer), [String(await page.evaluate(() => pu.centerlist[1]))], 'the Solution layer holds the answer')
+    assert.deepEqual(await page.evaluate(answerKeysInPage), [await page.evaluate(answerCellInPage, ANSWER_CELL)], 'the Solution layer holds the answer')
   })
 
   it('names edit.html in the edit and clone links and solve.html in the others, on a served page', async () => {
@@ -120,8 +97,10 @@ describe('the Setter page\'s Share dialog', () => {
     const again = await openPenpa(browser(), hashOf(link), { edit: true, contextOptions: DESK_SIZE })
     try {
       await waitForDesk(again.page)
-      assert.deepEqual(await again.page.evaluate(() => ({ info: engine.getShareInfo(), answers: Object.keys(pu.pu_a.number).length, edit: pu.mmode !== 'solve' })),
-        { info: { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES, genres: [], message: MESSAGE }, answers: 1, edit: true })
+      assert.deepEqual(await again.page.evaluate(() => engine.getShareInfo()),
+        { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES, genres: [], message: MESSAGE })
+      const shown = await again.page.evaluate(puzzleInPage)
+      assert.deepEqual({ answers: shown.answers, solveMode: shown.solveMode }, { answers: 1, solveMode: false })
     } finally {
       await again.context.close()
     }
@@ -175,8 +154,9 @@ describe('the Setter page\'s Share dialog', () => {
     await solve.waitForFunction(() => typeof pu !== 'undefined')
     assert.equal(new URL(solve.url()).pathname.split('/').pop(), 'solve.html')
     await waitForDesk(solve)
-    assert.deepEqual(await solve.evaluate(() => ({ check: engine.hasAnswerCheck(), solveMode: pu.mmode === 'solve', title: engine.getInfo().title })),
-      { check: true, solveMode: true, title: TITLE })
+    assert.deepEqual(await solve.evaluate(() => ({ check: engine.hasAnswerCheck(), title: engine.getInfo().title })),
+      { check: true, title: TITLE })
+    assert.equal((await solve.evaluate(puzzleInPage)).solveMode, true)
   })
 
   it('keeps the title in Saved puzzles without another change to the board', async () => {
