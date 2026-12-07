@@ -1,5 +1,6 @@
-// The Setter page's Share dialog (#725, spec #723): the fields the links carry, and the five links it copies, each opened on `index.html`
-// and `solve.html` to see it is the puzzle that was set. Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
+// The Setter page's Share dialog (#725, spec #723): the fields the links carry, the five links it copies, each opened on `index.html`
+// and `solve.html` to see it is the puzzle that was set, and the text it copies for Discord.
+// Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
@@ -50,8 +51,8 @@ describe('the Setter page\'s Share dialog', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
-  const copied = async (name) => {
-    await copyButton(page, name).click()
+  const copied = async (name, button = copyButton(page, name)) => {
+    await button.click()
     await settleTo(() => readClipboard(page).then((text) => text !== ''), true, `the ${name} link reached the clipboard`)
     const text = await readClipboard(page)
     await page.evaluate(() => navigator.clipboard.writeText(''))
@@ -174,6 +175,59 @@ describe('the Setter page\'s Share dialog', () => {
       penpaDialog: engine.getState().penpaDialogOpen,
       modals: [...document.querySelectorAll('.modal, .swal2-container')].filter((node) => node.checkVisibility()).length
     })), { penpaDialog: false, modals: 0 })
+  })
+
+  const discordButton = () => shareDialog(page).getByRole('button', { name: 'Copy for Discord' })
+  const copiedForDiscord = () => copied('Discord', discordButton())
+  const nameShare = async (title, author) => {
+    await shareDialog(page).locator('wa-input[label="Title"] input').fill(title)
+    await shareDialog(page).locator('wa-input[label="Author"] input').fill(author)
+  }
+  const status = () => shareDialog(page).getByRole('status').textContent()
+
+  it('copies the solve link for Discord as a masked link named by title and author, with no preview card', async () => {
+    await nameShare('Kropki [hard]', 'ChinStrap')
+    const solve = await copied('solve')
+    assert.equal(await copiedForDiscord(), `[Kropki \\[hard\\] by ChinStrap](<${solve}>)`)
+    assert.equal(await status(), 'Copied the Discord link.')
+  })
+
+  it('puts Copy for Discord in the solve link\'s row', async () => {
+    const row = shareDialog(page).locator('li.ui-share-link').filter({ has: page.getByRole('button', { name: 'Copy solve link' }) })
+    assert.equal(await row.getByRole('button', { name: 'Copy for Discord' }).count(), 1)
+  })
+
+  it('escapes Discord\'s markdown characters in the title and the author', async () => {
+    await nameShare('a\\b*c_d~e|f`g', '[x]_y')
+    const text = await copiedForDiscord()
+    assert.equal(text.slice(0, text.indexOf('](<') + 1), '[a\\\\b\\*c\\_d\\~e\\|f\\`g by \\[x\\]\\_y]')
+  })
+
+  it('names the Discord link by the title alone with no author, and Penpa puzzle with no title', async () => {
+    for (const [title, author, name] of [['', '', 'Penpa puzzle'], ['Kropki', '', 'Kropki'], ['', 'ChinStrap', 'Penpa puzzle by ChinStrap'], ['  ', ' ', 'Penpa puzzle']]) {
+      await nameShare(title, author)
+      const solve = await copied('solve')
+      assert.equal(await copiedForDiscord(), `[${name}](<${solve}>)`)
+    }
+  })
+
+  it('says when the text for Discord is over 2000 characters, and only then', async () => {
+    await nameShare('t', '')
+    for (const [length, message] of [
+      [2000, 'Copied the Discord link.'],
+      [2001, 'Copied the Discord link. It is over Discord\'s 2000-character limit without Nitro.']
+    ]) {
+      // A real link's length moves in steps, so the link is stubbed to put the text on each side of the limit.
+      await page.evaluate((size) => { engine.getLinks = () => ({ solve: 'x'.repeat(size) }) }, length - '[t](<>)'.length)
+      assert.equal((await copiedForDiscord()).length, length)
+      assert.equal(await status(), message)
+    }
+  })
+
+  it('says so when the clipboard is not allowed for the Discord link', async () => {
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
+    await discordButton().click()
+    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not copy the Discord link: blocked')
   })
 
   it('says so when the clipboard is not allowed', async () => {
