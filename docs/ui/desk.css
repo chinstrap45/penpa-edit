@@ -642,6 +642,9 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-background-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
 .ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
+wa-dialog.ui-tab-set { --width: 520px; }
+.ui-tab-set-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin-top: 12px; }
+.ui-tab-set-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 
 /* The Setter page's Answer check card (#726). */
 .ui-card-answer .ui-body { overflow: auto; padding: 10px 12px; }

@@ -114,7 +114,9 @@
     auto_save_history: BOOLEAN,
     reload_button: BOOLEAN,
     shortcuts_enabled: BOOLEAN,
-    draw_edges: BOOLEAN
+    draw_edges: BOOLEAN,
+    // Penpa+ hides this one in Solve mode, so only the Setter page lists it: 2 makes a middle click switch Problem and Solution.
+    ...(window.solvePage.setterPage ? { mousemiddle_button: [1, 2] } : {})
   }
 
   // The settings that only some puzzles use, by the genre tags that make them apply. Sudoku's tags are Penpa+'s own "Sudoku"
@@ -2002,6 +2004,44 @@
         throw new RangeError(`engine.setOrientation: no direction ${JSON.stringify(direction)}; the grid offers ${engine.listOrientations().join(', ')}`)
       }
       pu.set_orientation(direction)
+    },
+
+    // The Setter page's Tab set choices, every mode Penpa+'s Tab settings list, in its order: `name` is what a link carries, `label`
+    // what to show, `chosen` whether the open puzzle's links carry it.
+    getTabChoices () {
+      boardCanvas()
+      requireSetterPage('getTabChoices')
+      return PenpaText.modes.EN.map((name, i) => ({
+        name, label: PenpaText.modes[UserSettings.app_language][i], chosen: UserSettings.tab_settings.includes(name)
+      }))
+    },
+
+    // Makes `names` (`name`s of `getTabChoices()`) the Tab set the links carry, in Penpa+'s order, and keeps the puzzle in Saved puzzles.
+    // An empty list is no Tab set. The setter's own tools stay as they are (`advancecontrol_off` above).
+    // MVP gap: writes `UserSettings.tab_settings` and the options of Penpa+'s `#mode_choices`, which its cookie is saved from.
+    setTabSet (names) {
+      boardCanvas()
+      requireSetterPage('setTabSet')
+      const unknown = names.filter((name) => !PenpaText.modes.EN.includes(name))
+      if (unknown.length > 0) {
+        throw new RangeError(`engine.setTabSet: no such mode: ${unknown.join(', ')}`)
+      }
+      for (const option of document.getElementById('mode_choices').options) {
+        option.selected = names.includes(option.value)
+      }
+      UserSettings.tab_settings = PenpaText.modes.EN.filter((name) => names.includes(name))
+      return SavedPuzzles.keep()
+    },
+
+    // Removes the settings this browser saved, as Penpa+'s "Saved Settings: Clear cookies" does, plus the two this page saves in cookies
+    // of its own. The open page keeps its values; the next load starts from the defaults.
+    // MVP gap: `clearSettings` reports with Penpa+'s popup, which is left out here.
+    clearSavedSettings () {
+      boardCanvas()
+      requireSetterPage('clearSavedSettings')
+      withFields(window, { infoMsg: () => {} }, () => UserSettings.clearSettings())
+      deleteCookie(SHORTCUTS_COOKIE)
+      deleteCookie(OUTLINE_COOKIE)
     },
 
     // The link's Tab set, in the order the link gives it, as tools of `listTools()` without a style. Penpa+ names a mode
