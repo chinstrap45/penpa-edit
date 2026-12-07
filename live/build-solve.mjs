@@ -179,6 +179,7 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/top-bar.js",
             "./ui/saved-puzzles.js",
             "./ui/share.js",
+            "./ui/answer-check-card.js",
             "./ui/load-puzzle.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
@@ -205,11 +206,6 @@ export const EDIT_EDITS = [
     name: 'a Setter page with no link opens the default grid',
     find: '            hasPuzzleData: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,\n',
     replace: '            hasPuzzleData: () => true,\n'
-  },
-  {
-    name: 'the Setter page\'s Answer check card (#726)',
-    find: '            "./ui/share.js",\n',
-    replace: '            "./ui/share.js",\n            "./ui/answer-check-card.js",\n'
   },
   {
     name: 'the Setter page keeps its puzzles (#727)',
