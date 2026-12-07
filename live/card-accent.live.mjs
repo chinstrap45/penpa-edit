@@ -2,7 +2,7 @@
 // while there is more to scroll, and a white Board card in the light theme.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, saveButton, savePreset } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -57,11 +57,11 @@ for (const theme of ['light', 'dark']) {
       const page = await open(t, theme, { welcome: true })
       const accent = await computedColour(page, ACCENT)
       const start = page.locator('wa-button[variant="brand"]', { hasText: 'Start solving' })
-      await page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor()
+      await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await styleOf(start, ['backgroundColor', 'color'], 'base'), { backgroundColor: accent, color: await computedColour(page, 'oklch(1 0 0)') })
       await start.click()
-      await page.getByRole('dialog', { name: 'Welcome to chinstrap45' }).waitFor({ state: 'hidden' })
+      await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor({ state: 'hidden' })
       const dialog = await openSettings(page)
       await animationsDone(page)
       const on = dialog.locator('wa-switch').first()

@@ -1,7 +1,7 @@
 // What the Setter page's live files share: a new board's edit link, the `#` part of a link, a page opened again on an address, and Saved
 // puzzles as the page stores it. Penpa+'s own objects stay in this file, since a live file that opens the solve page may not read them
 // (test/ui-boundary.test.mjs).
-/* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY -- saved_puzzles.js defines them in the page */
+/* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY -- saved_puzzles.js defines them in the page */
 import { linkFromNewBoard, waitForDesk } from './page.mjs'
 
 // In a page: a new Square board of `columns` by `rows`, as Penpa+'s New grid makes it, with the digit `given` in its first cell when there is
@@ -39,9 +39,10 @@ export async function reopen (page, address) {
   await waitForDesk(page)
 }
 
-// Saved puzzles' list as stored, and one puzzle's data, read under saved_puzzles.js's own key names.
+// Saved puzzles' list as stored, and one puzzle's data or thumbnail, read under saved_puzzles.js's own key names.
 export const savedIndexOf = (page) => page.evaluate(() => localforage.getItem(SAVED_INDEX_KEY))
 export const savedDataOf = (page, id) => page.evaluate((puzzleId) => localforage.getItem(SAVED_PUZZLE_KEY(puzzleId)), id)
+export const savedThumbOf = (page, id) => page.evaluate((puzzleId) => localforage.getItem(SAVED_THUMB_KEY(puzzleId)), id)
 
 // In a page: the numbers on the Problem and the Solution layer, as `[cell index, digit]` pairs.
 export function numbersByLayerInPage () {

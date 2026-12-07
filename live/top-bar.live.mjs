@@ -2,13 +2,15 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, openNumberBoard, openSolvePage, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, openNumberBoard, openPenpa, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { BAR_PADDING_PX } from './desk-layout.mjs'
+import { BAR_PADDING_PX, outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
 
 const browser = useBrowser()
+
+const LAPTOP = { width: 1366, height: 768 }
 
 // How long a "the timer held" check watches a paused timer; a held clock cannot be waited for, only watched.
 const HOLD_WATCH_MS = 1500
@@ -558,7 +560,7 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Cards', 'Board coordinates', 'Board coordinates options', 'Settings']
+const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Settings']
 
 // A bar button's drawn parts, each colour as the RGBA bytes it paints.
 function barButtonLookInPage (node) {
@@ -577,7 +579,7 @@ describe('the grouped bar (#624)', () => {
   it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Cards', 'Board coordinates', 'Settings'])
+    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Set a puzzle', 'Cards', 'Board coordinates', 'Settings'])
 
     await page.getByRole('button', { name: 'Keep', exact: true }).focus()
     const visited = []
@@ -678,7 +680,6 @@ describe('the grouped bar (#624)', () => {
 })
 
 describe('the top bar and the card headers on a big screen', () => {
-  const LAPTOP = { width: 1366, height: 768 }
   const UHD = { width: 3840, height: 2160 }
 
   const open = (viewport, theme) => openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport } }).then(async (opened) => {
@@ -796,6 +797,50 @@ describe('the top bar and the card headers on a big screen', () => {
       const { context, page } = await open(viewport, 'light')
       t.after(() => context.close())
       assert.equal((await sizes(page)).titleLeft, BAR_PADDING_PX)
+    })
+  }
+})
+
+describe('Set a puzzle', () => {
+  it('opens edit.html with no link in a new tab that cannot reach the solve, whose address and board stay', async (t) => {
+    const { context, page } = await openSolve({ served: true })
+    t.after(() => context.close())
+    await enterDigit(page)
+    const address = page.url()
+    const board = await boardPicture(page)
+    // Read before the new tab's scripts run: Penpa+ rewrites an address as it loads.
+    await context.addInitScript(() => { window.openedAt = window.location.href })
+
+    const [setter] = await Promise.all([context.waitForEvent('page'), button(page, 'Set a puzzle').click()])
+    await waitForDesk(setter)
+    assert.equal(await setter.evaluate(() => window.openedAt), `${PENPA_ORIGIN}/edit.html`)
+    assert.equal(await setter.evaluate(() => window.opener), null)
+    await page.bringToFront()
+    assert.equal(page.url(), address)
+    assert.deepEqual(await typedDigits(page), ['1'])
+    assert.deepEqual(await boardPicture(page), board)
+  })
+
+  it('is not on edit.html', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', { edit: true })
+    t.after(() => context.close())
+    await page.getByRole('radio', { name: 'Problem', exact: true }).waitFor()
+    assert.equal(await barButton(page, 'Set a puzzle').count(), 0)
+  })
+
+  for (const viewport of [LAPTOP, { width: 1280, height: 720 }]) {
+    it(`leaves every control inside the bar and clear of the others at ${viewport.width}x${viewport.height}, with and without a two-deep trial`, async (t) => {
+      const { context, page } = await openSolve({ contextOptions: { viewport } })
+      t.after(() => context.close())
+      const assertFits = async (when) => {
+        const read = await steady(page, readBarInPage)
+        assert.equal(read.items.some((item) => item.name.startsWith('Set a puzzle')), true, `${when}: the button is in the bar`)
+        assert.deepEqual([overlapping(read), outside(read)], [[], []], when)
+        assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.scrollWidth - bar.clientWidth), 0, `${when}: no overflow`)
+      }
+      await assertFits('no trial')
+      await tryTwice(page)
+      await assertFits('two trials')
     })
   }
 })

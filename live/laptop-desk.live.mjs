@@ -15,6 +15,8 @@ const LAPTOPS = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { w
 const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
 const TRIAL_NARROW = { width: 1100, height: 720 }
+// Narrow enough that a two-deep trial cuts a heading, wide enough that the buttons stay full size and some author shows.
+const TRIAL_ROOMY = { width: 1220, height: 720 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
 // desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
@@ -274,8 +276,8 @@ describe('the top bar on a laptop screen', () => {
     assertClear(read)
   })
 
-  it('cuts a heading beside a two-deep trial at 1100px wide, leaving the buttons full size, and makes it whole again (#624, #640)', async () => {
-    const page = await open(LONG_HEADING, TRIAL_NARROW)
+  it('cuts a heading beside a two-deep trial at 1220px wide, leaving the buttons full size, and makes it whole again (#624, #640)', async () => {
+    const page = await open(LONG_HEADING, TRIAL_ROOMY)
     const whole = await barState(page)
     assert.deepEqual([whole.look.compact, whole.read.titleCut, whole.read.authorCut], [false, false, false], 'whole, beside full-size buttons, with no trial (the premise)')
     await twoDeep(page)
@@ -318,6 +320,7 @@ describe('the top bar on a laptop screen', () => {
       Restart: 'Restart',
       Pause: 'Pause F4',
       'Penpa+': 'Open this puzzle in Penpa+',
+      'Set a puzzle': 'Start a new puzzle on the Setter page',
       Cards: 'Cards',
       'Board coordinates': 'Board coordinates',
       Settings: 'Settings'
@@ -369,7 +372,7 @@ describe('the top bar on a laptop screen', () => {
 
   it('cuts the author before the title (#630)', async () => {
     const author = 'Bartholomew Featherstonehaugh and Wilhelmina Cholmondeley'
-    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long rules', author }, TRIAL_NARROW)
+    const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long rules', author }, TRIAL_ROOMY)
     await twoDeep(page)
     const read = await steady(page, readBarInPage)
     assertClear(read)

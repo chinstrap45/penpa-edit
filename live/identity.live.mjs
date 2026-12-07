@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, useBrowser } from './page.mjs'
+import { AKARI_SOLVE, openPenpa, SITE_NAME, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -18,7 +18,7 @@ function headIdentity () {
 
 // The file's own title is what a tab shows before any script runs.
 describe('the title in the file as served', () => {
-  for (const [name, title] of [['index.html', 'chinstrap45'], ['solve.html', 'chinstrap45'], ['gallery.html', 'chinstrap45 review']]) {
+  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', SITE_NAME], ['gallery.html', `${SITE_NAME} review`]]) {
     it(`${name} is titled "${title}"`, () => {
       const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
       assert.equal(source.match(/<title>(.*)<\/title>/)[1], title)
@@ -27,15 +27,16 @@ describe('the title in the file as served', () => {
 })
 
 describe('the page head', () => {
-  for (const [name, options] of PAGES) {
-    it(`${name} names chinstrap45 and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta; the embed title reads "Penpa (chinstrap45)"`, async (t) => {
+  for (const [name, options] of [...PAGES, ['edit.html', { edit: true }]]) {
+    it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives the fork's address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
       const head = await page.evaluate(headIdentity)
-      assert.equal(head.title.includes('chinstrap45'), true, `title: ${head.title}`)
+      // A puzzle with a title or an author puts it before the name.
+      assert.equal(head.title.endsWith(SITE_NAME), true, `title: ${head.title}`)
       const byName = Object.fromEntries(head.metas)
-      assert.equal(byName['og:title'], 'Penpa (chinstrap45)')
-      assert.equal(byName['twitter:title'], 'Penpa (chinstrap45)')
+      assert.equal(byName['og:title'], SITE_NAME)
+      assert.equal(byName['twitter:title'], SITE_NAME)
       assert.equal(byName['og:url'], FORK_ADDRESS)
       assert.equal(byName['twitter:url'], FORK_ADDRESS)
       assert.equal(byName['twitter:domain'], 'chinstrap45.github.io')
@@ -61,10 +62,10 @@ describe('a popup', () => {
 })
 
 describe('the puzzle title', () => {
-  it('ends the tab title with chinstrap45, not Penpa+', async (t) => {
+  it('ends the tab title with the site name, not Penpa+', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     t.after(() => context.close())
     const title = await page.evaluate(() => { document.getElementById('saveinfotitle').value = 'Mine'; update_title(); return document.title })
-    assert.equal(title, 'Mine - chinstrap45')
+    assert.equal(title, `Mine - ${SITE_NAME}`)
   })
 })
