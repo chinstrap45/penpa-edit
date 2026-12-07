@@ -117,9 +117,11 @@ describe('partOf', () => {
     assert.equal(new Set(engineParts).size, 3)
   })
 
-  it('puts the four board-coordinates live files in different parts of the four CI runs (#561)', () => {
+  it('puts the four heavy board-coordinates live files in different parts of the four CI runs (#561)', () => {
     const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
-    const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-'))
+    // The look file (#694) and the menu file (#695) are light and sort after the four, so their parts keep their places.
+    const light = ['live/board-coordinates-text-look.live.mjs', 'live/board-coordinates-top-bar-menu.live.mjs']
+    const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-') && !light.includes(file))
     assert.equal(files.length, 4)
     const parts = files.map((file) => [1, 2, 3, 4].find((k) => partOf(onDisk, k, 4).includes(file)))
     assert.equal(new Set(parts).size, 4, `the files ${files.join(', ')} ran in parts ${parts.join(', ')}`)

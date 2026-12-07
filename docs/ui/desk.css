@@ -71,6 +71,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading.is-cut .ui-author { flex: 1 1 0; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
+.ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
 .ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
 .ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
@@ -80,7 +81,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Sized as "Trial 10", so a tenth trial changes no decision. */
 .ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
-.ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale)); margin: 0 10px; background: oklch(1 0 0 / .16); }
+.ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale)); margin: 0 6px; background: oklch(1 0 0 / .16); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
@@ -194,7 +195,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 
-/* White, so the white canvas shows no box; the coordinates keep their tinted gutter. */
+/* White, so the white canvas shows no box; the coordinates' gutter is the solver's band colour, which is this white until chosen. */
 .ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
@@ -205,16 +206,27 @@ wa-tooltip kbd { margin-left: 4px; }
 /* A desk taller than it is wide puts the fitted grid at the top of the card, still centred across it. */
 .ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: oklch(0.9096 0.0125 91.53); background-color: var(--ui-gutter-ground); }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale) * var(--ui-coord-size, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
-.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale)); line-height: 1; color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
+.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale) * var(--ui-coord-size, 1)); line-height: 1; color: var(--ui-coord-ink-light); font-weight: var(--ui-coord-weight, 400); font-variant-numeric: tabular-nums; user-select: none; }
 .ui-grid-coordinate[data-axis="column"] { transform: translate(-50%, calc(-50% + var(--ui-stick-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"] { transform: translate(calc(-50% + var(--ui-stick-x, 0px)), -50%); }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
-.ui-dark .ui-grid-coordinate { color: #f3f4f6; }
+.ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
+.ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
+.ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .06); }
+.ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
+.ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
+.ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
+.ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
+/* The corner square where the two gutters meet, slid with them. At most 62% of a label's size, but never under 10px; board-view.js shrinks it when the name does not fit. */
+.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(19px * var(--ui-text-scale) * var(--ui-coord-size, 1) * .62); line-height: 1; font-weight: 700; color: var(--ui-coord-ink-light); user-select: none; }
+.ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
+/* Too long for the square at its smallest size: anchored at the square's bottom-right, the name grows up and to the left. */
+.ui-grid-corner-name-over { display: flex; justify-content: flex-end; align-items: flex-end; }
 /* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }
@@ -226,8 +238,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
 /* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
-.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: rgba(17, 24, 39, .08); }
-.ui-dark .ui-grid-coordinate-selected::before { background: rgba(255, 255, 255, .15); }
+.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
+.ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }
 .ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }
@@ -512,6 +524,8 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
 .ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
 .ui-sub-setting { margin: 10px 0 0 20px; }
+.ui-colour-field { display: flex; align-items: center; gap: 12px; font-size: var(--ui-text-m); }
+.ui-colour-field .ui-colour-label { flex: 1; }
 .ui-set-tips { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 1.2em; }
 .ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base) { background: oklch(0.955 0.01 90); border-color: oklch(0.87 0.015 90); color: oklch(0.3 0.015 90); }
 .ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base):hover { background: oklch(0.93 0.012 90); }
@@ -611,3 +625,27 @@ body { overflow: hidden; }
 .boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
+
+/* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu (coordinates-menu.js). */
+.ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
+.ui-coordinates-menu { display: block; position: absolute; right: 1px; bottom: 1px; }
+.ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.ui-coordinates-arrow:hover, .ui-coordinates-arrow:focus-visible { opacity: 1; background: var(--ui-bar-lift); }
+.ui-coordinates-arrow:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: 0; }
+.ui-coordinates-toggle.is-on::part(base) { background: var(--ui-bar-lift); }
+.ui-coordinates-panel { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 260px; padding: 10px 12px; font-size: var(--ui-text-s); }
+.ui-coordinates-row { display: flex; align-items: center; gap: 8px; }
+.ui-coordinates-name { margin-right: auto; }
+.ui-coordinates-chip { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent-light); border-color: var(--ui-accent-light); color: oklch(1 0 0); }
+.ui-coordinates-swatch { flex: none; width: 28px; height: 24px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
+.ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ui-coordinates-readout { flex: none; min-width: 3.5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-coordinates-chip:disabled { opacity: .5; cursor: not-allowed; }
+/* Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
+.ui-picking .ui-card-board canvas { cursor: crosshair !important; }
+.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-head .ui-pick-line[hidden] { display: none; }
+.ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
+.ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }

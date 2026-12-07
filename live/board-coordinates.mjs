@@ -1,13 +1,15 @@
 // The reads the board-coordinates live files share: the New Grid form filled in page, the cells Penpa+ draws, the card's visible area, and the
 // contrast and sliding checks. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT } from './page.mjs'
 
 export const SWITCH = 'Show board coordinates'
 
 export const FAR_SWITCH = 'Labels on all four sides'
 
 export const SELECTION_SWITCH = 'Highlight the selected row and column'
+export const CORNER_SWITCH = 'Name selected cells in the top-left corner'
+export const LETTERS_SWITCH = 'Letters for the labels before 1'
 
 // Cell centres and labels may differ by rounding.
 export const SLACK_PX = 1.5
@@ -72,8 +74,8 @@ export function bodyViewInPage () {
 // than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
 export const GUTTER_PX = 30
 
-// The light theme's coordinate gutter, as desk.css writes it and as the pixels drawn behind a label.
-export const GUTTER_TINT_CSS = 'oklch(0.9096 0.0125 91.53)'
+// The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
+export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
 export const GUTTER_TINT = [228, 225, 216]
 
 // Runs in the page, given a screenshot as base64: its pixels, as [r, g, b].
@@ -168,3 +170,6 @@ export const scrollThird = (page, read = stickOffsetsInPage) => page.evaluate((r
 }), read.toString())
 
 export const boardLinkOf = (browser, options) => linkFromNewBoard(browser, newBoardInPage, options)
+
+// The top bar's Board coordinates menu is shut and done animating: Web Awesome ignores an open that comes while its hide animation still runs.
+export const isMenuShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)

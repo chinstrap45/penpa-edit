@@ -1774,6 +1774,7 @@
 
     // Where the rows and columns the board marks lie, in viewport px, as `getGridAxes` gives them, each once: those the selection
     // touches in a tool that selects cells, else those of the cell, or the cells round the edge or corner, the last press snapped to.
+    // `cells` are the marked cells themselves, each once, as the viewport px of its column and of its row.
     // Null for a grid that is not square.
     getMarkedAxes () {
       const canvas = boardCanvas()
@@ -1784,7 +1785,8 @@
       const ids = isSelectingTool() ? pu.selection : lastPress?.puzzle === pu ? [lastPress.id] : []
       const cells = ids.flatMap(cellsTouching)
       const marked = (at, from) => [...new Set(cells.map(([column, row]) => at(pu.point[row * pu.nx0 + column])))].sort((a, b) => a - b).map((v) => from + v)
-      return { columns: marked((p) => p.x, origin.left), rows: marked((p) => p.y, origin.top) }
+      const own = [...new Map(cells.map(([column, row]) => [`${column},${row}`, { column: origin.left + pu.point[row * pu.nx0 + column].x, row: origin.top + pu.point[row * pu.nx0 + column].y }])).values()]
+      return { columns: marked((p) => p.x, origin.left), rows: marked((p) => p.y, origin.top), cells: own }
     },
 
     // The grid's bounding box in viewport px, from the boxes of its cells, and the width of one cell in the same px: the area a
