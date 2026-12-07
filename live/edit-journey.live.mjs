@@ -1,4 +1,4 @@
-// Spec #723's closing check: one setter's whole path through the Setter page, end to end. An edit link opened on index.html and on
+// One setter's whole path through the Setter page, end to end (spec #723's closing check). An edit link opened on index.html and on
 // solve.html lands on edit.html; givens go on the Problem layer and the answer on the Solution layer; the Answer check card ticks the drawn
 // layer; Share's Test solve opens solve.html with the answer check, unsolved until the answer is entered; edit.html with no link brings the
 // puzzle back, and Saved puzzles lists it by its title.
@@ -26,7 +26,7 @@ async function typeDigit (page, cell, digit) {
   await page.keyboard.press(digit)
 }
 
-describe('spec #723: a setter sets, shares, test-solves and gets back a puzzle on edit.html', () => {
+describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html', () => {
   let opened
   let page
   let link
