@@ -3,15 +3,14 @@
 // the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
-import { editLinkWithGivenInPage, puzzleInPage } from './edit-load.mjs'
+import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
+import { puzzleInPage } from './edit-load.mjs'
+import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
 import { gridInPage, penpaBoxValuesInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const INDEX_KEY = 'chinstrap-edit-saved-v1'
-const indexOf = (page) => page.evaluate((key) => localforage.getItem(key), INDEX_KEY)
 const dialog = (page) => page.locator('wa-dialog.ui-new-grid')
 
 async function choose (page, label, value) {
@@ -140,7 +139,7 @@ describe('the Setter page\'s New grid dialog', () => {
   let opened
   let page
   beforeEach(async () => {
-    const link = await linkFromNewBoard(browser(), editLinkWithGivenInPage, 4)
+    const link = await editLinkOfNewBoard(browser(), { columns: 4, given: '7' })
     opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)

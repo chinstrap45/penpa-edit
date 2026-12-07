@@ -8,9 +8,6 @@
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
     const saved = engine.savedPuzzles
 
     const rows = el('ul', { class: 'ui-saved-list' })

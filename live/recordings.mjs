@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readPenpaLink } from './penpa-link.mjs'
 
 // The one spelling of where recordings live. It stays a `new URL('...', import.meta.url)` of a string, which
 // `live/run-live.mjs` reads to count the directory among the engine side's inputs. `RECORDINGS_DIR` is the same place
@@ -88,8 +89,9 @@ export async function writeExpected (id, checkpoints, root = RECORDINGS) {
 
 export const removeExpected = (id, root = RECORDINGS) => rm(new URL(id + EXPECTED_SUFFIX, root), { force: true })
 
-// A setter's recording (GLOSSARY.md's Setter page) starts from an edit link, so it replays on `edit.html`, not `solve.html`.
-export const isSetterRecording = ({ header }) => /[#&]m=edit(&|$)/.test(header.source)
+// A setter's recording (GLOSSARY.md's Setter page) starts from an edit link, as the pages read one, so it replays on `edit.html`, not `solve.html`.
+const penpaLink = readPenpaLink()
+export const isSetterRecording = ({ header }) => penpaLink.isEditLink(header.source)
 
 // A step in words, for a failure report.
 export function stepWords (step) {

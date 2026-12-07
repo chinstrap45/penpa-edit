@@ -145,17 +145,21 @@
   // saved progress text, which boot() loads in place of the link and which index.html shares, so a flip made there comes back
   // with it: boot() puts the link's value back after the load, and every save writes that value, not the flipped one.
   let linkDrawEdges = null
-  // Field 19 of the link's header, decoded as general.js's load() does; a link without the field (older links) is off.
+  // The lines of a link's puzzle data `p`, decoded as general.js's load() does.
+  function linkLines (p) {
+    let text = decrypt_data(p)
+    for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
+      text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+    }
+    return text.split('\n')
+  }
+  // Field 19 of the link's header; a link without the field (older links) is off.
   const drawEdgesOfLink = () => {
     const p = window.penpaLink.param(location.search + location.hash, 'p')
     if (p === undefined || p.startsWith('http')) {
       return false
     }
-    let text = decrypt_data(p)
-    for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
-      text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
-    }
-    const field = text.split('\n')[0].split(',')[19]
+    const field = linkLines(p)[0].split(',')[19]
     return field === 'ON' || field === '1'
   }
   const penpaMakeTextDuplicate = Puzzle.prototype.maketext_duplicate
@@ -341,11 +345,11 @@
     UserSettings.color_theme = THEMES[theme]
   }
 
-  // MVP gap: only boot() says which mode Penpa+ opens a link in (an edit link, and a link with no `m`, open in Edit mode), so
-  // solve.html loads it first and then hands the link, as it is, to the Setter page. `replace`, so Back does not loop.
+  // MVP gap: main.js's onload uses the canvas boot() makes, so solve.html boots an edit link (Penpa+ opens it in Edit mode) and then hands it,
+  // as it is, to the Setter page. `replace`, so Back does not loop.
   function openOnSetterPage () {
-    if (window.penpaLink.isSolveLink(location.search + location.hash)) {
-      throw new Error('engine: the solve link did not open in solve mode')
+    if (!window.penpaLink.isEditLink(location.search + location.hash)) {
+      throw new Error('engine: the link did not open in solve mode')
     }
     location.replace(`edit.html${location.search}${location.hash}`)
   }
@@ -1247,6 +1251,9 @@
   }
 
   const LAYER_QA = { problem: 'pu_q', solution: 'pu_a' }
+  // The puzzle's text fields, by the Bridge's names, with the box of Penpa+'s Share form each is kept in, where load() puts it.
+  const SHARE_FIELDS = { title: 'saveinfotitle', author: 'saveinfoauthor', source: 'saveinfosource', rules: 'saveinforules', message: 'custom_message' }
+  const shareField = (key) => document.getElementById(SHARE_FIELDS[key]).value
 
   function requireSetterPage (call) {
     if (!setterPage) {
@@ -1295,27 +1302,26 @@
   // MVP gap: reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
   // in the data only shows when the page boots on it, and stays owed.
   function penpaLinkRefusal (data) {
-    if (window.penpaLink.param(data, 'm') !== 'edit') {
+    if (!window.penpaLink.isEditLink(data)) {
       return SOLVE_LINK
     }
-    let lines
+    let header
     try {
-      let plain = decrypt_data(window.penpaLink.param(data, 'p'))
-      for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
-        plain = plain.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
-      }
-      lines = plain.split('\n')
+      header = linkLines(window.penpaLink.param(data, 'p'))[0].split(',')
     } catch (error) {
       console.warn('engine.loadLink: the link did not decode', error)
       return DAMAGED_LINK
     }
-    const [, columns, rows] = lines[0].split(',')
+    // An old link's header starts with its columns (loadver1); a newer one's with its grid type.
+    const [columns, rows] = /^\d/.test(header[0]) ? header : header.slice(1)
     return /^[1-9]\d*$/.test(columns) && /^[1-9]\d*$/.test(rows) ? null : DAMAGED_LINK
   }
 
   // Opens the puzzle `text` holds, or returns what is wrong with it and leaves the open puzzle.
   async function loadLinkOf (text) {
     if (PUZZLINK_URL.test(text)) {
+      // The open puzzle's last change is kept first, since the import replaces it on this page.
+      await SavedPuzzles.whenWritten()
       if (!import_puzzlink(text)) {
         return takePenpaError() || 'Penpa+ could not import this puzz.link link.'
       }
@@ -1344,10 +1350,13 @@
   const numberField = (key, label, value, min, max) => ({ key, label, kind: 'number', value, min, max })
   const SUDOKU_SIZE_BOXES = { 8: 'nb_sudoku6', 6: 'nb_sudoku5', 4: 'nb_sudoku8' }
   const SUDOKU_CLUE_BOXES = { all: 'nb_sudoku2', topLeft: 'nb_sudoku3' }
-  // The largest side and white space `make_class` and Penpa+'s boxes take on a grid that is not square (its `gridmax`).
+  // The largest columns and rows `make_class` takes on a Square or Kakuro grid, and the largest side on any other (its `gridmax`), which is
+  // also the most white space Penpa+'s boxes take.
+  const SQUARE_SIDE_MAX = 100
   const SIDE_MAX = 20
   const sideField = (value) => numberField('side', 'Side', value, 1, SIDE_MAX)
   const spaceField = (key, label) => numberField(key, label, 0, 0, SIDE_MAX)
+  const countField = (key, label) => numberField(key, label, 10, 1, SQUARE_SIDE_MAX)
   // A grid whose only field is its side: the Cube and the six uniform tilings.
   const sideType = (label, value) => ({ label, fields: [sideField(value)], refusal: () => null, write: (v) => writeBoxes({ nb_size1: v.side }) })
   // The Triangle and the Pyramid take a border of less than a third of the side.
@@ -1356,12 +1365,12 @@
     square: {
       label: 'Square',
       fields: [
-        numberField('columns', 'Columns', 10, 1, 100),
-        numberField('rows', 'Rows', 10, 1, 100),
-        numberField('spaceOver', 'White space above', 0, 0, 20),
-        numberField('spaceUnder', 'White space below', 0, 0, 20),
-        numberField('spaceLeft', 'White space on the left', 0, 0, 20),
-        numberField('spaceRight', 'White space on the right', 0, 0, 20)
+        countField('columns', 'Columns'),
+        countField('rows', 'Rows'),
+        spaceField('spaceOver', 'White space above'),
+        spaceField('spaceUnder', 'White space below'),
+        spaceField('spaceLeft', 'White space on the left'),
+        spaceField('spaceRight', 'White space on the right')
       ],
       refusal: (v) => (v.spaceOver + v.spaceUnder >= v.rows || v.spaceLeft + v.spaceRight >= v.columns)
         ? 'The white space has to leave at least one row and one column of the grid.'
@@ -1405,7 +1414,7 @@
     iso: sideType('Cube', 5),
     kakuro: {
       label: 'Kakuro',
-      fields: [numberField('columns', 'Columns', 10, 1, 100), numberField('rows', 'Rows', 10, 1, 100)],
+      fields: [countField('columns', 'Columns'), countField('rows', 'Rows')],
       refusal: () => null,
       // Puzzle_kakuro reads the white space boxes too, which would hold the last grid's.
       write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows, nb_space1: 0, nb_space2: 0, nb_space3: 0, nb_space4: 0 })
@@ -1456,7 +1465,7 @@
 
   // Penpa+ keeps these fields across a new board, since it is the same document; a puzzle of its own starts without the last one's.
   function resetPuzzleFields () {
-    for (const id of ['saveinfotitle', 'saveinfoauthor', 'saveinfosource', 'saveinforules', 'custom_message']) {
+    for (const id of Object.values(SHARE_FIELDS)) {
       document.getElementById(id).value = ''
     }
     answerCheckBoxes().forEach((box) => { box.checked = false })
@@ -1527,16 +1536,16 @@
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, what the solver is given) or 'solution' (`pu.pu_a`, the
     // answer). Only the Setter page switches it; on the solve page it is always 'solution', as Penpa+'s solve mode sets.
+    // MVP gap: reads `pu.mode.qa`.
     getLayer () {
       boardCanvas()
       return pu.mode.qa === 'pu_q' ? 'problem' : 'solution'
     },
 
+    // MVP gap: calls Penpa+'s `pu.mode_qa` and colours the board's frame as its F2 and F3 keys do.
     setLayer (layer) {
       boardCanvas()
-      if (!setterPage) {
-        throw new Error('engine.setLayer: only the Setter page switches layers')
-      }
+      requireSetterPage('setLayer')
       if (!Object.hasOwn(LAYER_QA, layer)) {
         throw new RangeError(`engine.setLayer: the layer is 'problem' or 'solution', got ${String(layer)}`)
       }
@@ -1550,24 +1559,19 @@
     getShareInfo () {
       boardCanvas()
       requireSetterPage('getShareInfo')
-      return {
-        ...engine.getInfo(),
-        source: document.getElementById('saveinfosource').value,
-        genres: [...pu.user_tags],
-        message: document.getElementById('custom_message').value
-      }
+      return { ...engine.getInfo(), source: shareField('source'), genres: [...pu.user_tags], message: shareField('message') }
     },
 
     // Writes the fields `values` names (the keys of `getShareInfo()`'s result), leaving the others, and keeps the puzzle in Saved puzzles.
+    // MVP gap: writes the fields where load() puts them, and the genre through Penpa+'s `set_genre_tags`.
     setShareInfo (values) {
       boardCanvas()
       requireSetterPage('setShareInfo')
-      const fields = { title: 'saveinfotitle', author: 'saveinfoauthor', source: 'saveinfosource', rules: 'saveinforules', message: 'custom_message' }
       for (const [key, value] of Object.entries(values)) {
         if (key === 'genres') {
           set_genre_tags(value)
-        } else if (Object.hasOwn(fields, key)) {
-          document.getElementById(fields[key]).value = value
+        } else if (Object.hasOwn(SHARE_FIELDS, key)) {
+          document.getElementById(SHARE_FIELDS[key]).value = value
         } else {
           throw new RangeError(`engine.setShareInfo: unknown field ${key}`)
         }
@@ -1577,6 +1581,7 @@
 
     // The Setter page's Load: opens the puzzle a Penpa+ edit link or a puzz.link link holds, as a new Saved puzzles entry, and reloads the page on it.
     // Resolves `{ loaded: false, message }` and leaves the open puzzle for a link it cannot read.
+    // MVP gap: decodes the link with Penpa+'s `decrypt_data` and imports puzz.link with its `import_puzzlink`, reading the message of its popup.
     async loadLink (text) {
       boardCanvas()
       requireSetterPage('loadLink')
@@ -1624,9 +1629,9 @@
       return await SavedPuzzles.openAsNew() ? { created: true } : { created: false, message: 'The grid was made, but could not be kept in Saved puzzles.' }
     },
 
-    // The Setter page's Transform actions, each `{ action, label, undoable }` in Penpa+'s order; `undoable` is a turn or a flip, which `undoTransform` puts back.
+    // The Setter page's Transform actions, each `{ action, label }` in Penpa+'s order.
     listTransforms () {
-      return Object.entries(TRANSFORMS).map(([action, { label, inverse }]) => ({ action, label, undoable: inverse !== undefined }))
+      return Object.entries(TRANSFORMS).map(([action, { label }]) => ({ action, label }))
     },
 
     // The Setter page's Transform: does `action` (a name `listTransforms` gives) as Penpa+'s Transform dialog's button does.
@@ -1646,6 +1651,7 @@
     },
 
     // Puts back the last turn or flip `transform` made on this page and not yet undone. Returns whether there was one.
+    // MVP gap: calls Penpa+'s `rotate_*` on `pu`, as `transform` does.
     undoTransform () {
       requireSetterPage('undoTransform')
       if (transformsDone.length === 0) {
@@ -1720,6 +1726,7 @@
     },
 
     // Whether the Solution layer is drawn while the Problem layer is the one shown, which is Penpa+'s Visibility. A reload starts with it on.
+    // MVP gap: reads and writes `UserSettings.show_solution`.
     getSolutionShown () {
       boardCanvas()
       requireSetterPage('getSolutionShown')
@@ -1736,12 +1743,14 @@
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
+    // MVP gap: reads Penpa+'s `penpa_tags`.
     listGenres () {
       return penpa_tags.options_groups.map((group) => ({ group, tags: [...penpa_tags.options[group]] }))
     },
 
     // The five links the Setter page writes, in Penpa+'s format (so Penpa+'s own page opens each), as full addresses. The solve, contest
     // and replay links name `solve.html`, the page a solver is sent to. The solve link carries the answer check when one is set.
+    // MVP gap: calls Penpa+'s `maketext*` on `pu`.
     getLinks () {
       boardCanvas()
       requireSetterPage('getLinks')
@@ -2532,11 +2541,7 @@
     // MVP gap: read from the Share form's fields, where load() puts them.
     getInfo () {
       boardCanvas()
-      return {
-        title: document.getElementById('saveinfotitle').value,
-        author: document.getElementById('saveinfoauthor').value,
-        rules: document.getElementById('saveinforules').value
-      }
+      return { title: shareField('title'), author: shareField('author'), rules: shareField('rules') }
     }
   }
 

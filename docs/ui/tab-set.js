@@ -6,10 +6,6 @@
   const { el, onDeskReady, textButton } = window.uiKit
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const list = el('div', { class: 'ui-tab-set-list' })
     const none = el('wa-button', { slot: 'footer', appearance: 'filled', variant: 'neutral' }, ['Untick all'])
     const dialog = el('wa-dialog', { label: 'Tab set', class: 'ui-tab-set' }, [

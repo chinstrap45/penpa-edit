@@ -2,16 +2,15 @@
 // puzzle Penpa+'s own page loads from them; a link that cannot be read shows a message and leaves the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
-import { editLinkWithGivenInPage, modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
+import { barButton, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
+import { modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, NO_M_LINK, savedIndexOf as indexOf, shadingInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
-const INDEX_KEY = 'chinstrap-edit-saved-v1'
-
 // An edit link for a board of `size` with one given in its first cell.
-const editLinkWithGiven = (size) => linkFromNewBoard(browser(), editLinkWithGivenInPage, size)
+const editLinkWithGiven = (size) => editLinkOfNewBoard(browser(), { columns: size, given: '7' })
 
 // The puzzle `index.html` has after Load URL takes `link`: what Penpa+ loads from it.
 const penpaPuzzleOf = (link) => withPage(browser(), '', async (page) => {
@@ -19,7 +18,6 @@ const penpaPuzzleOf = (link) => withPage(browser(), '', async (page) => {
   return page.evaluate(puzzleInPage)
 })
 
-const indexOf = (page) => page.evaluate((key) => localforage.getItem(key), INDEX_KEY)
 const loadButton = (page) => barButton(page, 'Load')
 const dialog = (page) => page.locator('wa-dialog.ui-load')
 const problem = (page) => dialog(page).getByRole('alert')
@@ -54,6 +52,16 @@ describe('the Setter page\'s Load dialog', () => {
     await settleTo(async () => (await indexOf(page))?.length, 2)
     const stored = await indexOf(page)
     assert.equal(new Set(stored.map((entry) => entry.id)).size, 2, 'the puzzle open before stays as its own entry')
+  })
+
+  // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in general.js); its own Load URL cannot read one, so the board is checked against the link's.
+  it('opens a Penpa+ link with no m as a new entry, in Edit mode', async () => {
+    await submitLink(page, `https://chinstrap45.github.io/penpa-edit/edit.html${NO_M_LINK}`)
+    await page.waitForEvent('load')
+    await waitForDesk(page)
+    assert.deepEqual(await page.evaluate(shadingInPage), { nx: 5, ny: 5, shaded: 1 })
+    assert.equal(await page.evaluate(modeInPage), '', 'Edit mode, as Penpa+ opens it')
+    await settleTo(async () => (await indexOf(page))?.length, 2)
   })
 
   it('opens a puzz.link link as a new entry, with the puzzle Penpa+ loads from it', async () => {
@@ -92,12 +100,16 @@ describe('the Setter page\'s Load dialog', () => {
     assert.match(lines[0], /The board is unchanged\.$/)
   })
 
-  it('turns a solve link away, since it holds no puzzle to edit', async () => {
-    const solveLink = 'https://chinstrap45.github.io/penpa-edit/solve.html' + await page.evaluate(solveHashInPage)
-    const before = await page.evaluate(puzzleInPage)
-    await submitLink(page, solveLink)
-    await settleTo(() => problem(page).isVisible(), true, 'the message shows')
-    assert.match(await problem(page).textContent(), /solve link/)
-    assert.equal(await page.evaluate(puzzleInPage), before)
-  })
+  // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`).
+  for (const [name, link] of [['a solve link', async () => await page.evaluate(solveHashInPage)], ['a solve\'s Clone', async () => `${openLink}&l=solvedup`]]) {
+    it(`turns ${name} away, since it holds no puzzle to edit`, async () => {
+      const text = 'https://chinstrap45.github.io/penpa-edit/solve.html' + await link()
+      const before = await page.evaluate(puzzleInPage)
+      await submitLink(page, text)
+      await settleTo(() => problem(page).isVisible(), true, 'the message shows')
+      assert.match(await problem(page).textContent(), /solve link/)
+      assert.equal(await page.evaluate(puzzleInPage), before)
+      assert.equal((await indexOf(page)).length, 1, 'no entry was added')
+    })
+  }
 })

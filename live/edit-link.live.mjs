@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { DESK_SIZE, linkFromNewBoard, openPenpa, useBrowser, waitForDesk } from './page.mjs'
+import { DESK_SIZE, openPenpa, useBrowser, waitForDesk } from './page.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -44,21 +45,14 @@ describe('making a link', () => {
   })
 })
 
-function editLinkWithGivenInPage () {
-  create_newboard()
-  pu.pu_q.number[pu.centerlist[0]] = [7, 1, '1']
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
 describe('an edit link opened on solve.html', () => {
   it('opens on edit.html with its puzzle, in Edit mode', async (t) => {
-    const link = await linkFromNewBoard(browser(), editLinkWithGivenInPage)
+    const link = await editLinkOfNewBoard(browser(), { columns: 10, given: '7' })
     const { context, page } = await openPenpa(browser(), link, { solve: true, contextOptions: DESK_SIZE })
     t.after(() => context.close())
     await settleTo(() => new URL(page.url()).pathname.split('/').pop(), 'edit.html')
     await waitForDesk(page)
-    assert.deepEqual(await page.evaluate(() => Object.values(pu.pu_q.number)), [[7, 1, '1']])
+    assert.deepEqual(await page.evaluate(() => Object.values(pu.pu_q.number)), [['7', 1, '1']])
     assert.notEqual(await page.evaluate(() => pu.mmode), 'solve')
   })
 })
@@ -71,13 +65,13 @@ async function storeProgressForLinkInPage () {
 
 describe('an edit link with solve progress saved under it', () => {
   it('opens on edit.html as the link\'s own puzzle', async (t) => {
-    const link = await linkFromNewBoard(browser(), editLinkWithGivenInPage)
+    const link = await editLinkOfNewBoard(browser(), { columns: 10, given: '7' })
     const { context, page } = await openPenpa(browser(), link, { served: true, contextOptions: DESK_SIZE })
     t.after(() => context.close())
     await page.waitForFunction(() => pu.url)
     await page.evaluate(storeProgressForLinkInPage)
     await page.goto(new URL(`/edit.html${link}`, page.url()).href)
     await waitForDesk(page)
-    assert.deepEqual(await page.evaluate(() => Object.values(pu.pu_q.number)), [[7, 1, '1']])
+    assert.deepEqual(await page.evaluate(() => Object.values(pu.pu_q.number)), [['7', 1, '1']])
   })
 })

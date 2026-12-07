@@ -9,10 +9,6 @@
   const NOTHING_TO_UNDO = 'There is nothing to undo.'
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const status = el('p', { class: 'ui-transform-note', role: 'status' })
     const buttons = engine.listTransforms().map(({ action, label }) => {
       const button = el('wa-button', { appearance: 'filled', variant: 'neutral' }, [label])

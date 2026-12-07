@@ -2,10 +2,10 @@
 // button's action on the board, and Penpa+'s "clear saved settings". Driven by clicks; the solve link is opened on `solve.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { newBoardInPage } from './edit-share.mjs'
+import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -13,7 +13,6 @@ const CHOSEN = ['Surface', 'Number Normal', 'Sudoku Normal']
 const CHOSEN_TOOLS = [{ mode: 'surface', submode: null }, { mode: 'number', submode: '1' }, { mode: 'sudoku', submode: '1' }]
 const SWITCHES_LAYER = 'Switches Problem / Solution'
 
-const hashOf = (link) => link.slice(link.indexOf('#'))
 const tabDialog = (page) => page.locator('wa-dialog.ui-tab-set')
 const tabBox = (page, name) => tabDialog(page).getByRole('checkbox', { name, exact: true })
 
@@ -46,7 +45,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
   let opened
   let page
   beforeEach(async () => {
-    const link = await linkFromNewBoard(browser(), newBoardInPage)
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     opened = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)

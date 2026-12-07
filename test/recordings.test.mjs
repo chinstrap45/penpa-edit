@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
-  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording
+  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, isSetterRecording, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording
 } from '../live/recordings.mjs'
 
 // What `source` imports or re-exports, statically or not: an `import`/`export ... from` over any number of lines, a bare
@@ -156,5 +156,21 @@ describe('the recordings directory', () => {
     const leaf = RECORDINGS_DIR.slice(RECORDINGS_DIR.lastIndexOf('/', RECORDINGS_DIR.length - 2) + 1)
     const spells = (text) => text.includes(RECORDINGS_DIR) || new RegExp(`(['"\`]|\\./)${leaf}`).test(text)
     assert.deepEqual(files.filter((f) => spells(code(readFileSync(here(`../${f}`), 'utf8')))), [])
+  })
+})
+
+describe('a setter\'s recording', () => {
+  const recording = (source) => ({ header: { source } })
+
+  it('is one that starts from an edit link, in either form or with no `m`', () => {
+    for (const source of ['#m=edit&p=abc', '?m=edit&p=abc', '#p=abc']) {
+      assert.equal(isSetterRecording(recording(source)), true, source)
+    }
+  })
+
+  it('is not one that starts from a solve link or a solve\'s Clone', () => {
+    for (const source of ['#m=solve&p=abc', '?m=solve&p=abc', '#m=edit&p=abc&l=solvedup']) {
+      assert.equal(isSetterRecording(recording(source)), false, source)
+    }
   })
 })

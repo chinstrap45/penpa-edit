@@ -1,15 +1,15 @@
 // One setter's whole path through the Setter page, end to end (spec #723's closing check). An edit link opened on index.html and on
-// solve.html lands on edit.html; givens go on the Problem layer and the answer on the Solution layer; the Answer check card ticks the drawn
-// layer; Share's Test solve opens solve.html with the answer check, unsolved until the answer is entered; edit.html with no link brings the
+// solve.html lands on edit.html; givens go on the Problem layer and the answer on the Solution layer; the Answer check card, on the desk,
+// ticks the drawn layer; Share's Test solve opens solve.html with the answer check, unsolved until the answer is entered; edit.html with no link brings the
 // puzzle back, and Saved puzzles lists it by its title.
 // Blind to: phones and tablets; a real desktop browser (this is headless Chromium over file://); the redirect userscript; and the
 // links opening on upstream's site. The spec's other stories are each held by their slice's own edit-*.live.mjs file.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { barButton, openPenpa, linkFromNewBoard, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { newBoardInPage } from './edit-share.mjs'
+import { barButton, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, numbersByLayerInPage, reopen, shadingInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -32,7 +32,7 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
   let link
   let docs
   before(async () => {
-    link = await linkFromNewBoard(browser(), newBoardInPage)
+    link = await editLinkOfNewBoard(browser(), { columns: 4 })
     opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
@@ -40,19 +40,12 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
   })
   after(async () => { await opened?.context.close() })
 
-  // `page.goto` to a link that differs only in its `#` would not reload, so the page leaves first.
-  async function open (address) {
-    await page.goto('about:blank')
-    await page.goto(address)
-    await page.waitForURL(/edit\.html/)
-    await waitForDesk(page)
-  }
-
   for (const start of ['index.html', 'solve.html']) {
     it(`opens the edit link on edit.html from ${start}`, async () => {
-      await open(docs + start + link)
+      await reopen(page, docs + start + link)
       assert.equal(pageName(page), 'edit.html')
-      assert.deepEqual(await page.evaluate(() => [pu.nx, pu.ny]), [4, 4])
+      const { nx, ny } = await page.evaluate(shadingInPage)
+      assert.deepEqual([nx, ny], [4, 4])
     })
   }
 
@@ -61,12 +54,12 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
     await typeDigit(page, GIVEN_CELL, '5')
     await page.getByRole('radio', { name: 'Solution', exact: true }).click()
     await typeDigit(page, ANSWER_CELL, '2')
-    await settleTo(() => page.evaluate(() => engine.getDrawnLayers()), ['number'])
+    await settleTo(() => page.evaluate(numbersByLayerInPage), { problem: [[GIVEN_CELL, '5']], solution: [[ANSWER_CELL, '2']] })
     await page.getByRole('radio', { name: 'Problem', exact: true }).click()
   })
 
-  it('ticks the drawn layer in the Answer check card', async () => {
-    await toggleInCardsMenu(page, 'Answer check')
+  it('ticks the drawn layer in the Answer check card on the desk', async () => {
+    assert.equal(await page.getByRole('region', { name: 'Answer check' }).isVisible(), true)
     await settleTo(() => page.evaluate(() => engine.getAnswerCheck().ticked.slice()), ['sol_number'])
   })
 
@@ -88,9 +81,7 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
   })
 
   it('brings the puzzle back on edit.html with no link, listed by its title in Saved puzzles', async () => {
-    await page.goto('about:blank')
-    await page.goto(docs + 'edit.html')
-    await waitForDesk(page)
+    await reopen(page, docs + 'edit.html')
     assert.equal(await page.evaluate(() => engine.getInfo().title), TITLE)
     await barButton(page, 'Saved puzzles').click()
     await settleTo(() => page.locator('.ui-saved-row').first().textContent().then((text) => text.includes(TITLE)), true)

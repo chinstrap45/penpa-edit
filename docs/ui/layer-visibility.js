@@ -6,10 +6,6 @@
   const { el, onDeskReady } = window.uiKit
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const box = el('input', { type: 'checkbox' })
     const label = el('label', { class: 'ui-show-solution' }, [box, 'Show solution'])
     box.addEventListener('change', () => engine.setSolutionShown(box.checked))

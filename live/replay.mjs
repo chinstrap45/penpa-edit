@@ -771,7 +771,7 @@ export async function replay (browser, recording, {
     reports.push(trips.load(linkHash(link), want, (p) => readPage(p).then(withoutLinkDrops)).then((loaded) => {
       if (!loaded || loaded.got === want) return null
       return [
-        `${words}: its duplicate link loads a different board`,
+        `${words}: its ${setter ? 'edit' : 'duplicate'} link loads a different board`,
         ...stateDiff({ want, got: loaded.got, wantName: 'replay', gotName: 'duplicate', errors: [...errors, ...loaded.errors] })
       ].join('\n')
     }, (e) => {

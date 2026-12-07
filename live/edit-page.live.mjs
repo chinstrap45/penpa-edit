@@ -2,10 +2,11 @@
 // setter-only tools are on the Mode card. Driven by clicks and read against `pu`;
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, linkFromNewBoard, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -17,15 +18,7 @@ const SETTER_ONLY_TOOLS = [
   { mode: 'number', submode: '11' }
 ]
 
-function newBoardEditLinkInPage () {
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
-  create_newboard()
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
-const editLink = () => linkFromNewBoard(browser(), newBoardEditLinkInPage)
+const editLink = () => editLinkOfNewBoard(browser(), { columns: 6 })
 
 async function openEditPage (query) {
   const opened = await openPenpa(browser(), query, { edit: true, contextOptions: DESK_SIZE })

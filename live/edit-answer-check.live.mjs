@@ -1,18 +1,17 @@
-// The Setter page's Answer check card (#726, spec #723): the layers drawn on the Solution layer ticked the first time the card opens, the
-// One answer / Several answers switch, each ticked layer's options, the two warnings and "Check what is drawn". Driven by clicks; the solve
+// The Setter page's Answer check card (#726, spec #723): on the desk by default, the layers drawn on the Solution layer ticked once for each
+// puzzle, the first time the card shows it with something drawn and no answer check, the One answer / Several answers switch, each ticked layer's options, the two warnings and "Check what is drawn". Driven by clicks; the solve
 // link the page writes is opened on `solve.html` and solved right and wrong.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { linkFromNewBoard, makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { newBoardInPage } from './edit-share.mjs'
+import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
 const NUMBER_CELL = 1
 const SHADED_CELL = 3
-const hashOf = (link) => link.slice(link.indexOf('#'))
 const card = (page) => page.getByRole('region', { name: 'Answer check' })
 const layerBox = (page, name) => card(page).getByRole('checkbox', { name, exact: true })
 const optionBox = (page, name) => card(page).getByRole('checkbox', { name })
@@ -37,16 +36,23 @@ describe('the Setter page\'s Answer check card', () => {
   let opened
   let page
   beforeEach(async () => {
-    const link = await linkFromNewBoard(browser(), newBoardInPage)
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
   })
   afterEach(async () => { await opened?.context.close() })
 
+  // The card is closed while the answer is drawn and shown afterwards, so its first look at the puzzle finds every layer drawn.
+  const closeCard = () => toggleInCardsMenu(page, 'Answer check')
   const openCard = async () => {
     await toggleInCardsMenu(page, 'Answer check')
     await card(page).waitFor()
+  }
+  async function drawAnswerUnseen (options) {
+    await closeCard()
+    await drawAnswer(page, options)
+    await openCard()
   }
 
   // The solve link as the page writes it, opened on solve.html; the solver enters `digit` in the number cell, or shades the cell.
@@ -69,15 +75,27 @@ describe('the Setter page\'s Answer check card', () => {
     }
   }
 
-  it('is off the desk until the Cards menu shows it', async () => {
-    assert.equal(await card(page).count(), 0)
-    await openCard()
+  it('is on the desk from the start, and ticks the first layer drawn while it shows', async () => {
     assert.equal(await card(page).isVisible(), true)
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'])
   })
 
-  it('ticks the drawn layers, marked drawn, the first time it opens, and the solve link then checks them', async () => {
+  it('ticks the drawn layers only once for a puzzle, so a setter\'s unticking stays through a reload', async () => {
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'])
+    await layerBox(page, 'Numbers').uncheck()
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await card(page).isVisible(), true)
+    assert.deepEqual(await ticked(page), [], 'the setter\'s own choice stays')
+  })
+
+  it('ticks the drawn layers, marked drawn, the first time it shows them, and the solve link then checks them', async () => {
+    await closeCard()
     await drawAnswer(page)
-    assert.deepEqual(await ticked(page), [], 'nothing is ticked before the card opens')
+    assert.deepEqual(await ticked(page), [], 'nothing is ticked while the card is closed')
     await openCard()
     assert.equal(await layerBox(page, 'Shading').isChecked(), true)
     assert.equal(await layerBox(page, 'Numbers').isChecked(), true)
@@ -85,12 +103,13 @@ describe('the Setter page\'s Answer check card', () => {
     assert.deepEqual(await card(page).locator('.ui-answer-drawn').evaluateAll((nodes) => nodes.map((node) => node.closest('li').textContent.replace('drawn', '').trim())), ['Shading', 'Numbers'])
     assert.deepEqual(await ticked(page), ['sol_number', 'sol_surface'])
     assert.equal(await page.evaluate(() => engine.getAnswerCheck().several), false)
-    assert.equal(await solveWith((await links(page)).solve, []), false, 'a solve link with the check set is not solved by entering nothing')
+    const { solve } = await links(page)
+    assert.equal(await solveWith(solve, []), false, 'not solved by entering nothing')
+    assert.equal(await solveWith(solve, [{ digit: '2' }, { shade: true }]), true, 'solved by entering the answer, so the link carries the check')
   })
 
   it('passes a solve that matches the answer and fails one that differs, with One answer', async () => {
-    await drawAnswer(page)
-    await openCard()
+    await drawAnswerUnseen()
     const { solve } = await links(page)
     assert.equal(await solveWith(solve, [{ digit: '2' }, { shade: true }]), true)
     assert.equal(await solveWith(solve, [{ digit: '3' }, { shade: true }]), false)
@@ -98,8 +117,7 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('passes a solve that matches any one answer and fails one that differs, with Several answers', async () => {
-    await drawAnswer(page)
-    await openCard()
+    await drawAnswerUnseen()
     await card(page).getByRole('button', { name: 'Several answers' }).click()
     assert.deepEqual(await ticked(page), ['sol_or_number', 'sol_or_surface'])
     assert.equal(await page.evaluate(() => engine.getAnswerCheck().several), true)
@@ -110,8 +128,7 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('carries each tick across the switch where Penpa+ has the box and drops it where it has none', async () => {
-    await drawAnswer(page)
-    await openCard()
+    await drawAnswerUnseen()
     await optionBox(page, 'Match exact colours').check()
     await layerBox(page, 'Lines').check()
     await optionBox(page, 'Ignore line segments given in the puzzle').check()
@@ -124,8 +141,7 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('shows a ticked layer\'s options under it and hides them while it is unticked', async () => {
-    await drawAnswer(page, { shade: false })
-    await openCard()
+    await drawAnswerUnseen({ shade: false })
     assert.equal(await optionBox(page, 'Match exact colours').count(), 0)
     await layerBox(page, 'Shading').check()
     assert.equal(await optionBox(page, 'Match exact colours').isVisible(), true)
@@ -134,8 +150,7 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('warns on a layer drawn but not ticked and on one ticked with nothing drawn, each going when fixed', async () => {
-    await drawAnswer(page, { shade: false })
-    await openCard()
+    await drawAnswerUnseen({ shade: false })
     await layerBox(page, 'Numbers').uncheck()
     await layerBox(page, 'Circles').check()
     const warnings = () => card(page).locator('.ui-answer-warn').allTextContents()
@@ -145,13 +160,14 @@ describe('the Setter page\'s Answer check card', () => {
     assert.deepEqual(await warnings(), [])
   })
 
-  it('warns when something is drawn after the card opened', async () => {
-    await openCard()
-    await drawAnswer(page, { shade: false })
+  it('warns on a layer drawn after the card ticked the first one', async () => {
+    await drawAnswer(page)
+    await settleTo(() => ticked(page), ['sol_number'], 'only the layer drawn first was ticked')
     await settleTo(() => card(page).locator('.ui-answer-warn').allTextContents(), ['Drawn but not checked: solvers can leave it out.'])
   })
 
   it('shows a layer whose only ticked box is its exact option as ticked, with the option under it', async () => {
+    await closeCard()
     await drawAnswer(page, { shade: false })
     await page.evaluate(() => engine.setAnswerCheck({ ticked: ['sol_surface_exact'] }))
     await openCard()
@@ -161,23 +177,20 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('resets the ticks to the drawn layers with Check what is drawn', async () => {
-    await drawAnswer(page)
-    await openCard()
+    await drawAnswerUnseen()
     await layerBox(page, 'Numbers').uncheck()
     await layerBox(page, 'Walls').check()
     await card(page).getByRole('button', { name: 'Check what is drawn' }).click()
     assert.deepEqual(await ticked(page), ['sol_number', 'sol_surface'])
   })
 
-  it('leaves the ticks of an edit link that already has an answer check alone when the card first opens', async () => {
-    await drawAnswer(page)
-    await openCard()
+  it('leaves the ticks of an edit link that already has an answer check alone when the card first shows it', async () => {
+    await drawAnswerUnseen()
     await layerBox(page, 'Shading').uncheck()
     const { edit } = await links(page)
     const again = await openPenpa(browser(), hashOf(edit), { edit: true, contextOptions: DESK_SIZE })
     try {
       await waitForDesk(again.page)
-      await toggleInCardsMenu(again.page, 'Answer check')
       await card(again.page).waitFor()
       assert.deepEqual(await ticked(again.page), ['sol_number'])
       assert.equal(await layerBox(again.page, 'Shading').isChecked(), false)
@@ -187,8 +200,7 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('draws in both themes without a page error', async () => {
-    await drawAnswer(page)
-    await openCard()
+    await drawAnswerUnseen()
     for (const theme of ['light', 'dark']) {
       await setTheme(page, theme)
       assert.equal(await card(page).isVisible(), true, theme)

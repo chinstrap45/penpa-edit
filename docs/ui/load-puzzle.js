@@ -3,45 +3,32 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { el, formDialog, onDeskReady, textButton } = window.uiKit
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const input = el('wa-input', { label: 'Link', placeholder: 'A Penpa+ edit link or a puzz.link link', autocomplete: 'off', spellcheck: 'false' })
-    const problem = el('p', { class: 'ui-load-problem', role: 'alert', hidden: '' })
-    const form = el('form', { class: 'ui-load-form' }, [input, problem])
     const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Load'])
-    const dialog = el('wa-dialog', { label: 'Load a puzzle', class: 'ui-load' }, [form, submit,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const { dialog, say } = formDialog({ label: 'Load a puzzle', className: 'ui-load', fields: [input], buttons: [submit], submit: load })
 
     async function load () {
-      problem.hidden = true
+      say(null)
       submit.toggleAttribute('disabled', true)
       try {
         const result = await engine.loadLink(input.value)
         if (!result.loaded) {
-          problem.textContent = result.message
-          problem.hidden = false
+          say(result.message)
         }
       } catch (err) {
-        problem.textContent = `Could not load this link: ${err.message}`
-        problem.hidden = false
+        say(`Could not load this link: ${err.message}`)
       } finally {
         submit.toggleAttribute('disabled', false)
       }
     }
     submit.addEventListener('click', load)
-    form.addEventListener('submit', (event) => {
-      event.preventDefault()
-      load()
-    })
 
     const openButton = textButton('Load', 'Open a puzzle from a Penpa+ edit link or a puzz.link link, as a new saved puzzle', () => {
       input.value = ''
-      problem.hidden = true
+      say(null)
       dialog.open = true
     })
     bar.append(openButton.node)

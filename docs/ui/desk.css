@@ -659,9 +659,9 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-share-status, .ui-share-problem { margin: 8px 0 0; min-height: 1.2em; }
 .ui-share-problem { color: var(--wa-color-danger-on-quiet); }
 .ui-share-problem[hidden] { display: none; }
-.ui-load-form { display: flex; flex-direction: column; gap: 8px; }
-.ui-load-problem { white-space: pre-line; margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
-.ui-load-problem[hidden] { display: none; }
+.ui-form-fields { display: flex; flex-direction: column; gap: 8px; }
+.ui-form-problem { white-space: pre-line; margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
+.ui-form-problem[hidden] { display: none; }
 .ui-new-grid-fields { display: flex; flex-direction: column; gap: 8px; }
 
 /* The Setter page's Transform dialog (#731). */
@@ -680,7 +680,7 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-card-answer .ui-body { overflow: auto; padding: 10px 12px; }
 .ui-answer-switch { display: flex; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); overflow: hidden; margin-bottom: 8px; }
 .ui-answer-switch button { flex: 1; padding: 5px 0; border: 0; background: transparent; color: var(--ui-ink); font: inherit; cursor: pointer; }
-.ui-answer-switch button[aria-pressed=true] { background: var(--ui-accent); color: #fff; }
+.ui-answer-switch button[aria-pressed=true] { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-answer-hint { margin: 0 0 8px; font-size: 12px; color: var(--ui-note-ink); }
 .ui-answer-list { list-style: none; margin: 0; padding: 0; }
 .ui-answer-row { display: flex; align-items: center; gap: 6px; padding: 3px 2px; border-radius: var(--ui-radius-s); }
@@ -688,7 +688,7 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-answer-row.is-drawn label { font-weight: 600; }
 .ui-answer-option { padding: 1px 2px 1px 26px; font-size: 12px; color: var(--ui-note-ink); }
 .ui-answer-drawn { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); white-space: nowrap; }
-.wa-dark .ui-answer-drawn { background: var(--ui-accent-shade); color: #fff; }
+.wa-dark .ui-answer-drawn { background: var(--ui-accent-shade); color: oklch(1 0 0); }
 .ui-answer-warn { color: oklch(0.5 0.15 40); }
 .wa-dark .ui-answer-warn { color: oklch(0.78 0.12 55); }
 .ui-answer-sep { margin: 6px 0 4px; font-size: 11px; color: var(--ui-label-ink); text-transform: uppercase; letter-spacing: .06em; }
@@ -696,7 +696,7 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-answer-foot span { flex: 1; color: var(--ui-note-ink); }
 .ui-answer-reset { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); cursor: pointer; }
 .ui-card-answer input[type=checkbox] { accent-color: var(--ui-accent); }
-.wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-foot span) { color: #b4bac5; }
+.wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-foot span) { color: oklch(0.788 0.017 263); }
 
 /* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu (coordinates-menu.js). */
 .ui-coordinates-split { position: relative; display: inline-flex; flex: none; }

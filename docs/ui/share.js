@@ -14,10 +14,6 @@
   ]
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const wired = (field, key) => {
       field.addEventListener('change', () => engine.setShareInfo({ [key]: field.value }))
       return field

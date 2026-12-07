@@ -1,5 +1,6 @@
 // penpaLink: which part of a shared link holds the puzzle, the Penpa+ mark, and the origins a pasted link may come from.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { readPenpaLink } from '../live/penpa-link.mjs'
 
@@ -75,5 +76,35 @@ describe('a pasted link', () => {
     assert.equal(link.puzzleDataOfLink('https://zwegner.github.io/other/?p=abc'), null)
     assert.equal(link.puzzleDataOfLink('https://chinstrap45.github.io/penpa-edit/?fbclid=1'), null)
     assert.equal(link.puzzleDataOfLink('not a link'), null)
+  })
+})
+
+describe('an edit link', () => {
+  it('is one with m=edit, in either form, or with no `m`, which Penpa+ opens in Edit mode', () => {
+    for (const data of ['#m=edit&p=abc', '?m=edit&p=abc', '#p=abc', '?p=abc#m=solve']) {
+      assert.equal(link.isEditLink(data), true, data)
+      assert.equal(link.addressOfLink(data), `edit.html${data}`, data)
+    }
+  })
+
+  it('is not a solve link, a solve\'s Clone, or a link with no puzzle data', () => {
+    for (const data of ['#m=solve&p=abc', '#m=edit&p=abc&l=solvedup', '?fbclid=1', '', '#m=edit']) {
+      assert.equal(link.isEditLink(data), false, data)
+    }
+    assert.equal(link.addressOfLink('#m=edit&p=abc&l=solvedup'), null, 'index.html keeps a Clone')
+  })
+})
+
+// engine_bridge.js tells a puzz.link link from a Penpa+ link with its own copy of the test Penpa+'s Load URL makes (import_url in general.js,
+// upstream's file, left as it is): an upstream change to that test fails here.
+describe('the Setter page\'s puzz.link test', () => {
+  const source = (file) => readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
+
+  it('is the one import_url uses', () => {
+    const ours = source('engine_bridge.js').match(/const PUZZLINK_URL = \/(.+)\/\n/)
+    const penpas = source('general.js').match(/} else if \(urlstring\.match\(\/(.+)\/\)\) \{/)
+    assert.notEqual(ours, null, 'PUZZLINK_URL is in engine_bridge.js')
+    assert.notEqual(penpas, null, 'import_url\'s test is in general.js')
+    assert.equal(ours[1], penpas[1])
   })
 })

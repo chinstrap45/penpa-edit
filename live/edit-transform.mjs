@@ -1,18 +1,5 @@
 // What `edit-transform.live.mjs` runs in a page: Penpa+'s own objects stay here, since a live file that names `edit.html` may not read them (test/ui-boundary.test.mjs).
 
-// A new Square board of `columns` by `rows` with a given in its first cell, as Penpa+'s New grid makes it; returns its edit link's hash.
-export function rectangleLinkInPage ({ columns, rows }) {
-  document.getElementById('nb_size1').value = columns
-  document.getElementById('nb_size2').value = rows
-  create_newboard()
-  pu.mode_set('number')
-  pu.cursol = pu.centerlist[0]
-  pu.selection = [pu.cursol]
-  pu.key_number('7')
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
 // What a transform does to the page, read the same way on `index.html` and `edit.html`: the turn and the flips, and where the corner cells and the given's cell
 // lie from the board's middle, in cell widths (the board's place in its window and its zoom are not the puzzle's).
 export function orientationInPage () {

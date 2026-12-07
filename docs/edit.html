@@ -71,7 +71,7 @@
     <link rel="stylesheet" href="./ui/desk.css">
     <script>
         // caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the forward skips it.
-        // forwardLink runs before anything else loads, so a forwarded page never paints.
+        // forwardSolveLink runs before anything else loads, so a forwarded page never paints.
         // live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
         window.penpaLink = (() => {
           const MARK_KEY = 'ui'
@@ -109,8 +109,9 @@
 
           const isMarked = (data) => param(data, MARK_KEY) === MARK_VALUE
           const isSolveLink = (data) => param(data, 'm') === 'solve'
-          // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`, load() in general.js).
-          const isEditLink = (data) => param(data, 'm') === 'edit' && param(data, 'l') !== 'solvedup'
+          // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in general.js). A solve's Clone says m=edit, but Penpa+ opens it as a
+          // solve (`l=solvedup`, load() in general.js).
+          const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
           // The address of the page of ours a link opens on, or null for one index.html keeps. Each page is named in a template with the
           // data: live/run-live.mjs reads a quoted file name as a file index.html loads.
@@ -152,12 +153,12 @@
             return param(data, 'p') === undefined ? null : '#' + parameterText(data)
           }
 
-          return { MARK, param, isMarked, isSolveLink, addressOfLink, withMark, withoutMark, puzzleDataOfLink }
+          return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, withoutMark, puzzleDataOfLink }
         })()
 
-        // location.replace, so Back does not return here.
+        // Forwards an edit link to edit.html as well as a solve link to solve.html, by location.replace, so Back does not return here.
         // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
-        function forwardLink () {
+        function forwardSolveLink () {
           const data = location.search + location.hash
           const address = window.penpaLink.addressOfLink(data)
           if (address === null || window.penpaLink.isMarked(data)) {
@@ -171,7 +172,8 @@
     </script>
     <script>
         // Above the code that appends scripts: one from the browser cache can run before the body is parsed.
-        // `hasPuzzleData` is boot()'s own test for a link (general.js): a query with `p=`, else any `#` data.
+        // `hasLink` is boot()'s own test for a link (general.js): a query with `p=`, else any `#` data. `hasPuzzleData` is whether
+        // the page opens a puzzle.
         window.solvePage = {
             setterPage: true,
             THEME_KEY: 'chinstrap-solve-theme-v1',
@@ -186,6 +188,7 @@
                 if (choice !== 'system') return choice;
                 return solvePage.systemDark.matches ? 'dark' : 'light';
             },
+            hasLink: () => /(^|&)p=/.test(location.search.substring(1)) || location.hash.length > 1,
             hasPuzzleData: () => true,
             showFailure: () => document.documentElement.classList.add('boot-failed'),
             hasFailed: () => document.documentElement.classList.contains('boot-failed')

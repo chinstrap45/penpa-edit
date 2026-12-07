@@ -2,9 +2,10 @@
 // Driven by clicks, and compared with `index.html`, where Penpa+'s own buttons are pressed.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
-import { orientationInPage, penpaTransformInPage, rectangleLinkInPage } from './edit-transform.mjs'
+import { barButton, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
+import { orientationInPage, penpaTransformInPage } from './edit-transform.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -25,7 +26,7 @@ describe('the Setter page\'s Transform dialog', () => {
   let page
   let link
   beforeEach(async () => {
-    link = await linkFromNewBoard(browser(), rectangleLinkInPage, SIZE)
+    link = await editLinkOfNewBoard(browser(), { ...SIZE, given: '7' })
     opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)

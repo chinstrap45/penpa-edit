@@ -1,12 +1,15 @@
 // The Setter page's Answer check card (#726, prototype variant B of #723): one list of the layers an answer check can compare, a One answer /
-// Several answers switch, the layers drawn on the Solution layer first and ticked the first time the card opens, a ticked layer's options
+// Several answers switch, the layers drawn on the Solution layer first and ticked once for each puzzle, a ticked layer's options
 // under it, a warning on a layer drawn but not ticked or ticked with nothing drawn, and "Check what is drawn". `LAYERS` is the table of
 // Penpa+'s answer check boxes (`and` for One answer, `or` for Several answers; null where Penpa+ has none); `engine.getAnswerCheck` and
 // `engine.setAnswerCheck` read and write them. Only edit.html loads this file. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
-  const { el, onDeskReady } = window.uiKit
+  const { el, onDeskReady, readStored } = window.uiKit
+
+  // The Saved puzzles ids of the puzzles whose drawn layers were ticked once already, so a setter's own unticking is kept through a reload.
+  const TICKED_ONCE_KEY = 'chinstrap-edit-answer-ticked-v1'
 
   // `implies` marks an option whose box Penpa+ reads as the layer's own check, so ticking it alone checks the layer.
   const option = (name, and, or, implies = false) => ({ name, and, or, implies })
@@ -44,8 +47,6 @@
     return ticked.has(layer[col]) || layer.options.some((option) => option.implies && option[col] && ticked.has(option[col]))
   }
 
-  const layersOn = (ticked, several) => LAYERS.filter((layer) => isOn(layer, ticked, several))
-
   // The ids that tick each drawn layer, in the column of `several`.
   const drawnIds = (drawn, several) => new Set(LAYERS.filter((layer) => drawn.includes(layer.key)).map((layer) => layer[column(several)]))
 
@@ -62,23 +63,31 @@
   }
 
   onDeskReady(({ cards }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
     const card = cards.answer
     // What the switch shows while nothing is ticked, since Penpa+ then has no column to read it from.
     let several = false
-    let initialised = false
     let drawnSignature = ''
 
     const apply = (ticked) => engine.setAnswerCheck({ ticked: [...ticked] })
 
-    // The first time the card shows, a puzzle with no answer check gets the drawn layers ticked; one that has a check keeps it.
-    function initialise () {
-      initialised = true
-      if (engine.getAnswerCheck().ticked.length === 0) {
-        apply(drawnIds(engine.getDrawnLayers(), several))
+    // The first time the card shows a puzzle with something drawn and no answer check, the drawn layers are ticked; a puzzle that has a check
+    // keeps it. Either settles the puzzle, whose ticks are the setter's from then on.
+    function tickOnce () {
+      const id = engine.savedPuzzles.currentId()
+      const done = readStored(TICKED_ONCE_KEY, (stored) => Array.isArray(stored), [], 'a list of Saved puzzles ids')
+      if (done.includes(id)) {
+        return
       }
+      const drawn = engine.getDrawnLayers()
+      const hasCheck = engine.getAnswerCheck().ticked.length > 0
+      if (drawn.length === 0 && !hasCheck) {
+        return
+      }
+      if (!hasCheck) {
+        apply(drawnIds(drawn, several))
+      }
+      const listed = new Set(engine.savedPuzzles.list().map((entry) => entry.id))
+      localStorage.setItem(TICKED_ONCE_KEY, JSON.stringify([...done.filter((kept) => listed.has(kept)), id]))
     }
 
     function box (id, ticked, onChange) {
@@ -151,7 +160,7 @@
       const state = { ticked, drawn }
       const used = LAYERS.filter((layer) => drawn.includes(layer.key) || isOn(layer, ticked, several))
       const rest = LAYERS.filter((layer) => !used.includes(layer))
-      const count = layersOn(ticked, several).length
+      const count = LAYERS.filter((layer) => isOn(layer, ticked, several)).length
       const otherLayers = rest.length === 0
         ? []
         : [el('div', { class: 'ui-answer-sep' }, [used.length ? 'Other layers' : 'Layers']), el('ul', { class: 'ui-answer-list' }, rest.flatMap((each) => row(each, state)))]
@@ -182,9 +191,7 @@
       if (card.node.hidden) {
         return
       }
-      if (!initialised) {
-        initialise()
-      }
+      tickOnce()
       if (JSON.stringify([engine.getDrawnLayers(), engine.getAnswerCheck()]) !== drawnSignature) {
         render()
       }

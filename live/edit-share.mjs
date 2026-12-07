@@ -1,13 +1,5 @@
 // What `edit-share.live.mjs` puts into a Setter page and reads back from the pages its links open. Penpa+'s own objects stay here, since the
 // live files that open the solve page may not read them (test/ui-boundary.test.mjs).
-export function newBoardInPage () {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
 // A given in the Problem layer, its answer in the Solution layer, and the number answer check ticked.
 export function setPuzzleInPage ({ given, answer }) {
   const type = (index, digit) => {
@@ -30,7 +22,10 @@ export const puzzleInPage = () => ({
   given: pu.pu_q.number,
   answers: Object.keys(pu.pu_a.number).length,
   gridtype: pu.gridtype,
-  solveMode: pu.mmode === 'solve'
+  solveMode: pu.mmode === 'solve',
+  // The answer check: the ticked boxes of Penpa+'s table, and whether the page holds an answer to check against.
+  checks: [...document.querySelectorAll('#answersetting .solcheck:checked, #answersetting .solcheck_or:checked')].map((box) => box.id),
+  hasSolution: Boolean(pu.solution)
 })
 
 export const answerCellInPage = (index) => String(pu.centerlist[index])

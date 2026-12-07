@@ -1,26 +1,18 @@
 // `edit.html`'s Saved puzzles (#727): the open puzzle is kept as it changes and comes back on a reload with no link, a list of up to 100 opens and
-// deletes any of them, the 101st drops the oldest and says so, and a failed write is shown. Driven through the page's own controls and `engine`.
+// deletes any of them, the 101st drops the oldest and says so, a failed write, an unreadable list and a puzzle whose data is gone are shown, and a
+// second tab opens a copy of a puzzle another tab has open. Driven through the page's own controls and `engine`.
+/* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_LIMIT -- saved_puzzles.js defines them in the page */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, reopen, savedDataOf, savedIndexOf as indexOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
-const INDEX_KEY = 'chinstrap-edit-saved-v1'
-const SAVED_LIMIT = 100
-
-function newBoardEditLinkInPage () {
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
-  create_newboard()
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
-const editLink = () => linkFromNewBoard(browser(), newBoardEditLinkInPage)
-const indexOf = (page) => page.evaluate((key) => localforage.getItem(key), INDEX_KEY)
+const editLink = () => editLinkOfNewBoard(browser(), { columns: 6 })
+const notice = (page) => page.getByRole('alert').textContent()
 // The board as drawn: what a puzzle holds that `engine` does not report. A typed number stays after the cell's selection is gone.
 // The same empty cell is selected first, so the mark of the last typed cell does not tell a reloaded board from the one before.
 async function boardPicture (page) {
@@ -38,13 +30,6 @@ async function typeGivens (page, count) {
     await page.keyboard.press(String(cell + 1))
   }
   await settleTo(() => historyLength(page), count)
-}
-
-// `page.goto` to a link that differs only in its `#` would not reload, so the page leaves first.
-async function openLink (page, base, link) {
-  await page.goto('about:blank')
-  await page.goto(base + link)
-  await waitForDesk(page)
 }
 
 const savedButton = (page) => page.getByRole('button', { name: 'Saved puzzles' })
@@ -67,9 +52,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     const before = await boardPicture(page)
-    await page.goto('about:blank')
-    await page.goto(base)
-    await waitForDesk(page)
+    await reopen(page, base)
     assert.equal(await boardPicture(page), before)
     assert.equal(new URL(page.url()).hash, '', 'the link left the address, since the saved copy is what a reload opens')
   })
@@ -80,7 +63,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     const pictureA = await boardPicture(page)
-    await openLink(page, base, await linkFromNewBoard(browser(), newBoardEditLinkInPage))
+    await reopen(page, base + await editLink())
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 2)
 
@@ -100,7 +83,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await settleTo(() => rows(page).count(), 1)
     const left = await indexOf(page)
     assert.deepEqual(left.map((entry) => entry.id), [stored[1].id], 'the newest is gone and the older stays')
-    assert.equal(await page.evaluate((key) => localforage.getItem(key), `${INDEX_KEY}:${stored[0].id}`), null, 'its data is gone too')
+    assert.equal(await savedDataOf(page, stored[0].id), null, 'its data is gone too')
   })
 
   it('drops the oldest for the 101st and names it', async () => {
@@ -108,18 +91,20 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     // The storage is filled to the limit, the oldest holding the title the notice must name.
-    await page.evaluate(async ({ key, limit }) => {
-      const kept = await localforage.getItem(key)
-      const older = Array.from({ length: limit - 1 }, (_, i) => ({ id: `old-${i}`, title: `Old ${i}`, changed: i + 1 }))
-      await Promise.all(older.map((entry) => localforage.setItem(`${key}:${entry.id}`, 'm=edit')))
-      await localforage.setItem(key, [...kept, ...older.reverse()])
-    }, { key: INDEX_KEY, limit: SAVED_LIMIT })
-    await openLink(page, base, await linkFromNewBoard(browser(), newBoardEditLinkInPage))
-    await settleTo(() => page.getByRole('alert').textContent(), 'Saved puzzles holds 100: "Old 0" was dropped to make room.Dismiss')
+    const limit = await page.evaluate(() => SAVED_LIMIT)
+    assert.equal(limit, 100, 'the limit the spec names')
+    await page.evaluate(async () => {
+      const kept = await localforage.getItem(SAVED_INDEX_KEY)
+      const older = Array.from({ length: SAVED_LIMIT - 1 }, (_, i) => ({ id: `old-${i}`, title: `Old ${i}`, changed: i + 1 }))
+      await Promise.all(older.map((entry) => localforage.setItem(SAVED_PUZZLE_KEY(entry.id), 'm=edit')))
+      await localforage.setItem(SAVED_INDEX_KEY, [...kept, ...older.reverse()])
+    })
+    await reopen(page, base + await editLink())
+    await settleTo(() => notice(page), 'Saved puzzles holds 100: "Old 0" was dropped to make room.Dismiss')
     const stored = await indexOf(page)
-    assert.equal(stored.length, SAVED_LIMIT)
+    assert.equal(stored.length, limit)
     assert.ok(!stored.some((entry) => entry.id === 'old-0'))
-    assert.equal(await page.evaluate((key) => localforage.getItem(key), `${INDEX_KEY}:old-0`), null, 'its data is gone too')
+    assert.equal(await savedDataOf(page, 'old-0'), null, 'its data is gone too')
   })
 
   it('shows a message when a write fails', async () => {
@@ -129,7 +114,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       localforage.setItem = () => Promise.reject(new Error('the disk is full'))
     })
     await typeGivens(page, 1)
-    await settleTo(() => page.getByRole('alert').textContent(), 'Could not save this puzzle: the disk is fullDismiss')
+    await settleTo(() => notice(page), 'Could not save this puzzle: the disk is fullDismiss')
   })
 
   it('never reads or writes a key of a solve\'s progress once the page is up', async () => {
@@ -149,6 +134,76 @@ describe('the Setter page\'s Saved puzzles', () => {
     await settleTo(() => rows(page).count(), 0)
     const touched = await page.evaluate(() => window.touchedKeys)
     assert.ok(touched.length > 0, 'the page did use the storage')
-    assert.deepEqual(touched.filter((key) => !key.startsWith(INDEX_KEY)), [])
+    const indexKey = await page.evaluate(() => SAVED_INDEX_KEY)
+    assert.deepEqual(touched.filter((key) => !key.startsWith(indexKey)), [])
+  })
+
+  it('says so when the newest puzzle\'s data is gone, and opens a blank grid', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const [entry] = await indexOf(page)
+    await page.evaluate((id) => localforage.removeItem(SAVED_PUZZLE_KEY(id)), entry.id)
+    await reopen(page, base)
+    await settleTo(() => notice(page), '"Untitled" could not be opened: its saved data is missing.Dismiss')
+    assert.notEqual(await page.evaluate(() => engine.savedPuzzles.currentId()), entry.id, 'a new puzzle, not the lost one')
+  })
+
+  it('says so when the list cannot be read, and starts a new one with the open puzzle', async () => {
+    await openEditPage(await editLink())
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => localforage.setItem(SAVED_INDEX_KEY, 'not a list'))
+    await reopen(page, base + await editLink())
+    await settleTo(() => notice(page), 'The list of Saved puzzles could not be read, so a new list starts with this puzzle.Dismiss')
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+  })
+
+  it('waits for a change still being kept before it opens another puzzle from the list', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    const first = (await indexOf(page))[0].id
+    await reopen(page, base + await editLink())
+    await settleTo(async () => (await indexOf(page))?.length, 2)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const second = (await indexOf(page))[0].id
+    const before = await savedDataOf(page, second)
+    // Every write waits for the page's word, so the change below is still being kept when the list is clicked.
+    await page.evaluate(() => {
+      const setItem = localforage.setItem.bind(localforage)
+      window.releaseWrites = Promise.withResolvers()
+      localforage.setItem = async (...args) => { await window.releaseWrites.promise; return setItem(...args) }
+    })
+    await typeGivens(page, 1)
+    await savedButton(page).click()
+    const opening = page.waitForEvent('load')
+    await rows(page).nth(1).locator('.ui-saved-open').click()
+    // A page that did not wait has already left, so there is nothing left to release.
+    await page.evaluate(() => window.releaseWrites.resolve()).catch(() => {})
+    await opening
+    await waitForDesk(page)
+    assert.equal(await page.evaluate(() => engine.savedPuzzles.currentId()), first)
+    assert.notEqual(await savedDataOf(page, second), before, 'the change made before the click was kept')
+  })
+})
+
+describe('the Setter page in two tabs', () => {
+  it('opens a copy of the puzzle the first tab has open, and says so', async (t) => {
+    const opened = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => opened.context.close())
+    const first = opened.page
+    await waitForDesk(first)
+    await typeGivens(first, 1)
+    await settleTo(async () => (await indexOf(first))?.length, 1)
+    const [held] = await indexOf(first)
+    const second = await opened.context.newPage()
+    await second.goto(first.url().split('#')[0])
+    await waitForDesk(second)
+    await settleTo(() => notice(second), '"Untitled" is open in another tab, so this tab opened a copy of it, kept as a puzzle of its own.Dismiss')
+    await settleTo(async () => (await indexOf(second))?.length, 2)
+    const copy = await second.evaluate(() => engine.savedPuzzles.currentId())
+    assert.notEqual(copy, held.id, 'the copy has an id of its own')
+    assert.equal(await savedDataOf(second, copy), await savedDataOf(second, held.id), 'the copy is the same puzzle')
   })
 })

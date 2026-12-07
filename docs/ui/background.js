@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { el, formDialog, onDeskReady, textButton } = window.uiKit
 
   // The keys of `engine.getBackground()`'s numbers. A blank field is null, which the engine takes for the image's own width or height.
   const NUMBERS = [
@@ -21,20 +21,18 @@
   ]
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const url = el('wa-input', { label: 'Image address', placeholder: 'https://…', autocomplete: 'off', spellcheck: 'false' })
     const numbers = NUMBERS.map(([key, label, placeholder]) => ({ key, node: el('wa-input', { label, type: 'number', placeholder }) }))
     const switches = SWITCHES.map(([key, label]) => ({ key, node: el('wa-switch', {}, [label]) }))
-    const problem = el('p', { class: 'ui-load-problem', role: 'alert', hidden: '' })
-    const form = el('form', { class: 'ui-load-form' }, [url,
-      el('div', { class: 'ui-background-numbers' }, numbers.map(({ node }) => node)), ...switches.map(({ node }) => node), problem])
     const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Apply'])
     const remove = el('wa-button', { slot: 'footer', appearance: 'filled', variant: 'neutral' }, ['Remove image'])
-    const dialog = el('wa-dialog', { label: 'Background image', class: 'ui-background' }, [form, submit, remove,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const { dialog, say } = formDialog({
+      label: 'Background image',
+      className: 'ui-background',
+      fields: [url, el('div', { class: 'ui-background-numbers' }, numbers.map(({ node }) => node)), ...switches.map(({ node }) => node)],
+      buttons: [submit, remove],
+      submit: () => set(typed())
+    })
     engine.ignoreChangesIn(dialog)
 
     // The newest call's number: an image still loading must not close or mark a dialog a later press has moved on from.
@@ -45,12 +43,12 @@
       url.value = values.url
       numbers.forEach(({ key, node }) => { node.value = values[key] === null ? '' : String(values[key]) })
       switches.forEach(({ key, node }) => { node.checked = values[key] })
-      problem.hidden = true
+      say(null)
     }
 
     async function set (values) {
       const call = ++latest
-      problem.hidden = true
+      say(null)
       let message
       try {
         const result = await engine.setBackground(values)
@@ -65,8 +63,7 @@
         dialog.open = false
         return
       }
-      problem.textContent = message
-      problem.hidden = false
+      say(message)
     }
 
     const typed = () => ({
@@ -75,10 +72,6 @@
       ...Object.fromEntries(switches.map(({ key, node }) => [key, node.checked]))
     })
     submit.addEventListener('click', () => set(typed()))
-    form.addEventListener('submit', (event) => {
-      event.preventDefault()
-      set(typed())
-    })
     remove.addEventListener('click', () => set({ url: '' }))
 
     bar.append(textButton('Background', 'Put an image behind the grid to trace from', () => {

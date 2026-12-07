@@ -2,10 +2,11 @@
 // and `solve.html` to see it is the puzzle that was set. Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { answerCellInPage, answerKeysInPage, newBoardInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
+import { barButton, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { answerCellInPage, answerKeysInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -18,7 +19,6 @@ const RULES = 'Place digits, one per cell.\nNo repeats.'
 const MESSAGE = 'Well done, you finished it & more'
 const LINKS = ['edit', 'solve', 'clone', 'contest', 'replay']
 
-const hashOf = (link) => link.slice(link.indexOf('#'))
 // The dialog's rows are the host's children, outside the inner dialog that holds the role.
 const shareDialog = (page) => page.locator('wa-dialog.ui-share')
 const copyButton = (page, name) => shareDialog(page).getByRole('button', { name: `Copy ${name} link` })
@@ -38,7 +38,7 @@ describe('the Setter page\'s Share dialog', () => {
   let opened
   let page
   beforeEach(async () => {
-    const link = await linkFromNewBoard(browser(), newBoardInPage)
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
@@ -58,7 +58,7 @@ describe('the Setter page\'s Share dialog', () => {
     return text
   }
 
-  it('copies five links, each opening on index.html as the same puzzle, the edit and clone links in Edit mode and the rest in Solve mode', async () => {
+  it('copies five links, each opening on index.html as the same puzzle, the edit and clone links in Edit mode and the rest in Solve mode, the solve link with the answer check', async () => {
     const original = await page.evaluate(puzzleInPage)
     for (const name of LINKS) {
       const link = await copied(name)
@@ -67,6 +67,9 @@ describe('the Setter page\'s Share dialog', () => {
         const shown = await penpa.page.evaluate(puzzleInPage)
         assert.deepEqual({ given: shown.given, gridtype: shown.gridtype, solveMode: shown.solveMode },
           { given: original.given, gridtype: original.gridtype, solveMode: name !== 'edit' && name !== 'clone' }, name)
+        if (name === 'solve') {
+          assert.deepEqual({ checks: shown.checks, hasSolution: shown.hasSolution }, { checks: original.checks, hasSolution: true }, 'the solve link carries the answer check')
+        }
       } finally {
         await penpa.context.close()
       }
@@ -75,7 +78,7 @@ describe('the Setter page\'s Share dialog', () => {
   })
 
   it('names edit.html in the edit and clone links and solve.html in the others, on a served page', async () => {
-    const link = await linkFromNewBoard(browser(), newBoardInPage)
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     const served = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
     try {
       await waitForDesk(served.page)

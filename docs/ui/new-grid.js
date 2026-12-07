@@ -4,21 +4,14 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { el, formDialog, onDeskReady, textButton } = window.uiKit
 
   onDeskReady(({ bar }) => {
-    if (!engine.isSetterPage) {
-      return
-    }
-
     const types = engine.listGridTypes()
     const typeSelect = el('wa-select', { label: 'Grid type', value: types[0].type }, types.map(({ type, label }) => el('wa-option', { value: type }, [label])))
     const fieldBox = el('div', { class: 'ui-new-grid-fields' })
-    const problem = el('p', { class: 'ui-load-problem', role: 'alert', hidden: '' })
-    const form = el('form', { class: 'ui-load-form' }, [typeSelect, fieldBox, problem])
     const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Create'])
-    const dialog = el('wa-dialog', { label: 'New grid', class: 'ui-new-grid' }, [form, submit,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const { dialog, say } = formDialog({ label: 'New grid', className: 'ui-new-grid', fields: [typeSelect, fieldBox], buttons: [submit], submit: create })
 
     // The type shown and each field's control with how to read it; a wa-select has no value until it is upgraded, so the type is kept here.
     let shown = types[0].type
@@ -44,7 +37,7 @@
       const { fields } = types.find(({ type }) => type === shown)
       controls = fields.map(control)
       fieldBox.replaceChildren(...controls.map(({ node }) => node))
-      problem.hidden = true
+      say(null)
     }
     typeSelect.addEventListener('change', () => {
       shown = typeSelect.value
@@ -53,26 +46,20 @@
     showFields()
 
     async function create () {
-      problem.hidden = true
+      say(null)
       submit.toggleAttribute('disabled', true)
       try {
         const result = await engine.newGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])))
         if (!result.created) {
-          problem.textContent = result.message
-          problem.hidden = false
+          say(result.message)
         }
       } catch (err) {
-        problem.textContent = `Could not make this grid: ${err.message}`
-        problem.hidden = false
+        say(`Could not make this grid: ${err.message}`)
       } finally {
         submit.toggleAttribute('disabled', false)
       }
     }
     submit.addEventListener('click', create)
-    form.addEventListener('submit', (event) => {
-      event.preventDefault()
-      create()
-    })
 
     const openButton = textButton('New grid', 'Start a new puzzle on a grid of your choice, as a new saved puzzle', () => {
       showFields()
