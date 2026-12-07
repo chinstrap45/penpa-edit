@@ -14,7 +14,10 @@
     const empty = el('p', { class: 'ui-saved-empty' }, ['Nothing is saved yet. A puzzle is kept here as you change it.'])
     const dialog = el('wa-dialog', { label: 'Saved puzzles' }, [empty, rows,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
-    const openButton = textButton('Saved puzzles', 'Go back to a puzzle kept in this browser', () => { dialog.open = true })
+    const openButton = textButton('Saved puzzles', 'Go back to a puzzle kept in this browser', () => {
+      render()
+      dialog.open = true
+    })
 
     const notice = el('div', { class: 'ui-saved-notice', role: 'alert', hidden: '' })
     const noticeText = el('span')
@@ -22,8 +25,15 @@
     dismiss.addEventListener('click', () => { notice.hidden = true })
     notice.append(noticeText, dismiss)
 
+    function thumbnail (id) {
+      const box = el('span', { class: 'ui-saved-thumb' })
+      saved.thumbnail(id).then((src) => { if (src) box.append(el('img', { src, alt: '' })) })
+      return box
+    }
+
     function row (puzzle) {
       const open = el('button', { type: 'button', class: 'ui-saved-open' }, [
+        thumbnail(puzzle.id),
         el('span', { class: 'ui-saved-title' }, [puzzle.title || 'Untitled']),
         el('span', { class: 'ui-saved-time' }, [timeText(puzzle.changed)])
       ])
@@ -39,12 +49,12 @@
       rows.replaceChildren(...puzzles.map(row))
     }
 
-    saved.onChange(render)
+    // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.
+    saved.onChange(() => { if (dialog.open) render() })
     saved.onNotice((text) => {
       noticeText.textContent = text
       notice.hidden = false
     })
-    render()
     bar.append(openButton.node)
     bar.after(dialog, notice)
   })

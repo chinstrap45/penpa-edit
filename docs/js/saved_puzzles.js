@@ -6,11 +6,14 @@ const SAVED_LIMIT = 100
 const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
 // A puzzle's link data, and the name of the lock on it.
 const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
+// A picture of the puzzle's board, a data URL, its longer side SAVED_THUMB_PX CSS px at up to 2 device px each.
+const SAVED_THUMB_KEY = (id) => `${SAVED_PUZZLE_KEY(id)}:thumb`
+const SAVED_THUMB_PX = 96
 // sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
 const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
 const SAVED_KINDS = ['edit', 'undo', 'restart']
 
-// The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's link data is under its own key.
+// The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's link data and thumbnail are under keys of their own.
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js reads
 const SavedPuzzles = (function () {
   const changeListeners = new Set()
@@ -67,11 +70,44 @@ const SavedPuzzles = (function () {
     tell(`Could not ${what}: ${err?.message ?? err}`)
   }
 
-  // Keeps the open puzzle: its link under its own key, then the index with it first. Over the limit, the oldest are dropped and named.
+  // Penpa+ fills its canvas white in both themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
+  function boardThumbnail () {
+    const board = pu.canvas
+    const scale = SAVED_THUMB_PX * Math.min(window.devicePixelRatio, 2) / Math.max(board.width, board.height)
+    const small = document.createElement('canvas')
+    small.width = Math.round(board.width * scale)
+    small.height = Math.round(board.height * scale)
+    const context = small.getContext('2d')
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(board, 0, 0, small.width, small.height)
+    return small.toDataURL('image/webp')
+  }
+
+  // Best effort: a thumbnail left behind is never shown for another puzzle, since an id is not used twice.
+  async function removeThumbnail (id) {
+    try {
+      await localforage.removeItem(SAVED_THUMB_KEY(id))
+    } catch (err) {
+      console.warn('saved puzzles: a thumbnail stays:', err)
+    }
+  }
+
+  // Best effort, so the puzzle is still kept: one with no new picture has none, rather than an out of date one.
+  async function keepThumbnail (id) {
+    try {
+      await localforage.setItem(SAVED_THUMB_KEY(id), boardThumbnail())
+    } catch (err) {
+      console.warn('saved puzzles: no thumbnail:', err)
+      await removeThumbnail(id)
+    }
+  }
+
+  // Keeps the open puzzle: its link under its own key, then its thumbnail, then the index with it first. Over the limit, the oldest are dropped and named.
   async function saveNow () {
     const link = hashOfLink(pu.maketext())
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
     await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), link)
+    await keepThumbnail(entry.id)
     const next = [entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)]
     const dropped = next.splice(SAVED_LIMIT)
     await localforage.setItem(SAVED_INDEX_KEY, next)
@@ -84,6 +120,7 @@ const SavedPuzzles = (function () {
       } catch (err) {
         console.warn('saved puzzles: a dropped puzzle\'s data stays:', err)
       }
+      await removeThumbnail(old.id)
       tell(`Saved puzzles holds ${SAVED_LIMIT}: "${nameOf(old)}" was dropped to make room.`)
     }
   }
@@ -163,6 +200,16 @@ const SavedPuzzles = (function () {
 
     whenWritten,
 
+    // The puzzle's thumbnail, or null when it has none or it cannot be read: the list shows an empty box for either.
+    async thumbnail (id) {
+      try {
+        return await localforage.getItem(SAVED_THUMB_KEY(id))
+      } catch (err) {
+        console.warn('saved puzzles: a thumbnail could not be read:', err)
+        return null
+      }
+    },
+
     // The open puzzle's id: a puzzle opened again from the list keeps it.
     currentId: () => currentId,
 
@@ -189,6 +236,7 @@ const SavedPuzzles = (function () {
     remove (id) {
       writing = writing.then(async () => {
         await localforage.removeItem(SAVED_PUZZLE_KEY(id))
+        await removeThumbnail(id)
         index = (await readIndex()).filter((entry) => entry.id !== id)
         await localforage.setItem(SAVED_INDEX_KEY, index)
         if (id === currentId) {
