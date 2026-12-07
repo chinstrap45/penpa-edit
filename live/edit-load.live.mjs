@@ -97,7 +97,7 @@ describe('the Setter page\'s Load dialog', () => {
   }
 
   it('turns a solve link away, since it holds no puzzle to edit', async () => {
-    const solveLink = await page.evaluate(() => pu.maketext_solve())
+    const solveLink = 'https://chinstrap45.github.io/penpa-edit/solve.html' + await page.evaluate(() => pu.maketext_solve().slice(pu.maketext_solve().indexOf('#')))
     const before = await page.evaluate(puzzleInPage)
     await submitLink(page, solveLink)
     await settleTo(() => problem(page).isVisible(), true, 'the message shows')
