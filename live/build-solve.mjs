@@ -207,6 +207,11 @@ export const EDIT_EDITS = [
     replace: '            hasPuzzleData: () => true,\n'
   },
   {
+    name: 'the Setter page\'s Answer check card (#726)',
+    find: '            "./ui/share.js",\n',
+    replace: '            "./ui/share.js",\n            "./ui/answer-check-card.js",\n'
+  },
+  {
     name: 'the Setter page keeps its puzzles (#727)',
     find: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n',
     replace: '            "./js/progress_autosave.js", // defines saveProgressNow and saves after each edit and tool change\n            "./js/saved_puzzles.js",\n'
