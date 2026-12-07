@@ -341,15 +341,19 @@
     UserSettings.color_theme = THEMES[theme]
   }
 
-  // MVP gap: Penpa+ decides the mode from the link's `m`, and an edit link's data does not load as a solve link. So an
-  // edit link opens as Penpa+ opens it, then the page reopens on the solve link made from it.
-  function reopenInSolveMode () {
-    const solveLink = pu.maketext_solve()
-    if (location.hash.includes('m=solve')) {
+  // MVP gap: only boot() says which mode Penpa+ opens a link in (an edit link, and a link with no `m`, open in Edit mode), so
+  // solve.html loads it first and then hands the link, as it is, to the Setter page. `replace`, so Back does not loop.
+  function openOnSetterPage () {
+    if (window.penpaLink.isSolveLink(location.search + location.hash)) {
       throw new Error('engine: the solve link did not open in solve mode')
     }
-    history.replaceState(null, '', location.pathname + solveLink.slice(solveLink.indexOf('#')))
-    location.reload()
+    location.replace(`edit.html${location.search}${location.hash}`)
+  }
+
+  // MVP gap: boot() and Penpa+'s Load URL read the solve progress saved under a link's `p` on any page, which would open an
+  // edit link as that solve. The Setter page has no solve progress, so it finds none.
+  if (setterPage) {
+    PenpaProgress.tryLoad = async function () {}
   }
 
   // solve.html never uses Penpa Lite, so every tool the grid supports is offered whatever the link's Tab set. Penpa+ looks
@@ -358,7 +362,7 @@
   window.advancecontrol_off = function () {}
 
   // Resolves when boot() has loaded the link's puzzle in solve mode; rejects with boot()'s error, or with the error of
-  // what follows it here. An edit link on solve.html never resolves: the page reloads. A page with no link never resolves either.
+  // what follows it here. An edit link on solve.html never resolves: the page leaves for edit.html. A page with no link never resolves either.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
   // The UI answers a rejected `ready` with its paste page, so no popup and none of Penpa+'s page may stay.
   function dropFailedLink (error) {
@@ -404,7 +408,7 @@
     window.solvePage.bootStarted = true
     booting.then(() => {
       if (!setterPage && pu.mmode !== 'solve') {
-        return reopenInSolveMode()
+        return openOnSetterPage()
       }
       applyTheme(shownTheme())
       linkDrawEdges = drawEdgesOfLink()
@@ -1403,7 +1407,8 @@
       label: 'Kakuro',
       fields: [numberField('columns', 'Columns', 10, 1, 100), numberField('rows', 'Rows', 10, 1, 100)],
       refusal: () => null,
-      write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows })
+      // Puzzle_kakuro reads the white space boxes too, which would hold the last grid's.
+      write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows, nb_space1: 0, nb_space2: 0, nb_space3: 0, nb_space4: 0 })
     },
     tetrakis_square: sideType('Tetrakis square', 4),
     truncated_square: sideType('Truncated square', 4),

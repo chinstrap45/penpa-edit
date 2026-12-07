@@ -30,6 +30,16 @@
     '<rect x="98" y="56" width="64" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ui-pic-ink)">Discard</text>'
 
+  // The Setter page's layer switch on Solution, over a grid with an answer digit in it.
+  const ANSWERING = '<rect x="18" y="22" width="60" height="60" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-ink)" stroke-width="2"/>' +
+    '<path d="M48 22v60M18 52h60" stroke="var(--ui-pic-line)"/>' +
+    '<text x="33" y="44" font-size="18" text-anchor="middle" fill="var(--ui-pic-ink)">4</text>' +
+    `<text x="63" y="74" font-size="18" text-anchor="middle" fill="${LIGHT_BLUE}">7</text>` +
+    '<rect x="98" y="24" width="64" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
+    '<text x="130" y="40" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ui-pic-ink)">Problem</text>' +
+    `<rect x="98" y="56" width="64" height="24" rx="5" fill="${BLUE}"/>` +
+    `<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="${WHITE}">Solution</text>`
+
   // Three columns of cards, the right column's lower card dashed as closed, the cursor on its ×.
   const ARRANGING = '<rect x="14" y="16" width="40" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<rect x="60" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
@@ -38,9 +48,19 @@
     '<path d="M154 59l6 6M160 59l-6 6" stroke="var(--ui-pic-ink)" stroke-width="1.5"/>' +
     '<path d="M157 63l0 15 4-4 3 6 3-1.5-3-6 5-.5z" fill="var(--ui-pic-ink)" stroke="var(--ui-pic-paper)"/>'
 
+  const SOLVER = {
+    second: [GUESSING, 'Try a guess', 'Press Try, then keep or discard everything you entered since.'],
+    close: 'Start solving'
+  }
+  const SETTER = {
+    second: [ANSWERING, 'Draw the answer', 'Switch to Solution to draw the answer. Share copies the puzzle\'s links.'],
+    close: 'Start setting'
+  }
+  const { second, close } = engine.isSetterPage ? SETTER : SOLVER
+
   const COLUMNS = [
     [PINNING, 'Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
-    [GUESSING, 'Try a guess', 'Press Try, then keep or discard everything you entered since.'],
+    second,
     [ARRANGING, 'Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.']
   ]
 
@@ -58,7 +78,7 @@
       const dialog = el('wa-dialog', { class: 'ui-welcome', label: 'Welcome to chinstrap45' }, [
         el('div', { class: 'ui-welcome-columns' }, COLUMNS.map(column)),
         el('p', { class: 'ui-welcome-more' }, ['More tips are in Settings, under Help.']),
-        el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, ['Start solving'])])
+        el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, [close])])
       dialog.addEventListener('wa-after-hide', (e) => {
         if (e.target === dialog) {
           dialog.remove()

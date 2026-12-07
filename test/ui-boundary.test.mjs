@@ -152,7 +152,7 @@ const SOLVE_LIVE_FILES_READING_PU = [
   'live/change-size.live.mjs',
   'live/chip-click.live.mjs',
   'live/conflicts.live.mjs',
-  'live/edit-page.live.mjs',
+  'live/edit-link.live.mjs',
   'live/gallery.live.mjs',
   'live/holds.live.mjs',
   'live/index-autosave.live.mjs',

@@ -1,5 +1,5 @@
 // caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the forward skips it.
-// forwardSolveLink runs before anything else loads, so a forwarded page never paints.
+// forwardLink runs before anything else loads, so a forwarded page never paints.
 // live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
 window.penpaLink = (() => {
   const MARK_KEY = 'ui'
@@ -37,9 +37,20 @@ window.penpaLink = (() => {
 
   const isMarked = (data) => param(data, MARK_KEY) === MARK_VALUE
   const isSolveLink = (data) => param(data, 'm') === 'solve'
+  // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`, load() in general.js).
+  const isEditLink = (data) => param(data, 'm') === 'edit' && param(data, 'l') !== 'solvedup'
+
+  // The address of the page of ours a link opens on, or null for one index.html keeps. Each page is named in a template with the
+  // data: live/run-live.mjs reads a quoted file name as a file index.html loads.
+  function addressOfLink (data) {
+    if (isSolveLink(data)) {
+      return `solve.html${data}`
+    }
+    return isEditLink(data) ? `edit.html${data}` : null
+  }
 
   function withMark (data) {
-    // A link with no parameters is no solve link, so there is nothing to keep on this page.
+    // A link with no parameters is forwarded nowhere, so there is nothing to keep on this page.
     if (parameterText(data) === '' || isMarked(data)) {
       return data
     }
@@ -69,18 +80,19 @@ window.penpaLink = (() => {
     return param(data, 'p') === undefined ? null : '#' + parameterText(data)
   }
 
-  return { MARK, param, isMarked, isSolveLink, withMark, withoutMark, puzzleDataOfLink }
+  return { MARK, param, isMarked, isSolveLink, addressOfLink, withMark, withoutMark, puzzleDataOfLink }
 })()
 
 // location.replace, so Back does not return here.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
-function forwardSolveLink () {
+function forwardLink () {
   const data = location.search + location.hash
-  if (!window.penpaLink.isSolveLink(data) || window.penpaLink.isMarked(data)) {
+  const address = window.penpaLink.addressOfLink(data)
+  if (address === null || window.penpaLink.isMarked(data)) {
     return
   }
   if (matchMedia('(pointer: coarse)').matches || window.innerWidth < 768) {
     return
   }
-  location.replace(`solve.html${data}`)
+  location.replace(address)
 }
