@@ -12,11 +12,22 @@ export function penpaNewGridInPage ({ type, boxes }) {
     }
   }
   create_newboard()
-  return gridInPage()
 }
 
-// The grid the page holds, read the same way on `index.html` and `edit.html`: its type, size and its edit link's data.
+// The grid the page holds, read the same way on `index.html` and `edit.html`: its type, its size in cells and its edit link's text, less what
+// follows the page and not the grid: the cell and canvas sizes and the background image's data on the link's first line, the Sudoku's four white
+// space boxes (written by the dialog, not read back from a link), and the line of the tool in use.
 export function gridInPage () {
   const url = pu.maketext()
-  return { gridtype: pu.gridtype, nx: pu.nx, ny: pu.ny, data: url.slice(url.indexOf('#')) }
+  let text = decrypt_data(url.slice(url.indexOf('p=') + 2))
+  for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
+    text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+  }
+  const [first, ...rest] = text.split('\n')
+  const fields = first.split(',')
+  const PAGE_FIELDS = [3, 7, 8, fields.length - 1]
+  const SUDOKU_SPACE_FIELDS = [11, 12, 13, 14]
+  const blank = pu.gridtype === 'sudoku' ? [...PAGE_FIELDS, ...SUDOKU_SPACE_FIELDS] : PAGE_FIELDS
+  blank.forEach((at) => { fields[at] = '' })
+  return { gridtype: pu.gridtype, nx: pu.nx, ny: pu.ny, edit: [fields.join(','), ...rest.filter((line) => !line.startsWith('{"qa"'))] }
 }

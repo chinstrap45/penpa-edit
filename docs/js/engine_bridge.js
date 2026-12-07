@@ -1511,7 +1511,8 @@
       write(given)
       resetPuzzleFields()
       const before = pu
-      create_newboard()
+      // The page may draw cells past what Penpa+'s own New grid takes (create_newboard refuses a size over PENPA_CELL_SIZE_MAX, in silence); the reload refits.
+      withFields(UserSettings, { _displaysize: Math.min(UserSettings._displaysize, PENPA_CELL_SIZE_MAX) }, () => create_newboard())
       if (pu === before) {
         throw new Error(`engine.newGrid: Penpa+ made no ${type} grid from ${JSON.stringify(given)}`)
       }

@@ -15,14 +15,16 @@ const dialog = (page) => page.locator('wa-dialog.ui-new-grid')
 
 async function choose (page, label, value) {
   await dialog(page).locator(`wa-select[label="${label}"]`).click()
-  await page.locator(`wa-option[value="${value}"]`).click()
+  await dialog(page).locator(`wa-option[value="${value}"]`).click()
 }
 const fillNumber = (page, label, value) => dialog(page).locator(`wa-input[label="${label}"] input`).fill(String(value))
 const press = async (page) => {
-  await page.getByRole('button', { name: 'New grid', exact: true }).first().click()
+  await page.getByRole('button', { name: 'New grid' }).first().click()
   return dialog(page)
 }
-const create = (page) => dialog(page).getByRole('button', { name: 'Create' }).click()
+// The click that makes the grid, with the reload it ends in: listened for first, since the reload can come before the click returns.
+const create = async (page) => { await Promise.all([page.waitForEvent('load'), dialog(page).getByRole('button', { name: 'Create' }).click()]) }
+const createRefused = (page) => dialog(page).getByRole('button', { name: 'Create' }).click()
 
 // Each case: the type, what a person does in the dialog, and the boxes Penpa+'s own dialog is given for the same values.
 const CASES = {
@@ -83,13 +85,15 @@ describe('the Setter page\'s New grid dialog', () => {
 
   for (const [name, { type, fill, boxes }] of Object.entries(CASES)) {
     it(`makes ${name} as Penpa+'s own dialog does, beside the puzzle open before`, async () => {
-      const expected = await withPage(browser(), '', (penpa) => penpa.evaluate(penpaNewGridInPage, { type, boxes }))
+      const expected = await withPage(browser(), '', async (penpa) => {
+        await penpa.evaluate(penpaNewGridInPage, { type, boxes })
+        return penpa.evaluate(gridInPage)
+      })
       const before = (await indexOf(page))[0].id
       await press(page)
       await choose(page, 'Grid type', type)
       await fill(page)
       await create(page)
-      await page.waitForEvent('load')
       await waitForDesk(page)
       assert.deepEqual(await page.evaluate(gridInPage), expected)
       await settleTo(async () => (await indexOf(page))?.length, 2)
@@ -103,7 +107,6 @@ describe('the Setter page\'s New grid dialog', () => {
     await page.evaluate(() => engine.setShareInfo({ title: 'The last one' }))
     await press(page)
     await create(page)
-    await page.waitForEvent('load')
     await waitForDesk(page)
     assert.equal(await page.evaluate(() => engine.getShareInfo().title), '')
   })
@@ -122,7 +125,7 @@ describe('the Setter page\'s New grid dialog', () => {
       const before = await page.evaluate(puzzleInPage)
       await press(page)
       await fill(page)
-      await create(page)
+      await createRefused(page)
       await settleTo(() => dialog(page).getByRole('alert').isVisible(), true, 'the message shows')
       assert.equal(await page.evaluate(puzzleInPage), before)
       assert.equal((await indexOf(page)).length, 1)

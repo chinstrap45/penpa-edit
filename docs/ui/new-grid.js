@@ -20,7 +20,8 @@
     const dialog = el('wa-dialog', { label: 'New grid', class: 'ui-new-grid' }, [form, submit,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
 
-    // Each field's control and how to read its value, for the type shown.
+    // The type shown and each field's control with how to read it; a wa-select has no value until it is upgraded, so the type is kept here.
+    let shown = types[0].type
     let controls = []
 
     function control (field) {
@@ -34,25 +35,28 @@
         const typed = (text) => field.options.find(([value]) => String(value) === text)[0]
         return { key: field.key, node, read: () => typed(node.value) }
       }
-      const node = el('wa-checkbox', {}, [field.label])
+      const node = el('wa-switch', {}, [field.label])
       node.checked = field.value
       return { key: field.key, node, read: () => node.checked }
     }
 
     function showFields () {
-      const { fields } = types.find(({ type }) => type === typeSelect.value)
+      const { fields } = types.find(({ type }) => type === shown)
       controls = fields.map(control)
       fieldBox.replaceChildren(...controls.map(({ node }) => node))
       problem.hidden = true
     }
-    typeSelect.addEventListener('change', showFields)
+    typeSelect.addEventListener('change', () => {
+      shown = typeSelect.value
+      showFields()
+    })
     showFields()
 
     async function create () {
       problem.hidden = true
       submit.toggleAttribute('disabled', true)
       try {
-        const result = await engine.newGrid(typeSelect.value, Object.fromEntries(controls.map(({ key, read }) => [key, read()])))
+        const result = await engine.newGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])))
         if (!result.created) {
           problem.textContent = result.message
           problem.hidden = false
