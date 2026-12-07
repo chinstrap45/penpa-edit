@@ -83,8 +83,9 @@
       }
       shown = nextIcon
       node.querySelector('svg')?.remove()
-      node.insertAdjacentHTML('afterbegin', nextIcon.startsWith('<svg') ? nextIcon : '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
-                `stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${nextIcon}</svg>`)
+      const wrapped = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
+                `stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${nextIcon}</svg>`
+      node.insertAdjacentHTML('afterbegin', nextIcon.startsWith('<svg') ? nextIcon : wrapped)
       text.textContent = nextLabel
       tooltip.replaceChildren(nextLabel, ...(shortcut ? [' ', ...keycaps(shortcut)] : []))
     }
