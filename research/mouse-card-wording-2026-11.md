@@ -17,7 +17,7 @@ Things that hold for many rows, so they are not repeated in every cell:
   style), the whole drag erases that line; otherwise it draws, replacing a line of another style (`re_line`,
   `drawing_mode` 100 → style or 0). Crossing a line later in the drag does not erase it.
 - Middle button does nothing (`onDown` ignores `e.button === 1`).
-- The "2nd colour" is `UserSettings.secondcolor`, light green unless changed in Settings.
+- The "second colour" is `UserSettings.secondcolor`, light green unless changed in Settings.
 - **‡** marks a row the card has on a grid of square cells only (square, kakuro and sudoku), with no note (#639).
 
 ## Shading and colour
@@ -389,7 +389,7 @@ One verb for removing, "clear" (the lineE sub-mode "erase" is now "Clear"). One 
 the board (`only that cell selected`, `colour in the cell → clear`). `Digit` is a main row for every tool that types, and
 its `n` is `1–9`. Gestures are short (`Ctrl/Shift + drag`) with the qualifier in the effect (`from a selected cell: ...`),
 a click before the drag that builds on it. The flick tools show their keys as a 3×3 keypad; Letters by flick's ↘ writes a
-dash (`-`, `re_combi_alfl_move`). Surface's 2nd colour is `UserSettings.secondcolor`, which `engine.getSettings()` returns, so
+dash (`-`, `re_combi_alfl_move`). Surface's second colour is `UserSettings.secondcolor`, which `engine.getSettings()` returns, so
 the card draws a dot in it. "Shift + digit" writes corner marks (`key_space`); Shift + click adds or removes a cell
 (`mouse_sudoku`): two gestures, two rows. Polygon's Drag stays `as a click where it starts`, not `—`: a drag starts a
 polygon (checked live), so `—` would be false.

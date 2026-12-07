@@ -760,7 +760,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
     return [1, 3, 5].map((i) => parseInt(ctx.fillStyle.slice(i, i + 2), 16))
   }, style).then((rgb) => `rgb(${rgb.join(', ')})`)
 
-  it('names the 2nd colour with a dot in its own colour, and redraws it when the setting changes', async () => {
+  it('names the second colour with a dot in its own colour, and redraws it when the setting changes', async () => {
     await setTool(opened.page, { mode: 'surface', style: 1 })
     for (const style of [2, 5]) {
       await opened.page.evaluate((style) => engine.setSetting('secondcolor', style), style)
@@ -770,7 +770,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
     }
   })
 
-  it('draws the 2nd colour dot for Edges + inside / outside too', async () => {
+  it('draws the second colour dot for Edges + inside / outside too', async () => {
     await opened.page.evaluate(() => engine.setSetting('secondcolor', 5))
     await setTool(opened.page, { mode: 'combi', submode: 'edgexoi' })
     const expected = await swatchOf(5)

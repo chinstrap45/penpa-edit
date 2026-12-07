@@ -1,5 +1,6 @@
 // The solve page credits Penpa+: the top bar's Penpa+ text button (the one mention there) and an About section at the
-// end of Settings with Penpa+'s MIT lines and this fork's repository, both read at 1366x768 in both themes.
+// end of Settings with the credits (Penpa+, Opt-Pan's original, CREDITS.md, Zach Wegner's copy), Penpa+'s MIT lines, this fork's
+// repository and the Claude note, on the solve page and the Setter page. The top bar is read at 1366x768 in both themes.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
@@ -78,7 +79,7 @@ async function assertCredits (credits) {
 }
 
 describe('the About section in Settings', () => {
-  it('is the last section, and names Penpa+ and its author, the engine, the MIT lines, and both repositories', async (t) => {
+  it('is the last section, and holds the credits, the MIT lines, the repositories and the Claude note', async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
     await openSettings(page)

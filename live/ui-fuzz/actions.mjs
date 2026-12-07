@@ -523,7 +523,7 @@ export const KINDS = [
     label: (theme) => `choose ${THEME_OPTIONS[theme]} as the theme in Settings`,
     run: (page, theme) => inSettings(page, async (dialog) => {
       await showSection(page, 'Page')
-      await dialog.getByRole('combobox', { name: 'Theme' }).click()
+      await dialog.getByRole('combobox', { name: 'Theme', exact: true }).click()
       await page.getByRole('option', { name: THEME_OPTIONS[theme], exact: true }).click()
     })
   },

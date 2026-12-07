@@ -224,6 +224,8 @@ describe('the Mode card tree', () => {
     const row = tree().locator('[role=treeitem][data-submode="degital_B"]:visible')
     assert.equal(await row.count(), 1)
     assert.equal(await row.locator('.ui-tmatch').isVisible(), false)
+    const submodeName = await opened.page.evaluate(() => engine.listTools().find((tool) => tool.submode === 'degital_B').submodeName)
+    assert.match(submodeName, /^Segment digits /, 'the group has one name, in the engine\'s list too')
     await opened.page.keyboard.press('Escape')
   })
 
