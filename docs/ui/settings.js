@@ -16,6 +16,7 @@
   const HELP = {
     secondcolor: 'The colour Surface uses for its second shading style.',
     custom_colors_on: 'Adds your own colours to the colour pickers.',
+    mousemiddle_button: 'A middle click on the page goes from the Problem layer to the Solution layer and back.',
     ignore_line_style: 'A line of any colour counts as the answer\'s green line when the puzzle is checked.',
     auto_save_history: 'Keeps the puzzle in the browser\'s history list each time it is saved.'
   }
@@ -42,6 +43,8 @@
     ['reload_button', 'Ask before leaving the page']
   ]
   const SHORTCUTS_ROW = ['shortcuts_enabled', 'Z, X, C, V, B and N shortcuts']
+  // The Setter page's own section.
+  const SETTER_ROWS = [['mousemiddle_button', 'Middle mouse button', [[1, 'Does nothing'], [2, 'Switches Problem / Solution']]]]
 
   // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
   const TIPS = [
@@ -147,6 +150,26 @@
 
     const clearRow = el('div', { class: 'ui-setting ui-setting-buttons' }, [clear, cleared])
 
+    // The Setter page's section: its own settings, and Penpa+'s "Clear cookies" for the saved ones.
+    function setterSection () {
+      const note = el('span', { class: 'ui-settings-note', role: 'status' })
+      const button = el('wa-button', { size: 's', variant: 'danger', appearance: 'outlined' }, ['Clear saved settings'])
+      const confirm = confirmDialog({
+        label: 'Go back to the defaults?',
+        text: 'This removes the settings saved in this browser, for this page, the solve page and Penpa+, the saved Tab set included. Puzzles, progress, theme and layout stay.',
+        cancel: 'Cancel',
+        confirm: 'Clear settings',
+        onConfirm: () => {
+          engine.clearSavedSettings()
+          note.textContent = 'Saved settings cleared. The page starts from the defaults at its next load.'
+        }
+      })
+      button.addEventListener('click', () => { confirm.open = true })
+      const rows = [...SETTER_ROWS.map(control), el('div', { class: 'ui-setting ui-setting-buttons' }, [button, note])]
+      return { rows, confirm, reset: () => { note.textContent = '' } }
+    }
+    const setter = engine.isSetterPage ? setterSection() : null
+
     const sheetButton = el('wa-button', { size: 's' }, ['Keyboard shortcuts'])
     sheetButton.addEventListener('click', () => {
       dialog.open = false
@@ -171,7 +194,7 @@
 
     // The board's display options, one switch each, saved as it changes. An option `under` another is a sub-setting of it,
     // hidden, not disabled, while that one is off: a switch that cannot be used has nothing to offer.
-    const BOARD_OPTIONS = [
+    const ALL_BOARD_OPTIONS = [
       { name: 'coordinates', label: 'Show board coordinates' },
       { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
       { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
@@ -181,6 +204,8 @@
       { name: 'letters', label: 'Letters for the labels before 1', under: 'coordinates' },
       { name: 'crop', label: 'Crop a blank border' }
     ]
+    // The Setter page never crops (engine.setCropWanted).
+    const BOARD_OPTIONS = ALL_BOARD_OPTIONS.filter(({ name }) => !(engine.isSetterPage && name === 'crop'))
     const optionSwitches = new Map(BOARD_OPTIONS.map(({ name, label }) => {
       const toggle = el('wa-switch', {}, [label])
       toggle.addEventListener('change', () => setWanted(name, toggle.checked))
@@ -254,6 +279,7 @@
       ['Board', BOARD_ROWS.map(control)],
       ['Checking', CHECKING_ROWS.map(control)],
       ['Progress', [...PROGRESS_ROWS.map(control), clearRow]],
+      ...(setter ? [['Setter', setter.rows]] : []),
       ['Page', pageRows],
       ['Help', helpRows],
       ['About', [about, contact]]])
@@ -277,6 +303,7 @@
       showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
+      setter?.reset()
       theme.value = engine.getThemeChoice()
       brightness.value = String(getBrightness())
       if (section) {
@@ -295,6 +322,6 @@
     window.uiSettings = { open: openDialog }
 
     bar.append(iconButton(GEAR_ICON, 'Settings', () => openDialog()).node)
-    document.querySelector('.ui-root').append(dialog, clearDialog)
+    document.querySelector('.ui-root').append(dialog, clearDialog, ...(setter ? [setter.confirm] : []))
   })
 })()

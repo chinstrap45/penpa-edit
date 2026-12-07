@@ -4,6 +4,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 
 - **Penpa+**: the puzzle editor and solver at `https://swaroopg92.github.io/penpa-edit/`. Not "Penpa" alone, which names the older original.
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
+- **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode (`index.html` on a desktop screen and `solve.html` send one there),
+  with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
+  Problem is `pu.pu_q` (what the solver is given), Solution is `pu.pu_a` (the answer); both are `pu.mode.qa`.
+- **Share**: the Setter page's dialog (#725, `docs/ui/share.js`) for the puzzle's Title, Author, Source, Rules, Genre and the message a solver who finishes sees, with a button that copies each of the five links (edit, solve, clone, contest, replay) and a Test solve button that opens the solve link on `solve.html` in a new tab. The links are Penpa+'s own, written by `engine.getLinks()`: the solve, contest and replay ones name `solve.html`, and the solve link carries the answer check when one is set.
+- **Saved puzzles**: the Setter page's list of unfinished puzzles (#727), up to 100, kept in this browser under keys of its own (`docs/js/saved_puzzles.js`, never a solve's progress keys). The open puzzle is saved after each change, as the link data of `pu.maketext()`; each puzzle has an id given when the page loads it, since the edit link changes with every edit. The top bar's list shows each title (or "Untitled") with its last change, newest first, and opens or deletes any. The 101st drops the oldest and a notice names it; a failed write, a list that cannot be read and a puzzle whose data is gone are shown on the page. `edit.html` with no link opens the newest, or a copy of it under a new id when another tab has it open (a Web Lock named for each open puzzle).
+- **New grid**: the Setter page's dialog (#728, `docs/ui/new-grid.js`, a top-bar button) that starts a puzzle on a grid of a type and its options, the fields read from `engine.listGridTypes()`. It makes the grid as Penpa+'s own New grid dialog does, keeps it as a new Saved puzzles entry beside the open puzzle, and reloads on it. It offers all 14 of Penpa+'s grid types (#729).
+- **Answer check card**: the Setter page's card (#726, `docs/ui/answer-check-card.js`, on the desk by default) that sets the answer check: one list of the layers an answer check compares (Shading, Numbers, Lines, Edges, Walls and the symbols), a One answer / Several answers switch, a layer drawn on the Solution layer marked "drawn", a ticked layer's options under it, a warning on a layer drawn but not ticked and on one ticked with nothing drawn, and "Check what is drawn". Once for each puzzle, the first time the card shows it with something drawn and no answer check set, the drawn layers are ticked; after that the ticks are the setter's. It reads and writes Penpa+'s `#answersetting` boxes through `engine.getAnswerCheck`, `engine.setAnswerCheck` and `engine.getDrawnLayers`; the answer check is whatever those boxes hold, so every link the page writes carries it as Penpa+ does.
 - **Mode**: one of Penpa+'s top-row input modes (Surface, Line, Number, Shape, Sudoku, ...), in `pu.mode[pu.mode.qa].edit_mode`.
 - **Sub-mode**: the choice within a mode (Number's Normal, Long, Candidates, ...).
 - **Style**: the color or look choice within a sub-mode (the digit keys pick one in Surface).
@@ -29,13 +36,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links (upstream's, and Zach Wegner's copy's) to the fork.
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps merging. Not "core" or "backend".
 - **Owned file**: an upstream file the fork has taken over, marked `merge=ours`; a merge keeps our side.
-- **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves; edit links go to upstream.
+- **First release**: the fork's chinstrap45-branded solve UI, live on Pages, solving everything Penpa+ solves.
 - **MVP**: the chinstrap45 solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
   milestone before the First release. Not "prototype" (the throwaway variants on `prototype/solve-ui`).
 - **Shared MVP**: the MVP as other solvers first use it, before the engine split: the default solve page for solve links,
   chinstrap45-branded, reached by fork links. The First release later is the same page on the split engine.
-- **Welcome**: the solve page's one dialog, shown once on a first visit (marked seen as it opens), showing three things
-  to try, each as a picture; Start solving or Escape close it, and Settings' Help section replays it and lists what differs
+- **Welcome**: the one dialog of the solve page and the Setter page, shown once on a first visit (marked seen as it opens), showing three things
+  to try, each as a picture (the Setter page's second is the Solution layer, in place of Try); Start solving (there, Start setting) or Escape close it, and Settings' Help section replays it and lists what differs
   from Penpa+'s page. Not "tour": the stepped walk it replaced.
 - **Board coordinates**: the Settings switch that labels the board's columns and rows in a gutter outside the board, never on it. A **blank ring** (the unframed cells between the thick frame and the grid's edge, holding nothing in the puzzle and no solver entry) is cropped before the board is fitted (unless the "Crop a blank border" Settings switch, on at first, is off: nothing is then cropped), by the same depth on every side, the smallest any side has: a given or a solver's entry in the ring, or an outside-clue margin, stops the crop on its side and so on every side, and the board grows back when one appears. The board then fits, zooms and sizes as an ordinary board of the framed grid would, so a solver can name a place
   in chat. When the board is scrolled in its card the labels stay at the card's edges, over the cells, each such edge on a **gutter band** (#632): a plain strip in the gutter's colour, as deep as the gutter and as long as the board shows (not a selection band or a reference band). A press on a gutter band does nothing to the cell under it, a drag begun on the board passes over it, the arrow keys keep the cursor's cell clear of it, and a label that would reach into a corner of a banded edge is hidden. A square-cell grid gets its own row and column numbers. A hex, triangle, pyramid or truncated-square grid gets one number per row of cells and letters across as bands (#350), repeated on the far sides like a square grid's numbers; every other shape gets reference bands.
@@ -104,13 +111,13 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   Discard undoes to that length with `undoTo`, and an undo by hand to below it ends the Stage.
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up; the solve page always
   ends it (key-up, a lost window, a hidden tab, a dialog, Tab or a tool picked).
-- **Recording**: one solve kept for replay: a list of steps a human reviewed once, plus the expected states the tool
+- **Recording**: one solve, or one setting session on the Setter page, kept for replay: a list of steps a human reviewed once, plus the expected states the tool
   generated from them. Not "trace" (Playwright's word) or "script". A failing fuzz run is saved as one, unreviewed and
   with no expected states until its bug is fixed.
 - **Folder**: the first part of a recording's id, the directory it sits in under `live/recordings/`: a Mode family, `genre`, `grid`,
-  `solve` or `fuzz`. Not the Mode family itself, which only some folders are.
+  `setter`, `solve` or `fuzz`. Not the Mode family itself, which only some folders are.
 - **Step**: one input in a recording, in board terms: a pointer gesture on a board point, a content key, a mode change
-  named by its mode, sub-mode (Shape's or Composite's tool) and style (and Number's orientation), a selection key
+  named by its mode, sub-mode (Shape's or Composite's tool) and style (and Number's orientation, and a setter's layer), a selection key
   (Escape or Ctrl+A), or an undo or redo. Solve mode checks the answer after every input, so the
   verdict is in every checkpoint and no step runs it.
   A pointer Step's `action` field is the gesture's phase, not an **Action** (Chris, 2026-11-24).
@@ -131,7 +138,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Engine API**: the calls and events the solve UI uses to read and drive the engine. It starts as the Bridge's
   interface; the split re-implements it over the engine's own code. Not a second interface the UI is ported to.
 - **Canonical state**: the engine's state written out the same way every time, so two replays can be compared line by
-  line; timestamps and timers are left out.
+  line; timestamps and timers are left out. It holds the answer layer, and outside Solve mode also the Problem layer and
+  the grid's cells.
 - **Header**: the first lines of a link's saved text, holding the grid settings, Title, Author, Source and Rules as comma separated fields; `docs/js/header_text.js` escapes the text in them.
 - **Safety net**: the recordings, the tests and the CI checks the migration runs under. Its live files (`SAFETY_NET_FILES` in
   `live/run-live.mjs`) are the recordings' replays, the fuzz, Tier C, the plants and the upstream links; a PR whose change
@@ -142,7 +150,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   inputs are what that page loads and what those files import or read; a PR that changes none of them skips it (#315).
 - **Plant**: a one-line bug served in place of a file while a test runs, to measure whether the safety net catches it
   (`live/plants.mjs`). A plant in `docs/js/` is served while recordings replay, and is caught when a replay with it differs
-  from its expected file, fails its duplicate-link round trip, throws at a step, or raises a page error or `console.error`.
+  from its expected file, fails its round trip (a duplicate link, or a setter's edit link), throws at a step, or raises a page error or `console.error`.
   A plant in `docs/ui/` (`UI_PLANTS`) is caught when the UI fuzz finds it, shrinks it and replays it.
 - **UI fuzz**: random lists of actions on `solve.html`, checked by rules (`live/ui-fuzz/`, `npm run fuzz:ui`). Not the
   recordings' fuzz (`live/fuzz.mjs`), which drives the engine.

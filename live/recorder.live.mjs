@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { linkFromNewBoard, openPenpa, useBrowser } from './page.mjs'
 import { clickCell, downloadRecording, makeSurfaceSolveLink, openRecordingPage } from './replay.mjs'
 
 const browser = useBrowser()
@@ -8,6 +8,14 @@ const browser = useBrowser()
 const LEFT_CELL = 5
 const RIGHT_CELL = 6
 const NUMBER_CELL = 10
+
+function editLinkInPage () {
+  document.getElementById('nb_size1').value = 4
+  document.getElementById('nb_size2').value = 4
+  create_newboard()
+  const url = pu.maketext()
+  return url.slice(url.indexOf('#'))
+}
 
 describe('the recorder', () => {
   let query
@@ -131,6 +139,27 @@ describe('the recorder', () => {
     // Moving off the board to the download button is an `out`, made after the replay ended.
     const steps = (await downloadRecording(page)).recording.steps
     assert.deepEqual(steps.filter((s) => s.action !== 'out'), [])
+  })
+
+  it('writes a setter\'s layer switch as a mode change, and the Problem layer and the grid\'s cells into the final board', async (t) => {
+    const { context, page } = await openPenpa(browser(), '?record=1' + await linkFromNewBoard(browser(), editLinkInPage))
+    t.after(() => context.close())
+    const cells = await page.evaluate(() => pu.centerlist.slice())
+    await page.click('#mo_number_lb')
+    await clickCell(page, LEFT_CELL)
+    await page.keyboard.press('5')
+    await page.click('#pu_a_label')
+    await page.click('#mo_surface_lb')
+    await clickCell(page, RIGHT_CELL)
+    await page.click('#pu_q_label')
+    await page.click('#mo_board_lb')
+    await clickCell(page, NUMBER_CELL)
+    const { recording } = await downloadRecording(page)
+
+    const modes = recording.steps.filter((s) => s.kind === 'mode').map(({ layer, mode }) => `${layer} ${mode}`)
+    assert.deepEqual(modes.filter((m, i) => m !== modes[i - 1]), ['pu_q number', 'pu_a surface', 'pu_q number', 'pu_q board'])
+    assert.deepEqual(recording.final.pu_q.number, { [cells[LEFT_CELL]]: ['5', 1, '1'] })
+    assert.deepEqual(recording.final.centerlist, cells.filter((c) => c !== cells[NUMBER_CELL]))
   })
 
   it('does nothing without the flag', async (t) => {

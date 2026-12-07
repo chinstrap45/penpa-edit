@@ -129,14 +129,17 @@ describe('window.uiKit', () => {
     assert.deepEqual(jsFiles.filter((file) => /window\.uiKit\s*=/.test(read(file))), [UI_KIT_FILE])
   })
 
-  it('is loaded by solve.html before every UI file that reads it', () => {
-    const order = [...read('docs/solve.html').matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`)
-    const kitAt = order.indexOf(UI_KIT_FILE)
-    assert.notEqual(kitAt, -1, `${UI_KIT_FILE} is loaded`)
+  // The Setter page's own cards and dialogs load only on edit.html.
+  it('is loaded before every UI file that reads it, by each page that loads it, and some page loads each', () => {
+    const orders = ['solve.html', 'edit.html'].map((page) => [...read(`docs/${page}`).matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`))
+    for (const order of orders) {
+      assert.notEqual(order.indexOf(UI_KIT_FILE), -1, `${UI_KIT_FILE} is loaded`)
+    }
     const readers = jsFiles.filter((file) => file !== UI_KIT_FILE && /\buiKit\b/.test(read(file)))
     assert.notEqual(readers.length, 0, 'some UI file reads uiKit')
-    const late = readers.filter((file) => !(order.indexOf(file) > kitAt))
+    const late = readers.filter((file) => orders.some((order) => order.includes(file) && order.indexOf(file) < order.indexOf(UI_KIT_FILE)))
     assert.deepEqual(late, [])
+    assert.deepEqual(readers.filter((file) => !orders.some((order) => order.includes(file))), [], 'no page loads these')
   })
 })
 
@@ -152,6 +155,7 @@ const SOLVE_LIVE_FILES_READING_PU = [
   'live/change-size.live.mjs',
   'live/chip-click.live.mjs',
   'live/conflicts.live.mjs',
+  'live/edit-link.live.mjs',
   'live/gallery.live.mjs',
   'live/holds.live.mjs',
   'live/index-autosave.live.mjs',

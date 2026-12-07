@@ -1,10 +1,13 @@
-// index.html forwards a solve link to solve.html on a desktop-sized screen, with the same
-// query or `#` data, by `location.replace` so Back does not return to it. A phone-sized screen, an edit link and a link
-// the solve page's Penpa+ button marked stay on index.html. Served over one origin, as Pages serves both pages; the board
+// index.html forwards a solve link to solve.html and an edit link to edit.html on a desktop-sized screen, with the same
+// query or `#` data, by `location.replace` so Back does not return to it; solve.html sends an edit link on to edit.html. A link with no
+// `m` is an edit link, as Penpa+ opens it in Edit mode. A phone-sized screen, a solve's Clone and a link carrying the Penpa+ button's
+// mark stay on index.html. Served over one origin, as Pages serves the pages; the board
 // is compared by its givens, read the same way on both pages.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { DESK_SIZE, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk } from './page.mjs'
+import { DESK_SIZE, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, withPage } from './page.mjs'
+import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, NO_M_LINK, shadingInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -14,13 +17,16 @@ const givens = (page) => page.evaluate(() => JSON.parse(JSON.stringify(pu.pu_q.n
 const pathOf = (page) => new URL(page.url()).pathname
 const dataOf = (page) => { const url = new URL(page.url()); return url.search + url.hash }
 
-// Starts from a blank page so Back has somewhere to go.
+// Starts from a blank page so Back has somewhere to go. `visited` is every address the page took, since edit.html takes the
+// link out of its address once it has loaded it.
 async function openIndex (data, contextOptions = DESK_SIZE) {
   const { context, page } = await openPenpa(browser(), '', { served: true, contextOptions })
   await page.goto('about:blank')
+  const visited = []
+  page.on('framenavigated', (frame) => visited.push(frame.url()))
   await page.goto(`${PENPA_ORIGIN}/index.html${data}`)
   await page.waitForFunction(() => typeof pu !== 'undefined' && pu.url)
-  return { context, page }
+  return { context, page, visited }
 }
 
 describe('a solve link opened on index.html', () => {
@@ -114,12 +120,64 @@ describe('a link with both a query and `#` data opened on index.html', () => {
   })
 })
 
+// The Clone a solver makes of a solve link (duplicate() in general.js).
+function cloneOfSolveInPage () {
+  const url = pu.maketext_duplicate()
+  return url.slice(url.indexOf('#')) + '&l=solvedup'
+}
+
 describe('an edit link opened on index.html', () => {
-  it('stays on index.html on a desktop screen', async (t) => {
-    const link = await makeNumberSolveLink(browser())
-    const editLink = link.replace('m=solve', 'm=edit')
-    const { context, page } = await openIndex(editLink)
+  let editLink
+  before(async () => { editLink = await editLinkOfNewBoard(browser(), { columns: 10, given: '7' }) })
+
+  for (const form of ['#', '?']) {
+    it(`lands on edit.html with its data on a desktop screen, in ${form} form`, async (t) => {
+      const data = form + editLink.slice(1)
+      const { context, page, visited } = await openIndex(data)
+      t.after(() => context.close())
+      await waitForDesk(page)
+      assert.equal(pathOf(page), '/edit.html', 'the page is the Setter page')
+      assert.ok(visited.includes(`${PENPA_ORIGIN}/edit.html${data}`), 'the link\'s data came along unchanged')
+      assert.deepEqual(Object.values(await givens(page)), [['7', 1, '1']], 'the board is the one the link holds')
+      assert.notEqual(await page.evaluate(() => pu.mmode), 'solve', 'it opens for editing')
+    })
+  }
+
+  it('stays on index.html on a phone-sized screen', async (t) => {
+    const { context, page } = await openIndex(editLink, PHONE_SIZE)
     t.after(() => context.close())
     assert.equal(pathOf(page), '/index.html')
+  })
+
+  it('stays on index.html when it carries the Penpa+ mark', async (t) => {
+    const { context, page } = await openIndex(`${editLink}&${PENPA_MARK}`)
+    t.after(() => context.close())
+    assert.equal(pathOf(page), '/index.html')
+  })
+
+  // Penpa+ opens a link with no `m` in Edit mode (loadver1 in general.js), so it is an edit link.
+  it('lands on edit.html from index.html and from solve.html when it has no m', async (t) => {
+    // Not openIndex: Penpa+ sets no `pu.url` for a link of this format.
+    const fromIndex = await openPenpa(browser(), '', { served: true, contextOptions: DESK_SIZE })
+    t.after(() => fromIndex.context.close())
+    await fromIndex.page.goto(`${PENPA_ORIGIN}/index.html${NO_M_LINK}`)
+    await settleTo(() => pathOf(fromIndex.page), '/edit.html', 'from index.html')
+    await waitForDesk(fromIndex.page)
+    assert.equal(pathOf(fromIndex.page), '/edit.html', 'from index.html')
+    assert.deepEqual(await fromIndex.page.evaluate(shadingInPage), { nx: 5, ny: 5, shaded: 1 }, 'the board is the one the link holds')
+    const fromSolve = await openPenpa(browser(), NO_M_LINK, { served: true, solve: true, contextOptions: DESK_SIZE })
+    t.after(() => fromSolve.context.close())
+    await settleTo(() => pathOf(fromSolve.page), '/edit.html', 'from solve.html')
+    await waitForDesk(fromSolve.page)
+    assert.deepEqual(await fromSolve.page.evaluate(shadingInPage), { nx: 5, ny: 5, shaded: 1 })
+  })
+
+  it('stays on index.html when it is a solve\'s Clone, which Penpa+ opens as a solve', async (t) => {
+    const clone = await withPage(browser(), await makeNumberSolveLink(browser()), (solving) => solving.evaluate(cloneOfSolveInPage))
+    assert.match(clone, /^#m=edit&/, 'a Clone says m=edit')
+    const { context, page } = await openIndex(clone)
+    t.after(() => context.close())
+    assert.equal(pathOf(page), '/index.html')
+    assert.equal(await page.evaluate(() => pu.mmode), 'solve')
   })
 })

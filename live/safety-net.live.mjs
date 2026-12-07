@@ -88,6 +88,16 @@ describe('a hunt', () => {
   })
 })
 
+describe('a planted change to a setter tool', () => {
+  for (const id of ['box-click-keeps-the-cell', 'move-release-not-logged']) {
+    it(`${id} turns a setter recording's replay red`, async () => {
+      const { caught, why, error } = await hunt(browser(), PLANTS.find((p) => p.id === id), ['setter/square'])
+      takePageErrors()
+      assert.equal(caught, 'setter/square', why ?? error)
+    })
+  }
+})
+
 describe('the audit plants', () => {
   for (const plant of PLANTS.filter((p) => p.audit)) {
     it(`${plant.id} (audit ${plant.audit}) changes one line of ${plant.file} and is caught by a recording made for ${plant.audit}`, async () => {

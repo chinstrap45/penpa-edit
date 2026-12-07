@@ -82,6 +82,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
 .ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale)); margin: 0 6px; background: oklch(1 0 0 / .16); }
+/* The Setter page's Problem / Solution switch: two buttons that read as one control, the shown layer filled. */
+.ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-bar-lift); border-radius: 6px; overflow: hidden; }
+.ui-layer { padding: 4px 12px; border: 0; background: transparent; color: var(--ui-btn-ink); font: inherit; cursor: pointer; }
+.ui-layer:hover { background: var(--ui-bar-lift); }
+.ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
+.ui-layer:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: -2px; }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
@@ -125,6 +131,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* A set height is the solver's, so Rules keeps no share of a column that has one. */
 .ui-column.is-sized > .ui-card-rules { min-height: var(--ui-rules-min-height); }
 .ui-column > .ui-card-mouse { min-height: var(--ui-mouse-min-height); }
+.ui-column > .ui-card-answer { min-height: var(--ui-answer-min-height); }
 .ui-column > .ui-card-pins { flex-shrink: 0; min-height: 110px; }
 .ui-column > .ui-card-mode { flex-shrink: 0; min-height: 170px; }
 .ui-column > .ui-card-recent { flex-shrink: 0; min-height: 56px; }
@@ -630,6 +637,66 @@ body { overflow: hidden; }
 .boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
+/* The Setter page's Saved puzzles: the list in its dialog, and the message under the bar. */
+.ui-saved-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ui-saved-row { display: flex; align-items: center; gap: 8px; }
+.ui-saved-open { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border: 1px solid var(--ui-card-edge); border-radius: 6px; background: transparent; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
+.ui-saved-open:hover { background: var(--ui-head-fill); }
+.ui-saved-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-saved-time { flex: none; opacity: .75; }
+.ui-saved-empty { margin: 0; }
+.ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
+.ui-saved-notice[hidden] { display: none; }
+wa-dialog.ui-share { --width: 560px; }
+wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 12px; }
+.ui-share-text { font-size: 1rem; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; color: var(--wa-form-control-label-color); font-weight: var(--wa-form-control-label-font-weight); }
+.ui-share-text textarea { box-sizing: border-box; width: 100%; font: inherit; font-weight: var(--wa-form-control-value-font-weight); line-height: var(--wa-form-control-value-line-height); padding: var(--wa-form-control-padding-block) var(--wa-form-control-padding-inline); border: var(--wa-form-control-border-width) var(--wa-form-control-border-style) var(--wa-form-control-border-color); border-radius: var(--wa-form-control-border-radius); background: var(--wa-form-control-background-color); color: var(--wa-form-control-value-color); resize: vertical; }
+.ui-share-text .ui-share-hint { font-weight: var(--wa-form-control-hint-font-weight); color: var(--wa-form-control-hint-color); opacity: 1; }
+.ui-share-links { margin: 16px 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ui-share-link { display: flex; align-items: center; gap: 12px; }
+.ui-share-link wa-button { flex: none; }
+.ui-share-hint { display: block; opacity: .75; font-size: .85em; }
+.ui-share-status, .ui-share-problem { margin: 8px 0 0; min-height: 1.2em; }
+.ui-share-problem { color: var(--wa-color-danger-on-quiet); }
+.ui-share-problem[hidden] { display: none; }
+.ui-form-fields { display: flex; flex-direction: column; gap: 8px; }
+.ui-form-problem { white-space: pre-line; margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
+.ui-form-problem[hidden] { display: none; }
+.ui-new-grid-fields { display: flex; flex-direction: column; gap: 8px; }
+
+/* The Setter page's Transform dialog (#731). */
+.ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
+
+/* The Setter page's Background dialog and "Show solution" box (#732). */
+.ui-background-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
+.ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
+wa-dialog.ui-tab-set { --width: 520px; }
+.ui-tab-set-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin-top: 12px; }
+.ui-tab-set-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+/* The Setter page's Answer check card (#726). */
+.ui-card-answer .ui-body { overflow: auto; padding: 10px 12px; }
+.ui-answer-switch { display: flex; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); overflow: hidden; margin-bottom: 8px; }
+.ui-answer-switch button { flex: 1; padding: 5px 0; border: 0; background: transparent; color: var(--ui-ink); font: inherit; cursor: pointer; }
+.ui-answer-switch button[aria-pressed=true] { background: var(--ui-accent); color: oklch(1 0 0); }
+.ui-answer-hint { margin: 0 0 8px; font-size: 12px; color: var(--ui-note-ink); }
+.ui-answer-list { list-style: none; margin: 0; padding: 0; }
+.ui-answer-row { display: flex; align-items: center; gap: 6px; padding: 3px 2px; border-radius: var(--ui-radius-s); }
+.ui-answer-row label { flex: 1; cursor: pointer; }
+.ui-answer-row.is-drawn label { font-weight: 600; }
+.ui-answer-option { padding: 1px 2px 1px 26px; font-size: 12px; color: var(--ui-note-ink); }
+.ui-answer-drawn { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); white-space: nowrap; }
+.wa-dark .ui-answer-drawn { background: var(--ui-accent-shade); color: oklch(1 0 0); }
+.ui-answer-warn { color: oklch(0.5 0.15 40); }
+.wa-dark .ui-answer-warn { color: oklch(0.78 0.12 55); }
+.ui-answer-sep { margin: 6px 0 4px; font-size: 11px; color: var(--ui-label-ink); text-transform: uppercase; letter-spacing: .06em; }
+.ui-answer-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--ui-card-edge); font-size: 12px; display: flex; gap: 8px; align-items: center; }
+.ui-answer-foot span { flex: 1; color: var(--ui-note-ink); }
+.ui-answer-reset { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); cursor: pointer; }
+.ui-card-answer input[type=checkbox] { accent-color: var(--ui-accent); }
+.wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-foot span) { color: oklch(0.788 0.017 263); }
 
 /* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu (coordinates-menu.js). */
 .ui-coordinates-split { position: relative; display: inline-flex; flex: none; }

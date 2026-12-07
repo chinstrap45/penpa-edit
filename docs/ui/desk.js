@@ -68,6 +68,13 @@
     '--ui-mouse-min-height': READING_MIN_HEIGHT_PX.mouse
   }
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
+  // The Setter page's Answer check card (#726): a reading card under Mouse.
+  if (engine.isSetterPage) {
+    READING_MIN_HEIGHT_PX.answer = DESK_SIZES['--ui-answer-min-height'] = 180
+    CLOSEABLE_CARDS.push('answer')
+    DEFAULT_COLUMNS.left.push('answer')
+    CARD_TITLES.answer = 'Answer check'
+  }
   const ARROW_DOWN_ICON = '<path d="M3.5 5.5h9L8 11z" fill="currentColor"/>'
   const ARROW_RIGHT_ICON = '<path d="M5.5 3.5v9L11 8z" fill="currentColor"/>'
   const foldLabel = (id, folded) => `${folded ? 'Unfold' : 'Fold'} ${CARD_TITLES[id]} card`

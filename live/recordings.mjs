@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readPenpaLink } from './penpa-link.mjs'
 
 // The one spelling of where recordings live. It stays a `new URL('...', import.meta.url)` of a string, which
 // `live/run-live.mjs` reads to count the directory among the engine side's inputs. `RECORDINGS_DIR` is the same place
@@ -88,6 +89,10 @@ export async function writeExpected (id, checkpoints, root = RECORDINGS) {
 
 export const removeExpected = (id, root = RECORDINGS) => rm(new URL(id + EXPECTED_SUFFIX, root), { force: true })
 
+// A setter's recording (GLOSSARY.md's Setter page) starts from an edit link, as the pages read one, so it replays on `edit.html`, not `solve.html`.
+const penpaLink = readPenpaLink()
+export const isSetterRecording = ({ header }) => penpaLink.isEditLink(header.source)
+
 // A step in words, for a failure report.
 export function stepWords (step) {
   switch (step.kind) {
@@ -96,7 +101,7 @@ export function stepWords (step) {
     case 'key':
       return `${step.call}(${step.args.map((a) => JSON.stringify(a)).join(', ')})`
     case 'mode':
-      return `mode ${step.mode}, sub-mode ${JSON.stringify(step.submode)}, style ${step.style}${step.orientation ? `, orientation ${step.orientation}` : ''}`
+      return `${step.layer ? `layer ${step.layer}, ` : ''}mode ${step.mode}, sub-mode ${JSON.stringify(step.submode)}, style ${step.style}${step.orientation ? `, orientation ${step.orientation}` : ''}`
     case 'select':
       return `select ${step.cells}`
     default:
@@ -133,4 +138,12 @@ const DUPLICATE_DROPS = /^(pu_a(_col)?\.command_redo\.length|selection) = .*$/
 
 export function withoutDuplicateDrops (state) {
   return state.split('\n').filter((line) => !DUPLICATE_DROPS.test(line)).join('\n')
+}
+
+// The same for a setter's edit link: `maketext` leaves out both layers' undo and redo stacks (unless "save undo" is
+// ticked) and the replay (class_p.js).
+const EDIT_LINK_DROPS = /^(pu_[qa](_col)?\.command_(undo|redo|replay)(\.\w+)?|selection) = .*$/
+
+export function withoutEditLinkDrops (state) {
+  return state.split('\n').filter((line) => !EDIT_LINK_DROPS.test(line)).join('\n')
 }

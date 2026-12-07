@@ -7,10 +7,13 @@
 //   clearing keys in Number, Shape and Multicolor, and a solve link saved in Number Arrow;
 // - tier B, the smallest of upstream's puzz.link imports per genre in the mode the import opens in, and a Penpa+ board
 //   of each grid class no import builds. A genre whose smallest import does not record (its solve link does not boot)
-//   takes its next smallest, and the header's `import` names the one taken.
-// The header's `tier` (`A` or `B`) marks a recording as generated.
+//   takes its next smallest, and the header's `import` names the one taken;
+// - tier S, a setting session on a new board of each of Penpa+'s grid types, from its edit link: givens on the Problem
+//   layer, the setter-only tools the grid offers, and an answer on the Solution layer.
+// The header's `tier` (`A`, `B` or `S`) marks a recording as generated.
 import { chromium } from 'playwright'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
+import { penpaGridTypesInPage } from './edit-new-grid.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
 import { writeRecording } from './recordings.mjs'
@@ -57,6 +60,13 @@ const CLEAR_KEY_PAIRS = [
 ]
 const GRID_BOARDS = { hex: 2, tri: 3, pyramid: 3, uniform: 2 }
 const UNIFORM_TILING = 'truncated_square'
+// The side given to each new board of tier S whose size Penpa+'s New grid asks for; a Sudoku keeps its 9, Penrose P3 its other boxes.
+const SETTER_SIDE = 4
+// The given a setting session moves one cell to the right: on a 4x4 Square or Kakuro both cells are inside the top row
+// and left column, where a Kakuro keeps its clue symbols, which Move does not move onto.
+const MOVED_GIVEN = 5
+// Number's sub-modes Solve mode hides: Arrow, Tapa and Killer.
+const SETTER_NUMBER_SUBS = ['2', '4', '11']
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -264,6 +274,79 @@ const solveLink = (browser, build) => withPage(browser, '', async (page) => {
   return linkHash(await page.evaluate(solveLinkInPage))
 })
 
+// Runs in the page: the edit link of a new board of `gridtype`, made as Penpa+'s New grid dialog makes one.
+function newEditLinkInPage ({ gridtype, side }) {
+  document.getElementById('gridtype').value = gridtype
+  changetype()
+  if (gridtype !== 'sudoku') {
+    document.getElementById('nb_size1').value = side
+    if (gridtype === 'square' || gridtype === 'kakuro') document.getElementById('nb_size2').value = side
+  }
+  UserSettings.gridtype = gridtype
+  create_newboard()
+  return pu.maketext()
+}
+
+// Runs in the page: the modes the grid offers, and Number's sub-modes.
+function setterToolsInPage () {
+  const shown = (id) => document.getElementById(id)?.offsetParent != null
+  const modes = [...document.querySelectorAll('[id^="mo_"][id$="_lb"]')].filter((l) => shown(l.id)).map((l) => l.id.slice(3, -3))
+  pu.mode_set('number')
+  const numberSubs = [...document.querySelectorAll('input[name="mode_number"]')].filter((e) => shown(e.id + '_lb')).map((e) => e.value)
+  return { modes, numberSubs }
+}
+
+async function clickAt (page, cell, ...keys) {
+  const [pixel] = await pixelRun(page, cell, CENTRE)
+  await page.mouse.click(pixel.x, pixel.y)
+  for (const key of keys) await page.keyboard.press(key)
+}
+
+// A setting session: givens and shading on the Problem layer, each setter-only tool the grid offers, then the answer on
+// the Solution layer. Box comes last on the Problem layer, since a cell it removes renumbers the ones after it.
+async function setting (page, { modes, numberSubs }) {
+  await chooseMode(page, { mode: 'number', sub: '1' })
+  await clickAt(page, MOVED_GIVEN, '1')
+  // Moved while it is the only drawing: Move onto a drawn cell moves nothing, and undoing that breaks Penpa+'s redraw.
+  if (modes.includes('move')) {
+    await chooseMode(page, { mode: 'move' })
+    await drag(page, await pixelRun(page, MOVED_GIVEN, CENTRE, 2))
+    await chooseMode(page, { mode: 'number', sub: '1' })
+  }
+  await clickAt(page, CELLS.click, '2')
+  for (const sub of SETTER_NUMBER_SUBS.filter((s) => numberSubs.includes(s))) {
+    await chooseMode(page, { mode: 'number', sub })
+    await clickAt(page, CELLS.corners + Number(sub), '3')
+  }
+  await chooseMode(page, { mode: 'surface' })
+  await drag(page, await pixelRun(page, CELLS.edges, CENTRE, 2))
+  await chooseMode(page, { mode: 'board' })
+  await clickAt(page, CELLS.ctrl)
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+y')
+  await page.click('#pu_a_label')
+  await chooseMode(page, { mode: 'number', sub: '1' })
+  await clickAt(page, CELLS.right, '4')
+  await chooseMode(page, { mode: 'surface' })
+  await clickAt(page, CELLS.corners)
+  await chooseMode(page, { mode: 'line' })
+  await drag(page, await pixelRun(page, CELLS.drag, CENTRE, 3))
+  await page.keyboard.press('Control+z')
+}
+
+async function tierS (browser) {
+  const types = await withPage(browser, '', (page) => page.evaluate(penpaGridTypesInPage))
+  return types.map((gridtype) => ({
+    id: `setter/${slug(gridtype)}`,
+    tier: 'S',
+    boards: [async () => {
+      const link = await withPage(browser, '', (page) => page.evaluate(newEditLinkInPage, { gridtype, side: SETTER_SIDE }))
+      return { query: linkHash(link) }
+    }],
+    act: async (page) => setting(page, await page.evaluate(setterToolsInPage))
+  }))
+}
+
 function shownModesInPage () {
   return [...document.querySelectorAll('[id^="mo_"][id$="_lb"]')].filter((l) => l.offsetParent != null).map((l) => l.id.slice(3, -3))
 }
@@ -315,7 +398,7 @@ const prefixes = process.argv.slice(2)
 const browser = await chromium.launch()
 const refused = []
 try {
-  const all = [...await tierA(browser), ...await tierB(browser)]
+  const all = [...await tierA(browser), ...await tierB(browser), ...await tierS(browser)]
   const ids = all.map(({ id }) => id)
   const twice = ids.filter((id, i) => ids.indexOf(id) !== i)
   if (twice.length) throw new Error(`two recordings would share the id ${twice.join(', ')}`)

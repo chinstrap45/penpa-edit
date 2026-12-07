@@ -25,11 +25,12 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
   and the name the pages speak in; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
   change notice, the autosave and the recorder subscribe to, none of them patching `Puzzle` for it (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
-  (the nightly upstream merge runs it, and the script's header says how, #431); `docs/gallery.html`, `docs/gallery.js` and
+  (the nightly upstream merge runs it, and the script's header says how, #431); `docs/edit.html` is the Setter page (#724, spec #723), built by the same script from `solve.html` with `EDIT_EDITS`, never edited by hand: the same `engine_bridge.js` and
+  `docs/ui/` (plus the setter's own cards and dialogs, which only it loads) run it with `window.solvePage.setterPage` set, which keeps an edit link in Edit mode and the clock, solved state, saved progress and crop off (`engine.isSetterPage`, `getLayer`, `setLayer`), and `openPenpa`'s `edit: true` opens it; `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html` at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to chinstrap45 button to `solve.html` (#364);
-  `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html`, unless the link carries the mark the Penpa+ button adds (#376), and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
+  `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550); it also forwards a desktop solve link from index.html to `solve.html` and an edit link to `edit.html`, unless the link carries the mark the Penpa+ button adds (#376, #735). `penpaLink.isEditLink` is the one reader of an edit link, for that forward, `solve.html`'s send-on and the Setter page's Load: a link with no `m` is one, and a solve's Clone (`m=edit` with `l=solvedup`) is not, and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `chinstrap-solve-theme-v1` localStorage key
   set to `light` or `dark` before the page loads (`THEME_KEY` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).
@@ -64,7 +65,7 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and `AGENTS.md`
   when it needs prose, and `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html` and
-  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js` or `live/build-solve.mjs` changes `docs/solve.html`. The directive finds `index.html` and
+  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html`. The directive finds `index.html` and
   `solve.html` only for a script that already exists.
 
 ## Coding standards

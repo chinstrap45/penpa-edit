@@ -227,6 +227,23 @@ export const PLANTS = [
     audit: 'C14',
     find: 'if (!box || data[0].length !== n) {',
     replace: 'if (n !== 9 || data[0].length !== n) {'
+  },
+  // Setter-only tools, which only the setter recordings reach.
+  {
+    id: 'box-click-keeps-the-cell',
+    bug: 'a click in Box on a cell of the grid leaves it in',
+    file: 'class_p.js',
+    handler: 're_board',
+    find: 'this.centerlist.splice(index, 1);',
+    replace: ''
+  },
+  {
+    id: 'move-release-not-logged',
+    bug: 'a Move drag released on the board cannot be undone',
+    file: 'class_p.js',
+    handler: 'mouse_move',
+    find: 'this.record("move", [this.start_point, num]);',
+    replace: ''
   }
 ]
 

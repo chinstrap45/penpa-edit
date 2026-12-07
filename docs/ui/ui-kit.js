@@ -93,6 +93,24 @@
     return { node, show }
   }
 
+  // A dialog that is a form: `fields` over the line that says what is wrong, `buttons` and Close in its footer. Enter in a field runs `submit`.
+  // `say(message)` shows a message on that line; `say(null)` hides it.
+  function formDialog ({ label, className, fields, buttons, submit }) {
+    const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
+    const form = el('form', { class: 'ui-form-fields' }, [...fields, problem])
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      submit()
+    })
+    const dialog = el('wa-dialog', { label, class: className }, [form, ...buttons,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const say = (message) => {
+      problem.textContent = message ?? ''
+      problem.hidden = message === null
+    }
+    return { dialog, say }
+  }
+
   function textButton (text, tooltip, onClick) {
     const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' }, [text])
     node.addEventListener('click', onClick)
@@ -172,5 +190,5 @@
     }
   }
 
-  window.uiKit = { clamp, el, addTooltip, iconButton, textButton, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
 })()

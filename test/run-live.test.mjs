@@ -45,7 +45,7 @@ describe('chooseLiveFiles', () => {
   }
 
   // Off the skip list but outside index.html's reach: the UI driver's replays still run (they replay on solve.html).
-  for (const path of ['docs/solve.html', 'docs/js/engine_bridge.js', 'docs/js/penpa_layer.js', 'docs/gallery.js',
+  for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/js/penpa_layer.js', 'docs/gallery.js',
     'test/run-live.test.mjs', 'userscript/penpa-redirect.user.js', 'live/ui-replay-0.live.mjs',
     '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {
     it(`runs every live file but the engine side's for a change to ${path}, and says why`, () => {
@@ -78,7 +78,8 @@ describe('pageReach', () => {
     'docs/css/images/dark.png': '',
     'docs/js/engine_bridge.js': '',
     'docs/ui/pins.js': '',
-    'docs/solve.html': '<script src="./js/engine_bridge.js"></script>'
+    'docs/solve.html': '<script src="./js/engine_bridge.js"></script>',
+    'docs/edit.html': '<script src="./js/engine_bridge.js"></script>'
   }
 
   it('holds the page, every file it names in its scripts, and every file a stylesheet or script it reaches names', () => {
@@ -90,9 +91,9 @@ describe('pageReach', () => {
     }
   })
 
-  it('leaves out what the page never names: the solve page, its bridge, the solve UI', () => {
+  it('leaves out what the page never names: the solve page, the Setter page, the bridge, the solve UI', () => {
     const reach = pageReach(tree(PAGE), 'docs/index.html')
-    for (const path of ['docs/solve.html', 'docs/js/engine_bridge.js', 'docs/ui/pins.js']) {
+    for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/ui/pins.js']) {
       assert.ok(!reach.has(path), `${path} is not reached`)
     }
   })

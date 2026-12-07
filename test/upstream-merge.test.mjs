@@ -129,22 +129,25 @@ describe('the upstream merge script', () => {
   describe('the solve page build (#431)', () => {
     const repoFile = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8')
     const SOLVE_BASE = {
-      '.gitattributes': 'docs/solve.html merge=ours\nlive/** merge=ours\n',
+      '.gitattributes': 'docs/solve.html merge=ours\ndocs/edit.html merge=ours\nlive/** merge=ours\n',
       'live/build-solve.mjs': repoFile('live/build-solve.mjs'),
       'docs/index.html': repoFile('docs/index.html'),
       'docs/js/solve_forward.js': repoFile('docs/js/solve_forward.js'),
-      'docs/solve.html': repoFile('docs/solve.html')
+      'docs/solve.html': repoFile('docs/solve.html'),
+      'docs/edit.html': repoFile('docs/edit.html')
     }
 
-    it('rebuilds solve.html from the merged index.html, in the merge commit', () => {
+    it('rebuilds solve.html and edit.html from the merged index.html, in the merge commit', () => {
       const theirIndex = SOLVE_BASE['docs/index.html'].replace('<title>', '<title>upstream ')
       const { dir } = scratchRepo({ base: SOLVE_BASE, theirs: { 'docs/index.html': theirIndex } })
       const { status, stderr } = runMerge(dir)
       assert.equal(status, 0, stderr)
       assert.match(readFileSync(join(dir, 'docs/index.html'), 'utf8'), /<title>upstream /)
       assert.match(readFileSync(join(dir, 'docs/solve.html'), 'utf8'), /<title>upstream /)
+      assert.match(readFileSync(join(dir, 'docs/edit.html'), 'utf8'), /<title>upstream /)
       assert.equal(git(dir, 'status', '--porcelain'), '')
       assert.match(git(dir, 'diff', '--name-only', 'HEAD^1', 'HEAD'), /^docs\/solve\.html$/m)
+      assert.match(git(dir, 'diff', '--name-only', 'HEAD^1', 'HEAD'), /^docs\/edit\.html$/m)
     })
 
     it('fails, names the edit and leaves no merge behind when upstream moved the text an edit needs', () => {

@@ -8,6 +8,7 @@ import { settle, settleTo } from './settle.mjs'
 const PENPA_URL = new URL('../docs/index.html', import.meta.url).href
 
 const SOLVE_URL = new URL('../docs/solve.html', import.meta.url).href
+const EDIT_URL = new URL('../docs/edit.html', import.meta.url).href
 
 export const PENPA_ORIGIN = 'https://penpa.test'
 
@@ -15,7 +16,7 @@ export const PENPA_ORIGIN = 'https://penpa.test'
 const penpaLink = readPenpaLink()
 export const PENPA_MARK = penpaLink.MARK
 
-export const markedForPenpa = (query) => penpaLink.isSolveLink(query) ? penpaLink.withMark(query) : query
+export const markedForPenpa = (query) => penpaLink.addressOfLink(query) === null ? query : penpaLink.withMark(query)
 
 // `pu.maketext_solve()` after importing Akari 1 of `test/public/puzz_link_parser.js`, whose snapshot holds 13 numbers.
 export const AKARI_SOLVE = '#m=solve&p=1VTtb7pIEP7uX9Hs124QBC2SNBff2qRpvXq1P68SY1BRUHQtL63BtH97Z3bxcNE2l7vchwvszOwzy+zMss9Er4kTulRT8dVNChoeQzP5qJg1PtTs6ftx4FoXtJHEHgvB8OJ4G1nl8jZJh+lQCfzNqrz9zVk5oV/WVHwVZaF4iq8slZUSKLGqGfoE124p/f3mhs6dIHLp3cuy2V413juNP8vVoa4/d+eXy3bveTkb/NJ6ql8O1W5gbh4e283g8jYdPniNN7fj1h4jNvUC15k56XBwtws2N+bCm2utO69lzp2NGr2a/fpbs3d9XbKzGkYlm2iEkgoMjYw+yZStJz75tAnPmlB9VNqnf1j7dGzZow+aPuemmZtP1p7oKrEMSnRNKF2oGleGIVSdq6pQNeEzxawuPq+Lz+sVoTAKxO9m8W1yQegVT1XsJAOwWgZgBwnAPGQANpcAzE0CMEsJwHzh+A5TzNvW8ikmZeRTqMPW8ylmeFgMdWnWHuQLl304SprqXLa5VLmscnnP13S4HHDZ4tLgssbXXOHPKJVsXVxb+an+/zC8nE9JOHemLlzPFltvWeTHLoErSSIWjCPhG7s7ZxoTS5Dn2CNhm2Q9cUMJChjbAknPRTi4JNBfbFjonnUh6M4W34VC15lQExbOCjm9O0Eg18J7kgRN/XAayFAMZD2eO2HI3iVk7cSeBEycGPpX5PlbOZK7KRxm7MgpitYgxc6P46NEdoQPuPcVamD/qFtpg6a3wKOjXkPTHjSQBytrOdhEbELgr1OyToLYn7KAwb4ZBgTgX1fA7OTmgPvRaglQU8HuZjaYL2CK4xrfC+TRstM+JZhAk3+NJlmzN6hAJIhzkRQAR6cEzRDKTWZslWRLNSRx4x+UAZEOZaApykDrTBlY3b8u4692XqigPvoQf0z9m31edOP/qHftMmaz8Ady584ifIbigP7A8iPvOfwbQh95i/gJezHZUwIDeobDgBZpDNApkwE8ITNg3/AZoxYpjVkVWY1bnRAbtzrm9uEijUoc+AI='
@@ -59,12 +60,12 @@ export function jsRequest (file) {
 // `cookies` (as `context.cookies()` returns them) start in the context; Chromium keeps no cookie for `file://`, so a
 // cookie test passes `served: true` to be served `docs/` from `https://penpa.test/`, answered from this checkout.
 // `url` opens that address (plus `query`) instead of the checkout's page, `solve: true` opens `solve.html` in place of the
-// default page, `ready` is the page function that says the page is up (default: `pu` exists), and `setup(context)` runs
+// default page, `edit: true` opens `edit.html` the same way, `ready` is the page function that says the page is up (default: `pu` exists), and `setup(context)` runs
 // before the page opens.
 // `contextOptions` go to `browser.newContext`. solve.html's welcome dialog is closed on every page of the context as it shows,
 // unless `welcome` is true. `dialogs` holds the message of every native dialog the page opened, each dismissed, and `errors` every page
 // error and `console.error` so far.
-export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false } = {}) {
+export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions })
   if (!welcome) context.on('page', closeWelcomeOnEveryLoad)
   if (cookies.length) await context.addCookies(cookies)
@@ -74,9 +75,9 @@ export async function openPenpa (browser, query = '', { cookies = [], served = f
   onErrors(page, (e) => errors.push(e))
   const dialogs = []
   page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss() })
-  await page.goto((url ?? penpaAddress(served, solve)) + (solve ? query : markedForPenpa(query)))
+  await page.goto((url ?? penpaAddress(served, solve, edit)) + (solve || edit ? query : markedForPenpa(query)))
   await page.waitForFunction(ready)
-  if (solve && !welcome) await welcomeClosed(page)
+  if ((solve || edit) && !welcome) await welcomeClosed(page)
   return { context, page, dialogs, errors }
 }
 
@@ -128,7 +129,7 @@ pageErrors.push(welcomeCloseErrors)
 // Not an init script: a context with one loses kept layouts over a reload under load (the desk's live tests failed 21 of 36 runs, against 0 without one).
 function closeWelcomeOnEveryLoad (page) {
   page.on('domcontentloaded', () => {
-    if (!new URL(page.url()).pathname.endsWith('/solve.html')) return
+    if (!/\/(solve|edit)\.html$/.test(new URL(page.url()).pathname)) return
     page.evaluate(closeWelcomeInPage).catch((e) => {
       // A page that navigated on or closed has no welcome left to close; its next load is handled by its own event.
       if (!page.isClosed() && !/Execution context was destroyed|Target .*closed/.test(e.message)) welcomeCloseErrors.push(`closing the welcome: ${e.message}`)
@@ -138,7 +139,7 @@ function closeWelcomeOnEveryLoad (page) {
 
 function closeWelcomeInPage () {
   const close = () => {
-    const button = [...document.querySelectorAll('.ui-welcome wa-button')].find((node) => node.textContent === 'Start solving')
+    const button = document.querySelector('.ui-welcome wa-button[data-dialog="close"]')
     // A wa-button presses its inner button, which exists once Lit has rendered it, a microtask after it is added.
     button?.updateComplete.then(() => button.click())
     return Boolean(button)
@@ -160,9 +161,9 @@ async function penpaContext (browser, { served, setup, contextOptions }) {
   return context
 }
 
-function penpaAddress (served, solve = false) {
-  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : '/')
-  return solve ? SOLVE_URL : PENPA_URL
+function penpaAddress (served, solve = false, edit = false) {
+  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : edit ? '/edit.html' : '/')
+  return solve ? SOLVE_URL : edit ? EDIT_URL : PENPA_URL
 }
 
 function onErrors (page, add) {

@@ -1,0 +1,211 @@
+// caneff: the Setter page's Saved puzzles (#727): the open puzzle is kept after each change, so closing the tab loses nothing, and a list of
+// up to SAVED_LIMIT puzzles is kept to go back to. Only edit.html loads this file. It stores through localforage under keys of its own, never the
+// ones PenpaProgress keeps a solve's progress under. The change hook is PuzzleCalls (tool_calls.js), as progress_autosave.js uses it.
+// A tab holds a Web Lock named for the puzzle it has open, so a second tab opens a copy of it rather than write over it.
+const SAVED_LIMIT = 100
+const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
+// A puzzle's link data, and the name of the lock on it.
+const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
+// sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
+const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
+const SAVED_KINDS = ['edit', 'undo', 'restart']
+
+// The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's link data is under its own key.
+// eslint-disable-next-line no-unused-vars -- a global engine_bridge.js reads
+const SavedPuzzles = (function () {
+  const changeListeners = new Set()
+  const noticeListeners = new Set()
+  let index = []
+  let currentId = null
+  // Whether the open puzzle is in the index. A blank grid is not until its first change; a puzzle from a link is, at once.
+  let currentSaved = false
+  // Writes run one after another, since each reads and rewrites the index.
+  let writing = Promise.resolve()
+
+  const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  const titleOfPuzzle = () => engine.getInfo().title.trim()
+  const nameOf = (entry) => entry.title || 'Untitled'
+  const notify = (listeners, ...args) => listeners.forEach((listener) => listener(...args))
+  // Kept so the page's list, which mounts after boot, still shows what boot reported.
+  const notices = []
+  const tell = (text) => {
+    notices.push(text)
+    notify(noticeListeners, text)
+  }
+  const hashOfLink = (url) => url.slice(url.indexOf('#') + 1)
+
+  // A list that is not one is told once and started again, so the next save can still keep the open puzzle.
+  let damagedIndexTold = false
+  async function readIndex () {
+    const stored = await localforage.getItem(SAVED_INDEX_KEY)
+    if (stored === null || Array.isArray(stored)) {
+      return stored ?? []
+    }
+    if (!damagedIndexTold) {
+      damagedIndexTold = true
+      tell('The list of Saved puzzles could not be read, so a new list starts with this puzzle.')
+    }
+    return []
+  }
+
+  // Holds the lock on puzzle `id` in place of the one held before; resolves whether no other tab held it.
+  let releaseLock = () => {}
+  function hold (id) {
+    releaseLock()
+    const { promise: held, resolve: release } = Promise.withResolvers()
+    const { promise: got, resolve, reject } = Promise.withResolvers()
+    navigator.locks.request(SAVED_PUZZLE_KEY(id), { ifAvailable: true }, (lock) => {
+      resolve(lock !== null)
+      return lock && held
+    }).catch(reject)
+    releaseLock = release
+    return got
+  }
+
+  function noticeFailure (what, err) {
+    console.warn(`saved puzzles: ${what}:`, err)
+    tell(`Could not ${what}: ${err?.message ?? err}`)
+  }
+
+  // Keeps the open puzzle: its link under its own key, then the index with it first. Over the limit, the oldest are dropped and named.
+  async function saveNow () {
+    const link = hashOfLink(pu.maketext())
+    const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
+    await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), link)
+    const next = [entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)]
+    const dropped = next.splice(SAVED_LIMIT)
+    await localforage.setItem(SAVED_INDEX_KEY, next)
+    index = next
+    currentSaved = true
+    notify(changeListeners)
+    for (const old of dropped) {
+      try {
+        await localforage.removeItem(SAVED_PUZZLE_KEY(old.id))
+      } catch (err) {
+        console.warn('saved puzzles: a dropped puzzle\'s data stays:', err)
+      }
+      tell(`Saved puzzles holds ${SAVED_LIMIT}: "${nameOf(old)}" was dropped to make room.`)
+    }
+  }
+
+  // A failed write is reported and the next change tries again.
+  function save () {
+    writing = writing.then(saveNow).catch((err) => noticeFailure('save this puzzle', err))
+    return writing
+  }
+
+  // The save a change has asked for and not yet begun, or null.
+  let queuedSave = null
+  PuzzleCalls.subscribe({
+    after: (call) => {
+      if (!SAVED_KINDS.some((kind) => call.kinds.has(kind)) || currentId === null || queuedSave !== null) {
+        return
+      }
+      // One task later, so the change's own call has finished and several changes in it make one save.
+      queuedSave = new Promise((resolve) => setTimeout(resolve, 0)).then(() => {
+        queuedSave = null
+        return save()
+      })
+    }
+  })
+
+  // Resolves once every write begun or asked for so far has finished.
+  const whenWritten = () => queuedSave ?? writing
+
+  return {
+    // Before the page boots: gives the page its puzzle's id. A link in the address is a new puzzle; with none, the puzzle a click on the list
+    // asked for, else the newest saved one, is put in the address for boot() to load, as a copy under a new id when another tab has it open.
+    // A failed read, or a puzzle whose data is gone, is reported and leaves the blank grid.
+    async beforeBoot () {
+      const openId = sessionStorage.getItem(SAVED_OPEN_KEY)
+      sessionStorage.removeItem(SAVED_OPEN_KEY)
+      try {
+        index = await readIndex()
+        notify(changeListeners)
+        const wanted = window.solvePage.hasLink() ? undefined : index.find((entry) => entry.id === openId) ?? index[0]
+        if (openId !== null && wanted?.id !== openId) {
+          tell('The puzzle asked for is no longer in Saved puzzles.')
+        }
+        const link = wanted && await localforage.getItem(SAVED_PUZZLE_KEY(wanted.id))
+        if (wanted && typeof link !== 'string') {
+          tell(`"${nameOf(wanted)}" could not be opened: its saved data is missing.`)
+        }
+        if (typeof link === 'string') {
+          history.replaceState(null, '', `${location.pathname}#${link}`)
+          if (await hold(wanted.id)) {
+            currentId = wanted.id
+            currentSaved = true
+            return
+          }
+          tell(`"${nameOf(wanted)}" is open in another tab, so this tab opened a copy of it, kept as a puzzle of its own.`)
+        }
+      } catch (err) {
+        noticeFailure('read the saved puzzles', err)
+      }
+      currentId = newId()
+      try {
+        await hold(currentId)
+      } catch (err) {
+        noticeFailure('keep other tabs off this puzzle', err)
+      }
+    },
+
+    // Once the puzzle has loaded: its link leaves the address, since the saved copy is what a reload opens, and a puzzle that came from a link is saved.
+    afterLoad () {
+      history.replaceState(null, '', location.pathname)
+      return currentSaved ? undefined : save()
+    },
+
+    // Keeps the open puzzle now, for a change that is not a board change (its title).
+    keep: save,
+
+    list: () => index.map((entry) => ({ ...entry })),
+
+    whenWritten,
+
+    // The open puzzle's id: a puzzle opened again from the list keeps it.
+    currentId: () => currentId,
+
+    // Keeps the open puzzle as a new entry, so the puzzle open before stays as its own, and reloads on it. False, with the notice told, when the write failed.
+    async openAsNew () {
+      currentId = newId()
+      currentSaved = false
+      await save()
+      if (!currentSaved) {
+        return false
+      }
+      await this.open(currentId)
+      return true
+    },
+
+    // Reloads the page on the puzzle `id`, once the writes under way have finished.
+    async open (id) {
+      await whenWritten()
+      sessionStorage.setItem(SAVED_OPEN_KEY, id)
+      location.assign(location.pathname)
+    },
+
+    // The open puzzle, deleted, is saved again as a new one by its next change.
+    remove (id) {
+      writing = writing.then(async () => {
+        await localforage.removeItem(SAVED_PUZZLE_KEY(id))
+        index = (await readIndex()).filter((entry) => entry.id !== id)
+        await localforage.setItem(SAVED_INDEX_KEY, index)
+        if (id === currentId) {
+          currentId = newId()
+          currentSaved = false
+          await hold(currentId)
+        }
+        notify(changeListeners)
+      }).catch((err) => noticeFailure('delete this puzzle', err))
+      return writing
+    },
+
+    onChange (listener) { changeListeners.add(listener) },
+    // `listener(text)` hears every notice, those already given first.
+    onNotice (listener) {
+      noticeListeners.add(listener)
+      notices.forEach(listener)
+    }
+  }
+})()
