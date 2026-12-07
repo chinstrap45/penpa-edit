@@ -192,6 +192,11 @@ describe('the Setter page\'s Share dialog', () => {
     assert.equal(await status(), 'Copied the Discord link.')
   })
 
+  it('puts Copy for Discord in the solve link\'s row', async () => {
+    const row = shareDialog(page).locator('li.ui-share-link').filter({ has: page.getByRole('button', { name: 'Copy solve link' }) })
+    assert.equal(await row.getByRole('button', { name: 'Copy for Discord' }).count(), 1)
+  })
+
   it('escapes Discord\'s markdown characters in the title and the author', async () => {
     await nameShare('a\\b*c_d~e|f`g', '[x]_y')
     const text = await copiedForDiscord()
@@ -199,7 +204,7 @@ describe('the Setter page\'s Share dialog', () => {
   })
 
   it('names the Discord link by the title alone with no author, and Penpa puzzle with no title', async () => {
-    for (const [title, author, name] of [['', '', 'Penpa puzzle'], ['Kropki', '', 'Kropki'], ['', 'ChinStrap', 'Penpa puzzle by ChinStrap']]) {
+    for (const [title, author, name] of [['', '', 'Penpa puzzle'], ['Kropki', '', 'Kropki'], ['', 'ChinStrap', 'Penpa puzzle by ChinStrap'], ['  ', ' ', 'Penpa puzzle']]) {
       await nameShare(title, author)
       const solve = await copied('solve')
       assert.equal(await copiedForDiscord(), `[${name}](<${solve}>)`)

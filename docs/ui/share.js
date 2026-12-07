@@ -19,9 +19,11 @@
   // Discord's masked link: the message shows the name only, and the angle brackets keep the preview card off.
   function discordLink () {
     const { title, author } = engine.getShareInfo()
-    const typed = (text) => text.replace(/[[\]\\*_~|`]/g, '\\$&')
-    const name = typed(title) || 'Penpa puzzle'
-    return `[${author ? `${name} by ${typed(author)}` : name}](<${engine.getLinks().solve}>)`
+    // A field of spaces only counts as none, or the link would have no visible text.
+    const escaped = (text) => text.trim() && text.replace(/[[\]\\*_~|`]/g, '\\$&')
+    const name = escaped(title) || 'Penpa puzzle'
+    const by = escaped(author)
+    return `[${by ? `${name} by ${by}` : name}](<${engine.getLinks().solve}>)`
   }
 
   onDeskReady(({ bar }) => {
@@ -76,8 +78,10 @@
     }
     const forDiscord = copyButton('Copy for Discord', () => copy('Discord', discordLink,
       (text) => text.length > DISCORD_LIMIT ? ` It is over Discord's ${DISCORD_LIMIT}-character limit without Nitro.` : ''))
+    // Buttons that share a link's row, since they copy that link in another form.
+    const beside = { solve: [forDiscord] }
     const rows = LINKS.map(([name, hint]) => {
-      const buttons = [copyButton(`Copy ${name} link`, () => copy(name)), ...(name === 'solve' ? [forDiscord] : [])]
+      const buttons = [copyButton(`Copy ${name} link`, () => copy(name)), ...(beside[name] ?? [])]
       return el('li', { class: 'ui-share-link' }, [...buttons, el('span', { class: 'ui-share-hint' }, [hint])])
     })
 
