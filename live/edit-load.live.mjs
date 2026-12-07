@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, linkFromNewBoard, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
+import { editLinkWithGivenInPage, modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -10,20 +11,7 @@ const browser = useBrowser()
 const INDEX_KEY = 'chinstrap-edit-saved-v1'
 
 // An edit link for a board of `size` with one given in its first cell.
-const editLinkWithGiven = (size) => linkFromNewBoard(browser(), (n) => {
-  document.getElementById('nb_size1').value = n
-  document.getElementById('nb_size2').value = n
-  create_newboard()
-  pu.mode_set('number')
-  pu.cursol = pu.centerlist[0]
-  pu.selection = [pu.cursol]
-  pu.key_number('7')
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}, size)
-
-// What the page holds of the puzzle, read the same way on `index.html` and `edit.html`.
-const puzzleInPage = () => JSON.stringify({ gridtype: pu.gridtype, nx: pu.nx, ny: pu.ny, number: pu.pu_q.number, numberS: pu.pu_q.numberS, surface: pu.pu_q.surface })
+const editLinkWithGiven = (size) => linkFromNewBoard(browser(), editLinkWithGivenInPage, size)
 
 // The puzzle `index.html` has after Load URL takes `link`: what Penpa+ loads from it.
 const penpaPuzzleOf = (link) => withPage(browser(), '', async (page) => {
@@ -62,7 +50,7 @@ describe('the Setter page\'s Load dialog', () => {
     await page.waitForEvent('load')
     await waitForDesk(page)
     assert.equal(await page.evaluate(puzzleInPage), expected)
-    assert.equal(await page.evaluate(() => pu.mmode), '', 'Edit mode, as Penpa+ opens an edit link')
+    assert.equal(await page.evaluate(modeInPage), '', 'Edit mode, as Penpa+ opens an edit link')
     await settleTo(async () => (await indexOf(page))?.length, 2)
     const stored = await indexOf(page)
     assert.equal(new Set(stored.map((entry) => entry.id)).size, 2, 'the puzzle open before stays as its own entry')
@@ -97,7 +85,7 @@ describe('the Setter page\'s Load dialog', () => {
   }
 
   it('turns a solve link away, since it holds no puzzle to edit', async () => {
-    const solveLink = 'https://chinstrap45.github.io/penpa-edit/solve.html' + await page.evaluate(() => pu.maketext_solve().slice(pu.maketext_solve().indexOf('#')))
+    const solveLink = 'https://chinstrap45.github.io/penpa-edit/solve.html' + await page.evaluate(solveHashInPage)
     const before = await page.evaluate(puzzleInPage)
     await submitLink(page, solveLink)
     await settleTo(() => problem(page).isVisible(), true, 'the message shows')
