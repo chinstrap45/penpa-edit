@@ -117,6 +117,9 @@ const SavedPuzzles = (function () {
       return currentSaved ? undefined : save()
     },
 
+    // Keeps the open puzzle now, for a change that is not a board change (its title).
+    keep: save,
+
     list: () => index.map((entry) => ({ ...entry })),
 
     // Reloads the page on the puzzle `id`.

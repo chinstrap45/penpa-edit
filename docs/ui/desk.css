@@ -616,3 +616,11 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-saved-empty { margin: 0; }
 .ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
 .ui-saved-notice[hidden] { display: none; }
+wa-dialog.ui-share { --width: 560px; }
+wa-dialog.ui-share > :is(wa-input, wa-textarea, wa-select) { display: block; margin-bottom: 12px; }
+.ui-share-links { margin: 16px 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ui-share-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui-share-hint { display: block; opacity: .75; font-size: .85em; }
+.ui-share-status, .ui-share-problem { margin: 8px 0 0; min-height: 1.2em; }
+.ui-share-problem { color: var(--wa-color-danger-on-quiet); }
+.ui-share-problem[hidden] { display: none; }
