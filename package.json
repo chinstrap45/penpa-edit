@@ -36,6 +36,7 @@
       "TOOL_CALLS",
       "UserSettings",
       "axe",
+      "changetype",
       "create_newboard",
       "decrypt_data",
       "encrypt_data",
