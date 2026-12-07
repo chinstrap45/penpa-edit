@@ -1,6 +1,7 @@
-// WCAG AA colour contrast on `solve.html`, and on `edit.html` with the Solution layer drawn, read by axe-core's `color-contrast` rule on the loaded page: with a puzzle
+// WCAG AA colour contrast on `solve.html`, read by axe-core's `color-contrast` rule on the loaded page: with a puzzle
 // loaded, with Settings open, with another dialog open and on the welcome dialog, in each theme. A planted low-contrast
 // colour must fail it, so a pass is a check that can fail.
+// `edit.html` is read once in each theme: a puzzle loaded, the Solution layer drawn.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
