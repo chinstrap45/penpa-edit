@@ -271,8 +271,9 @@
     }
     let { axes, rows, labels, drawn } = read()
     const widest = axes && isWanted('cornerName') ? widestCellName(drawn) : null
+    // A pick's preview relabels under the pointer, where a gutter that moved would pull the cells from under it, so the gutter waits for the press.
     // The labels' places are the cells' places on screen, which a gutter of another width moves.
-    if (showCornerRoom(widest)) {
+    if (!isPicking && showCornerRoom(widest)) {
       ({ axes, rows, labels, drawn } = read())
     }
     const isNumbered = Boolean(axes || rows)
@@ -332,7 +333,7 @@
   const CORNER_NAME_SLACK_PX = 1
   const cornerNameMinPx = () => CORNER_NAME_MIN_PX * parseFloat(getComputedStyle(body).getPropertyValue('--ui-text-scale'))
 
-  // The width of a text in the corner name's type, at a size in px.
+  // Each text's width in the corner name's type, at a size in px.
   function cornerTextWidths (texts, size) {
     const lines = texts.map((text) => el('span', {}, [text]))
     const probe = el('span', { class: 'ui-grid-corner-name', style: `font-size:${size}px` }, lines)

@@ -648,6 +648,10 @@ describe('the corner name of the selected cells (#699)', () => {
     const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
     return { square: { left, right, top, bottom }, gutter, main, unit }
   }
+  async function assertInCard (page, box, expected) {
+    const view = await page.evaluate(bodyViewInPage)
+    assert.ok(box.left >= view.left - 0.5 && box.right <= view.right + 0.5 && box.top >= view.top - 0.5 && box.bottom <= view.bottom + 0.5, `${expected} at ${JSON.stringify(box)} leaves the card ${JSON.stringify(view)}`)
+  }
   const cellsOf = (columns, count) => Array.from({ length: count }, (_, i) => [(i % columns) + 1, Math.floor(i / columns) + 1])
 
   it('keeps one size and place for the main line whatever is selected, the word cells smaller under it', async () => {
@@ -734,6 +738,40 @@ describe('the corner name of the selected cells (#699)', () => {
       return { before, after: offsets() }
     })
     assert.ok(after.every((offset, i) => Math.abs(offset - before[i]) <= SLACK_PX), `${after} from the corner, ${before} before the gutter widened`)
+    await context.close()
+  })
+
+  it('keeps the gutter still while a pick\'s preview relabels under the pointer', async () => {
+    const { context, page } = await open()
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    const first = await labelled(page, 'column', '1')
+    const last = await labelled(page, 'column', '9')
+    const row = await labelled(page, 'row', '3')
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+    await page.mouse.move(first.cx, row.cy)
+    await settleTo(async () => (await columnTexts(page))[0], '1', 'the preview from column 1')
+    const gutter = await page.evaluate(gutterInPage)
+    // From column 9 the columns before it read -8 to 0, wider names than any of 1 to 9.
+    await page.mouse.move(last.cx, row.cy, { steps: 4 })
+    await settleTo(async () => (await columnTexts(page))[0], '-7', 'the preview from column 9')
+    assert.equal(await page.evaluate(gutterInPage), gutter)
+    await page.keyboard.press('Escape')
+    await context.close()
+  })
+
+  it('stays inside the corner square on a zoomed, scrolled board', async () => {
+    const { context, page } = await open()
+    await page.evaluate(() => window.boardView.setLook('size', 11))
+    await zoomIn(page)
+    await scrollThird(page)
+    await select(page, [[2, 3], [2, 7], [6, 7]])
+    await named(page, '3 cells')
+    const { square, main, unit } = await page.evaluate(cornerNameLayoutInPage)
+    for (const line of [main, unit]) {
+      assert.ok(line.left >= square.left - 0.5 && line.right <= square.right + 0.5 && line.top >= square.top - 0.5 && line.bottom <= square.bottom + 0.5, `${JSON.stringify(line)} leaves the square ${JSON.stringify(square)}`)
+    }
+    await assertInCard(page, square, '3 cells')
     await context.close()
   })
 
