@@ -122,6 +122,21 @@ const SavedPuzzles = (function () {
 
     list: () => index.map((entry) => ({ ...entry })),
 
+    // Resolves once every write begun so far has finished.
+    whenWritten: () => writing,
+
+    // Keeps the open puzzle as a new entry, so the puzzle open before stays as its own, and reloads on it. False, with the notice told, when the write failed.
+    async openAsNew () {
+      currentId = newId()
+      currentSaved = false
+      await save()
+      if (!currentSaved) {
+        return false
+      }
+      this.open(currentId)
+      return true
+    },
+
     // Reloads the page on the puzzle `id`.
     open (id) {
       sessionStorage.setItem(SAVED_OPEN_KEY, id)

@@ -1248,6 +1248,71 @@
     }
   }
 
+  // import_url's own test for a puzz.link-style link.
+  const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
+  const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, such as one ending in ?m=edit&p=… or #m=edit&p=…'
+  const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
+  const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
+
+  // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place. A line break
+  // (`<br>`, which puzzlink_import.js puts before the detail) stays a line break.
+  function takePenpaError () {
+    const container = Swal.getHtmlContainer()
+    const text = container && [...container.childNodes].map((node) => node.nodeName === 'BR' ? '\n' : node.textContent).join('')
+    const popup = Swal.getPopup()
+    if (popup) {
+      // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
+      popup.style.animation = 'none'
+      Swal.close()
+    }
+    return text
+  }
+
+  // MVP gap: reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
+  // in the data only shows when the page boots on it, and stays owed.
+  function penpaLinkRefusal (data) {
+    if (window.penpaLink.param(data, 'm') !== 'edit') {
+      return SOLVE_LINK
+    }
+    let lines
+    try {
+      let plain = decrypt_data(window.penpaLink.param(data, 'p'))
+      for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) {
+        plain = plain.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+      }
+      lines = plain.split('\n')
+    } catch (error) {
+      console.warn('engine.loadLink: the link did not decode', error)
+      return DAMAGED_LINK
+    }
+    const [, columns, rows] = lines[0].split(',')
+    return /^[1-9]\d*$/.test(columns) && /^[1-9]\d*$/.test(rows) ? null : DAMAGED_LINK
+  }
+
+  // Opens the puzzle `text` holds, or returns what is wrong with it and leaves the open puzzle.
+  async function loadLinkOf (text) {
+    if (PUZZLINK_URL.test(text)) {
+      if (!import_puzzlink(text)) {
+        return takePenpaError() || 'Penpa+ could not import this puzz.link link.'
+      }
+      return await SavedPuzzles.openAsNew() ? null : 'The puzzle opened, but could not be kept in Saved puzzles.'
+    }
+    const data = window.penpaLink.puzzleDataOfLink(text)
+    if (data === null) {
+      return NOT_A_LINK
+    }
+    const refusal = penpaLinkRefusal(data)
+    if (refusal !== null) {
+      return refusal
+    }
+    // Saved first, so the puzzle open now is not lost to the reload; the link then boots as a puzzle of its own, with a new id.
+    await SavedPuzzles.whenWritten()
+    // A broken query would be read before the new `#` data, so the query goes.
+    history.pushState(null, '', location.pathname + data)
+    location.reload()
+    return null
+  }
+
   const engine = {
     ready,
 
@@ -1310,6 +1375,15 @@
         }
       }
       return SavedPuzzles.keep()
+    },
+
+    // The Setter page's Load: opens the puzzle a Penpa+ edit link or a puzz.link link holds, as a new Saved puzzles entry, and reloads the page on it.
+    // Resolves `{ loaded: false, message }` and leaves the open puzzle for a link it cannot read.
+    async loadLink (text) {
+      boardCanvas()
+      requireSetterPage('loadLink')
+      const refusal = await loadLinkOf(text.trim())
+      return refusal === null ? { loaded: true } : { loaded: false, message: refusal }
     },
 
     // The genre tags a puzzle can carry, as `{ group, tags }` in Penpa+'s order.
