@@ -97,6 +97,24 @@ describe('the Setter page\'s Share dialog', () => {
     assert.deepEqual(Object.keys(original.answer), [String(await page.evaluate(() => pu.centerlist[1]))], 'the Solution layer holds the answer')
   })
 
+  it('names edit.html in the edit and clone links and solve.html in the others, on a served page', async () => {
+    const link = await linkFromNewBoard(browser(), newBoardInPage)
+    const served = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
+    try {
+      await waitForDesk(served.page)
+      const addresses = await served.page.evaluate(() => Object.fromEntries(Object.entries(engine.getLinks()).map(([name, url]) => [name, url.slice(0, url.indexOf('#'))])))
+      assert.deepEqual(addresses, {
+        edit: 'https://penpa.test/edit.html',
+        solve: 'https://penpa.test/solve.html',
+        clone: 'https://penpa.test/edit.html',
+        contest: 'https://penpa.test/solve.html',
+        replay: 'https://penpa.test/solve.html'
+      })
+    } finally {
+      await served.context.close()
+    }
+  })
+
   it('writes the edit link with the answer layer and the fields, which return on the Setter page', async () => {
     const link = await copied('edit')
     const again = await openPenpa(browser(), hashOf(link), { edit: true, contextOptions: DESK_SIZE })
