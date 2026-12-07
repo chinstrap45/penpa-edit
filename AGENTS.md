@@ -7,7 +7,7 @@ The plan is the `/wayfinder` map on the tracker. A Tampermonkey script, `userscr
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here (Chris,
 2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `chinstrap45`, the repo owner's name, and
 never ChinStrap, Chris's setter name: only the Discord handle in Settings (a contact address) and the userscript's `@name` (an
-installed copy is known by it) keep it (Chris, 2026-12-03). The page's identity only stops naming Swaroop or upstream as its owner,
+installed copy is known by it) keep it (Chris, 2026-12-03). A link preview (`og:title`, `twitter:title`) reads `Penpa (chinstrap45)` (Chris, 2026-12-07). The page's identity only stops naming Swaroop or upstream as its owner,
 with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
 - **Read `docs/agents.md` first**: upstream's architecture overview and its four rules for AI agents (minimal modifications, readability, no
