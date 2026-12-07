@@ -209,7 +209,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* A desk taller than it is wide puts the fitted grid at the top of the card, still centred across it. */
 .ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(var(--ui-coord-size) * var(--ui-text-scale) * 30 / 19); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: max(calc(var(--ui-coord-size) * var(--ui-text-scale) * 30 / 19), var(--ui-corner-name-room, 0px)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
 .ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--ui-coord-size) * var(--ui-text-scale)); line-height: 1; color: var(--ui-coord-ink-light); font-weight: var(--ui-coord-weight, 400); font-variant-numeric: tabular-nums; user-select: none; }
@@ -225,11 +225,11 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
 .ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
-/* The corner square where the two gutters meet, slid with them. At most 62% of a label's size, but never under 10px; board-view.js shrinks it when the name does not fit. */
-.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * var(--ui-text-scale) * .62); line-height: 1; font-weight: 700; color: var(--ui-coord-ink-light); user-select: none; }
+/* The corner square where the two gutters meet, slid with them. Its two lines are centred as one block, so the first stays put when the second is empty.
+   board-view.js sets the size drawn, from 62% of a label's, and widens the gutter (--ui-corner-name-room) to hold it. */
+.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * var(--ui-text-scale) * .62); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-coord-ink-light); user-select: none; }
+.ui-grid-corner-unit { font-size: .7em; height: 1em; }
 .ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
-/* Too long for the square at its smallest size: anchored at the square's bottom-right, the name grows up and to the left. */
-.ui-grid-corner-name-over { display: flex; justify-content: flex-end; align-items: flex-end; }
 /* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }
