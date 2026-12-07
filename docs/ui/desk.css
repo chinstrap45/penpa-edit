@@ -653,3 +653,4 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-answer-foot span { flex: 1; color: var(--ui-note-ink); }
 .ui-answer-reset { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); cursor: pointer; }
 .ui-card-answer input[type=checkbox] { accent-color: var(--ui-accent); }
+.wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-foot span) { color: #b4bac5; }
