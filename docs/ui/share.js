@@ -31,7 +31,7 @@
       const node = el('label', { class: 'ui-share-text' }, [el('span', {}, [label]), field, ...(hint ? [el('span', { class: 'ui-share-hint' }, [hint])] : [])])
       return { node, field }
     }
-    const rules = textArea('Rules', 'rules', 4)
+    const rules = textArea('Rules', 'rules', 6)
     const message = textArea('Message when solved', 'message', 2, 'Shown to a solver who finishes, when the solve link has an answer check.')
 
     const genre = el('wa-select', { label: 'Genre', multiple: '', clearable: '', 'max-options-visible': '4' },
