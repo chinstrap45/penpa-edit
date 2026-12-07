@@ -21,8 +21,8 @@ const pressed = (page) => page.evaluate(() => document.querySelector('.ui-coordi
 const openMenu = async (page) => { await button(page).click({ button: 'right' }); await page.getByRole('button', { name: 'Pick', exact: true }).waitFor() }
 const labelLook = (page) => page.evaluate(() => { const s = getComputedStyle(document.querySelector('.ui-grid-coordinate')); return { size: parseFloat(s.fontSize), color: s.color, weight: s.fontWeight } })
 const cornerName = (page) => page.evaluate(() => document.querySelector('.ui-grid-corner-name')?.textContent ?? null)
-// Cells as [column, row], 1-based in the grid, as Penpa+ keeps its selection.
-const select = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
+const boardState = (page) => page.evaluate(() => JSON.stringify({ history: engine.getState().historyLength, selection: readEngineState().selection }))
+const drag = async (page, from, to) => { await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 5 }); await page.mouse.up() }
 const numbers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i))
 
 describe('spec #693: board coordinates as Adjustable Grid Labels has them', () => {
@@ -48,7 +48,7 @@ describe('spec #693: board coordinates as Adjustable Grid Labels has them', () =
     await page.keyboard.press('Escape')
 
     // Pick: r3c3 becomes row 1, column 1, and the press does nothing else on the board.
-    const before = await page.evaluate(() => JSON.stringify([pu.pu_a.number, pu.selection]))
+    const before = await boardState(page)
     const r3c3 = await cellAt(page, '3', '3')
     const r7c7 = await cellAt(page, '7', '7')
     await openMenu(page)
@@ -56,7 +56,7 @@ describe('spec #693: board coordinates as Adjustable Grid Labels has them', () =
     await pressAt(page, r3c3)
     await settleTo(() => texts(page, 'column'), numbers(-1, 7), 'columns count from the pick')
     assert.deepEqual(await texts(page, 'row'), numbers(-1, 7), 'rows count from the pick')
-    assert.equal(await page.evaluate(() => JSON.stringify([pu.pu_a.number, pu.selection])), before, 'the picking press changed nothing on the board')
+    assert.equal(await boardState(page), before, 'the picking press added no undo step and changed no selection')
 
     // Letters: the two labels before 1 read A, B.
     await flipSettingsSwitch(page, LETTERS_SWITCH)
@@ -73,7 +73,7 @@ describe('spec #693: board coordinates as Adjustable Grid Labels has them', () =
     // Corner name: three cells in the picked row, counted from the pick, at a readable size.
     await flipSettingsSwitch(page, CORNER_SWITCH)
     await useTool(page, { mode: 'number', submode: '1' })
-    await select(page, [[3, 3], [4, 3], [5, 3]])
+    await drag(page, await cellAt(page, '1', '1'), await cellAt(page, '3', '1'))
     await settleTo(() => cornerName(page), 'r1c123', 'the corner names the selection from the pick')
     const nameSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize))
     assert.ok(nameSize >= 10, `the corner name is at least 10px, got ${nameSize}`)
