@@ -12,9 +12,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Pin**: a mode and one of its sub-modes the solver keeps for Tab in the new solve UI; its style is the last one used
   on it. The same mode can be pinned with different sub-modes.
 - **Keycap tab**: the strip in a pin's colour at the start of its Pinned chip, and of the Board card's label while that
-  pin is current, holding its jump key, blank for a pin with none and for every pin with the Z X C V shortcuts off. Not
+  pin is current, holding its jump key, blank for a pin with none and for every pin with the Z X C V B N shortcuts off. Not
   the Tab key, nor the Tab set or Tab cycle.
-- **Empty slot**: one of the four dashed outlines the Pinned card draws while nothing is pinned, one per jump key, with a
+- **Empty slot**: one of the dashed outlines the Pinned card draws after its pins, up to one per jump key (six), with a
   keycap tab of its own. Only a picture: not a pin, and not clickable.
 - **Keycap**: a key's name drawn as a key (`<kbd>`): a modifier in a Mouse card gesture, or each key of a tooltip's
   shortcut. Not the Keycap tab.

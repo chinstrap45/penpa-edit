@@ -59,7 +59,9 @@ export const withPinnedPage = (browser, body) => async () => {
 
 const readPinNamesInPage = () => [...document.querySelectorAll('section[aria-label="Pinned"] .ui-chip')].map((chip) => {
   const label = chip.querySelector('.ui-chip-label')
-  return { chip: chip.querySelector('.ui-chip-main').getAttribute('aria-label'), shown: label.textContent, overflows: label.scrollWidth > label.clientWidth }
+  // A soft hyphen is a break point pins.js put in the name, not a letter of it.
+  const shown = label.textContent.replaceAll('\u00AD', '')
+  return { chip: chip.querySelector('.ui-chip-main').getAttribute('aria-label'), shown, overflows: label.scrollWidth > label.clientWidth }
 })
 
 // The pins that show less than their whole name: overflowing, or shortened.

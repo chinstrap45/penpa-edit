@@ -81,6 +81,12 @@ describe('the bars between the columns', () => {
   async function open (viewport = DESKTOP) {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
+    // The default pins' names fit in less than the column's least width (Chris, 2026-12-06, #716), so one name longer than them
+    // is pinned for the fit to measure.
+    await opened.page.evaluate(() => {
+      const tool = engine.listTools().find((t) => window.toolGuide.chipLabel(t) === 'Minesweeper')
+      window.pinList.list.replace([...window.pinList.list.snapshot(), { mode: tool.mode, submode: tool.submode, style: null }])
+    })
     return opened.page
   }
 
@@ -309,7 +315,8 @@ describe('the bars between the columns', () => {
     await waitForDesk(page)
     near((await readColumns(page)).right, await uncutPinned(page), 'the right column')
     await page.evaluate((tool) => window.pinList.list.replace([...window.pinList.list.snapshot(), tool]), SHORT_CARDS_PIN)
-    near((await readColumns(page)).right, saved.right, 'the right column')
+    // As wide as the longer name needs, or the saved width where that is less.
+    near((await readColumns(page)).right, Math.min(saved.right, await uncutPinned(page)), 'the right column')
   })
 
   it('gives the side columns the room a zoomed-out grid leaves, and takes it back on Fit', async () => {
