@@ -35,7 +35,7 @@
       [CONFLICT_OFF_ALL, 'Off for every puzzle']]],
     ['check_pencil_marks', 'Check pencil marks'],
     ['ignore_line_style', 'Any colour matches a green line'],
-    ['starbattle_dots', 'Star Battle dots', [[1, 'High range'], [2, 'Low range'], [3, 'Off']]]
+    ['starbattle_dots', 'Star battle dots', [[1, 'High range'], [2, 'Low range'], [3, 'Off']]]
   ]
   const PROGRESS_ROWS = [
     ['local_storage', 'Save progress in this browser'],
@@ -57,6 +57,9 @@
 
   const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
   const PENPA_LICENCE_URL = `${PENPA_URL}/blob/master/LICENSE`
+  const CREDITS_URL = `${PENPA_URL}/blob/master/CREDITS.md`
+  const ORIGINAL_URL = 'https://github.com/opt-pan/penpa-edit'
+  const ZWEGNER_URL = 'https://zwegner.github.io/penpa-edit/'
   const FORK_URL = 'https://github.com/chinstrap45/penpa-edit'
   const DISCORD_URL = 'https://discord.com/users/184770560356646923'
   const SCRIPT_ENTRY_URL = 'https://chinstrap45.github.io/sudokupad-scripts/#penpa-redirect'
@@ -188,7 +191,7 @@
       colourFields.forEach(({ show }) => show())
     })
 
-    const brightness = el('wa-select', { label: 'Board brightness in dark mode', size: 's' },
+    const brightness = el('wa-select', { label: 'Board brightness in the dark theme', size: 's' },
       BRIGHTNESS_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
     brightness.addEventListener('change', () => setBrightness(Number(brightness.value)))
 
@@ -201,7 +204,7 @@
       { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
       { name: 'coordinatesBold', label: 'Bold coordinates', under: 'coordinates' },
       { name: 'cornerName', label: 'Name selected cells in the top-left corner', under: 'coordinates' },
-      { name: 'letters', label: 'Letters for the labels before 1', under: 'coordinates' },
+      { name: 'letters', label: 'Letters (A, B…) for rows and columns before 1', under: 'coordinates' },
       { name: 'crop', label: 'Crop a blank border' }
     ]
     // The Setter page never crops (engine.setCropWanted).
@@ -238,9 +241,9 @@
       return { show, row: el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [label]), state, picker, reset]) }
     }
     const colourFields = [
-      colourField('Coordinate color', 'ink'),
-      colourField('Coordinate band color (light theme)', 'band'),
-      colourField('Highlight color', 'highlight')
+      colourField('Coordinate colour', 'ink'),
+      colourField('Coordinate band colour (light theme)', 'band'),
+      colourField('Highlight colour', 'highlight')
     ]
     subSettings.push(...[el('div', { class: 'ui-sub-setting' }, [sizeSelect]), ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
     const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
@@ -265,11 +268,14 @@
       el('div', { class: 'ui-setting ui-setting-buttons' }, [resetLayoutButton])]
 
     const about = el('div', { class: 'ui-settings-about' }, [
-      el('p', {}, ['This page is a solving-focused UI fork of ', newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92. The puzzle engine is Penpa+\'s.']),
+      el('p', {}, [`${Identity.appOwner} is a fork of `, newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92, with its own solve and setter pages. The puzzle engine is Penpa+\'s.']),
+      el('p', {}, ['The original is ', newTabLink(ORIGINAL_URL, 'Penpa'), ' by Opt-Pan, which Penpa+ grew from through rjrudman\'s fork. Penpa+\'s ', newTabLink(CREDITS_URL, 'CREDITS.md'), ' names everyone else who built it.']),
+      el('p', {}, ['Thanks to ', newTabLink(ZWEGNER_URL, 'Zach Wegner\'s Penpa+ copy'), ', which some of this fork\'s features come from, such as the Line + direction marks right-drag.']),
       el('p', {}, ['Penpa+ is under the ', newTabLink(PENPA_LICENCE_URL, 'MIT licence'), ':']),
       el('p', {}, ['Original Work/Project Initiator - Copyright (c) 2019 Opt-Pan']),
       el('p', {}, ['New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam']),
-      el('p', {}, ['This fork\'s source: ', newTabLink(FORK_URL, 'chinstrap45/penpa-edit')])])
+      el('p', {}, ['This fork\'s source: ', newTabLink(FORK_URL, 'chinstrap45/penpa-edit')]),
+      el('p', {}, ['Built with the help of Claude (Anthropic\'s AI) as a coding assistant.'])])
 
     const contact = el('div', { class: 'ui-settings-about ui-settings-contact' }, [
       el('p', {}, ['Questions, bugs or suggestions? Message me on Discord: ', newTabLink(DISCORD_URL, '@ChinStrap')]),

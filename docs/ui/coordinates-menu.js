@@ -40,7 +40,7 @@
     const fourSides = chip('4 sides')
     const sides = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Sides' }, [el('span', { class: 'ui-coordinates-name' }, ['Sides']), twoSides, fourSides])
 
-    const swatch = el('input', { type: 'color', class: 'ui-coordinates-swatch', 'aria-label': 'Color' })
+    const swatch = el('input', { type: 'color', class: 'ui-coordinates-swatch', 'aria-label': 'Colour' })
     const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', title: SIZE_HINT, min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, tabindex: '-1' })
     const readout = el('span', { class: 'ui-coordinates-readout', 'aria-hidden': 'true' })
     const look = el('div', { class: 'ui-coordinates-row' }, [swatch, slider, readout])
@@ -71,7 +71,7 @@
       readout.textContent = `${slider.value} px`
       swatch.value = pickerColour('ink')
       // The swatch says which value is in effect, as Settings' field does.
-      swatch.title = `Color: ${lookStateName('ink')}. The default color is set in More settings.`
+      swatch.title = `Colour: ${lookStateName('ink')}. The default colour is set in More settings.`
       // The picks and their Resets say why they are off, on the button, as a disabled button takes no hover of its own.
       const refusal = pickRefusal()
       for (const button of [pick, reset, pickRange, resetRangeButton]) {

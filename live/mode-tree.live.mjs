@@ -214,12 +214,13 @@ describe('the Mode card tree', () => {
     await reopen()
     await search().fill('notched')
     assert.deepEqual(await tree().locator('[role=treeitem][data-mode]:visible .ui-tname').allTextContents(), ['Arrow, thin black', 'Arrow, thin grey', 'Arrow, thin white'])
+    assert.equal(await tree().locator('[role=treeitem][data-submode=arrow_N_G]:visible').getAttribute('title'), 'Notched arrow: shape at the cursor; digits pick its variant.')
     await opened.page.keyboard.press('Escape')
   })
 
   it('finds a symbol by words its sub-mode name holds, and credits no hint to Penpa+ for words that may be ours', async () => {
     await reopen()
-    await search().fill('digital digits black')
+    await search().fill('segment digits black')
     const row = tree().locator('[role=treeitem][data-submode="degital_B"]:visible')
     assert.equal(await row.count(), 1)
     assert.equal(await row.locator('.ui-tmatch').isVisible(), false)
@@ -665,9 +666,9 @@ describe('Symbols and marks in the tree', () => {
     assert.deepEqual(await childrenOf('Arrow, fat'), ['Arrow, fat black', 'Arrow, fat grey', 'Arrow, fat white'])
     assert.deepEqual(await childrenOf('Edge arrows'), ['Edge arrows, black', 'Edge arrows, grey', 'Edge arrows, green'])
     assert.deepEqual(await childrenOf('Signs and small marks'), [
-      '○ △ □ ×', 'Cross arms', 'Lines in a cell', 'Frame lines', 'Bars', 'Corner triangles', 'Maths signs', 'Inequality signs', 'Segment digit'
+      '○ △ □ ×', 'Cross arms', 'Lines in a cell', 'Frame lines', 'Bars', 'Corner triangles', 'Maths signs', 'Inequality signs', 'Segment digits'
     ])
-    assert.deepEqual(await childrenOf('Segment digit'), ['Segment digit, black', 'Segment digit, green', 'Segment digit, grey', 'Segment digit, outline'])
+    assert.deepEqual(await childrenOf('Segment digits'), ['Segment digit, black', 'Segment digit, green', 'Segment digit, grey', 'Segment digit, outline'])
     assert.deepEqual(await childrenOf('Ship'), ['Battleship Black', 'Battleship Grey', 'Battleship White', 'Ship, curvy, black', 'Ship, curvy, grey', 'Ship, curvy, white'])
     assert.deepEqual((await childrenOf('Genre symbols')).slice(0, 3), ['Ship', 'Kakuro clue box', 'Trees, tents, water, fish'])
   })

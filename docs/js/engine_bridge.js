@@ -817,7 +817,7 @@
     trileft: 'Triangle left',
     diamond: 'Diamond',
     ox: '○ △ □ ×',
-    degital: 'Digital digits'
+    degital: 'Segment digits'
   }
   // The Composite tools that show Penpa+'s line / edge style box (subcombimode in class_p.js).
   const COMPOSITE_LINE_STYLE = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents']
@@ -1281,7 +1281,7 @@
 
   // import_url's own test for a puzz.link-style link.
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
-  const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, such as one ending in ?m=edit&p=… or #m=edit&p=…'
+  const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.'
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
