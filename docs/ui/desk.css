@@ -628,3 +628,6 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-share-status, .ui-share-problem { margin: 8px 0 0; min-height: 1.2em; }
 .ui-share-problem { color: var(--wa-color-danger-on-quiet); }
 .ui-share-problem[hidden] { display: none; }
+.ui-load-form { display: flex; flex-direction: column; gap: 8px; }
+.ui-load-problem { margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
+.ui-load-problem[hidden] { display: none; }

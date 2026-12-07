@@ -43,6 +43,7 @@
       "errorMsg",
       "getCookie",
       "setCookie",
+      "import_puzzlink",
       "import_url",
       "localforage",
       "make_class",
