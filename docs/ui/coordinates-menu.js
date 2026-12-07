@@ -5,7 +5,7 @@
   'use strict'
 
   const { el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
+  const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, SIZE_HINT, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
   const ICON = '<svg width="16" height="16" viewBox="-0.5 -0.5 17 17" aria-hidden="true">' +
@@ -41,7 +41,7 @@
     const sides = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Sides' }, [el('span', { class: 'ui-coordinates-name' }, ['Sides']), twoSides, fourSides])
 
     const swatch = el('input', { type: 'color', class: 'ui-coordinates-swatch', 'aria-label': 'Color' })
-    const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, tabindex: '-1' })
+    const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', title: SIZE_HINT, min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, tabindex: '-1' })
     const readout = el('span', { class: 'ui-coordinates-readout', 'aria-hidden': 'true' })
     const look = el('div', { class: 'ui-coordinates-row' }, [swatch, slider, readout])
 
@@ -68,7 +68,7 @@
       twoSides.setAttribute('aria-pressed', String(!far))
       fourSides.setAttribute('aria-pressed', String(far))
       slider.value = String(getLook('size'))
-      readout.textContent = `${slider.value}%`
+      readout.textContent = `${slider.value} px`
       swatch.value = pickerColour('ink')
       // The swatch says which value is in effect, as Settings' field does.
       swatch.title = `Color: ${lookStateName('ink')}. The default color is set in More settings.`
@@ -155,9 +155,9 @@
 
     // Each step draws and refits; the value is saved when the drag ends (a key's step ends at once, so it saves at once).
     slider.addEventListener('input', () => {
-      const percent = Number(slider.value)
-      readout.textContent = `${percent}%`
-      previewSize(percent)
+      const px = Number(slider.value)
+      readout.textContent = `${px} px`
+      previewSize(px)
     })
     slider.addEventListener('change', () => setLook('size', Number(slider.value)))
     slider.addEventListener('pointerdown', () => {

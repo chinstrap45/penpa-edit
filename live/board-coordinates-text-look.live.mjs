@@ -32,12 +32,12 @@ const BLACK = 'rgb(0, 0, 0)'
 const OLD_GUTTER = 'rgb(228, 225, 216)'
 
 describe('the board coordinates\' look', () => {
-  it('is quiet on a fresh browser: top and left, 60% of 19px, #8a8a8a, not bold, no band in light', async () => {
+  it('is quiet on a fresh browser: top and left, 11 px, #8a8a8a, not bold, no band in light', async () => {
     const { context, page } = await open()
     await flipSettingsSwitch(page, SWITCH)
     const look = await read(page)
     assert.deepEqual(look.sides, ['start'])
-    assert.ok(Math.abs(look.fontSize - 11.4) < 0.05, `font size ${look.fontSize}`)
+    assert.equal(look.fontSize, 11)
     assert.equal(look.color, 'rgb(138, 138, 138)')
     assert.equal(look.weight, '400')
     assert.equal(look.ground, look.card, 'the gutter is the board card\'s own background, so no band shows')
@@ -58,10 +58,10 @@ describe('the board coordinates\' look', () => {
     assert.equal(await stored(page, KEYS.marker), '1')
     await showTheme(page, 'dark')
     assert.equal((await read(page)).color, 'rgb(243, 244, 246)', 'today\'s ink in dark')
-    await page.evaluate((k) => window.boardView.setLook('size', 60), KEYS.size)
+    await page.evaluate(() => window.boardView.setLook('size', 14))
     await page.reload()
     await waitForDesk(page)
-    assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 60, 'a change sticks and the step does not run again')
+    assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 14, 'a change sticks and the step does not run again')
     await context.close()
   })
 
@@ -79,14 +79,13 @@ describe('the board coordinates\' look', () => {
     await context.close()
   })
 
-  for (const percent of [20, 60, 100, 120]) {
-    it(`sizes the label and the gutter together at ${percent}%, clipping no label`, async () => {
+  for (const px of [8, 11, 24]) {
+    it(`sizes the label and the gutter together at ${px} px, clipping no label`, async () => {
       const { context, page } = await open()
       await flipSettingsSwitch(page, SWITCH)
-      await page.evaluate((p) => window.boardView.setLook('size', p), percent)
-      await settleTo(async () => Math.round((await read(page)).gutter * 100), Math.round(30 * percent), 'the gutter follows the size')
+      await page.evaluate((p) => window.boardView.setLook('size', p), px)
+      await settleTo(async () => (await read(page)).fontSize, px, 'the label takes the size')
       const look = await read(page)
-      assert.ok(Math.abs(look.fontSize - 19 * percent / 100) < 0.05, `font size ${look.fontSize}`)
       assert.ok(Math.abs(look.gutter / look.fontSize - 30 / 19) < 0.02, 'the gutter keeps 30/19 of the font size')
       const clipped = await page.evaluate(() => {
         const box = document.querySelector('.ui-card-board .ui-body > .ui-coordinates-on').getBoundingClientRect()
@@ -99,6 +98,46 @@ describe('the board coordinates\' look', () => {
       await context.close()
     })
   }
+
+  it('multiplies the size by the page\'s text scale', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', contextOptions: { viewport: { width: 3840, height: 2160 } } })
+    await flipSettingsSwitch(page, SWITCH)
+    await page.evaluate(() => window.boardView.setLook('size', 20))
+    await settleTo(async () => (await read(page)).fontSize, 30, '20 px at text scale 1.5')
+    assert.ok(Math.abs((await read(page)).gutter - 20 * 1.5 * 30 / 19) < 0.05, 'the gutter scales with it')
+    await context.close()
+  })
+
+  // A browser that already had its look migrated and then chose a size in percent.
+  const percentSaved = (percent) => ({ [KEYS.coordinates]: '1', [KEYS.marker]: '1', [KEYS.sizePercentV1]: String(percent) })
+
+  for (const [percent, px] of [[60, 11], [100, 19], [20, 8], [120, 23]]) {
+    it(`converts a saved ${percent}% to ${px} px`, async () => {
+      const { context, page } = await open(percentSaved(percent))
+      assert.equal(await stored(page, KEYS.size), String(px))
+      assert.equal((await read(page)).fontSize, px)
+      await context.close()
+    })
+  }
+
+  it('converts no percent the old control could not have saved', async () => {
+    for (const percent of [0, 63, 1000]) {
+      const { context, page } = await open(percentSaved(percent))
+      assert.equal(await stored(page, KEYS.size), null, `${percent}%`)
+      assert.equal((await read(page)).fontSize, 11, `${percent}%`)
+      await context.close()
+    }
+  })
+
+  it('does not read the percent key again after the conversion, even once the size is back at its default', async () => {
+    const { context, page } = await open(percentSaved(100))
+    await page.evaluate(() => window.boardView.resetLook('size'))
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await stored(page, KEYS.size), null)
+    assert.equal((await read(page)).fontSize, 11)
+    await context.close()
+  })
 
   describe('the label colour has three states, in both themes', () => {
     it('reads the quiet default, a chosen colour and the page text colour', async () => {
@@ -195,11 +234,11 @@ describe('the board coordinates\' look', () => {
       await showSection(page, 'Page')
       const size = page.locator('wa-dialog[open] wa-select[label="Coordinate font size"]')
       await size.evaluate((node) => {
-        node.value = '80'
+        node.value = '15'
         node.dispatchEvent(new Event('change'))
       })
-      await settleTo(async () => Math.round((await read(page)).fontSize * 100) / 100, 15.2, 'the size applies')
-      assert.equal(await stored(page, KEYS.size), '80')
+      await settleTo(async () => (await read(page)).fontSize, 15, 'the size applies')
+      assert.equal(await stored(page, KEYS.size), '15')
       const keys = [KEYS.ink, KEYS.band, KEYS.highlight]
       for (const [i, label] of FIELDS.entries()) {
         const picker = page.locator(`wa-dialog[open] input[aria-label="${label}"]`)
@@ -209,6 +248,19 @@ describe('the board coordinates\' look', () => {
         assert.equal(await stored(page, keys[i]), null, `${label}: Default removes the key`)
       }
       assert.equal((await read(page)).color, 'rgb(138, 138, 138)')
+      await context.close()
+    })
+
+    it('offers 8 to 24 px, shows 11 px on a fresh browser and says the size is at normal page size', async () => {
+      const { context, page } = await open()
+      await flipSettingsSwitch(page, SWITCH)
+      await openSettings(page)
+      await showSection(page, 'Page')
+      const size = page.locator('wa-dialog[open] wa-select[label="Coordinate font size"]')
+      const read = await size.evaluate((node) => ({ value: node.value, options: [...node.querySelectorAll('wa-option')].map((o) => o.textContent), title: node.title }))
+      assert.equal(read.value, '11')
+      assert.deepEqual(read.options, Array.from({ length: 17 }, (_, i) => `${i + 8} px`))
+      assert.match(read.title, /at normal page size/)
       await context.close()
     })
 
