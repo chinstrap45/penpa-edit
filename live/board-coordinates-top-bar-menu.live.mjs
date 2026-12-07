@@ -3,23 +3,16 @@
 // Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme } from './page.mjs'
+import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme, COORDINATE_KEYS } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
-import { boardLinkOf } from './board-coordinates.mjs'
+import { boardLinkOf, isMenuShut } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
-const KEYS = {
-  coordinates: 'chinstrap-solve-grid-numbers-v1',
-  sides: 'chinstrap-solve-labels-all-sides-v2',
-  size: 'chinstrap-solve-coordinates-size-v1',
-  ink: 'chinstrap-solve-coordinates-ink-v1',
-  marker: 'chinstrap-solve-coordinates-look-migrated-v1'
-}
+const KEYS = COORDINATE_KEYS
 // Labels on, with the one-time migration of an older browser's look already done, so the look is the quiet default.
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
-const HOLD_MS = 700
 const BUTTON = 'Board coordinates'
 const ARROW = 'Board coordinates options'
 
@@ -29,7 +22,7 @@ const arrow = (page) => page.getByRole('button', { name: ARROW, exact: true })
 const menu = (page) => page.locator('wa-dropdown.ui-coordinates-menu')
 const isOpen = (page) => menu(page).evaluate((node) => node.open)
 // Shut for good: Web Awesome ignores an open that comes while its hide animation still runs.
-const isClosed = (page) => menu(page).evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
+const isClosed = isMenuShut
 const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
 const pressed = (page) => button(page).getAttribute('aria-pressed')
 const sidesOf = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort())
@@ -96,10 +89,26 @@ describe('the Board coordinates button', () => {
     const box = await button(page).boundingBox()
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
     await page.mouse.down()
-    await page.waitForTimeout(HOLD_MS)
     await settleTo(() => isOpen(page), true, 'a hold opens it')
     await page.mouse.up()
     assert.equal(await stored(page, KEYS.coordinates), '1', 'the release of a hold does not toggle')
+  })
+
+  it('a hold released off the button leaves the next Enter on it a toggle', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    const box = await button(page).boundingBox()
+    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
+    await page.mouse.down()
+    await settleTo(() => isOpen(page), true, 'a hold opens it')
+    await page.mouse.move(box.x - 3 * box.width, box.y + box.height / 2)
+    await page.mouse.up()
+    await page.keyboard.press('Escape')
+    await settleTo(() => isClosed(page), true)
+    assert.equal(await pressed(page), 'true')
+    await button(page).focus()
+    await page.keyboard.press('Enter')
+    await settleTo(() => pressed(page), 'false', 'the first Enter turns the labels off')
   })
 
   it('a Sides chip changes the sides at once, saves, and leaves the menu open', async () => {

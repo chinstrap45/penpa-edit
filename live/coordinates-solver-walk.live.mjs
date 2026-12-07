@@ -1,9 +1,9 @@
 // One solver's walk through the board coordinates on solve.html, as a solver drives them: the top-bar labels button, the quiet
-// look, 4 sides from the menu, Pick, Letters, Pick range, the corner name, and all of it kept through a reload. Each feature has its
+// look, 4 sides from the menu, Pick, Letters, Pick range, the corner name, and the sides, the pick and the range kept through a reload. Each feature has its
 // own file; this one guards them working together.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openSolvePage, useBrowser, flipSettingsSwitch, useTool } from './page.mjs'
+import { openSolvePage, useBrowser, flipSettingsSwitch, useTool, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { CORNER_SWITCH, LETTERS_SWITCH, boardLinkOf } from './board-coordinates.mjs'
 
@@ -27,7 +27,7 @@ const drag = async (page, from, to) => { await page.mouse.move(from.x, from.y); 
 const numbers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i))
 
 describe('board coordinates, one solver\'s walk', () => {
-  it('a new solver turns the labels on from the top bar, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps it all through a reload', async () => {
+  it('a new solver turns the labels on from the top bar, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps the sides, the pick and the range through a reload', async () => {
     const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
     const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
 
@@ -79,11 +79,13 @@ describe('board coordinates, one solver\'s walk', () => {
     const nameSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize))
     assert.ok(nameSize >= 10, `the corner name is at least 10px, got ${nameSize}`)
 
-    // A reload keeps the pick, the range and every setting.
+    // A reload keeps the sides, the pick (the range's labels count from it) and the range.
     await page.reload()
-    await page.waitForFunction(() => typeof pu !== 'undefined' && document.querySelectorAll('.ui-grid-coordinate').length > 0)
-    await settleTo(() => texts(page, 'column'), numbers(1, 5), 'the range and pick after a reload')
-    assert.deepEqual(await texts(page, 'column', 'end'), numbers(1, 5), '4 sides after a reload')
+    await waitForDesk(page)
+    await settleTo(() => texts(page, 'column'), numbers(1, 5), 'the columns of the range, counted from the pick, after a reload')
+    assert.deepEqual(await texts(page, 'row'), numbers(1, 5), 'the rows of the range, counted from the pick, after a reload')
+    assert.deepEqual(await texts(page, 'column', 'end'), numbers(1, 5), 'bottom labels: 4 sides after a reload')
+    assert.deepEqual(await texts(page, 'row', 'end'), numbers(1, 5), 'right labels: 4 sides after a reload')
     await context.close()
   })
 })

@@ -34,9 +34,14 @@
   const LOOK = {
     size: { key: 'chinstrap-solve-coordinates-size-v1', fallback: 60, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in percent' },
     ink: { key: 'chinstrap-solve-coordinates-ink-v1', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
-    band: { key: 'chinstrap-solve-coordinates-band-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour' },
-    highlight: { key: 'chinstrap-solve-coordinates-highlight-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour' }
+    band: { key: 'chinstrap-solve-coordinates-band-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'default', pickerStart: '#ffffff' },
+    highlight: { key: 'chinstrap-solve-coordinates-highlight-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'band tint', pickerStart: '#e5e7eb' }
   }
+  // A colour control's words for an unset ink; the band's and highlight's are `unsetName` above. Their `pickerStart` is the #rrggbb a colour picker
+  // shows while they are unset: desk.css's default (the white board fill, the translucent selection tint) as near as a #rrggbb comes, not what is drawn.
+  const INK_UNSET_NAME = 'default'
+  // Sent on the window when an option changes, so other controls that show it (the top bar's coordinates button) follow it.
+  const OPTION_EVENT = 'ui-board-option'
   // What a browser that turned the coordinates on before the look was adjustable saw: the 19px bold labels on all four sides.
   const MIGRATED_KEY = 'chinstrap-solve-coordinates-look-migrated-v1'
   const LEGACY_LOOK = { size: 100, ink: PAGE_TEXT_INK, band: '#e4e1d8' }
@@ -94,6 +99,17 @@
     return ink === null ? QUIET_INK[theme] : ink === PAGE_TEXT_INK ? TEXT_INK[theme] : ink
   }
 
+  const pageTheme = () => (document.querySelector('.ui-root').classList.contains('ui-dark') ? 'dark' : 'light')
+
+  // The #rrggbb a colour picker shows for the look `name`: the ink in force on the page's theme, else the saved colour or its picker start.
+  const pickerColour = (name) => (name === 'ink' ? inkColour(pageTheme()) : getLook(name) ?? LOOK[name].pickerStart)
+
+  // What a colour control calls the state of the look `name`: unset, the page's text colour, or the saved colour.
+  function lookStateName (name) {
+    const value = getLook(name)
+    return value === null ? (name === 'ink' ? INK_UNSET_NAME : LOOK[name].unsetName) : value === PAGE_TEXT_INK ? 'page text color' : value
+  }
+
   // A size the size slider is dragging through, drawn but not yet saved.
   let sizePreview = null
 
@@ -123,10 +139,7 @@
     storeFlag(key, JSON.stringify(value), value !== fallback)
     showLook()
     if (name === 'size') {
-      drawCoordinates()
-      if (!isZoomed) {
-        fitBoard()
-      }
+      redrawAndRefit()
     }
   }
 
@@ -134,10 +147,7 @@
   function previewSize (percent) {
     sizePreview = percent
     showLook()
-    drawCoordinates()
-    if (!isZoomed) {
-      fitBoard()
-    }
+    redrawAndRefit()
   }
 
   const resetLook = (name) => setLook(name, LOOK[name].fallback)
@@ -235,8 +245,9 @@
     const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    // The labelled range cuts labels, not the gutter: the bands are laid out from every label the grid has.
-    const drawn = axes ? withinRange(labels, shownRange()) : labels
+    // The labelled range cuts labels, not the gutter: the bands are laid out from every label the grid has. The range is the saved one through
+    // both presses of Pick range too, so the labels change once, when the second press saves.
+    const drawn = axes ? withinRange(labels, savedRangeInGrid()) : labels
     // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
     const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
@@ -274,15 +285,15 @@
   }
 
   // The name of the cells the board marks, in the labels' own numbers: `r3c5`, `r3c567` for cells of one row, `r357c5` for one column, `N cells` otherwise,
-  // and nothing for none. A run with a label that is not a single digit or letter (10, 0, -1, AA) has commas between its labels. A cell outside the labelled range has no
-  // label and is left out.
+  // and nothing for none. A run with a label that is not a single digit from 1 to 9 (10, 0, -1, or a letter) has commas between its labels: `rA,B,1c5`. A cell outside
+  // the labelled range has no label and is left out.
   function cornerNameOf (cells, box) {
     const own = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
     const labelAt = (axis, px) => own(axis).find((l) => Math.abs(l.at + (axis === 'column' ? box.left : box.top) - px) <= LABEL_MATCH_PX)
     const named = cells.map((c) => ({ column: labelAt('column', c.column), row: labelAt('row', c.row) })).filter((c) => c.column && c.row)
     const run = (axis) => {
       const labels = [...new Set(named.map((c) => c[axis]))].sort((a, b) => a.at - b.at).map((l) => l.text)
-      return labels.join(labels.every((text) => /^[1-9A-Z]$/.test(text)) ? '' : ',')
+      return labels.join(labels.every((text) => /^[1-9]$/.test(text)) ? '' : ',')
     }
     const [columns, rows] = ['column', 'row'].map((axis) => new Set(named.map((c) => c[axis])).size)
     if (named.length === 0) {
@@ -316,7 +327,7 @@
 
   // Where the corner name goes, the card's visible box being where it must stay. Left from the corner square's right edge when it fits there; else wholly
   // above the top gutter, in the margin over the column labels, its left edge at the square's or as far right as keeps it in the box. With no room above
-  // either (the board slid to the box's top) it takes the left place, clipped.
+  // (the board slid to the box's top) it stays at gutter height and moves right until it is wholly in the box, over the first column labels: never clipped.
   function placeCornerName () {
     if (!cornerName || !cornerName.node.isConnected) {
       return
@@ -327,10 +338,13 @@
     const box = coordinatesLayer.getBoundingClientRect()
     const square = { left: box.left + slides.x, top: box.top + slides.y }
     const textLeft = square.left + gutter - width
-    const isLeft = width <= gutter || textLeft >= view.left || square.top - view.top < height
     node.classList.toggle('ui-grid-corner-name-over', width > gutter)
-    if (isLeft) {
+    if (width <= gutter || textLeft >= view.left) {
       node.style.translate = ''
+      return
+    }
+    if (square.top - view.top < height) {
+      node.style.translate = `${view.left - textLeft}px 0px`
       return
     }
     const left = Math.max(view.left, Math.min(square.left, view.right - width))
@@ -364,8 +378,8 @@
   // How near two neighbouring labels' ink may come, as a share of the font size, before a faint divider is drawn between them.
   const DIVIDER_CROWD = 0.25
 
-  // Draws a hairline at every boundary between two neighbouring labels, on both axes and every side drawn, when the labels of either axis crowd (controller ruling, #706:
-  // crowding is decided once per board, so a board with one crowded axis is divided on both), behind the labels so the selection band paints over them.
+  // Draws a hairline at every boundary between two neighbouring labels, on both axes and every side drawn, when the labels of either axis crowd: crowding is
+  // decided once per board, so a board with one crowded axis is divided on both. Behind the labels, so the selection band paints over them.
   // The boundary is halfway between the two labels' centres, which are the cell centres, so it lies on the grid's own cell boundary.
   // Each axis is judged from its start side's labels, which the far side repeats.
   function drawDividers () {
@@ -475,9 +489,16 @@
       }
       localStorage.setItem(indexKey, JSON.stringify(ids))
     }
+    // The value last warned about, so a value outside the grid warns once.
+    let warned = null
     return {
       key,
-      warned: null,
+      warnOnce (value, message) {
+        if (warned !== value) {
+          warned = value
+          console.warn(message)
+        }
+      },
       read () {
         if (!isRead) {
           isRead = true
@@ -523,10 +544,7 @@
     if (fits(value, size)) {
       return value
     }
-    if (store.warned !== value) {
-      store.warned = value
-      console.warn(`${store.key()} holds ${says(value)}, which is outside the puzzle's ${size.rows} x ${size.columns} grid. It is read as ${none}.`)
-    }
+    store.warnOnce(value, `${store.key()} holds ${says(value)}, which is outside the puzzle's ${size.rows} x ${size.columns} grid. It is read as ${none}.`)
     return null
   }
 
@@ -537,9 +555,6 @@
   const shownPick = () => (isPicking && !isPickingRange && pointed) || savedPickInGrid()
 
   const rangeBetween = (a, b) => ({ row1: Math.min(a.row, b.row), col1: Math.min(a.col, b.col), row2: Math.max(a.row, b.row), col2: Math.max(a.col, b.col) })
-
-  // The range the labels are cut to: the saved one, through both presses of Pick range too, so the labels change once, when the second press saves.
-  const shownRange = savedRangeInGrid
 
   // The labels of the rows and columns inside the range, numbered as they were: a cut label leaves the others where they are.
   function withinRange (labels, range) {
@@ -556,17 +571,17 @@
     return { columns: keep(labels.columns, full.columns, range.col1, range.col2), rows: keep(labels.rows, full.rows, range.row1, range.row2) }
   }
 
-  // The cell at a viewport point as a pick, or null for a point off the cells (the margin, a label, a band).
+  // The cell at a viewport point as a pick, or null for a point off the board's visible cells: outside the Board card's body (the header, the
+  // top bar, another card, where a zoomed board's hidden cells lie), or on its margin, a label or a band.
   function cellAtPoint (x, y, target) {
     const axes = engine.getGridAxes()
-    if (!axes || (target instanceof Element && target.closest('.ui-grid-coordinate, .ui-gutter-band'))) {
+    if (!axes || !(target instanceof Element) || !body.contains(target) || target.closest('.ui-grid-coordinate, .ui-gutter-band')) {
       return null
     }
     const near = (ats, at) => {
       const gaps = ats.slice(1).map((v, i) => v - ats[i])
       const half = (gaps.length ? Math.min(...gaps) : cellPx) / 2
-      const i = ats.findIndex((v) => Math.abs(v - at) <= half)
-      return i
+      return ats.findIndex((v) => Math.abs(v - at) <= half)
     }
     const [column, row] = [near(axes.columns, x), near(axes.rows, y)]
     const cropped = engine.getState().croppedCells
@@ -583,17 +598,16 @@
 
   // The fill: the pointed cell, or in the range's pick mode the rectangle from the first press to the pointer.
   function pickLayer (box) {
-    const nodes = []
     const from = isPickingRange ? (rangeFirst ?? pointed) : pointed
-    if (from) {
-      const axes = engine.getGridAxes()
-      const cropped = engine.getState().croppedCells
-      const { row1, col1, row2, col2 } = rangeBetween(from, (isPickingRange && rangeFirst && pointed) || from)
-      const [x1, y1, x2, y2] = [axes.columns[col1 - cropped], axes.rows[row1 - cropped], axes.columns[col2 - cropped], axes.rows[row2 - cropped]]
-      const half = (axes.columns.length > 1 ? axes.columns[1] - axes.columns[0] : cellPx) / 2
-      nodes.push(el('div', { class: 'ui-pick-shade', style: `left:${x1 - half - box.left}px;top:${y1 - half - box.top}px;width:${x2 - x1 + 2 * half}px;height:${y2 - y1 + 2 * half}px` }))
+    if (!from) {
+      return []
     }
-    return nodes
+    const axes = engine.getGridAxes()
+    const cropped = engine.getState().croppedCells
+    const { row1, col1, row2, col2 } = rangeBetween(from, (isPickingRange && rangeFirst && pointed) || from)
+    const [x1, y1, x2, y2] = [axes.columns[col1 - cropped], axes.rows[row1 - cropped], axes.columns[col2 - cropped], axes.rows[row2 - cropped]]
+    const half = (axes.columns.length > 1 ? axes.columns[1] - axes.columns[0] : cellPx) / 2
+    return [el('div', { class: 'ui-pick-shade', style: `left:${x1 - half - box.left}px;top:${y1 - half - box.top}px;width:${x2 - x1 + 2 * half}px;height:${y2 - y1 + 2 * half}px` })]
   }
 
   const isSamePick = (a, b) => a === b || (a && b && a.row === b.row && a.col === b.col)
@@ -692,28 +706,28 @@
 
   function setPick (pick) {
     originStore.set(pick)
-    afterPickChange()
+    redrawAndRefit()
   }
 
   // Forgets this puzzle's pick: label 1 goes back to where "Number the inner grid only" puts it.
   function resetPick () {
     originStore.forget()
-    afterPickChange()
+    redrawAndRefit()
   }
 
   function setRange (range) {
     rangeStore.set(range)
-    afterPickChange()
+    redrawAndRefit()
   }
 
   // Forgets this puzzle's labelled range, and only it: every row and column is labelled again.
   function resetRange () {
     rangeStore.forget()
-    afterPickChange()
+    redrawAndRefit()
   }
 
-  // The labels' count moves the gutter's width (a wider number), so the board is refitted unless the solver zoomed.
-  function afterPickChange () {
+  // Draws the labels again and refits the board to their gutter (its width follows the size and the widest label), unless the solver zoomed.
+  function redrawAndRefit () {
     drawCoordinates()
     if (!isZoomed) {
       fitBoard()
@@ -732,10 +746,7 @@
 
   function storeAndRefit (key, value, on) {
     storeFlag(key, value, on)
-    drawCoordinates()
-    if (!isZoomed) {
-      fitBoard()
-    }
+    redrawAndRefit()
   }
 
   function setWanted (name, wanted) {
@@ -756,8 +767,7 @@
     } else {
       storeAndRefit(key, stored, wanted === storedIsOn)
     }
-    // Other controls that show the option (the top bar's coordinates button) follow it.
-    window.dispatchEvent(new Event('ui-board-option'))
+    window.dispatchEvent(new Event(OPTION_EVENT))
   }
 
   const getBrightness = () => readStored(BRIGHTNESS_KEY, (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
@@ -953,13 +963,12 @@
     pickRefusal,
     SIZE_CHOICES,
     getLook,
-    PAGE_TEXT_INK,
-    QUIET_INK,
-    TEXT_INK,
     setLook,
     previewSize,
-    inkColour,
+    pickerColour,
+    lookStateName,
     resetLook,
+    OPTION_EVENT,
     BRIGHTNESS_CHOICES,
     getBrightness,
     setBrightness

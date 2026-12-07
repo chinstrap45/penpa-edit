@@ -1,23 +1,20 @@
 // The top bar's Board coordinates button and its menu: a click on the button toggles the labels, and the corner arrow, a right-click or
-// a hold opens the menu of Sides, Size and Color. The menu is a wa-dropdown, as the Cards menu is, but with controls in place of items,
+// a hold opens the menu: Sides; Color and Size; Row 1, column 1 (Pick, Reset); Labelled cells (Pick range, Reset); More settings. The menu is a wa-dropdown, as the Cards menu is, but with controls in place of items,
 // so every way of opening it is ours. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, getLook, setLook, previewSize, inkColour, PAGE_TEXT_INK } = window.boardView
+  const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   const ICON = '<path d="M2.5 5h11M2.5 11h11"/><path d="M5.5 2.5v11M10.5 2.5v11"/>'
   const CHEVRON = '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 2.75 4 5.25l2.5-2.5"/></svg>'
   const HOLD_MS = 500
-  const OPTION_CHANGED = 'ui-board-option'
   const SETTINGS_SECTION = 'Page'
   const SETTINGS_SWITCH = 'coordinates'
 
   const [SIZE_MIN, SIZE_MAX] = [SIZE_CHOICES[0], SIZE_CHOICES.at(-1)]
   const SIZE_STEP = SIZE_CHOICES[1] - SIZE_CHOICES[0]
-
-  const pageTheme = () => (document.querySelector('.ui-root').classList.contains('ui-dark') ? 'dark' : 'light')
 
   onDeskReady(({ bar }) => {
     const toggle = iconButton(ICON, 'Board coordinates', () => {
@@ -58,8 +55,7 @@
 
     const controls = () => [twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
 
-    // The swatch says which value is in effect, as Settings' field does: the quiet default, a color, or the page's text color.
-    const inkName = () => ({ null: 'default', [PAGE_TEXT_INK]: 'page text color' }[getLook('ink')] ?? getLook('ink'))
+    const focusFirstOnShow = () => menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
 
     function showMenu () {
       const far = isWanted('farLabels')
@@ -67,9 +63,9 @@
       fourSides.setAttribute('aria-pressed', String(far))
       slider.value = String(getLook('size'))
       readout.textContent = `${slider.value}%`
-      swatch.value = inkColour(pageTheme())
-      const title = `Color: ${inkName()}. The default color is set in More settings.`
-      swatch.title = title
+      swatch.value = pickerColour('ink')
+      // The swatch says which value is in effect, as Settings' field does.
+      swatch.title = `Color: ${lookStateName('ink')}. The default color is set in More settings.`
       // The picks and their Resets say why they are off, on the button, as a disabled button takes no hover of its own.
       const refusal = pickRefusal()
       for (const button of [pick, reset, pickRange, resetRangeButton]) {
@@ -89,7 +85,8 @@
       toggle.node.classList.toggle('is-on', on)
     }
 
-    // A hold that opened the menu also ends in a click, which is not a press on the button.
+    // A hold that opened the menu and is released on the button also ends in a click, which is not a press on the button. Released anywhere
+    // else it brings no click, so the flag is cleared once the release's own click, if any, has gone by.
     let held = false
     let holdTimer = null
     let lastPressWasOnBoard = false
@@ -100,7 +97,7 @@
       showMenu()
       menu.open = true
       if (focusFirst) {
-        menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
+        focusFirstOnShow()
       }
     }
 
@@ -110,6 +107,12 @@
       if (e.button === 0) {
         holdTimer = setTimeout(() => {
           held = true
+          const types = ['pointerup', 'pointercancel']
+          const release = () => {
+            types.forEach((type) => window.removeEventListener(type, release, true))
+            setTimeout(() => { held = false })
+          }
+          types.forEach((type) => window.addEventListener(type, release, true))
           openMenu(false)
         }, HOLD_MS)
       }
@@ -132,7 +135,7 @@
       if (!menu.open) {
         showMenu()
         if (e.detail === 0) {
-          menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
+          focusFirstOnShow()
         }
       }
     })
@@ -215,7 +218,7 @@
       }
     })
 
-    window.addEventListener(OPTION_CHANGED, showPressed)
+    window.addEventListener(OPTION_EVENT, showPressed)
     bar.append(split)
     showPressed()
   })

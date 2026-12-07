@@ -5,7 +5,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, cellSize, COORDINATE_KEYS } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
 import { BOXED_SPACE_LINK } from './boxed-space-link.mjs'
@@ -350,15 +350,15 @@ describe('board coordinates dividers', () => {
     }
     const drawnSides = (await page.evaluate(labelsInPage)).map((l) => l.side)
     assert.deepEqual([...new Set(lines.map((d) => d.side))].sort(), [...new Set(drawnSides)].sort(), 'every side drawn has dividers, and no other')
-    assert.ok(lines.every((d) => d.events === 'none'), 'a press goes through a divider')
-    assert.ok(lines.every((d) => d.colour === 'rgba(0, 0, 0, 0.06)'), 'black at 6% in light')
+    assert.deepEqual([...new Set(lines.map((d) => d.events))], ['none'], 'a press goes through a divider')
+    assert.deepEqual([...new Set(lines.map((d) => d.colour))], ['oklch(0 0 0 / 0.06)'], 'black at 6% in light')
     await showTheme(page, 'dark')
-    assert.ok((await page.evaluate(dividersInPage)).every((d) => d.colour === 'rgba(255, 255, 255, 0.06)'), 'white at 6% in dark')
+    assert.deepEqual([...new Set((await page.evaluate(dividersInPage)).map((d) => d.colour))], ['oklch(1 0 0 / 0.06)'], 'white at 6% in dark')
     await context.close()
   })
 
   it('show on all four sides when the labels are, and not on a 9x9 at any size', async () => {
-    const wide = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true, look: 'new', storage: { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v2': '1' } })
+    const wide = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true, look: 'new', storage: { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sides]: '1' } })
     assert.deepEqual([...new Set((await wide.page.evaluate(dividersInPage)).map((d) => d.side))].sort(), ['end', 'start'])
     await wide.context.close()
     const hex = await openSolvePage(browser(), await boardLink({ columns: 20, rows: 20, gridtype: 'hex' }), { served: true })
@@ -375,10 +375,10 @@ describe('board coordinates dividers', () => {
   })
 
   it('are decided once for the board: a crowded axis divides the other axis too, on each side drawn', async () => {
-    for (const storage of [{ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v2': '1' }, { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v1': 'off' }]) {
+    for (const storage of [{ [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sides]: '1' }, { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sidesV1]: 'off' }]) {
       const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 9 }), { served: true, look: 'new', storage })
       const lines = await page.evaluate(dividersInPage)
-      const sides = storage['chinstrap-solve-labels-all-sides-v2'] ? ['end', 'start'] : ['start']
+      const sides = storage[COORDINATE_KEYS.sides] ? ['end', 'start'] : ['start']
       for (const axis of ['column', 'row']) {
         for (const side of sides) {
           const n = lines.filter((d) => d.axis === axis && d.side === side).length

@@ -423,17 +423,32 @@ export async function loadLink (page, link) {
   await waitForDesk(page)
 }
 
+// The board coordinates' localStorage keys (docs/ui/board-view.js), named once for the live files.
+export const COORDINATE_KEYS = {
+  coordinates: 'chinstrap-solve-grid-numbers-v1',
+  sidesV1: 'chinstrap-solve-labels-all-sides-v1',
+  sides: 'chinstrap-solve-labels-all-sides-v2',
+  size: 'chinstrap-solve-coordinates-size-v1',
+  ink: 'chinstrap-solve-coordinates-ink-v1',
+  bold: 'chinstrap-solve-coordinates-bold-v1',
+  band: 'chinstrap-solve-coordinates-band-v1',
+  highlight: 'chinstrap-solve-coordinates-highlight-v1',
+  marker: 'chinstrap-solve-coordinates-look-migrated-v1'
+}
+// The light theme's coordinate gutter as the old look saved it.
+export const OLD_GUTTER_TINT = '#e4e1d8'
+
 // What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
 // coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
 // localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
 // reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
 export const OLD_COORDINATE_LOOK = {
-  'chinstrap-solve-coordinates-size-v1': '100',
-  'chinstrap-solve-coordinates-ink-v1': '"page-text"',
-  'chinstrap-solve-coordinates-band-v1': '"#e4e1d8"',
-  'chinstrap-solve-coordinates-bold-v1': '1',
-  'chinstrap-solve-labels-all-sides-v2': '1',
-  'chinstrap-solve-coordinates-look-migrated-v1': '1'
+  [COORDINATE_KEYS.size]: '100',
+  [COORDINATE_KEYS.ink]: '"page-text"',
+  [COORDINATE_KEYS.band]: JSON.stringify(OLD_GUTTER_TINT),
+  [COORDINATE_KEYS.bold]: '1',
+  [COORDINATE_KEYS.sides]: '1',
+  [COORDINATE_KEYS.marker]: '1'
 }
 
 export async function openSolvePage (browser, query, { look = 'old', storage = {}, contextOptions, ...options } = {}) {

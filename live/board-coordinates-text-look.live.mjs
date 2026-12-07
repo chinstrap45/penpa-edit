@@ -2,24 +2,14 @@
 // in Settings, and each field's Default button. `look: 'new'` opens a browser that never saw the old look.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool } from './page.mjs'
+import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { SWITCH, boardLinkOf, showTheme } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
-const KEYS = {
-  coordinates: 'chinstrap-solve-grid-numbers-v1',
-  sidesV1: 'chinstrap-solve-labels-all-sides-v1',
-  sides: 'chinstrap-solve-labels-all-sides-v2',
-  size: 'chinstrap-solve-coordinates-size-v1',
-  ink: 'chinstrap-solve-coordinates-ink-v1',
-  bold: 'chinstrap-solve-coordinates-bold-v1',
-  band: 'chinstrap-solve-coordinates-band-v1',
-  highlight: 'chinstrap-solve-coordinates-highlight-v1',
-  marker: 'chinstrap-solve-coordinates-look-migrated-v1'
-}
+const KEYS = COORDINATE_KEYS
 const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
 
 // What the first start label and the board box draw now.

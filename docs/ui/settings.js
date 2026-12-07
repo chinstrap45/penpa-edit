@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, SIZE_CHOICES, getLook, setLook, resetLook, PAGE_TEXT_INK, QUIET_INK, TEXT_INK, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
+  const { isWanted, setWanted, SIZE_CHOICES, getLook, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -67,6 +67,15 @@
     const panels = sections.map(([, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}` }, children))
     const rail = el('div', { class: 'ui-set-rail', role: 'tablist', 'aria-label': 'Sections', 'aria-orientation': 'vertical' }, tabs)
     const pane = el('div', { class: 'ui-set-pane' }, panels)
+    // A section that is not there is a caller's mistake, never a quiet move to another tab.
+    function indexOfSection (title) {
+      const index = sections.findIndex(([name]) => name === title)
+      if (index < 0) {
+        throw new Error(`Settings has no section named "${title}"`)
+      }
+      return index
+    }
+
     function choose (index) {
       tabs.forEach((tab, i) => {
         tab.setAttribute('aria-selected', String(i === index))
@@ -86,7 +95,7 @@
       choose(next)
       tabs[next].focus()
     })
-    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(Math.max(0, sections.findIndex(([name]) => name === title))) }
+    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(indexOfSection(title)) }
   }
 
   onDeskReady(({ bar, resetLayout }) => {
@@ -184,18 +193,14 @@
       SIZE_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
     sizeSelect.addEventListener('change', () => setLook('size', Number(sizeSelect.value)))
 
-    const isDarkPage = () => document.querySelector('.ui-root').classList.contains('ui-dark')
-    const pageTheme = () => (isDarkPage() ? 'dark' : 'light')
-    // A colour field says which of its states is in force: the default, a colour, or (the ink only) the page's text colour.
-    // `inForce` is the colour the page draws now, and `unsetName` what the field calls the unset state.
-    const colourField = (label, lookName, { inForce, unsetName }) => {
+    // A colour field says which of its states is in force: unset, a colour, or (the ink only) the page's text colour.
+    const colourField = (label, lookName) => {
       const picker = el('input', { type: 'color', 'aria-label': label })
       const state = el('span', { class: 'ui-colour-state' })
       const reset = el('wa-button', { size: 's' }, ['Default'])
       const show = () => {
-        const saved = getLook(lookName)
-        picker.value = inForce(saved)
-        state.textContent = saved === null ? unsetName : saved === PAGE_TEXT_INK ? 'page text color' : saved
+        picker.value = pickerColour(lookName)
+        state.textContent = lookStateName(lookName)
       }
       picker.addEventListener('input', () => {
         setLook(lookName, picker.value)
@@ -208,9 +213,9 @@
       return { show, row: el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [label]), state, picker, reset]) }
     }
     const colourFields = [
-      colourField('Coordinate color', 'ink', { inForce: (v) => (v === null ? QUIET_INK[pageTheme()] : v === PAGE_TEXT_INK ? TEXT_INK[pageTheme()] : v), unsetName: 'default' }),
-      colourField('Coordinate band color (light theme)', 'band', { inForce: (v) => v ?? '#ffffff', unsetName: 'default' }),
-      colourField('Highlight color', 'highlight', { inForce: (v) => v ?? '#e5e7eb', unsetName: 'band tint' })
+      colourField('Coordinate color', 'ink'),
+      colourField('Coordinate band color (light theme)', 'band'),
+      colourField('Highlight color', 'highlight')
     ]
     subSettings.push(...[el('div', { class: 'ui-sub-setting' }, [sizeSelect]), ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
     const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
@@ -280,7 +285,12 @@
         sections.chooseFirst()
       }
       dialog.open = true
-      optionSwitches.get(show)?.scrollIntoView({ block: 'nearest' })
+      if (show !== undefined) {
+        if (!optionSwitches.has(show)) {
+          throw new Error(`Settings has no option named "${show}"`)
+        }
+        optionSwitches.get(show).scrollIntoView({ block: 'nearest' })
+      }
     }
     window.uiSettings = { open: openDialog }
 

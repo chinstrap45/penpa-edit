@@ -45,58 +45,30 @@ describe('the board display options', () => {
   }
 })
 
-describe('the corner name switch (#699)', () => {
-  const switchIn = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: CORNER_SWITCH })
-  const showPage = async (page) => { await openSettings(page); await showSection(page, 'Page') }
+for (const [title, label] of [['the corner name switch (#699)', CORNER_SWITCH], ['the Letters switch (#698)', LETTERS_SWITCH]]) {
+  describe(title, () => {
+    const switchIn = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: label })
+    const showPage = async (page) => { await openSettings(page); await showSection(page, 'Page') }
 
-  it('is a sub-setting of the coordinates, hidden while they are off, and enabled on a square grid', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true })
-    await showPage(page)
-    assert.equal(await switchIn(page).isVisible(), false, 'hidden while the coordinates are off')
-    await closeSettings(page)
-    await flipSettingsSwitch(page, SWITCH)
-    await showPage(page)
-    assert.equal(await switchIn(page).isVisible(), true)
-    assert.equal(await switchIn(page).evaluate((n) => n.disabled), false)
-    await context.close()
+    it('is a sub-setting of the coordinates, hidden while they are off, and enabled on a square grid', async () => {
+      const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true })
+      await showPage(page)
+      assert.equal(await switchIn(page).isVisible(), false, 'hidden while the coordinates are off')
+      await closeSettings(page)
+      await flipSettingsSwitch(page, SWITCH)
+      await showPage(page)
+      assert.equal(await switchIn(page).isVisible(), true)
+      assert.equal(await switchIn(page).evaluate((n) => n.disabled), false)
+      await context.close()
+    })
+
+    it('is disabled, with a tooltip saying why, on a grid that is not square', async () => {
+      const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
+      await flipSettingsSwitch(page, SWITCH)
+      await showPage(page)
+      assert.equal(await switchIn(page).evaluate((n) => n.disabled), true)
+      assert.match(await switchIn(page).evaluate((n) => n.parentElement.title), /square cells/)
+      await context.close()
+    })
   })
-
-  it('is disabled, with a tooltip saying why, on a grid that is not square', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await showPage(page)
-    assert.equal(await switchIn(page).evaluate((n) => n.disabled), true)
-    assert.match(await switchIn(page).evaluate((n) => n.parentElement.title), /square cells/)
-    await context.close()
-  })
-})
-
-describe('the Letters switch (#698)', () => {
-  const switchIn = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: LETTERS_SWITCH })
-  const showPage = async (page) => { await openSettings(page); await showSection(page, 'Page') }
-
-  it('is a sub-setting of the coordinates, hidden while they are off, and enabled on a square grid', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true })
-    await showPage(page)
-    assert.equal(await switchIn(page).isVisible(), false, 'hidden while the coordinates are off')
-    await closeSettings(page)
-    await flipSettingsSwitch(page, SWITCH)
-    await showPage(page)
-    assert.equal(await switchIn(page).isVisible(), true)
-    assert.equal(await switchIn(page).evaluate((n) => n.disabled), false)
-    await context.close()
-  })
-
-  it('is disabled, with a tooltip saying why, on a grid that is not square', async () => {
-    const { context, page } = await open6Hex()
-    await flipSettingsSwitch(page, SWITCH)
-    await showPage(page)
-    assert.equal(await switchIn(page).evaluate((n) => n.disabled), true)
-    assert.match(await switchIn(page).evaluate((n) => n.parentElement.title), /square cells/)
-    await context.close()
-  })
-
-  async function open6Hex () {
-    return openSolvePage(browser(), await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
-  }
-})
+}

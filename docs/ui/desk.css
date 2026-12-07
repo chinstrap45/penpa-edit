@@ -215,8 +215,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
-.ui-gutter-divider { position: absolute; background: rgba(0, 0, 0, .06); pointer-events: none; }
-.ui-dark .ui-gutter-divider { background: rgba(255, 255, 255, .06); }
+.ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
+.ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .06); }
 .ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
 .ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
 .ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
@@ -238,8 +238,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
 /* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
-.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, rgba(17, 24, 39, .08)); }
-.ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, rgba(255, 255, 255, .15)); }
+.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
+.ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }
 .ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }
@@ -626,7 +626,7 @@ body { overflow: hidden; }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
 
-/* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu of Sides, Size and Color. */
+/* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu (coordinates-menu.js). */
 .ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
 .ui-coordinates-menu { display: block; position: absolute; right: 1px; bottom: 1px; }
 .ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
@@ -637,15 +637,15 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-coordinates-row { display: flex; align-items: center; gap: 8px; }
 .ui-coordinates-name { margin-right: auto; }
 .ui-coordinates-chip { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent-light); border-color: var(--ui-accent-light); color: #fff; }
+.ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent-light); border-color: var(--ui-accent-light); color: oklch(1 0 0); }
 .ui-coordinates-swatch { flex: none; width: 28px; height: 24px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
 .ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; }
 .ui-coordinates-readout { flex: none; min-width: 3.5ch; text-align: right; font-variant-numeric: tabular-nums; }
 .ui-coordinates-chip:disabled { opacity: .5; cursor: not-allowed; }
 /* Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
-.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: #fff4b8; color: #1f2937; font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-head .ui-pick-line[hidden] { display: none; }
-.ui-pick-shade { position: absolute; background: rgb(124 58 237 / .4); pointer-events: none; }
+.ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }

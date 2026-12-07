@@ -3,11 +3,11 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY } from './page.mjs'
+import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY, COORDINATE_KEYS } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { pointPixel } from './replay.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, isMenuShut } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -480,34 +480,58 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   })
 })
 
+// What the Pick and Pick range describes share: a grid with a framed inner grid inset in it, opened at the quiet look; its labels; and the menu.
+const openInsetBoard = async (board, storage) => openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, board), { served: true, look: 'new', storage })
+// A cell by its row and column counted from 0, on a grid `columns` wide with Penpa+'s two-cell margin.
+const cellOf = (columns) => (page, row, column) => pointPixel(page, (row + 2) * (columns + 4) + column + 2)
+const pressOf = (cellAt) => async (page, row, column) => {
+  const { x, y } = await cellAt(page, row, column)
+  await page.mouse.click(x, y)
+}
+const textsOf = async (page, axis, side = 'start') => (await page.evaluate(labelsInPage)).filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
+const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
+async function openCoordinatesMenu (page) {
+  await settleTo(() => isMenuShut(page), true, 'the menu is shut')
+  await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+}
+
 // The labels button menu's Pick and Reset (#696): a press on a cell makes it row 1, column 1, and every row and column the board shows is then labelled from it.
 describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const COLUMNS = 7
   const ROWS = 7
-  const NX0 = COLUMNS + 4
   const PICK_KEY = (id) => `chinstrap-solve-coordinates-pick-v1-${id}`
-  const ON = { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-look-migrated-v1': '1' }
+  const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
   // A 7 x 7 grid with a framed 5 x 5 inside it and a clue on its ring, so the ring is not cropped away.
-  const open = async (options = {}, storage = ON) => {
-    const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options })
-    return openSolvePage(browser(), link, { served: true, look: 'new', storage })
-  }
-  const cellAt = (page, row, column) => pointPixel(page, (row + 2) * NX0 + column + 2)
-  const texts = async (page, axis, side = 'start') => (await page.evaluate(labelsInPage)).filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
-  // Web Awesome ignores an open that comes while its hide animation still runs.
-  const menuIsShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
+  const open = (options = {}, storage = ON) => openInsetBoard({ columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options }, storage)
+  const cellAt = cellOf(COLUMNS)
+  const press = pressOf(cellAt)
+  const texts = textsOf
   const startPick = async (page) => {
-    await settleTo(() => menuIsShut(page), true, 'the menu is shut')
-    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await openCoordinatesMenu(page)
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
   }
-  const press = async (page, row, column) => {
-    const { x, y } = await cellAt(page, row, column)
-    await page.mouse.click(x, y)
-  }
-  const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
   const selectionOf = (page) => page.evaluate(() => ({ cursor: engine.getFocusRect()?.cell, selection: readEngineState().selection }))
   const history = (page) => page.evaluate(() => engine.getState().historyLength)
+
+  it('ends with nothing picked on a press off the board, which does nothing else: Fit pressed over a zoomed board\'s hidden cells', async () => {
+    const { context, page } = await open()
+    await zoomIn(page)
+    // Scrolled to the bottom, the rows above the card lie under its header, where the Fit button is.
+    await page.evaluate(() => new Promise((resolve) => {
+      const body = document.querySelector('section[aria-label="Board"] .ui-body')
+      body.addEventListener('scroll', resolve, { once: true })
+      body.scrollTop = body.scrollHeight
+    }))
+    const zoomed = await page.evaluate(() => window.boardView.zoomedCellPx())
+    const before = await texts(page, 'column')
+    await startPick(page)
+    await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Fit', exact: true }).click()
+    await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('ui-picking')), false, 'the press ends pick mode')
+    assert.deepEqual(await texts(page, 'column'), before, 'the labels count as before')
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), [], 'no pick is saved')
+    assert.equal(await page.evaluate(() => window.boardView.zoomedCellPx()), zoomed, 'the press does not reach Fit: the board stays zoomed')
+    await context.close()
+  })
 
   it('makes the pressed cell row 1, column 1 with the inner grid only on: rows and columns before it read 0, -1, and the ring is labelled', async () => {
     const { context, page } = await open()
@@ -696,31 +720,19 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
 describe('Pick range, the labelled cells (#697)', () => {
   const COLUMNS = 12
   const ROWS = 9
-  const NX0 = COLUMNS + 4
   const RANGE_KEY = (id) => `chinstrap-solve-coordinates-range-v1-${id}`
   const RANGE_INDEX = 'chinstrap-solve-coordinates-range-index-v1'
   // Every label on every side, the inner grid's rule off, so the labels are the grid's own columns and rows.
-  const ON = { 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-look-migrated-v1': '1', 'chinstrap-solve-number-grid-only-v1': 'all', 'chinstrap-solve-labels-all-sides-v2': '1' }
-  const open = async (options = {}, storage = ON) => {
-    const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options })
-    return openSolvePage(browser(), link, { served: true, look: 'new', storage })
-  }
-  const cellAt = (page, row, column) => pointPixel(page, (row + 2) * NX0 + column + 2)
+  const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1', 'chinstrap-solve-number-grid-only-v1': 'all', [COORDINATE_KEYS.sides]: '1' }
+  const open = (options = {}, storage = ON) => openInsetBoard({ columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options }, storage)
+  const cellAt = cellOf(COLUMNS)
+  const press = pressOf(cellAt)
   const labels = (page) => page.evaluate(labelsInPage)
-  const texts = async (page, axis, side = 'start') => (await labels(page)).filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
-  const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
-  const menuIsShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
-  const openMenu = async (page) => {
-    await settleTo(() => menuIsShut(page), true, 'the menu is shut')
-    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-  }
+  const texts = textsOf
+  const openMenu = openCoordinatesMenu
   const startRange = async (page) => {
     await openMenu(page)
     await page.getByRole('button', { name: 'Pick range', exact: true }).click()
-  }
-  const press = async (page, row, column) => {
-    const { x, y } = await cellAt(page, row, column)
-    await page.mouse.click(x, y)
   }
   const stored = (page, prefix) => page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix)
   const inPickMode = (page) => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
@@ -747,10 +759,11 @@ describe('Pick range, the labelled cells (#697)', () => {
   it('takes the two presses in either order, and Escape after the first saves nothing', async () => {
     const { context, page } = await open()
     await startRange(page)
-    await press(page, 8, 8)
+    await press(page, 7, 8)
     assert.equal(await inPickMode(page), true, 'one press leaves the mode on')
-    await press(page, 0, 0)
-    await settleTo(() => texts(page, 'column'), range(1, 9), 'the reverse order')
+    await press(page, 1, 0)
+    await settleTo(() => texts(page, 'column'), range(1, 9), 'the reverse order: the columns from the later press\'s back to the earlier\'s')
+    assert.deepEqual(await texts(page, 'row'), range(2, 7), 'the reverse order: the rows from the later press\'s back to the earlier\'s')
     assert.equal(await inPickMode(page), false)
     await openMenu(page)
     await page.getByRole('button', { name: 'Reset range', exact: true }).click()
@@ -795,7 +808,7 @@ describe('Pick range, the labelled cells (#697)', () => {
     await openMenu(page)
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
     await press(page, 1, 1)
-    await settleTo(() => texts(page, 'column'), range(0, 10).slice(0, 9).map((v, i) => String(i)), 'the pick counts from column 2, the range keeps 9 columns')
+    await settleTo(() => texts(page, 'column'), range(0, 9), 'the pick counts from column 2, the range keeps 9 columns')
     await page.reload()
     await waitForDesk(page)
     await settleTo(() => texts(page, 'column'), range(0, 9), 'both are back after a reload')
