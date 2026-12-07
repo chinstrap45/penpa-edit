@@ -17,9 +17,10 @@ const dialog = (page) => page.locator('wa-dialog.ui-new-grid')
 async function choose (page, label, value) {
   const select = dialog(page).locator(`wa-select[label="${label}"]`)
   await select.click()
+  // `open` turns false as the list starts closing, and the end of that animation hides a list opened again before it.
+  await select.evaluate((node) => { node.listClosed = new Promise((resolve) => node.addEventListener('wa-after-hide', resolve, { once: true })) })
   await dialog(page).locator(`wa-option[value="${value}"]`).click()
-  // The list is still closing for a moment after the pick, and a click on it then would not open it again.
-  await settleTo(() => select.evaluate((node) => node.open || node.matches(':state(open)')), false)
+  await select.evaluate((node) => node.listClosed)
 }
 const fillNumber = (page, label, value) => dialog(page).locator(`wa-input[label="${label}"] input`).fill(String(value))
 const press = async (page) => {
