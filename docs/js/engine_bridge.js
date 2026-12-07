@@ -1248,6 +1248,24 @@
     }
   }
 
+  // Each symbol layer of the answer check: the shapes of `pu.pu_a.symbol` that `make_solution` compares and the variants of them it counts.
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+  const SYMBOL_LAYERS = {
+    square: [['square_LL'], [2]],
+    circle: [['circle_M'], range(1, 2)],
+    tri: [['tri'], range(1, 4)],
+    arrow: [['arrow_S'], range(1, 8)],
+    math: [['math', 'math_G'], [2, 3]],
+    battleship: [['battleship_B', 'battleship_B+'], range(1, 6)],
+    tent: [['tents'], [2]],
+    star: [['star'], range(1, 3)],
+    akari: [['sun_moon'], [3]],
+    mine: [['sun_moon'], [4, 5]]
+  }
+
+  // The checkboxes of Penpa+'s answer check table, One answer's and Several answers'.
+  const answerCheckBoxes = () => [...document.querySelectorAll('#answersetting .solcheck, #answersetting .solcheck_or')]
+
   // import_url's own test for a puzz.link-style link.
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
   const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, such as one ending in ?m=edit&p=… or #m=edit&p=…'
@@ -1405,6 +1423,54 @@
         contest: forSolvePage(pu.maketext_compsolve()),
         replay: forSolvePage(pu.maketext_replay())
       }
+    },
+
+    // The Setter page's answer check, as Penpa+ keeps it: `ticked` is the id of each box of its answer check table that is ticked (`sol_*` for
+    // One answer, `sol_or_*` for Several answers) and `several` is whether the check reads as Several answers, as Penpa+ decides it: no
+    // One answer box ticked and one Several box ticked. Nothing ticked is no answer check, and then `several` is false.
+    // MVP gap: reads the checkboxes of Penpa+'s `#answersetting` and `pu.checkall_status()`, which settles `pu.multisolution`.
+    getAnswerCheck () {
+      boardCanvas()
+      requireSetterPage('getAnswerCheck')
+      pu.checkall_status()
+      return { several: pu.multisolution, ticked: answerCheckBoxes().filter((box) => box.checked).map((box) => box.id) }
+    },
+
+    // Ticks exactly the boxes named in `ticked` (ids as `getAnswerCheck()` gives them) and unticks the rest, as a link's load does, and keeps
+    // the puzzle in Saved puzzles. An id Penpa+ has no box for is refused before anything changes.
+    // MVP gap: writes the checkboxes of Penpa+'s `#answersetting`, then `pu.checkall_status()` to settle `pu.multisolution`.
+    setAnswerCheck ({ ticked }) {
+      boardCanvas()
+      requireSetterPage('setAnswerCheck')
+      const boxes = answerCheckBoxes()
+      const unknown = ticked.filter((id) => !boxes.some((box) => box.id === id))
+      if (unknown.length > 0) {
+        throw new RangeError(`engine.setAnswerCheck: no such answer check box: ${unknown.join(', ')}`)
+      }
+      boxes.forEach((box) => { box.checked = ticked.includes(box.id) })
+      pu.checkall_status()
+      return SavedPuzzles.keep()
+    },
+
+    // The layers drawn on the Solution layer that an answer check can compare, as keys: shading `surface`, `number`, `line`, `edge`, `wall`,
+    // and the symbols `square`, `circle`, `tri`, `arrow`, `math`, `battleship`, `tent`, `star`, `akari`, `mine`; in that order.
+    // MVP gap: reads `pu.pu_a`, the variants of each symbol being the ones `make_solution` compares.
+    getDrawnLayers () {
+      boardCanvas()
+      requireSetterPage('getDrawnLayers')
+      const answer = pu.pu_a
+      const filled = (entries) => Object.keys(entries ?? {}).length > 0
+      const symbols = Object.values(answer.symbol ?? {})
+      const hasSymbol = (shapes, variants) => symbols.some(([variant, shape]) => shapes.includes(shape) && variants.includes(variant))
+      const drawn = {
+        surface: filled(answer.surface),
+        number: filled(answer.number),
+        line: filled(answer.line),
+        edge: filled(answer.lineE),
+        wall: filled(answer.wall),
+        ...Object.fromEntries(Object.entries(SYMBOL_LAYERS).map(([layer, [shapes, variants]]) => [layer, hasSymbol(shapes, variants)]))
+      }
+      return Object.keys(drawn).filter((layer) => drawn[layer])
     },
 
     // The page's theme, 'light' or 'dark': read without a puzzle open, which `getSettings` needs.

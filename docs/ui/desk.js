@@ -21,7 +21,9 @@
   // Which way each arrow key moves a bar, by its `aria-orientation`: `vertical` between columns, `horizontal` between cards.
   const BAR_KEY_DIRECTIONS = { vertical: { ArrowLeft: -1, ArrowRight: 1 }, horizontal: { ArrowUp: -1, ArrowDown: 1 } }
   // The least height of each reading card, which scrolls inside. A tool card is never cut under its content.
-  const READING_MIN_HEIGHT_PX = { rules: 80, mouse: 140 }
+  // The Setter page's Answer check card is one too (#726).
+  const SETTER = engine.isSetterPage
+  const READING_MIN_HEIGHT_PX = { rules: 80, mouse: 140, ...(SETTER ? { answer: 180 } : {}) }
   // A press on a title bar that moves less than this is a click, not a drag.
   const DRAG_START_PX = 4
   const SIDE_COLUMN_MAX_PX = 640
@@ -38,16 +40,30 @@
   const MIN_AUTHOR_PX = 60
   // Each card is kept closed in its own key, apart from the layout: a closed card stays closed through a reload, until the
   // Cards menu or Reset layout opens it.
-  const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
+  const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent', ...(SETTER ? ['answer'] : [])]
   const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
   const CARD_CLOSED = '1'
-  const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
+  const CARD_OPENED = '0'
+  // A card that starts closed, so that its first open is the setter's own (#726): Answer check ticks the drawn layers then.
+  const CLOSED_AT_FIRST = new Set(SETTER ? ['answer'] : [])
+  const isCardClosed = (id) => {
+    const stored = localStorage.getItem(closedKey(id))
+    return stored === CARD_CLOSED || (stored === null && CLOSED_AT_FIRST.has(id))
+  }
+  // Keeps the setter's choice; a card that starts closed also keeps that it was opened, and the default returns with the key's removal.
+  function storeClosed (id, closed) {
+    if (CLOSED_AT_FIRST.has(id) && !closed) {
+      localStorage.setItem(closedKey(id), CARD_OPENED)
+    } else {
+      storeFlag(closedKey(id), CARD_CLOSED, closed)
+    }
+  }
   // A card is off the desk while the solver has it closed or it has nothing to show.
   const showOrHide = (card, id, emptyCards) => { card.node.hidden = isCardClosed(id) || emptyCards.has(id) }
 
   const SIDES = ['left', 'right']
   // Each side column's cards, top to bottom, until the solver moves one.
-  const DEFAULT_COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
+  const DEFAULT_COLUMNS = { left: ['rules', 'mouse', ...(SETTER ? ['answer'] : [])], right: ['pins', 'mode', 'recent'] }
   // The least width of each side column and of the Board.
   const COLUMN_MIN_WIDTH_PX = { left: 260, right: 280 }
   const BOARD_CARD_MIN_WIDTH_PX = 240
@@ -60,9 +76,10 @@
     '--ui-right-min-width': COLUMN_MIN_WIDTH_PX.right,
     '--ui-board-min-width': BOARD_CARD_MIN_WIDTH_PX,
     '--ui-rules-min-height': READING_MIN_HEIGHT_PX.rules,
-    '--ui-mouse-min-height': READING_MIN_HEIGHT_PX.mouse
+    '--ui-mouse-min-height': READING_MIN_HEIGHT_PX.mouse,
+    ...(SETTER ? { '--ui-answer-min-height': READING_MIN_HEIGHT_PX.answer } : {})
   }
-  const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
+  const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent', ...(SETTER ? { answer: 'Answer check' } : {}) }
   const ARROW_DOWN_ICON = '<path d="M3.5 5.5h9L8 11z" fill="currentColor"/>'
   const ARROW_RIGHT_ICON = '<path d="M5.5 3.5v9L11 8z" fill="currentColor"/>'
   const foldLabel = (id, folded) => `${folded ? 'Unfold' : 'Fold'} ${CARD_TITLES[id]} card`
@@ -531,7 +548,7 @@
       showOrder()
       folded = new Set()
       CLOSEABLE_CARDS.forEach((id) => {
-        storeFlag(closedKey(id), CARD_CLOSED, false)
+        localStorage.removeItem(closedKey(id))
         showOrHide(cards[id], id, emptyCards)
       })
       layout()
@@ -548,7 +565,7 @@
     })
 
     function setCardClosed (id, closed) {
-      storeFlag(closedKey(id), CARD_CLOSED, closed)
+      storeClosed(id, closed)
       showOrHide(cards[id], id, emptyCards)
       layout()
     }

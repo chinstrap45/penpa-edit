@@ -179,6 +179,7 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
             "./ui/top-bar.js",
             "./ui/saved-puzzles.js",
             "./ui/share.js",
+            "./ui/answer-check-card.js",
             "./ui/load-puzzle.js",
             "./ui/pins.js",
             "./ui/pin-presets.js",
