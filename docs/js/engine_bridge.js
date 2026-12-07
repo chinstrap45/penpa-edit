@@ -1422,6 +1422,13 @@
   // The turns and flips made on this page and not yet undone, newest last. They are not in Penpa+'s undo, which never records them.
   const transformsDone = []
 
+  // Saved puzzles hears only the changes PuzzleCalls reports as edits (saved_puzzles.js), and a turn or a flip is none, so it is told to keep the puzzle.
+  function turnOrFlip (action) {
+    boardCanvas()
+    TRANSFORMS[action].run()
+    SavedPuzzles.keep()
+  }
+
   const engine = {
     ready,
 
@@ -1547,11 +1554,13 @@
       if (!Object.hasOwn(TRANSFORMS, action)) {
         throw new RangeError(`engine.transform: no action ${String(action)}; the actions are ${Object.keys(TRANSFORMS).join(', ')}`)
       }
-      boardCanvas()
-      TRANSFORMS[action].run()
-      if (TRANSFORMS[action].inverse !== undefined) {
-        transformsDone.push(action)
+      if (TRANSFORMS[action].inverse === undefined) {
+        boardCanvas()
+        TRANSFORMS[action].run()
+        return
       }
+      turnOrFlip(action)
+      transformsDone.push(action)
     },
 
     // Puts back the last turn or flip `transform` made on this page and not yet undone. Returns whether there was one.
@@ -1560,8 +1569,7 @@
       if (transformsDone.length === 0) {
         return false
       }
-      boardCanvas()
-      TRANSFORMS[TRANSFORMS[transformsDone.pop()].inverse].run()
+      turnOrFlip(TRANSFORMS[transformsDone.pop()].inverse)
       return true
     },
 

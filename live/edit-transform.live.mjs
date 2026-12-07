@@ -1,9 +1,10 @@
-// The Setter page's Transform dialog (#731, spec #723): each rotate and flip gives the puzzle Penpa+'s own control gives, and Undo puts the puzzle back.
+// The Setter page's Transform dialog (#731, spec #723): each rotate and flip gives the puzzle Penpa+'s own control gives, and Undo puts the puzzle back; a turn, a flip and its Undo survive a reload.
 // Driven by clicks, and compared with `index.html`, where Penpa+'s own buttons are pressed.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, linkFromNewBoard, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
 import { orientationInPage, penpaTransformInPage, rectangleLinkInPage } from './edit-transform.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -66,6 +67,31 @@ describe('the Setter page\'s Transform dialog', () => {
       await press(page, 'Undo')
       assert.deepEqual(await page.evaluate(orientationInPage), seen[at], `after undoing ${steps[at]}`)
     }
+  })
+
+  // Reloads once every save begun has finished, so what the reload shows is what was kept, and nothing is waited for by time.
+  async function reloaded () {
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.reload()
+    await waitForDesk(page)
+    return page.evaluate(orientationInPage)
+  }
+  for (const control of ['Rotate left', 'Flip left and right']) {
+    it(`keeps the puzzle in Saved puzzles, so a reload shows it as left: ${control}`, async () => {
+      await settleTo(() => page.evaluate(() => engine.savedPuzzles.list().length), 1)
+      await press(page, control)
+      const left = await page.evaluate(orientationInPage)
+      assert.deepEqual(await reloaded(), left)
+    })
+  }
+
+  it('keeps the puzzle in Saved puzzles after Undo too', async () => {
+    await settleTo(() => page.evaluate(() => engine.savedPuzzles.list().length), 1)
+    await press(page, 'Rotate left')
+    const turned = await page.evaluate(orientationInPage)
+    await press(page, 'Flip top and bottom')
+    await press(page, 'Undo')
+    assert.deepEqual(await reloaded(), turned)
   })
 
   it('says there is nothing to undo, and leaves the puzzle, when nothing was turned', async () => {
