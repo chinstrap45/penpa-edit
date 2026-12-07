@@ -18,7 +18,9 @@
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
         'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
 
-  const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
+  // The size grows with the text scale like the text beside the icon (#745), so the style names the size once and the attributes
+  // are what shows before the stylesheet applies.
+  const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" style="width: calc(${size}px * var(--ui-text-scale)); height: calc(${size}px * var(--ui-text-scale))" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
         `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
   // Where a long word of a pinned name may break, drawn as a hyphen at the line's end (Chris, 2026-12-06, #716): a soft hyphen, so

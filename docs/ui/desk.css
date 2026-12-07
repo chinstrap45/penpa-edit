@@ -364,8 +364,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
-/* A button in a card's body reads the text scale like the card's text (#745); a wa-button does not inherit its size. */
-.ui-card .ui-body wa-button { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
+/* A button or field in a card's body reads the text scale like the card's text (#745); a wa-button does not inherit its size. */
+.ui-card .ui-body :is(wa-button, wa-input) { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
 .ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
 .ui-preset-row > wa-button::part(base) { height: var(--ui-preset-row-height); min-height: 0; padding: 0 8px; }
@@ -552,8 +552,6 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-tpin { display: inline-flex; flex: none; }
 .ui-trow .ui-pin-toggle { padding: 2px 4px; }
 .ui-pin-toggle:hover, .ui-pin-toggle[aria-pressed="true"] { opacity: 1; }
-/* pinIcon draws a 14px icon; Mode's pin and the pin on each row of the tool list grow with the card's text (#745). */
-.ui-pin-toggle svg { width: calc(14px * var(--ui-text-scale)); height: calc(14px * var(--ui-text-scale)); }
 .ui-pin-toggle:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
 .ui-dark .ui-picker-row > .ui-pin-toggle { background: oklch(0.2345 0.0124 264.30); border-color: var(--ui-dark-edge); color: oklch(0.9241 0.0075 260.73); }
 

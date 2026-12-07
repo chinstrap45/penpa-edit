@@ -745,33 +745,49 @@ describe('the top bar and the card headers on a big screen', () => {
     })
   }
 
-  // The buttons inside a card's body (#745): Pinned's "Save pins…" and the pin beside Mode's search field were left at their 1x size.
-  const bodyButtonSizes = (page) => page.evaluate(() => {
-    const visible = (selector) => [...document.querySelectorAll(selector)].filter((node) => node.offsetWidth > 0)
-    const sizeOf = (node) => { const r = node.getBoundingClientRect(); return { width: r.width, height: r.height } }
-    return {
-      buttons: Object.fromEntries(visible('.ui-card .ui-body wa-button').map((node) => [node.textContent.trim() || node.className,
-        { fontSize: parseFloat(getComputedStyle(node).fontSize), ...sizeOf(node) }])),
-      pins: visible('.ui-picker-row > .ui-pin-toggle').map((node) => ({ ...sizeOf(node), icon: sizeOf(node.querySelector('svg')) }))
-    }
-  })
+  // What a card's body shows of its buttons, fields and pin icons (#745): Pinned's "Save pins…" and the pin beside Mode's search
+  // were left at their 1x size. Both states of the preset row are measured: Save pins… shown, then the name row it opens.
+  const bodyControlSizes = async (page) => {
+    const before = await shownBodyControls(page)
+    await page.getByRole('region', { name: 'Pinned' }).locator('wa-button.ui-preset-save').click()
+    await page.locator('.ui-preset-name-row:not([hidden])').waitFor()
+    const after = await shownBodyControls(page)
+    return { controls: [...before.controls, ...after.controls], pins: before.pins }
+  }
+  const shownBodyControls = (page) => {
+    return page.evaluate(() => {
+      const visible = (selector) => [...document.querySelectorAll(selector)].filter((node) => node.offsetWidth > 0)
+      const sizeOf = (node) => { const r = node.getBoundingClientRect(); return { width: r.width, height: r.height } }
+      return {
+        controls: visible('.ui-card .ui-body :is(wa-button, wa-input)').map((node) => ({ name: node.textContent.trim() || node.getAttribute('label') || node.className, fontSize: parseFloat(getComputedStyle(node).fontSize) })),
+        pins: visible('.ui-pin-toggle').map((node) => ({ icon: node.querySelector('svg').getBoundingClientRect().width, pin: sizeOf(node) }))
+      }
+    })
+  }
 
   for (const theme of ['light', 'dark']) {
-    it(`grows every button in a card's body, and the pin beside Mode's search, by the text scale, in the ${theme} theme`, async (t) => {
+    it(`grows every button and field in a card's body, and every pin icon, by the text scale, in the ${theme} theme`, async (t) => {
       const small = await open(LAPTOP, theme)
       t.after(() => small.context.close())
       const big = await open(UHD, theme)
       t.after(() => big.context.close())
-      const at1 = await bodyButtonSizes(small.page)
-      const at15 = await bodyButtonSizes(big.page)
-      assert.ok(Object.keys(at1.buttons).includes('Save pins…'), `the Pinned card's Save pins… button is among them: ${Object.keys(at1.buttons)}`)
-      assert.equal(at1.pins.length, 1, 'Mode has one pin button beside its search')
-      assert.deepEqual(Object.keys(at15.buttons), Object.keys(at1.buttons))
-      for (const [name, size] of Object.entries(at1.buttons)) {
-        assert.equal(at15.buttons[name].fontSize, size.fontSize * 1.5, `${name}'s text at 3840x2160 is 1.5 times its size at 1366x768`)
+      await small.page.locator('.ui-picker-row > .ui-pin-toggle').waitFor()
+      const at1 = await bodyControlSizes(small.page)
+      const at15 = await bodyControlSizes(big.page)
+      const names = at1.controls.map((c) => c.name)
+      for (const name of ['Save pins…', 'Save', 'Cancel', 'Preset name']) {
+        assert.ok(names.includes(name), `${name} is among the controls measured: ${names}`)
       }
-      assert.equal(at15.pins[0].icon.width, at1.pins[0].icon.width * 1.5, 'the Mode pin icon is 1.5 times as wide')
-      assert.ok(at15.pins[0].height > at1.pins[0].height, 'the Mode pin button is taller')
+      assert.deepEqual(at15.controls.map((c) => c.name), names, 'the same controls are on show at both sizes')
+      at1.controls.forEach((control, i) => {
+        assert.equal(at15.controls[i].fontSize, control.fontSize * 1.5, `${control.name}'s text at 3840x2160 is 1.5 times its size at 1366x768`)
+      })
+      assert.ok(at1.pins.length >= 1, 'a pin icon is on show')
+      assert.equal(at15.pins.length, at1.pins.length, 'the same pins are on show at both sizes')
+      at1.pins.forEach((pin, i) => {
+        assert.equal(at15.pins[i].icon, pin.icon * 1.5, `pin icon ${i} is 1.5 times as wide`)
+        assert.ok(at15.pins[i].pin.height > pin.pin.height, `pin button ${i} is taller`)
+      })
     })
   }
 
