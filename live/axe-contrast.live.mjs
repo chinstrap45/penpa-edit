@@ -10,8 +10,8 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
-async function openIn (theme, { welcome = false } = {}) {
-  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome })
+async function openIn (theme, { welcome = false, look } = {}) {
+  const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome, look, served: true })
   await opened.page.addScriptTag({ path: AXE_SOURCE })
   await addContrastHelpers(opened.page)
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.
@@ -93,6 +93,13 @@ for (const theme of ['light', 'dark']) {
       await page.evaluate(() => engine.setTool({ mode: 'sudoku', submode: '1' }))
       await page.mouse.click(point.x, point.y)
       await settleTo(() => page.evaluate(() => document.querySelectorAll('.ui-grid-coordinate-selected').length), 4, 'a band is shown', { patient: true })
+      assert.deepEqual(await contrastViolations(page), [])
+    })
+
+    it('holds with the board coordinates on at the quiet defaults (#694; axe skips the aria-hidden labels, whose #8a8a8a on white is 3.45:1 by the spec\'s choice, so this judges the rest of the page)', async (t) => {
+      const { context, page } = await openIn(theme, { look: 'new' })
+      t.after(() => context.close())
+      await flipSettingsSwitch(page, 'Show board coordinates')
       assert.deepEqual(await contrastViolations(page), [])
     })
 

@@ -36,6 +36,12 @@ export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((e
 
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
+// desk.css's --ui-bar-padding, the gap at the top bar's left end.
+export const BAR_PADDING_PX = 14
+// desk.css's padding of the Board card's body round the grid.
+export const CARD_PADDING_PX = 8
+// desk.js's widest a measure or a scaled hand-set width makes a side column.
+export const SIDE_COLUMN_MAX_PX = 640
 // desk.js's least width of each side column and of the Board, and its unmeasured right column.
 export const LEFT_COLUMN_MIN_PX = 260
 export const RIGHT_COLUMN_MIN_PX = 280

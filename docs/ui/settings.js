@@ -3,7 +3,7 @@
   'use strict'
 
   const { confirmDialog, el, iconButton, onDeskReady } = window.uiKit
-  const { isWanted, setWanted, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
+  const { isWanted, setWanted, SIZE_CHOICES, SIZE_HINT, getLook, setLook, resetLook, pickerColour, lookStateName, BRIGHTNESS_CHOICES, getBrightness, setBrightness } = window.boardView
 
   const CONFLICT_ON = 1
   const CONFLICT_OFF_THIS_PUZZLE = 2
@@ -42,14 +42,14 @@
     ['auto_save_history', 'Save a copy to the browser history on every save'],
     ['reload_button', 'Ask before leaving the page']
   ]
-  const SHORTCUTS_ROW = ['shortcuts_enabled', 'Z, X, C and V shortcuts']
+  const SHORTCUTS_ROW = ['shortcuts_enabled', 'Z, X, C, V, B and N shortcuts']
   // The Setter page's own section.
   const SETTER_ROWS = [['mousemiddle_button', 'Middle mouse button', [[1, 'Does nothing'], [2, 'Switches Problem / Solution']]]]
 
   // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
   const TIPS = [
     'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
-    'Pin tools in Pinned. Z X C V pick the first four; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
+    'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
     'Mode lists every tool this grid has.',
     'Try starts a trial. Keep or Discard it later.',
     'Penpa+ opens this puzzle in Penpa+; its Back to chinstrap45 button brings you back.'
@@ -70,6 +70,15 @@
     const panels = sections.map(([, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}` }, children))
     const rail = el('div', { class: 'ui-set-rail', role: 'tablist', 'aria-label': 'Sections', 'aria-orientation': 'vertical' }, tabs)
     const pane = el('div', { class: 'ui-set-pane' }, panels)
+    // A section that is not there is a caller's mistake, never a quiet move to another tab.
+    function indexOfSection (title) {
+      const index = sections.findIndex(([name]) => name === title)
+      if (index < 0) {
+        throw new Error(`Settings has no section named "${title}"`)
+      }
+      return index
+    }
+
     function choose (index) {
       tabs.forEach((tab, i) => {
         tab.setAttribute('aria-selected', String(i === index))
@@ -89,7 +98,7 @@
       choose(next)
       tabs[next].focus()
     })
-    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0) }
+    return { node: el('div', { class: 'ui-set' }, [rail, pane]), chooseFirst: () => choose(0), choose: (title) => choose(indexOfSection(title)) }
   }
 
   onDeskReady(({ bar, resetLayout }) => {
@@ -174,7 +183,10 @@
 
     const theme = el('wa-select', { label: 'Theme', size: 's', class: 'ui-theme-select' },
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
-    theme.addEventListener('change', () => engine.setTheme(theme.value))
+    theme.addEventListener('change', () => {
+      engine.setTheme(theme.value)
+      colourFields.forEach(({ show }) => show())
+    })
 
     const brightness = el('wa-select', { label: 'Board brightness in dark mode', size: 's' },
       BRIGHTNESS_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
@@ -187,6 +199,9 @@
       { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
       { name: 'farLabels', label: 'Labels on all four sides', under: 'coordinates' },
       { name: 'selectionBand', label: 'Highlight the selected row and column', under: 'coordinates' },
+      { name: 'coordinatesBold', label: 'Bold coordinates', under: 'coordinates' },
+      { name: 'cornerName', label: 'Name selected cells in the top-left corner', under: 'coordinates' },
+      { name: 'letters', label: 'Letters for the labels before 1', under: 'coordinates' },
       { name: 'crop', label: 'Crop a blank border' }
     ]
     // The Setter page never crops (engine.setCropWanted).
@@ -198,6 +213,36 @@
     }))
     const subSettings = BOARD_OPTIONS.filter(({ under }) => under)
       .map(({ name, under }) => ({ under, row: el('div', { class: 'ui-sub-setting' }, [optionSwitches.get(name)]) }))
+
+    const sizeSelect = el('wa-select', { label: 'Coordinate font size', title: SIZE_HINT, size: 's' },
+      SIZE_CHOICES.map((px) => el('wa-option', { value: String(px) }, [`${px} px`])))
+    sizeSelect.addEventListener('change', () => setLook('size', Number(sizeSelect.value)))
+
+    // A colour field says which of its states is in force: unset, a colour, or (the ink only) the page's text colour.
+    const colourField = (label, lookName) => {
+      const picker = el('input', { type: 'color', 'aria-label': label })
+      const state = el('span', { class: 'ui-colour-state' })
+      const reset = el('wa-button', { size: 's' }, ['Default'])
+      const show = () => {
+        picker.value = pickerColour(lookName)
+        state.textContent = lookStateName(lookName)
+      }
+      picker.addEventListener('input', () => {
+        setLook(lookName, picker.value)
+        show()
+      })
+      reset.addEventListener('click', () => {
+        resetLook(lookName)
+        show()
+      })
+      return { show, row: el('div', { class: 'ui-sub-setting ui-colour-field' }, [el('span', { class: 'ui-colour-label' }, [label]), state, picker, reset]) }
+    }
+    const colourFields = [
+      colourField('Coordinate color', 'ink'),
+      colourField('Coordinate band color (light theme)', 'band'),
+      colourField('Highlight color', 'highlight')
+    ]
+    subSettings.push(...[el('div', { class: 'ui-sub-setting' }, [sizeSelect]), ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
     const showSubSettings = () => subSettings.forEach(({ under, row }) => { row.hidden = !optionSwitches.get(under).checked })
     const optionRows = BOARD_OPTIONS.filter(({ under }) => !under).map(({ name }) => {
       optionSwitches.get(name).addEventListener('change', showSubSettings)
@@ -240,23 +285,43 @@
       ['About', [about, contact]]])
     const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings' }, [sections.node])
     // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
-    function openDialog () {
+    // On the section named `section`, and with the row of the option `show` in view.
+    function openDialog ({ section, show } = {}) {
       const current = engine.getSettings()
       controls.forEach((show, name) => show(current[name]))
       const applies = engine.getPuzzleSettings()
       settingRows.forEach((row, name) => { row.hidden = !applies.includes(name) })
       optionSwitches.forEach((toggle, name) => { toggle.checked = isWanted(name) })
+      // On the switch's row: Web Awesome's switch takes `title` for its own input and never shows it on the switch.
+      for (const [name, why] of [['cornerName', 'Naming cells needs a grid of square cells.'], ['letters', 'Letters need a grid of square cells.']]) {
+        const toggle = optionSwitches.get(name)
+        toggle.disabled = !engine.hasSquareCells()
+        toggle.parentElement.title = toggle.disabled ? why : ''
+      }
+      sizeSelect.value = String(getLook('size'))
+      colourFields.forEach(({ show }) => show())
       showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       setter?.reset()
       theme.value = engine.getThemeChoice()
       brightness.value = String(getBrightness())
-      sections.chooseFirst()
+      if (section) {
+        sections.choose(section)
+      } else {
+        sections.chooseFirst()
+      }
       dialog.open = true
+      if (show !== undefined) {
+        if (!optionSwitches.has(show)) {
+          throw new Error(`Settings has no option named "${show}"`)
+        }
+        optionSwitches.get(show).scrollIntoView({ block: 'nearest' })
+      }
     }
+    window.uiSettings = { open: openDialog }
 
-    bar.append(iconButton(GEAR_ICON, 'Settings', openDialog).node)
+    bar.append(iconButton(GEAR_ICON, 'Settings', () => openDialog()).node)
     document.querySelector('.ui-root').append(dialog, clearDialog, ...(setter ? [setter.confirm] : []))
   })
 })()

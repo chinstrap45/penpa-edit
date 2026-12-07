@@ -7,7 +7,7 @@
   const { el, iconButton, onDeskReady, readStored, toolNameNodes } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
-  const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3 }
+  const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
   const NUMBER_MODE = 'number'
@@ -18,8 +18,21 @@
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
         'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
 
-  const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
+  // The size grows with the text scale like the text beside the icon (#745), so the style names the size once and the attributes
+  // are what shows before the stylesheet applies.
+  const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" style="width: calc(${size}px * var(--ui-text-scale)); height: calc(${size}px * var(--ui-text-scale))" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
         `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
+
+  // Where a long word of a pinned name may break, drawn as a hyphen at the line's end (Chris, 2026-12-06, #716): a soft hyphen, so
+  // only a chip's label carries it, never the tool catalog's names. A CamelCase word breaks at each case change; any other word
+  // that is wider than a chip's label breaks where this table says.
+  const SOFT_HYPHEN = '\u00AD'
+  const BREAK_POINTS = { battleship: 'Battle|ship', minesweeper: 'Mine|sweeper' }
+  const breakable = (name) => name.split(' ').map((word) => {
+    const [, letters, trailing] = /^(.*?)([^A-Za-z]*)$/.exec(word)
+    const marked = BREAK_POINTS[letters.toLowerCase()]?.replace('|', SOFT_HYPHEN) ?? letters.replace(/([a-z])(?=[A-Z])/g, `$1${SOFT_HYPHEN}`)
+    return marked + trailing
+  }).join(' ')
 
   // Penpa+ tells Caps Lock by the letter's case against Shift, so a keyboard with it on is read the same here.
   function capsLockIsOn (e) {
@@ -146,7 +159,7 @@
       const around = cards.pins.node.offsetWidth - strip.clientWidth
       strip.style.gridTemplateColumns = ''
       // A strip with no gap set reads `normal`, which is none.
-      return Math.ceil(2 * widest + (parseFloat(getComputedStyle(strip).columnGap) || 0)) + around
+      return Math.ceil(2 * widest + gapPx(getComputedStyle(strip).columnGap)) + around
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
@@ -162,10 +175,73 @@
       hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
     cards.pins.head.append(hint, unpinAll.node)
 
-    // A picture of where the pins will go, one per shortcut key: nothing to click, and nothing for assistive tech.
+    // A picture of where the pins will go, one per shortcut key a pin has not taken: nothing to click, and nothing for assistive tech.
     const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
 
     let dragged = null
+
+    // The drop line: a `.ui-drop-line` as the desk's card drop uses, in the strip only while a chip is dragged over a place it can land. It
+    // is taken out of the strip, not hidden, so the card-move line stays the only `.ui-drop-line` on the page at rest.
+    const dropLine = el('div', { class: 'ui-drop-line is-pin', 'aria-hidden': 'true' })
+    const hideDropLine = () => dropLine.remove()
+
+    // The line goes when the pointer is over no chip: a gap, an empty slot, or off the strip, where a release drops nothing. A chip's own
+    // handler, which runs first, has placed the line for a pointer over a chip. `dragenter` and `dragover` both come, as for a chip.
+    const overNoChip = (e) => {
+      if (dragged && !e.target.closest?.('.ui-chip')) {
+        hideDropLine()
+      }
+    }
+    strip.addEventListener('dragenter', overNoChip)
+    strip.addEventListener('dragover', overNoChip)
+    // Off the strip the browser sends only `dragleave`, and it bubbles from every chip, so only a pointer no longer over the strip counts
+    // (a browser may leave `relatedTarget` empty).
+    strip.addEventListener('dragleave', (e) => {
+      const { left, right, top, bottom } = strip.getBoundingClientRect()
+      if (e.clientX <= left || e.clientX >= right || e.clientY <= top || e.clientY >= bottom) {
+        hideDropLine()
+      }
+    })
+
+    // A grid gap reads `normal` where none is set, which is none.
+    const gapPx = (value) => parseFloat(value) || 0
+    // Half the line's 4px thickness (`.ui-drop-line` in desk.css): the least a vertical line's centre stands from the strip's edge.
+    const LINE_HALF_PX = 2
+
+    // Which side of `node` a drop at `e` lands on: the one rule the drop and the line both read. A chip that has its row to itself has
+    // its neighbours above and below, else beside it.
+    function dropSide (node, e) {
+      const { left, top, width, height } = node.getBoundingClientRect()
+      const alone = width > strip.clientWidth / 2
+      return { alone, before: alone ? e.clientY < top + height / 2 : e.clientX < left + width / 2 }
+    }
+
+    // Whether `list.move(dragged, target, before)` would change nothing: the chip dropped on itself, or into the gap it already stands in.
+    function movesNothing (target, before) {
+      const from = list.indexOf(dragged)
+      const into = list.indexOf(target) + (before ? 0 : 1)
+      return from === list.indexOf(target) || into === from || into === from + 1
+    }
+
+    // Draws the line in the gap on `side` of `node`, in the strip's own coordinates; the gap is the strip's, and a line at the strip's edge is kept inside it.
+    function showDropLine (node, { alone, before }) {
+      const frame = strip.getBoundingClientRect()
+      const box = node.getBoundingClientRect()
+      const style = getComputedStyle(strip)
+      const x = (value) => value - frame.left - strip.clientLeft + strip.scrollLeft
+      const y = (value) => value - frame.top - strip.clientTop + strip.scrollTop
+      dropLine.classList.toggle('is-vertical', !alone)
+      if (alone) {
+        const gap = gapPx(style.rowGap)
+        const at = before ? box.top - gap / 2 : box.bottom + gap / 2
+        Object.assign(dropLine.style, { left: `${x(box.left)}px`, top: `${y(at)}px`, width: `${box.width}px`, height: '' })
+      } else {
+        const gap = gapPx(style.columnGap)
+        const at = Math.min(Math.max(before ? box.left - gap / 2 : box.right + gap / 2, frame.left + strip.clientLeft + LINE_HALF_PX), frame.right - strip.clientLeft - LINE_HALF_PX)
+        Object.assign(dropLine.style, { left: `${x(at)}px`, top: `${y(box.top)}px`, height: `${box.height}px`, width: '' })
+      }
+      strip.append(dropLine)
+    }
 
     // The hold key works only in Sudoku, where `holdTools` lists it.
     function chipTitle (pin, slot) {
@@ -179,7 +255,8 @@
     function chip (pin, slot, current) {
       const label = chipLabel(toolOf(pin))
       const shortcut = slotKey(slot)
-      const text = el('span', { class: 'ui-chip-label' }, toolNameNodes(nameParts(toolOf(pin))))
+      const parts = nameParts(toolOf(pin))
+      const text = el('span', { class: 'ui-chip-label' }, toolNameNodes({ ...parts, name: breakable(parts.name) }))
       // The space is not drawn (flex items drop it); it keeps the chip's text readable as "Z Wall".
       const main = el('button', {
         type: 'button',
@@ -212,22 +289,31 @@
       // the chip's own button is the solver's click. A reorder redraws the strip and detaches this button, which no point is over.
       node.addEventListener('dragend', (e) => {
         dragged = null
+        hideDropLine()
         if (main.contains(document.elementFromPoint(e.clientX, e.clientY))) {
           choose()
         }
       })
-      node.addEventListener('dragover', (e) => {
+      // A browser sends `dragenter` when the pointer crosses into a child of the chip and `dragover` only while it stays in one, so
+      // both place the line.
+      const over = (e) => {
         if (dragged) {
           e.preventDefault()
+          const side = dropSide(node, e)
+          if (movesNothing(pin, side.before)) {
+            hideDropLine()
+          } else {
+            showDropLine(node, side)
+          }
         }
-      })
+      }
+      node.addEventListener('dragenter', over)
+      node.addEventListener('dragover', over)
       node.addEventListener('drop', (e) => {
         if (dragged) {
           e.preventDefault()
-          const { left, top, width, height } = node.getBoundingClientRect()
-          // A chip that has its row to itself has its neighbours above and below, else beside it.
-          const alone = width > strip.clientWidth / 2
-          list.move(dragged, pin, alone ? e.clientY < top + height / 2 : e.clientX < left + width / 2)
+          hideDropLine()
+          list.move(dragged, pin, dropSide(node, e).before)
         }
       })
       return node
@@ -335,7 +421,9 @@
       unpinAll.node.hidden = !list.length
       hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      strip.replaceChildren(...(chips.length ? chips : SHORTCUT_LABELS.map((_, slot) => emptySlot(slot))))
+      // Empty slots fill the keys the pins have not taken, so the card's height does not jump with the first pin (#716).
+      const emptySlots = SHORTCUT_LABELS.slice(chips.length).map((_, i) => emptySlot(chips.length + i))
+      strip.replaceChildren(...chips, ...emptySlots)
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

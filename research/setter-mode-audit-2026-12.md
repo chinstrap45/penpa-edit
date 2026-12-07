@@ -33,7 +33,7 @@ This one function is the list of what solve mode takes away. Each line is someth
 | `mo_board_lb` | Box mode (move the grid's edges) | Small: the catalog picks it up (below) |
 | `sub_number2_lb`, `sub_number4_lb`, `sub_number11_lb` | Number's Arrow, Tapa, Killer sub-modes | Small: the catalog picks them up |
 | `visibility_button0`, `visibility_button` | Hide layers while editing | Small |
-| `input_url` | Load: .pp / .gmp files, puzz.link import | Medium: `puzzlink.js` is 3,054 lines, already loaded |
+| `input_url` | Load: a Penpa+ or puzz.link link only (`import_url`); Penpa+ only writes .pp / .gmp (`make_ppfile`, `make_gmpfile`) and has no file reader | Medium: `puzzlink.js` is 3,054 lines, already loaded |
 | `save_settings_lb`, `mousemiddle_settings_*` | Saved setter settings, middle-button action | Small |
 | `save6texttitle`, `custom_message` | Custom answer message | Small |
 | `closeBtn_save5` | Answer check: pick which layers count, generate | Large: `make_solution` (class_p.js ~2606-3012) reads its options from page checkboxes |

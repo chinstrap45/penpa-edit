@@ -171,6 +171,7 @@ describe('the "Outside clues" entry', () => {
     const entry = (await galleryEntries(browser())).find((e) => e.id === 'outside-clues')
     const { context, page } = await openSolvePage(browser(), entry.link)
     await flipSettingsSwitch(page, 'Show board coordinates')
+    await flipSettingsSwitch(page, 'Labels on all four sides')
     const gridOnly = await page.evaluate(labelsInPage)
     const oneToSix = ['1', '2', '3', '4', '5', '6']
     for (const axis of ['column', 'row']) for (const side of ['start', 'end']) assert.deepEqual(numbers(gridOnly, axis, side), oneToSix, `${axis} ${side}, grid only`)

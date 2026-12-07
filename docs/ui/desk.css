@@ -1,7 +1,8 @@
 body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(--ui-desk-ground); }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
-:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-height: 60px; }
+/* `--ui-text-scale` is 1 until desk.js sets the desk's on `.ui-root`. */
+:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-base: 60px; --ui-bar-height: var(--ui-bar-base); --ui-text-scale: 1; }
 .wa-dark { --ui-ink: #e3e6eb; }
 /* The desk, its cards and its bar; the loading screen, the failure message and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
 :root { --ui-desk-ground: #e7e4dc; --ui-card-fill: #fbfaf7; --ui-head-fill: #ece8de; --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: #2b2f38; }
@@ -27,6 +28,8 @@ wa-tooltip kbd { margin-left: 4px; }
 
 .ui-root {
     --ui-bar-padding: 14px;
+    /* `--ui-text-scale` is set on this element (desk.js), so the bar and the cards' headers read it too. */
+    --ui-bar-height: round(calc(var(--ui-bar-base) * var(--ui-text-scale)), 1px);
     --ui-bar-z: 950;
     /* White on it is 6.6:1. */
     --ui-neutral-colour: #585d68;
@@ -58,19 +61,19 @@ wa-tooltip kbd { margin-left: 4px; }
     z-index: var(--ui-bar-z);
 }
 /* The bar's buttons are on a dark ground in both themes (a menu opened from it is not). Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
-.ui-bar wa-button { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
-.ui-heading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
-.ui-bar.is-heading-left .ui-heading { left: var(--ui-bar-padding); transform: translateY(-50%); }
-.ui-root .ui-title { margin: 0; font-size: var(--ui-text-xl); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
-.ui-author { font-size: var(--ui-text-m); color: var(--ui-bar-soft-ink); }
+.ui-bar wa-button { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
+.ui-heading { position: absolute; left: var(--ui-bar-padding); top: 50%; transform: translateY(-50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
+.ui-root .ui-title { margin: 0; font-size: calc(var(--ui-text-xl) * var(--ui-text-scale)); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
+.ui-author { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); color: var(--ui-bar-soft-ink); }
 .ui-heading.is-cut { pointer-events: auto; }
 .ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A basis of 0: the author takes only what the title leaves. */
 .ui-heading.is-cut .ui-author { flex: 1 1 0; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
-.ui-bar.is-compact wa-button { --wa-form-control-height: 28px; --wa-form-control-padding-inline: .6em; }
-.ui-bar.is-compact .ui-timer { font-size: var(--ui-text-s); }
+.ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
+.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
+.ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
 /* Out of the flow, not hidden: a focused trial button keeps its focus. Shown, so its two-deep width can be read. */
 .ui-bar.is-sizing .ui-trial { position: absolute; }
@@ -78,7 +81,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Sized as "Trial 10", so a tenth trial changes no decision. */
 .ui-bar.is-sizing .ui-trial-depth { width: 4.4em; }
 .ui-spacer { flex: 1; }
-.ui-bar-divider { flex: none; width: 1px; height: 24px; margin: 0 10px; background: oklch(1 0 0 / .16); }
+.ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale)); margin: 0 6px; background: oklch(1 0 0 / .16); }
 /* The Setter page's Problem / Solution switch: two buttons that read as one control, the shown layer filled. */
 .ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-bar-lift); border-radius: 6px; overflow: hidden; }
 .ui-layer { padding: 4px 12px; border: 0; background: transparent; color: var(--ui-btn-ink); font: inherit; cursor: pointer; }
@@ -148,6 +151,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }
 .ui-column > .ui-card.is-lifted { opacity: .5; outline: 2px dashed var(--ui-accent-ring); outline-offset: -2px; }
 .ui-drop-line { position: absolute; z-index: 40; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--ui-accent-ring); pointer-events: none; }
+/* A line between chips side by side stands upright; the strip's own drop line has no room band under it. */
+.ui-drop-line.is-pin.is-vertical { width: 4px; margin: 0 0 0 -2px; }
+.ui-drop-line.is-pin::after { display: none; }
 .ui-drop-line::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ui-drop-room, 0px); background: var(--ui-accent-ring); opacity: .25; }
 
 .ui-card {
@@ -166,7 +172,8 @@ wa-tooltip kbd { margin-left: 4px; }
     gap: 6px;
     /* One height for every card, with or without controls; the controls are sized to fit inside it. */
     box-sizing: border-box;
-    height: 28px;
+    /* Whole pixels: a card's measured height rounds by its place on the desk, so a fractional header would measure differently in two places. */
+    height: round(calc(28px * var(--ui-text-scale)), 1px);
     flex: none;
     padding: 0 10px;
     background: var(--ui-head-fill);
@@ -174,14 +181,16 @@ wa-tooltip kbd { margin-left: 4px; }
     border-radius: var(--ui-radius-l) var(--ui-radius-l) 0 0;
     user-select: none;
 }
-.ui-head, .ui-settings-group legend { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
+.ui-head { font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); }
+.ui-settings-group legend { font-size: var(--ui-text-xs); }
+.ui-head, .ui-settings-group legend { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
 .ui-close { order: 3; }
 .ui-card:not(.is-folded) .ui-head:has(.ui-unpin-all:not([hidden])) .ui-close { margin-left: 0; }
-.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pins-hint-icon svg { vertical-align: -2px; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
-.ui-head wa-button { cursor: pointer; font-size: var(--ui-text-s); --wa-form-control-height: 22px; --wa-form-control-padding-inline: .65em; }
+.ui-head wa-button { cursor: pointer; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(22px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; }
 .ui-root { --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
 .ui-head wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-head-faint); }
 /* The zoom group is used while solving, so it is never faint. */
@@ -194,9 +203,9 @@ wa-tooltip kbd { margin-left: 4px; }
 :is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
-:where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); }
+:where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 
-/* White, so the white canvas shows no box; the coordinates keep their tinted gutter. */
+/* White, so the white canvas shows no box; the coordinates' gutter is the solver's band colour, which is this white until chosen. */
 .ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
@@ -204,17 +213,30 @@ wa-tooltip kbd { margin-left: 4px; }
 /* The coloured frame is the one line round the board. Penpa+'s 1px border on the mounted board stays, unseen, so the board does
    not move; the ground stops inside it, or it would draw the line again. */
 .ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
+/* A desk taller than it is wide puts the fitted grid at the top of the card, still centred across it. */
+.ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
-.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(30px * var(--ui-text-scale, 1)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: oklch(0.9096 0.0125 91.53); background-color: var(--ui-gutter-ground); }
+.ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: calc(var(--ui-coord-size) * var(--ui-text-scale) * 30 / 19); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
 .ui-card-board .ui-body > .ui-coordinates-four-sides { padding: var(--ui-coordinates-gutter); }
 .ui-grid-coordinates { position: absolute; inset: 0; pointer-events: none; }
-.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(19px * var(--ui-text-scale, 1)); line-height: 1; color: #111827; font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
+.ui-grid-coordinate { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--ui-coord-size) * var(--ui-text-scale)); line-height: 1; color: var(--ui-coord-ink-light); font-weight: var(--ui-coord-weight, 400); font-variant-numeric: tabular-nums; user-select: none; }
 .ui-grid-coordinate[data-axis="column"] { transform: translate(-50%, calc(-50% + var(--ui-stick-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"] { transform: translate(calc(-50% + var(--ui-stick-x, 0px)), -50%); }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
-.ui-dark .ui-grid-coordinate { color: #f3f4f6; }
+.ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
+.ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
+.ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .06); }
+.ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
+.ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
+.ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
+.ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
+/* The corner square where the two gutters meet, slid with them. At most 62% of a label's size, but never under 10px; board-view.js shrinks it when the name does not fit. */
+.ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * var(--ui-text-scale) * .62); line-height: 1; font-weight: 700; color: var(--ui-coord-ink-light); user-select: none; }
+.ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
+/* Too long for the square at its smallest size: anchored at the square's bottom-right, the name grows up and to the left. */
+.ui-grid-corner-name-over { display: flex; justify-content: flex-end; align-items: flex-end; }
 /* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }
@@ -226,9 +248,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
 /* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
-.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: rgba(17, 24, 39, .08); }
-.ui-dark .ui-grid-coordinate-selected::before { background: rgba(255, 255, 255, .15); }
-.ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale, 1)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
+.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
+.ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }
+.ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
 .ui-rules-line { min-height: 1.4em; }
 .ui-rules-item { display: flex; }
@@ -248,14 +270,14 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-tool-mark { display: flex; flex: none; align-items: center; }
 .ui-tool-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.ui-headline { font-size: calc(var(--ui-text-l) * var(--ui-text-scale, 1)); font-weight: 700; line-height: 1.2; color: oklch(0.27 0.015 90); margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ui-held { margin-left: 8px; padding: 1px 6px; border-radius: var(--ui-radius-s); background: oklch(0.7649 0.1399 72.95); color: oklch(0.2858 0.0595 78.62); font-size: calc(var(--ui-text-xs) * var(--ui-text-scale, 1)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
+.ui-headline { font-size: calc(var(--ui-text-l) * var(--ui-text-scale)); font-weight: 700; line-height: 1.2; color: oklch(0.27 0.015 90); margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-held { margin-left: 8px; padding: 1px 6px; border-radius: var(--ui-radius-s); background: oklch(0.7649 0.1399 72.95); color: oklch(0.2858 0.0595 78.62); font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
 .ui-dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, .25); }
 .ui-mark { display: inline-block; margin-right: 5px; vertical-align: -.2em; line-height: 0; }
 .ui-mark svg { width: 1.1em; height: 1.1em; }
 .ui-mrows { display: grid; gap: 4px; }
-.ui-mrow { display: grid; grid-template-columns: calc(86px * var(--ui-text-scale, 1)) 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale, 1)); }
-.ui-mrow.is-more { font-size: calc(var(--ui-text-s) * var(--ui-text-scale, 1)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
+.ui-mrow { display: grid; grid-template-columns: calc(86px * var(--ui-text-scale)) 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
+.ui-mrow.is-more { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
 .ui-mg { font-weight: 700; }
 .ui-mrow.is-more .ui-mg { font-weight: 600; color: oklch(0.45 0.02 90); }
 .ui-mg kbd, wa-tooltip kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: var(--ui-radius-s); background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
@@ -302,11 +324,11 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
 .ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: var(--ui-radius-l); background: oklch(0.91 0.012 90); }
 .ui-styles.is-grid { display: grid; grid-template-columns: repeat(var(--ui-swatch-columns), auto); justify-content: start; }
-.ui-stylebtn { width: calc(28px * var(--ui-text-scale, 1)); height: calc(28px * var(--ui-text-scale, 1)); padding: 3px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-stylebtn { width: calc(28px * var(--ui-text-scale)); height: calc(28px * var(--ui-text-scale)); padding: 3px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
 .ui-stylebtn svg { display: block; width: 100%; height: 100%; }
 .ui-stylebtn:hover { border-color: oklch(0.7261 0.0905 264.36); }
 .ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); box-shadow: 0 0 0 2px var(--ui-accent-ring); background: oklch(0.9633 0.0144 264.50); }
-.ui-edgebtn { box-sizing: border-box; height: calc(24px * var(--ui-text-scale, 1)); padding: 0 10px; font: inherit; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: oklch(0.42 0.015 90); cursor: pointer; }
+.ui-edgebtn { box-sizing: border-box; height: calc(24px * var(--ui-text-scale)); padding: 0 10px; font: inherit; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: oklch(0.42 0.015 90); cursor: pointer; }
 .ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 
@@ -319,16 +341,16 @@ wa-tooltip kbd { margin-left: 4px; }
 }
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
-/* Two columns, or one where two would be narrower than a chip needs to keep its words whole (146px at 13px text); 3px is
+/* Two columns, or one where two would be narrower than a chip needs to keep its words whole (120px at 13px text; Chris, 2026-12-06, #716, so a one-column desk's card holds two chips a row); 3px is
    half the strip's gap. */
-.ui-pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(146px * var(--ui-text-scale, 1)))), 1fr)); }
+.ui-pins { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(120px * var(--ui-text-scale)))), 1fr)); }
 .ui-recent { display: flex; flex-wrap: wrap; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
 .ui-card-recent .ui-body { min-height: 0; }
 /* An empty slot is as tall as a chip: the room the desk reserves under Pinned is measured off whichever the strip holds. */
-.ui-chip, .ui-slot { min-height: calc(35px * var(--ui-text-scale, 1)); border: 1px solid transparent; }
-.ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(var(--ui-text-m) * var(--ui-text-scale, 1)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
+.ui-chip, .ui-slot { min-height: calc(35px * var(--ui-text-scale)); border: 1px solid transparent; }
+.ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
 .ui-chip:hover { background: #f6f4ee; }
 .ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
@@ -339,16 +361,18 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
-.ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale, 1)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale, 1)) ui-monospace, monospace; }
+.ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps, inside a word only where the
-   word alone does not fit. Every chip and slot keeps room for the two lines, so a row's height does not follow its pins. */
-.ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale, 1)); }
+/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps between words, then at a break point pins.js put in the word (a soft hyphen),
+   and inside a word only as a last resort (Chris, 2026-12-06, #716). Every chip and slot keeps room for the two lines, so a row's height does not follow its pins. */
+.ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale)); }
 .ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
 .ui-pins .ui-chip-label .ui-mode { display: block; font-size: .78em; line-height: 1.15; }
-.ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale, 1) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
+.ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
+/* A button or field in a card's body reads the text scale like the card's text (#745); a wa-button does not inherit its size. */
+.ui-card .ui-body :is(wa-button, wa-input) { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
 .ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
 .ui-preset-row > wa-button::part(base) { height: var(--ui-preset-row-height); min-height: 0; padding: 0 8px; }
@@ -369,21 +393,25 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
 .ui-chip .ui-pin-toggle { padding: 0 8px; }
 .ui-chip .ui-pin-toggle { opacity: .55; }
-/* A pin's minus keeps its room while unseen, so no label moves. */
-.ui-pins .ui-chip-unpin { opacity: 0; }
+/* A pin's minus takes no room of its own (Chris, 2026-12-06, #716): it lies over the end of the name, in the chip's own fill (current
+   tint and hover included, whatever the theme), only while the chip is pointed at or holds focus (a pointer reaches it through the chip's hover first). */
+.ui-pins .ui-chip { position: relative; }
+.ui-pins .ui-chip-unpin { position: absolute; top: 0; right: 0; bottom: 0; margin: 0; background: inherit; border-radius: 0 var(--ui-radius-m) var(--ui-radius-m) 0; opacity: 0; }
 .ui-pins .ui-chip:is(:hover, :focus-within) .ui-chip-unpin { opacity: .6; }
 .ui-chip .ui-pin-toggle:hover, .ui-pins .ui-chip .ui-chip-unpin:is(:hover, :focus) { opacity: 1; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
-.ui-timer { font: 600 var(--ui-text-l) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
+.ui-timer { font: 600 calc(var(--ui-text-l) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
-.ui-answer-check { flex: none; margin-left: 6px; font-size: var(--ui-text-s); white-space: nowrap; color: var(--ui-bar-soft-ink); }
+.ui-answer-check { flex: none; margin-left: 6px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
 
 .ui-trial, .ui-trial-all { display: inline-flex; align-items: center; gap: 2px; }
-.ui-trial { box-sizing: border-box; height: 36px; margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
-.ui-trial-depth { font: 700 var(--ui-text-s) system-ui, sans-serif; color: oklch(1 0 0); white-space: nowrap; }
+.ui-trial { box-sizing: border-box; height: calc(36px * var(--ui-text-scale)); margin-right: 6px; padding: 0 4px 0 12px; border-radius: var(--ui-radius-m); background: var(--ui-bar-lift); }
+/* Its buttons are as tall as the box, so a hovered one's fill stays inside it at every text scale. */
+.ui-trial wa-button { --wa-form-control-height: calc(36px * var(--ui-text-scale)); }
+.ui-trial-depth { font: 700 calc(var(--ui-text-s) * var(--ui-text-scale)) system-ui, sans-serif; color: oklch(1 0 0); white-space: nowrap; }
 
 .ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 6px; border-radius: var(--ui-radius-l); background: oklch(0.9314 0.0140 88.69); color: oklch(0.3637 0.0127 267.18); font-size: var(--ui-text-xl); font-weight: 700; }
@@ -508,6 +536,8 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-setting .ui-help { display: block; max-width: 340px; margin-top: 2px; }
 .ui-setting > .ui-tag { display: inline-block; margin-top: 6px; }
 .ui-sub-setting { margin: 10px 0 0 20px; }
+.ui-colour-field { display: flex; align-items: center; gap: 12px; font-size: var(--ui-text-m); }
+.ui-colour-field .ui-colour-label { flex: 1; }
 .ui-set-tips { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 1.2em; }
 .ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base) { background: oklch(0.955 0.01 90); border-color: oklch(0.87 0.015 90); color: oklch(0.3 0.015 90); }
 .ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base):hover { background: oklch(0.93 0.012 90); }
@@ -667,3 +697,27 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-answer-reset { font: inherit; font-size: 12px; padding: 3px 10px; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: var(--ui-card-fill); color: var(--ui-ink); cursor: pointer; }
 .ui-card-answer input[type=checkbox] { accent-color: var(--ui-accent); }
 .wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-foot span) { color: #b4bac5; }
+
+/* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu (coordinates-menu.js). */
+.ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
+.ui-coordinates-menu { display: block; position: absolute; right: 1px; bottom: 1px; }
+.ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.ui-coordinates-arrow:hover, .ui-coordinates-arrow:focus-visible { opacity: 1; background: var(--ui-bar-lift); }
+.ui-coordinates-arrow:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: 0; }
+.ui-coordinates-toggle.is-on::part(base) { background: var(--ui-bar-lift); }
+.ui-coordinates-panel { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 260px; padding: 10px 12px; font-size: var(--ui-text-s); }
+.ui-coordinates-row { display: flex; align-items: center; gap: 8px; }
+.ui-coordinates-name { margin-right: auto; }
+.ui-coordinates-chip { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent-light); border-color: var(--ui-accent-light); color: oklch(1 0 0); }
+.ui-coordinates-swatch { flex: none; width: 28px; height: 24px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
+.ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ui-coordinates-readout { flex: none; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-coordinates-chip:disabled { opacity: .5; cursor: not-allowed; }
+/* Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
+.ui-picking .ui-card-board canvas { cursor: crosshair !important; }
+.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-head .ui-pick-line[hidden] { display: none; }
+.ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
+.ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }

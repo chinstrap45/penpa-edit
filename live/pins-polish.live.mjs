@@ -158,21 +158,29 @@ describe('unpin undo', () => {
     await settleTo(() => pinLabels(page), names)
   }))
 
-  it('a click on the end edge of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
+  it('a click on the start of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
     const main = pinChips(page).nth(2).locator('.ui-chip-main')
-    const { width, height } = await main.boundingBox()
-    await main.click({ position: { x: width - 1, y: height / 2 } })
+    const { height } = await main.boundingBox()
+    await main.click({ position: { x: 40, y: height / 2 } })
     assert.equal((await pinChipTexts(page)).length, 3)
     assert.equal(await main.getAttribute('aria-pressed'), 'true')
     assert.equal(await undoLine(page).textContent(), '')
   }))
 
-  it('the minus sits clear of the label and is still a fair target', inPinnedPage(async (page) => {
+  it('the minus lies over the chip\'s end in the chip\'s own fill only while the chip is pointed at, and is still a fair target', inPinnedPage(async (page) => {
     const chip = pinChips(page).first()
-    const main = await chip.locator('.ui-chip-main').boundingBox()
-    const minus = await chip.locator('.ui-chip-unpin').boundingBox()
-    assert.ok(minus.x - (main.x + main.width) >= 4, `${minus.x - (main.x + main.width)}px between label and minus`)
-    assert.ok(minus.width >= 22 && minus.height >= 18, `the minus is ${minus.width} x ${minus.height}`)
+    const minus = chip.locator('.ui-chip-unpin')
+    const lookOf = () => minus.evaluate((node) => ({ opacity: getComputedStyle(node).opacity, fill: getComputedStyle(node).backgroundColor, chipFill: getComputedStyle(node.parentElement).backgroundColor }))
+    await page.mouse.move(0, 0)
+    assert.equal((await lookOf()).opacity, '0')
+    await chip.hover()
+    const hovered = await lookOf()
+    assert.equal(hovered.opacity, '0.6')
+    assert.equal(hovered.fill, hovered.chipFill, 'solid, in the chip\'s own fill')
+    assert.notEqual(hovered.fill, 'rgba(0, 0, 0, 0)')
+    const [box, edge] = [await minus.boundingBox(), await chip.boundingBox()]
+    assert.ok(edge.x + edge.width - (box.x + box.width) <= 2, `the minus ends at ${box.x + box.width}, the chip at ${edge.x + edge.width}`)
+    assert.ok(box.width >= 22 && box.height >= 18, `the minus is ${box.width} x ${box.height}`)
   }))
 })
 
@@ -233,11 +241,11 @@ describe('pin colours', () => {
 })
 
 describe('the chips', () => {
-  it('label the first four Z, X, C and V and later ones with a blank tab', inPinnedPage(async (page) => {
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 6)))
-    await settleTo(async () => (await pinChips(page).count()), 6)
+  it('label the first six Z, X, C, V, B and N and later ones with a blank tab', inPinnedPage(async (page) => {
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 8)))
+    await settleTo(async () => (await pinChips(page).count()), 8)
     const keys = await pinChips(page).locator('.ui-chip-num').allInnerTexts()
-    assert.deepEqual(keys, ['Z', 'X', 'C', 'V', '', ''])
+    assert.deepEqual(keys, ['Z', 'X', 'C', 'V', 'B', 'N', '', ''])
   }))
 
   it('say Pin or Unpin in a title', inPinnedPage(async (page) => {
@@ -344,14 +352,14 @@ describe('a pin chip\'s tooltip', () => {
     await settleTo(() => titles(page), [line, `${corner} (hold Shift)`, surface])
   }))
 
-  it('follows a pin to its new slot, and a fifth pin has no jump key', inPinnedPage(async (page) => {
+  it('follows a pin to its new slot, and a seventh pin has no jump key', inPinnedPage(async (page) => {
     await setShortcuts(page, true)
     const [line, corner, surface] = TITLES
     await page.evaluate(() => window.pinList.list.replace(window.pinList.list.snapshot().reverse()))
     await settleTo(() => titles(page), [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 5)))
-    await settleTo(async () => (await pinChips(page).count()), 5)
-    const fifth = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[4])).title)
-    assert.equal((await titles(page))[4], fifth)
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 7)))
+    await settleTo(async () => (await pinChips(page).count()), 7)
+    const seventh = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[6])).title)
+    assert.equal((await titles(page))[6], seventh)
   }))
 })

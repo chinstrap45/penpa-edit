@@ -59,7 +59,7 @@
   const { second, close } = engine.isSetterPage ? SETTER : SOLVER
 
   const COLUMNS = [
-    [PINNING, 'Pin your tools', 'Press Z, X, C or V to pick one. Tab or the mouse wheel steps through them all.'],
+    [PINNING, 'Pin your tools', 'Press Z, X, C, V, B or N to pick one. Tab or the mouse wheel steps through them all.'],
     second,
     [ARRANGING, 'Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.']
   ]

@@ -181,8 +181,12 @@ export function shadeInPage (cell) {
 
 // The top bar's `wa-button` named `name` to screen readers. Not a role locator, which finds the native button inside its
 // shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
-export const barButton = (page, name) => page.locator('.ui-bar wa-button')
-  .filter({ hasText: new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`) })
+export const barButton = (page, name) => {
+  const buttons = page.locator('.ui-bar wa-button')
+  const hasText = new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`)
+  // An icon with text in it (Board coordinates) adds that text to the button's own, so an icon button is also found by its name span.
+  return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
+}
 
 export const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
 // The free desk's layout, which the docked desk never reads.
@@ -241,9 +245,9 @@ export const LONG_RULES_PUZZLE = {
   tabs: ['Surface', 'Line Normal', 'Composite']
 }
 
-export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, outsideClues = [] }) {
+export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
   document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
+  document.getElementById('nb_size2').value = rows
   for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = outsideClues.length ? 1 : 0
   create_newboard()
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
@@ -424,8 +428,41 @@ export async function loadLink (page, link) {
   await waitForDesk(page)
 }
 
-export async function openSolvePage (browser, query, options = {}) {
-  const opened = await openPenpa(browser, query, { solve: true, contextOptions: DESK_SIZE, ...options })
+// The board coordinates' localStorage keys (docs/ui/board-view.js), named once for the live files.
+export const COORDINATE_KEYS = {
+  coordinates: 'chinstrap-solve-grid-numbers-v1',
+  sidesV1: 'chinstrap-solve-labels-all-sides-v1',
+  sides: 'chinstrap-solve-labels-all-sides-v2',
+  sizePercentV1: 'chinstrap-solve-coordinates-size-v1',
+  size: 'chinstrap-solve-coordinates-size-v2',
+  ink: 'chinstrap-solve-coordinates-ink-v1',
+  bold: 'chinstrap-solve-coordinates-bold-v1',
+  band: 'chinstrap-solve-coordinates-band-v1',
+  highlight: 'chinstrap-solve-coordinates-highlight-v1',
+  marker: 'chinstrap-solve-coordinates-look-migrated-v1'
+}
+// The light theme's coordinate gutter as the old look saved it.
+export const OLD_GUTTER_TINT = '#e4e1d8'
+
+// What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
+// coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
+// localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
+// reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
+export const OLD_COORDINATE_LOOK = {
+  [COORDINATE_KEYS.size]: '19',
+  [COORDINATE_KEYS.ink]: '"page-text"',
+  [COORDINATE_KEYS.band]: JSON.stringify(OLD_GUTTER_TINT),
+  [COORDINATE_KEYS.bold]: '1',
+  [COORDINATE_KEYS.sides]: '1',
+  [COORDINATE_KEYS.marker]: '1'
+}
+
+export async function openSolvePage (browser, query, { look = 'old', storage = {}, contextOptions, ...options } = {}) {
+  const entries = { ...(look === 'old' ? OLD_COORDINATE_LOOK : {}), ...storage }
+  const storageState = options.served && Object.keys(entries).length
+    ? { cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value })) }] }
+    : undefined
+  const opened = await openPenpa(browser, query, { solve: true, contextOptions: { ...(contextOptions ?? DESK_SIZE), storageState }, ...options })
   await waitForDesk(opened.page)
   return opened
 }
@@ -528,8 +565,9 @@ export async function toggleInCardsMenu (page, name) {
 
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
-// A chip's text is its shortcut key (Z, X, C or V) and then the tool's name; a later chip has no key.
-export const chipName = (text) => text.replace(/\s+/g, ' ').trim().replace(/^[ZXCV] /, '')
+// A chip's text is its shortcut key (Z, X, C, V, B or N) and then the tool's name; a later chip has no key.
+// A soft hyphen in a Pinned name is a break point, not a letter (#716).
+export const chipName = (text) => text.replaceAll('\u00AD', '').replace(/\s+/g, ' ').trim().replace(/^[ZXCVBN] /, '')
 
 export const currentTool = (page) => page.evaluate(() => engine.getTool())
 export const listedTools = (page) => page.evaluate(() => engine.listTools().map(({ mode, submode }) => ({ mode, submode })))

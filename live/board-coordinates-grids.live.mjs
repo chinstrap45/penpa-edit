@@ -5,7 +5,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, cellSize } from './page.mjs'
+import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, cellSize, COORDINATE_KEYS } from './page.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
 import { BOXED_SPACE_LINK } from './boxed-space-link.mjs'
@@ -318,6 +318,115 @@ describe('board coordinates when the board is zoomed past its card and scrolled'
       await context.close()
     })
   }
+})
+
+// The faint dividers between labels that crowd (#706): a hairline on every boundary between two neighbouring labels of an axis, square-cell grids only.
+const dividersInPage = () => [...document.querySelectorAll('.ui-gutter-divider')].map((node) => {
+  const r = node.getBoundingClientRect()
+  const style = getComputedStyle(node)
+  return { axis: node.dataset.axis, side: node.dataset.side, left: r.left, right: r.right, top: r.top, bottom: r.bottom, colour: style.backgroundColor, events: style.pointerEvents }
+})
+
+const setSize = (page, px) => page.evaluate((p) => window.boardView.setLook('size', p), px)
+
+describe('board coordinates dividers', () => {
+  it('sit on every boundary between neighbouring labels of a 36x36, in the right colour for each theme', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const lines = await page.evaluate(dividersInPage)
+    const { cells } = await readCells(page)
+    const keys = Object.keys(cells).map((k) => k.split(',').map(Number))
+    const firstRow = Math.min(...keys.map((k) => k[0]))
+    const firstColumn = Math.min(...keys.map((k) => k[1]))
+    for (const [axis, side] of ['column', 'row'].flatMap((a) => ['start', 'end'].map((s) => [a, s]))) {
+      const own = lines.filter((d) => d.axis === axis && d.side === side).sort((a, b) => a.left - b.left || a.top - b.top)
+      assert.equal(own.length, 35, `${axis}s have a divider between each of the 36 labels on the ${side} side`)
+      own.forEach((d, i) => {
+        const cell = axis === 'column' ? cells[`${firstRow},${firstColumn + i}`] : cells[`${firstRow + i},${firstColumn}`]
+        const at = axis === 'column' ? (d.left + d.right) / 2 : (d.top + d.bottom) / 2
+        const boundary = axis === 'column' ? cell.right : cell.bottom
+        assert.ok(Math.abs(at - boundary) <= SLACK_PX, `${axis} divider ${i + 1} is on the cell boundary: ${at} vs ${boundary}`)
+      })
+    }
+    const drawnSides = (await page.evaluate(labelsInPage)).map((l) => l.side)
+    assert.deepEqual([...new Set(lines.map((d) => d.side))].sort(), [...new Set(drawnSides)].sort(), 'every side drawn has dividers, and no other')
+    assert.deepEqual([...new Set(lines.map((d) => d.events))], ['none'], 'a press goes through a divider')
+    assert.deepEqual([...new Set(lines.map((d) => d.colour))], ['oklch(0 0 0 / 0.06)'], 'black at 6% in light')
+    await showTheme(page, 'dark')
+    assert.deepEqual([...new Set((await page.evaluate(dividersInPage)).map((d) => d.colour))], ['oklch(1 0 0 / 0.06)'], 'white at 6% in dark')
+    await context.close()
+  })
+
+  it('show on all four sides when the labels are, and not on a 9x9 at any size', async () => {
+    const wide = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true, look: 'new', storage: { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sides]: '1' } })
+    assert.deepEqual([...new Set((await wide.page.evaluate(dividersInPage)).map((d) => d.side))].sort(), ['end', 'start'])
+    await wide.context.close()
+    const hex = await openSolvePage(browser(), await boardLink({ columns: 20, rows: 20, gridtype: 'hex' }), { served: true })
+    await flipSettingsSwitch(hex.page, SWITCH)
+    assert.equal((await hex.page.evaluate(dividersInPage)).length, 0, 'a grid that is not square-celled has none, crowded or not')
+    await hex.context.close()
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    for (const px of [8, 11, 15, 19, 24]) {
+      await setSize(page, px)
+      assert.equal((await page.evaluate(dividersInPage)).length, 0, `a 9x9 at ${px} px has none`)
+    }
+    await context.close()
+  })
+
+  it('are decided once for the board: a crowded axis divides the other axis too, on each side drawn', async () => {
+    for (const storage of [{ [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sides]: '1' }, { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.sidesV1]: 'off' }]) {
+      const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 9 }), { served: true, look: 'new', storage })
+      const lines = await page.evaluate(dividersInPage)
+      const sides = storage[COORDINATE_KEYS.sides] ? ['end', 'start'] : ['start']
+      for (const axis of ['column', 'row']) {
+        for (const side of sides) {
+          const n = lines.filter((d) => d.axis === axis && d.side === side).length
+          assert.equal(n, axis === 'column' ? 35 : 8, `${axis} dividers on the ${side} side of a 36x9 (only its columns crowd)`)
+        }
+      }
+      assert.deepEqual([...new Set(lines.map((d) => d.side))].sort(), sides)
+      await context.close()
+    }
+  })
+
+  it('are decided once for the board at every size, even where only the columns crowd', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    // Measured from the labels' boxes, not the code's own helper: whether the gap between two neighbours' boxes is under a quarter of the font size.
+    const crowds = () => page.evaluate(() => {
+      const gap = (axis) => {
+        const own = [...document.querySelectorAll(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`)].map((n) => n.getBoundingClientRect())
+        const size = parseFloat(getComputedStyle(document.querySelector('.ui-grid-coordinate')).fontSize)
+        return Math.min(...own.slice(1).map((r, i) => (axis === 'column' ? r.left - own[i].right : r.top - own[i].bottom))) < size * 0.25
+      }
+      return { column: gap('column'), row: gap('row') }
+    })
+    const seen = new Set()
+    for (let px = 8; px <= 24; px++) {
+      await setSize(page, px)
+      const { column, row } = await crowds()
+      const lines = await page.evaluate(dividersInPage)
+      const counts = ['column', 'row'].map((axis) => lines.filter((d) => d.axis === axis).length)
+      seen.add(`${column}/${row}`)
+      assert.equal(counts[0] > 0, column || row, `columns are divided exactly when either axis crowds, at ${px} px (crowd ${column}/${row})`)
+      assert.equal(counts[1] > 0, column || row, `rows are divided exactly when either axis crowds, at ${px} px (crowd ${column}/${row})`)
+    }
+    assert.ok(seen.has('true/false'), `some size crowds only the columns (seen ${[...seen]})`)
+    await context.close()
+  })
+
+  it('go when the labels shrink away from each other and come back when they grow', async () => {
+    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
+    await flipSettingsSwitch(page, SWITCH)
+    const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
+    assert.ok(await count() > 0)
+    await setSize(page, 8)
+    await settleTo(count, 0, 'a small size removes them')
+    await setSize(page, 24)
+    await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
+    await context.close()
+  })
 })
 
 // Cells Box mode put back into the blank space round the grid, which a saved puzzle keeps (#702).

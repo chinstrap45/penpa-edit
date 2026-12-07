@@ -114,7 +114,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
 
   it('keeps the setter\'s settings across a reload until the saved settings are cleared', async () => {
     await chooseMiddleClick(page, SWITCHES_LAYER)
-    await flipSettingsSwitch(page, 'Z, X, C and V shortcuts')
+    await flipSettingsSwitch(page, 'Z, X, C, V, B and N shortcuts')
     await flipSettingsSwitch(page, 'Outline on text')
     const kept = () => page.evaluate(() => {
       const { mousemiddle_button: middle, shortcuts_enabled: shortcuts, outline_text: outline } = engine.getSettings()
