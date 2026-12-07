@@ -305,28 +305,29 @@
     showCornerName()
   }
 
-  // The name of the cells the board marks, in the labels' own numbers: `r3c5`, `r3c567` for cells of one row, `r357c5` for one column, `N cells` otherwise,
-  // and nothing for none. A run with a label that is not a single digit from 1 to 9 (10, 0, -1, or a letter) has commas between its labels: `rA,B,1c5`. A cell outside
-  // the labelled range has no label and is left out.
+  // The two lines of the corner name of the cells the board marks, in the labels' own numbers: `r3c5` for one cell, the count over `cells` for more, and nothing
+  // for none. A cell outside the labelled range has no label and is left out.
   function cornerNameOf (cells, box) {
     const own = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
     const labelAt = (axis, px) => own(axis).find((l) => Math.abs(l.at + (axis === 'column' ? box.left : box.top) - px) <= LABEL_MATCH_PX)
     const named = cells.map((c) => ({ column: labelAt('column', c.column), row: labelAt('row', c.row) })).filter((c) => c.column && c.row)
-    const run = (axis) => {
-      const labels = [...new Set(named.map((c) => c[axis]))].sort((a, b) => a.at - b.at).map((l) => l.text)
-      return labels.join(labels.every((text) => /^[1-9]$/.test(text)) ? '' : ',')
+    if (named.length > 1) {
+      // The space is not drawn at the start of its line; it keeps the two lines apart in the text.
+      return [String(named.length), ' cells']
     }
-    const [columns, rows] = ['column', 'row'].map((axis) => new Set(named.map((c) => c[axis])).size)
-    if (named.length === 0) {
-      return ''
-    }
-    return columns === 1 || rows === 1 ? `r${run('row')}c${run('column')}` : `${named.length} cells`
+    return [named.length ? `r${named[0].row.text}c${named[0].column.text}` : '', '']
   }
 
-  // The smallest size a corner name is drawn at, the labels' size being as small as it is at the quiet default.
+  // The longest name any one cell of this board has, which the size is fitted to, so the size does not change with the selection.
+  function widestCellName () {
+    const widest = (axis) => drawnLabels.filter((l) => l.axis === axis).sort((a, b) => b.node.offsetWidth - a.node.offsetWidth)[0]?.text ?? ''
+    return `r${widest('row')}c${widest('column')}`
+  }
+
+  // The corner name is drawn at 62% of the label size (desk.css) but at least this, and smaller than either where the corner square needs it.
   const CORNER_NAME_FLOOR_PX = 10
-  // The name drawn last: its node, and the text's width and height at the size it was fitted to.
-  let cornerName = null
+  // Room left in the corner square for what text measuring rounds off.
+  const CORNER_NAME_SLACK_PX = 1
 
   function showCornerName () {
     const marked = hasSquareLabels && isWanted('cornerName') ? engine.getMarkedAxes() : null
@@ -334,42 +335,14 @@
       return
     }
     const gutter = coordinatesGutter()
-    const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())])
+    const [name, unit] = cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())
+    const line = el('span', {}, [widestCellName()])
+    const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [line, el('span', { class: 'ui-grid-corner-unit' }, [unit])])
     coordinatesLayer.append(node)
-    const text = document.createRange()
-    text.selectNodeContents(node)
-    const width = text.getBoundingClientRect().width
     const size = parseFloat(getComputedStyle(node).fontSize)
-    const fitted = Math.max(CORNER_NAME_FLOOR_PX, Math.min(size, (size * gutter) / width))
-    node.style.fontSize = `${fitted}px`
-    cornerName = { node, width: (width * fitted) / size, height: fitted }
-    placeCornerName()
-  }
-
-  // Where the corner name goes, the card's visible box being where it must stay. Left from the corner square's right edge when it fits there; else wholly
-  // above the top gutter, in the margin over the column labels, its left edge at the square's or as far right as keeps it in the box. With no room above
-  // (the board slid to the box's top) it stays at gutter height and moves right until it is wholly in the box, over the first column labels: never clipped.
-  function placeCornerName () {
-    if (!cornerName || !cornerName.node.isConnected) {
-      return
-    }
-    const { node, width, height } = cornerName
-    const gutter = coordinatesGutter()
-    const view = visibleBox(boardBox.parentElement)
-    const box = coordinatesLayer.getBoundingClientRect()
-    const square = { left: box.left + slides.x, top: box.top + slides.y }
-    const textLeft = square.left + gutter - width
-    node.classList.toggle('ui-grid-corner-name-over', width > gutter)
-    if (width <= gutter || textLeft >= view.left) {
-      node.style.translate = ''
-      return
-    }
-    if (square.top - view.top < height) {
-      node.style.translate = `${view.left - textLeft}px 0px`
-      return
-    }
-    const left = Math.max(view.left, Math.min(square.left, view.right - width))
-    node.style.translate = `${left - textLeft}px ${-gutter}px`
+    const fitting = (size * (gutter - CORNER_NAME_SLACK_PX)) / line.getBoundingClientRect().width
+    node.style.fontSize = `${Math.min(Math.max(CORNER_NAME_FLOOR_PX, size), fitting)}px`
+    line.textContent = name
   }
 
   function markSelectedLabels () {
@@ -456,7 +429,6 @@
       band.hidden = slideOf[band.dataset.edge] === 0
     }
     hideCorneredLabels(box)
-    placeCornerName()
   }
 
   // A corner of a banded edge belongs to neither edge's labels: one left there would lie on the other edge's label, or
