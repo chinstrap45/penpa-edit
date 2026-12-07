@@ -2,7 +2,7 @@
 async function openInChinStrap () {
   const leaves = await saveProgressNow() || (await Swal.fire({
     title: 'Progress is not being saved',
-    text: 'Saving in this browser is off or was cleared, so the chinstrap45 solve page would open the puzzle without what you entered here.',
+    text: `Saving in this browser is off or was cleared, so the ${Identity.appOwner} solve page would open the puzzle without what you entered here.`,
     showCancelButton: true,
     cancelButtonText: 'Stay here',
     confirmButtonText: 'Open anyway'
@@ -21,8 +21,8 @@ function addChinStrapButton () {
   }
   const button = document.createElement('button')
   button.id = 'chinstrap'
-  button.textContent = 'Back to chinstrap45'
-  button.title = 'Open this puzzle on the chinstrap45 solve page'
+  button.textContent = `Back to ${Identity.appOwner}`
+  button.title = `Open this puzzle on the ${Identity.appOwner} solve page`
   button.addEventListener('click', openInChinStrap)
   document.getElementById('top_button').prepend(button)
 }

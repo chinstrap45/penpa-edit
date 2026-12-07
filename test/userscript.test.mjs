@@ -66,9 +66,9 @@ describe('the Redirect script', () => {
     assert.equal(namespace, 'https://github.com/chinstrap45/penpa-edit')
   })
 
-  it('describes itself with chinstrap45, the name the pages speak in, and not ChinStrap or caneff', () => {
+  it('describes itself by the chinstrap45 fork, and not ChinStrap or caneff', () => {
     const { description } = headerOf()
-    assert.match(description, /chinstrap45/)
+    assert.match(description, /chinstrap45 fork/)
     assert.doesNotMatch(description, /ChinStrap\b|caneff/i)
   })
 

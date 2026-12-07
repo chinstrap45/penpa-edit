@@ -2,7 +2,7 @@
 // The box is read by role and accessible name; the board it opens is read through `engine`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, openSolvePage, THEME_KEY, useBrowser } from './page.mjs'
+import { AKARI_SOLVE, openPenpa, openSolvePage, THEME_KEY, useBrowser, SITE_NAME } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -118,7 +118,7 @@ describe('the paste page\'s look (#193)', () => {
     assert.equal(look.inputTag, 'WA-INPUT')
     assert.equal(look.buttonTag, 'WA-BUTTON')
     assert.equal(look.upgraded, true)
-    assert.equal(await bare.page.getByRole('heading', { name: 'chinstrap45 solve page' }).count(), 1)
+    assert.equal(await bare.page.getByRole('heading', { name: `${SITE_NAME} solve page` }).count(), 1)
     assert.match(await bare.page.locator('#paste-link-input').getAttribute('placeholder'), /https:\/\/chinstrap45\.github\.io\/penpa-edit\/\S*[?#]\S*p=/, 'an example link')
   })
 
