@@ -1,9 +1,10 @@
 // Recordings (GLOSSARY.md) and the drivers that replay them: the engine driver, through `pu`'s own calls, and the UI
-// driver, through Playwright's mouse and keyboard, on Penpa+'s page or (`solveUiDriver`) on `solve.html`. Not a check itself, so `live/**/*.live.mjs` skips
+// driver, through Playwright's mouse and keyboard, on Penpa+'s page or (`cardUiDriver`) on `solve.html` or `edit.html`. Not a check itself, so `live/**/*.live.mjs` skips
 // it.
 //
 // A recording is `live/recordings/<folder>/<name>.steps.json`, its id `<folder>/<name>`, `<folder>` a mode family,
 // `genre` and `grid` for the recordings of one genre's or one grid class's board (`live/generate-recordings.mjs`),
+// `setter` for the same script's setting sessions, one per grid type, from an edit link,
 // `solve` for tier C's full solves on links with an answer check (`live/generate-tier-c.mjs`), or `fuzz` for a failing
 // run the fuzz (`live/fuzz.mjs`) saved. As `docs/js/recorder.js` writes it, it holds a header
 // (`source`: the link's query and `#` part; `gridtype`; `genre`: the page's genre tags; `recorder`: the recorder's
@@ -13,7 +14,8 @@
 //     with `x, y` in board units and `num` an index of `pu.point`;
 //   { kind: 'key', call, args }, `call` one of `pu`'s `key_*` methods;
 //   { kind: 'mode', mode, submode, style }, the engine's own names and values for a mode change, `submode` being
-//     the tool in Shape and Composite, and Number's step adding its `orientation`;
+//     the tool in Shape and Composite, Number's step adding its `orientation`, and a setter's step its `layer`
+//     (`pu_q`, `pu_a`);
 //   { kind: 'select', cells: 'none' | 'all' }, Escape and Ctrl+A, which `main.js` handles with no engine call;
 //   { kind: 'undo' } and { kind: 'redo' };
 //   { kind: 'unsupported', what }, an input the format cannot replay (an Alt-drag rectangle selection, a key that
@@ -28,7 +30,7 @@ import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { checkpointWords, changedKeys, diffLine, entries, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, writeExpected } from './recordings.mjs'
+import { checkpointWords, changedKeys, diffLine, entries, isSetterRecording, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected } from './recordings.mjs'
 import { jsRequest, linkFromNewBoard, openPenpa, openReloader } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -157,21 +159,22 @@ function applyStepInPage (step) {
 
 function modeInPage (mode) {
   const [submode, style, orientation] = pu.mode[pu.mode.qa][mode]
-  return { edit: pu.mode[pu.mode.qa].edit_mode, submode, style, orientation }
+  return { layer: pu.mode.qa, edit: pu.mode[pu.mode.qa].edit_mode, submode, style, orientation }
 }
 
 // Shape and Composite keep their tool where other modes keep their sub-mode, chosen from a list rather than a radio
 // button: `subsymbolmode` and `subcombimode`.
 const TOOL_MODES = ['symbol', 'combi']
 
-// Switches to a mode step's mode, sub-mode (or tool), style and orientation, each only when it differs, so a step that
-// repeats the current choice makes no input. `choose` makes the input that chooses each: `mode` given the mode's name,
+// Switches to a mode step's layer, mode, sub-mode (or tool), style and orientation, each only when it differs, so a step that
+// repeats the current choice makes no input. `choose` makes the input that chooses each: `layer` and `mode` given the name,
 // `submode` and `style` given the id `submode_check` and `stylemode_check` take, which is their radio button's in the
 // mode panel, `tool` given the mode and the tool's name, and `orientation` given its direction.
 async function switchMode (page, step, choose) {
   // Multicolor keeps its styles under Surface's ids, as `mode_set` reads them.
   const styleIds = step.mode === 'multicolor' ? 'surface' : step.mode
   const now = () => page.evaluate(modeInPage, step.mode)
+  if (step.layer && (await now()).layer !== step.layer) await choose.layer(step.layer)
   if ((await now()).edit !== step.mode) await choose.mode(step.mode)
   if ((await now()).submode !== step.submode) {
     if (TOOL_MODES.includes(step.mode)) await choose.tool(step.mode, step.submode)
@@ -191,6 +194,7 @@ export const engineDriver = { start: startEngineDriver, checkpointAfter: endsGro
 
 function startEngineDriver (page) {
   const choose = {
+    layer: (layer) => page.evaluate((layer) => pu.mode_qa(layer), layer),
     mode: (mode) => page.evaluate((mode) => pu.mode_set(mode), mode),
     submode: (id) => page.evaluate((id) => pu.submode_check(id), id),
     tool: (mode, tool) => page.evaluate(([mode, tool]) => mode === 'symbol' ? pu.subsymbolmode(tool) : pu.subcombimode(tool), [mode, tool]),
@@ -381,13 +385,18 @@ export const uiDriver = {
   checkpointAfter: uiCheckpointAfter
 }
 
-const solveUiDriver = {
+// The UI driver on `solve.html` and `edit.html`, whose tools are picked in the Mode card.
+const cardUiDriver = {
   start: (page, steps) => startUiDriver(page, steps, modeCardChoices),
   checkpointAfter: uiCheckpointAfter
 }
 
 function panelChoices (page, step, clickInPanel, afterInput) {
   return {
+    layer: async (layer) => {
+      await page.click(`#${layer}_label`)
+      afterInput()
+    },
     mode: (name) => clickInPanel('mo_' + name),
     submode: clickInPanel,
     // The tool lists are hidden until their dialog opens; `window_click` in `main.js` reads only the mousedown's
@@ -427,6 +436,10 @@ function modeCardChoices (page, step, _clickInPanel, afterInput) {
     afterInput()
   }
   return {
+    layer: async (layer) => {
+      await page.getByRole('radio', { name: layer === 'pu_q' ? 'Problem' : 'Solution', exact: true }).click()
+      afterInput()
+    },
     mode: pickTool,
     submode: pickTool,
     tool: pickTool,
@@ -685,6 +698,11 @@ function withoutTimer (link) {
     key + inflateRawSync(Buffer.from(data, 'base64')).toString().split('\n').filter((line) => !TIMER_LINE.test(line)).join('\n'))
 }
 
+// Runs in the page: the edit link Share writes for a setter's puzzle (`maketext` in class_p.js).
+function editLinkInPage () {
+  return pu.maketext()
+}
+
 // Runs in the page: the link Penpa+'s Duplicate button opens for this solve (`duplicate()` in general.js).
 export function duplicateLinkInPage () {
   return pu.maketext_duplicate() + '&l=solvedup'
@@ -715,18 +733,21 @@ function handlerCallsOf (entries) {
 // `against`) it stops at the first checkpoint that differs and returns the report of it. Under the engine driver, at
 // the checkpoints `roundTripAt` names (every one with `fullRoundTrips`, default `fullRoundTrips()`), the duplicate link of the
 // board, loaded in another page booted afresh for it (`roundTrips`), must give the same board, less what the link drops
-// by design; `roundTripped` lists the steps of those checkpoints. A replay that does not end on the recording's final board
-// is reported too; otherwise `report` is null. `served`, `solve` and `setup` go to `openPenpa`, and `served` and
+// by design (a setter's recording is round-tripped through its edit link); `roundTripped` lists the steps of those checkpoints. A replay that does not end on the recording's final board
+// is reported too; otherwise `report` is null. `served`, `solve`, `edit` and `setup` go to `openPenpa`, and `served` and
 // `setup` to `roundTrips` for the duplicate's page. With `coverage`, it also returns `handlerCalls`: each `mouse_*` and `key_*` handler of `class_p.js`
 // with the times the steps called it. `errors` holds every page error and `console.error` of the replay's page.
 export async function replay (browser, recording, {
   id = 'recording', expected, served = false, setup, driver = engineDriver, against = AGAINST_EXPECTED, coverage = false,
-  solve = false, fullRoundTrips: full = fullRoundTrips()
+  solve = false, edit = false, fullRoundTrips: full = fullRoundTrips()
 } = {}) {
+  const setter = isSetterRecording(recording)
+  const withoutLinkDrops = setter ? withoutEditLinkDrops : withoutDuplicateDrops
   // The solved message opens from a 20 ms `setTimeout` in `check_solution`, so under the paused clock it never opens.
   const openOptions = {
     served,
     solve,
+    edit,
     contextOptions: CONTEXT_OPTIONS,
     setup: async (c) => {
       await pauseClock(c)
@@ -744,10 +765,10 @@ export async function replay (browser, recording, {
   const roundTripped = []
   const startRoundTrip = async (n, state) => {
     roundTripped.push(n)
-    const link = await page.evaluate(duplicateLinkInPage)
-    const want = withoutDuplicateDrops(state)
+    const link = await page.evaluate(setter ? editLinkInPage : duplicateLinkInPage)
+    const want = withoutLinkDrops(state)
     const words = `${id}: step ${n} (${checkpointWords(steps, n)})`
-    reports.push(trips.load(linkHash(link), want, (p) => readPage(p).then(withoutDuplicateDrops)).then((loaded) => {
+    reports.push(trips.load(linkHash(link), want, (p) => readPage(p).then(withoutLinkDrops)).then((loaded) => {
       if (!loaded || loaded.got === want) return null
       return [
         `${words}: its duplicate link loads a different board`,
@@ -831,13 +852,14 @@ export async function settleExpected (browser, id, recording, { dropStale = fals
 
 // Replays `recording` through the engine driver on Penpa+'s page, then through the UI driver compared with it at each
 // checkpoint, and returns null when they agree, else the report of the first difference: a UI bug, whatever the expected
-// file says. With `solve` the UI driver is `solveUiDriver` on `solve.html`. `served` and `setup` go to `openPenpa` for both.
-export async function compareDrivers (browser, recording, { id = 'recording', served = false, setup, solve = false } = {}) {
+// file says. With `solve` the UI driver is `cardUiDriver` on `solve.html`, and with `edit` on `edit.html`. `served` and
+// `setup` go to `openPenpa` for both.
+export async function compareDrivers (browser, recording, { id = 'recording', served = false, setup, solve = false, edit = false } = {}) {
   const engine = await replay(browser, recording, { id, served, setup })
   if (engine.report) return engine.report
   const { steps } = recording
-  const driver = solve ? solveUiDriver : uiDriver
+  const driver = solve || edit ? cardUiDriver : uiDriver
   const expected = engine.checkpoints.filter(({ step }) => step === 0 || isCheckpoint(driver, steps, step))
-  const ui = await replay(browser, recording, { id, served, setup, driver, solve, expected, against: AGAINST_ENGINE })
+  const ui = await replay(browser, recording, { id, served, setup, driver, solve, edit, expected, against: AGAINST_ENGINE })
   return ui.report
 }
