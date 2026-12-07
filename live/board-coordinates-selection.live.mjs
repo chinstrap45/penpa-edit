@@ -722,15 +722,17 @@ describe('the corner name of the selected cells (#699)', () => {
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('size', 11))
     await zoomIn(page)
-    // How far column 1's and row 1's labels lie from the gutters' inner corner.
-    const offsets = () => page.evaluate(() => {
-      const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
-      const [column, row] = ['column', 'row'].map((axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`))
-      return [parseFloat(column.style.left) - gutter, parseFloat(row.style.top) - gutter]
+    // How far column 1's and row 1's labels lie from the gutters' inner corner, before and right after the switch, in one task, so no later redraw hides a stale place.
+    const { before, after } = await page.evaluate(() => {
+      const offsets = () => {
+        const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
+        const [column, row] = ['column', 'row'].map((axis) => document.querySelector(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`))
+        return [parseFloat(column.style.left) - gutter, parseFloat(row.style.top) - gutter]
+      }
+      const before = offsets()
+      window.boardView.setWanted('cornerName', true)
+      return { before, after: offsets() }
     })
-    const before = await offsets()
-    await flipSettingsSwitch(page, CORNER_SWITCH)
-    const after = await offsets()
     assert.ok(after.every((offset, i) => Math.abs(offset - before[i]) <= SLACK_PX), `${after} from the corner, ${before} before the gutter widened`)
     await context.close()
   })
