@@ -28,14 +28,14 @@ describe('the title in the file as served', () => {
 
 describe('the page head', () => {
   for (const [name, options] of PAGES) {
-    it(`${name} names chinstrap45 and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta`, async (t) => {
+    it(`${name} names chinstrap45 and the fork's address, and nothing of swaroopg92 or Penpa+, in its title and share meta; the embed title reads "Penpa (chinstrap45)"`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
       const head = await page.evaluate(headIdentity)
       assert.equal(head.title.includes('chinstrap45'), true, `title: ${head.title}`)
       const byName = Object.fromEntries(head.metas)
-      assert.equal(byName['og:title'], 'chinstrap45')
-      assert.equal(byName['twitter:title'], 'chinstrap45')
+      assert.equal(byName['og:title'], 'Penpa (chinstrap45)')
+      assert.equal(byName['twitter:title'], 'Penpa (chinstrap45)')
       assert.equal(byName['og:url'], FORK_ADDRESS)
       assert.equal(byName['twitter:url'], FORK_ADDRESS)
       assert.equal(byName['twitter:domain'], 'chinstrap45.github.io')
