@@ -639,7 +639,7 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
 /* The Setter page's Background dialog and "Show solution" box (#732). */
-.ui-background-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ui-background-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
 .ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
 
