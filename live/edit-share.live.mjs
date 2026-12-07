@@ -48,11 +48,11 @@ const copyButton = (page, name) => shareDialog(page).getByRole('button', { name:
 
 async function fillShare (page) {
   const dialog = shareDialog(page)
-  await dialog.getByLabel('Title', { exact: true }).fill(TITLE)
-  await dialog.getByLabel('Author', { exact: true }).fill(AUTHOR)
-  await dialog.getByLabel('Source', { exact: true }).fill(SOURCE)
-  await dialog.getByLabel('Rules', { exact: true }).fill(RULES)
-  await dialog.getByLabel('Message when solved', { exact: true }).fill(MESSAGE)
+  await dialog.locator('wa-input[label="Title"] input').fill(TITLE)
+  await dialog.locator('wa-input[label="Author"] input').fill(AUTHOR)
+  await dialog.locator('wa-input[label="Source"] input').fill(SOURCE)
+  await dialog.locator('wa-textarea[label="Rules"] textarea').fill(RULES)
+  await dialog.locator('wa-textarea[label="Message when solved"] textarea').fill(MESSAGE)
 }
 
 const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
@@ -135,7 +135,7 @@ describe('the Setter page\'s Share dialog', () => {
 
   it('writes the genre picked, which the links carry', async () => {
     const dialog = shareDialog(page)
-    await dialog.getByLabel('Genre', { exact: true }).click()
+    await dialog.locator('wa-select[label="Genre"]').click()
     await page.getByRole('option', { name: 'classic', exact: true }).click()
     await page.keyboard.press('Escape')
     await settleTo(() => page.evaluate(() => engine.getShareInfo().genres), ['classic'])
