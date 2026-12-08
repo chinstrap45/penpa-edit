@@ -65,7 +65,7 @@
     }
   }
 
-  // What index.html reads back is a puzzle link, the progress store and the `displaysize` cookie. Each is written as Penpa+
+  // What index.html reads back is a puzzle link and the `displaysize` cookie. Each is written as Penpa+
   // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
   // board's canvas from `canvasx / size`.
   // MVP gap: this assumes every link and the stored progress text come out of Puzzle.__export_text_shared and the cookie out of
@@ -142,8 +142,8 @@
     outline_text: (on) => setCookie(OUTLINE_COOKIE, on ? '1' : '0', UserSettings._expDate)
   }
   // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. Penpa+ writes the option into the
-  // saved progress text, which boot() loads in place of the link and which index.html shares, so a flip made there comes back
-  // with it: boot() puts the link's value back after the load, and every save writes that value, not the flipped one.
+  // saved progress text, which boot() loads in place of the link, so a flip made on index.html comes back with its entry:
+  // boot() puts the link's value back after the load, and every save writes that value, not the flipped one.
   let linkDrawEdges = null
   // The lines of a link's puzzle data `p`, decoded as general.js's load() does.
   function linkLines (p) {
@@ -355,9 +355,32 @@
   }
 
   // MVP gap: boot() and Penpa+'s Load URL read the solve progress saved under a link's `p` on any page, which would open an
-  // edit link as that solve. The Setter page has no solve progress, so it finds none.
+  // edit link as that solve. The Setter page has no solve progress, so it finds none. The solve page reads its own entry
+  // (SolveProgress, progress_autosave.js): boot() loads its link, and its history goes back after boot. With none of ours,
+  // Penpa+'s entry is read.
+  // The history of the entry boot() is loading, or undefined when it loads no entry of ours.
+  let storedHistory
   if (setterPage) {
     PenpaProgress.tryLoad = async function () {}
+  } else {
+    const penpaTryLoad = PenpaProgress.tryLoad
+    PenpaProgress.tryLoad = async function (hash) {
+      const own = await SolveProgress.read(hash)
+      if (typeof own?.link === 'string') {
+        storedHistory = own.history ?? null
+        return own.link
+      }
+      if (own !== null) {
+        console.warn('engine: the saved progress is damaged, so Penpa+\'s own is read:', own)
+      }
+      return penpaTryLoad.call(this, hash)
+    }
+    // main.js calls this as the page is hidden or left. Only saveProgressNow writes the progress here; the history copy is not progress.
+    PenpaProgress.save = async function () {
+      if (UserSettings.auto_save_history) {
+        duplicate(true)
+      }
+    }
   }
 
   // solve.html never uses Penpa Lite, so every tool the grid supports is offered whatever the link's Tab set. Penpa+ looks
@@ -424,6 +447,14 @@
         SavedPuzzles.afterLoad()
         return resolveBoot()
       }
+      if (storedHistory !== undefined) {
+        try {
+          PuzzleHistory.restore(storedHistory, SolveProgress.stacks)
+        } catch (err) {
+          console.warn('engine: could not restore the undo history:', err)
+        }
+      }
+      saveProgressOnLeave()
       if (localStorage.getItem(conflictOffKey()) === CONFLICT_OFF_FLAG && UserSettings.conflict_detection === CONFLICT_ON) {
         UserSettings.conflict_detection = CONFLICT_OFF_THIS_PUZZLE
       }
@@ -2172,7 +2203,7 @@
       queueChange()
     },
 
-    // Writes the open puzzle's progress to the store where Penpa+ reads it back at boot, and resolves true once the write
+    // Writes the open puzzle's progress to the store boot() reads it back from, and resolves true once the write
     // has finished, or false, writing nothing, when Penpa+ would not save it (`saveProgressNow`, progress_autosave.js).
     async saveProgress () {
       boardCanvas()
@@ -2190,6 +2221,7 @@
       UserSettings.save_current_puzzle = false
       localStorage.removeItem(solvedKey())
       const hash = PenpaProgress.getHash(pu.url)
+      await SolveProgress.remove(hash)
       await PenpaProgress.clearPuzzle(hash)
       if (await PenpaProgress.canSaveProgress()) {
         await localforage.removeItem(hash)

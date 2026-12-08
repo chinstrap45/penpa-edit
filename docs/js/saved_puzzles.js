@@ -13,8 +13,7 @@ const SAVED_THUMB_PX = 96
 // sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
 const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
 const SAVED_KINDS = ['edit', 'undo', 'restart']
-// The Puzzle layers and, in each, the stacks an entry's `history` holds: the layers general.js's largest_undo_group reads, without command_replay.
-const SAVED_HISTORY_LAYERS = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
+// The stacks of each layer an entry's `history` holds.
 const SAVED_HISTORY_STACKS = ['command_undo', 'command_redo']
 
 // The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's entry and thumbnail are under keys of their own.
@@ -76,28 +75,6 @@ const SavedPuzzles = (function () {
     tell(`Could not ${what}: ${err?.message ?? err}`)
   }
 
-  // The undo and redo stacks as plain data, since maketext leaves them out of the link. Copied, so a later change cannot reach the write.
-  const historyOfPuzzle = () => Object.fromEntries(SAVED_HISTORY_LAYERS.map((layer) =>
-    [layer, Object.fromEntries(SAVED_HISTORY_STACKS.map((name) => [name, [...pu[layer][name].__a]]))]))
-
-  function restoreHistory (saved) {
-    // Every stack is checked before one is put back, so a damaged history leaves all of them empty.
-    const restored = SAVED_HISTORY_LAYERS.flatMap((layer) => SAVED_HISTORY_STACKS.map((name) => {
-      const entries = saved?.[layer]?.[name]
-      if (!Array.isArray(entries) || !entries.every(Array.isArray)) {
-        throw new Error(`${layer}.${name} is not a list of entries`)
-      }
-      const stack = new Stack()
-      stack.set(entries)
-      return { layer, name, stack }
-    }))
-    for (const { layer, name, stack } of restored) {
-      pu[layer][name] = stack
-    }
-    // load() numbered the next undo group before these stacks were back, and a new group must not reuse one of their ids.
-    pu.undoredo_counter = largest_undo_group() + 1
-  }
-
   // Penpa+ fills its canvas white in both themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
   function boardThumbnail () {
     const board = pu.canvas
@@ -134,7 +111,7 @@ const SavedPuzzles = (function () {
   async function saveNow () {
     const link = hashOfLink(pu.maketext())
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
-    await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), { link, history: historyOfPuzzle() })
+    await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), { link, history: PuzzleHistory.of(SAVED_HISTORY_STACKS) })
     await keepThumbnail(entry.id)
     const next = [entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)]
     const dropped = next.splice(SAVED_LIMIT)
@@ -224,7 +201,7 @@ const SavedPuzzles = (function () {
       history.replaceState(null, '', location.pathname)
       if (storedHistory !== undefined) {
         try {
-          restoreHistory(storedHistory)
+          PuzzleHistory.restore(storedHistory, SAVED_HISTORY_STACKS)
         } catch (err) {
           noticeFailure('restore the undo history', err)
         }

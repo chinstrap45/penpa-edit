@@ -119,8 +119,8 @@
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)
 
-    // index.html reads the progress back by the same link, so the save must finish first: saving on unload alone loses the
-    // race with the navigation. The link is marked so index.html does not forward it straight back here.
+    // index.html keeps its own progress, so nothing entered here goes with the link. The save must still finish before the page is left, for
+    // the way back: saving on unload alone loses the race with the navigation. The link is marked so index.html does not forward it straight back here.
     const goToPenpa = () => { location.href = `index.html${window.penpaLink.withMark(location.search + location.hash)}` }
     const openInPenpa = textButton('Penpa+', 'Open this puzzle in Penpa+', async () => {
       if (await engine.saveProgress()) {
@@ -138,7 +138,7 @@
 
     const notSavedDialog = confirmDialog({
       label: 'Progress is not being saved',
-      text: 'Saving in this browser is off or was cleared, so Penpa+ would open the puzzle without what you entered here.',
+      text: 'Saving in this browser is off or was cleared, so what you entered here would be lost when you leave this page.',
       cancel: 'Stay here',
       confirm: 'Open anyway',
       onConfirm: goToPenpa

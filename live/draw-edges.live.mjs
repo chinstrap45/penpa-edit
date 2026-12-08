@@ -115,7 +115,9 @@ function withoutDrawEdgesField ({ hash, field }) {
 
 // The Draw on Edges value in the page's saved progress text: true, false, or null when nothing is saved or the text has no field.
 const storedDrawEdges = (page, link) => page.evaluate(async ({ field, puzzle }) => {
-  const text = await localforage.getItem(PenpaProgress.getHash(puzzle))
+  const hash = PenpaProgress.getHash(puzzle)
+  // solve.html keeps an entry of its own; index.html's is the text itself.
+  const text = (await SolveProgress.read(hash))?.link ?? await localforage.getItem(hash)
   const p = /[#&]p=([^&]*)/.exec(text ?? '')
   const value = p && decrypt_data(p[1]).split('\n')[0].split(',')[field]
   return value === undefined || value === null ? null : value === 'ON' || value === '1'

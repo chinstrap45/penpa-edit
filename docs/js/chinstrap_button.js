@@ -1,4 +1,4 @@
-// caneff: saves the progress first, because solve.html reads it back from the store.
+// caneff: saves the progress first, because solve.html reads it back from the store when it has no progress of its own for the puzzle.
 async function openInChinStrap () {
   const leaves = await saveProgressNow() || (await Swal.fire({
     title: 'Progress is not being saved',

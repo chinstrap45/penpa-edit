@@ -1,0 +1,166 @@
+// The solve page's progress (#790): an entry of its own, `{ link, history }`, which a reload opens with its undo and redo, a Penpa+ entry
+// it opens from when it has none, and Clear progress removing both.
+/* global SolveProgress -- progress_autosave.js defines it in the page */
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { board, openNumberBoard, setTool, shadeInPage, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { clickCell } from './replay.mjs'
+import { settleTo } from './settle.mjs'
+
+const browser = useBrowser()
+
+const CELL = 12
+const OTHER_CELL = 13
+const SHADED = 2
+const NUMBER_TOOL = { mode: 'number', submode: '1' }
+
+const penpaEntry = (page) => page.evaluate(() => localforage.getItem(PenpaProgress.getHash(pu.url)))
+const entered = async (page) => (await board(page)).entered
+const saveNow = (page) => settleTo(() => page.evaluate(() => engine.saveProgress()), true)
+
+async function reload (page) {
+  await page.reload()
+  await waitForDesk(page)
+}
+
+async function typeDigit (page, cell, digit) {
+  await setTool(page, NUMBER_TOOL)
+  await clickCell(page, cell)
+  await page.keyboard.press(digit)
+  await settleTo(async () => (await typedDigits(page)).includes(digit), true, 'the digit is on the board')
+}
+
+async function open (t) {
+  const opened = await openNumberBoard(browser())
+  t.after(() => opened.context.close())
+  return opened.page
+}
+
+async function walk (page, action) {
+  const states = []
+  while (await page.evaluate((name) => engine[name](), action)) {
+    states.push(await entered(page))
+  }
+  return states
+}
+
+describe('solve progress across a reload', () => {
+  it('opens with the same board and walks the same undo and redo states', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await page.evaluate(shadeInPage, SHADED)
+    await typeDigit(page, OTHER_CELL, '8')
+    await page.evaluate(() => { engine.undo(); engine.undo(); engine.redo() })
+    // Redoes to the end, undoes to the start, then returns to where it began.
+    const walkAll = async () => {
+      const redone = await walk(page, 'redo')
+      const undone = await walk(page, 'undo')
+      await page.evaluate(() => { engine.redo(); engine.redo() })
+      return { redone, undone }
+    }
+    const before = await walkAll()
+    assert.deepEqual([before.redone.length, before.undone.length], [1, 3], 'the walk covers every state')
+    const boardBefore = await entered(page)
+
+    await saveNow(page)
+    await reload(page)
+    assert.deepEqual(await entered(page), boardBefore)
+    assert.deepEqual(await walkAll(), before)
+  })
+
+  it('keeps the history out of the stored link', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await typeDigit(page, OTHER_CELL, '8')
+    await page.evaluate(() => engine.undo())
+    await saveNow(page)
+    const { link, history } = await ownEntry(page)
+    assert.deepEqual([history.pu_a.command_undo.length, history.pu_a.command_redo.length, history.pu_a.command_replay.length > 0], [1, 1, true])
+    const stacks = await page.evaluate((url) => {
+      let text = decrypt_data(window.penpaLink.param(url.slice(url.indexOf('#')), 'p'))
+      for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+      const lines = text.split('\n')
+      return lines.filter((line) => line.includes('"command_undo"')).map((line) => JSON.parse(line))
+        .flatMap((layer) => [layer.command_undo, layer.command_redo, layer.command_replay].map((stack) => stack.__a.length))
+    }, link)
+    assert.deepEqual(stacks, new Array(12).fill(0))
+    assert.deepEqual(await page.evaluate(() => engine.getState().historyLength), 1, 'the page keeps its own history after a save')
+  })
+
+  it('keeps the time spent after the last change', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await saveNow(page)
+    await page.evaluate(() => {
+      sw_timer.stop()
+      sw_timer.start({ precision: 'secondTenths', startValues: { minutes: 42 } })
+    })
+    await reload(page)
+    assert.equal(await page.evaluate(() => sw_timer.getTimeValues().minutes), 42)
+  })
+
+  it('opens the board, with no history, when the stored history is damaged', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await saveNow(page)
+    const warnings = []
+    page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
+    // Saving is off for the rest of this visit, so the save on leaving does not repair the entry.
+    await page.evaluate(async () => {
+      UserSettings.save_current_puzzle = false
+      const key = SolveProgress.key(PenpaProgress.getHash(pu.url))
+      const stored = await localforage.getItem(key)
+      await localforage.setItem(key, { link: stored.link, history: null })
+    })
+    await reload(page)
+    assert.deepEqual(await typedDigits(page), ['7'])
+    assert.equal(await page.evaluate(() => engine.undo()), false)
+    assert.equal(warnings.some((text) => text.includes('could not restore the undo history')), true, warnings.join('\n'))
+  })
+})
+
+describe('a puzzle whose only saved progress is a Penpa+ entry', () => {
+  it('opens with that progress, and the next change makes our entry', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    // The entry as Penpa+'s own save writes it, in place of ours; saving is off so leaving the page does not write ours back.
+    await page.evaluate(async () => {
+      const hash = PenpaProgress.getHash(pu.url)
+      await localforage.setItem(hash, pu.maketext_duplicate() + '&l=solvedup')
+      UserSettings.save_current_puzzle = false
+      await SolveProgress.remove(hash)
+    })
+    await reload(page)
+    assert.deepEqual(await typedDigits(page), ['7'])
+    assert.equal(await page.evaluate(() => engine.undo()), true, 'Penpa+\'s own undo came with it')
+    await page.evaluate(() => engine.redo())
+    await typeDigit(page, OTHER_CELL, '8')
+    await settleTo(async () => (await ownEntry(page))?.history.pu_a.command_undo.length, 2)
+  })
+})
+
+describe('Clear progress', () => {
+  it('removes both entries, and a reload opens the puzzle fresh', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await saveNow(page)
+    await page.evaluate(() => localforage.setItem(PenpaProgress.getHash(pu.url), pu.maketext_duplicate() + '&l=solvedup'))
+    await page.evaluate(() => engine.clearSavedProgress())
+    assert.deepEqual([await ownEntry(page), await penpaEntry(page)], [null, null])
+    await reload(page)
+    assert.deepEqual(await typedDigits(page), [])
+  })
+})
+
+describe('Penpa+\'s close-time save', () => {
+  it('writes nothing on the solve page', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await settleTo(async () => (await ownEntry(page)) !== null, true, 'the autosave wrote')
+    await page.evaluate(async () => {
+      await SolveProgress.remove(PenpaProgress.getHash(pu.url))
+      await PenpaProgress.save()
+    })
+    assert.deepEqual([await ownEntry(page), await penpaEntry(page)], [null, null])
+  })
+})
