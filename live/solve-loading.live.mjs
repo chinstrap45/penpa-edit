@@ -531,7 +531,7 @@ describe('solve.html when the desk cannot be built', () => {
     })
   }
 
-  it('keeps the saved progress through the failure and on to index.html', async (t) => {
+  it('keeps the saved progress through the failure and a visit to index.html, which does not show it', async (t) => {
     let broken = false
     const link = await makeNumberSolveLink(browser())
     const { page } = await openBroken(t, link, (context) =>
@@ -548,7 +548,14 @@ describe('solve.html when the desk cannot be built', () => {
     await failureShown(page)
     await toPenpa(page).click()
     await page.waitForFunction(() => typeof pu !== 'undefined')
-    await settleTo(async () => (await board(page)).entered, made)
+    // The blank page is the setter's, whose state holds the problem layer; a solve's does not.
+    await settleTo(() => page.evaluate(() => 'pu_q' in readEngineState()), false, 'the solve is open on index.html')
+    assert.deepEqual((await board(page)).entered.number, {}, 'index.html keeps its own progress')
+    broken = false
+    await page.goBack()
+    await page.getByRole('region', { name: 'Board' }).waitFor()
+    await page.evaluate(() => engine.ready)
+    assert.deepEqual((await board(page)).entered, made)
   })
 
   it('shows the loading outline and no failure message while every script is seconds late', async (t) => {

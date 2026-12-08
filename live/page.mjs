@@ -690,6 +690,9 @@ export const board = (page) => page.evaluate(() => {
   return { entered, selection: state.selection, mode: state.mode }
 })
 
+// The solve page's saved progress, `{ link, history }`, or null.
+export const storedSolveProgress = (page) => page.evaluate(() => SolveProgress.read(PenpaProgress.getHash(pu.url)))
+
 export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
 
 export const typedDigits = async (page) => Object.values((await board(page)).entered.number ?? {}).map(([digit]) => digit)

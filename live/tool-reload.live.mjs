@@ -1,8 +1,8 @@
-// The tool in use, and a Restart, survive a reload of solve.html whatever the timing of Penpa+'s unload save.
-// Penpa+'s own save as the page unloads is not awaited, so it is switched off here: only the progress autosave can have stored the change.
+// The tool in use, and a Restart, survive a reload of solve.html whatever the timing of the save on leaving the page.
+// That save is not awaited, so each test reloads only once the autosave after the change is in the store.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { makeNumberSolveLink, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk, waitForTool } from './page.mjs'
+import { makeNumberSolveLink, openSolvePage, setTool, storedSolveProgress, typedDigits, useBrowser, waitForDesk, waitForTool } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -23,15 +23,14 @@ const TOOL_CHANGES = [
   ['a style of the same tool', { ...NUMBER_TOOL, style: 1 }, (page) => page.evaluate(() => pu.stylemode_check('st_number2'))]
 ]
 
-async function openWithUnloadSaveOff (link, before) {
+async function openWithTool (link, before) {
   const opened = await openSolvePage(browser(), link)
   await setTool(opened.page, before)
   await settleTo(() => opened.page.evaluate(() => engine.saveProgress()), true)
-  await opened.page.evaluate(() => { PenpaProgress.save = async () => {} })
   return opened
 }
 
-const storedProgress = (page) => page.evaluate(async () => (await localforage.getItem(PenpaProgress.getHash(pu.url))) ?? null)
+const storedProgress = async (page) => JSON.stringify(await storedSolveProgress(page))
 
 // Runs `change`, then waits until the autosave's write has changed the store: a reload while that write is in flight loses it,
 // and a test of whether the autosave saved must not race the write.
@@ -43,9 +42,9 @@ async function changeAndWaitForSave (page, change) {
 
 describe('the tool across a reload', () => {
   for (const [what, before, change] of TOOL_CHANGES) {
-    it(`keeps ${what} changed last when the unload save is held back`, async (t) => {
+    it(`keeps ${what} changed last as the autosave stored it`, async (t) => {
       const link = await makeNumberSolveLink(browser())
-      const { context, page } = await openWithUnloadSaveOff(link, before)
+      const { context, page } = await openWithTool(link, before)
       t.after(() => context.close())
       const saved = await page.evaluate(() => engine.getTool())
       await changeAndWaitForSave(page, () => change(page))
@@ -61,9 +60,9 @@ describe('the tool across a reload', () => {
 })
 
 describe('the orientation across a reload', () => {
-  it('keeps an orientation changed on its own when the unload save is held back', async (t) => {
+  it('keeps an orientation changed on its own as the autosave stored it', async (t) => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openWithUnloadSaveOff(link, NUMBER_TOOL)
+    const { context, page } = await openWithTool(link, NUMBER_TOOL)
     t.after(() => context.close())
     const want = (await page.evaluate(() => engine.listOrientations())).find((direction) => direction !== 'R')
     await changeAndWaitForSave(page, () => page.evaluate((direction) => engine.setOrientation(direction), want))
@@ -75,9 +74,9 @@ describe('the orientation across a reload', () => {
 })
 
 describe('a Restart across a reload', () => {
-  it('stays restarted when the unload save is held back', async (t) => {
+  it('stays restarted as the autosave stored it', async (t) => {
     const link = await makeNumberSolveLink(browser())
-    const { context, page } = await openWithUnloadSaveOff(link, NUMBER_TOOL)
+    const { context, page } = await openWithTool(link, NUMBER_TOOL)
     t.after(() => context.close())
     await clickCell(page, FREE_CELL)
     // The digit is in the store before the Restart: with a clock still at zero, the progress after a Restart is the text saved

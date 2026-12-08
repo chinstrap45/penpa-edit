@@ -1,4 +1,4 @@
-// Served over one origin so the two pages share the progress store. The timer is not checked: it is a running clock.
+// Served over one origin so the two pages share storage. Each page keeps its own progress. The timer is not checked: it is a running clock.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, DIGIT_CELL, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk, SITE_NAME } from './page.mjs'
@@ -33,18 +33,16 @@ async function openWithEntries () {
 }
 
 describe('the Penpa+ button', () => {
-  it('opens index.html with every entry made on the solve page, and the way back keeps what was entered there', async () => {
+  it('opens index.html with none of the solve page\'s entries, and the way back keeps the solve page\'s own', async () => {
     const { context, page, made } = await openWithEntries()
     await open(page).click()
     await waitForPenpa(page)
-    await settleTo(() => entered(page), made, 'index.html shows what the solve page had')
+    assert.deepEqual(await entered(page), { ...made, number: {}, numberS: {}, surface: {} }, 'index.html opens the puzzle with nothing entered')
 
     await page.evaluate(typeDigitInPage, { index: PENPA_CELL, digit: '5' })
-    await page.evaluate(shadeInPage, DIGIT_CELL)
-    const madeThere = await entered(page)
     await page.goBack()
     await waitForDesk(page)
-    await settleTo(() => entered(page), madeThere, 'the solve page shows what index.html had')
+    await settleTo(() => entered(page), made, 'the solve page shows what it had')
     await context.close()
   })
 
@@ -67,10 +65,9 @@ describe('the Penpa+ button', () => {
 })
 
 describe(`the Back to ${SITE_NAME} button on index.html`, () => {
-  it('opens solve.html with every entry made on index.html', async () => {
-    const { context, page, link } = await openWithEntries()
-    await open(page).click()
-    await waitForPenpa(page)
+  it('opens solve.html with every entry made on index.html, for a puzzle the solve page has no progress of', async () => {
+    const link = await makeNumberSolveLink(browser())
+    const { context, page } = await openPenpa(browser(), link, { served: true })
     await page.evaluate(typeDigitInPage, { index: PENPA_CELL, digit: '5' })
     const madeThere = await entered(page)
     await backButton(page).click()

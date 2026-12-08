@@ -4,7 +4,7 @@
 // every page is served over https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, SITE_NAME } from './page.mjs'
+import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, SITE_NAME, storedSolveProgress } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
@@ -88,11 +88,7 @@ async function typeDigit (page, index, digit) {
   await settleTo(() => typedDigits(page), [digit], 'the digit is on the board')
 }
 
-// Runs Penpa+'s own save, as it does on leaving the page. Its storage write is issued, not awaited, but a later read of
-// the same store waits for it.
-const savePenpa = (page) => page.evaluate(() => PenpaProgress.save())
-
-const storedProgress = (page) => page.evaluate(() => localforage.getItem(PenpaProgress.getHash(pu.url)))
+const saveProgress = (page) => page.evaluate(() => engine.saveProgress())
 
 describe('engine.getSettings and engine.setSetting', () => {
   it('lists the fixed settings and the theme, and no other', async (t) => {
@@ -143,7 +139,7 @@ const HELP_TIPS = [
   'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
   'Mode lists every tool this grid has.',
   'Try starts a trial. Keep or Discard it later.',
-  `Penpa+ opens this puzzle in Penpa+; its Back to ${SITE_NAME} button brings you back.`
+  `Penpa+ opens this puzzle in Penpa+, which keeps its own progress; its Back to ${SITE_NAME} button brings you back.`
 ]
 
 const chosenSections = (page) => page.getByRole('tab').evaluateAll((tabs) => tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => tab.textContent))
@@ -526,7 +522,7 @@ describe('conflict detection off for this puzzle only', () => {
     await closeSettings(page)
     await page.evaluate(() => engine.setSetting('auto_save_history', true))
     const before = await page.evaluate(() => location.hash)
-    await savePenpa(page)
+    await page.evaluate(() => PenpaProgress.save())
     assert.notEqual(await page.evaluate(() => location.hash), before, 'the save rewrote the link')
     await reload(page)
     assert.equal((await settings(page)).conflict_detection, 2, 'off again after the reload')
@@ -559,9 +555,9 @@ describe('Clear saved progress', () => {
     await page.keyboard.press('7')
     await settleTo(() => typedDigits(page), ['7'], 'the digit is on the board')
 
-    // Penpa+ saves on unload, and a reload can cut that write short: save now and wait until it is stored.
-    await page.evaluate(() => PenpaProgress.save())
-    const stored = () => page.evaluate(async () => Boolean(await localforage.getItem(PenpaProgress.getHash(pu.url))))
+    // The page saves on unload, and a reload can cut that write short: save now and wait until it is stored.
+    await saveProgress(page)
+    const stored = async () => Boolean(await storedSolveProgress(page))
     await settleTo(stored, true, 'the progress is stored before the reload')
     await reload(page)
     await settleTo(() => typedDigits(page), ['7'], 'the digit came back from the saved progress')
@@ -580,8 +576,8 @@ describe('Clear saved progress', () => {
     const { context, page } = await openSolve(link)
     t.after(() => context.close())
     await typeDigit(page, CELL, '7')
-    await savePenpa(page)
-    assert.notEqual(await storedProgress(page), null, 'the progress is stored')
+    await saveProgress(page)
+    assert.notEqual(await storedSolveProgress(page), null, 'the progress is stored')
     const dialog = await openSettings(page)
     await showSection(page, 'Progress')
     await dialog.getByRole('button', { name: CLEAR_BUTTON, exact: true }).click()
@@ -589,7 +585,7 @@ describe('Clear saved progress', () => {
     const cancel = page.getByRole('button', { name: 'Cancel' })
     await cancel.click()
     await cancel.waitFor({ state: 'hidden' })
-    assert.notEqual(await storedProgress(page), null, 'Cancel leaves the saved progress')
+    assert.notEqual(await storedSolveProgress(page), null, 'Cancel leaves the saved progress')
     assert.equal(await page.getByRole('switch', { name: 'Save progress in this browser' }).isChecked(), true, 'saving is still on')
   })
 
@@ -598,13 +594,13 @@ describe('Clear saved progress', () => {
     const { context, page } = await openSolve(link)
     t.after(() => context.close())
     await typeDigit(page, CELL, '7')
-    await savePenpa(page)
+    await saveProgress(page)
     const dialog = await openSettings(page)
     await showSection(page, 'Progress')
     await dialog.getByRole('button', { name: CLEAR_BUTTON, exact: true }).click()
     await page.getByRole('button', { name: CONFIRM_CLEAR, exact: true }).click()
     await dialog.getByRole('status').filter({ hasText: /^This puzzle's saved progress was cleared\./ }).waitFor()
-    assert.equal(await storedProgress(page), null, 'the progress is gone')
+    assert.equal(await storedSolveProgress(page), null, 'the progress is gone')
     assert.equal(await page.getByRole('switch', { name: 'Save progress in this browser' }).isChecked(), true, 'the global switch still shows saving on')
     assert.equal((await settings(page)).local_storage, true, 'the setting is still on')
   })
@@ -616,15 +612,15 @@ describe('engine.clearSavedProgress', () => {
     const { context, page } = await openSolve(link)
     t.after(() => context.close())
     await typeDigit(page, CELL, '7')
-    await savePenpa(page)
-    assert.notEqual(await storedProgress(page), null, 'the progress is stored')
+    await saveProgress(page)
+    assert.notEqual(await storedSolveProgress(page), null, 'the progress is stored')
     const left = await page.evaluate(async () => {
       // Slow storage: every removal starts a task later, so one nobody waits for is still pending when the call returns.
       const remove = localforage.removeItem.bind(localforage)
       localforage.removeItem = (key) => new Promise((resolve) => setTimeout(resolve)).then(() => remove(key))
       const hash = PenpaProgress.getHash(pu.url)
       await engine.clearSavedProgress()
-      return localforage.getItem(hash)
+      return SolveProgress.read(hash)
     })
     assert.equal(left, null)
   })
@@ -640,11 +636,11 @@ describe('the Progress settings', () => {
     await settleTo(async () => (await settings(page)).local_storage, false)
     await closeSettings(page)
     // Choosing the tool in `openSolve` was saved while the setting was still on; the store holds that and no digit.
-    const before = await storedProgress(page)
+    const before = await storedSolveProgress(page)
     assert.notEqual(before, null, 'the tool chosen while the setting was on was saved')
     await typeDigit(page, CELL, '7')
-    await savePenpa(page)
-    assert.equal(await storedProgress(page), before, 'nothing more is stored')
+    await saveProgress(page)
+    assert.deepEqual(await storedSolveProgress(page), before, 'nothing more is stored')
     await reload(page)
     assert.deepEqual(await typedDigits(page), [], 'the digit is not back')
   })
@@ -656,14 +652,14 @@ describe('the Progress settings', () => {
     const where = () => page.evaluate(() => ({ hash: location.hash, entries: history.length }))
     await typeDigit(page, CELL, '7')
     const start = await where()
-    await savePenpa(page)
+    await page.evaluate(() => PenpaProgress.save())
     assert.deepEqual(await where(), start, 'off: the address and the history are as they were')
 
     await openSettings(page)
     await flipSwitch(page, 'Save a copy to the browser history on every save')
     await settleTo(async () => (await settings(page)).auto_save_history, true)
     await closeSettings(page)
-    await savePenpa(page)
+    await page.evaluate(() => PenpaProgress.save())
     const after = await where()
     assert.equal(after.entries, start.entries + 1, 'on: the save added a history entry')
     assert.notEqual(after.hash, start.hash, 'on: the address carries the copy')
