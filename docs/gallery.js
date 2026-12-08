@@ -1,10 +1,15 @@
 (function () {
   const FILL = 'fill'
   const SIZES = ['1366x768', '1920x1080', FILL]
+  const SOLVE = 'solve'
+  const SETTER = 'setter'
+  const PAGES = { [SOLVE]: 'Solve page', [SETTER]: 'Setter page' }
+  const NO_EDIT_LINK = 'This puzzle has no edit link for the Setter page'
 
   const list = document.getElementById('puzzle-list')
   const stage = document.getElementById('stage')
   const sizePicker = document.getElementById('size')
+  const pagePicker = document.getElementById('page')
   const previous = document.getElementById('previous')
   const next = document.getElementById('next')
 
@@ -13,8 +18,12 @@
   const params = new URLSearchParams(location.search)
   let current = Math.max(0, indexOfId(params.get('puzzle')))
   let size = SIZES.includes(params.get('size')) ? params.get('size') : FILL
+  let pageName = Object.hasOwn(PAGES, params.get('page')) ? params.get('page') : SOLVE
 
   for (const name of SIZES) sizePicker.add(new Option(name === FILL ? 'Fill the window' : name, name))
+
+  for (const [value, name] of Object.entries(PAGES)) pagePicker.add(new Option(name, value))
+  const setterOption = pagePicker.querySelector(`option[value="${SETTER}"]`)
 
   for (const puzzle of GALLERY_PUZZLES) {
     const item = document.createElement('li')
@@ -30,7 +39,7 @@
     list.append(item)
   }
 
-  // A new iframe each time: a changed `#` alone would not reload the solve page.
+  // A new iframe each time: a changed `#` alone would not reload the page in it.
   function show (index) {
     current = index
     const puzzle = GALLERY_PUZZLES[current]
@@ -39,10 +48,17 @@
     }
     previous.disabled = current === 0
     next.disabled = current === GALLERY_PUZZLES.length - 1
+    // The picker, the address and the frame always name the same page.
+    if (!puzzle.editLink) pageName = SOLVE
+    setterOption.disabled = !puzzle.editLink
+    // A disabled option shows no tooltip of its own, so the picker carries it.
+    if (puzzle.editLink) pagePicker.removeAttribute('title')
+    else pagePicker.title = NO_EDIT_LINK
+    pagePicker.value = pageName
     const frame = document.createElement('iframe')
     frame.title = puzzle.name
     sizeFrame(frame)
-    frame.src = `./solve.html${puzzle.link}`
+    frame.src = pageName === SETTER ? `./edit.html${puzzle.editLink}` : `./solve.html${puzzle.link}`
     stage.replaceChildren(frame)
     writeAddress()
   }
@@ -54,7 +70,7 @@
   }
 
   function writeAddress () {
-    history.replaceState(null, '', `?puzzle=${GALLERY_PUZZLES[current].id}&size=${size}`)
+    history.replaceState(null, '', `?puzzle=${GALLERY_PUZZLES[current].id}&page=${pageName}&size=${size}`)
   }
 
   function step (by) {
@@ -70,6 +86,10 @@
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     step(e.key === 'ArrowDown' ? 1 : -1)
+  })
+  pagePicker.addEventListener('change', () => {
+    pageName = pagePicker.value
+    show(current)
   })
   sizePicker.addEventListener('change', () => {
     size = sizePicker.value

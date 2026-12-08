@@ -15,10 +15,10 @@ const SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { wid
 const LAPTOP = SIZES[1]
 const HUGE = SIZES[4]
 
-// The cell size each gallery puzzle was drawn at, per size above, while the right column was never narrower than unfitted: the floor the
-// fitted columns keep.
+// The floor of each gallery puzzle's cell size, per size above. A row is the size drawn while the right column was never narrower than
+// unfitted, except `large`'s, which is the size the fitted columns drew when it joined: it catches a later shrink only.
 // The 1920x1080 and 2560x1440 entries are lower than they were: at those sizes the text scale is above 1, and the top bar and the card headers grow with it.
-const CELLS_UNFITTED = {
+const CELL_FLOORS = {
   'sudoku-9x9': [53, 62, 69, 93, 126],
   'sudoku-6x6': [76, 88, 99, 133, 180],
   killer: [53, 62, 69, 93, 126],
@@ -30,7 +30,8 @@ const CELLS_UNFITTED = {
   rectangle: [35, 41, 46, 78, 120],
   hex: [133, 155, 173, 234, 240],
   triangle: [133, 155, 173, 240, 240],
-  'no-rules': [76, 88, 99, 133, 180]
+  'no-rules': [76, 88, 99, 133, 180],
+  large: [17, 20, 23, 31, 42]
 }
 // The Rules card's width beside the unfitted right column, which it now beats by RULES_GAIN_PX at least.
 const LONG_RULES_UNFITTED = [[SIZES[1], 264], [SIZES[2], 261]]
@@ -53,7 +54,7 @@ const open = async (id, viewport) => openSolvePage(browser(), await galleryLink(
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
 // Gallery puzzles that open with nothing pinned.
-const NOTHING_PINNED = ['hex', 'triangle', 'no-rules']
+const NOTHING_PINNED = ['hex', 'triangle', 'no-rules', 'large']
 
 const readHintInPage = () => {
   const hint = document.querySelector('.ui-pins-hint')
@@ -61,7 +62,7 @@ const readHintInPage = () => {
 }
 
 describe('the measured side columns on the gallery puzzles', () => {
-  for (const [id, cells] of Object.entries(CELLS_UNFITTED)) {
+  for (const [id, cells] of Object.entries(CELL_FLOORS)) {
     for (const [i, size] of SIZES.entries()) {
       it(`${id} at ${size.width}x${size.height}: whole pin names, no card over another, the grid no smaller`, async () => {
         const { context, page } = await open(id, size)
@@ -152,7 +153,7 @@ describe('the right column of a desk with no saved layout', () => {
       const desk = await readDesk(page)
       assert.deepEqual(overlappingCards(desk.cards), [])
       const cell = await cellSize(page)
-      assert.ok(cell >= CELLS_UNFITTED['sudoku-9x9'][0], `the cell is ${cell}px`)
+      assert.ok(cell >= CELL_FLOORS['sudoku-9x9'][0], `the cell is ${cell}px`)
       assert.ok(desk.cards.Mouse.w >= LEFT_COLUMN_MIN_PX, `Mouse is ${desk.cards.Mouse.w}px`)
       assert.deepEqual(await cutPins(page), [], 'the name that does not fit its line is whole')
       const label = await pinChips(page).first().locator('.ui-chip-label').evaluate((node) => node.offsetHeight)

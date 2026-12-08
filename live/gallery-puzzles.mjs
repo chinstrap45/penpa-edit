@@ -1,5 +1,5 @@
 import { readRecording } from './recordings.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage } from './page.mjs'
+import { LONG_RULES_PUZZLE, currentEditLinkInPage, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage, shadedHexBoardInPage, withPage } from './page.mjs'
 
 const LONG_RULES_REVIEWED = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n'), outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] }
 
@@ -11,6 +11,17 @@ const OUTSIDE_CLUES_BOARD = {
   clues: [1, 2, 3].flatMap((i) => [[0, i + 1, '1'], [7, i + 1, '2'], [i + 1, 0, '3'], [i + 1, 7, '4']])
 }
 
+const LARGE_HEX = {
+  side: 15,
+  title: 'Large hex',
+  author: 'Review page',
+  rules: 'A placeholder puzzle for the review page. Its answer is a fixed pattern that shades a third of the cells.'
+}
+
+// A built entry's solve link and edit link, both of the one board `inPage` makes.
+const built = (inPage, arg) => (browser) => withPage(browser, '', async (page) =>
+  ({ link: await page.evaluate(inPage, arg), editLink: await page.evaluate(currentEditLinkInPage) }))
+
 const SPEC = [
   { id: 'sudoku-9x9', name: 'Sudoku 9x9', genre: 'Sudoku', shape: '9x9', recording: 'solve/sudoku-9x9' },
   { id: 'sudoku-6x6', name: 'Sudoku 6x6', genre: 'Sudoku', shape: '6x6', recording: 'solve/sudoku-6x6' },
@@ -18,17 +29,18 @@ const SPEC = [
   { id: 'starbattle', name: 'Star Battle', genre: 'Star Battle', shape: '10x10', recording: 'solve/starbattle' },
   { id: 'slitherlink', name: 'Slitherlink', genre: 'Slitherlink', shape: '5x5', recording: 'solve/slitherlink' },
   { id: 'or-shading', name: 'Or-shading', genre: 'Shading', shape: '5x5', recording: 'solve/or-shading' },
-  { id: 'long-rules', name: 'Long rules', genre: 'Lorem ipsum rules, outside clues', shape: '10x10', gridtype: 'square', build: (browser) => linkFromNewBoard(browser, puzzleSolveLinkInPage, LONG_RULES_REVIEWED) },
-  { id: 'outside-clues', name: 'Outside clues', genre: 'Clues in a margin outside the frame', shape: '6x6 + margin', gridtype: 'square', build: (browser) => linkFromNewBoard(browser, insetFrameBoardInPage, OUTSIDE_CLUES_BOARD) },
+  { id: 'long-rules', name: 'Long rules', genre: 'Lorem ipsum rules, outside clues', shape: '10x10', gridtype: 'square', build: built(puzzleSolveLinkInPage, LONG_RULES_REVIEWED) },
+  { id: 'outside-clues', name: 'Outside clues', genre: 'Clues in a margin outside the frame', shape: '6x6 + margin', gridtype: 'square', build: built(insetFrameBoardInPage, OUTSIDE_CLUES_BOARD) },
   { id: 'rectangle', name: 'Arukone 14x9', genre: 'Arukone', shape: '14x9, not square', recording: 'genre/arukone' },
   { id: 'hex', name: 'Hex grid', genre: 'Sudoku', shape: 'hexagonal', recording: 'grid/hex-sudoku' },
   { id: 'triangle', name: 'Triangle grid', genre: 'Sudoku', shape: 'triangular', recording: 'grid/tri-sudoku' },
-  { id: 'no-rules', name: 'Blank board', genre: 'None', shape: '6x6, no rules text', gridtype: 'square', build: (browser) => linkFromNewBoard(browser, newBoardSolveLinkInPage, {}) }
+  { id: 'no-rules', name: 'Blank board', genre: 'None', shape: '6x6, no rules text', gridtype: 'square', build: built(newBoardSolveLinkInPage, {}) },
+  { id: 'large', name: 'Large hex', genre: 'Shading', shape: 'hexagonal, side 15 (631 cells)', gridtype: 'hex', build: built(shadedHexBoardInPage, LARGE_HEX) }
 ]
 
 export async function galleryEntries (browser) {
   return Promise.all(SPEC.map(async ({ recording, build, ...entry }) => {
-    if (!recording) return { ...entry, link: await build(browser) }
+    if (!recording) return { ...entry, ...await build(browser) }
     const { source, gridtype } = (await readRecording(recording)).header
     return { ...entry, gridtype, link: source }
   }))

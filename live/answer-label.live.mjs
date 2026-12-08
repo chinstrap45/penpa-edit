@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, shadeAnswerButOneInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
@@ -91,8 +91,9 @@ describe('the answer check label', () => {
       assert.equal(seen.size, 2, 'the gallery has puzzles with and without an answer (the premise)')
     })
 
-    it('is right about the answered ones: each one\'s recorded solve ends with Penpa+\'s check saying solved', async () => {
-      const answered = entries.filter(({ link }) => /[#&]a=/.test(link))
+    // The built entries have no recording: `large` is the answered one, and its answer is entered below.
+    it('is right about the answered recorded ones: each one\'s solve ends with Penpa+\'s check saying solved', async () => {
+      const answered = entries.filter(({ link, editLink }) => !editLink && /[#&]a=/.test(link))
       for (const { id } of answered) {
         const recording = await readRecording(`solve/${id}`)
         const { checkpoints, report } = await replay(browser(), recording, { id })
@@ -100,6 +101,18 @@ describe('the answer check label', () => {
         assert.match(checkpoints.at(-1).state, /^sol_flag = 1$/m, `${id} ends solved`)
       }
     })
+  })
+
+  it('is right about the large entry: shading what its answer shades is announced as solved, a digit noted on it aside', async (t) => {
+    const { link } = (await galleryEntries(browser())).find((entry) => entry.id === 'large')
+    const { page } = await open(t, link)
+    // Its check compares Shading alone; with no box ticked Penpa+ would compare the digit too.
+    await page.evaluate(typeDigitInPage, { index: 1, digit: '5' })
+    // The last cell is a click, so the check runs as it does for a solver.
+    const last = await page.evaluate(shadeAnswerButOneInPage)
+    assert.equal(await solvedDialog(page).count(), 0, 'one cell short (the premise)')
+    await clickCell(page, last)
+    await solvedDialog(page).waitFor()
   })
 
   it('follows the pause button, inside the clock\'s group, and is no stop for Tab', async (t) => {
