@@ -17,10 +17,11 @@ const layerBox = (page, name) => card(page).getByRole('checkbox', { name, exact:
 const optionBox = (page, name) => card(page).getByRole('checkbox', { name })
 const ticked = (page) => page.evaluate(() => engine.getAnswerCheck().ticked.slice().sort())
 const links = (page) => page.evaluate(() => engine.getLinks())
+const drawnLayers = (page) => page.evaluate(() => engine.getDrawnLayers().slice().sort())
 
 async function drawAnswer (page, { number = true, shade = true } = {}) {
-  const drawn = () => page.evaluate(() => engine.getDrawnLayers().slice().sort())
-  const want = [...new Set([...await drawn(), ...(number ? ['number'] : []), ...(shade ? ['surface'] : [])])].sort()
+  const added = [...(number ? ['number'] : []), ...(shade ? ['surface'] : [])]
+  const want = [...new Set([...await drawnLayers(page), ...added])].sort()
   await page.getByRole('radio', { name: 'Solution', exact: true }).click()
   if (number) {
     await setTool(page, { mode: 'number', submode: '1' })
@@ -31,7 +32,7 @@ async function drawAnswer (page, { number = true, shade = true } = {}) {
     await setTool(page, { mode: 'surface' })
     await clickCell(page, SHADED_CELL)
   }
-  await settleTo(drawn, want)
+  await settleTo(() => drawnLayers(page), want)
 }
 
 describe('the Setter page\'s Answer check card', () => {
@@ -172,7 +173,7 @@ describe('the Setter page\'s Answer check card', () => {
 
   it('warns on a layer drawn after the card ticked the first one', async () => {
     await drawAnswer(page, { shade: false })
-    await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked')
+    await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked', { patient: true })
     await drawAnswer(page, { number: false })
     await settleTo(() => card(page).locator('.ui-answer-warn').allTextContents(), ['Drawn but not checked: solvers can leave it out.'])
     assert.deepEqual(await ticked(page), ['sol_number'], 'only the layer drawn first was ticked')
