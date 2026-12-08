@@ -375,7 +375,7 @@
       }
       return penpaTryLoad.call(this, hash)
     }
-    // main.js calls this as the page is hidden or left. Only saveProgressNow writes the progress here; the history copy is not progress.
+    // Penpa+'s close-time save also makes the browser-history copy, which is not progress and stays. Only saveProgressNow writes progress here.
     PenpaProgress.save = async function () {
       if (UserSettings.auto_save_history) {
         duplicate(true)

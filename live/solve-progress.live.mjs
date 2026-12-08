@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, openNumberBoard, setTool, shadeInPage, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -17,6 +17,12 @@ const NUMBER_TOOL = { mode: 'number', submode: '1' }
 const penpaEntry = (page) => page.evaluate(() => localforage.getItem(PenpaProgress.getHash(pu.url)))
 const entered = async (page) => (await board(page)).entered
 const saveNow = (page) => settleTo(() => page.evaluate(() => engine.saveProgress()), true)
+
+// Puts an entry where Penpa+'s own save would, as that save writes it.
+async function storePenpaEntry (page) {
+  const link = await page.evaluate(duplicateLinkInPage)
+  await page.evaluate((text) => localforage.setItem(PenpaProgress.getHash(pu.url), text), link)
+}
 
 async function reload (page) {
   await page.reload()
@@ -91,12 +97,27 @@ describe('solve progress across a reload', () => {
     const page = await open(t)
     await typeDigit(page, CELL, '7')
     await saveNow(page)
+    const stored = JSON.stringify(await ownEntry(page))
+    // The page's leave event, fired by hand: a reload does not wait for the write the event starts.
     await page.evaluate(() => {
       sw_timer.stop()
       sw_timer.start({ precision: 'secondTenths', startValues: { minutes: 42 } })
+      window.dispatchEvent(new Event('beforeunload'))
     })
+    await settleTo(async () => JSON.stringify(await ownEntry(page)) !== stored, true, 'leaving the page saved')
     await reload(page)
     assert.equal(await page.evaluate(() => sw_timer.getTimeValues().minutes), 42)
+  })
+
+  it('undoes a change made after the reload without taking one made before it', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await saveNow(page)
+    const before = await entered(page)
+    await reload(page)
+    await typeDigit(page, OTHER_CELL, '8')
+    await page.evaluate(() => engine.undo())
+    assert.deepEqual(await entered(page), before)
   })
 
   it('opens the board, with no history, when the stored history is damaged', async (t) => {
@@ -123,12 +144,11 @@ describe('a puzzle whose only saved progress is a Penpa+ entry', () => {
   it('opens with that progress, and the next change makes our entry', async (t) => {
     const page = await open(t)
     await typeDigit(page, CELL, '7')
-    // The entry as Penpa+'s own save writes it, in place of ours; saving is off so leaving the page does not write ours back.
+    // Penpa+'s entry in place of ours; saving is off so leaving the page does not write ours back.
+    await storePenpaEntry(page)
     await page.evaluate(async () => {
-      const hash = PenpaProgress.getHash(pu.url)
-      await localforage.setItem(hash, pu.maketext_duplicate() + '&l=solvedup')
       UserSettings.save_current_puzzle = false
-      await SolveProgress.remove(hash)
+      await SolveProgress.remove(PenpaProgress.getHash(pu.url))
     })
     await reload(page)
     assert.deepEqual(await typedDigits(page), ['7'])
@@ -137,6 +157,21 @@ describe('a puzzle whose only saved progress is a Penpa+ entry', () => {
     await typeDigit(page, OTHER_CELL, '8')
     await settleTo(async () => (await ownEntry(page))?.history.pu_a.command_undo.length, 2)
   })
+
+  it('opens from that progress, and warns, when our entry holds no link', async (t) => {
+    const page = await open(t)
+    await typeDigit(page, CELL, '7')
+    await storePenpaEntry(page)
+    const warnings = []
+    page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
+    await page.evaluate(async () => {
+      UserSettings.save_current_puzzle = false
+      await localforage.setItem(SolveProgress.key(PenpaProgress.getHash(pu.url)), { link: 5 })
+    })
+    await reload(page)
+    assert.deepEqual(await typedDigits(page), ['7'])
+    assert.equal(warnings.some((text) => text.includes('the saved progress is damaged')), true, warnings.join('\n'))
+  })
 })
 
 describe('Clear progress', () => {
@@ -144,7 +179,7 @@ describe('Clear progress', () => {
     const page = await open(t)
     await typeDigit(page, CELL, '7')
     await saveNow(page)
-    await page.evaluate(() => localforage.setItem(PenpaProgress.getHash(pu.url), pu.maketext_duplicate() + '&l=solvedup'))
+    await storePenpaEntry(page)
     await page.evaluate(() => engine.clearSavedProgress())
     assert.deepEqual([await ownEntry(page), await penpaEntry(page)], [null, null])
     await reload(page)

@@ -28,6 +28,9 @@ const PuzzleHistory = {
   }
 }
 
+// A solve's saved link, the text Penpa+'s own save stores.
+const savedSolveLink = () => pu.maketext_duplicate() + '&l=solvedup'
+
 // The solve page's progress, `{ link, history }` under a key of ours: Penpa+'s own entry, the link alone, drops redo, and a link that
 // carries the history costs several ms per 1,000 entries to make. `hash` is PenpaProgress.getHash's, whose "penpa" lets Penpa+'s
 // Clear all remove ours too.
@@ -50,7 +53,7 @@ const SolveProgress = {
     let link
     try {
       stacks.forEach((stack) => { stack.__a = [] })
-      link = pu.maketext_duplicate() + '&l=solvedup'
+      link = savedSolveLink()
     } finally {
       stacks.forEach((stack, i) => { stack.__a = entries[i] })
     }
@@ -59,7 +62,7 @@ const SolveProgress = {
 }
 
 // Resolves false, writing nothing, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
-// does not wait for its write, so this repeats its conditions and its stored text (the duplicate link with `&l=solvedup`) and awaits the write.
+// does not wait for its write, so this repeats its conditions and its stored text and awaits the write.
 // MVP gap: a second copy of PenpaProgress.save's conditions, until the engine API owns saving.
 async function saveProgressNow () {
   if (!pu.url || !UserSettings.save_current_puzzle || pu.mmode !== 'solve' || pu.replay ||
@@ -70,7 +73,7 @@ async function saveProgressNow () {
   if (window.solvePage && !window.solvePage.setterPage) {
     await SolveProgress.write(hash)
   } else {
-    await localforage.setItem(hash, pu.maketext_duplicate() + '&l=solvedup')
+    await localforage.setItem(hash, savedSolveLink())
   }
   return true
 }
