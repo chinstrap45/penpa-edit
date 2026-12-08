@@ -117,6 +117,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   (`sudo apt-get install shellcheck`; GitHub's ubuntu runners ship it): a tool a check needs is installed, never downloaded
   while the check runs (Chris, 2026-11-24, #416).
 - **axe-core** is an approved dev dependency, for the solve page's WCAG AA contrast check (Chris, 2026-11-22).
+- **pngjs** is an approved dev dependency, to read a screenshot's pixels in the live tests (Chris, 2026-12-07).
 - **CI runs on GitHub Actions here**, an exception to the local-CI rule: the repo is public, so Actions minutes are free, and
   the nightly upstream merge (#3) must run unattended (Chris, 2026-11-09).
 - **The test plan** is `research/fork-audit-2026-11.md` § Test plan: each audit bug gets a red test, marked `todo` with its
