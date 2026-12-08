@@ -18,8 +18,7 @@
   const params = new URLSearchParams(location.search)
   let current = Math.max(0, indexOfId(params.get('puzzle')))
   let size = SIZES.includes(params.get('size')) ? params.get('size') : FILL
-  // The page asked for: a puzzle with no edit link opens on the Solve page and leaves this as it is.
-  let wanted = Object.hasOwn(PAGES, params.get('page')) ? params.get('page') : SOLVE
+  let pageName = Object.hasOwn(PAGES, params.get('page')) ? params.get('page') : SOLVE
 
   for (const name of SIZES) sizePicker.add(new Option(name === FILL ? 'Fill the window' : name, name))
 
@@ -49,16 +48,17 @@
     }
     previous.disabled = current === 0
     next.disabled = current === GALLERY_PUZZLES.length - 1
-    const setting = wanted === SETTER && Boolean(puzzle.editLink)
+    // The picker, the address and the frame always name the same page.
+    if (!puzzle.editLink) pageName = SOLVE
     setterOption.disabled = !puzzle.editLink
     // A disabled option shows no tooltip of its own, so the picker carries it.
     if (puzzle.editLink) pagePicker.removeAttribute('title')
     else pagePicker.title = NO_EDIT_LINK
-    pagePicker.value = setting ? SETTER : SOLVE
+    pagePicker.value = pageName
     const frame = document.createElement('iframe')
     frame.title = puzzle.name
     sizeFrame(frame)
-    frame.src = setting ? `./edit.html${puzzle.editLink}` : `./solve.html${puzzle.link}`
+    frame.src = pageName === SETTER ? `./edit.html${puzzle.editLink}` : `./solve.html${puzzle.link}`
     stage.replaceChildren(frame)
     writeAddress()
   }
@@ -70,7 +70,7 @@
   }
 
   function writeAddress () {
-    history.replaceState(null, '', `?puzzle=${GALLERY_PUZZLES[current].id}&page=${wanted}&size=${size}`)
+    history.replaceState(null, '', `?puzzle=${GALLERY_PUZZLES[current].id}&page=${pageName}&size=${size}`)
   }
 
   function step (by) {
@@ -88,7 +88,7 @@
     step(e.key === 'ArrowDown' ? 1 : -1)
   })
   pagePicker.addEventListener('change', () => {
-    wanted = pagePicker.value
+    pageName = pagePicker.value
     show(current)
   })
   sizePicker.addEventListener('change', () => {

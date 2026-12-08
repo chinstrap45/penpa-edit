@@ -287,7 +287,6 @@ export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hide
   return url.slice(url.indexOf('#'))
 }
 
-// Runs in the page: every board coordinate label, with its text, axis, side and box.
 // A Hexagon grid of `side` with no white space: a given on every tenth cell of Penpa+'s cell list, and an answer check on a Solution layer that shades every third.
 export function shadedHexBoardInPage ({ side, title, author, rules }) {
   document.getElementById('gridtype').value = 'hex'
@@ -323,6 +322,7 @@ export function currentEditLinkInPage () {
   return url.slice(url.indexOf('#'))
 }
 
+// Runs in the page: every board coordinate label, with its text, axis, side and box.
 export function labelsInPage () {
   return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
     const r = node.getBoundingClientRect()

@@ -1,5 +1,5 @@
-// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` or, for a built one, `edit.html`
-// inside an iframe whose size the reviewer picks, with Previous / Next and the arrow keys stepping through the list and the puzzle,
+// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` (a built one in `edit.html` when the
+// Setter page is picked) inside an iframe whose size the reviewer picks, with Previous / Next and the arrow keys stepping through the list and the puzzle,
 // page and size kept in the page's address.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -255,18 +255,19 @@ describe('the review page\'s page picker', () => {
     }
   })
 
-  it('shows the Solve page on a recorded entry and keeps the Setter page choice for the next built one', async () => {
-    const { context, page } = await open('?puzzle=large&page=setter')
+  const addressPage = (page) => new URL(page.url()).searchParams.get('page')
+
+  it('keeps the Setter page over built entries and drops to the Solve page on a recorded one', async () => {
+    const { context, page } = await open('?puzzle=outside-clues&page=setter')
     try {
-      await boardFrame(page, 'large')
+      await boardFrame(page, 'outside-clues')
+      await page.locator('#puzzle-list [data-id="large"]').click()
+      assert.equal(pageOfFrame(await boardFrame(page, 'large')), PAGES.setter)
       await page.locator('#puzzle-list [data-id="killer"]').click()
       assert.equal(pageOfFrame(await boardFrame(page, 'killer')), PAGES.solve)
-      assert.equal(await pagePicker(page).inputValue(), 'solve')
-      await page.reload()
-      await boardFrame(page, 'killer')
-      await page.locator('#puzzle-list [data-id="no-rules"]').click()
-      assert.equal(pageOfFrame(await boardFrame(page, 'no-rules')), PAGES.setter)
-      assert.equal(await pagePicker(page).inputValue(), 'setter')
+      assert.deepEqual([await pagePicker(page).inputValue(), addressPage(page)], ['solve', 'solve'])
+      await page.locator('#puzzle-list [data-id="large"]').click()
+      assert.equal(pageOfFrame(await boardFrame(page, 'large')), PAGES.solve)
     } finally {
       await context.close()
     }
@@ -276,7 +277,7 @@ describe('the review page\'s page picker', () => {
     const { context, page } = await open('?puzzle=large&page=nope')
     try {
       assert.equal(pageOfFrame(await boardFrame(page, 'large')), PAGES.solve)
-      assert.equal(await pagePicker(page).inputValue(), 'solve')
+      assert.deepEqual([await pagePicker(page).inputValue(), addressPage(page)], ['solve', 'solve'])
     } finally {
       await context.close()
     }

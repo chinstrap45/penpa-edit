@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, shadeAnswerButOneInPage, textRatio, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, shadeAnswerButOneInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
@@ -103,9 +103,11 @@ describe('the answer check label', () => {
     })
   })
 
-  it('is right about the large entry: shading what its answer shades is announced as solved', async (t) => {
+  it('is right about the large entry: shading what its answer shades is announced as solved, a digit noted on it aside', async (t) => {
     const { link } = (await galleryEntries(browser())).find((entry) => entry.id === 'large')
     const { page } = await open(t, link)
+    // Its check compares Shading alone; with no box ticked Penpa+ would compare the digit too.
+    await page.evaluate(typeDigitInPage, { index: 1, digit: '5' })
     // The last cell is a click, so the check runs as it does for a solver.
     const last = await page.evaluate(shadeAnswerButOneInPage)
     assert.equal(await solvedDialog(page).count(), 0, 'one cell short (the premise)')
