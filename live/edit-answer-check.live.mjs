@@ -75,6 +75,14 @@ describe('the Setter page\'s Answer check card', () => {
     }
   }
 
+  it('names the maths signs as the Mode tree does', async () => {
+    await page.getByRole('radio', { name: 'Solution', exact: true }).click()
+    await setTool(page, { mode: 'symbol', submode: 'math' })
+    await clickCell(page, NUMBER_CELL)
+    await page.keyboard.press('1')
+    await layerBox(page, 'Maths signs').waitFor()
+  })
+
   it('is on the desk from the start, and ticks the first layer drawn while it shows', async () => {
     assert.equal(await card(page).isVisible(), true)
     await drawAnswer(page, { shade: false })

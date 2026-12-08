@@ -92,6 +92,11 @@ describe('the Setter page\'s Load dialog', () => {
     })
   }
 
+  it('asks for the whole link when the text is no link', async () => {
+    await submitLink(page, 'not a link at all')
+    await settleTo(async () => (await problem(page).textContent()).trim(), 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.')
+  })
+
   it('puts the detail of a puzz.link import error on its own line under the sentence', async () => {
     await submitLink(page, 'https://puzz.link/p?nonsense/zzz')
     await settleTo(() => problem(page).isVisible(), true, 'the message shows')

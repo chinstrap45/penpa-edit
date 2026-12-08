@@ -382,6 +382,17 @@ async function contrasts (page) {
   return Promise.all(nodes.map(textRatio))
 }
 
+describe('edit.html when the desk cannot be built', () => {
+  it('says to open the puzzle on the Penpa+ page, not to solve it', async (t) => {
+    const context = await watchedContext(t, { saved: 'light' })
+    await block('ui/desk.js')(context)
+    const { page } = await pageWithErrors(context)
+    await page.goto(PENPA_ORIGIN + '/edit.html' + AKARI_SOLVE)
+    await heading(page).waitFor()
+    assert.equal(await page.getByText('Reload to try again, or open this puzzle on the Penpa+ page.').isVisible(), true)
+  })
+})
+
 describe('solve.html when the desk cannot be built', () => {
   for (const theme of ['light', 'dark']) {
     for (const [why, setup, failure] of [
@@ -530,6 +541,8 @@ describe('solve.html when the desk cannot be built', () => {
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
     const made = (await board(page)).entered
     assert.equal(Object.keys(made.number).length, 1)
+    // The autosave's write is not done when the typing returns, and a reload drops it.
+    assert.equal(await page.evaluate(() => engine.saveProgress()), true)
     broken = true
     await page.reload()
     await failureShown(page)

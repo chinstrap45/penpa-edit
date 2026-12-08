@@ -27,7 +27,7 @@
       option('Ignore edges on the grid border and givens', 'sol_ignoreborder', null)
     ], 'loopedge'),
     ...[['wall', 'Walls'], ['square', 'Squares'], ['circle', 'Circles'], ['tri', 'Corner triangles'], ['arrow', 'Arrows'],
-      ['math', 'Math signs'], ['battleship', 'Battleships'], ['tent', 'Tents'], ['star', 'Stars'], ['akari', 'Lightbulbs'], ['mine', 'Mines']]
+      ['math', 'Maths signs'], ['battleship', 'Battleships'], ['tent', 'Tents'], ['star', 'Stars'], ['akari', 'Lightbulbs'], ['mine', 'Mines']]
       .map(([key, name]) => layer(key, name))
   ]
 

@@ -7,7 +7,7 @@
   function show (linkFailed) {
     const input = el('wa-input', { id: 'paste-link-input', label: 'Penpa+ link', placeholder: EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
     const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [
-      'That is not a Penpa+ link with its puzzle after the ? or the #. Paste the whole link, such as one ending in ?m=solve&p=… or #m=solve&p=…'
+      'That is not a Penpa+ link. Paste the whole link, from https:// to the end.'
     ])
     const form = el('form', { class: 'ui-paste' }, [
       el('h1', {}, [linkFailed ? 'This link didn’t open' : `${Identity.appOwner} solve page`]),

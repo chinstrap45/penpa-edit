@@ -226,6 +226,11 @@ export const EDIT_EDITS = [
             "./ui/layer-visibility.js",
             "./ui/tab-set.js",
 `
+  },
+  {
+    name: 'a Setter page that cannot finish loading says open, not solve',
+    find: 'or solve this puzzle on the Penpa+ page.',
+    replace: 'or open this puzzle on the Penpa+ page.'
   }
 ]
 

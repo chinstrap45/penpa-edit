@@ -34,7 +34,7 @@ const shown = (page) => page.evaluate(() => ({
 }))
 const both = (theme) => ({ desk: theme, board: theme })
 
-const themeSelect = async (page) => (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme' })
+const themeSelect = async (page) => (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme', exact: true })
 
 async function chosenInSettings (page) {
   await openSettings(page)

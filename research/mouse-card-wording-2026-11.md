@@ -17,14 +17,14 @@ Things that hold for many rows, so they are not repeated in every cell:
   style), the whole drag erases that line; otherwise it draws, replacing a line of another style (`re_line`,
   `drawing_mode` 100 → style or 0). Crossing a line later in the drag does not erase it.
 - Middle button does nothing (`onDown` ignores `e.button === 1`).
-- The "2nd colour" is `UserSettings.secondcolor`, light green unless changed in Settings.
+- The "second colour" is `UserSettings.secondcolor`, light green unless changed in Settings.
 - **‡** marks a row the card has on a grid of square cells only (square, kakuro and sudoku), with no note (#639).
 
 ## Shading and colour
 
 | key | name | Left click | Right click | Drag | More | Changed? | Sure? | Handler |
 |---|---|---|---|---|---|---|---|---|
-| surface/ | Shade cells | colour in the cell → clear | 2nd colour in the cell → clear | colour on many cells; starting on a coloured cell: clear many | Digit: pick that colour (0–9); Right drag: 2nd colour on many cells; starting on one: clear many; Alt + drag: colour in a rectangle; starting on the colour: clear it ‡; Alt + right drag: 2nd colour in a rectangle ‡ | reworded | yes (Shift + click checked live) | `mouse_surface`, `re_surface_twobutton`, `re_surfaceR`, `re_surfacemove`, `handle_rect_mousedown` |
+| surface/ | Shade cells | colour in the cell → clear | second colour in the cell → clear | colour on many cells; starting on a coloured cell: clear many | Digit: pick that colour (0–9); Right drag: second colour on many cells; starting on one: clear many; Alt + drag: colour in a rectangle; starting on the colour: clear it ‡; Alt + right drag: second colour in a rectangle ‡ | reworded | yes (Shift + click checked live) | `mouse_surface`, `re_surface_twobutton`, `re_surfaceR`, `re_surfacemove`, `handle_rect_mousedown` |
 | multicolor/ | Colour selected cells | only that cell selected | — | many cells selected | Digit: that colour (0–9) added to the selected cells, again: removed; Ctrl/Shift + click: cell added to the selection, again: removed; Ctrl/Shift + drag: from a selected cell: those cells leave the selection; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same colour selected | fixed | yes | `mouse_sudoku`, `dblmouseevent`, `key_number` (`edit_mode === "multicolor"`) |
 | combi/blpo | Shade + dot | shade → dot · → clear | dot · → shade → clear | the first cell's change repeated on each cell (shade, dot or clear) | — | reworded | yes | `re_combi_blpo`, `re_combi_blpo_downright`, `re_combi_blpo_move` |
 | combi/shaka | Corner triangles + dot | dot · → clear | — | from a cell toward a corner: black triangle filling that corner's half → clear (same way) | — | new | yes (checked live) | `re_combi_shaka`, `re_combi_shaka_move`, `re_combi_shaka_up` |
@@ -57,7 +57,7 @@ Things that hold for many rows, so they are not repeated in every cell:
 | lineE/5 | Clear grid lines | — | — | grid lines it runs along cleared; starting on a cleared one: grid lines restored | — | reworded | yes | `re_linemoveE` (submode "5", `deletelineE`) |
 | wall/ | Wall | — | — | from the middle of an edge, across cells: a straight wall through their centres; it does not turn within a drag; starting on a wall: clear it | — | reworded | yes (checked live) | `mouse_wall`, `re_wallmove` |
 | combi/edgex | Edges + × | — | × on the edge, if no edge line is there → clear | line along grid lines; starting on a line: clear it | Right drag: from an edge: × on each edge it passes; starting on a ×: clear them | reworded | yes | `re_combi_edgex_move`, `re_combi_cross_downright` |
-| combi/edgexoi | Edges + inside / outside | cell: yellow → 2nd colour → clear | edge: × → clear; cell: 2nd colour → yellow → clear | line along grid lines; starting on a line: clear it | — | reworded | yes | `re_combi_edgexoi_move`, `re_combi_edgexoi_up`, `re_combi_cross_downright` |
+| combi/edgexoi | Edges + inside / outside | cell: yellow → second colour → clear | edge: × → clear; cell: second colour → yellow → clear | line along grid lines; starting on a line: clear it | — | reworded | yes | `re_combi_edgexoi_move`, `re_combi_edgexoi_up`, `re_combi_cross_downright` |
 | combi/edgesub | Edges + helper line | — | — | from a corner: line along grid lines; from a cell: grey helper line through cell centres; starting on either: clear it | — | new | yes | `re_combi_edgesub`, `re_combi_edgesub_move` |
 
 ## Numbers and letters
@@ -389,7 +389,7 @@ One verb for removing, "clear" (the lineE sub-mode "erase" is now "Clear"). One 
 the board (`only that cell selected`, `colour in the cell → clear`). `Digit` is a main row for every tool that types, and
 its `n` is `1–9`. Gestures are short (`Ctrl/Shift + drag`) with the qualifier in the effect (`from a selected cell: ...`),
 a click before the drag that builds on it. The flick tools show their keys as a 3×3 keypad; Letters by flick's ↘ writes a
-dash (`-`, `re_combi_alfl_move`). Surface's 2nd colour is `UserSettings.secondcolor`, which `engine.getSettings()` returns, so
+dash (`-`, `re_combi_alfl_move`). Surface's second colour is `UserSettings.secondcolor`, which `engine.getSettings()` returns, so
 the card draws a dot in it. "Shift + digit" writes corner marks (`key_space`); Shift + click adds or removes a cell
 (`mouse_sudoku`): two gestures, two rows. Polygon's Drag stays `as a click where it starts`, not `—`: a drag starts a
 polygon (checked live), so `—` would be false.

@@ -151,7 +151,7 @@
 
     const restartDialog = confirmDialog({
       label: 'Restart the puzzle?',
-      text: 'This clears everything you entered and the undo history, and restarts the timer.',
+      text: 'This clears everything you entered and the undo history, and restarts the clock.',
       cancel: 'Cancel',
       confirm: 'Restart puzzle',
       onConfirm: () => {

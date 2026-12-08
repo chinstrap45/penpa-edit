@@ -193,7 +193,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       await localforage.setItem(SAVED_INDEX_KEY, [...kept, ...older.reverse()])
     })
     await reopen(page, base + await editLink())
-    await settleTo(() => notice(page), 'Saved puzzles holds 100: "Old 0" was dropped to make room.Dismiss')
+    await settleTo(() => notice(page), 'Saved puzzles keeps 100 puzzles at most: "Old 0" was dropped to make room.Dismiss')
     const stored = await indexOf(page)
     assert.equal(stored.length, limit)
     assert.ok(!stored.some((entry) => entry.id === 'old-0'))

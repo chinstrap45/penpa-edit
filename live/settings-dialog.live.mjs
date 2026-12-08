@@ -29,7 +29,7 @@ const CONTROLS = [
   { name: 'conflict_detection', section: 'Checking', select: 'Conflict detection', choose: 'Off for every puzzle', from: 1, to: 3 },
   { name: 'check_pencil_marks', section: 'Checking', toggle: 'Check pencil marks', from: false, to: true },
   { name: 'ignore_line_style', section: 'Checking', toggle: 'Any colour matches a green line', from: false, to: true },
-  { name: 'starbattle_dots', section: 'Checking', on: 'starbattle', select: 'Star Battle dots', choose: 'Low range', from: 1, to: 2 },
+  { name: 'starbattle_dots', section: 'Checking', on: 'starbattle', select: 'Star battle dots', choose: 'Low range', from: 1, to: 2 },
   { name: 'local_storage', section: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
   { name: 'auto_save_history', section: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
   { name: 'reload_button', section: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
@@ -225,7 +225,7 @@ describe('the Settings dialog', () => {
     const progress = await showSection(page, 'Progress')
     assert.equal(await progress.getByRole('button', { name: CLEAR_BUTTON, exact: true }).count(), 1)
     const own = await showSection(page, 'Page')
-    assert.equal(await own.getByRole('combobox', { name: 'Theme' }).count(), 1)
+    assert.equal(await own.getByRole('combobox', { name: 'Theme', exact: true }).count(), 1)
     assert.equal(await own.getByRole('button', { name: 'Reset layout' }).count(), 1)
     assert.equal(await own.getByRole('button', { name: 'Show the welcome' }).count(), 0)
     const help = await showSection(page, 'Help')
@@ -332,7 +332,7 @@ describe('the Settings dialog', () => {
         const ground = window.__groundOf(node, parse, over)
         return { colour: style.color, underlined: style.textDecorationLine, ratio: ratio(over(parse(style.color), ground), ground) }
       }))
-      assert.equal(links.length, 5)
+      assert.equal(links.length, 8)
       assert.deepEqual(links.map((link) => [link.colour, link.underlined]), links.map(() => [colour, 'underline']))
       assert.deepEqual(links.filter((link) => link.ratio < WCAG_AA_TEXT), [])
     })
@@ -405,7 +405,7 @@ describe('the Settings dialog', () => {
 })
 
 describe('the Settings dialog shows what the open puzzle uses', () => {
-  const GENRE_CONTROLS = ['Sudoku centre marks', 'Sudoku digits', 'Star Battle dots']
+  const GENRE_CONTROLS = ['Sudoku centre marks', 'Sudoku digits', 'Star battle dots']
   const shown = async (query) => {
     const { context, page } = await openSolve(query)
     try {
@@ -433,7 +433,7 @@ describe('the Settings dialog shows what the open puzzle uses', () => {
   })
 
   it('shows the Star Battle setting on a Star Battle and no Sudoku one', async () => {
-    assert.deepEqual(await shown(await importLink('starbattle')), ['Star Battle dots'])
+    assert.deepEqual(await shown(await importLink('starbattle')), ['Star battle dots'])
   })
 })
 
@@ -913,14 +913,14 @@ describe('the desk\'s own settings in the dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await openSettings(page)
-    await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme' }).click()
+    await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme', exact: true }).click()
     await page.getByRole('option', { name: 'Dark' }).click()
     await settleTo(async () => (await settings(page)).theme, 'dark')
     await closeSettings(page)
     await reload(page)
     assert.equal((await settings(page)).theme, 'dark', 'dark after a reload')
     await openSettings(page)
-    assert.equal(await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme' }).inputValue(), 'Dark')
+    assert.equal(await (await showSection(page, 'Page')).getByRole('combobox', { name: 'Theme', exact: true }).inputValue(), 'Dark')
   })
 
   it('resets the layout', async (t) => {

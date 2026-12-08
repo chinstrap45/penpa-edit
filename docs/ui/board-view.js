@@ -128,7 +128,7 @@
   // What a colour control calls the state of the look `name`: unset, the page's text colour, or the saved colour.
   function lookStateName (name) {
     const value = getLook(name)
-    return value === null ? (name === 'ink' ? INK_UNSET_NAME : LOOK[name].unsetName) : value === PAGE_TEXT_INK ? 'page text color' : value
+    return value === null ? (name === 'ink' ? INK_UNSET_NAME : LOOK[name].unsetName) : value === PAGE_TEXT_INK ? 'page text colour' : value
   }
 
   // A size the size slider is dragging through, drawn but not yet saved.

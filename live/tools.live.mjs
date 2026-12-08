@@ -556,11 +556,11 @@ describe('the Mouse card and the title bar', () => {
   // One tool of each mode family, with the rows its agreed wording gives (research/mouse-card-wording-2026-11.md).
   const WORDING = [
     [{ mode: 'surface', style: 2 }, 'Surface', [
-      ['Left click', 'colour in the cell → clear'], ['Right click', '2nd colour in the cell → clear'],
+      ['Left click', 'colour in the cell → clear'], ['Right click', 'second colour in the cell → clear'],
       ['Drag', 'colour on many cells; starting on a coloured cell: clear many'], ['Digit', 'pick that colour (0–9)'],
-      ['Right drag', '2nd colour on many cells; starting on one: clear many'],
+      ['Right drag', 'second colour on many cells; starting on one: clear many'],
       ['Alt drag', 'colour in a rectangle; starting on the colour: clear it'],
-      ['Alt right drag', '2nd colour in a rectangle']]],
+      ['Alt right drag', 'second colour in a rectangle']]],
     [{ mode: 'line', submode: '1' }, 'Line Normal', [['Drag', 'line through cell centres; starting on a line: clear it']]],
     [{ mode: 'lineE', submode: '4' }, 'Edge Helper (x)', [['Left click', '× on the grid line → clear']]],
     [{ mode: 'wall' }, 'Wall', [['Drag', 'from the middle of an edge, across cells: a straight wall through their centres; it does not turn within a drag; starting on a wall: clear it']]],
@@ -760,7 +760,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
     return [1, 3, 5].map((i) => parseInt(ctx.fillStyle.slice(i, i + 2), 16))
   }, style).then((rgb) => `rgb(${rgb.join(', ')})`)
 
-  it('names the 2nd colour with a dot in its own colour, and redraws it when the setting changes', async () => {
+  it('names the second colour with a dot in its own colour, and redraws it when the setting changes', async () => {
     await setTool(opened.page, { mode: 'surface', style: 1 })
     for (const style of [2, 5]) {
       await opened.page.evaluate((style) => engine.setSetting('secondcolor', style), style)
@@ -770,7 +770,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
     }
   })
 
-  it('draws the 2nd colour dot for Edges + inside / outside too', async () => {
+  it('draws the second colour dot for Edges + inside / outside too', async () => {
     await opened.page.evaluate(() => engine.setSetting('secondcolor', 5))
     await setTool(opened.page, { mode: 'combi', submode: 'edgexoi' })
     const expected = await swatchOf(5)

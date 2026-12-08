@@ -1,8 +1,9 @@
 // The solve page credits Penpa+: the top bar's Penpa+ text button (the one mention there) and an About section at the
-// end of Settings with Penpa+'s MIT lines and this fork's repository, both read at 1366x768 in both themes.
+// end of Settings with the credits (Penpa+, Opt-Pan's original, CREDITS.md, Zach Wegner's copy), Penpa+'s MIT lines, this fork's
+// repository and the Claude note, on the solve page and the Setter page. The top bar is read at 1366x768 in both themes.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSolvePage, useBrowser, openSettings, setTheme, showSection } from './page.mjs'
+import { AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
 import { BAR_PADDING_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
@@ -12,6 +13,9 @@ const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
 const PENPA_LICENCE_URL = `${PENPA_URL}/blob/master/LICENSE`
 const FORK_URL = 'https://github.com/chinstrap45/penpa-edit'
 const FORK_LINK_TEXT = 'chinstrap45/penpa-edit'
+const ORIGINAL_URL = 'https://github.com/opt-pan/penpa-edit'
+const CREDITS_URL = `${PENPA_URL}/blob/master/CREDITS.md`
+const ZWEGNER_URL = 'https://zwegner.github.io/penpa-edit/'
 // Shift+Tab presses from a freshly opened dialog that are enough to leave it, whatever holds focus first.
 const FIRST_TAB_STOPS_TO_LEAVE = 4
 
@@ -52,21 +56,45 @@ describe('the top bar at 1366x768', () => {
   }
 })
 
+async function assertCredits (credits) {
+  assert.deepEqual(await credits.locator('p').allTextContents(), [
+    `${SITE_NAME} is a fork of Penpa+ by swaroopg92, with its own solve and setter pages. The puzzle engine is Penpa+'s.`,
+    'The original is Penpa by Opt-Pan, which Penpa+ grew from through rjrudman\'s fork. Penpa+\'s CREDITS.md names everyone else who built it.',
+    'Thanks to Zach Wegner\'s Penpa+ copy, which some of this fork\'s features come from, such as the Line + direction marks right-drag.',
+    'Penpa+ is under the MIT licence:',
+    'Original Work/Project Initiator - Copyright (c) 2019 Opt-Pan',
+    'New Features/Upgrades - Copyright (c) 2020 Swaroop Guggilam',
+    `This fork's source: ${FORK_LINK_TEXT}`,
+    'Built with the help of Claude (Anthropic\'s AI) as a coding assistant.'
+  ])
+  const links = await credits.getByRole('link').evaluateAll((nodes) => nodes.map((n) => [n.textContent, n.href, n.target]))
+  assert.deepEqual(links, [
+    ['Penpa+', PENPA_URL, '_blank'],
+    ['Penpa', ORIGINAL_URL, '_blank'],
+    ['CREDITS.md', CREDITS_URL, '_blank'],
+    ['Zach Wegner\'s Penpa+ copy', ZWEGNER_URL, '_blank'],
+    ['MIT licence', PENPA_LICENCE_URL, '_blank'],
+    [FORK_LINK_TEXT, FORK_URL, '_blank']
+  ])
+}
+
 describe('the About section in Settings', () => {
-  it('is the last section, and names Penpa+ and its author, the engine, the MIT lines, and both repositories', async (t) => {
+  it('is the last section, and holds the credits, the MIT lines, the repositories and the Claude note', async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
     await openSettings(page)
     assert.equal(await page.getByRole('tab').last().textContent(), 'About', 'About is the last section')
     const about = await showSection(page, 'About')
     const credits = about.locator('.ui-settings-about').first()
-    const text = await credits.textContent()
-    assert.match(text, /solving-focused UI fork of Penpa\+ by swaroopg92/)
-    assert.match(text, /puzzle engine is Penpa\+'s/)
-    assert.match(text, /Original Work\/Project Initiator - Copyright \(c\) 2019 Opt-Pan/)
-    assert.match(text, /New Features\/Upgrades - Copyright \(c\) 2020 Swaroop Guggilam/)
-    const links = await credits.getByRole('link').evaluateAll((nodes) => nodes.map((n) => [n.href, n.target]))
-    assert.deepEqual(links, [[PENPA_URL, '_blank'], [PENPA_LICENCE_URL, '_blank'], [FORK_URL, '_blank']])
+    await assertCredits(credits)
+  })
+
+  it('credits the same on the Setter page', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: { viewport: LAPTOP } })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await openSettings(page)
+    await assertCredits((await showSection(page, 'About')).locator('.ui-settings-about').first())
   })
 
   it('says "desk" nowhere a solver reads it: not in Settings, not in a tooltip', async (t) => {

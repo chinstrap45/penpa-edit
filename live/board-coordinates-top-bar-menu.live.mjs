@@ -35,7 +35,7 @@ const focused = (page) => page.evaluate(() => {
   while (f?.shadowRoot?.activeElement && f.localName !== 'wa-button') f = f.shadowRoot.activeElement
   return f?.getAttribute('aria-label') ?? f?.querySelector('.ui-sr-only')?.textContent ?? f?.textContent?.trim() ?? f?.tagName
 })
-const swatch = (page) => menu(page).getByLabel('Color', { exact: true })
+const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })
 const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: 'Show board coordinates' })
 
 const openMenuByArrow = async (page) => {
@@ -214,7 +214,7 @@ describe('the Board coordinates button', () => {
     await settleTo(color, 'rgb(255, 0, 0)', 'a chosen color holds in both themes')
     await page.getByRole('button', { name: 'More settings…' }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor()
-    const field = page.locator('wa-dialog[open] input[type=color][aria-label="Coordinate color"]')
+    const field = page.locator('wa-dialog[open] input[type=color][aria-label="Coordinate colour"]')
     assert.equal(await field.inputValue(), '#ff0000')
   })
 
@@ -223,6 +223,7 @@ describe('the Board coordinates button', () => {
     const { page } = opened
     await openMenuByArrow(page)
     assert.equal(await swatch(page).inputValue(), '#8a8a8a')
+    assert.equal(await swatch(page).getAttribute('title'), 'Colour: default. The default colour is set in More settings.')
   })
 
   it('More settings… closes the menu and opens Settings on the section holding the switch', async () => {
@@ -245,7 +246,7 @@ describe('the Board coordinates button', () => {
     await page.keyboard.press('ArrowRight')
     await settleTo(() => focused(page), '4 sides')
     await page.keyboard.press('ArrowDown')
-    await settleTo(() => focused(page), 'Color')
+    await settleTo(() => focused(page), 'Colour')
     await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'Size')
     await page.keyboard.press('ArrowRight')

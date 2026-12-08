@@ -60,13 +60,11 @@ describe('solve.html with no puzzle data', () => {
     })
   }
 
-  it('names both places a puzzle can be in the error', async (t) => {
+  it('asks for the whole link in the error', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())
     await pasteAndOpen(bare, 'hello')
-    const text = await bare.error.textContent()
-    assert.match(text, /\?m=solve&p=/)
-    assert.match(text, /#m=solve&p=/)
+    assert.equal((await bare.error.textContent()).trim(), 'That is not a Penpa+ link. Paste the whole link, from https:// to the end.')
   })
 
   for (const [why, link] of [
