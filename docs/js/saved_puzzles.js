@@ -13,7 +13,7 @@ const SAVED_THUMB_PX = 96
 // sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
 const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
 const SAVED_KINDS = ['edit', 'undo', 'restart']
-// The Puzzle layers and, in each, the stacks an entry's `history` holds.
+// The Puzzle layers and, in each, the stacks an entry's `history` holds: the layers general.js's largest_undo_group reads, without command_replay.
 const SAVED_HISTORY_LAYERS = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
 const SAVED_HISTORY_STACKS = ['command_undo', 'command_redo']
 
@@ -26,7 +26,7 @@ const SavedPuzzles = (function () {
   let currentId = null
   // Whether the open puzzle is in the index. A blank grid is not until its first change; a puzzle from a link is, at once.
   let currentSaved = false
-  // The history of the entry being opened, until the puzzle has loaded. Undefined for an entry with none.
+  // The history of the entry being opened, until the puzzle has loaded. Undefined when there is none to put back: a plain link, or no entry.
   let storedHistory
   // Writes run one after another, since each reads and rewrites the index.
   let writing = Promise.resolve()
@@ -83,7 +83,7 @@ const SavedPuzzles = (function () {
   function restoreHistory (saved) {
     // Every stack is checked before one is put back, so a damaged history leaves all of them empty.
     const restored = SAVED_HISTORY_LAYERS.flatMap((layer) => SAVED_HISTORY_STACKS.map((name) => {
-      const entries = saved[layer][name]
+      const entries = saved?.[layer]?.[name]
       if (!Array.isArray(entries) || !entries.every(Array.isArray)) {
         throw new Error(`${layer}.${name} is not a list of entries`)
       }
@@ -198,7 +198,8 @@ const SavedPuzzles = (function () {
         }
         if (typeof link === 'string') {
           history.replaceState(null, '', `${location.pathname}#${link}`)
-          storedHistory = stored.history
+          // Only a plain link is an entry from before history was kept: any other with none is damaged, and restoreHistory says so.
+          storedHistory = typeof stored === 'string' ? undefined : stored.history ?? null
           if (await hold(wanted.id)) {
             currentId = wanted.id
             currentSaved = true

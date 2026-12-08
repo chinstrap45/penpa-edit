@@ -265,7 +265,18 @@ describe('the Setter page\'s Saved puzzles', () => {
     await settleTo(() => notice(page), 'Could not restore the undo history: pu_a_col.command_redo is not a list of entriesDismiss')
   })
 
-  it('leaves the undo and redo history out of the Share dialog\'s edit link', async () => {
+  it('says so when an entry that is not a plain link holds no history', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    const before = await numbersOf(page)
+    await reopenWithEntry(page, base, ({ link }) => ({ link }))
+    assert.deepEqual(await numbersOf(page), before)
+    assert.deepEqual(await historyOn(page), NO_HISTORY)
+    await settleTo(() => notice(page), 'Could not restore the undo history: pu_q.command_undo is not a list of entriesDismiss')
+  })
+
+  it('leaves the undo and redo history out of the edit link the page hands out', async () => {
     await openEditPage(await editLink())
     await typeGivens(page, 2)
     await page.evaluate(() => engine.undo())
