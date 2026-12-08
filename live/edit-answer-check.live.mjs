@@ -19,6 +19,8 @@ const ticked = (page) => page.evaluate(() => engine.getAnswerCheck().ticked.slic
 const links = (page) => page.evaluate(() => engine.getLinks())
 
 async function drawAnswer (page, { number = true, shade = true } = {}) {
+  const drawn = () => page.evaluate(() => engine.getDrawnLayers().slice().sort())
+  const want = [...new Set([...await drawn(), ...(number ? ['number'] : []), ...(shade ? ['surface'] : [])])].sort()
   await page.getByRole('radio', { name: 'Solution', exact: true }).click()
   if (number) {
     await setTool(page, { mode: 'number', submode: '1' })
@@ -29,7 +31,7 @@ async function drawAnswer (page, { number = true, shade = true } = {}) {
     await setTool(page, { mode: 'surface' })
     await clickCell(page, SHADED_CELL)
   }
-  await settleTo(() => page.evaluate(() => engine.getDrawnLayers()), [...(shade ? ['surface'] : []), ...(number ? ['number'] : [])])
+  await settleTo(drawn, want)
 }
 
 describe('the Setter page\'s Answer check card', () => {
@@ -169,9 +171,11 @@ describe('the Setter page\'s Answer check card', () => {
   })
 
   it('warns on a layer drawn after the card ticked the first one', async () => {
-    await drawAnswer(page)
-    await settleTo(() => ticked(page), ['sol_number'], 'only the layer drawn first was ticked')
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked')
+    await drawAnswer(page, { number: false })
     await settleTo(() => card(page).locator('.ui-answer-warn').allTextContents(), ['Drawn but not checked: solvers can leave it out.'])
+    assert.deepEqual(await ticked(page), ['sol_number'], 'only the layer drawn first was ticked')
   })
 
   it('shows a layer whose only ticked box is its exact option as ticked, with the option under it', async () => {
