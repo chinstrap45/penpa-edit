@@ -199,10 +199,12 @@ describe('the Setter page\'s Saved puzzles', () => {
     assert.deepEqual([before.redone.length, before.undone.length], [1, 3], 'the walk covers every state')
     const [{ id }] = await indexOf(page)
     const { history } = await savedDataOf(page, id)
+    const depths = Object.entries(history).map(([layer, stacks]) => [layer, stacks.command_undo.length, stacks.command_redo.length])
+    assert.deepEqual(depths, [['pu_q', 2, 1], ['pu_a', 0, 0], ['pu_q_col', 2, 1], ['pu_a_col', 0, 0]], 'every layer\'s stacks are stored')
 
     await reopen(page, base)
     await page.evaluate(() => engine.savedPuzzles.keep())
-    assert.deepEqual((await savedDataOf(page, id)).history, history, 'every stack, the colour ones too, came back')
+    assert.deepEqual((await savedDataOf(page, id)).history, history, 'every stored stack came back')
     assert.deepEqual(await walkBoth(), before)
   })
 
