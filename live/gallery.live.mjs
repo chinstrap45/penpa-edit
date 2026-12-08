@@ -1,6 +1,6 @@
-// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` inside an
-// iframe whose size the solver picks, with Previous / Next and the arrow keys stepping through the list and the puzzle and
-// size kept in the page's address.
+// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` or, for a built one, `edit.html`
+// inside an iframe whose size the reviewer picks, with Previous / Next and the arrow keys stepping through the list and the puzzle,
+// page and size kept in the page's address.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -12,11 +12,15 @@ const browser = useBrowser()
 const GALLERY_FILE = new URL('../docs/gallery-puzzles.js', import.meta.url)
 const GALLERY_URL = new URL('../docs/gallery.html', import.meta.url).href
 
-const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules']
+const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules', 'large']
 const SIZES = { '1366x768': { width: 1366, height: 768 }, '1920x1080': { width: 1920, height: 1080 } }
 // Longer than a board takes to draw on a loaded box.
 const BOARD_MS = 15000
 const WINDOW = { viewport: { width: 1600, height: 900 } }
+const BUILT = ['long-rules', 'outside-clues', 'no-rules', 'large']
+const PAGES = { solve: 'solve.html', setter: 'edit.html' }
+// A side-15 Hexagon grid, as Penpa+'s New grid makes it.
+const LARGE_CELLS = 631
 
 const listed = () => {
   const source = readFileSync(GALLERY_FILE, 'utf8')
@@ -179,5 +183,102 @@ describe('the "Outside clues" entry', () => {
     const whole = await page.evaluate(labelsInPage)
     for (const axis of ['column', 'row']) for (const side of ['start', 'end']) assert.equal(numbers(whole, axis, side).length, 8, `${axis} ${side}, margin numbered too`)
     await context.close()
+  })
+})
+
+const pagePicker = (page) => page.getByRole('combobox', { name: 'Page' })
+const setterOption = (page) => pagePicker(page).locator('option[value="setter"]')
+const pageOfFrame = (frame) => new URL(frame.url()).pathname.split('/').pop()
+const givensOf = (frame) => frame.evaluate(() => ({ nx: pu.nx, ny: pu.ny, givens: JSON.stringify(pu.pu_q.number) }))
+
+describe('the "large" entry', () => {
+  for (const [name, file] of Object.entries(PAGES)) {
+    for (const size of [...Object.keys(SIZES), 'fill']) {
+      it(`opens the side-15 hex on ${file} at ${size}, with no error`, async () => {
+        const { context, page, errors } = await open(`?puzzle=large&page=${name}&size=${size}`)
+        try {
+          const frame = await boardFrame(page, 'large')
+          assert.equal(pageOfFrame(frame), file)
+          assert.deepEqual(await frame.evaluate(() => ({ gridtype: pu.gridtype, cells: pu.centerlist.length, givens: Object.keys(pu.pu_q.number).length })),
+            { gridtype: 'hex', cells: LARGE_CELLS, givens: 63 })
+          assert.deepEqual(errors, [])
+        } finally {
+          await context.close()
+        }
+      })
+    }
+  }
+
+  it('carries a Solution layer shading a third of the cells in its edit link', async () => {
+    const { context, page } = await open('?puzzle=large&page=setter')
+    try {
+      const frame = await boardFrame(page, 'large')
+      assert.equal(await frame.evaluate(() => Object.keys(pu.pu_a.surface).length), Math.ceil(LARGE_CELLS / 3))
+    } finally {
+      await context.close()
+    }
+  })
+})
+
+describe('the review page\'s page picker', () => {
+  for (const id of BUILT) {
+    it(`opens ${id} on edit.html in Edit mode with its givens`, async () => {
+      const { context, page } = await open(`?puzzle=${id}`)
+      try {
+        const solving = await boardFrame(page, id)
+        assert.equal(pageOfFrame(solving), PAGES.solve)
+        const want = await givensOf(solving)
+        await pagePicker(page).selectOption({ label: 'Setter page' })
+        const setting = await boardFrame(page, id)
+        assert.equal(pageOfFrame(setting), PAGES.setter)
+        assert.deepEqual(await setting.evaluate(() => ({ solving: pu.mmode === 'solve', layer: pu.mode.qa })), { solving: false, layer: 'pu_q' })
+        assert.deepEqual(await givensOf(setting), want)
+        assert.equal(new URL(page.url()).searchParams.get('page'), 'setter')
+      } finally {
+        await context.close()
+      }
+    })
+  }
+
+  it('has Setter page disabled, with a tooltip, on every recorded entry and enabled on every built one', async () => {
+    const { context, page } = await open()
+    try {
+      for (const id of IDS) {
+        await page.locator(`#puzzle-list [data-id="${id}"]`).click()
+        const built = BUILT.includes(id)
+        assert.equal(await setterOption(page).evaluate((option) => option.disabled), !built, id)
+        assert.equal(await pagePicker(page).getAttribute('title'), built ? null : 'This puzzle has no edit link for the Setter page', id)
+      }
+      await boardFrame(page, IDS.at(-1))
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('shows the Solve page on a recorded entry and keeps the Setter page choice for the next built one', async () => {
+    const { context, page } = await open('?puzzle=large&page=setter')
+    try {
+      await boardFrame(page, 'large')
+      await page.locator('#puzzle-list [data-id="killer"]').click()
+      assert.equal(pageOfFrame(await boardFrame(page, 'killer')), PAGES.solve)
+      assert.equal(await pagePicker(page).inputValue(), 'solve')
+      await page.reload()
+      await boardFrame(page, 'killer')
+      await page.locator('#puzzle-list [data-id="no-rules"]').click()
+      assert.equal(pageOfFrame(await boardFrame(page, 'no-rules')), PAGES.setter)
+      assert.equal(await pagePicker(page).inputValue(), 'setter')
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('falls back to the Solve page for a page it does not know', async () => {
+    const { context, page } = await open('?puzzle=large&page=nope')
+    try {
+      assert.equal(pageOfFrame(await boardFrame(page, 'large')), PAGES.solve)
+      assert.equal(await pagePicker(page).inputValue(), 'solve')
+    } finally {
+      await context.close()
+    }
   })
 })

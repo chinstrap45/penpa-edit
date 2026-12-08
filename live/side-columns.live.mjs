@@ -30,7 +30,9 @@ const CELLS_UNFITTED = {
   rectangle: [35, 41, 46, 78, 120],
   hex: [133, 155, 173, 234, 240],
   triangle: [133, 155, 173, 240, 240],
-  'no-rules': [76, 88, 99, 133, 180]
+  'no-rules': [76, 88, 99, 133, 180],
+  // Measured with the fitted columns.
+  large: [17, 20, 23, 31, 42]
 }
 // The Rules card's width beside the unfitted right column, which it now beats by RULES_GAIN_PX at least.
 const LONG_RULES_UNFITTED = [[SIZES[1], 264], [SIZES[2], 261]]
@@ -53,7 +55,7 @@ const open = async (id, viewport) => openSolvePage(browser(), await galleryLink(
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
 // Gallery puzzles that open with nothing pinned.
-const NOTHING_PINNED = ['hex', 'triangle', 'no-rules']
+const NOTHING_PINNED = ['hex', 'triangle', 'no-rules', 'large']
 
 const readHintInPage = () => {
   const hint = document.querySelector('.ui-pins-hint')

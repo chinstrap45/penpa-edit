@@ -288,6 +288,41 @@ export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hide
 }
 
 // Runs in the page: every board coordinate label, with its text, axis, side and box.
+// A Hexagon grid of `side` with no white space: a given on every tenth cell of Penpa+'s cell list, and an answer check on a Solution layer that shades every third.
+export function shadedHexBoardInPage ({ side, title, author, rules }) {
+  document.getElementById('gridtype').value = 'hex'
+  UserSettings.gridtype = 'hex'
+  document.getElementById('nb_size1').value = side
+  document.getElementById('nb_space1').value = 0
+  create_newboard()
+  pu.centerlist.forEach((cell, i) => {
+    if (i % 10 === 4) pu.pu_q.number[cell] = [String(1 + Math.floor(i / 10) % 9), 1, '1']
+    if (i % 3 === 0) pu.pu_a.surface[cell] = 1
+  })
+  document.getElementById('saveinfotitle').value = title
+  document.getElementById('saveinfoauthor').value = author
+  document.getElementById('saveinforules').value = rules
+  document.getElementById('sol_surface').checked = true
+  const url = pu.maketext_solve_solution()
+  return url.slice(url.indexOf('#'))
+}
+
+// On a solve page: shades every cell the link's answer shades but one, and returns that one's index for the last click.
+export function shadeAnswerButOneInPage () {
+  engine.setTool({ mode: 'surface' })
+  const shaded = JSON.parse(pu.solution)[0].map(Number)
+  const rest = shaded.pop()
+  for (const cell of shaded) pu.pu_a.surface[cell] = 1
+  pu.redraw()
+  return pu.centerlist.indexOf(rest)
+}
+
+// The edit link's `#` part of the board the page holds.
+export function currentEditLinkInPage () {
+  const url = pu.maketext()
+  return url.slice(url.indexOf('#'))
+}
+
 export function labelsInPage () {
   return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
     const r = node.getBoundingClientRect()

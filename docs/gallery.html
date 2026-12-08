@@ -18,7 +18,7 @@
         #puzzle-list small { display: block; font-weight: 400; color: #555; }
         main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         #controls { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #c8c8d0; background: #fff; }
-        #controls label { margin-left: auto; }
+        #controls label:first-of-type { margin-left: auto; }
         #stage { flex: 1; min-height: 0; overflow: auto; }
         #stage iframe { display: block; border: 0; background: #fff; }
     </style>
@@ -33,6 +33,9 @@
         <div id="controls">
             <button id="previous" type="button">Previous</button>
             <button id="next" type="button">Next</button>
+            <label>Page
+                <select id="page" aria-label="Page"></select>
+            </label>
             <label>Size
                 <select id="size" aria-label="Size"></select>
             </label>
