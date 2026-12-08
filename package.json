@@ -48,6 +48,7 @@
       "setCookie",
       "import_puzzlink",
       "import_url",
+      "largest_undo_group",
       "localforage",
       "make_class",
       "md5",

@@ -4,7 +4,7 @@
 // A tab holds a Web Lock named for the puzzle it has open, so a second tab opens a copy of it rather than write over it.
 const SAVED_LIMIT = 100
 const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
-// A puzzle's link data, and the name of the lock on it.
+// A puzzle's entry, `{ link, history }` (an older one is the link data alone), and the name of the lock on it.
 const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
 // A thumbnail of the puzzle's board, a data URL. Its longer side is SAVED_THUMB_PX px at up to 2 device px each, twice the 48px box desk.css
 // shows it in, so it stays sharp.
@@ -13,8 +13,11 @@ const SAVED_THUMB_PX = 96
 // sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
 const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
 const SAVED_KINDS = ['edit', 'undo', 'restart']
+// The Puzzle layers and, in each, the stacks an entry's `history` holds.
+const SAVED_HISTORY_LAYERS = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
+const SAVED_HISTORY_STACKS = ['command_undo', 'command_redo']
 
-// The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's link data and thumbnail are under keys of their own.
+// The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's entry and thumbnail are under keys of their own.
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js reads
 const SavedPuzzles = (function () {
   const changeListeners = new Set()
@@ -23,6 +26,8 @@ const SavedPuzzles = (function () {
   let currentId = null
   // Whether the open puzzle is in the index. A blank grid is not until its first change; a puzzle from a link is, at once.
   let currentSaved = false
+  // The history of the entry being opened, until the puzzle has loaded. Undefined for an entry with none.
+  let storedHistory
   // Writes run one after another, since each reads and rewrites the index.
   let writing = Promise.resolve()
 
@@ -71,6 +76,28 @@ const SavedPuzzles = (function () {
     tell(`Could not ${what}: ${err?.message ?? err}`)
   }
 
+  // The undo and redo stacks as plain data, since maketext leaves them out of the link. Copied, so a later change cannot reach the write.
+  const historyOfPuzzle = () => Object.fromEntries(SAVED_HISTORY_LAYERS.map((layer) =>
+    [layer, Object.fromEntries(SAVED_HISTORY_STACKS.map((name) => [name, [...pu[layer][name].__a]]))]))
+
+  function restoreHistory (saved) {
+    // Every stack is checked before one is put back, so a damaged history leaves all of them empty.
+    const restored = SAVED_HISTORY_LAYERS.flatMap((layer) => SAVED_HISTORY_STACKS.map((name) => {
+      const entries = saved[layer][name]
+      if (!Array.isArray(entries) || !entries.every(Array.isArray)) {
+        throw new Error(`${layer}.${name} is not a list of entries`)
+      }
+      const stack = new Stack()
+      stack.set(entries)
+      return { layer, name, stack }
+    }))
+    for (const { layer, name, stack } of restored) {
+      pu[layer][name] = stack
+    }
+    // load() numbered the next undo group before these stacks were back, and a new group must not reuse one of their ids.
+    pu.undoredo_counter = largest_undo_group() + 1
+  }
+
   // Penpa+ fills its canvas white in both themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
   function boardThumbnail () {
     const board = pu.canvas
@@ -103,11 +130,11 @@ const SavedPuzzles = (function () {
     }
   }
 
-  // Keeps the open puzzle: its link under its own key, then its thumbnail, then the index with it first. Over the limit, the oldest are dropped and named.
+  // Keeps the open puzzle: its link and history under its own key, in one write so they never differ, then its thumbnail, then the index with it first. Over the limit, the oldest are dropped and named.
   async function saveNow () {
     const link = hashOfLink(pu.maketext())
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
-    await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), link)
+    await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), { link, history: historyOfPuzzle() })
     await keepThumbnail(entry.id)
     const next = [entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)]
     const dropped = next.splice(SAVED_LIMIT)
@@ -164,12 +191,14 @@ const SavedPuzzles = (function () {
         if (openId !== null && wanted?.id !== openId) {
           tell('The puzzle asked for is no longer in Saved puzzles.')
         }
-        const link = wanted && await localforage.getItem(SAVED_PUZZLE_KEY(wanted.id))
+        const stored = wanted && await localforage.getItem(SAVED_PUZZLE_KEY(wanted.id))
+        const link = typeof stored === 'string' ? stored : stored?.link
         if (wanted && typeof link !== 'string') {
           tell(`"${nameOf(wanted)}" could not be opened: its saved data is missing.`)
         }
         if (typeof link === 'string') {
           history.replaceState(null, '', `${location.pathname}#${link}`)
+          storedHistory = stored.history
           if (await hold(wanted.id)) {
             currentId = wanted.id
             currentSaved = true
@@ -188,9 +217,17 @@ const SavedPuzzles = (function () {
       }
     },
 
-    // Once the puzzle has loaded: its link leaves the address, since the saved copy is what a reload opens, and a puzzle that came from a link is saved.
+    // Once the puzzle has loaded: its link leaves the address, since the saved copy is what a reload opens, its history is put back, and a puzzle
+    // not yet in the list (from a link, or a copy) is saved.
     afterLoad () {
       history.replaceState(null, '', location.pathname)
+      if (storedHistory !== undefined) {
+        try {
+          restoreHistory(storedHistory)
+        } catch (err) {
+          noticeFailure('restore the undo history', err)
+        }
+      }
       return currentSaved ? undefined : save()
     },
 

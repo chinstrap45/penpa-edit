@@ -1,13 +1,13 @@
 // `edit.html`'s Saved puzzles (#727): the open puzzle is kept as it changes and comes back on a reload with no link, a list of up to 100 opens and
-// deletes any of them, each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write (whose message sits above the cards), an unreadable list and a puzzle whose data is gone are shown, and a
+// deletes any of them, a reload keeps its undo and redo history (#789), each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write (whose message sits above the cards), an unreadable list and a puzzle whose data is gone are shown, and a
 // second tab opens a copy of a puzzle another tab has open. Driven through the page's own controls and `engine`.
 /* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- saved_puzzles.js defines them in the page */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
-import { editLinkOfNewBoard, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf } from './setter-page.mjs'
+import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -30,6 +30,43 @@ async function typeGivens (page, count) {
     await page.keyboard.press(String(cell + 1))
   }
   await settleTo(() => historyLength(page), count)
+}
+
+const NO_HISTORY = { canUndo: false, canRedo: false }
+const historyOn = (page) => page.evaluate(() => {
+  const { canUndo, canRedo } = engine.getState()
+  return { canUndo, canRedo }
+})
+const numbersOf = (page) => page.evaluate(numbersByLayerInPage)
+
+// The board after each step of `action` ('undo' or 'redo'), until there is no more to take.
+async function walk (page, action) {
+  const states = []
+  while (await page.evaluate((name) => engine[name](), action)) {
+    states.push(await numbersOf(page))
+  }
+  return states
+}
+
+// Types one digit into several cells at once, which Penpa+ records as one undo group.
+async function typeInCells (page, [first, last], digit) {
+  await setTool(page, { mode: 'number', submode: '1' })
+  const from = await cellPixel(page, first)
+  const to = await cellPixel(page, last)
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+  await page.keyboard.press(digit)
+}
+
+// Replaces the stored entry of the newest puzzle with what `damage` makes of it, then reopens the page.
+async function reopenWithEntry (page, base, damage) {
+  await page.evaluate(() => engine.savedPuzzles.whenWritten())
+  const [{ id }] = await indexOf(page)
+  const stored = damage(await savedDataOf(page, id))
+  await page.evaluate(([puzzleId, value]) => localforage.setItem(SAVED_PUZZLE_KEY(puzzleId), value), [id, stored])
+  await reopen(page, base)
 }
 
 const savedButton = (page) => page.getByRole('button', { name: 'Saved puzzles' })
@@ -115,7 +152,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.keyboard.press('3')
     await settleTo(() => historyLength(page), 2)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
-    assert.notEqual(await savedDataOf(page, id), before, 'the change was kept')
+    assert.notEqual((await savedDataOf(page, id)).link, before.link, 'the change was kept')
     assert.ok((await indexOf(page))[0].changed > changed, 'and the list took it')
     assert.equal(await savedThumbOf(page, id), null)
     assert.equal(await page.getByRole('alert').isVisible(), false, 'nothing to tell: the puzzle is kept')
@@ -145,6 +182,98 @@ describe('the Setter page\'s Saved puzzles', () => {
     await reopen(page, base)
     assert.equal(await boardPicture(page), before)
     assert.equal(new URL(page.url()).hash, '', 'the link left the address, since the saved copy is what a reload opens')
+  })
+
+  it('walks the same undo and redo states after a reload as before it (#789)', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 3)
+    await page.evaluate(() => engine.undo())
+    const walkBoth = async () => {
+      const redone = await walk(page, 'redo')
+      const undone = await walk(page, 'undo')
+      await page.evaluate(() => { engine.redo(); engine.redo() })
+      await page.evaluate(() => engine.savedPuzzles.whenWritten())
+      return { redone, undone }
+    }
+    const before = await walkBoth()
+    assert.deepEqual([before.redone.length, before.undone.length], [1, 3], 'the walk covers every state')
+    const [{ id }] = await indexOf(page)
+    const { history } = await savedDataOf(page, id)
+
+    await reopen(page, base)
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    assert.deepEqual((await savedDataOf(page, id)).history, history, 'every stack, the colour ones too, came back')
+    assert.deepEqual(await walkBoth(), before)
+  })
+
+  it('keeps the history of both layers across a reload', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await page.evaluate(() => engine.setLayer('solution'))
+    await setTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, 9)
+    await page.keyboard.press('3')
+    await settleTo(() => historyLength(page), 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const before = await numbersOf(page)
+    assert.deepEqual([before.problem.length, before.solution.length], [1, 1])
+
+    await reopen(page, base)
+    for (const layer of ['solution', 'problem']) {
+      await page.evaluate((name) => engine.setLayer(name), layer)
+      assert.equal(await page.evaluate(() => engine.undo()), true, `the ${layer} edit undoes`)
+    }
+    assert.deepEqual(await numbersOf(page), { problem: [], solution: [] })
+  })
+
+  it('undoes a group made after a reload without taking one made before it', async () => {
+    await openEditPage(await editLink())
+    await typeInCells(page, [7, 8], '1')
+    await settleTo(async () => (await numbersOf(page)).problem.length, 2)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const before = await numbersOf(page)
+
+    await reopen(page, base)
+    await typeInCells(page, [13, 14], '2')
+    await settleTo(async () => (await numbersOf(page)).problem.length, 4)
+    await page.evaluate(() => engine.undo())
+    assert.deepEqual(await numbersOf(page), before)
+  })
+
+  it('opens an entry stored as a plain link, with its board and no history', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    const before = await numbersOf(page)
+    await reopenWithEntry(page, base, (entry) => entry.link)
+    assert.deepEqual(await numbersOf(page), before)
+    assert.deepEqual(await historyOn(page), NO_HISTORY)
+    assert.equal(await page.getByRole('alert').isVisible(), false, 'nothing to tell: it never had a history')
+  })
+
+  it('opens the board with no history, and says so, when the stored history is damaged', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 2)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    const before = await numbersOf(page)
+    // Only the last stack read is damaged, so the ones before it must not be put back either.
+    await reopenWithEntry(page, base, ({ link, history }) => ({ link, history: { ...history, pu_a_col: { command_undo: [], command_redo: [null] } } }))
+    assert.deepEqual(await numbersOf(page), before)
+    assert.deepEqual(await historyOn(page), NO_HISTORY)
+    await settleTo(() => notice(page), 'Could not restore the undo history: pu_a_col.command_redo is not a list of entriesDismiss')
+  })
+
+  it('leaves the undo and redo history out of the Share dialog\'s edit link', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 2)
+    await page.evaluate(() => engine.undo())
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await reopen(page, base)
+    assert.deepEqual(await historyOn(page), { canUndo: true, canRedo: true }, 'the page holds a history to leave out')
+    const link = await page.evaluate(() => engine.getLinks().edit)
+    await reopen(page, base + link.slice(link.indexOf('#')))
+    assert.equal((await numbersOf(page)).problem.length, 1)
+    assert.deepEqual(await historyOn(page), NO_HISTORY)
   })
 
   it('lists two puzzles opened in turn, newest first, and opens and deletes each', async () => {
@@ -305,7 +434,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await opening
     await waitForDesk(page)
     assert.equal(await page.evaluate(() => engine.savedPuzzles.currentId()), first)
-    assert.notEqual(await savedDataOf(page, second), before, 'the change made before the click was kept')
+    assert.notEqual((await savedDataOf(page, second)).link, before.link, 'the change made before the click was kept')
   })
 })
 
@@ -325,6 +454,7 @@ describe('the Setter page in two tabs', () => {
     await settleTo(async () => (await indexOf(second))?.length, 2)
     const copy = await second.evaluate(() => engine.savedPuzzles.currentId())
     assert.notEqual(copy, held.id, 'the copy has an id of its own')
-    assert.equal(await savedDataOf(second, copy), await savedDataOf(second, held.id), 'the copy is the same puzzle')
+    assert.deepEqual(await savedDataOf(second, copy), await savedDataOf(second, held.id), 'the copy is the same puzzle, history and all')
+    assert.equal(await second.evaluate(() => engine.getState().canUndo), true)
   })
 })
