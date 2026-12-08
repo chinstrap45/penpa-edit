@@ -22,7 +22,7 @@ function addChinStrapButton () {
   const button = document.createElement('button')
   button.id = 'chinstrap'
   button.textContent = `Back to ${Identity.appOwner}`
-  button.title = `Open this puzzle on the ${Identity.appOwner} solve page`
+  button.title = `Open this puzzle on the ${Identity.appOwner} solve page. If you have solved it there before, the solve page shows that solve, not what you entered here. What you entered here stays on this page.`
   button.addEventListener('click', openInChinStrap)
   document.getElementById('top_button').prepend(button)
 }
