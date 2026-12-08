@@ -1,4 +1,4 @@
-// The dimmed board of the dark theme and its Settings choice, "Board brightness in dark mode" (#629). What is drawn is read
+// The dimmed board of the dark theme and its Settings choice, "Board brightness in the dark theme" (#629). What is drawn is read
 // from screenshots: the dimming is a CSS filter, so no canvas pixel holds it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -8,7 +8,7 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const FIELD = 'Board brightness in dark mode'
+const FIELD = 'Board brightness in the dark theme'
 const CHOICES = ['100%', '92%', '84%', '76%']
 const WHITE = 255
 // A screenshot's channel may round either way.

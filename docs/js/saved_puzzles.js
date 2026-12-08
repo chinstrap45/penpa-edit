@@ -122,7 +122,7 @@ const SavedPuzzles = (function () {
         console.warn('saved puzzles: a dropped puzzle\'s data stays:', err)
       }
       await removeThumbnail(old.id)
-      tell(`Saved puzzles holds ${SAVED_LIMIT}: "${nameOf(old)}" was dropped to make room.`)
+      tell(`Saved puzzles keeps ${SAVED_LIMIT} puzzles at most: "${nameOf(old)}" was dropped to make room.`)
     }
   }
 

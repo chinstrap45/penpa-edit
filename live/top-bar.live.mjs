@@ -102,6 +102,7 @@ describe('Restart', () => {
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
     await button(page, 'Restart').click()
     const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
+    assert.match(await page.locator('wa-dialog[open]').textContent(), /restarts the clock\./)
     await button(page, 'Cancel').click()
     await dialog.waitFor({ state: 'hidden' })
     assert.deepEqual(await typedDigits(page), ['1'])

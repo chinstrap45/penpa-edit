@@ -17,7 +17,7 @@
 
   // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip (followed by the full name on a shortened or cut chip) and the first name of the tree's row, with `chipLabel` after it in parentheses.
   const TOOL_WORDING = {
-    'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the 2nd colour; drag paints many.'],
+    'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the second colour; drag paints many.'],
     'multicolor/': ['shade', 'Colour selected cells', 'Select cells, then type a digit or pick a colour.'],
     'line/1': ['lines', 'Line', 'Drag through cell centres.'],
     'line/2': ['lines', 'Diagonal line', 'Drag through centres, diagonals allowed.'],
@@ -96,9 +96,9 @@
     if (tool.mode === 'symbol') {
       const plainName = capitalised(submodeLabel(tool))
       const use = tool.onOff
-        ? 'Shape at the cursor; digits switch its parts on and off.'
-        : 'Shape at the cursor; digits pick its variant.'
-      const description = [SHAPE_NOTES[tool.submode], use].filter(Boolean).join(' ')
+        ? 'shape at the cursor; digits switch its parts on and off.'
+        : 'shape at the cursor; digits pick its variant.'
+      const description = capitalised([SHAPE_NOTES[tool.submode], use].filter(Boolean).join(': '))
       return { group: 'symbols', plainName, description }
     }
     return { group: 'symbols', plainName: tool.name, description: '' }
@@ -131,7 +131,7 @@
       ...symbols('tri'),
       ['Maths signs', ['symbol/math', 'symbol/math_G']],
       ...symbols('inequality'),
-      ['Segment digit', ['symbol/degital_B', 'symbol/degital_E', 'symbol/degital_G', 'symbol/degital_f']]
+      ['Segment digits', ['symbol/degital_B', 'symbol/degital_E', 'symbol/degital_G', 'symbol/degital_f']]
     ]],
     ['Genre symbols', [
       ['Ship', ['symbol/battleship_B', 'symbol/battleship_G', 'symbol/battleship_W',
@@ -177,7 +177,7 @@
 
   // Left click, Right click, Drag, Digit and extra rows as [gesture, effect], for each tool. The words are
   // `research/mouse-card-wording-2026-11.md`, every row checked on the board; a click that cycles reads `A → B → clear`.
-  // An effect says what appears on the board; the dot token in one is drawn in the 2nd colour (`SECOND_COLOUR_DOT`).
+  // An effect says what appears on the board; the dot token in one is drawn in the second colour (`SECOND_COLOUR_DOT`).
   const CYCLE_END = 'clear'
   const clearing = (noun) => `starting on ${noun}: clear it`
   // A row's third part: its gesture works on a grid of square cells alone, so no other grid's card has the row.
@@ -219,12 +219,12 @@
   const ROWS = {
     'surface/': {
       left: `colour in the cell → ${CYCLE_END}`,
-      right: `2nd colour${SECOND_COLOUR_DOT} in the cell → ${CYCLE_END}`,
+      right: `second colour${SECOND_COLOUR_DOT} in the cell → ${CYCLE_END}`,
       drag: 'colour on many cells; starting on a coloured cell: clear many',
       digit: 'pick that colour (0–9)',
-      more: [['Right drag', `2nd colour${SECOND_COLOUR_DOT} on many cells; starting on one: clear many`],
+      more: [['Right drag', `second colour${SECOND_COLOUR_DOT} on many cells; starting on one: clear many`],
         ['Alt + drag', 'colour in a rectangle; starting on the colour: clear it', SQUARE_ONLY],
-        ['Alt + right drag', `2nd colour${SECOND_COLOUR_DOT} in a rectangle`, SQUARE_ONLY]]
+        ['Alt + right drag', `second colour${SECOND_COLOUR_DOT} in a rectangle`, SQUARE_ONLY]]
     },
     'multicolor/': selecting('colour', 'that colour (0–9) added to the selected cells, again: removed', { extra: [REMOVE_DRAG] }),
     'combi/blpo': {
@@ -298,8 +298,8 @@
       more: [crossEdges]
     },
     'combi/edgexoi': {
-      left: `cell: yellow → 2nd colour${SECOND_COLOUR_DOT} → ${CYCLE_END}`,
-      right: `edge: × → ${CYCLE_END}; cell: 2nd colour${SECOND_COLOUR_DOT} → yellow → ${CYCLE_END}`,
+      left: `cell: yellow → second colour${SECOND_COLOUR_DOT} → ${CYCLE_END}`,
+      right: `edge: × → ${CYCLE_END}; cell: second colour${SECOND_COLOUR_DOT} → yellow → ${CYCLE_END}`,
       drag: `line along grid lines; ${clearing('a line')}`,
       more: []
     },
@@ -465,7 +465,7 @@
   }
 
   // What a shape's name leaves out, for its description and so for the search.
-  const SHAPE_NOTES = Object.fromEntries(['B', 'G', 'W'].map((colour) => [`arrow_N_${colour}`, 'Notched arrow.']))
+  const SHAPE_NOTES = Object.fromEntries(['B', 'G', 'W'].map((colour) => [`arrow_N_${colour}`, 'Notched arrow']))
 
   const submodeLabel = (tool) => (tool.mode === 'symbol' && SHAPE_NAMES[tool.submode]) || tool.submodeName
 

@@ -172,20 +172,20 @@ const WALL_PATH = [{ cell: A, dx: -0.5, dy: 0 }, { cell: C, dx: 0.5, dy: 0 }]
 const CASES = {
   'surface/': {
     'Left click': [['paints the cell, then clears it', [], cycle(click(at(A)), [`surface@cell=${SHADE}`], [])]],
-    'Right click': [['paints the 2nd colour, then clears it', [], cycle(rightClick(at(A)), [`surface@cell=${SECOND}`], [])]],
+    'Right click': [['paints the second colour, then clears it', [], cycle(rightClick(at(A)), [`surface@cell=${SECOND}`], [])]],
     Drag: [
       ['paints many cells', [], [stage(drag([A, B, C]), times(3, `surface@cell=${SHADE}`))]],
       ['starting on a painted cell clears many', [drag([A, B, C])], [stage(drag([A, B]), times(2, 'surface@cell=-'))]]
     ],
     'Right drag': [
-      ['puts the 2nd colour on many cells', [], [stage(rightDrag([A, B, C]), times(3, `surface@cell=${SECOND}`))]],
+      ['puts the second colour on many cells', [], [stage(rightDrag([A, B, C]), times(3, `surface@cell=${SECOND}`))]],
       ['starting on it clears many', [rightDrag([A, B, C])], [stage(rightDrag([A, B]), times(2, 'surface@cell=-'))]]
     ],
     'Alt + drag': [
       ['paints a rectangle', [], [stage(drag([A, E], ['Alt']), times(4, `surface@cell=${SHADE}`))]],
       ['starting on the colour clears it', [drag([A, E], ['Alt'])], [stage(drag([A, E], ['Alt']), times(4, 'surface@cell=-'))]]
     ],
-    'Alt + right drag': [['paints a rectangle in the 2nd colour', [], [stage(rightDrag([A, E], ['Alt']), times(4, `surface@cell=${SECOND}`))]]],
+    'Alt + right drag': [['paints a rectangle in the second colour', [], [stage(rightDrag([A, E], ['Alt']), times(4, `surface@cell=${SECOND}`))]]],
     Digit: [['picks colour n', [], [stage(key('3'), ['style=3'])]]]
   },
 
@@ -301,10 +301,10 @@ const CASES = {
     'Right drag': crossEdgeCases('lineE@edge')
   },
   'combi/edgexoi': {
-    'Left click': [['on a cell: yellow, 2nd colour, then clears', [], cycle(click(at(A)), [SURFACE_7], [`surface@cell=${SECOND}`], [])]],
+    'Left click': [['on a cell: yellow, second colour, then clears', [], cycle(click(at(A)), [SURFACE_7], [`surface@cell=${SECOND}`], [])]],
     'Right click': [
       ['on an edge: ×, then clears', [], cycle(rightClick(rightEdge(A)), [`lineE@edge=${CROSS}`], [])],
-      ['on a cell: 2nd colour, yellow, then clears', [], cycle(rightClick(at(A)), [`surface@cell=${SECOND}`], [SURFACE_7], [])]
+      ['on a cell: second colour, yellow, then clears', [], cycle(rightClick(at(A)), [`surface@cell=${SECOND}`], [SURFACE_7], [])]
     ],
     Drag: drawAndErase([cornerOf(A), cornerOf(B), cornerOf(C)], times(2, `lineE@corner-corner=${LINE}`))
   },

@@ -209,7 +209,7 @@ describe('the board coordinates\' look', () => {
   })
 
   describe('Settings', () => {
-    const FIELDS = ['Coordinate color', 'Coordinate band color (light theme)', 'Highlight color']
+    const FIELDS = ['Coordinate colour', 'Coordinate band colour (light theme)', 'Highlight colour']
     const visibleFields = (page) => page.evaluate(() => [...document.querySelectorAll('wa-dialog[open] .ui-colour-field, wa-dialog[open] wa-select[label="Coordinate font size"]')].filter((n) => n.getClientRects().length > 0).length)
 
     it('hides the fields while the coordinates are off and shows them while they are on', async () => {
@@ -268,8 +268,8 @@ describe('the board coordinates\' look', () => {
       const { context, page } = await open({ [KEYS.coordinates]: '1' })
       await openSettings(page)
       await showSection(page, 'Page')
-      const field = page.locator('wa-dialog[open] .ui-colour-field', { hasText: 'Coordinate color' })
-      assert.equal(await field.locator('.ui-colour-state').textContent(), 'page text color')
+      const field = page.locator('wa-dialog[open] .ui-colour-field', { hasText: 'Coordinate colour' })
+      assert.equal(await field.locator('.ui-colour-state').textContent(), 'page text colour')
       await field.getByRole('button', { name: 'Default' }).click()
       assert.equal(await field.locator('.ui-colour-state').textContent(), 'default')
       await context.close()
