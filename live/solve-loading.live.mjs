@@ -548,7 +548,8 @@ describe('solve.html when the desk cannot be built', () => {
     await failureShown(page)
     await toPenpa(page).click()
     await page.waitForFunction(() => typeof pu !== 'undefined')
-    await settleTo(() => page.evaluate(() => Object.keys(pu.pu_q.number).length), 1, 'the puzzle is open on index.html: a blank page has no given')
+    // The blank page is the setter's, whose state holds the problem layer; a solve's does not.
+    await settleTo(() => page.evaluate(() => 'pu_q' in readEngineState()), false, 'the solve is open on index.html')
     assert.deepEqual((await board(page)).entered.number, {}, 'index.html keeps its own progress')
     broken = false
     await page.goBack()
