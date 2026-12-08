@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { PNG } from 'pngjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -394,6 +395,23 @@ export async function openNumberBoard (browser, options) {
   const opened = await openSolvePage(browser, await makeNumberSolveLink(browser), options)
   await setTool(opened.page, { mode: 'number', submode: '1' })
   return opened
+}
+
+// A screenshot of `page`, read in Node: `page.screenshot`'s options (`clip`, `fullPage`, ...) give the region, and the answer is its
+// `width` and `height` and `pixel(x, y)`, the `[r, g, b, a]` at a point, all in CSS pixels. A point outside the shot throws.
+export async function screenshotPixels (page, options = {}) {
+  const scale = await page.evaluate(() => window.devicePixelRatio)
+  const png = PNG.sync.read(await page.screenshot(options))
+  const width = png.width / scale
+  const height = png.height / scale
+  const pixel = (x, y) => {
+    if (!(x >= 0 && x < width && y >= 0 && y < height)) {
+      throw new RangeError(`(${x}, ${y}) is outside the ${width} by ${height} shot`)
+    }
+    const at = (Math.floor(y * scale) * png.width + Math.floor(x * scale)) * 4
+    return [...png.data.subarray(at, at + 4)]
+  }
+  return { width, height, pixel }
 }
 
 // Runs in the page. The board's canvas in the Board card: the drawn one, since Penpa+ keeps a hidden pause canvas beside it.
