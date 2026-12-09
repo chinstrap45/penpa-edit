@@ -105,9 +105,9 @@ describe(`the Back to ${SITE_NAME} button on index.html`, () => {
     await context.close()
   })
 
-  it('names the site in its tooltip', async () => {
+  it('names the site in its tooltip, and warns that entries made here may not show there', async () => {
     const { context, page } = await openPenpa(browser(), await makeNumberSolveLink(browser()), { served: true })
-    assert.equal(await backButton(page).getAttribute('title'), `Open this puzzle on the ${SITE_NAME} solve page`)
+    assert.equal(await backButton(page).getAttribute('title'), `Open this puzzle on the ${SITE_NAME} solve page. If you have solved it there before, the solve page shows that solve, not what you entered here. What you entered here stays on this page.`)
     await context.close()
   })
 
