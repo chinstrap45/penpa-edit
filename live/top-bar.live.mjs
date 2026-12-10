@@ -269,6 +269,23 @@ describe('a hidden tab (#531)', () => {
     assert.equal(back.covered, true, 'and covered')
   })
 
+  // A redraw between the two would see a shown tab with a paused clock and cover the board, which no real tab switch can.
+  it('is hidden and shown by the harness in the same task as the event (#744)', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await page.evaluate(() => {
+      const define = Object.defineProperty
+      let taskRan = false
+      Object.defineProperty = (target, key, descriptor) => {
+        if (target === document && key === 'hidden') setTimeout(() => { taskRan = true })
+        return define(target, key, descriptor)
+      }
+      document.addEventListener('visibilitychange', () => { window.taskRanBetween = taskRan })
+    })
+    await setPageHidden(page, true)
+    assert.equal(await page.evaluate(() => window.taskRanBetween), false, 'no task of the page ran between')
+  })
+
   it('runs the clock again on return after a resize while hidden, with no cover (#535)', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())

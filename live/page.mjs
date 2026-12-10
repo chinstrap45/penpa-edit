@@ -780,8 +780,7 @@ export const pretendHidden = (hidden) => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
 }
 
-// Hides or shows the page as a tab switch does: `pretendHidden`, and the event.
+// Hides or shows the page as a tab switch does: `pretendHidden` and the event in one task, so no redraw falls between.
 export async function setPageHidden (page, hidden) {
-  await page.evaluate(pretendHidden, hidden)
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.evaluate(`(${pretendHidden})(${hidden}); document.dispatchEvent(new Event('visibilitychange'))`)
 }
