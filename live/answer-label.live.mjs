@@ -4,12 +4,17 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
 import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, orAnswerLinkInPage, setTheme, puzzleSolveLinkInPage, shadeAnswerButOneInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
-import { galleryEntries } from './gallery-puzzles.mjs'
+import { galleryEntries, recordedEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+
+const carriesAnswer = (link) => /[#&]a=/.test(link)
+
+// Read here, not in a hook: each answered recording is a test of its own, with its own time limit.
+const ANSWERED = (await recordedEntries()).filter(({ link }) => carriesAnswer(link))
 
 const ON = { words: 'Answer check on', tooltip: "You'll be told when the puzzle is solved" }
 const NONE = { words: 'No answer check', tooltip: "This link has no answer, so the page can't tell when it's solved" }
@@ -83,24 +88,26 @@ describe('the answer check label', () => {
     it('says the check is on exactly where the link carries an answer', async (t) => {
       const seen = new Set()
       for (const { id, link } of entries) {
-        const hasAnswer = /[#&]a=/.test(link)
+        const hasAnswer = carriesAnswer(link)
         seen.add(hasAnswer)
         const { page } = await open(t, link.slice(link.indexOf('#')))
         assert.deepEqual(await read(page), hasAnswer ? ON : NONE, id)
       }
       assert.equal(seen.size, 2, 'the gallery has puzzles with and without an answer (the premise)')
     })
+  })
 
-    // The built entries have no recording: `large` is the answered one, and its answer is entered below.
-    it('is right about the answered recorded ones: each one\'s solve ends with Penpa+\'s check saying solved', async () => {
-      const answered = entries.filter(({ link, editLink }) => !editLink && /[#&]a=/.test(link))
-      for (const { id } of answered) {
-        const recording = await readRecording(`solve/${id}`)
-        const { checkpoints, report } = await replay(browser(), recording, { id })
-        assert.equal(report, null, id)
-        assert.match(checkpoints.at(-1).state, /^sol_flag = 1$/m, `${id} ends solved`)
-      }
-    })
+  // The built entries have no recording: `large` is the answered one, and its answer is entered below.
+  describe('on the answered recorded gallery puzzles', () => {
+    it('there are some (the premise)', () => assert.notEqual(ANSWERED.length, 0))
+
+    for (const { id, recording } of ANSWERED) {
+      it(`is right about ${id}: its solve ends with Penpa+'s check saying solved`, async () => {
+        const { checkpoints, report } = await replay(browser(), await readRecording(recording), { id })
+        assert.equal(report, null)
+        assert.match(checkpoints.at(-1).state, /^sol_flag = 1$/m)
+      })
+    }
   })
 
   it('is right about the large entry: shading what its answer shades is announced as solved, a digit noted on it aside', async (t) => {
