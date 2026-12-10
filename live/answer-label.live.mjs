@@ -11,8 +11,10 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-// Read here, not in a hook: each answered recording is a test of its own, with its own time limit (#801).
-const ANSWERED = (await recordedEntries()).filter(({ link }) => /[#&]a=/.test(link))
+const carriesAnswer = (link) => /[#&]a=/.test(link)
+
+// Read here, not in a hook: each answered recording is a test of its own, with its own time limit.
+const ANSWERED = (await recordedEntries()).filter(({ link }) => carriesAnswer(link))
 
 const ON = { words: 'Answer check on', tooltip: "You'll be told when the puzzle is solved" }
 const NONE = { words: 'No answer check', tooltip: "This link has no answer, so the page can't tell when it's solved" }
@@ -86,14 +88,13 @@ describe('the answer check label', () => {
     it('says the check is on exactly where the link carries an answer', async (t) => {
       const seen = new Set()
       for (const { id, link } of entries) {
-        const hasAnswer = /[#&]a=/.test(link)
+        const hasAnswer = carriesAnswer(link)
         seen.add(hasAnswer)
         const { page } = await open(t, link.slice(link.indexOf('#')))
         assert.deepEqual(await read(page), hasAnswer ? ON : NONE, id)
       }
       assert.equal(seen.size, 2, 'the gallery has puzzles with and without an answer (the premise)')
     })
-
   })
 
   // The built entries have no recording: `large` is the answered one, and its answer is entered below.
