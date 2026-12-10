@@ -109,12 +109,23 @@ function contrastOf (pixels) {
 // Runs in the page: whether each label is visible, in document order.
 export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).visibility === 'visible')
 
+// Runs in the page: the gutter bands that show, by edge, and the coordinates layer's box. One evaluate, since a redraw replaces the
+// bands: a locator's evaluateAll queries and measures in two round trips, so a band replaced between them measures 0,0.
+export const bandsInPage = () => {
+  const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }
+  const shown = [...document.querySelectorAll('.ui-gutter-band')].filter((n) => n.getClientRects().length)
+  return { layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
+}
+
+// Whether `box` lies inside `view`, give or take `slack` px on each side.
+export const isInside = (box, view, slack = 0) => box.left >= view.left - slack && box.top >= view.top - slack && box.right <= view.right + slack && box.bottom <= view.bottom + slack
+
 // The visible labels that lie whole inside the Board card's visible area.
 export async function shownLabels (page) {
   const view = await page.evaluate(bodyViewInPage)
   const labels = await page.evaluate(labelsInPage)
   const shown = await page.evaluate(isShownInPage)
-  return labels.filter((l, i) => shown[i] && l.left >= view.left && l.right <= view.right && l.top >= view.top && l.bottom <= view.bottom)
+  return labels.filter((l, i) => shown[i] && isInside(l, view))
 }
 
 // The contrast of each of `wanted`, every label unless given, as drawn: a screenshot of its box.
