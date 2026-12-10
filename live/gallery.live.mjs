@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { galleryEntries, renderGalleryFile } from './gallery-puzzles.mjs'
+import { galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
 import { flipSettingsSwitch, labelsInPage, openPenpa, openSolvePage, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
@@ -21,12 +21,6 @@ const BUILT = ['long-rules', 'outside-clues', 'no-rules', 'large']
 const PAGES = { solve: 'solve.html', setter: 'edit.html' }
 // A side-15 Hexagon grid, as Penpa+'s New grid makes it.
 const LARGE_CELLS = 631
-
-const listed = () => {
-  const source = readFileSync(GALLERY_FILE, 'utf8')
-  // eslint-disable-next-line no-new-func -- reads the list from the page's own script text
-  return new Function(`${source}; return GALLERY_PUZZLES`)()
-}
 
 const open = (query = '') => openPenpa(browser(), query, {
   url: GALLERY_URL,
@@ -63,7 +57,7 @@ const frameBox = (page) => page.locator('#stage iframe').evaluate((el) => ({ wid
 
 describe('the review page', () => {
   it('lists the puzzles the ticket names, from a file the generator writes', async () => {
-    assert.deepEqual(listed().map((p) => p.id), IDS)
+    assert.deepEqual(listedPuzzles().map((p) => p.id), IDS)
     assert.equal(readFileSync(GALLERY_FILE, 'utf8'), renderGalleryFile(await galleryEntries(browser())), 'run `node live/generate-gallery.mjs`')
   })
 
@@ -95,7 +89,7 @@ describe('the review page', () => {
     assert.equal(await previousButton(last.page).isDisabled(), false)
   })
 
-  const entryOf = (id) => listed().find((entry) => entry.id === id)
+  const entryOf = (id) => listedPuzzles().find((entry) => entry.id === id)
 
   it('loads the first puzzle\'s own board', async () => {
     const { page } = await open()

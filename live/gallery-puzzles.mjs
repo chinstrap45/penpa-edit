@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { readRecording } from './recordings.mjs'
 import { LONG_RULES_PUZZLE, currentEditLinkInPage, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage, shadedHexBoardInPage, withPage } from './page.mjs'
 
@@ -56,6 +57,13 @@ export async function galleryEntries (browser) {
 // while it defines its tests.
 export function recordedEntries () {
   return Promise.all(SPEC.filter((entry) => entry.recording).map(withLink))
+}
+
+// The entries `docs/gallery-puzzles.js` holds.
+export function listedPuzzles () {
+  const source = readFileSync(new URL('../docs/gallery-puzzles.js', import.meta.url), 'utf8')
+  // eslint-disable-next-line no-new-func -- reads the list from the page's own script text
+  return new Function(`${source}; return GALLERY_PUZZLES`)()
 }
 
 // The text of `docs/gallery-puzzles.js`: a classic script, since a module does not load over `file://`.

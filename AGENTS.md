@@ -88,6 +88,10 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   the shared box.
 - **Narrowed**: `node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
+- **Deploy**: `npm run check:live`
+  - The post-deploy step, after every merge, from a checkout of the merged commit (`live/check-live.mjs`, #810): it waits for
+    GitHub Pages to serve each file the built pages load byte for byte, reloads one gallery puzzle 60 times, and opens every
+    gallery puzzle in both themes. It exits 1 on any failure.
 - **CI**:
   - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `master`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
   - `.github/workflows/nightly.yml` runs CI's jobs on `master` every night with the full set and files one issue on a failure, or comments on the open one (#268).
