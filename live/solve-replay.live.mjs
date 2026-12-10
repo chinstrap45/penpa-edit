@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { readEngineState } from './canonical-state.mjs'
 import { openPenpa, useBrowser } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { compareDrivers, dragSteps, pauseClock, uiDriver } from './replay.mjs'
@@ -49,8 +50,9 @@ describe('the UI driver on solve.html', () => {
         const steps = dragSteps({ points }, drag.map(([num]) => num))
         const apply = uiDriver.start(page, steps)
         for (const step of steps) await apply(step)
-        assert.deepEqual(await page.evaluate(() => ({ size: pu.size, tool: pu.mode.pu_a.combi[0], lineE: pu.pu_a.lineE })),
-          { size, tool: 'edgex', lineE: { [edge]: 3 } })
+        const { cellSize, submode } = await page.evaluate(() => ({ cellSize: engine.getState().cellSize, submode: engine.getTool().submode }))
+        const { lineE } = (await page.evaluate(readEngineState)).pu_a
+        assert.deepEqual({ cellSize, submode, lineE }, { cellSize: size, submode: 'edgex', lineE: { [edge]: 3 } })
       } finally {
         await context.close()
       }
