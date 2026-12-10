@@ -15,6 +15,8 @@ const DOCS = new URL('../docs/', import.meta.url)
 const SITE = 'https://chinstrap45.github.io/penpa-edit/'
 const SIZE = { width: 1366, height: 768 }
 const FETCH_MS = 30000
+// How long a page that has opened is watched for a late error: a "nothing happened" window.
+const LATE_ERROR_MS = 500
 // A quoted `./` path: a `src`, an `href`, or an entry of the solve page's script list.
 const LOADED = /["']\.\/([^"'?#\s]+\.\w+)(?:\?[^"']*)?["']/g
 // The puzzle of the gallery that also takes a digit, a reload and a trial.
@@ -86,6 +88,7 @@ export async function checkReloads (browser, { url = SITE, puzzle, reloads = 60,
         if (i === 1) await page.goto(`${url}solve.html${puzzle.link}`)
         else await page.reload()
         await opened(page, openSeconds)
+        await pause(LATE_ERROR_MS)
         if (errors.length) failures.push(`reload ${i} raised: ${errors.join(' | ')}`)
       } catch (error) {
         const says = await page.evaluate(() => document.body.innerText).catch((e) => `unreadable (${firstLine(e)})`)
@@ -126,11 +129,11 @@ export async function checkPuzzles (browser, { url = SITE, puzzles, themes = ['l
   for (const theme of themes) {
     for (const puzzle of puzzles) {
       const { context, page, errors } = await newPage(browser, { theme, setup })
+      page.setDefaultTimeout(openSeconds * 1000)
       try {
         await page.goto(`${url}solve.html${puzzle.link}`)
         await opened(page, openSeconds)
-        // A "nothing happened" window: an error raised just after the page opens.
-        await pause(500)
+        await pause(LATE_ERROR_MS)
         if (puzzle.id === TYPED_PUZZLE) await typeAndReload(page, openSeconds)
       } catch (error) {
         errors.push(firstLine(error))

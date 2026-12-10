@@ -81,13 +81,31 @@ test('a puzzle opens in both themes, takes a digit, keeps it over a reload and s
   assert.deepEqual(await checkPuzzles(browser(), { url, puzzles, setup: offline }), [])
 })
 
+// `file` of docs/ with `code` run after it.
+const planted = async (file, code) => ({ [file]: `${await readFile(new URL(file, DOCS), 'utf8')}\n;${code}` })
+
+test('a page error during a reload that opens is named', async (t) => {
+  const url = await serve(t, await planted('ui/welcome.js', 'console.error(\'planted\')'))
+  const [puzzle] = await galleryPuzzles()
+  const failures = await checkReloads(browser(), { url, puzzle, reloads: 1, setup: offline })
+  assert.deepEqual(failures, ['reload 1 raised: console.error: planted'])
+})
+
+test('a digit that is not saved fails the typed puzzle', async (t) => {
+  const url = await serve(t, await planted('js/progress_autosave.js', 'SolveProgress.write = async () => {}'))
+  const puzzles = (await galleryPuzzles()).filter((puzzle) => puzzle.id === 'sudoku-9x9')
+  const failures = await checkPuzzles(browser(), { url, puzzles, themes: ['light'], openSeconds: 5, setup: offline })
+  assert.equal(failures.length, 1)
+  assert.match(failures[0], /^light sudoku-9x9: the digit was not saved/)
+})
+
 test('a page error on a puzzle load fails that puzzle, in each theme', async (t) => {
-  const welcome = await readFile(new URL('ui/welcome.js', DOCS), 'utf8')
-  const url = await serve(t, { 'ui/welcome.js': `${welcome}\nsetTimeout(() => { throw new Error('planted') })` })
+  const url = await serve(t, await planted('ui/welcome.js', 'setTimeout(() => { throw new Error(`planted ${localStorage.getItem(\'chinstrap-solve-theme-v1\')}`) })'))
   const puzzles = (await galleryPuzzles()).filter((puzzle) => puzzle.id === 'sudoku-9x9')
   const failures = await checkPuzzles(browser(), { url, puzzles, setup: offline })
   assert.deepEqual(failures.map((failure) => failure.split(':')[0]), ['light sudoku-9x9', 'dark sudoku-9x9'])
-  assert.match(failures[0], /planted/)
+  assert.match(failures[0], /planted light/)
+  assert.match(failures[1], /planted dark/)
 })
 
 test('the command exits 1 on a site that differs from this checkout, and names the file', async (t) => {
