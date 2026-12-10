@@ -12,7 +12,7 @@ import { penpaGridTypesInPage } from './edit-new-grid.mjs'
 import { jsRequest, shareOf, useBrowser, withPage } from './page.mjs'
 import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles } from './engine-replay-part.mjs'
 import { isSetterRecording, listRecordings, readExpected, readRecording } from './recordings.mjs'
-import { ANSWER_CELLS, CELL_ONLY_TOOLS, EDGE_DRAG_TOOLS, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
+import { ANSWER_CELLS, CELL_ONLY_TOOLS, EDGE_DRAG, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
 import { UI_REPLAY_CALL, UI_REPLAY_PARTS, uiReplayPartIds } from './ui-replay-part.mjs'
 
 const browser = useBrowser()
@@ -279,10 +279,13 @@ describe('the UI driver', () => {
     assert.deepEqual(JSON.parse(list[1]), CELL_ONLY_TOOLS)
   })
 
-  it('lists the Composite tools whose drag picks with coord_p_edgex, as mouse_combi does', async () => {
+  it('lists the Composite tools whose drag picks with coord_p_edgex, and a left drag\'s hit box, as mouse_combi does', async () => {
     const cases = /\n {4}mouse_combi\(x, y, num\) \{([\s\S]*?)if \(this\.mouse_mode ===/.exec(await readFile(CLASS_P, 'utf8'))
     assert.ok(cases, 'class_p.js has mouse_combi')
-    assert.deepEqual([...cases[1].matchAll(/case "(\w+)":/g)].map(([, tool]) => tool), EDGE_DRAG_TOOLS)
+    assert.deepEqual([...cases[1].matchAll(/case "(\w+)":/g)].map(([, tool]) => tool), EDGE_DRAG.tools)
+    // Each block passes the wider box of a right press or a touch first, then a left press's.
+    const hits = [...cases[1].matchAll(/else \{\s*num = this\.coord_p_edgex\(x, y, ([\d.]+)\)/g)].map(([, hit]) => Number(hit))
+    assert.deepEqual(hits, [EDGE_DRAG.hit, EDGE_DRAG.hit])
   })
 
   it('replays a recorded number entry through the keyboard to the engine driver\'s states', async () => {
