@@ -119,8 +119,8 @@ for (const theme of ['light', 'dark']) {
       await button.hover()
       await settleTo(look, { colour: want.strong, ground: want.ground, edges: [CLEAR, CLEAR] }, 'the button pointed at', patient)
       await away(page)
-      const focused = async () => { await close.focus(); return look() }
-      await settleTo(focused, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the button focused', patient)
+      await close.focus()
+      await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the button focused', patient)
     })
 
     it('keeps the zoom group\'s icons full, with and without the pointer on the Board card', async () => {
