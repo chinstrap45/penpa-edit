@@ -131,7 +131,7 @@ test('a puzzle opens in both themes, takes a digit, keeps it over a reload and s
 const FAULTS = [
   ['a key press that enters no digit', 'ui/welcome.js', "window.addEventListener('keydown', (e) => { if (e.key === '2') e.stopImmediatePropagation() }, true)", 'Undo stayed off after a digit'],
   ['a save that leaves the digit out', 'js/progress_autosave.js', "SolveProgress.write = async function (hash) { await localforage.setItem(this.key(hash), { link: '', history: { pu_a: { command_undo: [] } } }) }", 'the digit was not saved'],
-  ['a reload that loses the digit', 'js/progress_autosave.js', 'PuzzleHistory.restore = () => { pu.pu_a.number = {} }', 'the digit was gone after a reload'],
+  ['a reload that loses the digit', 'js/progress_autosave.js', "if (performance.getEntriesByType('navigation')[0].type === 'reload') SolveProgress.read = async () => null", 'the digit was gone after a reload'],
   ['a Try button that starts nothing', 'ui/trial.js', "window.addEventListener('click', (e) => { if (e.target.closest('.ui-try')) e.stopImmediatePropagation() }, true)", 'the trial did not start']
 ]
 

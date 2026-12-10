@@ -139,7 +139,7 @@ async function typeAndReload (page, openSeconds) {
   if (!saved) throw new Error('the digit was not saved')
   await page.reload()
   await opened(page, openSeconds)
-  await named('the digit was gone after a reload', page.waitForFunction(() => Object.values(window.pu.pu_a.number).some(([text]) => text === '2')))
+  await named('the digit was gone after a reload', page.waitForFunction(() => Object.values(readEngineState().pu_a.number ?? {}).some(([text]) => text === '2')))
   await page.locator('.ui-try').click()
   await named('the trial did not start', page.locator('.ui-trial').waitFor())
 }
