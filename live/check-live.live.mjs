@@ -100,7 +100,7 @@ test('a digit that is not saved fails the typed puzzle', async (t) => {
 })
 
 test('a page error on a puzzle load fails that puzzle, in each theme', async (t) => {
-  const url = await serve(t, await planted('ui/welcome.js', 'setTimeout(() => { throw new Error(`planted ${localStorage.getItem(\'chinstrap-solve-theme-v1\')}`) })'))
+  const url = await serve(t, await planted('ui/welcome.js', 'setTimeout(() => { throw new Error("planted " + localStorage.getItem("chinstrap-solve-theme-v1")) })'))
   const puzzles = (await galleryPuzzles()).filter((puzzle) => puzzle.id === 'sudoku-9x9')
   const failures = await checkPuzzles(browser(), { url, puzzles, setup: offline })
   assert.deepEqual(failures.map((failure) => failure.split(':')[0]), ['light sudoku-9x9', 'dark sudoku-9x9'])

@@ -110,13 +110,17 @@ async function typeAndReload (page, openSeconds) {
   await page.keyboard.press('2')
   const undo = await barButton(page, 'Undo').elementHandle()
   await named('Undo stayed off after a digit', page.waitForFunction((button) => !button.disabled, undo))
-  await named('the digit was not saved', page.waitForFunction(async () => {
-    for (const key of await window.localforage.keys()) {
-      if (!key.startsWith('chinstrap-solve-progress-v1:')) continue
-      if ((await window.localforage.getItem(key)).history.pu_a.command_undo.length) return true
+  // Playwright takes a predicate's promise as truthy, so the read answers through `window` at the next poll.
+  await named('the digit was not saved', page.waitForFunction(() => {
+    const read = async () => {
+      for (const key of await window.localforage.keys()) {
+        if (!key.startsWith('chinstrap-solve-progress-v1:')) continue
+        if ((await window.localforage.getItem(key)).history.pu_a.command_undo.length) window.digitSaved = true
+      }
     }
-    return false
-  }))
+    read()
+    return window.digitSaved
+  }, null, { polling: 100 }))
   await page.reload()
   await opened(page, openSeconds)
   await named('the digit was gone after a reload', page.waitForFunction(() => Object.values(window.pu.pu_a.number).some(([text]) => text === '2')))
