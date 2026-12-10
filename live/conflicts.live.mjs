@@ -173,7 +173,7 @@ describe('conflict checks', () => {
 })
 
 // What the page marks, each cell as [column, row] from the sudoku's own corner: the pink cells, and the red digits in `pencilled`
-// cells, read off the text calls of one redraw. Other cells are left out: Penpa+ also checks a killer's one-digit cage totals.
+// cells, read off the text calls of one redraw.
 function marksInPage (pencilled) {
   const nearest = (x, y) => pu.centerlist.reduce((best, id) => {
     const far = (i) => Math.hypot(pu.point[i].x - x, pu.point[i].y - y)
@@ -240,6 +240,31 @@ const BLANKS = [
   ['top', 'left'], ['top', 'bottom'], ['left', 'right'], ['bottom', 'right'], ['top', 'top', 'right'], ['bottom', 'left', 'left'],
   SIDES
 ]
+
+describe('pencil-mark checking on a killer sudoku', () => {
+  it("leaves the setter's cage totals and pencil marks in their own colour, and reddens the same marks of the solver's", async (t) => {
+    const { size, corner, centre } = SUDOKUS['solve/killer']
+    const { context, page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
+    t.after(() => context.close())
+    await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
+    const everyCell = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)])
+    const redWith = async (layer, entries) => {
+      await page.evaluate(([layer, entries]) => {
+        pu.pu_q.number = Object.fromEntries(Object.entries(pu.pu_q.number).filter(([, [, , style]]) => style === '1'))
+        pu.pu_a.number = {}
+        for (const [[x, y], value, style] of entries) pu[layer].number[pu.conflicts.xy_to_index(x, y)] = [value, 1, style]
+      }, [layer, entries])
+      return (await page.evaluate(marksInPage, everyCell)).red.filter(([, digits]) => digits)
+    }
+    // Number styles 5 (corner), 6 (centre) and 7 (a grid of candidates, one flag per digit 1 to 9).
+    const typed = [[corner.cell, corner.digits, '5'], [centre.cell, centre.digits, '6']]
+    const grid = [[corner.cell, [0, 1, 1, 0, 1, 0, 0, 0, 0], '7']]
+    for (const [entries, red] of [[typed, [[corner.cell, '23'], [centre.cell, '47']]], [grid, [[corner.cell, '23']]]]) {
+      assert.deepEqual(await redWith('pu_q', entries), [], "the setter's")
+      assert.deepEqual(await redWith('pu_a', entries), red, "the solver's")
+    }
+  })
+})
 
 describe('a sudoku with blank rows and columns added on the solve page', () => {
   for (const [id, { size, digit, cells, corner, centre, want }] of Object.entries(SUDOKUS)) {

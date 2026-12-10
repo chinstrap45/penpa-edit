@@ -1718,7 +1718,8 @@ class Puzzle_square extends Puzzle {
                             maxWidth *= 0.9;
 
                         // Fast path, no conflict checking, just draw it all at once
-                        if (!UserSettings.check_pencil_marks) {
+                        // caneff: only the solver's layer is checked
+                        if (pu !== "pu_a" || !UserSettings.check_pencil_marks) {
                             set_font_style(this.ctx, fontSize, this[pu].number[i][1]);
                             this.ctx.text(this[pu].number[i][0], p_x, p_y + dy * factor * this.size, maxWidth);
                         }
@@ -1775,7 +1776,8 @@ class Puzzle_square extends Puzzle {
                         for (var j = 0; j < 9; j++) {
                             if (this[pu].number[i][0][j] === 1) {
                                 var style = this.ctx.fillStyle;
-                                if (this.conflict_cell_values[i] && this.conflict_cell_values[i].includes(j + 1))
+                                // caneff: only the solver's layer is checked
+                                if (pu === "pu_a" && this.conflict_cell_values[i] && this.conflict_cell_values[i].includes(j + 1))
                                     this.ctx.fillStyle = Color.RED;
                                 this.ctx.text((j + 1).toString(), p_x + ((j % 3 - 1) * 0.28) * this.size, p_y + (((j / 3 | 0) - 1) * 0.28 + 0.02) * this.size);
                                 this.ctx.fillStyle = style;
@@ -1860,7 +1862,8 @@ class Puzzle_square extends Puzzle {
                     set_font_style(this.ctx, 0.32 * this.size.toString(10), this[pu].numberS[i][1]);
                     var n = parseInt(this[pu].numberS[i][0]);
                     var style = this.ctx.fillStyle;
-                    if (UserSettings.check_pencil_marks && this.conflict_cell_values[j] &&
+                    // caneff: only the solver's layer is checked; a setter's small numbers (cage totals) are clues
+                    if (pu === "pu_a" && UserSettings.check_pencil_marks && this.conflict_cell_values[j] &&
                         this.conflict_cell_values[j].includes(n))
                         this.ctx.fillStyle = Color.RED;
                     this.ctx.textAlign = "center";
