@@ -112,14 +112,15 @@ for (const theme of ['light', 'dark']) {
       const button = page.locator('section[aria-label="Rules"] wa-button.ui-close')
       const look = async () => { await animationsDone(page); return partLook(button) }
       await away(page)
-      await settleTo(look, { colour: want.faint, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'at rest')
+      const patient = { patient: true }
+      await settleTo(look, { colour: want.faint, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'at rest', patient)
       await page.getByRole('region', { name: 'Rules' }).locator('.ui-body').hover()
-      await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the card pointed at')
+      await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the card pointed at', patient)
       await button.hover()
-      await settleTo(look, { colour: want.strong, ground: want.ground, edges: [CLEAR, CLEAR] }, 'the button pointed at')
+      await settleTo(look, { colour: want.strong, ground: want.ground, edges: [CLEAR, CLEAR] }, 'the button pointed at', patient)
       await away(page)
       await close.focus()
-      await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the button focused')
+      await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the button focused', patient)
     })
 
     it('keeps the zoom group\'s icons full, with and without the pointer on the Board card', async () => {

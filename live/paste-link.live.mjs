@@ -164,12 +164,17 @@ describe('the paste page\'s look (#193)', () => {
       await bare.page.evaluate(([key, t]) => localStorage.setItem(key, t), [THEME_KEY, theme])
       await bare.page.reload()
       await bare.page.getByRole('textbox', { name: 'Penpa+ link' }).waitFor()
-      const look = await bare.page.evaluate(lookInPage)
-      assert.equal(look.htmlDark, dark)
       const mean = ([r, g, b]) => (r + g + b) / 3
-      assert.equal(mean(look.cardBackground) < 100, dark, `card background ${look.cardBackground}`)
-      assert.equal(mean(look.pageBackground) < 100, dark, `page background ${look.pageBackground}`)
-      assert.equal(mean(look.cardText) > 150, dark, `card text ${look.cardText}`)
+      let look
+      await settleTo(async () => {
+        look = await bare.page.evaluate(lookInPage)
+        return {
+          htmlDark: look.htmlDark,
+          darkCard: mean(look.cardBackground) < 100,
+          darkPage: mean(look.pageBackground) < 100,
+          lightText: mean(look.cardText) > 150
+        }
+      }, { htmlDark: dark, darkCard: dark, darkPage: dark, lightText: dark }, () => `the page read ${JSON.stringify(look)}`, { patient: true })
     })
   }
 })

@@ -29,25 +29,28 @@ const styleOf = (locator, props, part) => locator.evaluate((node, [keys, name]) 
   return Object.fromEntries(keys.map((k) => [k, getComputedStyle(target)[k]]))
 }, [props, part])
 
-// Focuses `locator` as a keyboard does, and reads its ring and the ring's contrast against what it is drawn on: the
-// element's own ground for a ring drawn inside it, its parent's for one drawn outside.
-async function keyboardRing (page, locator, part) {
-  await page.keyboard.press('Shift')
-  await locator.focus()
-  await animationsDone(page)
-  return locator.evaluate((node, name) => {
-    const target = name ? node.shadowRoot.querySelector(`[part~="${name}"]`) : node
-    const style = getComputedStyle(target)
-    const { parse, over, ratio } = window.__helpers()
-    const inside = parseFloat(style.outlineOffset) < 0
-    const ground = window.__groundOf(inside ? target : target.parentElement ?? target.getRootNode().host, parse, over)
-    return { style: style.outlineStyle, colour: style.outlineColor, ratio: ratio(over(parse(style.outlineColor), ground), ground) }
-  }, part)
-}
-
+// Focuses `locator` as a keyboard does, and waits for its ring in `want`, at a graphic's contrast against what it is drawn
+// on: the element's own ground for a ring drawn inside it, its parent's for one drawn outside.
 async function assertRing (page, locator, want, name, part) {
-  const ring = await keyboardRing(page, locator, part)
-  assert.deepEqual([ring.style, ring.colour], ['solid', await computedColour(page, want)], name)
+  await page.keyboard.press('Shift')
+  // A control not yet drawn takes no focus, so focus is tried until it lands. One the page then takes away is not given back.
+  await settleTo(async () => {
+    await locator.focus()
+    return locator.evaluate((node) => node.matches(':focus-within'))
+  }, true, `${name} takes focus`, { patient: true })
+  let ring
+  await settleTo(async () => {
+    await animationsDone(page)
+    ring = await locator.evaluate((node, shadowPart) => {
+      const target = shadowPart ? node.shadowRoot.querySelector(`[part~="${shadowPart}"]`) : node
+      const style = getComputedStyle(target)
+      const { parse, over, ratio } = window.__helpers()
+      const inside = parseFloat(style.outlineOffset) < 0
+      const ground = window.__groundOf(inside ? target : target.parentElement ?? target.getRootNode().host, parse, over)
+      return { style: style.outlineStyle, colour: style.outlineColor, ratio: ratio(over(parse(style.outlineColor), ground), ground) }
+    }, part)
+    return [ring.style, ring.colour]
+  }, ['solid', await computedColour(page, want)], name, { patient: true })
   assert.ok(ring.ratio >= WCAG_GRAPHIC, `${name}: the ring is ${ring.ratio.toFixed(2)}:1`)
 }
 
