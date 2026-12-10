@@ -38,12 +38,21 @@ const SPEC = [
   { id: 'large', name: 'Large hex', genre: 'Shading', shape: 'hexagonal, side 15 (631 cells)', gridtype: 'hex', build: built(shadedHexBoardInPage, LARGE_HEX) }
 ]
 
+async function recordedEntry ({ recording, ...entry }) {
+  const { source, gridtype } = (await readRecording(recording)).header
+  return { ...entry, gridtype, link: source }
+}
+
 export async function galleryEntries (browser) {
-  return Promise.all(SPEC.map(async ({ recording, build, ...entry }) => {
-    if (!recording) return { ...entry, ...await build(browser) }
-    const { source, gridtype } = (await readRecording(recording)).header
-    return { ...entry, gridtype, link: source }
-  }))
+  return Promise.all(SPEC.map(async ({ build, ...entry }) =>
+    entry.recording ? recordedEntry(entry) : { ...entry, ...await build(browser) }))
+}
+
+// The entries with a recording, each keeping its recording's name. They need no browser, so a test file can read them
+// while it defines its tests.
+export function recordedEntries () {
+  return Promise.all(SPEC.filter((entry) => entry.recording).map(async (entry) =>
+    ({ ...await recordedEntry(entry), recording: entry.recording })))
 }
 
 // The text of `docs/gallery-puzzles.js`: a classic script, since a module does not load over `file://`.
