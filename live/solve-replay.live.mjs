@@ -16,13 +16,13 @@ const TOOL_CARDS = fileURLToPath(new URL('../docs/ui/tool-cards.js', import.meta
 const APPLY_PICK = /engine\.setTool\(\{ mode: tool\.mode, submode: tool\.submode \}\)/
 // A recording that picks Sudoku's first sub-mode and then enters digits.
 const SUDOKU_ID = 'value/audit-c7-alphabet-digit'
-// Drags from recordings made in Edge/X, on boards whose links open in that tool: an edge midpoint, a cell centre and
-// the next edge midpoint, in the recording's board units. `size` is the cell size the desk gives that board in the
+// Drags from recordings made in Edge/X, on boards whose links open in that tool, through cell centres and edge
+// midpoints, in the recording's board units. `size` is the cell size the desk gives that board in the
 // replay's window. 38 does not divide 63 in floats, so there the tie also breaks if the wanted pick is made on the
 // scaled point.
 const EDGE_DRAGS = [
   { id: 'genre/slitherlink', size: 95, points: { 282: { x: 95, y: 114 }, 40: { x: 114, y: 114 }, 283: { x: 133, y: 114 } } },
-  { id: 'genre/firefly', size: 63, points: { 43: { x: 228, y: 76 }, 475: { x: 247, y: 76 }, 44: { x: 266, y: 76 } } }
+  { id: 'genre/firefly', size: 63, points: { 43: { x: 228, y: 76 }, 475: { x: 247, y: 76 }, 44: { x: 266, y: 76 }, 476: { x: 285, y: 76 }, 45: { x: 304, y: 76 } } }
 ]
 
 describe('the UI driver on solve.html', () => {
@@ -34,7 +34,7 @@ describe('the UI driver on solve.html', () => {
       const { context, page } = await openPenpa(browser(), recording.header.source, { solve: true, setup: pauseClock })
       try {
         await page.evaluate((px) => engine.setCellSize(px), size)
-        // `Object.keys` would sort the point numbers, losing the drag's order.
+        // Each drag runs left to right, an order `Object.keys` does not keep.
         const nums = Object.keys(points).map(Number).sort((a, b) => points[a].x - points[b].x)
         const steps = dragSteps({ points }, nums)
         const apply = uiDriver.start(page, steps)
