@@ -59,9 +59,11 @@ export function recordedEntries () {
   return Promise.all(SPEC.filter((entry) => entry.recording).map(withLink))
 }
 
-// The entries `docs/gallery-puzzles.js` holds.
+export const GALLERY_FILE = new URL('../docs/gallery-puzzles.js', import.meta.url)
+
+// The entries it holds.
 export function listedPuzzles () {
-  const source = readFileSync(new URL('../docs/gallery-puzzles.js', import.meta.url), 'utf8')
+  const source = readFileSync(GALLERY_FILE, 'utf8')
   // eslint-disable-next-line no-new-func -- reads the list from the page's own script text
   return new Function(`${source}; return GALLERY_PUZZLES`)()
 }

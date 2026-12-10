@@ -1,7 +1,9 @@
 // The post-deploy check (`npm run check:live`): that GitHub Pages serves what this checkout holds, and that the served solve page
 // opens. In turn: every file the built pages load is compared byte for byte, waiting for the deploy; the first gallery
 // puzzle is reloaded 60 times; every gallery puzzle is opened in both themes. It exits 1 on any failure.
-// Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>] [--reloads <n>]   (from a checkout of the deployed commit)
+// Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>]   (from a checkout whose docs/ is origin/master's)
+import { spawnSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -10,7 +12,9 @@ import { chromium } from 'playwright'
 import { buildEdit, buildSolve } from './build-solve.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
 import { barButton, THEME_KEY, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { settle } from './settle.mjs'
 
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DOCS = new URL('../docs/', import.meta.url)
 const SITE = 'https://chinstrap45.github.io/penpa-edit/'
 const SIZE = { width: 1366, height: 768 }
@@ -19,16 +23,37 @@ const FETCH_MS = 30000
 const LATE_ERROR_MS = 500
 // A quoted `./` path: a `src`, an `href`, or an entry of the solve page's script list.
 const LOADED = /["']\.\/([^"'?#\s]+\.\w+)(?:\?[^"']*)?["']/g
+// A `url(...)` of a style sheet that names a file.
+const STYLED = /url\(\s*["']?(?!data:)([^"')?#]+)/g
 // The puzzle of the gallery that also takes a digit, a reload and a trial.
 const TYPED_PUZZLE = 'sudoku-9x9'
-
-export { listedPuzzles as galleryPuzzles }
 
 export async function siteFiles () {
   const index = await readFile(new URL('index.html', DOCS), 'utf8')
   const pages = { 'index.html': index, 'solve.html': buildSolve(index), 'edit.html': buildEdit(index) }
   const loaded = Object.values(pages).flatMap((html) => [...html.matchAll(LOADED)].map((match) => match[1]))
-  return [...new Set([...Object.keys(pages), ...loaded])]
+  const files = new Set([...Object.keys(pages), ...loaded])
+  // A set is walked with what is added during the walk, so a sheet's own imports are read too.
+  for (const file of files) {
+    if (!file.endsWith('.css')) continue
+    const sheet = new URL(file, DOCS)
+    for (const [, path] of (await readFile(sheet, 'utf8')).matchAll(STYLED)) {
+      const target = new URL(path.trim(), sheet).href
+      if (target.startsWith(DOCS.href)) files.add(target.slice(DOCS.href.length))
+    }
+  }
+  return [...files]
+}
+
+// Why `root`'s docs/ cannot stand for what the site should serve, or null.
+export function staleCheckout (root) {
+  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
+  const fetched = git('fetch', '--quiet', 'origin', 'master')
+  if (fetched.status !== 0) return `origin/master could not be fetched: ${(fetched.error?.message ?? fetched.stderr).trim()}`
+  const diff = git('diff', '--quiet', 'origin/master', '--', 'docs')
+  if (diff.status === 0) return null
+  if (diff.status === 1) return "docs/ here is not origin/master's: run git pull --ff-only (and set local changes aside), then rerun"
+  return `docs/ could not be compared with origin/master: ${(diff.error?.message ?? diff.stderr).trim()}`
 }
 
 async function compare (url, file) {
@@ -55,12 +80,11 @@ export async function checkFiles ({ url = SITE, waitSeconds = 600, retrySeconds 
   }
 }
 
-// A page in a context of its own, the welcome marked seen, with every error it raises in `errors`.
-async function newPage (browser, { theme, setup }) {
+async function newPage (browser, entries, setup) {
   const context = await browser.newContext({ viewport: SIZE })
   await context.addInitScript((entries) => {
     for (const [key, value] of entries) localStorage.setItem(key, value)
-  }, [[WELCOME_KEY, WELCOME_SEEN], ...(theme ? [[THEME_KEY, theme]] : [])])
+  }, entries)
   await setup?.(context)
   const page = await context.newPage()
   const errors = []
@@ -75,7 +99,8 @@ const opened = (page, seconds) =>
 const firstLine = (error) => error.message.split('\n')[0]
 
 export async function checkReloads (browser, { url = SITE, puzzle, reloads = 60, openSeconds = 12, setup }) {
-  const { context, page, errors } = await newPage(browser, { setup })
+  // A first visit, welcome and all.
+  const { context, page, errors } = await newPage(browser, [], setup)
   const requests = []
   page.on('requestfailed', (request) => requests.push(`${request.failure()?.errorText} ${request.url()}`))
   page.on('response', (response) => { if (response.status() >= 400) requests.push(`HTTP ${response.status()} ${response.url()}`) })
@@ -103,24 +128,15 @@ export async function checkReloads (browser, { url = SITE, puzzle, reloads = 60,
 
 const named = (what, promise) => promise.catch((error) => { throw new Error(`${what}: ${firstLine(error)}`) })
 
-// A digit goes into a cell and is still there after a reload, and a trial starts.
 async function typeAndReload (page, openSeconds) {
   const axes = await page.evaluate(() => window.engine.getGridAxes({ framedOnly: true }))
   await page.mouse.click(axes.columns[3], axes.rows[0])
   await page.keyboard.press('2')
   const undo = await barButton(page, 'Undo').elementHandle()
   await named('Undo stayed off after a digit', page.waitForFunction((button) => !button.disabled, undo))
-  // Playwright takes a predicate's promise as truthy, so the read answers through `window` at the next poll.
-  await named('the digit was not saved', page.waitForFunction(() => {
-    const read = async () => {
-      for (const key of await window.localforage.keys()) {
-        if (!key.startsWith('chinstrap-solve-progress-v1:')) continue
-        if ((await window.localforage.getItem(key)).history.pu_a.command_undo.length) window.digitSaved = true
-      }
-    }
-    read()
-    return window.digitSaved
-  }, null, { polling: 100 }))
+  const saved = await settle(() => page.evaluate(async () =>
+    (await SolveProgress.read(PenpaProgress.getHash(pu.url)))?.history.pu_a.command_undo.length > 0), true, { patient: true })
+  if (!saved) throw new Error('the digit was not saved')
   await page.reload()
   await opened(page, openSeconds)
   await named('the digit was gone after a reload', page.waitForFunction(() => Object.values(window.pu.pu_a.number).some(([text]) => text === '2')))
@@ -132,7 +148,7 @@ export async function checkPuzzles (browser, { url = SITE, puzzles, themes = ['l
   const failures = []
   for (const theme of themes) {
     for (const puzzle of puzzles) {
-      const { context, page, errors } = await newPage(browser, { theme, setup })
+      const { context, page, errors } = await newPage(browser, [[WELCOME_KEY, WELCOME_SEEN], [THEME_KEY, theme]], setup)
       page.setDefaultTimeout(openSeconds * 1000)
       try {
         await page.goto(`${url}solve.html${puzzle.link}`)
@@ -144,17 +160,16 @@ export async function checkPuzzles (browser, { url = SITE, puzzles, themes = ['l
       } finally {
         await context.close()
       }
-      if (errors.length) failures.push(`${theme} ${puzzle.id}: ${errors.slice(0, 2).join(' | ')}`)
+      if (errors.length) failures.push(`${theme} ${puzzle.id}: ${errors.join(' | ')}`)
     }
   }
   return failures
 }
 
 async function main () {
-  const { values } = parseArgs({ options: { url: { type: 'string', default: SITE }, wait: { type: 'string', default: '600' }, reloads: { type: 'string', default: '60' } } })
-  const [waitSeconds, reloads] = [Number(values.wait), Number(values.reloads)]
+  const { values } = parseArgs({ options: { url: { type: 'string', default: SITE }, wait: { type: 'string', default: '600' } } })
+  const waitSeconds = Number(values.wait)
   if (!(waitSeconds >= 0)) throw new Error(`--wait takes seconds, not ${values.wait}`)
-  if (!(Number.isInteger(reloads) && reloads > 0)) throw new Error(`--reloads takes a count above 0, not ${values.reloads}`)
   const url = values.url.replace(/\/?$/, '/')
   const report = (what, failures) => {
     for (const failure of failures) console.error(failure)
@@ -162,20 +177,30 @@ async function main () {
     if (failures.length) process.exitCode = 1
   }
 
+  // Only the deployed site has to match origin/master; another `--url` serves whatever it was given.
+  const behind = () => url === SITE ? staleCheckout(ROOT) : null
+  const before = behind()
+  if (before) throw new Error(before)
   const stale = await checkFiles({ url, waitSeconds, log: console.log })
   report(`${(await siteFiles()).length} files of ${url} against this checkout`, stale)
   // A page opened off a half-deployed site says nothing about the merge.
-  if (stale.length) return
+  if (stale.length) {
+    // A later merge can be deployed while this one is waited for.
+    const moved = behind()
+    if (moved) console.error(moved)
+    return
+  }
 
   const puzzles = await listedPuzzles()
   if (!puzzles.some((puzzle) => puzzle.id === TYPED_PUZZLE)) throw new Error(`docs/gallery-puzzles.js lists no ${TYPED_PUZZLE}`)
   const browser = await chromium.launch()
   try {
-    report(`${reloads} reloads`, await checkReloads(browser, { url, puzzle: puzzles[0], reloads }))
+    report('reloads', await checkReloads(browser, { url, puzzle: puzzles[0] }))
     report(`${puzzles.length} puzzles in two themes`, await checkPuzzles(browser, { url, puzzles }))
   } finally {
     await browser.close()
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+// Node resolves a link in `import.meta.url` and not in `argv`.
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main()

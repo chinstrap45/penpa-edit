@@ -4,12 +4,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
+import { GALLERY_FILE, galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
 import { flipSettingsSwitch, labelsInPage, openPenpa, openSolvePage, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
-const GALLERY_FILE = new URL('../docs/gallery-puzzles.js', import.meta.url)
 const GALLERY_URL = new URL('../docs/gallery.html', import.meta.url).href
 
 const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules', 'large']

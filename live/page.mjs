@@ -150,10 +150,13 @@ function closeWelcomeInPage () {
   watcher.observe(document.body, { childList: true, subtree: true })
 }
 
+// Answers every request `match` takes with an empty page, so none leaves the box.
+export const stubNetwork = (context, match = /^https?:\/\//) => context.route(match, (route) => route.fulfill({ status: 200, body: '' }))
+
 async function penpaContext (browser, { served, setup, contextOptions }) {
   // The solve page's default theme is the system's: light here unless a test asks otherwise, whatever the machine's.
   const context = await browser.newContext({ colorScheme: 'light', ...contextOptions })
-  await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
+  await stubNetwork(context)
   if (served) {
     await serveDocs(context, PENPA_ORIGIN)
   }
