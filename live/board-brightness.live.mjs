@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardCanvasInPage, BRIGHTNESS_KEY, closeSettings, DESK_SIZE, flipSettingsSwitch, openSettings, openSolvePage, showSection, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
-import { SWITCH, boardLinkOf, drawnContrasts, screenshotPixels, shownLabels, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
+import { SLACK_PX, SWITCH, bodyViewInPage, boardLinkOf, drawnContrasts, screenshotPixels, shownLabels, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -21,6 +21,8 @@ async function open (t, { colorScheme = 'light', theme } = {}) {
   if (theme) await showTheme(page, theme)
   return page
 }
+
+const shownBandBoxesInPage = () => [...document.querySelectorAll('.ui-gutter-band:not([hidden])')].map((band) => band.getBoundingClientRect().toJSON())
 
 // A point of the board's own white margin, outside the grid: 4px in from the canvas's top left corner.
 async function marginPoint (page) {
@@ -179,12 +181,17 @@ describe('the board\'s brightness in the dark theme', () => {
     assert.ok(await isDimmed({ x: Math.ceil(corner.x) + 2, y: Math.ceil(corner.y) + 2 }), 'the gutter is dimmed')
     await zoomIn(page)
     await scrollThird(page)
-    await settleTo(() => page.locator('.ui-gutter-band:visible').count(), 4)
-    const bands = await page.locator('.ui-gutter-band:visible').evaluateAll((all) => all.map((band) => {
-      const { left, top } = band.getBoundingClientRect()
-      return { x: Math.ceil(left) + 2, y: Math.ceil(top) + 2 }
-    }))
-    for (const point of bands) assert.ok(await isDimmed(point), `a band at ${point.x},${point.y} is dimmed`)
+    // The boxes are read in one evaluate: a redraw replaces the bands, and a locator's evaluateAll queries and measures in two round
+    // trips, so a band replaced between them measures 0,0.
+    const view = await page.evaluate(bodyViewInPage)
+    const isPlaced = (box) => box.left >= view.left - SLACK_PX && box.top >= view.top - SLACK_PX && box.right <= view.right + SLACK_PX && box.bottom <= view.bottom + SLACK_PX
+    let bands
+    await settleTo(async () => {
+      bands = (await page.evaluate(shownBandBoxesInPage)).filter(isPlaced)
+      return bands.length
+    }, 4, 'every band is placed inside the card')
+    const points = bands.map(({ left, top }) => ({ x: Math.ceil(left) + 2, y: Math.ceil(top) + 2 }))
+    for (const point of points) assert.ok(await isDimmed(point), `a band at ${point.x},${point.y} is dimmed`)
     await page.locator('style').last().evaluate((node) => node.remove())
     const contrasts = await drawnContrasts(page, await shownLabels(page))
     assert.ok(contrasts.length > 0, 'labels are shown')
