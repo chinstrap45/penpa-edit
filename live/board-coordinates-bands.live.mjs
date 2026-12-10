@@ -4,7 +4,7 @@ import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, FAR_SWITCH, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -32,13 +32,6 @@ async function scrollBoard (page, fx, fy) {
     body.scrollTop = (body.scrollHeight - body.clientHeight) * fy
   }, [fx, fy])
   await afterChange(page)
-}
-
-// Runs in the page: the gutter bands that show, by edge, and the coordinates layer's box.
-const bandsInPage = () => {
-  const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }
-  const shown = [...document.querySelectorAll('.ui-gutter-band')].filter((n) => n.getClientRects().length)
-  return { layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
 }
 
 // The bands the card's visible area calls for: one on each labelled edge the board is scrolled past, as deep as the gutter and as
