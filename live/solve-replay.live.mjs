@@ -16,28 +16,31 @@ const TOOL_CARDS = fileURLToPath(new URL('../docs/ui/tool-cards.js', import.meta
 const APPLY_PICK = /engine\.setTool\(\{ mode: tool\.mode, submode: tool\.submode \}\)/
 // A recording that picks Sudoku's first sub-mode and then enters digits.
 const SUDOKU_ID = 'value/audit-c7-alphabet-digit'
-// Its recording is made in Edge/X, on a board whose link opens in that tool.
-const EDGE_ID = 'genre/slitherlink'
-// 95 px is the cell size the desk gives that board in the replay's window; at 63 px, which 38 does not divide in floats,
-// the tie also breaks if the wanted pick is made on the scaled point.
-const SCALED_CELL_SIZES = [95, 63]
+// Drags from recordings made in Edge/X, on boards whose links open in that tool: an edge midpoint, a cell centre and
+// the next edge midpoint, in the recording's board units. `size` is the cell size the desk gives that board in the
+// replay's window. 38 does not divide 63 in floats, so there the tie also breaks if the wanted pick is made on the
+// scaled point.
+const EDGE_DRAGS = [
+  { id: 'genre/slitherlink', size: 95, points: { 282: { x: 95, y: 114 }, 40: { x: 114, y: 114 }, 283: { x: 133, y: 114 } } },
+  { id: 'genre/firefly', size: 63, points: { 43: { x: 228, y: 76 }, 475: { x: 247, y: 76 }, 44: { x: 266, y: 76 } } }
+]
 
 describe('the UI driver on solve.html', () => {
-  for (const size of SCALED_CELL_SIZES) {
+  for (const { id, size, points } of EDGE_DRAGS) {
     // At an edge's midpoint a cell's centre and a corner are equally near, and the Edge/X drag takes whichever the
     // pointer's pixel favours. The same drag at the recording's 38 px takes cells alone and draws nothing.
-    it(`drags in Edge/X through the points the recording's pixels do, at ${size} px a cell`, async () => {
-      const recording = await readRecording(EDGE_ID)
+    it(`drags in Edge/X through the points the recording's pixels do, on ${id} at ${size} px a cell`, async () => {
+      const recording = await readRecording(id)
       const { context, page } = await openPenpa(browser(), recording.header.source, { solve: true, setup: pauseClock })
       try {
         await page.evaluate((px) => engine.setCellSize(px), size)
-        // The recording's edge midpoint, cell centre and next edge midpoint, in its board units.
-        const board = { points: { 282: { x: 95, y: 114 }, 40: { x: 114, y: 114 }, 283: { x: 133, y: 114 } } }
-        const steps = dragSteps(board, [282, 40, 283])
+        // `Object.keys` would sort the point numbers, losing the drag's order.
+        const nums = Object.keys(points).map(Number).sort((a, b) => points[a].x - points[b].x)
+        const steps = dragSteps({ points }, nums)
         const apply = uiDriver.start(page, steps)
         for (const step of steps) await apply(step)
         assert.deepEqual(await page.evaluate(() => ({ size: pu.size, tool: pu.mode.pu_a.combi[0], lineE: pu.pu_a.lineE })),
-          { size: size, tool: 'edgex', lineE: {} })
+          { size, tool: 'edgex', lineE: {} })
       } finally {
         await context.close()
       }
