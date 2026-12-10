@@ -242,13 +242,27 @@ const BLANKS = [
 ]
 
 describe('pencil-mark checking on a killer sudoku', () => {
-  it("leaves the setter's cage totals in their own colour", async (t) => {
+  it("leaves the setter's cage totals and pencil marks in their own colour, and reddens the same marks of the solver's", async (t) => {
+    const { size, corner, centre } = SUDOKUS['solve/killer']
     const { context, page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
     t.after(() => context.close())
     await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
-    const everyCell = Array.from({ length: 81 }, (_, i) => [i % 9, Math.floor(i / 9)])
-    const { red } = await page.evaluate(marksInPage, everyCell)
-    assert.deepEqual(red.filter(([, digits]) => digits), [])
+    const everyCell = Array.from({ length: size * size }, (_, i) => [i % size, Math.floor(i / size)])
+    const redWith = async (layer, entries) => {
+      await page.evaluate(([layer, entries]) => {
+        pu.pu_q.number = Object.fromEntries(Object.entries(pu.pu_q.number).filter(([, [, , style]]) => style === '1'))
+        pu.pu_a.number = {}
+        for (const [[x, y], value, style] of entries) pu[layer].number[pu.conflicts.xy_to_index(x, y)] = [value, 1, style]
+      }, [layer, entries])
+      return (await page.evaluate(marksInPage, everyCell)).red.filter(([, digits]) => digits)
+    }
+    // Number styles 5 (corner), 6 (centre) and 7 (a grid of candidates, one flag per digit 1 to 9).
+    const typed = [[corner.cell, corner.digits, '5'], [centre.cell, centre.digits, '6']]
+    const grid = [[corner.cell, [0, 1, 1, 0, 1, 0, 0, 0, 0], '7']]
+    for (const [entries, red] of [[typed, [[corner.cell, '23'], [centre.cell, '47']]], [grid, [[corner.cell, '23']]]]) {
+      assert.deepEqual(await redWith('pu_q', entries), [], "the setter's")
+      assert.deepEqual(await redWith('pu_a', entries), red, "the solver's")
+    }
   })
 })
 
