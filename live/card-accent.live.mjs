@@ -46,8 +46,12 @@ async function keyboardRing (page, locator, part) {
 }
 
 async function assertRing (page, locator, want, name, part) {
-  const ring = await keyboardRing(page, locator, part)
-  assert.deepEqual([ring.style, ring.colour], ['solid', await computedColour(page, want)], name)
+  let ring
+  // Each read focuses again, so a ring not drawn yet, or a focus the page took back, is waited for.
+  await settleTo(async () => {
+    ring = await keyboardRing(page, locator, part)
+    return [ring.style, ring.colour]
+  }, ['solid', await computedColour(page, want)], name, { patient: true })
   assert.ok(ring.ratio >= WCAG_GRAPHIC, `${name}: the ring is ${ring.ratio.toFixed(2)}:1`)
 }
 
