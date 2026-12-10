@@ -111,7 +111,8 @@ test('a page error on a puzzle load fails that puzzle, in each theme', async (t)
 test('the command exits 1 on a site that differs from this checkout, and names the file', async (t) => {
   const url = await serve(t, { 'solve.html': 'old' })
   const script = fileURLToPath(new URL('check-live.mjs', import.meta.url))
-  const child = spawn(process.execPath, [script, '--url', url, '--wait', '0'])
+  // Stopping at the stale file takes a second or so: a run that goes on to the browser is killed and has no status 1.
+  const child = spawn(process.execPath, [script, '--url', url, '--wait', '0'], { timeout: 15000 })
   let output = ''
   child.stdout.on('data', (data) => { output += data })
   child.stderr.on('data', (data) => { output += data })
