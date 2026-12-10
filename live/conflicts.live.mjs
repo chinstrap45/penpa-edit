@@ -173,7 +173,7 @@ describe('conflict checks', () => {
 })
 
 // What the page marks, each cell as [column, row] from the sudoku's own corner: the pink cells, and the red digits in `pencilled`
-// cells, read off the text calls of one redraw. Other cells are left out: Penpa+ also checks a killer's one-digit cage totals.
+// cells, read off the text calls of one redraw.
 function marksInPage (pencilled) {
   const nearest = (x, y) => pu.centerlist.reduce((best, id) => {
     const far = (i) => Math.hypot(pu.point[i].x - x, pu.point[i].y - y)
@@ -240,6 +240,17 @@ const BLANKS = [
   ['top', 'left'], ['top', 'bottom'], ['left', 'right'], ['bottom', 'right'], ['top', 'top', 'right'], ['bottom', 'left', 'left'],
   SIDES
 ]
+
+describe('pencil-mark checking on a killer sudoku', () => {
+  it("leaves the setter's cage totals in their own colour", async (t) => {
+    const { context, page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
+    t.after(() => context.close())
+    await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
+    const everyCell = Array.from({ length: 81 }, (_, i) => [i % 9, Math.floor(i / 9)])
+    const { red } = await page.evaluate(marksInPage, everyCell)
+    assert.deepEqual(red.filter(([, digits]) => digits), [])
+  })
+})
 
 describe('a sudoku with blank rows and columns added on the solve page', () => {
   for (const [id, { size, digit, cells, corner, centre, want }] of Object.entries(SUDOKUS)) {

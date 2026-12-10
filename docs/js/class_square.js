@@ -1860,7 +1860,8 @@ class Puzzle_square extends Puzzle {
                     set_font_style(this.ctx, 0.32 * this.size.toString(10), this[pu].numberS[i][1]);
                     var n = parseInt(this[pu].numberS[i][0]);
                     var style = this.ctx.fillStyle;
-                    if (UserSettings.check_pencil_marks && this.conflict_cell_values[j] &&
+                    // caneff: only the solver's layer is checked; a setter's small numbers (cage totals) are clues
+                    if (pu === "pu_a" && UserSettings.check_pencil_marks && this.conflict_cell_values[j] &&
                         this.conflict_cell_values[j].includes(n))
                         this.ctx.fillStyle = Color.RED;
                     this.ctx.textAlign = "center";
