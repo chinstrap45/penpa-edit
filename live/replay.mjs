@@ -236,7 +236,11 @@ export function pointAtSize ({ x, y }, size) {
 // element is passed over for one inside it: a point on the board's edge, scaled, can round to a pixel just beyond it,
 // where the canvas's `mousemove` and `mouseup` never fire. When no such pixel keeps `num`, the nearest inside the canvas
 // is taken anyway, and the comparison reports the board it reaches.
-function pagePixelInPage ({ point, num }) {
+// A drag in the Composite tools `edgeDragTools` picks its own point from `x, y` (`coord_p_edgex`, with a hit box that
+// `button` sizes), where an edge's midpoint is as near a cell's centre as a corner: a pixel that keeps the pick the
+// engine driver makes comes before one that keeps only `num`. That pick is made on the board put back to `recordedSize`
+// px a cell, at the step's own `recorded` point, since scaling the point instead breaks such a tie by float error.
+function pagePixelInPage ({ point, recorded, recordedSize, num, button, edgeDragTools }) {
   const canvas = document.getElementById('canvas')
   const left = canvas.offsetLeft - window.scrollX
   const top = canvas.offsetTop - window.scrollY
@@ -262,7 +266,19 @@ function pagePixelInPage ({ point, num }) {
   const box = canvas.getBoundingClientRect()
   const inside = (c) => c.x >= box.left && c.x < box.right && c.y >= box.top && c.y < box.bottom
   const keepsNum = candidates.filter((c) => nearest(c) === num)
-  return keepsNum.find(inside) ?? keepsNum[0] ?? candidates.find(inside) ?? candidates[0]
+  const mode = pu.mode[pu.mode.qa]
+  let keepsPick = []
+  if (mode.edit_mode === 'combi' && edgeDragTools.includes(mode.combi[0])) {
+    const hit = button === 'right' ? 0.3 : 0.01
+    const back = (v) => Math.round(((v - 0.5) * recordedSize / pu.size + 0.5) * 1e6) / 1e6
+    const asRecorded = Object.assign(Object.create(pu), {
+      size: recordedSize,
+      point: pu.point.map((p) => p && { ...p, x: back(p.x), y: back(p.y) })
+    })
+    const want = asRecorded.coord_p_edgex(recorded.x, recorded.y, hit)
+    keepsPick = keepsNum.filter((c) => pu.coord_p_edgex(c.x - left, c.y - top, hit) === want)
+  }
+  return keepsPick.find(inside) ?? keepsPick[0] ?? keepsNum.find(inside) ?? keepsNum[0] ?? candidates.find(inside) ?? candidates[0]
 }
 
 // Runs in the page: moves Shape mode's key panel off the board when it floats over `pixel`, as a solver drags it aside
@@ -301,6 +317,10 @@ function outsideCanvasInPage () {
 // The Composite tools whose left press `coord_point` resolves among cells alone (`improve_modes` in main.js, a local the
 // page cannot read; `replay.live.mjs` checks the two lists agree).
 export const CELL_ONLY_TOOLS = ['star', 'yajilin', 'mines', 'doublemines', 'akari']
+
+// The Composite tools whose drag picks its point with `coord_p_edgex` (the first cases of `mouse_combi` in class_p.js;
+// `replay.live.mjs` checks the two lists agree).
+export const EDGE_DRAG_TOOLS = ['linex', 'edgex', 'linedir', 'edgexoi', 'tents']
 
 export const RECORDED_CELL_PX = 38
 
@@ -479,9 +499,11 @@ function silentPress (steps, i) {
 }
 
 function startUiDriver (page, steps, choices) {
-  const pixelOf = async ({ x, y, num }) => {
+  const pixelOf = async ({ x, y, num, button }) => {
     const point = pointAtSize({ x, y }, await page.evaluate(() => pu.size))
-    const pixel = await page.evaluate(pagePixelInPage, { point, num })
+    const pixel = await page.evaluate(pagePixelInPage, {
+      point, recorded: { x, y }, recordedSize: RECORDED_CELL_PX, num, button: pressed?.button ?? button, edgeDragTools: EDGE_DRAG_TOOLS
+    })
     await page.evaluate(clearPanelInPage, pixel)
     return pixel
   }
