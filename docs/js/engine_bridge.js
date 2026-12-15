@@ -1312,6 +1312,8 @@
 
   // import_url's own test for a puzz.link-style link.
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
+  // The cell size an imported puzzle is built at, Penpa+'s default; the page refits it on opening.
+  const PUZZLINK_CELL_SIZE = 38
   const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.'
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
@@ -1348,13 +1350,19 @@
     return /^[1-9]\d*$/.test(columns) && /^[1-9]\d*$/.test(rows) ? null : DAMAGED_LINK
   }
 
+  // Imports a puzz.link-style link into the open board: null when it did, else the message of Penpa+'s popup.
+  function puzzlinkImportFailure (link) {
+    return import_puzzlink(link) ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
+  }
+
   // Opens the puzzle `text` holds, or returns what is wrong with it and leaves the open puzzle.
   async function loadLinkOf (text) {
     if (PUZZLINK_URL.test(text)) {
       // The open puzzle's last change is kept first, since the import replaces it on this page.
       await SavedPuzzles.whenWritten()
-      if (!import_puzzlink(text)) {
-        return takePenpaError() || 'Penpa+ could not import this puzz.link link.'
+      const failure = puzzlinkImportFailure(text)
+      if (failure !== null) {
+        return failure
       }
       return await SavedPuzzles.openAsNew() ? null : 'The puzzle opened, but could not be kept in Saved puzzles.'
     }
@@ -1623,24 +1631,25 @@
       return refusal === null ? { loaded: true } : { loaded: false, message: refusal }
     },
 
+    // The message the Paste page shows for text that is no link it reads.
+    notALinkMessage: NOT_A_LINK,
+
     // Whether `text` is a puzz.link, pzv.jp or pzprxs link, which `importPuzzlink` reads.
     isPuzzlink (text) {
       return PUZZLINK_URL.test(text)
     },
 
-    // The Paste page's import (#648): the Penpa+ solve link of the puzzle a puzz.link, pzv.jp or pzprxs link holds, titled by its genre and size,
-    // with the link as its Source and no answer check. Returns `{ data }`, the link's `#` data, the same for the same link, or `{ message }` and the page
-    // as it was for a link it cannot read.
+    // The Paste page's import (#648) of a link `isPuzzlink` accepted, trimmed: `{ data }`, the `#` data of its Penpa+ solve link (titled by genre and size,
+    // Source the link, no answer check, the same for the same link), or `{ message }` with the page as it was.
     // MVP gap: imports with Penpa+'s `import_puzzlink`, reading the message of its popup, and writes the link with `pu.maketext_solve()`.
-    importPuzzlink (text) {
-      const link = text.trim()
-      if (!PUZZLINK_URL.test(link)) {
-        return { message: NOT_A_LINK }
+    importPuzzlink (link) {
+      // The board is built at the display size, which is part of the link: a fixed one keeps the same link the same.
+      const failure = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => puzzlinkImportFailure(link))
+      if (failure !== null) {
+        // The Paste page has no board to keep.
+        return { message: failure.replace(/\s*The board is unchanged\./, '') }
       }
-      if (!import_puzzlink(link)) {
-        return { message: takePenpaError() || 'Penpa+ could not import this puzz.link link.' }
-      }
-      document.getElementById('saveinfotitle').value = puzzlink_title(link)
+      document.getElementById(SHARE_FIELDS.title).value = puzzlink_title(link)
       const solve = pu.maketext_solve()
       return { data: solve.slice(solve.indexOf('#')) }
     },

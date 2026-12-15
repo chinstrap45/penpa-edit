@@ -110,17 +110,19 @@
     attempt('read the list of unsolved puzzles', render).then(() => { section.dataset.listed = '' })
   }
 
-  const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.'
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
   function show (linkFailed) {
     const input = el('wa-input', { id: 'paste-link-input', label: 'Penpa+ link', placeholder: EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
-    const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [NOT_A_LINK])
-    // The reason an import failed, and the link to read the puzzle on its own site.
+    const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [engine.notALinkMessage])
     function showUnreadable (message, link) {
-      const own = new URL(link)
       const parts = [message.replace(/\s*\n\s*/g, ' ')]
-      if (/^https?:$/.test(own.protocol)) {
-        parts.push(' ', el('a', { href: link, target: '_blank', rel: 'noopener' }, [`Open it on ${own.host}`]))
+      try {
+        const own = new URL(link)
+        if (/^https?:$/.test(own.protocol)) {
+          parts.push(' ', el('a', { href: link, target: '_blank', rel: 'noopener' }, [`Open it on ${own.host}`]))
+        }
+      } catch (err) {
+        // Text around a link, such as <https://…>, is no address: the reason stands alone.
       }
       error.replaceChildren(...parts)
       error.hidden = false
@@ -141,15 +143,15 @@
       if (engine.isPuzzlink(text)) {
         // An import the page cannot read keeps the box, with the reason and the link to open on its own site.
         const imported = engine.importPuzzlink(text)
-        data = imported.data ?? null
-        if (data === null) {
+        data = imported.data
+        if (data === undefined) {
           showUnreadable(imported.message, text)
           return
         }
       } else {
         data = window.penpaLink.puzzleDataOfLink(text)
       }
-      error.textContent = NOT_A_LINK
+      error.textContent = engine.notALinkMessage
       error.hidden = data !== null
       if (data !== null) {
         // A broken query would be read before the new `#` data, so the query goes.

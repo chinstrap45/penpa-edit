@@ -50,12 +50,10 @@ function puzzlink_fields (url) {
   return urldata
 }
 
-// The title of an imported puzzle (#648): its genre and size, "Nurikabe 10×10". The genre is the tag decode_puzzlink gave the
-// imported board (`pu.user_tags`), else the link's own genre name. Call it after a successful import.
+// The title of an imported puzzle (#648): the link's genre and size, "Nurikabe 10×10".
 // eslint-disable-next-line no-unused-vars -- called from other scripts
 function puzzlink_title (url) {
-  const [type, columns, rows] = puzzlink_fields(url)
-  const genre = pu.user_tags?.[0] || type
+  const [genre, columns, rows] = puzzlink_fields(url)
   return `${genre.charAt(0).toUpperCase()}${genre.slice(1)} ${columns}×${rows}`
 }
 
