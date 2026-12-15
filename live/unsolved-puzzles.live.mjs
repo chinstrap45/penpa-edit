@@ -104,6 +104,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await typeDigit(page, ANSWER_CELL, '2')
     await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
     await saveNow(page)
+    assert.deepEqual(await page.evaluate(() => localforage.getItem(UNSOLVED_INDEX_KEY)), [], 'a save after the solve keeps no entry, so it takes no place of the 100')
     await toPastePage(page)
     assert.equal(await unsolvedHeading(page).count(), 0)
   })
