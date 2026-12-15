@@ -1631,10 +1631,8 @@
       return refusal === null ? { loaded: true } : { loaded: false, message: refusal }
     },
 
-    // The message the Paste page shows for text that is no link it reads.
     notALinkMessage: NOT_A_LINK,
 
-    // Whether `text` is a puzz.link, pzv.jp or pzprxs link, which `importPuzzlink` reads.
     isPuzzlink (text) {
       return PUZZLINK_URL.test(text)
     },
