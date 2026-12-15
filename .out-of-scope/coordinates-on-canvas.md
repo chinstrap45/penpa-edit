@@ -8,7 +8,7 @@ same pass as Penpa+'s canvas, and their look settings stay as they are rather th
 Drawing them on the canvas pays off only when something captures the canvas and needs the coordinates in the picture.
 Neither case that would do that stays in penpa-edit: a pop-out board for OBS moved to the stream rig
 (caneff/twitch-rules-scroller#1794), and a solve timelapse already exists as Penpa+'s replay player with its GIF
-download on `index.html`, a page that has no coordinate overlays at all.
+download, which draws Penpa+'s canvas alone; #825 only adds a way for a solver to copy the replay link.
 
 The overlays' alignment work has settled. `board-view.js` has 19 commits in all, the last behaviour change on
 2026-12-07, and no coordinate bug is open. It has 8 look settings, not the 10+ the request counted. Moving the

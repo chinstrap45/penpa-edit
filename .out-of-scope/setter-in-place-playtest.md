@@ -10,6 +10,8 @@ mode (`engine.isSetterPage`). Solving in place would need a second engine instan
 of the puzzle's state that also has to keep the edit undo history intact. Test solve in a new tab already gives the
 setter the exact page solvers will see, and their saved progress, for the cost of one tab switch.
 
+The cost the request named, a new tab for each test, is fixed apart from this: #829 makes Test solve reuse one tab.
+
 The other half of the same request, a Solution Diff that shows which Solution-layer marks the answer check covers, is
 kept: #823 holds it, parked behind #722. Dropped by Chris, 2026-12-15, in triage.
 
