@@ -15,7 +15,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 - **Upstream**: the `upstream` remote is `swaroopg92/penpa-edit`, branch `master`. Nothing merges it on a schedule (Chris,
   2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `master`, never a rebase, run as
   `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
-  where both sides changed it; never write the driver to a config. Every other upstream file follows `CODING_STANDARDS.md`
+  where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
+  file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
   § Upstream files. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
   stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
@@ -127,6 +128,6 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **axe-core** is an approved dev dependency, for the solve page's WCAG AA contrast check (Chris, 2026-11-22).
 - **pngjs** is an approved dev dependency, to read a screenshot's pixels in the live tests (Chris, 2026-12-07).
 - **CI runs on GitHub Actions here**, an exception to the local-CI rule: the repo is public, so Actions minutes are free, and
-  the nightly workflows run unattended (Chris, 2026-11-09).
+  Chris's reason on 2026-11-09 was that the nightly upstream merge (#3, deleted by #815) must run unattended.
 - **The test plan** is `research/fork-audit-2026-11.md` § Test plan: each audit bug gets a red test, marked `todo` with its
   ticket until the fix lands.
