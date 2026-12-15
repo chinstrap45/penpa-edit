@@ -73,31 +73,14 @@ const SavedPuzzles = (function () {
     tell(`Could not ${what}: ${err?.message ?? err}`)
   }
 
-  // Best effort: a thumbnail left behind is never shown for another puzzle, since an id is not used twice.
-  async function removeThumbnail (id) {
-    try {
-      await localforage.removeItem(SAVED_THUMB_KEY(id))
-    } catch (err) {
-      console.warn('saved puzzles: a thumbnail stays:', err)
-    }
-  }
-
-  // Best effort, so the puzzle is still kept. After a failure the old thumbnail is out of date, so its removal is tried too.
-  async function keepThumbnail (id) {
-    try {
-      await localforage.setItem(SAVED_THUMB_KEY(id), boardThumbnail())
-    } catch (err) {
-      console.warn('saved puzzles: no thumbnail:', err)
-      await removeThumbnail(id)
-    }
-  }
+  const removeThumbnail = (id) => removeThumbnailAt(SAVED_THUMB_KEY(id))
 
   // Keeps the open puzzle: its link and history under its own key, in one write so they never differ, then its thumbnail, then the index with it first. Over the limit, the oldest are dropped and named.
   async function saveNow () {
     const link = hashOfLink(pu.maketext())
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
     await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), { link, history: PuzzleHistory.of(SAVED_HISTORY_STACKS) })
-    await keepThumbnail(entry.id)
+    await keepThumbnailAt(SAVED_THUMB_KEY(entry.id))
     const next = [entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)]
     const dropped = next.splice(SAVED_LIMIT)
     await localforage.setItem(SAVED_INDEX_KEY, next)

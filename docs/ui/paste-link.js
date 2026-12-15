@@ -2,8 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, setDark } = window.uiKit
-  const UNDO_VISIBLE_MS = 8000
+  const { UNDO_VISIBLE_MS, el, setDark } = window.uiKit
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
   // Opens a puzzle as pasting its link does: the address data it was opened on, then a reload.
@@ -18,8 +17,9 @@
     const section = el('section', { class: 'ui-unsolved', 'aria-labelledby': 'unsolved-heading', hidden: '' })
     const rows = el('ul', { class: 'ui-saved-list' })
     const undoRow = el('div', { class: 'ui-unsolved-undo', role: 'status' })
+    const problem = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' })
     let undoTimer = null
-    section.append(el('h2', { id: 'unsolved-heading' }, ['Unsolved puzzles']), rows, undoRow)
+    section.append(el('h2', { id: 'unsolved-heading' }, ['Unsolved puzzles']), problem, rows, undoRow)
     column.append(section)
 
     function thumbnail (puzzle) {
@@ -38,20 +38,27 @@
       const open = el('button', { type: 'button', class: 'ui-saved-open' }, [
         thumbnail(puzzle),
         el('span', { class: 'ui-unsolved-text' }, [
-          el('span', { class: 'ui-saved-title ui-unsolved-title' }, [name]),
+          el('span', { class: 'ui-saved-title' }, [name]),
           el('span', { class: 'ui-unsolved-author' }, [puzzle.author])
         ]),
-        el('span', { class: 'ui-saved-time ui-unsolved-time' }, [timeText(puzzle.changed)])
+        el('span', { class: 'ui-saved-time' }, [timeText(puzzle.changed)])
       ])
       open.addEventListener('click', () => openData(puzzle.data))
       const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's', 'aria-label': `Delete ${name}` }, ['Delete'])
       remove.addEventListener('click', async () => {
-        const putBack = await unsolved.remove(puzzle.hash)
-        showUndo(name, async () => {
-          await putBack()
+        // A second click would remove what the first already took, and its Undo would put nothing back.
+        remove.disabled = true
+        try {
+          const putBack = await unsolved.remove(puzzle.hash)
+          showUndo(name, () => attempt('put the puzzle back', async () => {
+            await putBack()
+            await render()
+          }))
           await render()
-        })
-        await render()
+        } catch (err) {
+          remove.disabled = false
+          tell('delete this puzzle', err)
+        }
       })
       return el('li', { class: 'ui-saved-row ui-unsolved-row' }, [open, remove])
     }
@@ -65,16 +72,42 @@
         action()
       })
       undoRow.replaceChildren(el('span', {}, [`Deleted “${name}”.`]), undo)
-      undoTimer = setTimeout(() => undoRow.replaceChildren(), UNDO_VISIBLE_MS)
+      undoTimer = setTimeout(() => {
+        undoRow.replaceChildren()
+        hideWhenEmpty()
+      }, UNDO_VISIBLE_MS)
+    }
+
+    // Shown while it lists a puzzle, holds the Undo notice or reports a problem; the paste box stands alone otherwise.
+    function hideWhenEmpty () {
+      section.hidden = rows.childElementCount === 0 && undoRow.childElementCount === 0 && problem.hidden
+    }
+
+    function tell (what, err) {
+      console.warn(`unsolved puzzles: could not ${what}:`, err)
+      problem.textContent = `Could not ${what}: ${err?.message ?? err}`
+      problem.hidden = false
+      hideWhenEmpty()
+    }
+
+    // Runs `job`, which tells what failed rather than leaving an unhandled rejection.
+    async function attempt (what, job) {
+      try {
+        await job()
+      } catch (err) {
+        tell(what, err)
+      }
     }
 
     async function render () {
       const puzzles = await unsolved.list()
+      problem.hidden = true
       rows.replaceChildren(...puzzles.map(row))
-      section.hidden = puzzles.length === 0 && undoRow.childElementCount === 0
+      hideWhenEmpty()
     }
 
-    render().catch((err) => console.warn('unsolved puzzles: the list could not be read:', err))
+    // `data-listed` says the first read has finished, whatever it found.
+    attempt('read the list of unsolved puzzles', render).then(() => { section.dataset.listed = '' })
   }
 
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
@@ -98,8 +131,7 @@
       error.hidden = data !== null
       if (data !== null) {
         // A broken query would be read before the new `#` data, so the query goes.
-        history.pushState(null, '', location.pathname + data)
-        location.reload()
+        openData(data)
       }
     })
     const column = el('div', { class: 'ui-paste-column' }, [form])

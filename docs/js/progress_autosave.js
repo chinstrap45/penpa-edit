@@ -80,6 +80,27 @@ function boardThumbnail () {
   return small.toDataURL('image/webp')
 }
 
+// Best effort: a thumbnail left behind is never shown for another puzzle, since its key holds the puzzle's own id or hash.
+// eslint-disable-next-line no-unused-vars -- a global saved_puzzles.js calls
+async function removeThumbnailAt (key) {
+  try {
+    await localforage.removeItem(key)
+  } catch (err) {
+    console.warn('a thumbnail stays:', err)
+  }
+}
+
+// Best effort, so the puzzle is still kept. After a failure the old thumbnail is out of date, so its removal is tried too.
+// eslint-disable-next-line no-unused-vars -- a global saved_puzzles.js calls
+async function keepThumbnailAt (key) {
+  try {
+    await localforage.setItem(key, boardThumbnail())
+  } catch (err) {
+    console.warn('no thumbnail:', err)
+    await removeThumbnailAt(key)
+  }
+}
+
 // The Paste page's Unsolved puzzles (#611): the index of the puzzles this browser holds solve progress for, newest first, under keys of the
 // fork's own. Each save of a solve's progress keeps `{ hash, data, title, author, changed, puzzleId }`: `hash` is the progress's, `data` the
 // address data the page opened on (query and `#`), and `puzzleId` the original puzzle id its solved mark is kept under. A thumbnail is kept
@@ -99,32 +120,18 @@ const UnsolvedPuzzles = (function () {
     return done
   }
 
-  async function readIndex () {
+  // A stored value that is not a list is damaged: saving starts a new list over it, and showing the list reports it (`strict`).
+  async function readIndex ({ strict = false } = {}) {
     const stored = await localforage.getItem(UNSOLVED_INDEX_KEY)
     if (stored !== null && !Array.isArray(stored)) {
+      if (strict) {
+        throw new Error('the stored list is damaged')
+      }
       console.warn('unsolved puzzles: the stored list is not a list, so a new one starts:', stored)
     }
     return Array.isArray(stored) ? stored : []
   }
-
-  // Best effort: a thumbnail left behind is never shown for another puzzle, since its key holds the puzzle's hash.
-  async function removeThumbnail (hash) {
-    try {
-      await localforage.removeItem(UNSOLVED_THUMB_KEY(hash))
-    } catch (err) {
-      console.warn('unsolved puzzles: a thumbnail stays:', err)
-    }
-  }
-
-  // Best effort, so the entry is still kept. After a failure the old thumbnail is out of date, so its removal is tried too.
-  async function keepThumbnail (hash) {
-    try {
-      await localforage.setItem(UNSOLVED_THUMB_KEY(hash), boardThumbnail())
-    } catch (err) {
-      console.warn('unsolved puzzles: no thumbnail:', err)
-      await removeThumbnail(hash)
-    }
-  }
+  const removeThumbnail = (hash) => removeThumbnailAt(UNSOLVED_THUMB_KEY(hash))
 
   const isSolved = (puzzleId) => localStorage.getItem(solvedMarkKey(puzzleId)) !== null
 
@@ -142,7 +149,7 @@ const UnsolvedPuzzles = (function () {
         if (isSolved(entry.puzzleId)) {
           return forgetEntry(hash)
         }
-        await keepThumbnail(hash)
+        await keepThumbnailAt(UNSOLVED_THUMB_KEY(hash))
         const next = [entry, ...(await readIndex()).filter((kept) => kept.hash !== hash)]
         const dropped = next.splice(UNSOLVED_LIMIT)
         await localforage.setItem(UNSOLVED_INDEX_KEY, next)
@@ -159,7 +166,7 @@ const UnsolvedPuzzles = (function () {
         return []
       }
       const keys = new Set(await localforage.keys())
-      return (await readIndex()).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
+      return (await readIndex({ strict: true })).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
     },
 
     // The puzzle's thumbnail, or null when it has none. Rejects when it cannot be read or what is stored is not an image.

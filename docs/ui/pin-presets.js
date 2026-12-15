@@ -1,7 +1,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, readStored } = window.uiKit
+  const { UNDO_VISIBLE_MS, el, onDeskReady, readStored } = window.uiKit
   const { toolKey, toolOfKey } = window.toolGuide
 
   const STORAGE_KEY = 'chinstrap.pinPresets'
@@ -14,7 +14,6 @@
   const THIS_PUZZLE = 'This puzzle'
   const PUZZLE_DEFAULTS = 'Puzzle defaults'
   const PUZZLE_DEFAULTS_NOTE = 'the pins this puzzle\'s link opens with'
-  const UNDO_VISIBLE_MS = 8000
 
   const STAR_ICON = '<path d="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z"/>'
   const TRASH_ICON = '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/>'

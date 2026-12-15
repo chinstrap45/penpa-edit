@@ -69,6 +69,8 @@
       "SolveProgress",
       "UnsolvedPuzzles",
       "boardThumbnail",
+      "keepThumbnailAt",
+      "removeThumbnailAt",
       "solvedMarkKey",
       "savetext_clone",
       "set_circle_style",
