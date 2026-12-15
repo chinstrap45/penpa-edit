@@ -3,7 +3,7 @@
 // Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { barButton, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
 import { answerCellInPage, answerKeysInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -26,9 +26,9 @@ const copyButton = (page, name) => shareDialog(page).getByRole('button', { name:
 
 async function fillShare (page) {
   const dialog = shareDialog(page)
-  await dialog.locator('wa-input[label="Title"] input').fill(TITLE)
-  await dialog.locator('wa-input[label="Author"] input').fill(AUTHOR)
-  await dialog.locator('wa-input[label="Source"] input').fill(SOURCE)
+  await waInput(dialog, 'Title').fill(TITLE)
+  await waInput(dialog, 'Author').fill(AUTHOR)
+  await waInput(dialog, 'Source').fill(SOURCE)
   await dialog.getByLabel('Rules', { exact: true }).fill(RULES)
   await dialog.getByLabel('Message when solved').fill(MESSAGE)
 }
@@ -46,7 +46,7 @@ describe('the Setter page\'s Share dialog', () => {
     await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.evaluate(setPuzzleInPage, { given: GIVEN_CELL, answer: ANSWER_CELL })
     await barButton(page, 'Share').click()
-    await shareDialog(page).locator('wa-input[label="Title"] input').waitFor()
+    await waInput(shareDialog(page), 'Title').waitFor()
     await fillShare(page)
   })
   afterEach(async () => { await opened?.context.close() })
@@ -180,8 +180,8 @@ describe('the Setter page\'s Share dialog', () => {
   const discordButton = () => shareDialog(page).getByRole('button', { name: 'Copy for Discord' })
   const copiedForDiscord = () => copied('Discord', discordButton())
   const nameShare = async (title, author) => {
-    await shareDialog(page).locator('wa-input[label="Title"] input').fill(title)
-    await shareDialog(page).locator('wa-input[label="Author"] input').fill(author)
+    await waInput(shareDialog(page), 'Title').fill(title)
+    await waInput(shareDialog(page), 'Author').fill(author)
   }
   const status = () => shareDialog(page).getByRole('status').textContent()
 

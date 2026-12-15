@@ -571,6 +571,14 @@ export async function showSectionOf (page, control) {
   await page.locator(`#${tab}`).click()
 }
 
+// The input of one wa-input. A page-wide `getByLabel` also matches buttons and regions whose name holds the label.
+// `scope` is the page or a dialog.
+export const waInput = (scope, label) => scope.locator(`wa-input[label=${JSON.stringify(label)}] input`)
+
+// A dialog's footer buttons are the host's children, outside the shadow `dialog` that holds the role, so a
+// `getByRole('dialog')` locator finds none. `dialog` is the `wa-dialog` host, as `openSettings` returns.
+export const footerButton = (dialog, name) => dialog.locator(':scope > wa-button[slot="footer"]').getByRole('button', { name, exact: true })
+
 // Web Awesome's switch hides its input under the visible track, so Playwright's check for a covered target never passes on the
 // input. The click goes to the switch element holding it, which waits for the dialog's opening animation to settle first.
 export async function flipSwitch (page, name) {

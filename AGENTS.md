@@ -87,6 +87,9 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `openReloader` opened fails the test it happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   Both cap node at `--test-concurrency=4` (`live/run-live.mjs` holds the live files' flags), so at most 4 test files run at once on
   the shared box.
+- **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
+  `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
+  `dialog` role.
 - **Narrowed**: `job-run --memory 14G --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
