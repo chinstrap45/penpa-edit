@@ -1,4 +1,4 @@
-// The two locators page.mjs gives a screenshot script for what Playwright's own role and label queries miss in a Web Awesome dialog.
+// The two locators page.mjs gives a screenshot script for a Web Awesome dialog's text fields and footer buttons.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { barButton, footerButton, openPenpa, openSettings, showSection, useBrowser, waInput, waitForDesk, DESK_SIZE } from './page.mjs'
@@ -26,8 +26,16 @@ describe('the dialog locators', () => {
 
   it('clicks a dialog footer button by its name', async () => {
     const { dialog } = await openNewGrid()
+    // Create, the footer's first button, refuses this and leaves the dialog open, so only Close can hide it.
+    await waInput(dialog, 'Columns').fill('0')
     await footerButton(dialog, 'Close').click()
     await dialog.waitFor({ state: 'hidden' })
+  })
+
+  it('takes a footer button by its whole name only', async () => {
+    const { dialog } = await openNewGrid()
+    await footerButton(dialog, 'Close').waitFor()
+    assert.equal(await footerButton(dialog, 'Clos').count(), 0)
   })
 
   it('does not take a button in the dialog body for a footer one', async () => {

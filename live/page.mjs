@@ -571,7 +571,8 @@ export async function showSectionOf (page, control) {
   await page.locator(`#${tab}`).click()
 }
 
-// `getByLabel` misses a wa-input, whose label and input are in its shadow tree. `scope` is the page or a dialog.
+// The input of one wa-input. A page-wide `getByLabel` also matches buttons and regions whose name holds the label.
+// `scope` is the page or a dialog.
 export const waInput = (scope, label) => scope.locator(`wa-input[label=${JSON.stringify(label)}] input`)
 
 // A dialog's footer buttons are the host's children, outside the shadow `dialog` that holds the role, so a
