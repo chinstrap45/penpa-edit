@@ -3,7 +3,7 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, board, DIGIT_CELL, GIVEN_CELL, loadLink, openPastePage, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, waitForDesk, withPage } from './page.mjs'
+import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -12,18 +12,7 @@ const browser = useBrowser()
 const TITLE = 'Number walk'
 const AUTHOR = 'Test Setter'
 
-// A solve link of the number board with a title and an author.
-const titledLink = (title, author) => withPage(browser(), '', (page) => page.evaluate(({ given, answer, title, author }) => {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
-  pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
-  pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  const url = pu.maketext_solve_solution()
-  return url.slice(url.indexOf('#'))
-}, { given: GIVEN_CELL, answer: ANSWER_CELL, title, author }))
+const titledLink = (title, author) => titledNumberLink(browser(), title, author)
 
 const saveNow = (page) => settleTo(() => page.evaluate(() => engine.saveProgress()), true)
 
@@ -178,11 +167,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
     const marks = (await board(page)).entered
-    const penpaOwn = await page.evaluate(async () => {
-      const hash = PenpaProgress.getHash(pu.url)
-      await localforage.setItem(hash, 'penpa-own-entry')
-      return hash
-    })
+    const penpaOwn = await progressHash(page)
+    await page.evaluate((hash) => localforage.setItem(hash, 'penpa-own-entry'), penpaOwn)
     await toPastePage(page)
     await rows(page).first().waitFor()
     await deleteFirst(page)

@@ -342,6 +342,19 @@ export function buildNumberBoardInPage ({ given, answer }) {
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
 }
 
+// A solve link of the number board with a title and an author, built as `buildNumberBoardInPage` builds the board.
+export const titledNumberLink = (browser, title, author) => withPage(browser, '', (page) => page.evaluate(({ given, answer, title, author }) => {
+  document.getElementById('nb_size1').value = 4
+  document.getElementById('nb_size2').value = 4
+  create_newboard()
+  pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
+  pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
+  document.getElementById('saveinfotitle').value = title
+  document.getElementById('saveinfoauthor').value = author
+  const url = pu.maketext_solve_solution()
+  return url.slice(url.indexOf('#'))
+}, { given: GIVEN_CELL, answer: ANSWER_CELL, title, author }))
+
 // Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
 // categories and draws in neither.
 export function orAnswerLinkInPage ({ filled }) {
@@ -712,6 +725,9 @@ export const board = (page) => page.evaluate(() => {
 })
 
 // The solve page's saved progress, `{ link, history }`, or null.
+// The hash the open puzzle's progress is kept under.
+export const progressHash = (page) => page.evaluate(() => PenpaProgress.getHash(pu.url))
+
 export const storedSolveProgress = (page) => page.evaluate(() => SolveProgress.read(PenpaProgress.getHash(pu.url)))
 
 export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
