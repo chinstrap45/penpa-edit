@@ -121,6 +121,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const page = await openTitled(t)
     await saveNow(page)
     await page.evaluate(() => engine.clearSavedProgress())
+    assert.deepEqual(await page.evaluate(() => localforage.getItem(UNSOLVED_INDEX_KEY)), [], 'the entry leaves the index, not only the list')
     await toPastePage(page)
     assert.equal(await unsolvedHeading(page).count(), 0)
   })
