@@ -74,7 +74,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 
 ## End-to-end seam
 
-- **Seam**: `npm run lint && npm test && npm run test:live:changed`. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
+- **Seam**: `npm run lint && npm test && npm run test:live:changed`. Run it under `job-run --memory 14G`: `job-run`'s default 4G cap
+  covers the Playwright browsers too and kills it, and 8G did as well; runs passed at 12G and 14G (week to 2026-12-13, #813). `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
   over the `merge=ours` files, its scope read from git; before you change it, read its header. `npm test` runs the Node checks under
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
