@@ -1,8 +1,9 @@
-// A bare `solve.html` (no puzzle data) asks for a Penpa+ link and opens `solve.html` on that link's puzzle data, from its `?` or its `#`.
+// A bare `solve.html` (no puzzle data) asks for a Penpa+ link, or a puzz.link, pzv.jp or pzprxs link (#648), and opens `solve.html` on that link's puzzle data, from its `?` or its `#`.
 // The box is read by role and accessible name; the board it opens is read through `engine`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, openSolvePage, THEME_KEY, useBrowser, SITE_NAME } from './page.mjs'
+import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, THEME_KEY, WELCOME_KEY, WELCOME_SEEN, typedDigits, useBrowser, SITE_NAME } from './page.mjs'
+import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -64,7 +65,7 @@ describe('solve.html with no puzzle data', () => {
     const bare = await openBare()
     t.after(() => bare.context.close())
     await pasteAndOpen(bare, 'hello')
-    assert.equal((await bare.error.textContent()).trim(), 'That is not a Penpa+ link. Paste the whole link, from https:// to the end.')
+    assert.equal((await bare.error.textContent()).trim(), 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.')
   })
 
   for (const [why, link] of [
@@ -185,4 +186,150 @@ describe('solve.html with a puzzle in its link', () => {
     t.after(() => context.close())
     assert.equal(await page.getByRole('textbox', { name: 'Penpa+ link' }).count(), 0)
   })
+})
+
+describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
+  const NURIKABE = 'https://puzz.link/p?nurikabe/5/5/1g2g3'
+  const PZV = 'http://pzv.jp/p.html?nurikabe/5/5/1g2g3'
+  const PZPRXS = 'https://pzprxs.vercel.app/p?nurikabe/5/5/1g2g3'
+  const unsolvedRows = (page) => page.locator('.ui-unsolved-row')
+
+  const sourceOf = (page) => page.evaluate(() => document.getElementById('saveinfosource').value)
+  const solveLinkOf = (page) => page.evaluate(() => location.hash)
+
+  // Types a 7 in the board's middle cell and saves the progress.
+  async function typeSevenAndSave (page) {
+    await setTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, DIGIT_CELL)
+    await page.keyboard.press('7')
+    await settleTo(async () => (await typedDigits(page)).includes('7'), true, 'the digit is on the board')
+    await settleTo(() => page.evaluate(() => engine.saveProgress()), true)
+  }
+
+  async function pasteLink (bare, link) {
+    // The welcome tour would cover the board a test then clicks.
+    await bare.page.evaluate(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
+    await pasteAndOpen(bare, link)
+    await bare.page.getByRole('region', { name: 'Board' }).waitFor()
+    await bare.page.evaluate(() => engine.ready)
+  }
+
+  for (const [host, link] of [['puzz.link', NURIKABE], ['pzv.jp', PZV], ['pzprxs', PZPRXS]]) {
+    it(`opens a ${host} link as a Penpa+ solve link titled by genre and size, with the link as Source`, async (t) => {
+      const bare = await openBare()
+      t.after(() => bare.context.close())
+      await pasteLink(bare, link)
+      assert.match(await solveLinkOf(bare.page), /^#m=solve&p=/)
+      assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Nurikabe 5×5')
+      assert.equal(await sourceOf(bare.page), link)
+      assert.equal(await bare.page.getByRole('textbox', { name: 'Penpa+ link' }).count(), 0, 'the box is gone')
+    })
+  }
+
+  it('opens with no answer check: not solved, and the clock runs', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteLink(bare, NURIKABE)
+    assert.equal(await bare.page.evaluate(() => location.hash.includes('&a=')), false, 'the link carries no answer')
+    assert.equal(await bare.page.evaluate(() => engine.getState().solved), false)
+    await settleTo(() => bare.page.evaluate(() => engine.getTimer().seconds > 0 && !engine.getTimer().paused), true, 'the clock runs')
+  })
+
+  it('gives the same Penpa+ link when pasted again, and the progress made on the first comes back', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteLink(bare, NURIKABE)
+    const first = await solveLinkOf(bare.page)
+    await typeSevenAndSave(bare.page)
+    await bare.page.goto(bare.page.url().split('#')[0])
+    await bare.box.waitFor()
+    await bare.box.fill(NURIKABE)
+    await bare.open.click()
+    await bare.page.getByRole('region', { name: 'Board' }).waitFor()
+    await bare.page.evaluate(() => engine.ready)
+    assert.equal(await solveLinkOf(bare.page), first)
+    await settleTo(async () => (await typedDigits(bare.page)).includes('7'), true, 'the progress came back')
+  })
+
+  it('lists the imported puzzle in Unsolved puzzles once it is changed', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteLink(bare, NURIKABE)
+    await typeSevenAndSave(bare.page)
+    await bare.page.goto(bare.page.url().split('#')[0])
+    await bare.box.waitFor()
+    await bare.page.locator('.ui-unsolved[data-listed]').waitFor({ state: 'attached' })
+    assert.deepEqual(await unsolvedRows(bare.page).locator('.ui-saved-title').allTextContents(), ['Nurikabe 5×5'])
+  })
+
+  it('titles a link by its own genre name and its columns × rows', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteLink(bare, 'https://puzz.link/p?nurikabe/6/4/1g2g3')
+    assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Nurikabe 6×4')
+  })
+
+  it('titles a sudoku link with its genre name, not Penpa+\'s tag for it', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteLink(bare, 'https://puzz.link/p?sudoku/9/9/')
+    assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Sudoku 9×9')
+  })
+
+  it('gives the same Penpa+ link whatever display size the page had', async (t) => {
+    const first = await openBare()
+    t.after(() => first.context.close())
+    await pasteLink(first, NURIKABE)
+    const second = await openBare()
+    t.after(() => second.context.close())
+    await second.page.evaluate(() => { UserSettings._displaysize = 52 })
+    await pasteLink(second, NURIKABE)
+    assert.equal(await solveLinkOf(second.page), await solveLinkOf(first.page))
+  })
+
+  it('clears the reason and the link of a failed import when the next text is no link', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteAndOpen(bare, 'https://puzz.link/p?nosuchgenre/5/5/x')
+    await bare.error.getByRole('link').waitFor()
+    await pasteAndOpen(bare, 'hello')
+    assert.equal(await bare.error.getByRole('link').count(), 0)
+    assert.match(await bare.error.textContent(), /^That is not a Penpa\+ or puzz\.link link/)
+  })
+
+  it('offers no link to open when the pasted address is not http or https', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteAndOpen(bare, 'javascript://puzz.link/p?nosuchgenre/5/5/x')
+    await bare.error.waitFor()
+    assert.match(await bare.error.textContent(), /nosuchgenre/)
+    assert.equal(await bare.error.getByRole('link').count(), 0)
+  })
+
+  for (const [why, link, reason] of [
+    ['a genre puzzlink.js cannot read', 'https://puzz.link/p?nosuchgenre/5/5/x', /nosuchgenre/],
+    ['a grid over the size limit', 'https://puzz.link/p?nurikabe/101/5/', /100/],
+    ['a link cut off before its size', 'https://puzz.link/p?nurikabe', /whole number/],
+    ['a link in angle brackets', '<https://puzz.link/p?nosuchgenre/5/5/x>', /nosuchgenre/]
+  ]) {
+    it(`keeps the box and shows the reason and the original link for ${why}`, async (t) => {
+      const bare = await openBare()
+      t.after(() => bare.context.close())
+      await pasteAndOpen(bare, link)
+      await bare.error.waitFor()
+      assert.match(await bare.error.textContent(), reason)
+      assert.doesNotMatch(await bare.error.textContent(), /board is unchanged/i, 'the Paste page has no board')
+      const own = bare.error.getByRole('link', { name: /puzz\.link/ })
+      if (link.startsWith('<')) {
+        assert.equal(await own.count(), 0, 'text around a link is no address')
+      } else {
+        assert.equal(await own.getAttribute('href'), link)
+        assert.equal(await own.getAttribute('target'), '_blank')
+      }
+      assert.equal(await bare.page.evaluate(() => location.hash), '')
+      // The box takes the next paste.
+      await pasteLink(bare, NURIKABE)
+      assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Nurikabe 5×5')
+    })
+  }
 })

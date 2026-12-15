@@ -285,7 +285,7 @@ describe('the plain paste page', () => {
   it('keeps its heading, says what to paste, and leaves the example to the field', async (t) => {
     const { page, box } = await openWatched(t, '')
     assert.equal(await page.getByRole('heading', { name: `${SITE_NAME} solve page` }).count(), 1)
-    assert.equal(await page.locator('.ui-paste p:visible').innerText(), 'Paste a Penpa+ link to solve its puzzle here.')
+    assert.equal(await page.locator('.ui-paste p:visible').innerText(), 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.')
     assert.equal(await box.count(), 1)
     assert.match(await page.locator('#paste-link-input').getAttribute('placeholder'), /solve\.html\?m=solve&p=/)
   })

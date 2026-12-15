@@ -113,21 +113,45 @@
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
   function show (linkFailed) {
     const input = el('wa-input', { id: 'paste-link-input', label: 'Penpa+ link', placeholder: EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
-    const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [
-      'That is not a Penpa+ link. Paste the whole link, from https:// to the end.'
-    ])
+    const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [engine.notALinkMessage])
+    function showUnreadable (message, link) {
+      const parts = [message.replace(/\s*\n\s*/g, ' ')]
+      try {
+        const own = new URL(link)
+        if (/^https?:$/.test(own.protocol)) {
+          parts.push(' ', el('a', { href: link, target: '_blank', rel: 'noopener' }, [`Open it on ${own.host}`]))
+        }
+      } catch (err) {
+        // Text around a link, such as <https://…>, is no address: the reason stands alone.
+      }
+      error.replaceChildren(...parts)
+      error.hidden = false
+    }
     const form = el('form', { class: 'ui-paste' }, [
       el('h1', {}, [linkFailed ? 'This link didn’t open' : `${Identity.appOwner} solve page`]),
       el('p', { class: 'ui-paste-note' }, [linkFailed
         ? 'Part of it is missing or damaged. Copy the whole link again and paste it here.'
-        : 'Paste a Penpa+ link to solve its puzzle here.']),
+        : 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.']),
       input,
       el('wa-button', { type: 'submit', variant: 'brand', class: 'ui-paste-open' }, ['Open']),
       error
     ])
     form.addEventListener('submit', (event) => {
       event.preventDefault()
-      const data = window.penpaLink.puzzleDataOfLink(input.value)
+      const text = input.value.trim()
+      let data
+      if (engine.isPuzzlink(text)) {
+        // An import the page cannot read keeps the box, with the reason and the link to open on its own site.
+        const imported = engine.importPuzzlink(text)
+        data = imported.data
+        if (data === undefined) {
+          showUnreadable(imported.message, text)
+          return
+        }
+      } else {
+        data = window.penpaLink.puzzleDataOfLink(text)
+      }
+      error.textContent = engine.notALinkMessage
       error.hidden = data !== null
       if (data !== null) {
         // A broken query would be read before the new `#` data, so the query goes.
