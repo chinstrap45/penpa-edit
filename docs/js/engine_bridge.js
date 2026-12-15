@@ -514,7 +514,7 @@
   const solvedHandlers = new Set()
 
   // Kept per puzzle, so a reload of a board that was solved and then undone still opens with the clock stopped.
-  const solvedKey = () => `chinstrap-solved-v1-${engine.getOriginalPuzzleId()}`
+  const solvedKey = () => solvedMarkKey(engine.getOriginalPuzzleId())
 
   function latchSolved () {
     latched = true
@@ -1564,6 +1564,9 @@
     // `remove(id)` deletes one, `thumbnail(id)` resolves its thumbnail or null, `onChange(fn)` and `onNotice(fn)` hear a changed list and a message to show. Null on the solve page.
     // Read when asked, since saved_puzzles.js loads after this file.
     get savedPuzzles () { return setterPage ? SavedPuzzles : null },
+    // The Paste page's Unsolved puzzles (progress_autosave.js): `list()` resolves `{ hash, data, title, author, changed }` newest first, `thumbnail(hash)` resolves
+    // its thumbnail or null, `remove(hash)` resolves the function that puts the entry back. Null on the Setter page, which keeps no solve progress.
+    get unsolvedPuzzles () { return setterPage ? null : UnsolvedPuzzles },
 
     // The layer drawings land in and undo undoes: 'problem' (`pu.pu_q`, what the solver is given) or 'solution' (`pu.pu_a`, the
     // answer). Only the Setter page switches it; on the solve page it is always 'solution', as Penpa+'s solve mode sets.
@@ -2222,6 +2225,7 @@
       localStorage.removeItem(solvedKey())
       const hash = PenpaProgress.getHash(pu.url)
       await SolveProgress.remove(hash)
+      await UnsolvedPuzzles.forget(hash)
       await PenpaProgress.clearPuzzle(hash)
       if (await PenpaProgress.canSaveProgress()) {
         await localforage.removeItem(hash)
