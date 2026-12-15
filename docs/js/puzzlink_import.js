@@ -38,8 +38,8 @@ function import_puzzlink (url) {
   }
 }
 
-// decode_puzzlink builds the board before it reads a clue, so a size it cannot build must stop before that.
-function puzzlink_check_size (url) {
+// The link's fields after the `?`: genre, columns, rows, data. A `v:` variant field and a `b` flag before the size are dropped.
+function puzzlink_fields (url) {
   const urldata = url.split('?')[1].split('/')
   if (urldata[1] === 'v:') {
     urldata.splice(1, 1)
@@ -47,6 +47,21 @@ function puzzlink_check_size (url) {
   if (urldata[1] === 'b') {
     urldata.splice(1, 1)
   }
+  return urldata
+}
+
+// The title of an imported puzzle (#648): its genre and size, "Nurikabe 10×10". The genre is the tag decode_puzzlink gave the
+// imported board (`pu.user_tags`), else the link's own genre name. Call it after a successful import.
+// eslint-disable-next-line no-unused-vars -- called from other scripts
+function puzzlink_title (url) {
+  const [type, columns, rows] = puzzlink_fields(url)
+  const genre = pu.user_tags?.[0] || type
+  return `${genre.charAt(0).toUpperCase()}${genre.slice(1)} ${columns}×${rows}`
+}
+
+// decode_puzzlink builds the board before it reads a clue, so a size it cannot build must stop before that.
+function puzzlink_check_size (url) {
+  const urldata = puzzlink_fields(url)
   if (!/^[1-9]\d*$/.test(urldata[1]) || !/^[1-9]\d*$/.test(urldata[2])) {
     throw new Error('puzz.link size is not a whole number of at least 1: ' + urldata[1] + 'x' + urldata[2])
   }

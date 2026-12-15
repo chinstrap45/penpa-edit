@@ -49,6 +49,7 @@
       "getCookie",
       "setCookie",
       "import_puzzlink",
+      "puzzlink_title",
       "import_url",
       "largest_undo_group",
       "localforage",

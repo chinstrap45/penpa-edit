@@ -1623,6 +1623,28 @@
       return refusal === null ? { loaded: true } : { loaded: false, message: refusal }
     },
 
+    // Whether `text` is a puzz.link, pzv.jp or pzprxs link, which `importPuzzlink` reads.
+    isPuzzlink (text) {
+      return PUZZLINK_URL.test(text)
+    },
+
+    // The Paste page's import (#648): the Penpa+ solve link of the puzzle a puzz.link, pzv.jp or pzprxs link holds, titled by its genre and size,
+    // with the link as its Source and no answer check. Returns `{ data }`, the link's `#` data, the same for the same link, or `{ message }` and the page
+    // as it was for a link it cannot read.
+    // MVP gap: imports with Penpa+'s `import_puzzlink`, reading the message of its popup, and writes the link with `pu.maketext_solve()`.
+    importPuzzlink (text) {
+      const link = text.trim()
+      if (!PUZZLINK_URL.test(link)) {
+        return { message: NOT_A_LINK }
+      }
+      if (!import_puzzlink(link)) {
+        return { message: takePenpaError() || 'Penpa+ could not import this puzz.link link.' }
+      }
+      document.getElementById('saveinfotitle').value = puzzlink_title(link)
+      const solve = pu.maketext_solve()
+      return { data: solve.slice(solve.indexOf('#')) }
+    },
+
     // The grid types New grid offers, each `{ type, label, fields }`; see GRID_TYPES for a field.
     listGridTypes () {
       return Object.entries(GRID_TYPES).map(([type, { label, fields }]) => ({ type, label, fields: fields.map((field) => ({ ...field })) }))
