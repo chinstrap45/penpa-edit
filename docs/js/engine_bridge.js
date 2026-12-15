@@ -1350,6 +1350,19 @@
     return /^[1-9]\d*$/.test(columns) && /^[1-9]\d*$/.test(rows) ? null : DAMAGED_LINK
   }
 
+  // The title of an imported puzzle (#648): the link's genre and size, "Nurikabe 10×10". The fields are the ones puzzlink_import.js reads: a
+  // `v:` variant field and a `b` flag before the size are dropped.
+  function puzzlinkTitle (link) {
+    const fields = link.split('?')[1].split('/')
+    for (const flag of ['v:', 'b']) {
+      if (fields[1] === flag) {
+        fields.splice(1, 1)
+      }
+    }
+    const [genre, columns, rows] = fields
+    return `${genre.charAt(0).toUpperCase()}${genre.slice(1)} ${columns}×${rows}`
+  }
+
   // Imports a puzz.link-style link into the open board: null when it did, else the message of Penpa+'s popup.
   function puzzlinkImportFailure (link) {
     return import_puzzlink(link) ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
@@ -1647,7 +1660,7 @@
         // The Paste page has no board to keep.
         return { message: failure.replace(/\s*The board is unchanged\./, '') }
       }
-      document.getElementById(SHARE_FIELDS.title).value = puzzlink_title(link)
+      document.getElementById(SHARE_FIELDS.title).value = puzzlinkTitle(link)
       const solve = pu.maketext_solve()
       return { data: solve.slice(solve.indexOf('#')) }
     },
