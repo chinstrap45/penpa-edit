@@ -1,8 +1,7 @@
 # penpa-edit (caneff's fork of Penpa+)
 
 Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages from `master:/docs` at `https://chinstrap45.github.io/penpa-edit/`.
-The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) keep
-being merged; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
+The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
 The plan is the `/wayfinder` map on the tracker. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here (Chris,
 2026-11-09). It is released with the Shared MVP (Chris, 2026-11-22). The page names itself `Penpa (chinstrap45 fork)`, never `chinstrap45` alone
@@ -13,19 +12,21 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 - **Read `docs/agents.md` first**: upstream's architecture overview and its four rules for AI agents (minimal modifications, readability, no
   guessing, document new code). Rules 1-3 hold here; rule 4 yields to `CODING_STANDARDS.md` rule 6 (a description stays where it
   adds a fact). A worker meets rule 3's "ask" by stopping and reporting to its controller (Chris, 2026-11-24).
-- **Upstream**: the `upstream` remote is `swaroopg92/penpa-edit`, branch `master`. Its changes are merged into our `master`, never rebased.
-  A file we own is marked `merge=ours` in `.gitattributes`, so a merge keeps our side and upstream's change to it is ported by hand
-  or dropped (git has no built-in `ours` driver: only `upstream-merge.sh` passes one, with `git -c`; never write it to a config); every other upstream file follows `CODING_STANDARDS.md` § Upstream merges. Nothing ever goes back to upstream: no commit,
-  push or PR (Chris, 2026-11-13). `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
+- **Upstream**: the `upstream` remote is `swaroopg92/penpa-edit`, branch `master`. Nothing merges it on a schedule (Chris,
+  2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `master`, never a rebase, run as
+  `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
+  where both sides changed it; never write the driver to a config. Every other upstream file follows `CODING_STANDARDS.md`
+  § Upstream files. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
+  stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
-  `test/upstream-merge.test.mjs` read it. Every owned file not named below is only such a line. The ones that need prose:
+  `test/owned-files.test.mjs` read it. Every owned file not named below is only such a line. The ones that need prose:
   `.agents/` holds the skills' tracker, label and domain docs (upstream already has a `docs/agents.md`, so ours cannot be `docs/agents/`);
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
   and the name the pages speak in; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
   change notice, the autosave and the recorder subscribe to, none of them patching `Puzzle` for it (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
-  (the nightly upstream merge runs it, and the script's header says how, #431); `docs/edit.html` is the Setter page (#724, spec #723), built by the same script from `solve.html` with `EDIT_EDITS`, never edited by hand: the same `engine_bridge.js` and
+  (the script's header says how, #431); `docs/edit.html` is the Setter page (#724, spec #723), built by the same script from `solve.html` with `EDIT_EDITS`, never edited by hand: the same `engine_bridge.js` and
   `docs/ui/` (plus the setter's own cards and dialogs, which only it loads) run it with `window.solvePage.setterPage` set, which keeps an edit link in Edit mode and the clock, solved state, saved progress and crop off (`engine.isSetterPage`, `getLayer`, `setLayer`), and `openPenpa`'s `edit: true` opens it; `docs/gallery.html`, `docs/gallery.js` and
   `docs/gallery-puzzles.js` are the review page (#256: representative puzzles opened in `solve.html`, or `edit.html` for the built ones, at set sizes), `gallery-puzzles.js`
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
@@ -93,7 +94,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Narrowed**: `job-run --memory 14G --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
-  - The post-deploy step after every merge drain or `/implement` makes (the nightly upstream merge runs no check), from a
+  - The post-deploy step after every merge drain or `/implement` makes, from a
     checkout whose `docs/` is `origin/master`'s (`live/check-live.mjs`, #810): it waits for GitHub Pages to serve, byte for
     byte, the built pages and the files they and their style sheets name, reloads one Review page puzzle 60 times, and opens
     every Review page puzzle in both themes. It exits 1 on any failure.
@@ -102,13 +103,11 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   - `.github/workflows/nightly.yml` runs CI's jobs on `master` every night with the full set and files one issue on a failure, or comments on the open one (#268).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) for 30 minutes on a fresh seed each night, and files one `bug` + `needs-info` issue per new failure title or comments on the open one (#234); its manual dispatch has a `dry_run` input that prints the issues instead.
-  - `.github/workflows/upstream-merge.yml` merges upstream nightly and pushes only when both pass on the merged tree and it changes no expected file; it also files one `needs-triage` issue per upstream commit that touched an owned file (Chris, 2026-11-14).
-  - `.github/scripts/require-checks.sh` makes both jobs required on `master` and strict (#221: a PR must contain the current master, else GitHub reports it BEHIND), with the admin role able to bypass; the nightly posts their statuses on the commit it tested before it pushes.
+  - `.github/scripts/require-checks.sh` makes both jobs required on `master` and strict (#221: a PR must contain the current master, else GitHub reports it BEHIND), with the admin role able to bypass.
 - **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
   fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
   controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update
-  all"), which prints each file's change in plain words before it writes; every other change, and every change an
-  upstream merge brings, goes to Chris. CI's `expected-files` job fails a PR that changes an expected file no ticket it
+  all"), which prints each file's change in plain words before it writes; every other change goes to Chris. CI's `expected-files` job fails a PR that changes an expected file no ticket it
   closes listed before the fix started (the earliest author date of the PR's commits), passes a new recording, and posts
   each change in plain words as a PR comment. A ticket edit starts no run: re-run the job after one. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
@@ -128,6 +127,6 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **axe-core** is an approved dev dependency, for the solve page's WCAG AA contrast check (Chris, 2026-11-22).
 - **pngjs** is an approved dev dependency, to read a screenshot's pixels in the live tests (Chris, 2026-12-07).
 - **CI runs on GitHub Actions here**, an exception to the local-CI rule: the repo is public, so Actions minutes are free, and
-  the nightly upstream merge (#3) must run unattended (Chris, 2026-11-09).
+  the nightly workflows run unattended (Chris, 2026-11-09).
 - **The test plan** is `research/fork-audit-2026-11.md` § Test plan: each audit bug gets a red test, marked `todo` with its
   ticket until the fix lands.

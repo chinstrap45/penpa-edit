@@ -16,6 +16,9 @@ send work back upstream unless it is a trivial port (Chris, 2026-11-09).
 
 ## Consequences
 
+Amended 2026-12-15 (Chris, #815): the nightly upstream merge, its merge script and its triage issues are deleted, upstream
+not having moved since 2026-06-02. Where the text below names them, a merge is by hand (`AGENTS.md` § Upstream).
+
 - Upstream fixes to files we own are ported by hand or dropped; the nightly merge reports them.
 - Git has no built-in `ours` merge driver, so the upstream merge script alone names one, with `git -c merge.ours.driver=true merge`; nothing writes it to a config, which would make every local merge keep our side (#117).
 - The link format stays upstream's, so puzzle links keep working on both sites.

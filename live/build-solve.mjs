@@ -1,9 +1,8 @@
-// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so an upstream change to `index.html` reaches
-// the solve page at the next nightly upstream merge, which runs this script. Each edit names the exact text it
-// replaces, and that text must occur once in `index.html`: when upstream moves it, the build fails and says which edit,
+// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so a change to `index.html` reaches
+// the solve page. Each edit names the exact text it
+// replaces, and that text must occur once in `index.html`: when that text moves, the build fails and says which edit,
 // rather than shipping a page that silently lacks our part. `edit.html` is the solve page with `EDIT_EDITS` on top. To change our
-// part of a page, change EDITS or EDIT_EDITS and rerun this script; `test/build-solve.test.mjs` fails when the committed file differs from the build, and the nightly merge's
-// build failing pushes nothing and files the issue (`.github/scripts/upstream-merge.sh`).
+// part of a page, change EDITS or EDIT_EDITS and rerun this script; `test/build-solve.test.mjs` fails when the committed file differs from the build.
 // Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html and docs/edit.html)
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'

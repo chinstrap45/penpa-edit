@@ -38,8 +38,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `Penpa (chinstrap45 fork)`, never
   `chinstrap45` alone, and never ChinStrap, the setter name (`AGENTS.md` names the exceptions).
 - **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links (upstream's, and Zach Wegner's copy's) to the fork.
-- **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps merging. Not "core" or "backend".
-- **Owned file**: an upstream file the fork has taken over, marked `merge=ours`; a merge keeps our side.
+- **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps. Not "core" or "backend".
+- **Owned file**: a file of the fork's own, or an upstream one it has taken over, marked `merge=ours`: the lint reads
+  it, and a hand merge of upstream keeps our side.
 - **First release**: the fork's own-branded solve UI, live on Pages, solving everything Penpa+ solves.
 - **MVP**: the fork's solve page behind a flag, over the engine as it stands, on every grid type and mode; the first
   milestone before the First release. Not "prototype" (the throwaway variants on `prototype/solve-ui`).
