@@ -25,11 +25,14 @@ describe('the dialog locators', () => {
   })
 
   it('clicks a dialog footer button by its name', async () => {
-    const { dialog } = await openNewGrid()
+    const { page, dialog } = await openNewGrid()
+    // The open host reads as hidden, so the wait is on the role.
+    const shown = page.getByRole('dialog', { name: 'New grid' })
+    await shown.waitFor()
     // Create, the footer's first button, refuses this and leaves the dialog open, so only Close can hide it.
     await waInput(dialog, 'Columns').fill('0')
     await footerButton(dialog, 'Close').click()
-    await dialog.waitFor({ state: 'hidden' })
+    await shown.waitFor({ state: 'hidden' })
   })
 
   it('takes a footer button by its whole name only', async () => {
