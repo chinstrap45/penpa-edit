@@ -3,7 +3,7 @@
 // the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
+import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput } from './page.mjs'
 import { puzzleInPage } from './edit-load.mjs'
 import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
 import { gridInPage, penpaBoxValuesInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
@@ -21,7 +21,7 @@ async function choose (page, label, value) {
   await dialog(page).locator(`wa-option[value="${value}"]`).click()
   await select.evaluate((node) => node.listClosed)
 }
-const fillNumber = (page, label, value) => dialog(page).locator(`wa-input[label="${label}"] input`).fill(String(value))
+const fillNumber = (page, label, value) => waInput(dialog(page), label).fill(String(value))
 const press = async (page) => {
   await page.getByRole('button', { name: 'New grid' }).first().click()
   return dialog(page)

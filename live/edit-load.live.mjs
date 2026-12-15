@@ -2,7 +2,7 @@
 // puzzle Penpa+'s own page loads from them; a link that cannot be read shows a message and leaves the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE } from './page.mjs'
+import { barButton, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton } from './page.mjs'
 import { modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, savedIndexOf as indexOf, shadingInPage } from './setter-page.mjs'
@@ -24,8 +24,8 @@ const problem = (page) => dialog(page).getByRole('alert')
 
 async function submitLink (page, text) {
   await loadButton(page).click()
-  await dialog(page).locator('wa-input input').fill(text)
-  await dialog(page).getByRole('button', { name: 'Load', exact: true }).click()
+  await waInput(dialog(page), 'Link').fill(text)
+  await footerButton(dialog(page), 'Load').click()
 }
 
 describe('the Setter page\'s Load dialog', () => {
