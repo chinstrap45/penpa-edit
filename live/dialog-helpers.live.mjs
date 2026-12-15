@@ -20,8 +20,8 @@ async function openNewGrid () {
 describe('the dialog locators', () => {
   it('fills the wa-input with that label', async () => {
     const { dialog } = await openNewGrid()
-    await waInput(dialog, 'Columns').fill('7')
-    assert.equal(await dialog.locator('wa-input[label="Columns"]').evaluate((node) => node.value), '7')
+    await waInput(dialog, 'Rows').fill('7')
+    assert.equal(await dialog.locator('wa-input[label="Rows"]').evaluate((node) => node.value), '7')
   })
 
   it('clicks a dialog footer button by its name', async () => {
