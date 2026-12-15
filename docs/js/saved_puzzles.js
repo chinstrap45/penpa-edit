@@ -6,10 +6,8 @@ const SAVED_LIMIT = 100
 const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
 // A puzzle's entry, `{ link, history }` (an older one is the link data alone), and the name of the lock on it.
 const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
-// A thumbnail of the puzzle's board, a data URL. Its longer side is SAVED_THUMB_PX px at up to 2 device px each, twice the 48px box desk.css
-// shows it in, so it stays sharp.
+// A thumbnail of the puzzle's board, a data URL (boardThumbnail, progress_autosave.js).
 const SAVED_THUMB_KEY = (id) => `${SAVED_PUZZLE_KEY(id)}:thumb`
-const SAVED_THUMB_PX = 96
 // sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
 const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
 const SAVED_KINDS = ['edit', 'undo', 'restart']
@@ -73,19 +71,6 @@ const SavedPuzzles = (function () {
   function noticeFailure (what, err) {
     console.warn(`saved puzzles: ${what}:`, err)
     tell(`Could not ${what}: ${err?.message ?? err}`)
-  }
-
-  // Penpa+ fills its canvas white in both themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
-  function boardThumbnail () {
-    const board = pu.canvas
-    const scale = SAVED_THUMB_PX * Math.min(window.devicePixelRatio, 2) / Math.max(board.width, board.height)
-    const small = document.createElement('canvas')
-    small.width = Math.round(board.width * scale)
-    small.height = Math.round(board.height * scale)
-    const context = small.getContext('2d')
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(board, 0, 0, small.width, small.height)
-    return small.toDataURL('image/webp')
   }
 
   // Best effort: a thumbnail left behind is never shown for another puzzle, since an id is not used twice.
