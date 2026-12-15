@@ -221,7 +221,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     const bare = await openBare()
     t.after(() => bare.context.close())
     await pasteLink(bare, NURIKABE)
-    assert.equal(await bare.page.evaluate(() => pu.checkall_status()), true, 'no answer check is set')
+    assert.equal(await bare.page.evaluate(() => location.hash.includes('&a=')), false, 'the link carries no answer')
     assert.equal(await bare.page.evaluate(() => engine.getState().solved), false)
     await settleTo(() => bare.page.evaluate(() => engine.getTimer().seconds > 0 && !engine.getTimer().paused), true, 'the clock runs')
   })
