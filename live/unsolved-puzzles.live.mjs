@@ -144,11 +144,12 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await saveNow(page)
     const marks = (await board(page)).entered
     const oldest = (await index(page))[0]
+    await loadLink(page, await titledLink('The newest', AUTHOR))
+    // After the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that write lands (#834).
     await page.evaluate(async (oldest) => {
       const filler = Array.from({ length: UNSOLVED_LIMIT - 1 }, (_, i) => ({ hash: `penpa_filler${i}`, data: '#m=solve&p=x', title: `Filler ${i}`, author: '', changed: i + 1, puzzleId: `id${i}` }))
       await localforage.setItem(UNSOLVED_INDEX_KEY, [...filler, oldest])
     }, oldest)
-    await loadLink(page, await titledLink('The newest', AUTHOR))
     await setTool(page, { mode: 'number', submode: '1' })
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
