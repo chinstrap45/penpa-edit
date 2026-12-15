@@ -28,7 +28,8 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-// Launches one Chromium before a file's tests and closes it after them, and fails any test during which a page
+// Launches one Chromium before a file's tests and closes it after them, closes any context a test opened and left open
+// (one made in a `before` hook is older than the test and stays), and fails any test during which a page
 // it opened raised a page error or logged a `console.error`. The check is registered inside an `after` hook, which node
 // runs last, so an error a test's own `t.after` hook (the context's close) raises is caught too; an `afterEach` runs before those.
 // The hooks run with the file's other top-level hooks, so a test reads `browser()` in a `describe`'s hooks or tests,
@@ -37,6 +38,8 @@ export function useBrowser () {
   let browser
   before(async () => { browser = await chromium.launch() })
   beforeEach((t) => {
+    const open = new Set(browser.contexts())
+    t.after(() => Promise.all(browser.contexts().filter((context) => !open.has(context)).map((context) => context.close())))
     t.after(() => {
       t.after(() => assert.deepEqual(takePageErrors(), [], 'no page error or console.error'))
     })
