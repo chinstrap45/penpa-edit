@@ -81,8 +81,13 @@ describe('node live/run-narrowed.mjs', () => {
 })
 
 describe('AGENTS.md', () => {
-  it('names the narrowed command on a Narrowed line', () => {
-    const text = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')
-    assert.match(text, /^- \*\*Narrowed\*\*: `node live\/run-narrowed\.mjs --changed origin\/master`/m)
+  const text = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')
+
+  it('names the narrowed command on a Narrowed line, under a job-run memory cap', () => {
+    assert.match(text, /^- \*\*Narrowed\*\*: `job-run --memory \d+G [^`]*-- node live\/run-narrowed\.mjs --changed origin\/master`/m)
+  })
+
+  it('tells a worker the memory cap on the Seam line, where the 4G default kills the run (#813)', () => {
+    assert.match(text, /^- \*\*Seam\*\*: [^\n]*job-run --memory \d+G/m)
   })
 })
