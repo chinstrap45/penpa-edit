@@ -159,7 +159,7 @@ async function barAt (page, width) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
-const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Set a puzzle', 'Cards', 'Settings']
+const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Settings']
 const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
 
 // At each width, reads the bar with no trial and two deep, and checks the words, the buttons' size and their places stay.

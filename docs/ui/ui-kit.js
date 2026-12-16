@@ -5,8 +5,8 @@
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
   const CUT_SLACK_PX = 0.01
-  // How long an Undo notice stays up.
-  const UNDO_VISIBLE_MS = 8000
+  // How long a passing notice stays up.
+  const NOTICE_VISIBLE_MS = 8000
 
   function el (tag, attrs = {}, children = []) {
     const node = document.createElement(tag)
@@ -113,6 +113,17 @@
     return { dialog, say }
   }
 
+  // Copies what `read` returns, the `name` link, and resolves what the page says of it: `{ text, message, failed }`.
+  async function copyLink (name, read) {
+    try {
+      const text = read()
+      await navigator.clipboard.writeText(text)
+      return { text, message: `Copied the ${name} link.`, failed: false }
+    } catch (err) {
+      return { text: '', message: `Could not copy the ${name} link: ${err.message}`, failed: true }
+    }
+  }
+
   function textButton (text, tooltip, onClick) {
     const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' }, [text])
     node.addEventListener('click', onClick)
@@ -192,5 +203,5 @@
     }
   }
 
-  window.uiKit = { UNDO_VISIBLE_MS, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
 })()

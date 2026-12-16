@@ -1,7 +1,7 @@
 (function () {
   'use strict'
 
-  const { UNDO_VISIBLE_MS, el, onDeskReady, readStored } = window.uiKit
+  const { NOTICE_VISIBLE_MS, el, onDeskReady, readStored } = window.uiKit
   const { toolKey, toolOfKey } = window.toolGuide
 
   const STORAGE_KEY = 'chinstrap.pinPresets'
@@ -166,7 +166,7 @@
       undoRow.replaceChildren(el('span', {}, [message]), undo)
       clearOnListClose = untilListCloses
       undoDeleteByKey = untilListCloses ? () => undo.click() : null
-      undoTimer = setTimeout(clearUndo, UNDO_VISIBLE_MS)
+      undoTimer = setTimeout(clearUndo, NOTICE_VISIBLE_MS)
     }
 
     function toggleStar (preset) {
