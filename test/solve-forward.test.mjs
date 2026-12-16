@@ -108,3 +108,46 @@ describe('the Setter page\'s puzz.link test', () => {
     assert.equal(ours[1], penpas[1])
   })
 })
+
+describe('the link origin, `o` (#828)', () => {
+  // penpaLink runs in a vm context, so its objects are copied into this one's before they are compared.
+  const originOf = (data) => ({ ...link.originOf(data) })
+
+  it('is read from the part that holds the parameters', () => {
+    assert.deepEqual(originOf('#m=solve&p=abc&o=2,13'), { row: 2, col: 13 })
+    assert.deepEqual(originOf('?m=solve&p=abc&o=0,0#m=edit&o=5,5'), { row: 0, col: 0 })
+  })
+
+  it('is none for a missing or malformed value', () => {
+    for (const value of ['', '&o=garbage', '&o=1', '&o=1,', '&o=-1,0', '&o=1.5,2', '&o=1,2,3', '&o', '&o=1e1,2']) {
+      assert.equal(link.originOf(`#m=solve&p=abc${value}`), null, value)
+    }
+  })
+
+  it('is written where it is read, on a full address, and leaves a link with no origin as it was', () => {
+    const origin = { row: 2, col: 3 }
+    assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc', origin), 'https://x.test/solve.html#m=solve&p=abc&o=2,3')
+    assert.equal(link.withOrigin('https://x.test/solve.html?p=abc#m=edit', origin), 'https://x.test/solve.html?p=abc&o=2,3#m=edit')
+    assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc', null), 'https://x.test/solve.html#m=solve&p=abc')
+    assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc', undefined), 'https://x.test/solve.html#m=solve&p=abc')
+  })
+
+  it('leaves an address with no parameters unchanged', () => {
+    const origin = { row: 2, col: 3 }
+    for (const address of ['https://x.test/solve.html', 'https://x.test/solve.html?fbclid=1', 'https://x.test/solve.html#']) {
+      assert.equal(link.withOrigin(address, origin), address, address)
+    }
+  })
+
+  it('replaces any `o` already in the parameter part, leaving the other part alone', () => {
+    const origin = { row: 2, col: 3 }
+    assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc&o=1,1', origin), 'https://x.test/solve.html#m=solve&p=abc&o=2,3')
+    assert.equal(link.withOrigin('https://x.test/solve.html#o=1,1&m=solve&p=abc', origin), 'https://x.test/solve.html#m=solve&p=abc&o=2,3')
+    const query = link.withOrigin('https://x.test/solve.html?m=solve&p=abc&o=1,1#m=edit&o=5,5', origin)
+    assert.equal(query, 'https://x.test/solve.html?m=solve&p=abc&o=2,3#m=edit&o=5,5')
+    assert.deepEqual(originOf(query.slice(query.indexOf('?'))), origin)
+    const hash = link.withOrigin('https://x.test/solve.html?fbclid=1&o=9,9#m=solve&p=abc&o=1,1', origin)
+    assert.equal(hash, 'https://x.test/solve.html?fbclid=1&o=9,9#m=solve&p=abc&o=2,3')
+    assert.deepEqual(originOf(hash.slice(hash.indexOf('?'))), origin)
+  })
+})

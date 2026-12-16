@@ -143,7 +143,7 @@
       copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true }, NOTICE_VISIBLE_MS)
     }
     const copyReplay = iconButton(ICONS.link, 'Copy replay link', async () => {
-      const { message, failed } = await copyLink('replay', () => engine.getReplayLink())
+      const { message, failed } = await copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
       tellCopy(message, failed)
     })
 

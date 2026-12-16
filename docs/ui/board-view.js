@@ -57,6 +57,8 @@
     first: 'Click the first labelled cell · Esc',
     last: 'Click the last labelled cell · Esc'
   }
+  // Read now, since the Setter page takes the link out of its address once it has loaded it.
+  const linkOrigin = window.penpaLink.originOf(location.search + location.hash)
   // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
   const LABEL_MATCH_PX = 1
 
@@ -531,8 +533,19 @@
   const savedPickInGrid = () => savedInGrid(originStore, (p, size) => p.row < size.rows && p.col < size.columns, (p) => `row ${p.row}, column ${p.col}`, 'no pick')
   const savedRangeInGrid = () => savedInGrid(rangeStore, (r, size) => r.row2 < size.rows && r.col2 < size.columns, (r) => `rows ${r.row1} to ${r.row2}, columns ${r.col1} to ${r.col2}`, 'no range')
 
-  // The pick the labels count from: the cell the pointer is over in pick mode, else the saved one. The range's pick mode leaves the count alone.
-  const shownPick = () => (isPicking && !isPickingRange && pointed) || savedPickInGrid()
+  // The link's origin, or none off a square-cell grid or outside the grid. Never saved.
+  function linkOriginInGrid () {
+    const size = linkOrigin ? gridSize() : null
+    return size && linkOrigin.row < size.rows && linkOrigin.col < size.columns ? linkOrigin : null
+  }
+
+  // Row 1, column 1 as this puzzle has it: the solver's saved pick, else the open link's.
+  const originInForce = () => savedPickInGrid() ?? linkOriginInGrid()
+
+  const withOrigin = (link) => window.penpaLink.withOrigin(link, originInForce())
+
+  // The pick the labels count from: the cell the pointer is over in pick mode, else the one in force. The range's pick mode leaves the count alone.
+  const shownPick = () => (isPicking && !isPickingRange && pointed) || originInForce()
 
   const rangeBetween = (a, b) => ({ row1: Math.min(a.row, b.row), col1: Math.min(a.col, b.col), row2: Math.max(a.row, b.row), col2: Math.max(a.col, b.col) })
 
@@ -689,7 +702,7 @@
     redrawAndRefit()
   }
 
-  // Forgets this puzzle's pick: label 1 goes back to where "Number the inner grid only" puts it.
+  // Forgets this puzzle's pick: label 1 goes back to the open link's origin if any, else to where "Number the inner grid only" puts it.
   function resetPick () {
     originStore.forget()
     redrawAndRefit()
@@ -932,6 +945,7 @@
     startRange,
     resetRange,
     pickRefusal,
+    withOrigin,
     SIZE_CHOICES,
     SIZE_HINT,
     getLook,
