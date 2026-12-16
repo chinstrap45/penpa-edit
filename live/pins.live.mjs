@@ -683,7 +683,7 @@ describe('the pins across puzzles', () => {
     }
   })
 
-  it('on the Setter page start from the Tab set, not the pins last used on the solve page', async () => {
+  it('on the Setter page start from the Tab set, not the pins last used on the solve page, and leave them be', async () => {
     const first = await openSolve(['Line Normal', 'Sudoku Corner'])
     try {
       const { page } = first
@@ -692,6 +692,11 @@ describe('the pins across puzzles', () => {
       const editAddress = page.url().split(/[?#]/)[0].replace('solve.html', 'edit.html')
       await reopen(page, editAddress + await editLinkOfNewBoard(browser(), { columns: 4 }))
       await settleTo(() => chipNames(page), [])
+      // Opening the Setter page leaves the solve page's last pins alone.
+      const solveAddress = editAddress.replace('edit.html', 'solve.html')
+      const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface', 'Special'], size: 5 })
+      await reopen(page, solveAddress + other)
+      await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins the solve page left, after the Setter page opened')
     } finally {
       await first.context.close()
     }
