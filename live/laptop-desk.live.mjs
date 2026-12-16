@@ -320,6 +320,7 @@ describe('the top bar on a laptop screen', () => {
       Restart: 'Restart',
       Pause: 'Pause F4',
       'Penpa+': 'Open this puzzle in Penpa+',
+      'Copy replay link': 'Copy replay link',
       'Set a puzzle': 'Start a new puzzle on the Setter page',
       Cards: 'Cards',
       'Board coordinates': 'Board coordinates',

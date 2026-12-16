@@ -1841,6 +1841,19 @@
       }
     },
 
+    // Penpa+'s replay link of the solve so far. It names index.html, since solve.html hides Penpa+'s replay player, and carries the
+    // mark that keeps index.html from forwarding it back.
+    // MVP gap: calls Penpa+'s `pu.maketext_replay()`, which writes its failure into the link instead of throwing.
+    getReplayLink () {
+      boardCanvas()
+      const link = pu.maketext_replay()
+      if (link.includes('&r=penpaerror')) {
+        throw new Error('engine.getReplayLink: Penpa+ could not encode the replay')
+      }
+      const data = link.slice(link.search(/[?#]/))
+      return new URL('index.html', link).href + window.penpaLink.withMark(data)
+    },
+
     // The Setter page's answer check, as Penpa+ keeps it: `ticked` is the id of each box of its answer check table that is ticked (`sol_*` for
     // One answer, `sol_or_*` for Several answers) and `several` is whether the check reads as Several answers, as Penpa+ decides it: no
     // One answer box ticked and one Several box ticked. Nothing ticked is no answer check, and then `several` is false.
