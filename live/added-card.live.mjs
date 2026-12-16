@@ -8,6 +8,9 @@ import { LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleS
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
+const SHORT = { width: 1366, height: 560 }
+// desk.js's least height of an added card.
+const ADDED_MIN_HEIGHT_PX = 80
 const ADDED = { id: 'extra', title: 'Extra' }
 const NAMES = [...CARDS, ADDED.title]
 
@@ -114,6 +117,21 @@ describe('a card added by another script', () => {
     await reload(page)
     await addCard(page)
     assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+  })
+
+  it('scrolls inside, down to its least height, in a column short of room', async () => {
+    const page = await open()
+    await page.setViewportSize(SHORT)
+    await page.evaluate((options) => window.deskReady.then((desk) => {
+      desk.addCard(options).append(...Array.from({ length: 60 }, (_, i) => Object.assign(document.createElement('p'), { textContent: `Line ${i}` })))
+    }), { ...ADDED, column: 'left' })
+    const card = page.getByRole('region', { name: ADDED.title, exact: true })
+    const sizes = await card.evaluate((node) => {
+      const body = node.querySelector('.ui-body')
+      const column = node.parentElement
+      return { height: node.offsetHeight, scrolls: body.scrollHeight > body.clientHeight, columnFits: column.scrollHeight <= column.clientHeight }
+    })
+    assert.deepEqual({ ...sizes, height: sizes.height >= ADDED_MIN_HEIGHT_PX }, { height: true, scrolls: true, columnFits: true }, JSON.stringify(sizes))
   })
 
   it('refuses an id a built-in card has, or one already added', async () => {
