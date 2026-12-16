@@ -5,6 +5,8 @@ window.penpaLink = (() => {
   const MARK_KEY = 'ui'
   const MARK_VALUE = 'penpa'
   const MARK = `${MARK_KEY}=${MARK_VALUE}`
+  // The fork's own parameter: the cell the setter picked as Row 1, column 1, as `<row>,<col>`. Penpa+ reads its parameters by name and ignores it.
+  const ORIGIN_KEY = 'o'
   // Upstream's address, Zach Wegner's copy of it, the fork's, and the fork's address before the move, kept so a link shared then still opens.
   const ORIGINS = ['https://swaroopg92.github.io', 'https://zwegner.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
   const PATH = '/penpa-edit/'
@@ -50,17 +52,31 @@ window.penpaLink = (() => {
     return isEditLink(data) ? `edit.html${data}` : null
   }
 
-  function withMark (data) {
-    // A link with no parameters is forwarded nowhere, so there is nothing to keep on this page.
-    if (parameterText(data) === '' || isMarked(data)) {
-      return data
-    }
-    // The mark goes where parameterText reads the parameters: the end of the query, or of the `#` data.
+  // `item` goes where parameterText reads the parameters: the end of the query, or of the `#` data.
+  function append (data, item) {
     const [query, hashData] = splitAtHash(data)
     if (queryHoldsPuzzle(query)) {
-      return `${query}&${MARK}${hashData}`
+      return `${query}&${item}${hashData}`
     }
-    return `${query}${hashData}&${MARK}`
+    return `${query}${hashData}&${item}`
+  }
+
+  // A link with no parameters is forwarded nowhere, so there is nothing to keep on this page.
+  const withMark = (data) => parameterText(data) === '' || isMarked(data) ? data : append(data, MARK)
+
+  // `{ row, col }`, or null for no `o` or one that is not two whole numbers.
+  function originOf (data) {
+    const match = /^(\d+),(\d+)$/.exec(param(data, ORIGIN_KEY) ?? '')
+    return match === null ? null : { row: Number(match[1]), col: Number(match[2]) }
+  }
+
+  // The full address `link` with `origin` in it, or `link` itself when there is none.
+  function withOrigin (link, origin) {
+    if (origin === null) {
+      return link
+    }
+    const start = link.search(/[?#]/)
+    return link.slice(0, start) + append(link.slice(start), `${ORIGIN_KEY}=${origin.row},${origin.col}`)
   }
 
   function withoutMark (data) {
@@ -81,7 +97,7 @@ window.penpaLink = (() => {
     return param(data, 'p') === undefined ? null : '#' + parameterText(data)
   }
 
-  return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, withoutMark, puzzleDataOfLink }
+  return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, withoutMark, originOf, withOrigin, puzzleDataOfLink }
 })()
 
 // Forwards an edit link to edit.html as well as a solve link to solve.html, by location.replace, so Back does not return here.
