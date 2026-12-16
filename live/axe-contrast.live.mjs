@@ -118,7 +118,7 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(theme)
       t.after(() => context.close())
       await openSettings(page)
-      for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']) {
+      for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help', 'About']) {
         await showSection(page, section)
         await page.mouse.move(0, 0)
         await animationsDone(page)

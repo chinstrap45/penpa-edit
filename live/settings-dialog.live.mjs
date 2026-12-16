@@ -33,7 +33,7 @@ const CONTROLS = [
   { name: 'local_storage', section: 'Progress', toggle: 'Save progress in this browser', from: true, to: false },
   { name: 'auto_save_history', section: 'Progress', toggle: 'Save a copy to the browser history on every save', from: false, to: true },
   { name: 'reload_button', section: 'Progress', toggle: 'Ask before leaving the page', from: false, to: true },
-  { name: 'shortcuts_enabled', section: 'Help', toggle: 'Z, X, C, V, B and N shortcuts', from: true, to: false }
+  { name: 'shortcuts_enabled', section: 'Keyboard', toggle: 'Z, X, C, V, B and N shortcuts', from: true, to: false }
 ]
 
 const openSolve = (query = AKARI_SOLVE, options = {}) => openSolvePage(browser(), query, { served: true, ...options })
@@ -132,7 +132,7 @@ describe('engine.getSettings and engine.setSetting', () => {
   }
 })
 
-const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About']
+const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help', 'About']
 const LAPTOP = { width: 1366, height: 768 }
 const HELP_TIPS = [
   'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
@@ -160,7 +160,7 @@ const rowLines = (page) => page.evaluate(() => [...document.querySelectorAll('wa
   .map((row) => [getComputedStyle(row).borderTopWidth, getComputedStyle(row).borderBottomWidth]))
 
 describe('the Settings dialog', () => {
-  it('has a rail of six sections and opens on Board every time', async (t) => {
+  it('has a rail of seven sections and opens on Board every time', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await openSettings(page)
@@ -179,7 +179,7 @@ describe('the Settings dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await openSettings(page)
-    await page.getByRole('tab', { name: 'Board' }).focus()
+    await page.getByRole('tab', { name: 'Board', exact: true }).focus()
     const at = async () => ({ chosen: await chosenSections(page), focused: await page.evaluate(() => document.activeElement.textContent) })
     const steps = [['ArrowDown', 'Checking'], ['ArrowUp', 'Board'], ['ArrowUp', 'About'], ['ArrowDown', 'Board']]
     for (const [key, section] of steps) {
@@ -187,7 +187,7 @@ describe('the Settings dialog', () => {
       assert.deepEqual(await at(), { chosen: [section], focused: section }, `${key} to ${section}`)
     }
     await showSection(page, 'Page')
-    assert.deepEqual(await page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.tabIndex)), [-1, -1, -1, 0, -1, -1], 'Tab stops on the chosen section alone')
+    assert.deepEqual(await page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.tabIndex)), [-1, -1, -1, 0, -1, -1, -1], 'Tab stops on the chosen section alone')
   })
 
   it('keeps one size whatever the section, scrolls only the section, and fits a 1366x768 window', async (t) => {
@@ -224,9 +224,13 @@ describe('the Settings dialog', () => {
     assert.equal(await own.getByRole('combobox', { name: 'Theme', exact: true }).count(), 1)
     assert.equal(await own.getByRole('button', { name: 'Reset layout' }).count(), 1)
     assert.equal(await own.getByRole('button', { name: 'Show the welcome' }).count(), 0)
+    const keyboard = await showSection(page, 'Keyboard')
+    assert.equal(await keyboard.getByRole('switch', { name: 'Z, X, C, V, B and N shortcuts' }).count(), 1)
+    assert.equal(await keyboard.getByRole('button', { name: 'Keyboard shortcuts' }).count(), 1)
+    assert.deepEqual(await keyboard.locator('wa-switch, wa-button').allTextContents(), ['Z, X, C, V, B and N shortcuts', 'Keyboard shortcuts'])
     const help = await showSection(page, 'Help')
-    assert.equal(await help.getByRole('switch', { name: 'Z, X, C, V, B and N shortcuts' }).count(), 1)
-    assert.equal(await help.getByRole('button', { name: 'Keyboard shortcuts' }).count(), 1)
+    assert.equal(await help.getByRole('switch').count(), 0)
+    assert.equal(await help.getByRole('button', { name: 'Keyboard shortcuts' }).count(), 0)
     assert.equal(await help.getByRole('button', { name: 'Show the welcome' }).count(), 1)
     assert.deepEqual(await help.getByRole('listitem').allTextContents(), HELP_TIPS)
     const about = await showSection(page, 'About')
@@ -238,7 +242,7 @@ describe('the Settings dialog', () => {
     const { context, page } = await openSolve(await importLink('nurikabe'))
     t.after(() => context.close())
     await openSettings(page)
-    for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Help']) {
+    for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help']) {
       await showSection(page, section)
       const lines = await rowLines(page)
       assert.deepEqual(lines, lines.map((row, i) => [i === 0 ? '0px' : '1px', '0px']), section)

@@ -139,7 +139,7 @@ describe('the solve page beside the setter settings', () => {
       assert.equal(await barButton(solve.page, 'Tab set').count(), 0)
       assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)
       await openSettings(solve.page)
-      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Board', 'Checking', 'Progress', 'Page', 'Help', 'About'])
+      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help', 'About'])
     } finally {
       await solve.context.close()
     }
