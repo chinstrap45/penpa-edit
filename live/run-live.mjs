@@ -1,7 +1,8 @@
 // Runs the live files a change needs. A change to an input of the engine side (a file `docs/index.html`
 // loads, or one the engine side's tests import or read) runs the full set, but the fuzz only when a changed file is an
-// input of the fuzz (`fuzzInputs`); any other change off the skip list runs every live file but the engine side's; a change made only of skip-list paths runs every live file but the safety net's. An
-// empty change, a run with no `--base`, and a detection that fails run the full set.
+// input of the fuzz (`fuzzInputs`); any other change off the skip list runs every live file but the engine side's; a
+// change made only of skip-list paths runs every live file but the safety net's. An empty change, a run with no
+// `--base`, and a detection that fails run the full set.
 // Usage: node live/run-live.mjs [--base <ref>] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
 //   --part <k>/<n>  runs the k-th of n parts
@@ -40,8 +41,9 @@ export const ENGINE_PAGE = 'docs/index.html'
 
 export const FUZZ_FILE = 'live/fuzz.live.mjs'
 
-// The one script of the page the fuzz plants its bugs in.
-const FUZZ_PLANTED = 'docs/js/class_p.js'
+// The page scripts the fuzz reads itself: `class_p.js`, which it plants its bugs in, and `solve_forward.js`, which
+// `live/penpa-link.mjs` runs for `live/page.mjs`.
+const FUZZ_SCRIPTS = ['docs/js/class_p.js', 'docs/js/solve_forward.js']
 
 // What runs the engine side besides its page and its tests: the dependencies, the CI job and action that run the live
 // files, and this selection. A path ending in `/` holds everything under it.
@@ -53,11 +55,11 @@ const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (/^live\/[^/]+\.live\.mjs$/.test(path) && !SAFETY_NET_FILES.includes(path))
 
-export function chooseLiveFiles (changed, allFiles, inputs, fuzzInputs) {
+export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet) {
   if (changed.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
   const input = changed.find((path) => isInput(path, inputs))
   if (input) {
-    const fuzzed = changed.find((path) => isInput(path, fuzzInputs))
+    const fuzzed = changed.find((path) => isInput(path, fuzzSet))
     if (fuzzed) return { files: allFiles, reason: `${fuzzed} is an input of the engine side: the full set` }
     return {
       files: allFiles.filter((file) => file !== FUZZ_FILE),
@@ -144,11 +146,11 @@ export function engineInputs (root, liveFiles) {
     ENGINE_FILES.filter((file) => liveFiles.includes(file)))
 }
 
-// The fuzz's inputs, a part of the engine side's: the script it plants in, what it imports and names, and
+// The fuzz's inputs, a part of the engine side's: `FUZZ_SCRIPTS`, what it imports and names, and
 // `ENGINE_HARNESS`. Its page loads the engine's other scripts too; a change to one of them alone is left to the
 // nightly's full set.
 export function fuzzInputs (root, liveFiles) {
-  return withImports(root, [FUZZ_PLANTED, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
+  return withImports(root, [...FUZZ_SCRIPTS, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
 }
 
 export function partOf (files, k, n) {
@@ -169,15 +171,15 @@ function changedSince (ref) {
 // The files `chooseLiveFiles` picks for the change since `ref`; when the change or the engine side's inputs cannot be
 // read, the full set, saying why, so a broken detection never skips a test.
 function detect (ref, all) {
-  let changed, inputs, fuzzed
+  let changed, inputs, fuzzSet
   try {
     changed = changedSince(ref)
     inputs = engineInputs('.', all)
-    fuzzed = fuzzInputs('.', all)
+    fuzzSet = fuzzInputs('.', all)
   } catch (err) {
     return { files: all, reason: `change detection failed (${err.message.split('\n')[0]}): the full set` }
   }
-  return chooseLiveFiles(changed, all, inputs, fuzzed)
+  return chooseLiveFiles(changed, all, inputs, fuzzSet)
 }
 
 function main () {

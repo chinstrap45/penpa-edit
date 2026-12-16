@@ -38,7 +38,7 @@ describe('chooseLiveFiles', () => {
   })
 
   for (const path of ['docs/js/class_p.js', `${RECORDINGS_DIR}value/a.json`, 'live/fuzz.live.mjs', 'live/fuzz.mjs',
-    'live/replay.mjs', 'live/page.mjs', 'live/canonical-state.mjs', 'live/settle.mjs', 'live/recordings.mjs',
+    'live/replay.mjs', 'live/page.mjs', 'docs/js/solve_forward.js', 'live/canonical-state.mjs', 'live/settle.mjs', 'live/recordings.mjs',
     'live/run-live.mjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml',
     '.github/actions/setup-tests/action.yml']) {
     it(`runs the full set for a change to ${path}`, () => {
@@ -74,6 +74,13 @@ describe('chooseLiveFiles', () => {
       assert.match(reason, /no changed file is an input of the engine side/)
     })
   }
+
+  // The script the fuzz plants in is named a second time in `run-live.mjs`; this ties the two together.
+  it('counts every docs/ file the fuzz itself names among its inputs', () => {
+    const named = [...readFileSync(join(REPO, FUZZ_FILE), 'utf8').matchAll(/new URL\('\.\.\/(docs\/[^']+)'/g)].map((m) => m[1])
+    assert.ok(named.length > 0, `${FUZZ_FILE} names no docs/ file`)
+    assert.deepEqual(named.filter((path) => !FUZZ_INPUTS.has(path)), [])
+  })
 
   it('runs the full set for an empty change', () => {
     const { files, reason } = choose([])
