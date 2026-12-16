@@ -73,6 +73,7 @@
       "removeThumbnailAt",
       "solvedMarkKey",
       "savetext_clone",
+      "settingsStore",
       "set_circle_style",
       "set_font_style",
       "set_genre_tags",

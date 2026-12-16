@@ -2,7 +2,7 @@
 // from screenshots: the dimming is a CSS filter, so no canvas pixel holds it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, BRIGHTNESS_KEY, closeSettings, DESK_SIZE, flipSettingsSwitch, openSettings, openSolvePage, showSection, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
+import { boardCanvasInPage, closeSettings, DESK_SIZE, flipSettingsSwitch, openSettings, openSolvePage, showSection, useBrowser, waitForDesk, WCAG_AA_TEXT, saveSetting } from './page.mjs'
 import { SLACK_PX, SWITCH, bandsInPage, bodyViewInPage, isInside, boardLinkOf, drawnContrasts, screenshotPixels, shownLabels, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -129,10 +129,10 @@ describe('the board\'s brightness in the dark theme', () => {
     assert.equal(await chosen(page), '76%')
   })
 
-  for (const stored of ['50', '"76"', 'dim']) {
-    it(`reads a stored ${stored} as 92%`, async (t) => {
+  for (const stored of [50, '76', 'dim']) {
+    it(`reads a stored ${JSON.stringify(stored)} as 92%`, async (t) => {
       const page = await open(t, { theme: 'dark' })
-      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [BRIGHTNESS_KEY, stored])
+      await saveSetting(page, 'boardBrightness', stored)
       await page.reload()
       await waitForDesk(page)
       await assertBoardAt(page, 92)

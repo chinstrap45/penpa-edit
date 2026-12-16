@@ -6,10 +6,9 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, readStored } = window.uiKit
+  const { el, onDeskReady, readSetting } = window.uiKit
 
   // The Saved puzzles ids of the puzzles whose drawn layers were ticked once already, so a setter's own unticking is kept through a reload.
-  const TICKED_ONCE_KEY = 'chinstrap-edit-answer-ticked-v1'
 
   // `implies` marks an option whose box Penpa+ reads as the layer's own check, so ticking it alone checks the layer.
   const option = (name, and, or, implies = false) => ({ name, and, or, implies })
@@ -74,7 +73,7 @@
     // keeps it. Either settles the puzzle, whose ticks are the setter's from then on.
     function tickOnce () {
       const id = engine.savedPuzzles.currentId()
-      const done = readStored(TICKED_ONCE_KEY, (stored) => Array.isArray(stored), [], 'a list of Saved puzzles ids')
+      const done = readSetting('answerTicked', (stored) => Array.isArray(stored), [], 'a list of Saved puzzles ids')
       if (done.includes(id)) {
         return
       }
@@ -87,7 +86,7 @@
         apply(drawnIds(drawn, several))
       }
       const listed = new Set(engine.savedPuzzles.list().map((entry) => entry.id))
-      localStorage.setItem(TICKED_ONCE_KEY, JSON.stringify([...done.filter((kept) => listed.has(kept)), id]))
+      settingsStore.set('answerTicked', [...done.filter((kept) => listed.has(kept)), id])
     }
 
     function box (id, ticked, onChange) {

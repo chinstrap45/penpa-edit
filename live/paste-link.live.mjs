@@ -2,7 +2,7 @@
 // The box is read by role and accessible name; the board it opens is read through `engine`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, THEME_KEY, WELCOME_KEY, WELCOME_SEEN, typedDigits, useBrowser, SITE_NAME } from './page.mjs'
+import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -144,7 +144,7 @@ describe('the paste page\'s look (#193)', () => {
     it(`shows the error below the box, in the ${theme} theme's danger colours`, async (t) => {
       const bare = await openBare()
       t.after(() => bare.context.close())
-      await bare.page.evaluate(([key, t]) => localStorage.setItem(key, t), [THEME_KEY, theme])
+      await saveSetting(bare.page, 'theme', theme)
       await bare.page.reload()
       await bare.box.fill('hello')
       await bare.open.click()
@@ -162,7 +162,7 @@ describe('the paste page\'s look (#193)', () => {
     it(`follows the saved ${theme} theme: page, card and text`, async (t) => {
       const bare = await openBare()
       t.after(() => bare.context.close())
-      await bare.page.evaluate(([key, t]) => localStorage.setItem(key, t), [THEME_KEY, theme])
+      await saveSetting(bare.page, 'theme', theme)
       await bare.page.reload()
       await bare.page.getByRole('textbox', { name: 'Penpa+ link' }).waitFor()
       const mean = ([r, g, b]) => (r + g + b) / 3
@@ -208,7 +208,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
 
   async function pasteLink (bare, link) {
     // The welcome tour would cover the board a test then clicks.
-    await bare.page.evaluate(([key, seen]) => localStorage.setItem(key, seen), [WELCOME_KEY, WELCOME_SEEN])
+    await saveSetting(bare.page, 'welcomeSeen', true)
     await pasteAndOpen(bare, link)
     await bare.page.getByRole('region', { name: 'Board' }).waitFor()
     await bare.page.evaluate(() => engine.ready)

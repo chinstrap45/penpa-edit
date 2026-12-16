@@ -195,16 +195,14 @@ export const barButton = (page, name) => {
   return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
 }
 
-export const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
 // The free desk's layout, which the docked desk never reads.
 export const FREE_LAYOUT_KEY = 'chinstrap-solve-layout-v1'
-// The end of the key desk.js keeps each closed card under.
+// The end of the key each closed card had before the settings store.
 export const CLOSED_KEY_SUFFIX = '-closed-v1'
 
+// The keys the theme and the seen welcome had before the settings store (docs/js/settings_store.js), which a first load
+// still reads: seeding one before a page's first load sets it.
 export const THEME_KEY = 'chinstrap-solve-theme-v1'
-// The localStorage key ui/board-view.js keeps the dark theme's board brightness under.
-export const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
-// The localStorage key ui/welcome.js marks the welcome seen under. Its string is the old tour's, so a visitor who has seen the tour is not welcomed.
 export const WELCOME_KEY = 'chinstrap-solve-tour-v1'
 export const WELCOME_SEEN = 'seen'
 
@@ -502,7 +500,7 @@ export async function loadLink (page, link) {
   await waitForDesk(page)
 }
 
-// The board coordinates' localStorage keys (docs/ui/board-view.js), named once for the live files.
+// The board coordinates' keys from before the settings store, which a first load still reads, named once for the live files.
 export const COORDINATE_KEYS = {
   coordinates: 'chinstrap-solve-grid-numbers-v1',
   sidesV1: 'chinstrap-solve-labels-all-sides-v1',
@@ -518,7 +516,7 @@ export const COORDINATE_KEYS = {
 // The light theme's coordinate gutter as the old look saved it.
 export const OLD_GUTTER_TINT = '#e4e1d8'
 
-// What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
+// What a browser that had the coordinates on before the look was adjustable saw, under the keys it had before the settings store. Most
 // coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
 // localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
 // reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
@@ -814,3 +812,10 @@ export const pretendHidden = (hidden) => {
 export async function setPageHidden (page, hidden) {
   await page.evaluate(`(${pretendHidden})(${hidden}); document.dispatchEvent(new Event('visibilitychange'))`)
 }
+
+// The one localStorage key every fork setting is kept under (docs/js/settings_store.js), and the setting `name` as it is
+// saved there: null when it is left out, so at its default.
+export const SETTINGS_KEY = 'chinstrap-settings'
+export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ version: 1, settings })]
+export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.get(n) ?? null, name)
+export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])
