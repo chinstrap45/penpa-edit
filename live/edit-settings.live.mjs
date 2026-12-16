@@ -130,6 +130,22 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     await reload(page)
     assert.deepEqual(await kept(), { middle: 1, shortcuts: true, outline: true })
   })
+
+  it('lists the eight sections with Setter and Keyboard in place, and keeps About reachable in a short window', async () => {
+    await openSettings(page)
+    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Board', 'Checking', 'Progress', 'Setter', 'Page', 'Keyboard', 'Help', 'About'])
+    await page.setViewportSize({ width: DESK_SIZE.viewport.width, height: 360 })
+    await settleTo(() => page.evaluate(() => Math.round(document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect().height)), 252, '70vh in a short window')
+    const aboutTab = page.getByRole('tab', { name: 'About', exact: true })
+    await aboutTab.scrollIntoViewIfNeeded()
+    const visible = await page.evaluate(() => {
+      const box = document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect()
+      const last = [...document.querySelectorAll('wa-dialog[open] [role="tab"]')].at(-1).getBoundingClientRect()
+      return last.top >= box.top - 1 && last.bottom <= box.bottom + 1
+    })
+    assert.equal(visible, true, 'About scrolls inside the eight-section rail')
+    assert.equal(await (await showSection(page, 'About')).isVisible(), true)
+  })
 })
 
 describe('the solve page beside the setter settings', () => {

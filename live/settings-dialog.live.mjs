@@ -212,6 +212,17 @@ describe('the Settings dialog', () => {
       return { pane: node.parentElement.scrollTop > 0, railStill: rail() === before }
     })
     assert.deepEqual(scrolled, { pane: true, railStill: true })
+    const rail = await page.evaluate(() => {
+      const box = document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect()
+      const list = document.querySelector('wa-dialog[open] [role="tablist"]')
+      list.scrollTop = 1000
+      const last = [...list.querySelectorAll('[role="tab"]')].at(-1).getBoundingClientRect()
+      return {
+        inside: list.getBoundingClientRect().bottom <= box.bottom + 1,
+        lastInView: last.top >= box.top - 1 && last.bottom <= box.bottom + 1
+      }
+    })
+    assert.deepEqual(rail, { inside: true, lastInView: true }, 'a short window scrolls the rail so About stays reachable')
   })
 
   it('puts today\'s rows in their sections, and the help in Help and About', async (t) => {
