@@ -3,7 +3,7 @@
 // Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme, COORDINATE_KEYS } from './page.mjs'
+import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { boardLinkOf, isMenuShut } from './board-coordinates.mjs'
@@ -23,7 +23,6 @@ const menu = (page) => page.locator('wa-dropdown.ui-coordinates-menu')
 const isOpen = (page) => menu(page).evaluate((node) => node.open)
 // Shut for good: Web Awesome ignores an open that comes while its hide animation still runs.
 const isClosed = isMenuShut
-const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
 const pressed = (page) => button(page).getAttribute('aria-pressed')
 const sidesOf = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort())
 const labelSize = (page) => page.evaluate(() => {
@@ -53,7 +52,7 @@ describe('the Board coordinates button', () => {
     assert.equal(await pressed(page), 'false')
     await button(page).click()
     await settleTo(() => pressed(page), 'true')
-    assert.equal(await stored(page, KEYS.coordinates), '1')
+    assert.equal(await savedSetting(page, 'coordinates'), true)
     assert.deepEqual(await sidesOf(page), ['start'])
     assert.equal(await isOpen(page), false, 'a plain click does not open the menu')
     await openSettings(page)
@@ -63,7 +62,7 @@ describe('the Board coordinates button', () => {
     await settleTo(() => pressed(page), 'true', 'the state survives a reload')
     await button(page).click()
     await settleTo(() => pressed(page), 'false')
-    assert.equal(await stored(page, KEYS.coordinates), null)
+    assert.equal(await savedSetting(page, 'coordinates'), null)
   })
 
   it('follows Settings\' switch', async () => {
@@ -82,7 +81,7 @@ describe('the Board coordinates button', () => {
 
     await button(page).click({ button: 'right' })
     await settleTo(() => isOpen(page), true, 'a right-click opens it')
-    assert.equal(await stored(page, KEYS.coordinates), '1', 'a right-click does not toggle')
+    assert.equal(await savedSetting(page, 'coordinates'), true, 'a right-click does not toggle')
     await page.keyboard.press('Escape')
     await settleTo(() => isClosed(page), true)
 
@@ -91,7 +90,7 @@ describe('the Board coordinates button', () => {
     await page.mouse.down()
     await settleTo(() => isOpen(page), true, 'a hold opens it')
     await page.mouse.up()
-    assert.equal(await stored(page, KEYS.coordinates), '1', 'the release of a hold does not toggle')
+    assert.equal(await savedSetting(page, 'coordinates'), true, 'the release of a hold does not toggle')
   })
 
   it('a hold released off the button leaves the next Enter on it a toggle', async () => {
@@ -122,14 +121,14 @@ describe('the Board coordinates button', () => {
     const before = await cellSize(page)
     await four.click()
     await settleTo(() => sidesOf(page), ['end', 'start'])
-    assert.equal(await stored(page, KEYS.sides), '1')
+    assert.equal(await savedSetting(page, 'farLabels'), true)
     assert.equal(await four.getAttribute('aria-pressed'), 'true')
     assert.equal(await two.getAttribute('aria-pressed'), 'false')
     await settleTo(async () => (await cellSize(page)) < before, true, 'the board refits in the room the far labels take')
     assert.equal(await isOpen(page), true)
     await two.click()
     await settleTo(() => sidesOf(page), ['start'])
-    assert.equal(await stored(page, KEYS.sides), null)
+    assert.equal(await savedSetting(page, 'farLabels'), null)
   })
 
   it('dragging the slider resizes the labels and refits the board live, and saves once, on release', async () => {
@@ -150,9 +149,9 @@ describe('the Board coordinates button', () => {
     await page.mouse.move(box.x + box.width * 0.95, box.y + box.height / 2, { steps: 5 })
     await settleTo(async () => (await labelSize(page)) > sizeBefore, true, 'the labels grow while dragging')
     await settleTo(async () => (await cellSize(page)) < cellBefore, true, 'the board refits while dragging')
-    assert.equal(await stored(page, KEYS.size), null, 'nothing is saved mid-drag')
+    assert.equal(await savedSetting(page, 'coordinatesSize'), null, 'nothing is saved mid-drag')
     await page.mouse.up()
-    const saved = Number(await stored(page, KEYS.size))
+    const saved = await savedSetting(page, 'coordinatesSize')
     assert.ok(saved > 11 && saved <= 24 && Number.isInteger(saved), `saved ${saved}`)
     assert.equal(await menu(page).getByText(`${saved} px`, { exact: true }).count() > 0, true, 'the readout shows the px')
     await settleTo(() => isOpen(page), true, 'the menu stays open')
@@ -207,7 +206,7 @@ describe('the Board coordinates button', () => {
     const { page } = opened
     await openMenuByArrow(page)
     await swatch(page).fill('#ff0000')
-    assert.equal(await stored(page, KEYS.ink), '"#ff0000"')
+    assert.equal(await savedSetting(page, 'coordinatesInk'), '#ff0000')
     const color = () => page.evaluate(() => getComputedStyle(document.querySelector('.ui-grid-coordinate')).color)
     await settleTo(color, 'rgb(255, 0, 0)')
     await setTheme(page, 'dark')
@@ -250,7 +249,7 @@ describe('the Board coordinates button', () => {
     await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'Size')
     await page.keyboard.press('ArrowRight')
-    assert.equal(await stored(page, KEYS.size), '12', 'an arrow key on the slider steps and saves it')
+    assert.equal(await savedSetting(page, 'coordinatesSize'), 12, 'an arrow key on the slider steps and saves it')
     await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'Pick')
     await page.keyboard.press('ArrowDown')

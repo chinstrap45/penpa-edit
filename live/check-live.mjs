@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import { buildEdit, buildSolve } from './build-solve.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
-import { barButton, THEME_KEY, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
+import { barButton, settingsEntry } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -148,7 +148,7 @@ export async function checkPuzzles (browser, { url = SITE, puzzles, themes = ['l
   const failures = []
   for (const theme of themes) {
     for (const puzzle of puzzles) {
-      const { context, page, errors } = await newPage(browser, [[WELCOME_KEY, WELCOME_SEEN], [THEME_KEY, theme]], setup)
+      const { context, page, errors } = await newPage(browser, [settingsEntry({ welcomeSeen: true, theme })], setup)
       page.setDefaultTimeout(openSeconds * 1000)
       try {
         await page.goto(`${url}solve.html${puzzle.link}`)

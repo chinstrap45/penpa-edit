@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, addTooltip, iconButton, readStored, storeFlag, clamp } = window.uiKit
+  const { el, addTooltip, iconButton, readSetting, clamp } = window.uiKit
   const { boardView, rulesCard } = window
 
   // The gaps round the columns and between them (a bar's width), above and below them, and between a column's cards (a card
@@ -37,16 +37,18 @@
   // column's card ids top to bottom, once a card has moved; `heights`, the height of each card a bar has set; and `folded`,
   // the folded cards; `deskWidth`, the desk's width it was measured or saved at; and `byHand`, the sides whose width a column
   // bar set.
-  const LAYOUT_KEY = 'chinstrap-solve-docked-v1'
   const HEADING_GAP_PX = 12
   // A cut author needs this much room to show "by" and a few letters of the name; with less it gives its room and the gap to the title.
   const MIN_AUTHOR_PX = 60
-  // Each card is kept closed in its own key, apart from the layout: a closed card stays closed through a reload, until the
-  // Cards menu or Reset layout opens it.
+  // The closed cards are a setting of their own, apart from the layout: a closed card stays closed through a reload, until
+  // the Cards menu or Reset layout opens it.
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
-  const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
-  const CARD_CLOSED = '1'
-  const isCardClosed = (id) => localStorage.getItem(closedKey(id)) === CARD_CLOSED
+  const closedCards = () => readSetting('closedCards', (ids) => Array.isArray(ids), [], 'a list of card ids')
+  const isCardClosed = (id) => closedCards().includes(id)
+  function storeClosed (id, closed) {
+    const ids = [...closedCards().filter((other) => other !== id), ...(closed ? [id] : [])]
+    settingsStore.set('closedCards', ids.length ? ids : undefined)
+  }
   // A card is off the desk while the solver has it closed or it has nothing to show.
   const showOrHide = (card, id, emptyCards) => { card.node.hidden = isCardClosed(id) || emptyCards.has(id) }
 
@@ -150,7 +152,7 @@
 
   function readLayout () {
     // An unreadable layout is cheap to lose: the widths are measured again, and every card opens unfolded in its default place.
-    const saved = readStored(LAYOUT_KEY, (stored) => stored !== null && typeof stored === 'object' &&
+    const saved = readSetting('layout', (stored) => stored !== null && typeof stored === 'object' &&
       (stored.cards === undefined || isCardOrder(stored.cards)), {}, 'a desk layout')
     const isSize = (value) => Number.isFinite(value) && value > 0
     const widths = Object.fromEntries(SIDES.filter((side) => isSize(saved[side])).map((side) => [side, saved[side]]))
@@ -162,7 +164,7 @@
     const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
     // A layout saved before `byHand` was kept knows only the side whose bar moved last as set by hand.
     const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [lastBar].filter(Boolean))
-    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded, deskWidth, byHand, isStored: localStorage.getItem(LAYOUT_KEY) !== null }
+    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded, deskWidth, byHand, isStored: settingsStore.get('layout') !== undefined }
   }
 
   const columnWidthFor = (deskWidth, widest) => Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MEASURED_BOARD_ROOM_PX) / 2))
@@ -302,7 +304,7 @@
     // Every save records the desk's width as it is now, so a later desk is compared with the one the layout was last set in.
     const save = () => {
       deskWidth = desk.clientWidth
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded], deskWidth, byHand: [...byHand] }))
+      settingsStore.set('layout', { ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded], deskWidth, byHand: [...byHand] })
     }
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
@@ -594,7 +596,7 @@
     }
 
     function resetLayout () {
-      localStorage.removeItem(LAYOUT_KEY)
+      settingsStore.set('layout', undefined)
       widths = {}
       byHand = new Set()
       deskWidth = desk.clientWidth
@@ -604,8 +606,8 @@
       order = copyOrder(DEFAULT_COLUMNS)
       showOrder()
       folded = new Set()
+      settingsStore.set('closedCards', undefined)
       CLOSEABLE_CARDS.forEach((id) => {
-        storeFlag(closedKey(id), CARD_CLOSED, false)
         showOrHide(cards[id], id, emptyCards)
       })
       layout()
@@ -622,7 +624,7 @@
     })
 
     function setCardClosed (id, closed) {
-      storeFlag(closedKey(id), CARD_CLOSED, closed)
+      storeClosed(id, closed)
       showOrHide(cards[id], id, emptyCards)
       layout()
     }

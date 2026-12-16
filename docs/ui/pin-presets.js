@@ -1,11 +1,9 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, el, onDeskReady, readStored } = window.uiKit
+  const { NOTICE_VISIBLE_MS, el, onDeskReady, readSetting } = window.uiKit
   const { toolKey, toolOfKey } = window.toolGuide
 
-  const STORAGE_KEY = 'chinstrap.pinPresets'
-  const STARS_KEY = 'chinstrap.pinPresetStars'
   const SAVE_LABEL = 'Save pins…'
   const STAR_KEY = 'Enter'
   const DELETE_KEY = 'Delete'
@@ -45,12 +43,12 @@
   const GENRE_GROUPS = [...new Set(BUILT_IN.map(([genreGroup]) => genreGroup))]
 
   const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
-  const savedPresets = () => readStored(STORAGE_KEY, isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
-  const writePresets = (presets) => localStorage.setItem(STORAGE_KEY, JSON.stringify(presets))
+  const savedPresets = () => readSetting('pinPresets', isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
+  const writePresets = (presets) => settingsStore.set('pinPresets', presets)
   // A star on a built-in preset this page no longer lists is left out, so the next write drops it from storage.
-  const starredKeys = () => readStored(STARS_KEY, isListOf((key) => typeof key === 'string'), [], 'favourites')
+  const starredKeys = () => readSetting('pinPresetStars', isListOf((key) => typeof key === 'string'), [], 'favourites')
     .filter((key) => !key.startsWith(BUILT_IN_PREFIX) || BUILT_IN.some(([, name]) => builtInKey(name) === key))
-  const writeStars = (keys) => localStorage.setItem(STARS_KEY, JSON.stringify(keys))
+  const writeStars = (keys) => settingsStore.set('pinPresetStars', keys)
   const BUILT_IN_PREFIX = 'built-in:'
   const builtInKey = (name) => `${BUILT_IN_PREFIX}${name}`
   const savedKey = (name) => `saved:${name}`

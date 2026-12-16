@@ -2,7 +2,8 @@
 (function () {
   'use strict'
 
-  const { el, readStored, storeFlag, visibleBox, clamp } = window.uiKit
+  const { el, readStored, readSetting, visibleBox, clamp } = window.uiKit
+  const { LABEL_SIZES_PX: SIZE_CHOICES, PAGE_TEXT_INK } = settingsStore
 
   // Below this a card body is a layout in progress, not a box to fit the board to.
   const MIN_FIT_BOX_PX = 40
@@ -10,50 +11,36 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
-  // The eight display options, by name. Each keeps the key and value it was first saved as, so a setting made then holds
-  // (two keys no longer say what they are). Some save their off state, so an unset key is on.
+  // The eight display options, by name, each with what it is when the settings store leaves it out.
   const OPTIONS = {
-    coordinates: { key: 'chinstrap-solve-grid-numbers-v1', stored: '1', storedIsOn: true, redo: 'refit' },
-    crop: { key: 'chinstrap-solve-crop-blank-border-off-v1', stored: '1', storedIsOn: false, redo: 'crop' },
-    innerGridOnly: { key: 'chinstrap-solve-number-grid-only-v1', stored: 'all', storedIsOn: false, redo: 'refit' },
-    // v2: v1 saved `off` and read absent as on. Now absent is off, so a v1 `off` still reads as off, and the migration below carries an on over.
-    farLabels: { key: 'chinstrap-solve-labels-all-sides-v2', stored: '1', storedIsOn: true, redo: 'refit' },
-    selectionBand: { key: 'chinstrap-solve-hover-band-v1', stored: 'off', storedIsOn: false, redo: 'bands' },
-    coordinatesBold: { key: 'chinstrap-solve-coordinates-bold-v1', stored: '1', storedIsOn: true, redo: 'look' },
-    cornerName: { key: 'chinstrap-solve-coordinates-corner-name-v1', stored: '1', storedIsOn: true, redo: 'refit' },
-    letters: { key: 'chinstrap-solve-coordinates-letters-v1', stored: '1', storedIsOn: true, redo: 'refit' }
+    coordinates: { byDefault: false, redo: 'refit' },
+    crop: { byDefault: true, redo: 'crop' },
+    innerGridOnly: { byDefault: true, redo: 'refit' },
+    farLabels: { byDefault: false, redo: 'refit' },
+    selectionBand: { byDefault: true, redo: 'bands' },
+    coordinatesBold: { byDefault: false, redo: 'look' },
+    cornerName: { byDefault: false, redo: 'refit' },
+    letters: { byDefault: false, redo: 'refit' }
   }
-  // The coordinate labels' look, each under its own key and absent at its default.
-  const LABELS_V1_KEY = 'chinstrap-solve-labels-all-sides-v1'
-  // A label's font size in px at text scale 1; desk.css multiplies it by the page's text scale.
-  const SIZE_CHOICES = Array.from({ length: 17 }, (_, i) => 8 + i)
+  // The coordinate labels' look, each its own setting.
+  // desk.css multiplies a label's size by the page's text scale.
   const SIZE_HINT = 'Label size at normal page size'
-  // The size as first saved, in percent of a 19px label.
-  const SIZE_PERCENT_KEY = 'chinstrap-solve-coordinates-size-v1'
-  const SIZE_PERCENT_BASE_PX = 19
-  const SIZE_PERCENT_CHOICES = Array.from({ length: 21 }, (_, i) => 20 + i * 5)
-  const SIZE_CONVERTED_KEY = 'chinstrap-solve-coordinates-size-converted-v1'
-  // Saved ink: a #rrggbb colour (both themes), this (the colour the labels had before the look was adjustable, which follows the theme), or nothing (the quiet default).
-  const PAGE_TEXT_INK = 'page-text'
+  // Saved ink: a #rrggbb colour (both themes), PAGE_TEXT_INK (the colour the labels had before the look was adjustable, which follows the theme), or nothing (the quiet default).
   const QUIET_INK = { light: '#8a8a8a', dark: '#f3f4f6' }
   const TEXT_INK = { light: '#111827', dark: '#f3f4f6' }
   const isColour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
   const LOOK = {
-    size: { key: 'chinstrap-solve-coordinates-size-v2', fallback: 11, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in px' },
-    ink: { key: 'chinstrap-solve-coordinates-ink-v1', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
-    band: { key: 'chinstrap-solve-coordinates-band-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'default', pickerStart: '#ffffff' },
-    highlight: { key: 'chinstrap-solve-coordinates-highlight-v1', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'band tint', pickerStart: '#e5e7eb' }
+    size: { setting: 'coordinatesSize', fallback: 11, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in px' },
+    ink: { setting: 'coordinatesInk', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
+    band: { setting: 'coordinatesBand', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'default', pickerStart: '#ffffff' },
+    highlight: { setting: 'coordinatesHighlight', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'band tint', pickerStart: '#e5e7eb' }
   }
   // A colour control's words for an unset ink; the band's and highlight's are `unsetName` above. Their `pickerStart` is the #rrggbb a colour picker
   // shows while they are unset: desk.css's default (the white board fill, the translucent selection tint) as near as a #rrggbb comes, not what is drawn.
   const INK_UNSET_NAME = 'default'
   // Sent on the window when an option changes, so other controls that show it (the top bar's coordinates button) follow it.
   const OPTION_EVENT = 'ui-board-option'
-  // What a browser that turned the coordinates on before the look was adjustable saw: the 19px bold labels on all four sides.
-  const MIGRATED_KEY = 'chinstrap-solve-coordinates-look-migrated-v1'
-  const LEGACY_LOOK = { size: SIZE_PERCENT_BASE_PX, ink: PAGE_TEXT_INK, band: '#e4e1d8' }
   // How bright the dark theme draws the board, in percent of its own colours (desk.css).
-  const BRIGHTNESS_KEY = 'chinstrap-solve-board-brightness-v1'
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92
   const FULL_BRIGHTNESS = 100
@@ -79,41 +66,9 @@
   // The pick mode's instruction, in the Board card's header.
   let pickLine = null
 
-  // Once: a size saved in percent becomes the same size in px. The marker, not the new key, records it, as a size back at its default has no key.
-  function convertPercentSize () {
-    if (localStorage.getItem(SIZE_CONVERTED_KEY) !== null) {
-      return
-    }
-    const percent = readStored(SIZE_PERCENT_KEY, (v) => SIZE_PERCENT_CHOICES.includes(v), null, 'a label size in percent')
-    if (percent !== null) {
-      const px = clamp(Math.round(percent * SIZE_PERCENT_BASE_PX / 100), SIZE_CHOICES[0], SIZE_CHOICES.at(-1))
-      localStorage.setItem(LOOK.size.key, JSON.stringify(px))
-    }
-    localStorage.setItem(SIZE_CONVERTED_KEY, '1')
-  }
-  convertPercentSize()
-
-  // Once, on the first load of this version: a browser that had the coordinates on keeps the look it had, as its own choice.
-  function migrateLook () {
-    if (localStorage.getItem(MIGRATED_KEY) !== null) {
-      return
-    }
-    if (localStorage.getItem(OPTIONS.coordinates.key) !== null) {
-      for (const name of Object.keys(LEGACY_LOOK)) {
-        localStorage.setItem(LOOK[name].key, JSON.stringify(LEGACY_LOOK[name]))
-      }
-      localStorage.setItem(OPTIONS.coordinatesBold.key, OPTIONS.coordinatesBold.stored)
-      if (localStorage.getItem(LABELS_V1_KEY) !== 'off') {
-        localStorage.setItem(OPTIONS.farLabels.key, OPTIONS.farLabels.stored)
-      }
-    }
-    localStorage.setItem(MIGRATED_KEY, '1')
-  }
-  migrateLook()
-
   function getLook (name) {
-    const { key, fallback, isValid, what } = LOOK[name]
-    return readStored(key, isValid, fallback, what)
+    const { setting, fallback, isValid, what } = LOOK[name]
+    return readSetting(setting, isValid, fallback, what)
   }
 
   // The label colour in force in `theme`: the saved colour, the theme's page text colour, or the quiet default.
@@ -155,11 +110,11 @@
 
   // A value at its default is not saved. The gutter follows the size, so a size change refits the board.
   function setLook (name, value) {
-    const { key, fallback } = LOOK[name]
+    const { setting, fallback } = LOOK[name]
     if (name === 'size') {
       sizePreview = null
     }
-    storeFlag(key, JSON.stringify(value), value !== fallback)
+    settingsStore.set(setting, value === fallback ? undefined : value)
     showLook()
     if (name === 'size') {
       redrawAndRefit()
@@ -197,10 +152,8 @@
   // The crop depth the board was last fitted at, so a change that moves it refits.
   let fittedCells = 0
 
-  // Whether the option is on: an option that saves its on state is off until it is saved, the others are on until their off is.
   function isWanted (name) {
-    const { key, stored, storedIsOn } = OPTIONS[name]
-    return (localStorage.getItem(key) === stored) === storedIsOn
+    return readSetting(name, (value) => typeof value === 'boolean', OPTIONS[name].byDefault, 'true or false')
   }
 
   const coordinatesGutter = () => (boardBox.classList.contains('ui-coordinates-on') ? parseFloat(getComputedStyle(boardBox).paddingLeft) : 0)
@@ -784,30 +737,24 @@
 
   const canPick = () => pickRefusal() === null
 
-  function storeAndRefit (key, value, on) {
-    storeFlag(key, value, on)
-    redrawAndRefit()
-  }
-
   function setWanted (name, wanted) {
-    const { key, stored, storedIsOn, redo } = OPTIONS[name]
+    const { byDefault, redo } = OPTIONS[name]
+    settingsStore.set(name, wanted === byDefault ? undefined : wanted)
     if (redo === 'crop') {
-      // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
+      // A zoomed board is not refitted, but it is cropped or grown back at its size.
       engine.setCropWanted(wanted)
     }
     if (redo === 'bands') {
-      storeFlag(key, stored, wanted === storedIsOn)
       markSelectedLabels()
     } else if (redo === 'look') {
-      storeFlag(key, stored, wanted === storedIsOn)
       showLook()
     } else {
-      storeAndRefit(key, stored, wanted === storedIsOn)
+      redrawAndRefit()
     }
     window.dispatchEvent(new Event(OPTION_EVENT))
   }
 
-  const getBrightness = () => readStored(BRIGHTNESS_KEY, (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
+  const getBrightness = () => readSetting('boardBrightness', (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
 
   // On the card's body, whose attributes Penpa+ never writes. At full brightness the class is off, so the board has no filter.
   function showBrightness (percent) {
@@ -816,7 +763,7 @@
   }
 
   function setBrightness (percent) {
-    localStorage.setItem(BRIGHTNESS_KEY, JSON.stringify(percent))
+    settingsStore.set('boardBrightness', percent)
     showBrightness(percent)
   }
 
