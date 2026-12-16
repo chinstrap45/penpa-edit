@@ -7,7 +7,7 @@ import { before, after, describe, it } from 'node:test'
 import { openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
-import { editLinkOfNewBoard } from './setter-page.mjs'
+import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -641,20 +641,19 @@ describe('the pins across puzzles', () => {
     const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
     try {
       await waitForDesk(page)
-      const seeded = await chipNames(page)
-      assert.ok(seeded.length > 1, `the Tab set seeds: ${seeded}`)
-      await page.getByRole('button', { name: `Unpin ${seeded[0]}` }).click()
-      const kept = seeded.slice(1)
-      await settleTo(() => chipNames(page), kept)
-      await setTool(page, { mode: 'number', submode: '1' })
-      await clickCell(page, 7)
-      await page.keyboard.press('5')
-      const id = () => page.evaluate(() => engine.getPuzzleId())
-      const before = await id()
-      await settleTo(async () => (await id()) !== before, true, 'the given changed the puzzle id')
+      await setTool(page, { mode: 'line', submode: '1' })
+      await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Line Normal' }).click()
+      await settleTo(() => chipNames(page), ['Line Normal'])
+      // Another board is another puzzle id, as a drawn given makes.
+      const otherLink = await editLinkOfNewBoard(browser(), { columns: 5 })
+      const editAddress = page.url().split(/[?#]/)[0]
+      const idOf = () => page.evaluate(() => engine.getOriginalPuzzleId())
+      const first = await idOf()
+      await reopen(page, editAddress + otherLink)
+      assert.notEqual(await idOf(), first, 'the other link is another puzzle')
       await page.reload()
       await waitForDesk(page)
-      await settleTo(() => chipNames(page), kept)
+      await settleTo(() => chipNames(page), ['Line Normal'])
     } finally {
       await context.close()
     }
@@ -663,18 +662,17 @@ describe('the pins across puzzles', () => {
   it('start a puzzle with none of its own from the last pins used, and a puzzle with its own keeps them', async () => {
     const first = await openSolve(['Line Normal', 'Sudoku Corner'])
     try {
-      await settleTo(() => chipNames(first.page), ['Line Normal', 'Sudoku Corner'])
-      await first.page.getByRole('button', { name: 'Unpin Line Normal' }).click()
-      await settleTo(() => chipNames(first.page), ['Sudoku Corner'])
-      const entries = await first.page.evaluate(() => Object.entries(localStorage))
-      const second = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface', 'Special'], undefined, undefined), {
-        contextOptions: { ...DESK_SIZE, storageState: { cookies: [], origins: [{ origin: new URL(first.page.url()).origin, localStorage: entries.map(([name, value]) => ({ name, value })) }] } }
-      })
-      try {
-        await settleTo(() => chipNames(second.page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
-      } finally {
-        await second.context.close()
-      }
+      const { page } = first
+      await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
+      await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+      await settleTo(() => chipNames(page), ['Sudoku Corner'])
+      const solveAddress = page.url().split(/[?#]/)[0]
+      const other = await newBoardSolveLink(browser(), ['Surface', 'Special'])
+      await reopen(page, solveAddress + other)
+      await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
+      await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
+      await reopen(page, solveAddress + await newBoardSolveLink(browser(), ['Surface', 'Special']))
+      await settleTo(() => chipNames(page), [], 'this puzzle keeps its own, now none')
     } finally {
       await first.context.close()
     }
