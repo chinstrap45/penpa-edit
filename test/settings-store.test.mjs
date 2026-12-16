@@ -17,7 +17,7 @@ const DATA_WRITES = {
   'docs/js/progress.js': ['removeItem(key)', 'removeItem(puzzleHash)'],
   'docs/js/progress_autosave.js': ['setItem(hash)'],
   'docs/ui/board-view.js': ['removeItem(key())', 'removeItem(prefix + old)', 'setItem(indexKey)', 'setItem(key())'],
-  'docs/ui/pins.js': ['setItem(storageKey)']
+  'docs/ui/pins.js': ['setItem(LAST_KEY)', 'setItem(storageKey)']
 }
 
 // The writes `text` makes to localStorage, as `method(key)`; a use that is neither a write nor a plain read (an index, an
