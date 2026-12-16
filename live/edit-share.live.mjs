@@ -194,8 +194,10 @@ describe('the Setter page\'s Share dialog', () => {
 
   it('keeps a test-solve tab for each Setter tab', async () => {
     const first = await testSolveInNewTab()
-    const other = await opened.context.newPage()
-    await other.goto(page.url())
+    // Opened from the first: only tabs related by an opener can reach each other's named windows.
+    const popup = opened.context.waitForEvent('page')
+    await page.evaluate(() => { window.open(location.href) })
+    const other = await popup
     await waitForDesk(other)
     await barButton(other, 'Share').click()
     await waInput(shareDialog(other), 'Title').fill('Other puzzle')
