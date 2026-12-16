@@ -74,15 +74,17 @@ describe('the keyboard shortcut sheet', () => {
   it('the switch turned off in Settings → Keyboard stops Z–N picking pins', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await page.evaluate(() => pu.mode_set('number'))
+    const pressXFromSurface = async () => {
+      await page.evaluate(() => pu.mode_set('surface'))
+      await clickCell(page, CELL)
+      await page.keyboard.press('x')
+      return (await currentTool(page)).mode
+    }
+    assert.equal(await pressXFromSurface(), 'sudoku', 'on, X picks the second pin')
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await flipSwitch(page, 'Z, X, C, V, B and N shortcuts')
     await closeSettings(page)
-    await clickCell(page, CELL)
-    await page.keyboard.press('x')
-    await page.keyboard.press('7')
-    await settleTo(() => typedDigits(page), ['7'])
-    assert.equal((await currentTool(page)).mode, 'number')
+    assert.equal(await pressXFromSurface(), 'surface', 'off, X picks nothing')
   })
 
   it('Escape closes it and the keyboard is the board\'s again', async (t) => {
