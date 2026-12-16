@@ -53,7 +53,8 @@
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
     const readPins = (key) => readStored(key, isSavedState, null, 'pins')
     // A puzzle's own pins win; with none, the last pins used (#848), and with none of those the list seeds from the Tab set.
-    const savedState = () => readPins(storageKey) ?? readPins(LAST_KEY)
+    // The Setter page's set is its own, so it takes no other.
+    const savedState = () => readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
 
     const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet() })
     window.pinList.list = list

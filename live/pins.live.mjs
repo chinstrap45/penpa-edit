@@ -4,7 +4,7 @@
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { linkFromNewBoard, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
@@ -636,6 +636,16 @@ describe('the pin toggles', () => {
 // #848: the givens a setter draws change the puzzle's id, so the Setter page keeps one pin set, and a puzzle with no pins of its
 // own starts from the last pins used.
 describe('the pins across puzzles', () => {
+  // A board of another size is another puzzle id; the Tab set is not part of an id.
+  const smallerBoardLink = (names) => linkFromNewBoard(browser(), (tabs) => {
+    document.getElementById('nb_size1').value = 5
+    document.getElementById('nb_size2').value = 5
+    create_newboard()
+    UserSettings.tab_settings = tabs
+    const url = pu.maketext_solve()
+    return url.slice(url.indexOf('#'))
+  }, names)
+
   it('stay the same on the Setter page when a given is drawn and the page is reloaded', async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
@@ -667,11 +677,11 @@ describe('the pins across puzzles', () => {
       await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
       await settleTo(() => chipNames(page), ['Sudoku Corner'])
       const solveAddress = page.url().split(/[?#]/)[0]
-      const other = await newBoardSolveLink(browser(), ['Surface', 'Special'])
+      const other = await smallerBoardLink(['Surface', 'Special'])
       await reopen(page, solveAddress + other)
       await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
       await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
-      await reopen(page, solveAddress + await newBoardSolveLink(browser(), ['Surface', 'Special']))
+      await reopen(page, solveAddress + other)
       await settleTo(() => chipNames(page), [], 'this puzzle keeps its own, now none')
     } finally {
       await first.context.close()
