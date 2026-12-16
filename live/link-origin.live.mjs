@@ -90,7 +90,7 @@ describe('a solve link with `o`', () => {
     await settleTo(() => labelsOf(again), LABELS, 'the link\'s origin is back')
   })
 
-  for (const value of ['garbage', '1', '2,7', '7,2']) {
+  for (const value of ['garbage', '1', '-1,0', '1.5,2', '1,2,3', '2,7', '7,2']) {
     it(`ignores o=${value}: the default origin, and a replay link without it`, async (t) => {
       const opened = await open(t, `${await solveLink()}&o=${value}`)
       await settleTo(() => labelsOf(opened.page), DEFAULT_LABELS, 'the labels count from the default origin')
@@ -101,8 +101,10 @@ describe('a solve link with `o`', () => {
   it('is neither applied nor written on a hex grid', async (t) => {
     const link = await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' })
     const plain = await open(t, link)
+    await settleTo(() => labelsOf(plain.page).then((l) => l.columns.length > 0 && l.rows.length > 0), true, 'hex labels are drawn')
+    const expected = await labelsOf(plain.page)
     const opened = await open(t, `${link}&o=1,1`)
-    assert.deepEqual(await labelsOf(opened.page), await labelsOf(plain.page))
+    await settleTo(() => labelsOf(opened.page), expected, 'hex labels are unchanged by o')
     assert.doesNotMatch(await copiedReplay(opened), /&o=/)
   })
 
@@ -174,10 +176,12 @@ describe('the Setter page\'s links', () => {
 
   it('are unchanged without a pick', async (t) => {
     const setter = await openSetter(t, await editLinkOfNewBoard(browser(), { columns: SIDE }))
-    const { own, links } = await written(setter)
+    const { own, links, discord, testSolve } = await written(setter)
     for (const name of LINKS) {
       assert.equal(steady(links[name]), steady(own[name]), name)
     }
+    assert.equal(discord, `[Penpa puzzle](<${own.solve}>)`)
+    assert.equal(hashOf(testSolve), hashOf(own.solve))
   })
 
   it('open in a fresh browser with the setter\'s labels and no pick saved', async (t) => {
@@ -197,6 +201,6 @@ describe('the Setter page\'s links', () => {
     await settleTo(() => labelsOf(other.page), LABELS, 'the labels of the edit link')
     assert.deepEqual(await pickKeys(other.page), [])
     await barButton(other.page, 'Share').click()
-    assert.ok((await copyLinkOf(other.page, 'edit')).endsWith(O), 'the link\'s origin is carried on')
+    assert.match(await copyLinkOf(other.page, 'edit'), new RegExp(`${O}$`), 'the link\'s origin is carried on')
   })
 })

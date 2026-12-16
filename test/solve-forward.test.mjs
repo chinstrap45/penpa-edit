@@ -129,5 +129,25 @@ describe('the link origin, `o` (#828)', () => {
     assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc', origin), 'https://x.test/solve.html#m=solve&p=abc&o=2,3')
     assert.equal(link.withOrigin('https://x.test/solve.html?p=abc#m=edit', origin), 'https://x.test/solve.html?p=abc&o=2,3#m=edit')
     assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc', null), 'https://x.test/solve.html#m=solve&p=abc')
+    assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc', undefined), 'https://x.test/solve.html#m=solve&p=abc')
+  })
+
+  it('leaves an address with no parameters unchanged', () => {
+    const origin = { row: 2, col: 3 }
+    for (const address of ['https://x.test/solve.html', 'https://x.test/solve.html?fbclid=1', 'https://x.test/solve.html#']) {
+      assert.equal(link.withOrigin(address, origin), address, address)
+    }
+  })
+
+  it('replaces any `o` already in the parameter part, leaving the other part alone', () => {
+    const origin = { row: 2, col: 3 }
+    assert.equal(link.withOrigin('https://x.test/solve.html#m=solve&p=abc&o=1,1', origin), 'https://x.test/solve.html#m=solve&p=abc&o=2,3')
+    assert.equal(link.withOrigin('https://x.test/solve.html#o=1,1&m=solve&p=abc', origin), 'https://x.test/solve.html#m=solve&p=abc&o=2,3')
+    const query = link.withOrigin('https://x.test/solve.html?m=solve&p=abc&o=1,1#m=edit&o=5,5', origin)
+    assert.equal(query, 'https://x.test/solve.html?m=solve&p=abc&o=2,3#m=edit&o=5,5')
+    assert.deepEqual(originOf(query.slice(query.indexOf('?'))), origin)
+    const hash = link.withOrigin('https://x.test/solve.html?fbclid=1&o=9,9#m=solve&p=abc&o=1,1', origin)
+    assert.equal(hash, 'https://x.test/solve.html?fbclid=1&o=9,9#m=solve&p=abc&o=2,3')
+    assert.deepEqual(originOf(hash.slice(hash.indexOf('?'))), origin)
   })
 })

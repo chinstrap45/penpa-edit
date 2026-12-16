@@ -749,7 +749,7 @@
     redrawAndRefit()
   }
 
-  // Forgets this puzzle's pick: label 1 goes back to where "Number the inner grid only" puts it.
+  // Forgets this puzzle's pick: label 1 goes back to the open link's origin if any, else to where "Number the inner grid only" puts it.
   function resetPick () {
     originStore.forget()
     redrawAndRefit()
