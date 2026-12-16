@@ -4,9 +4,10 @@
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -126,7 +127,7 @@ describe('a saved value the Pinned card did not write', () => {
     { pins: 'line' }
   ]
   const savedPinKey = (page) => page.evaluate(() => {
-    const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith('chinstrap.pins:'))
     if (keys.length !== 1) throw new Error(`expected one saved pin set, found ${keys.length}`)
     return keys[0]
   })
@@ -629,5 +630,53 @@ describe('the pin toggles', () => {
     await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Wall' }).click()
     await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
     assert.equal((await currentTool(page)).mode, 'surface')
+  })
+})
+
+// #848: the givens a setter draws change the puzzle's id, so the Setter page keeps one pin set, and a puzzle with no pins of its
+// own starts from the last pins used.
+describe('the pins across puzzles', () => {
+  it('stay the same on the Setter page when a given is drawn and the page is reloaded', async () => {
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
+    const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    try {
+      await waitForDesk(page)
+      const seeded = await chipNames(page)
+      assert.ok(seeded.length > 1, `the Tab set seeds: ${seeded}`)
+      await page.getByRole('button', { name: `Unpin ${seeded[0]}` }).click()
+      const kept = seeded.slice(1)
+      await settleTo(() => chipNames(page), kept)
+      await setTool(page, { mode: 'number', submode: '1' })
+      await clickCell(page, 7)
+      await page.keyboard.press('5')
+      const id = () => page.evaluate(() => engine.getPuzzleId())
+      const before = await id()
+      await settleTo(async () => (await id()) !== before, true, 'the given changed the puzzle id')
+      await page.reload()
+      await waitForDesk(page)
+      await settleTo(() => chipNames(page), kept)
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('start a puzzle with none of its own from the last pins used, and a puzzle with its own keeps them', async () => {
+    const first = await openSolve(['Line Normal', 'Sudoku Corner'])
+    try {
+      await settleTo(() => chipNames(first.page), ['Line Normal', 'Sudoku Corner'])
+      await first.page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+      await settleTo(() => chipNames(first.page), ['Sudoku Corner'])
+      const entries = await first.page.evaluate(() => Object.entries(localStorage))
+      const second = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface', 'Special'], undefined, undefined), {
+        contextOptions: { ...DESK_SIZE, storageState: { cookies: [], origins: [{ origin: new URL(first.page.url()).origin, localStorage: entries.map(([name, value]) => ({ name, value })) }] } }
+      })
+      try {
+        await settleTo(() => chipNames(second.page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
+      } finally {
+        await second.context.close()
+      }
+    } finally {
+      await first.context.close()
+    }
   })
 })
