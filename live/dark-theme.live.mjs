@@ -159,7 +159,7 @@ const GAMUT_SLACK = 0.001
 async function openWithPins (theme) {
   const opened = await openIn(theme)
   const { page } = opened
-  await page.evaluate((n) => {
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith('chinstrap.pins:'))
     const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
     if (keys.length !== 1) throw new Error(`expected one saved pin set, found ${keys.length}`)
     const pins = engine.listTools().slice(0, n).map(({ mode, submode }) => ({ mode, submode, style: null }))
