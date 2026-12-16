@@ -5,6 +5,8 @@ window.penpaLink = (() => {
   const MARK_KEY = 'ui'
   const MARK_VALUE = 'penpa'
   const MARK = `${MARK_KEY}=${MARK_VALUE}`
+  // The fork's own parameter: the cell the setter picked as Row 1, column 1, as `<row>,<col>`. Penpa+ reads its parameters by name and ignores it.
+  const ORIGIN_KEY = 'o'
   // Upstream's address, Zach Wegner's copy of it, the fork's, and the fork's address before the move, kept so a link shared then still opens.
   const ORIGINS = ['https://swaroopg92.github.io', 'https://zwegner.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
   const PATH = '/penpa-edit/'
@@ -63,6 +65,27 @@ window.penpaLink = (() => {
     return `${query}${hashData}&${MARK}`
   }
 
+  // `{ row, col }`, or null for no `o` or one that is not two whole numbers.
+  function originOf (data) {
+    const match = /^(\d+),(\d+)$/.exec(param(data, ORIGIN_KEY) ?? '')
+    return match === null ? null : { row: Number(match[1]), col: Number(match[2]) }
+  }
+
+  // The full address `link` with `origin` in its parameter part (replacing any `o` already there), or `link` itself when there is none or no parameters.
+  function withOrigin (link, origin) {
+    if (!origin) {
+      return link
+    }
+    const start = link.search(/[?#]/)
+    if (start === -1 || parameterText(link.slice(start)) === '') {
+      return link
+    }
+    const [query, hashData] = splitAtHash(link.slice(start))
+    const item = `${ORIGIN_KEY}=${origin.row},${origin.col}`
+    const set = (part) => part[0] + [...part.slice(1).split('&').filter((entry) => entry.split('=', 1)[0] !== ORIGIN_KEY), item].join('&')
+    return link.slice(0, start) + (queryHoldsPuzzle(query) ? `${set(query)}${hashData}` : `${query}${set(hashData)}`)
+  }
+
   function withoutMark (data) {
     return data.replace(new RegExp(`([?#&])${MARK}(&|(?=#|$))`, 'g'), (whole, before, after) => (before === '&' ? after : before))
   }
@@ -81,7 +104,7 @@ window.penpaLink = (() => {
     return param(data, 'p') === undefined ? null : '#' + parameterText(data)
   }
 
-  return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, withoutMark, puzzleDataOfLink }
+  return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, withoutMark, originOf, withOrigin, puzzleDataOfLink }
 })()
 
 // Forwards an edit link to edit.html as well as a solve link to solve.html, by location.replace, so Back does not return here.
