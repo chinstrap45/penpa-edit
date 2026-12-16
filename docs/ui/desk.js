@@ -22,6 +22,10 @@
   const BAR_KEY_DIRECTIONS = { vertical: { ArrowLeft: -1, ArrowRight: 1 }, horizontal: { ArrowUp: -1, ArrowDown: 1 } }
   // The least height of each reading card, which scrolls inside. A tool card is never cut under its content.
   const READING_MIN_HEIGHT_PX = { rules: 80, mouse: 140 }
+  // A card another script adds (`addCard`) is a reading card, since the desk cannot know how tall its content may grow.
+  const ADDED_CARD_MIN_HEIGHT_PX = 80
+  // An added card's id names its closed key, so it is kept to these letters.
+  const ADDED_ID = /^[a-z][a-z0-9-]*$/
   // A press on a title bar that moves less than this is a click, not a drag.
   const DRAG_START_PX = 4
   const SIDE_COLUMN_MAX_PX = 640
@@ -65,9 +69,12 @@
     '--ui-right-min-width': COLUMN_MIN_WIDTH_PX.right,
     '--ui-board-min-width': BOARD_CARD_MIN_WIDTH_PX,
     '--ui-rules-min-height': READING_MIN_HEIGHT_PX.rules,
-    '--ui-mouse-min-height': READING_MIN_HEIGHT_PX.mouse
+    '--ui-mouse-min-height': READING_MIN_HEIGHT_PX.mouse,
+    '--ui-added-min-height': ADDED_CARD_MIN_HEIGHT_PX
   }
   const CARD_TITLES = { board: 'Board', mouse: 'Mouse', rules: 'Rules', pins: 'Pinned', mode: 'Mode', recent: 'Recent' }
+  // The Setter page's Answer check card is reserved on every page: the pages share one saved layout.
+  const BUILT_IN_IDS = [...Object.keys(CARD_TITLES), 'answer']
   // The Setter page's Answer check card (#726): a reading card under Mouse.
   if (engine.isSetterPage) {
     READING_MIN_HEIGHT_PX.answer = DESK_SIZES['--ui-answer-min-height'] = 180
@@ -75,9 +82,44 @@
     DEFAULT_COLUMNS.left.push('answer')
     CARD_TITLES.answer = 'Answer check'
   }
+  const BUILT_IN_SIDE_CARDS = Object.values(DEFAULT_COLUMNS).flat()
+  const isAddableId = (id) => typeof id === 'string' && ADDED_ID.test(id) && !BUILT_IN_IDS.includes(id)
   const ARROW_DOWN_ICON = '<path d="M3.5 5.5h9L8 11z" fill="currentColor"/>'
   const ARROW_RIGHT_ICON = '<path d="M5.5 3.5v9L11 8z" fill="currentColor"/>'
   const foldLabel = (id, folded) => `${folded ? 'Unfold' : 'Fold'} ${CARD_TITLES[id]} card`
+
+  function headButton (content, label, hoverLabel = label) {
+    const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' },
+      label ? [el('span', { 'aria-hidden': 'true' }, [content]), el('span', { class: 'ui-sr-only' }, [label])] : [content])
+    addTooltip(node, hoverLabel)
+    return node
+  }
+
+  const resizeBar = (orientation, label) =>
+    el('div', { class: 'ui-resize-bar', role: 'separator', tabindex: '0', 'aria-orientation': orientation, 'aria-label': label })
+
+  // An added card's class is not made from its id, which could name another class of the desk's (`ui-card-bar`).
+  function newCard (id, kind = `ui-card-${id}`) {
+    const title = CARD_TITLES[id]
+    const body = el('div', { class: 'ui-body' })
+    const head = el('div', { class: 'ui-head' }, [el('h2', {}, [title])])
+    return { body, head, node: el('section', { class: `ui-card ${kind}`, 'aria-label': title }, [head, body]) }
+  }
+
+  // A side card's bar under it, which goes where the card goes, its × and its fold arrow: every card the solver can close
+  // can also be folded to its title bar; the Board can do neither. Returns the ×.
+  function addSideParts (card, id) {
+    card.bar = resizeBar('horizontal', `Resize the ${CARD_TITLES[id]} card`)
+    card.bar.classList.add('ui-card-bar')
+    const close = headButton('\u00d7', `Close ${CARD_TITLES[id]} card`)
+    close.classList.add('ui-close')
+    card.head.append(close)
+    card.fold = iconButton(ARROW_DOWN_ICON, foldLabel(id, false), () => card.onFold())
+    card.fold.node.classList.add('ui-fold')
+    card.head.querySelector('h2').addEventListener('dblclick', () => card.onFold())
+    card.head.prepend(card.fold.node)
+    return close
+  }
 
   function build (info) {
     const topBar = el('header', { class: 'ui-bar' }, [
@@ -88,29 +130,11 @@
       ]),
       el('span', { class: 'ui-spacer' })
     ])
-    const cards = {}
-    Object.entries(CARD_TITLES).forEach(([id, title]) => {
-      const body = el('div', { class: 'ui-body' })
-      const head = el('div', { class: 'ui-head' }, [el('h2', {}, [title])])
-      cards[id] = { body, head, node: el('section', { class: `ui-card ui-card-${id}`, 'aria-label': title }, [head, body]) }
-    })
-    const resizeBar = (orientation, label) =>
-      el('div', { class: 'ui-resize-bar', role: 'separator', tabindex: '0', 'aria-orientation': orientation, 'aria-label': label })
-    // The bar under each side card goes where its card goes.
-    CLOSEABLE_CARDS.forEach((id) => {
-      cards[id].bar = resizeBar('horizontal', `Resize the ${CARD_TITLES[id]} card`)
-      cards[id].bar.classList.add('ui-card-bar')
-    })
+    const cards = Object.fromEntries(Object.keys(CARD_TITLES).map((id) => [id, newCard(id)]))
     const columns = Object.fromEntries(SIDES.map((side) => [side, el('div', { class: `ui-column ui-column-${side}` })]))
     const columnBars = Object.fromEntries(SIDES.map((side) => [side, resizeBar('vertical', `Resize the ${side} column`)]))
     const desk = el('div', { class: 'ui-desk' }, [columns.left, columnBars.left, cards.board.node, columnBars.right, columns.right])
     Object.entries(DESK_SIZES).forEach(([name, px]) => desk.style.setProperty(name, `${px}px`))
-    const headButton = (content, label, hoverLabel = label) => {
-      const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' },
-        label ? [el('span', { 'aria-hidden': 'true' }, [content]), el('span', { class: 'ui-sr-only' }, [label])] : [content])
-      addTooltip(node, hoverLabel)
-      return node
-    }
     const zoom = {
       out: headButton('\u2212', 'Zoom out'),
       in: headButton('+', 'Zoom in'),
@@ -118,20 +142,7 @@
     }
     cards.board.head.append(el('span', { class: 'ui-zoom' }, [zoom.out, zoom.in, zoom.fit]))
     const rulesText = { smaller: headButton('\u2212', 'Smaller rules text'), bigger: headButton('+', 'Bigger rules text') }
-    const closeButtons = Object.fromEntries(CLOSEABLE_CARDS.map((id) => {
-      const button = headButton('\u00d7', `Close ${CARD_TITLES[id]} card`)
-      button.classList.add('ui-close')
-      cards[id].head.append(button)
-      return [id, button]
-    }))
-    // Every card the solver can close can also be folded to its title bar; the Board can do neither.
-    CLOSEABLE_CARDS.forEach((id) => {
-      const card = cards[id]
-      card.fold = iconButton(ARROW_DOWN_ICON, foldLabel(id, false), () => card.onFold())
-      card.fold.node.classList.add('ui-fold')
-      card.head.querySelector('h2').addEventListener('dblclick', () => card.onFold())
-      card.head.prepend(card.fold.node)
-    })
+    const closeButtons = Object.fromEntries(CLOSEABLE_CARDS.map((id) => [id, addSideParts(cards[id], id)]))
     cards.rules.head.append(el('span', { class: 'ui-rules-text' }, [rulesText.smaller, rulesText.bigger]))
     if (rulesCard.hasRules(info.rules)) {
       rulesCard.show(cards.rules.body, info.rules)
@@ -144,9 +155,21 @@
 
   const copyOrder = (order) => ({ left: [...order.left], right: [...order.right] })
 
-  // Each card once, over the two columns.
-  const isCardOrder = (order) => [order?.left, order?.right].every(Array.isArray) &&
-    [...order.left, ...order.right].sort().join() === Object.values(DEFAULT_COLUMNS).flat().sort().join()
+  // Each built-in side card once, over the two columns, and any card another script may add at most once.
+  function isCardOrder (order) {
+    if (![order?.left, order?.right].every(Array.isArray)) {
+      return false
+    }
+    const ids = [...order.left, ...order.right]
+    return new Set(ids).size === ids.length && ids.every((id) => BUILT_IN_SIDE_CARDS.includes(id) || isAddableId(id)) &&
+      ids.filter((id) => BUILT_IN_SIDE_CARDS.includes(id)).sort().join() === [...BUILT_IN_SIDE_CARDS].sort().join()
+  }
+
+  // Puts `id` into `ids` after the nearest card that was before it in `saved`, else first.
+  function insertAsSaved (ids, saved, id) {
+    const before = saved.slice(0, saved.indexOf(id)).findLast((other) => ids.includes(other))
+    ids.splice(before === undefined ? 0 : ids.indexOf(before) + 1, 0, id)
+  }
 
   function readLayout () {
     // An unreadable layout is cheap to lose: the widths are measured again, and every card opens unfolded in its default place.
@@ -154,15 +177,21 @@
       (stored.cards === undefined || isCardOrder(stored.cards)), {}, 'a desk layout')
     const isSize = (value) => Number.isFinite(value) && value > 0
     const widths = Object.fromEntries(SIDES.filter((side) => isSize(saved[side])).map((side) => [side, saved[side]]))
-    const folded = new Set(Array.isArray(saved.folded) ? CLOSEABLE_CARDS.filter((id) => saved.folded.includes(id)) : [])
+    // An added card's entries are kept for it from the start: the script adds it after the layout is read, and any save
+    // before that would lose them.
+    const isSideCard = (id) => CLOSEABLE_CARDS.includes(id) || isAddableId(id)
+    const folded = new Set(Array.isArray(saved.folded) ? saved.folded.filter(isSideCard) : [])
     const board = isSize(saved.board) ? saved.board : BOARD_CARD_MIN_WIDTH_PX
     const lastBar = SIDES.find((side) => side === saved.lastBar)
-    const heights = Object.fromEntries(CLOSEABLE_CARDS.filter((id) => isSize(saved.heights?.[id]))
-      .map((id) => [id, saved.heights[id]]))
+    const heights = Object.fromEntries(Object.entries(saved.heights ?? {}).filter(([id, height]) => isSideCard(id) && isSize(height)))
     const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
     // A layout saved before `byHand` was kept knows only the side whose bar moved last as set by hand.
     const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [lastBar].filter(Boolean))
-    return { widths, board, lastBar, order: copyOrder(saved.cards ?? DEFAULT_COLUMNS), heights, folded, deskWidth, byHand, isStored: localStorage.getItem(LAYOUT_KEY) !== null }
+    // `savedOrder` holds the added cards too, each placed as it is claimed; `order` only the cards on the desk.
+    const savedOrder = saved.cards && copyOrder(saved.cards)
+    const order = copyOrder(saved.cards ?? DEFAULT_COLUMNS)
+    SIDES.forEach((side) => { order[side] = order[side].filter((id) => BUILT_IN_SIDE_CARDS.includes(id)) })
+    return { widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored: localStorage.getItem(LAYOUT_KEY) !== null }
   }
 
   const columnWidthFor = (deskWidth, widest) => Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MEASURED_BOARD_ROOM_PX) / 2))
@@ -198,7 +227,7 @@
 
   // `emptyCards` holds the cards hidden for having nothing to show, which is not the solver closing them.
   function createLayout (root, desk, columns, columnBars, cards, emptyCards) {
-    let { widths, board, lastBar, order, heights, folded, deskWidth, byHand, isStored } = readLayout()
+    let { widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored } = readLayout()
     // `pinsCardWidthUncut`: the Pinned card's width that wraps no line of a pin's name, 0 with nothing pinned or the card
     // closed. `mouseCardHeight` and `modeCardHeight`: the Mouse and Mode cards' whole heights that fit every tool they are
     // sized for at a card width. Each set by whoever knows the
@@ -299,10 +328,20 @@
     }
     // The default order is left out, so a desk no card has moved on follows the default.
     const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
+    // The order to save: the desk's, with each saved card no script has added yet put back where it was.
+    function orderToSave () {
+      const unclaimed = (side) => (savedOrder?.[side] ?? []).filter((id) => !cards[id])
+      if (isDefaultOrder() && !SIDES.some((side) => unclaimed(side).length)) {
+        return undefined
+      }
+      const kept = copyOrder(order)
+      SIDES.forEach((side) => unclaimed(side).forEach((id) => insertAsSaved(kept[side], savedOrder[side], id)))
+      return kept
+    }
     // Every save records the desk's width as it is now, so a later desk is compared with the one the layout was last set in.
     const save = () => {
       deskWidth = desk.clientWidth
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: isDefaultOrder() ? undefined : order, heights, folded: [...folded], deskWidth, byHand: [...byHand] }))
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...widths, board, lastBar, cards: orderToSave(), heights, folded: [...folded], deskWidth, byHand: [...byHand] }))
     }
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
@@ -601,6 +640,7 @@
       board = BOARD_CARD_MIN_WIDTH_PX
       lastBar = undefined
       heights = {}
+      savedOrder = undefined
       order = copyOrder(DEFAULT_COLUMNS)
       showOrder()
       folded = new Set()
@@ -611,7 +651,7 @@
       layout()
     }
 
-    CLOSEABLE_CARDS.forEach((id) => {
+    function watchSideCard (id) {
       cards[id].onFold = () => {
         if (!folded.delete(id)) {
           folded.add(id)
@@ -619,7 +659,9 @@
         save()
         layout()
       }
-    })
+      moveBarBy(cards[id].bar, () => grabCardBar(id))
+      watchDrag(id)
+    }
 
     function setCardClosed (id, closed) {
       storeFlag(closedKey(id), CARD_CLOSED, closed)
@@ -695,8 +737,24 @@
       return { side, above, below, line: { left: area.left, top: lineY, width: area.width, room } }
     }
 
+    // A card added by another script goes to the slot its saved layout gives it, else to the bottom of `side`.
+    function addCard (id, side) {
+      DEFAULT_COLUMNS[side].push(id)
+      const savedSide = SIDES.find((key) => savedOrder?.[key].includes(id))
+      if (savedSide) {
+        insertAsSaved(order[savedSide], savedOrder[savedSide], id)
+      } else {
+        order[side].push(id)
+      }
+      watchSideCard(id)
+      showOrHide(cards[id], id, emptyCards)
+      showOrder()
+      layout()
+    }
+
     Object.entries(columnBars).forEach(([side, bar]) => moveBarBy(bar, () => grabColumnBar(side)))
-    CLOSEABLE_CARDS.forEach((id) => moveBarBy(cards[id].bar, () => grabCardBar(id)))
+    const watchDrag = watchCardDrags(root, cards, slotAt, moveCard)
+    CLOSEABLE_CARDS.forEach(watchSideCard)
     adaptToDesk()
     layout()
     // Pins and chips change these tool cards' heights, and with them what is left for Rules. Sized in the next frame: a
@@ -708,12 +766,12 @@
     ;['pins', 'recent'].forEach((id) => toolHeights.observe(cards[id].node))
     window.addEventListener('resize', layout)
     window.addEventListener('resize', settleResize)
-    watchCardDrags(root, cards, slotAt, moveCard)
 
-    return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty }
+    return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty, addCard }
   }
 
-  // A side card is dragged by its title bar to a slot of either side column. The Board cannot be dragged.
+  // A side card is dragged by its title bar to a slot of either side column. The Board cannot be dragged. Returns the
+  // function that makes a card draggable.
   function watchCardDrags (root, cards, slotAt, moveCard) {
     const line = el('div', { class: 'ui-drop-line', 'aria-hidden': 'true' })
     line.hidden = true
@@ -784,12 +842,10 @@
       }, { capture: true })
     }
 
-    Object.values(DEFAULT_COLUMNS).flat().forEach((id) => {
-      cards[id].head.addEventListener('pointerdown', (e) => {
-        if (e.button === 0 && e.isPrimary && !e.target.closest('wa-button, button, input')) {
-          press(id, e)
-        }
-      })
+    return (id) => cards[id].head.addEventListener('pointerdown', (e) => {
+      if (e.button === 0 && e.isPrimary && !e.target.closest('wa-button, button, input')) {
+        press(id, e)
+      }
     })
   }
 
@@ -853,9 +909,13 @@
     new MutationObserver(place).observe(heading, { childList: true, characterData: true, subtree: true })
   }
 
-  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, closeableCards, isCardClosed, isCardEmpty, setCardClosed, setRecentEmpty }`
-  // once the desk is built, and `window.boardView` mounted, for the files that fill the bar and the cards. `closeableCards` is
-  // `[id, title]` per card the solver can close, in the Cards menu's order, and `closeButtons` each one's header ×, by id.
+  // Resolves to `{ bar, cards, closeButtons, relayout, resetLayout, fit, closeableCards, isCardClosed, isCardEmpty, setCardClosed,
+  // setRecentEmpty, addCard, onCardAdded }` once the desk is built, and `window.boardView` mounted, for the files that fill the
+  // bar and the cards. `closeableCards` is `[id, title]` per card the solver can close, in the Cards menu's order, and
+  // `closeButtons` each one's header ×, by id. `addCard({ id, title, column })` is for another script (#850): it adds a side
+  // card at the bottom of `column` (`left` or `right`, `right` by default) and returns its body to fill; it throws for an id
+  // not of `ADDED_ID`'s letters, one a built-in card has and one already added. `onCardAdded(([id, title], closeButton) => …)`
+  // hears every card added, those added before it included.
   window.deskReady = engine.ready.then(() => {
     // With a script missing the desk would lack a part, and its welcome dialog would make the failure message inert.
     if (window.solvePage.hasFailed()) {
@@ -892,6 +952,38 @@
     // grid at the same size in a card it has room to widen.
     new ResizeObserver(() => requestAnimationFrame(deskLayout.relayout)).observe(desk.cards.board.body.firstElementChild)
     desk.zoom.fit.addEventListener('click', deskLayout.relayout)
+    const addedCards = []
+    const addedListeners = []
+    function addCard ({ id, title, column = 'right' } = {}) {
+      if (BUILT_IN_IDS.includes(id)) {
+        throw new Error(`addCard: "${id}" is a built-in card's id`)
+      }
+      if (!isAddableId(id)) {
+        throw new Error(`addCard: the id "${id}" is not a lowercase letter then lowercase letters, digits or hyphens`)
+      }
+      if (desk.cards[id]) {
+        throw new Error(`addCard: a card "${id}" is already added`)
+      }
+      if (typeof title !== 'string' || !title) {
+        throw new Error('addCard: the title is not a non-empty string')
+      }
+      if (!SIDES.includes(column)) {
+        throw new Error(`addCard: the column "${column}" is not ${SIDES.join(' or ')}`)
+      }
+      CARD_TITLES[id] = title
+      CLOSEABLE_CARDS.push(id)
+      READING_MIN_HEIGHT_PX[id] = ADDED_CARD_MIN_HEIGHT_PX
+      const card = desk.cards[id] = newCard(id, 'ui-card-added')
+      const closeButton = addSideParts(card, id)
+      deskLayout.addCard(id, column)
+      addedCards.push([[id, title], closeButton])
+      addedListeners.forEach((listener) => listener([id, title], closeButton))
+      return card.body
+    }
+    function onCardAdded (listener) {
+      addedListeners.push(listener)
+      addedCards.forEach((added) => listener(...added))
+    }
     return {
       bar: desk.topBar,
       cards: desk.cards,
@@ -903,7 +995,9 @@
       isCardClosed,
       isCardEmpty: (id) => emptyCards.has(id),
       setCardClosed: deskLayout.setCardClosed,
-      setRecentEmpty: deskLayout.setRecentEmpty
+      setRecentEmpty: deskLayout.setRecentEmpty,
+      addCard,
+      onCardAdded
     }
   })
   // A failed load needs no second report: the paste page answers it. Anything else that stopped the desk shows the

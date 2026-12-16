@@ -1,0 +1,113 @@
+// A card another script adds through `deskReady`'s `addCard` (#850): it docks, drags, folds, closes and keeps its place
+// like a built-in side card, and a saved layout naming it loads whole whether or not the script adds it again.
+import assert from 'node:assert/strict'
+import { afterEach, describe, it } from 'node:test'
+import { CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, steady } from './desk-layout.mjs'
+import { LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+
+const browser = useBrowser()
+
+const LAPTOP = { width: 1366, height: 768 }
+const ADDED = { id: 'extra', title: 'Extra' }
+const NAMES = [...CARDS, ADDED.title]
+
+let link
+
+const readDesk = (page) => steady(page, readDeskInPage, NAMES)
+const storedLayout = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LAYOUT_KEY)
+
+// Adds the card and fills its body, as a script would.
+const addCard = (page, options = ADDED) => page.evaluate((options) => window.deskReady.then((desk) => {
+  desk.addCard(options).append('A line the script wrote.')
+}), options)
+
+describe('a card added by another script', () => {
+  let opened
+  afterEach(async () => { await opened?.context.close() })
+
+  async function open () {
+    link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
+    opened = await openSolvePage(browser(), link, { contextOptions: { viewport: LAPTOP } })
+    return opened.page
+  }
+
+  async function reload (page) {
+    await page.reload()
+    await waitForDesk(page)
+  }
+
+  it('docks at the bottom of its column with the built-in title bar, and shows in the Cards menu', async () => {
+    const page = await open()
+    await addCard(page)
+    const card = page.getByRole('region', { name: ADDED.title, exact: true })
+    assert.equal(await card.getByRole('heading', { name: ADDED.title }).count(), 1)
+    assert.equal(await card.getByText('A line the script wrote.').count(), 1)
+    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+    assert.deepEqual((await readCardsMenu(page)).find((item) => item.name === ADDED.title), { name: ADDED.title, type: 'checkbox', disabled: false, checked: true })
+  })
+
+  it('closes by its ×, stays closed through a reload, and opens again from the Cards menu', async () => {
+    const page = await open()
+    await addCard(page)
+    await page.getByRole('button', { name: `Close ${ADDED.title} card` }).click()
+    assert.equal((await readDesk(page)).cards[ADDED.title], null)
+    await reload(page)
+    await addCard(page)
+    assert.equal((await readDesk(page)).cards[ADDED.title], null)
+    await toggleInCardsMenu(page, ADDED.title)
+    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+  })
+
+  it('keeps the slot it was dragged to, its height and its fold through a reload', async () => {
+    const page = await open()
+    await addCard(page)
+    await moveCard(page, ADDED.title, 'above', 'Mouse')
+    await dragCardBar(page, ADDED.title, 40)
+    await page.getByRole('button', { name: `Fold ${ADDED.title} card`, exact: true }).click()
+    await page.getByRole('button', { name: `Unfold ${ADDED.title} card`, exact: true }).click()
+    const moved = await readDesk(page)
+    assert.deepEqual(dockedFaults(moved, { left: ['Rules', ADDED.title, 'Mouse'] }), [])
+    await page.getByRole('button', { name: `Fold ${ADDED.title} card`, exact: true }).click()
+    await reload(page)
+    await addCard(page)
+    assert.equal(await page.getByRole('button', { name: `Unfold ${ADDED.title} card`, exact: true }).count(), 1)
+    await page.getByRole('button', { name: `Unfold ${ADDED.title} card`, exact: true }).click()
+    assert.deepEqual(await readDesk(page), moved)
+  })
+
+  it('leaves a saved layout naming it whole when the script does not add it, and keeps its entries for a later add', async () => {
+    const page = await open()
+    await addCard(page)
+    await moveCard(page, ADDED.title, 'above', 'Mouse')
+    await page.getByRole('button', { name: `Fold ${ADDED.title} card`, exact: true }).click()
+    await dragColumnBar(page, 'left', 30)
+    const saved = await storedLayout(page)
+    await reload(page)
+    assert.deepEqual(dockedFaults(await steady(page, readDeskInPage, CARDS)), [])
+    // A save made before the script adds its card: a fold of Pinned and back.
+    await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
+    await page.getByRole('button', { name: 'Unfold Pinned card', exact: true }).click()
+    const kept = await storedLayout(page)
+    assert.deepEqual({ ...kept, deskWidth: saved.deskWidth }, saved)
+    await addCard(page)
+    assert.deepEqual(dockedFaults(await readDesk(page), { left: ['Rules', ADDED.title, 'Mouse'] }), [])
+    assert.equal(await page.getByRole('button', { name: `Unfold ${ADDED.title} card`, exact: true }).count(), 1)
+  })
+
+  it('goes back to the bottom of its own column on Reset layout', async () => {
+    const page = await open()
+    await addCard(page)
+    await moveCard(page, ADDED.title, 'above', 'Mouse')
+    await resetLayoutInSettings(page)
+    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+  })
+
+  it('refuses an id a built-in card has, or one already added', async () => {
+    const page = await open()
+    for (const id of ['mode', 'board', 'answer']) {
+      await assert.rejects(addCard(page, { id, title: 'Clash' }), /built-in card/, id)
+    }
+    await addCard(page)
+    await assert.rejects(addCard(page), /already added/)
+  })
+})
