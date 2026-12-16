@@ -10,53 +10,80 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, pageReach, partOf, SAFETY_NET_FILES } from '../live/run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES].sort()
 
-const INPUTS = engineInputs(fileURLToPath(new URL('..', import.meta.url)), SAFETY_NET_FILES)
+const REPO = fileURLToPath(new URL('..', import.meta.url))
+const INPUTS = engineInputs(REPO, SAFETY_NET_FILES)
+const FUZZ_INPUTS = fuzzInputs(REPO, SAFETY_NET_FILES)
+const choose = (changed) => chooseLiveFiles(changed, ALL, INPUTS, FUZZ_INPUTS)
+const BUT_FUZZ = ALL.filter((file) => file !== FUZZ_FILE)
 const BUT_ENGINE = ALL.filter((file) => !ENGINE_FILES.includes(file))
 
 describe('chooseLiveFiles', () => {
   it('runs every live file but the safety net when each changed file is on the skip list', () => {
     const changed = ['docs/ui/pins.js', 'docs/ui/desk.css', 'research/notes.md', 'adr/0001-x.md', 'docs/agents.md',
       'GLOSSARY.md', 'live/pins.live.mjs']
-    const { files, reason } = chooseLiveFiles(changed, ALL, INPUTS)
+    const { files, reason } = choose(changed)
     assert.deepEqual(files, [...SOLVE_UI_FILES].sort())
     assert.match(reason, /7 changed files are all on the skip list/)
   })
 
   it('runs the full set when a change mixes skip-list paths with an input of the engine side, and names that input', () => {
-    const { files, reason } = chooseLiveFiles(['docs/ui/pins.js', 'docs/js/class_p.js'], ALL, INPUTS)
+    const { files, reason } = choose(['docs/ui/pins.js', 'docs/js/class_p.js'])
     assert.deepEqual(files, ALL)
     assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side/)
   })
 
-  for (const path of ['docs/index.html', 'docs/js/class_p.js', 'docs/js/progress_autosave.js', 'docs/js/libs/gif.worker.js',
-    'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png', 'docs/js/images/new_year.jpg',
-    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', `${RECORDINGS_DIR}value/a.json`, 'live/replay.mjs',
-    'live/fuzz.mjs', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs', 'live/plants.mjs', 'live/canonical-state.mjs',
-    'live/page.mjs', 'live/settle.mjs', 'live/engine-replay-0.live.mjs', 'live/fuzz.live.mjs', 'live/run-live.mjs',
-    'package.json', 'package-lock.json', '.github/workflows/ci.yml', '.github/actions/setup-tests/action.yml']) {
+  for (const path of ['docs/js/class_p.js', `${RECORDINGS_DIR}value/a.json`, 'live/fuzz.live.mjs', 'live/fuzz.mjs',
+    'live/replay.mjs', 'live/page.mjs', 'docs/js/solve_forward.js', 'live/canonical-state.mjs', 'live/settle.mjs', 'live/recordings.mjs',
+    'live/run-live.mjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml',
+    '.github/actions/setup-tests/action.yml']) {
     it(`runs the full set for a change to ${path}`, () => {
-      assert.deepEqual(chooseLiveFiles([path], ALL, INPUTS).files, ALL)
+      assert.deepEqual(choose([path]).files, ALL)
     })
   }
+
+  for (const path of ['docs/index.html', 'docs/js/progress_autosave.js', 'docs/js/libs/gif.worker.js',
+    'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png', 'docs/js/images/new_year.jpg',
+    'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs',
+    'live/plants.mjs', 'live/engine-replay-0.live.mjs']) {
+    it(`runs every live file but the fuzz for a change to ${path}, and says why`, () => {
+      const { files, reason } = choose([path])
+      assert.deepEqual(files, BUT_FUZZ)
+      assert.ok(reason.startsWith(`${path} is an input of the engine side`), reason)
+      assert.match(reason, /no changed file is an input of the fuzz/)
+    })
+  }
+
+  it('runs the full set when a change holds an input of the fuzz after another input of the engine side', () => {
+    const { files, reason } = choose(['docs/js/progress_autosave.js', 'docs/js/class_p.js'])
+    assert.deepEqual(files, ALL)
+    assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side: the full set/)
+  })
 
   // Off the skip list but outside index.html's reach: the UI driver's replays still run (they replay on solve.html).
   for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/js/penpa_layer.js', 'docs/gallery.js',
     'test/run-live.test.mjs', 'userscript/penpa-redirect.user.js', 'live/ui-replay-0.live.mjs',
     '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {
     it(`runs every live file but the engine side's for a change to ${path}, and says why`, () => {
-      const { files, reason } = chooseLiveFiles([path], ALL, INPUTS)
+      const { files, reason } = choose([path])
       assert.deepEqual(files, BUT_ENGINE)
       assert.match(reason, /no changed file is an input of the engine side/)
     })
   }
 
+  // The script the fuzz plants in is named a second time in `run-live.mjs`; this ties the two together.
+  it('counts every docs/ file the fuzz itself names among its inputs', () => {
+    const named = [...readFileSync(join(REPO, FUZZ_FILE), 'utf8').matchAll(/new URL\('\.\.\/(docs\/[^']+)'/g)].map((m) => m[1])
+    assert.ok(named.length > 0, `${FUZZ_FILE} names no docs/ file`)
+    assert.deepEqual(named.filter((path) => !FUZZ_INPUTS.has(path)), [])
+  })
+
   it('runs the full set for an empty change', () => {
-    const { files, reason } = chooseLiveFiles([], ALL, INPUTS)
+    const { files, reason } = choose([])
     assert.deepEqual(files, ALL)
     assert.match(reason, /no changed file/)
   })
@@ -166,7 +193,18 @@ describe('node live/run-live.mjs', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// two\n')
     writeFileSync(join(dir, 'docs/index.html'), '<script>load(["./js/class_p.js", "./js/engine_bridge.js"])</script>\n')
-    assert.match(list(dir, '--base', 'master').said, /is an input of the engine side: the full set/)
+    assert.match(list(dir, '--base', 'master').said, /is an input of the engine side/)
+  })
+
+  it('runs the fuzz only when the change reaches one of its inputs', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, FUZZ_FILE), '// one\n')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'fuzz')
+    writeFileSync(join(dir, 'docs/js/new.js'), '// new\n')
+    assert.deepEqual(list(dir, '--base', 'master').lines, [ENGINE, PINS, UI])
+    writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
+    assert.deepEqual(list(dir, '--base', 'master').lines, [ENGINE, FUZZ_FILE, PINS, UI])
   })
 
   it('counts an untracked file as changed', () => {

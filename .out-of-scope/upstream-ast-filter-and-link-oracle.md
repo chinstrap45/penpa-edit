@@ -6,11 +6,10 @@ skip the ones that only change UI methods the fork retired, and a fuzz that runs
 
 ## Why this is out of scope
 
-**Method-level filter.** `.github/workflows/upstream-merge.yml` files one `needs-triage` issue per upstream commit that
-touches an owned (`merge=ours`) file. The filter would cut that stream down. But upstream's last commit is `34e3fe97`
-(2026-06-02), and the nightly has never filed such an issue, so there is nothing to filter. It would also make `acorn`, now
-only a transitive dependency of `standard`, a direct one. Trigger to reconsider: owned-file triage issues arriving faster
-than they can be read by hand.
+**Method-level filter.** It would cut down a stream of upstream commits to triage, and there is none: upstream's last
+commit is `34e3fe97` (2026-06-02), and the nightly merge that would have filed triage issues was deleted on 2026-12-15
+(#815). It would also make `acorn`, now only a transitive dependency of `standard`, a direct one. Trigger to reconsider:
+upstream committing to owned (`merge=ours`) files faster than the commits can be read by hand.
 
 **Fuzzed link oracle.** Links stay upstream's in both directions, and fork-only state never goes in a link (Chris,
 2026-11-14). `live/upstream-links.live.mjs` (#86) already checks that rule: it writes the fork's links and opens them on a

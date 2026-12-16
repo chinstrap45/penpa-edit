@@ -1,7 +1,7 @@
 # Coding standards
 
 The rules a reviewer or agent reads off the diff, because no test or tool catches
-them. `AGENTS.md` holds the rest: the fork's merge rules and the
+them. `AGENTS.md` holds the rest: the fork's upstream rules and the
 seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
 
 ## Penpa+
@@ -63,13 +63,13 @@ seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
 13. **A diff that changes what `userscript/penpa-redirect.user.js` does raises its
     `@version`.** Tampermonkey's update check reads it.
 
-## Upstream merges
+## Upstream files
 
-These hold for upstream's files that we still merge, not for files marked `merge=ours` in `.gitattributes`,
-which are ours to rewrite.
+These hold for upstream's files, so that upstream stays mergeable by hand, not for files marked `merge=ours` in
+`.gitattributes`, which are ours to rewrite.
 
 14. **Change upstream's lines as little as possible.** Every edited upstream line can
-    conflict at the next merge of `swaroopg92/penpa-edit`. Prefer a new file or a new
+    conflict at a merge of `swaroopg92/penpa-edit`. Prefer a new file or a new
     function called from one line over rewriting an upstream block, and never
     reformat or reorder upstream code (`docs/agents.md` rule 1 says the same).
 15. **Mark each change to an upstream file with a `// caneff:` comment** naming why, so a

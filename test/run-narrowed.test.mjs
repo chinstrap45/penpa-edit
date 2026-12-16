@@ -87,6 +87,13 @@ describe('AGENTS.md', () => {
     assert.match(text, /^- \*\*Narrowed\*\*: `job-run --memory \d+G [^`]*-- node live\/run-narrowed\.mjs --changed origin\/master`/m)
   })
 
+  // job-run refuses to start without a name, so a command that omits it runs no suite. `$$` keeps two checkouts apart.
+  it('names every job-run command it documents (#815)', () => {
+    const commands = text.match(/`job-run [^`]*`/g)
+    assert.equal(commands.length, 2)
+    for (const command of commands) assert.match(command, / --name seam-penpa-\$\$ /)
+  })
+
   it('tells a worker the memory cap on the Seam line, where the 4G default kills the run (#813)', () => {
     assert.match(text, /^- \*\*Seam\*\*: [^\n]*job-run --memory \d+G/m)
   })

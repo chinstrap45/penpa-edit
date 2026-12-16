@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# The admin role bypasses the ruleset, so caneff's own direct pushes still land. GitHub Actions cannot
-# bypass a ruleset on a personal account's repo, so the nightly upstream merge posts these statuses itself on the
-# merged commit it tested (`.github/workflows/upstream-merge.yml`). The rule is strict: a PR must contain the
-# current master before it merges, so GitHub reports a PR whose base is older BEHIND, not CLEAN, until master is merged
-# in and CI passes again. The nightly is unaffected: its merge commit is built on master's tip and pushed as a
-# fast-forward, and a master that moved during its run already refuses the push. Run by Chris; an existing ruleset of
-# the same name is updated, not duplicated.
+# The admin role bypasses the ruleset, so caneff's own direct pushes still land. The rule is strict: a PR must contain
+# the current master before it merges, so GitHub reports a PR whose base is older BEHIND, not CLEAN, until master is
+# merged in and CI passes again. Run by Chris; an existing ruleset of the same name is updated, not duplicated.
 set -euo pipefail
 name='master: safety-net checks'
 ruleset=$(cat <<EOF_JSON

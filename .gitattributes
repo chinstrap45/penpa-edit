@@ -1,5 +1,6 @@
 # Files we own, one line each: the record of what is ours (AGENTS.md § "Our files" says only what needs prose). The
-# nightly upstream merge keeps our side of these, and the lint reads this file for its scope. A directory needs "/**",
+# lint reads this file for its scope, and a hand merge of upstream keeps our
+# side of one that both sides changed. A directory needs "/**",
 # since a trailing-slash pattern sets no attribute on the files inside it. A root file takes a leading "/", or a file
 # of that name in any directory (and, with core.ignorecase, docs/agents.md for AGENTS.md) would match too.
 /.gitattributes merge=ours
@@ -39,7 +40,8 @@ test/canonical-state.test.mjs merge=ours
 test/ui-fuzz-rules.test.mjs merge=ours
 test/ui-fuzz-nightly.test.mjs merge=ours
 test/userscript.test.mjs merge=ours
-test/upstream-merge.test.mjs merge=ours
+test/owned-files.test.mjs merge=ours
+test/issue-scripts.test.mjs merge=ours
 test/build-solve.test.mjs merge=ours
 test/package-scripts.test.mjs merge=ours
 test/stub-gh.mjs merge=ours
