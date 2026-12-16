@@ -58,7 +58,7 @@ describe('the repo', () => {
   it('leaves out upstream files', () => {
     const scope = lintScope(ROOT)
     assert.ok(scope.js.includes('docs/ui/desk.js'))
-    assert.ok(scope.shell.includes('.github/scripts/upstream-merge.sh'))
+    assert.ok(scope.shell.includes('.github/scripts/require-checks.sh'))
     assert.ok(![...scope.js, ...scope.shell].some((file) => /^docs\/js\/class_|^docs\/js\/main\.js$/.test(file)), 'an upstream file is linted')
   })
 

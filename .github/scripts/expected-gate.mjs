@@ -2,8 +2,7 @@
 // recording's id before the fix started, under a `## Expected changes` heading, one `- \`<id>\`: <the change in words>`
 // bullet per id. The fix started at the earliest author date of the PR's commits, which a rebase or an amend keeps. A
 // new expected file is not a re-approval and passes unlisted. Every change, listed or not, goes into the PR comment in
-// plain words. An upstream merge never gets here: the nightly refuses any merge that changes an expected file
-// (`.github/scripts/expected-unchanged.mjs`), so Chris rules on it.
+// plain words.
 //
 // Run by `.github/workflows/ci.yml` on a pull request:
 //   node .github/scripts/expected-gate.mjs <pr> <base-sha> <head-sha> <comment-file>
