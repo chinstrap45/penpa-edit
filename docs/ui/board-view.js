@@ -150,7 +150,6 @@
   // The crop depth the board was last fitted at, so a change that moves it refits.
   let fittedCells = 0
 
-  // Whether the option is on.
   function isWanted (name) {
     return readSetting(name, (value) => typeof value === 'boolean', OPTIONS[name].byDefault, 'true or false')
   }
@@ -729,7 +728,7 @@
     const { byDefault, redo } = OPTIONS[name]
     settingsStore.set(name, wanted === byDefault ? undefined : wanted)
     if (redo === 'crop') {
-      // A zoomed board is not refitted (storeAndRefit), but it is cropped or grown back at its size.
+      // A zoomed board is not refitted, but it is cropped or grown back at its size.
       engine.setCropWanted(wanted)
     }
     if (redo === 'bands') {

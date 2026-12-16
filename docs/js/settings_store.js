@@ -1,5 +1,5 @@
 // Every fork setting, in one localStorage key as `{ version, settings }`; a setting at its default is left out.
-// live/build-solve.mjs puts this file inline in the page head, so it is read before the first paint.
+// Runs inline in the page head, so a setting is read before the first paint.
 (function () {
   'use strict'
 

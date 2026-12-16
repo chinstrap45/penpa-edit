@@ -516,7 +516,7 @@ export const COORDINATE_KEYS = {
 // The light theme's coordinate gutter as the old look saved it.
 export const OLD_GUTTER_TINT = '#e4e1d8'
 
-// What a browser that had the coordinates on before the look was adjustable saw, as it is saved once the migration has run. Most
+// What a browser that had the coordinates on before the look was adjustable saw, under the keys it had before the settings store. Most
 // coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
 // localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
 // reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.

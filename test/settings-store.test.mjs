@@ -2,13 +2,14 @@
 // localStorage in our pages' scripts is data, and listed here: a new one fails until it is listed, or moved into the store.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']
-const FILES = ['docs/identity.js', 'docs/gallery.js']
+// build-solve.mjs holds the inline scripts it writes into the built pages' heads.
+const FILES = ['docs/identity.js', 'docs/gallery.js', 'live/build-solve.mjs']
 const STORE = 'docs/js/settings_store.js'
 
 const DATA_WRITES = {
@@ -24,7 +25,7 @@ const DATA_WRITES = {
 function writes (text) {
   const found = new Set()
   for (const line of text.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l))) {
-    for (const use of line.matchAll(/(?<![\w.'])localStorage\b(?!['\w])/g)) {
+    for (const use of line.matchAll(/(?<![\w'])localStorage\b(?!['\w])/g)) {
       const rest = line.slice(use.index + use[0].length)
       const write = rest.match(/^\.(setItem|removeItem)\(((?:[^,()]|\([^()]*\))+)/)
       if (write) found.add(`${write[1]}(${write[2].trim()})`)
@@ -43,14 +44,14 @@ const scripts = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).f
 describe('a write to localStorage', () => {
   it('outside the settings store writes data only', () => {
     const files = [...DIRS.flatMap(scripts), ...FILES].filter((file) => file !== STORE)
-    const found = Object.fromEntries(files.map((file) => [relative(ROOT, join(ROOT, file)), writes(readFileSync(join(ROOT, file), 'utf8'))])
+    const found = Object.fromEntries(files.map((file) => [file, writes(readFileSync(join(ROOT, file), 'utf8'))])
       .filter(([, list]) => list.length))
     assert.deepEqual(found, DATA_WRITES)
   })
 
   it('is found on a planted line, in each of its forms', () => {
-    const planted = "localStorage.setItem('chinstrap-new-v1', '1')\nlocalStorage.removeItem(closedKey(id))\nlocalStorage['x'] = 1\nconst s = localStorage"
-    assert.deepEqual(writes(planted), ["localStorage['x'] = 1", 'const s = localStorage', 'removeItem(closedKey(id))', "setItem('chinstrap-new-v1')"].sort())
+    const planted = "localStorage.setItem('chinstrap-new-v1', '1')\nlocalStorage.removeItem(closedKey(id))\nlocalStorage['x'] = 1\nconst s = localStorage\nwindow.localStorage.removeItem('y')"
+    assert.deepEqual(writes(planted), ["localStorage['x'] = 1", 'const s = localStorage', 'removeItem(closedKey(id))', "removeItem('y')", "setItem('chinstrap-new-v1')"].sort())
     assert.deepEqual(writes("// localStorage.setItem('a', 1)\nconst v = localStorage.getItem('a')"), [])
   })
 })

@@ -83,7 +83,6 @@ const entries = (page) => page.evaluate(() => Object.fromEntries(Object.entries(
 const store = async (page) => JSON.parse((await entries(page))[SETTINGS_KEY])
 const isDark = (page) => page.evaluate(() => document.documentElement.classList.contains('wa-dark'))
 const isWanted = (page, name) => page.evaluate((n) => window.boardView.isWanted(n), name)
-const without = (object, name) => Object.fromEntries(Object.entries(object).filter(([key]) => key !== name))
 
 describe('the settings store (#826)', () => {
   it('takes every old key into the store once, removes it, and leaves the data keys as they are', async () => {
@@ -94,14 +93,16 @@ describe('the settings store (#826)', () => {
     const { version, settings } = await store(page)
     assert.equal(version, 1)
     // The desk saves its layout again as it opens, so only the hand-set side is compared.
-    assert.equal(settings.layout.left, LAYOUT.left)
-    assert.deepEqual(without(settings, 'layout'), MIGRATED)
+    const { layout, ...others } = settings
+    assert.equal(layout.left, LAYOUT.left)
+    assert.deepEqual(others, MIGRATED)
     assert.equal(await isDark(page), true, 'the theme is on the page')
     assert.equal(await isWanted(page, 'coordinates'), true)
     assert.equal(await page.getByRole('region', { name: 'Mouse' }).isVisible(), false, 'the closed card stays closed')
     await page.reload()
     await waitForDesk(page)
-    assert.deepEqual(without((await store(page)).settings, 'layout'), MIGRATED, 'a later load reads the store')
+    const { layout: _, ...later } = (await store(page)).settings
+    assert.deepEqual(later, MIGRATED, 'a later load reads the store')
     await context.close()
   })
 
@@ -121,15 +122,16 @@ describe('the settings store (#826)', () => {
 
   it('starts a fresh browser at the defaults', async () => {
     const { context, page } = await open({})
-    assert.deepEqual(without((await store(page)).settings, 'layout'), { welcomeSeen: true })
+    const { layout, ...others } = (await store(page)).settings
+    assert.deepEqual(others, { welcomeSeen: true })
     assert.equal(await isDark(page), false)
     assert.equal(await isWanted(page, 'coordinates'), false)
     assert.equal(await isWanted(page, 'crop'), true)
     await context.close()
   })
 
-  for (const [what, raw] of [['text that does not parse', '{"version":1,'], ['another shape', '[1]'], ['a newer version', '{"version":99,"settings":{"theme":"dark"}}']]) {
-    it(`opens a store holding ${what} at the defaults, and the next change replaces it`, async () => {
+  for (const [what, raw] of [['text that does not parse', '{"version":1,'], ['another shape', '[1]'], ['no settings object', '{"version":1}'], ['a newer version', '{"version":99,"settings":{"theme":"dark"}}']]) {
+    it(`opens a store holding ${what} at the defaults, and replaces it with one it reads`, async () => {
       const { context, page, errors } = await open({ [SETTINGS_KEY]: raw })
       assert.equal(await isDark(page), false)
       assert.equal(await isWanted(page, 'coordinates'), false)
