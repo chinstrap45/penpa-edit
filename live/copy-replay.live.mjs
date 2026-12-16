@@ -85,6 +85,16 @@ describe('Copy replay link', () => {
     await settleTo(() => page.getByRole('alert').filter({ hasText: 'Could not copy the replay link: blocked' }).count(), 1, 'the page says it failed')
   })
 
+  it('says so when Penpa+ cannot encode the replay', async (t) => {
+    const page = await openSolver(t)
+    // Penpa+ writes its own failure into the link rather than throwing.
+    await page.evaluate(() => { pu.maketext_replay = () => `${location.href}&r=penpaerror` })
+
+    await button(page).click()
+
+    await settleTo(() => page.getByRole('alert').filter({ hasText: 'Penpa+ could not encode the replay' }).count(), 1, 'the page says it failed')
+  })
+
   it('is not on the Setter page', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { edit: true })
     t.after(() => context.close())
