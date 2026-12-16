@@ -102,6 +102,20 @@ describe('a card added by another script', () => {
     assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
   })
 
+  it('forgets the saved slot of a card no script has added yet on Reset layout', async () => {
+    const page = await open()
+    await addCard(page)
+    await moveCard(page, ADDED.title, 'above', 'Mouse')
+    await reload(page)
+    await resetLayoutInSettings(page)
+    // A save after the reset.
+    await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
+    await page.getByRole('button', { name: 'Unfold Pinned card', exact: true }).click()
+    await reload(page)
+    await addCard(page)
+    assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Mode', ADDED.title] }), [])
+  })
+
   it('refuses an id a built-in card has, or one already added', async () => {
     const page = await open()
     for (const id of ['mode', 'board', 'answer']) {
