@@ -1,6 +1,6 @@
 // Runs the live files a change needs. A change to an input of the engine side (a file `docs/index.html`
-// loads, or one the engine side's tests import or read) runs the full set; any other change off the skip list runs every
-// live file but the engine side's; a change made only of skip-list paths runs every live file but the safety net's. An
+// loads, or one the engine side's tests import or read) runs the full set, but the fuzz only when a changed file is an
+// input of the fuzz (`fuzzInputs`); any other change off the skip list runs every live file but the engine side's; a change made only of skip-list paths runs every live file but the safety net's. An
 // empty change, a run with no `--base`, and a detection that fails run the full set.
 // Usage: node live/run-live.mjs [--base <ref>] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
@@ -38,6 +38,11 @@ export const ENGINE_FILES = SAFETY_NET_FILES.filter((file) => !/^live\/ui-replay
 
 export const ENGINE_PAGE = 'docs/index.html'
 
+export const FUZZ_FILE = 'live/fuzz.live.mjs'
+
+// The one script of the page the fuzz plants its bugs in.
+const FUZZ_PLANTED = 'docs/js/class_p.js'
+
 // What runs the engine side besides its page and its tests: the dependencies, the CI job and action that run the live
 // files, and this selection. A path ending in `/` holds everything under it.
 const ENGINE_HARNESS = ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.github/actions/',
@@ -48,10 +53,17 @@ const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (/^live\/[^/]+\.live\.mjs$/.test(path) && !SAFETY_NET_FILES.includes(path))
 
-export function chooseLiveFiles (changed, allFiles, inputs) {
+export function chooseLiveFiles (changed, allFiles, inputs, fuzzInputs) {
   if (changed.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
   const input = changed.find((path) => isInput(path, inputs))
-  if (input) return { files: allFiles, reason: `${input} is an input of the engine side: the full set` }
+  if (input) {
+    const fuzzed = changed.find((path) => isInput(path, fuzzInputs))
+    if (fuzzed) return { files: allFiles, reason: `${fuzzed} is an input of the engine side: the full set` }
+    return {
+      files: allFiles.filter((file) => file !== FUZZ_FILE),
+      reason: `${input} is an input of the engine side and no changed file is an input of the fuzz: every live file but the fuzz`
+    }
+  }
   const off = changed.find((path) => !onSkipList(path))
   if (off) {
     return {
@@ -105,12 +117,11 @@ const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? 
 
 const isInput = (path, inputs) => inputs.has(path) || [...inputs].some((input) => input.endsWith('/') && path.startsWith(input))
 
-// The engine side's inputs under `root`, a directory's ending in `/`: what its page loads (`pageReach`), the modules its
-// live files among `liveFiles` import, the `live/` or `test/` paths those modules name with `new URL(...,
-// import.meta.url)` (the recordings among them), and `ENGINE_HARNESS`. A module's own directory, a base to list or run
-// git in, is no input. Throws when the page or a module cannot be read.
-export function engineInputs (root, liveFiles) {
-  const inputs = new Set([...pageReach(root, ENGINE_PAGE), ...ENGINE_HARNESS])
+// `seeds`, the modules `files` import, and the `live/` or `test/` paths those modules name with `new URL(...,
+// import.meta.url)` (the recordings among them), read under `root`, a directory's ending in `/`. A module's own
+// directory, a base to list or run git in, is no input. Throws when a module cannot be read.
+function withImports (root, seeds, files) {
+  const inputs = new Set(seeds)
   const visit = (path) => {
     if (inputs.has(path)) return
     inputs.add(path)
@@ -122,8 +133,22 @@ export function engineInputs (root, liveFiles) {
       if (/^(live|test)\/./.test(named) && named !== dir + '/') inputs.add(named)
     }
   }
-  for (const file of ENGINE_FILES.filter((file) => liveFiles.includes(file))) visit(file)
+  files.forEach(visit)
   return inputs
+}
+
+// The engine side's inputs: what its page loads (`pageReach`), what its live files among `liveFiles` import and name
+// (`withImports`), and `ENGINE_HARNESS`. Throws when the page or a module cannot be read.
+export function engineInputs (root, liveFiles) {
+  return withImports(root, [...pageReach(root, ENGINE_PAGE), ...ENGINE_HARNESS],
+    ENGINE_FILES.filter((file) => liveFiles.includes(file)))
+}
+
+// The fuzz's inputs, a part of the engine side's: the script it plants in, what it imports and names, and
+// `ENGINE_HARNESS`. Its page loads the engine's other scripts too; a change to one of them alone is left to the
+// nightly's full set.
+export function fuzzInputs (root, liveFiles) {
+  return withImports(root, [FUZZ_PLANTED, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
 }
 
 export function partOf (files, k, n) {
@@ -144,14 +169,15 @@ function changedSince (ref) {
 // The files `chooseLiveFiles` picks for the change since `ref`; when the change or the engine side's inputs cannot be
 // read, the full set, saying why, so a broken detection never skips a test.
 function detect (ref, all) {
-  let changed, inputs
+  let changed, inputs, fuzzed
   try {
     changed = changedSince(ref)
     inputs = engineInputs('.', all)
+    fuzzed = fuzzInputs('.', all)
   } catch (err) {
     return { files: all, reason: `change detection failed (${err.message.split('\n')[0]}): the full set` }
   }
-  return chooseLiveFiles(changed, all, inputs)
+  return chooseLiveFiles(changed, all, inputs, fuzzed)
 }
 
 function main () {
