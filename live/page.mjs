@@ -454,9 +454,9 @@ export async function boardAgainstCard (page) {
 
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
 
-export function newBoardSolveLinkInPage ({ names, rules, drawEdges } = {}) {
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
+export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } = {}) {
+  document.getElementById('nb_size1').value = size
+  document.getElementById('nb_size2').value = size
   create_newboard()
   if (names) UserSettings.tab_settings = names
   if (rules) document.getElementById('saveinforules').value = rules
