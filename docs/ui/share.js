@@ -81,14 +81,15 @@
     })
 
     const testSolve = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Test solve'])
-    // A window name of this page's own, so every Setter tab keeps its own test-solve tab; opening the name again brings it forward.
-    const testTab = `test-solve-${crypto.randomUUID()}`
+    // A window name of this page's own, so every Setter tab keeps its own test-solve tab. Not randomUUID, which plain http lacks.
+    const testTab = `test-solve-${Date.now()}-${Math.random()}`
     let presses = 0
     testSolve.addEventListener('click', () => {
       try {
-        // An address that differs only in its `#` does not load again, so every other press adds an empty query.
-        const query = presses++ % 2 ? '?' : ''
-        window.open(`solve.html${query}${new URL(engine.getLinks().solve).hash}`, testTab)
+        // An address that differs only in its `#` does not load again, so each press has a query of its own, whatever the tab holds now.
+        const tab = window.open(`solve.html?test=${++presses}${new URL(engine.getLinks().solve).hash}`, testTab)
+        // Asks the browser to bring a reused tab forward.
+        tab?.focus()
       } catch (err) {
         tell(`Could not open the solve link: ${err.message}`, true)
       }

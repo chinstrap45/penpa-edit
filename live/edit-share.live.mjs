@@ -151,18 +151,6 @@ describe('the Setter page\'s Share dialog', () => {
     }
   })
 
-  it('opens the solve link, with the answer check as set, on solve.html in a new tab with Test solve', async () => {
-    const tab = opened.context.waitForEvent('page')
-    await shareDialog(page).getByRole('button', { name: 'Test solve' }).click()
-    const solve = await tab
-    await solve.waitForFunction(() => typeof pu !== 'undefined')
-    assert.equal(new URL(solve.url()).pathname.split('/').pop(), 'solve.html')
-    await waitForDesk(solve)
-    assert.deepEqual(await solve.evaluate(() => ({ check: engine.hasAnswerCheck(), title: engine.getInfo().title })),
-      { check: true, title: TITLE })
-    assert.equal((await solve.evaluate(puzzleInPage)).solveMode, true)
-  })
-
   const testSolve = (setter) => shareDialog(setter).getByRole('button', { name: 'Test solve' }).click()
   const testSolveInNewTab = async (setter = page) => {
     const tab = opened.context.waitForEvent('page')
@@ -173,6 +161,14 @@ describe('the Setter page\'s Share dialog', () => {
   }
   const solveTitle = async (solve) => (await solve.evaluate(() => engine.getInfo())).title
   const testSolveTabs = () => opened.context.pages().filter((tab) => new URL(tab.url()).pathname.endsWith('/solve.html'))
+
+  it('opens the solve link, with the answer check as set, on solve.html in a new tab with Test solve', async () => {
+    const solve = await testSolveInNewTab()
+    assert.equal(new URL(solve.url()).pathname.split('/').pop(), 'solve.html')
+    assert.deepEqual(await solve.evaluate(() => ({ check: engine.hasAnswerCheck(), title: engine.getInfo().title })),
+      { check: true, title: TITLE })
+    assert.equal((await solve.evaluate(puzzleInPage)).solveMode, true)
+  })
 
   it('loads each later Test solve into the same tab', async () => {
     const solve = await testSolveInNewTab()
@@ -185,6 +181,22 @@ describe('the Setter page\'s Share dialog', () => {
       assert.equal(await solveTitle(solve), title)
     }
     assert.equal(testSolveTabs().length, 1)
+  })
+
+  it('loads Test solve again after Back in the test-solve tab', async () => {
+    const solve = await testSolveInNewTab()
+    const pressWithTitle = async (title) => {
+      await waInput(shareDialog(page), 'Title').fill(title)
+      const loaded = solve.waitForEvent('load')
+      await testSolve(page)
+      await loaded
+      await waitForDesk(solve)
+    }
+    await pressWithTitle('Second')
+    await solve.goBack()
+    await waitForDesk(solve)
+    await pressWithTitle('Third')
+    assert.equal(await solveTitle(solve), 'Third')
   })
 
   it('opens a new tab with Test solve once the test-solve tab is closed', async () => {
