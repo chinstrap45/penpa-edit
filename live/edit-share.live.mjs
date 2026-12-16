@@ -163,6 +163,46 @@ describe('the Setter page\'s Share dialog', () => {
     assert.equal((await solve.evaluate(puzzleInPage)).solveMode, true)
   })
 
+  const testSolve = (setter) => shareDialog(setter).getByRole('button', { name: 'Test solve' }).click()
+  const testSolveInNewTab = async (setter = page) => {
+    const tab = opened.context.waitForEvent('page')
+    await testSolve(setter)
+    const solve = await tab
+    await waitForDesk(solve)
+    return solve
+  }
+  const solveTitle = async (solve) => (await solve.evaluate(() => engine.getInfo())).title
+  const testSolveTabs = () => opened.context.pages().filter((tab) => new URL(tab.url()).pathname.endsWith('/solve.html'))
+
+  it('loads each later Test solve into the same tab', async () => {
+    const solve = await testSolveInNewTab()
+    for (const title of ['Second', 'Third']) {
+      await waInput(shareDialog(page), 'Title').fill(title)
+      const loaded = solve.waitForEvent('load')
+      await testSolve(page)
+      await loaded
+      await waitForDesk(solve)
+      assert.equal(await solveTitle(solve), title)
+    }
+    assert.equal(testSolveTabs().length, 1)
+  })
+
+  it('opens a new tab with Test solve once the test-solve tab is closed', async () => {
+    await (await testSolveInNewTab()).close()
+    assert.equal(await solveTitle(await testSolveInNewTab()), TITLE)
+  })
+
+  it('keeps a test-solve tab for each Setter tab', async () => {
+    const first = await testSolveInNewTab()
+    const other = await opened.context.newPage()
+    await other.goto(page.url())
+    await waitForDesk(other)
+    await barButton(other, 'Share').click()
+    await waInput(shareDialog(other), 'Title').fill('Other puzzle')
+    const second = await testSolveInNewTab(other)
+    assert.deepEqual([await solveTitle(first), await solveTitle(second)], [TITLE, 'Other puzzle'])
+  })
+
   it('keeps the title in Saved puzzles without another change to the board', async () => {
     await settleTo(() => page.evaluate(() => engine.savedPuzzles.list().map((entry) => entry.title)), [TITLE])
   })

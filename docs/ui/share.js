@@ -1,5 +1,5 @@
 // The Setter page's Share dialog (#725): the puzzle's title, author, source, rules, genre and answer message, a button per link that copies it,
-// Copy for Discord, and Test solve, which opens the solve link in a new tab. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Copy for Discord, and Test solve, which opens the solve link in a tab kept for it. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
@@ -81,9 +81,14 @@
     })
 
     const testSolve = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Test solve'])
+    // A window name of this page's own, so every Setter tab keeps its own test-solve tab; opening the name again brings it forward.
+    const testTab = `test-solve-${crypto.randomUUID()}`
+    let presses = 0
     testSolve.addEventListener('click', () => {
       try {
-        window.open(`solve.html${new URL(engine.getLinks().solve).hash}`, '_blank')
+        // An address that differs only in its `#` does not load again, so every other press adds an empty query.
+        const query = presses++ % 2 ? '?' : ''
+        window.open(`solve.html${query}${new URL(engine.getLinks().solve).hash}`, testTab)
       } catch (err) {
         tell(`Could not open the solve link: ${err.message}`, true)
       }
