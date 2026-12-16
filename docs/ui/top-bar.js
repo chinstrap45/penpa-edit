@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { UNDO_VISIBLE_MS, addTooltip, confirmDialog, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
+  const { NOTICE_VISIBLE_MS, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
   const { createTrial } = window.trial
 
   const PAUSE_KEY = 'F4'
@@ -133,7 +133,6 @@
 
     openInPenpa.node.classList.add('ui-open-penpa')
 
-    // The one line under the bar that says what Copy replay link did.
     const copyNotice = el('div', { class: 'ui-copy-notice', hidden: '' })
     let copyNoticeTimer
     function tellCopy (text, failed) {
@@ -141,15 +140,11 @@
       copyNotice.setAttribute('role', failed ? 'alert' : 'status')
       copyNotice.textContent = text
       copyNotice.hidden = false
-      copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true }, UNDO_VISIBLE_MS)
+      copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true }, NOTICE_VISIBLE_MS)
     }
     const copyReplay = iconButton(ICONS.link, 'Copy replay link', async () => {
-      try {
-        await navigator.clipboard.writeText(engine.getReplayLink())
-        tellCopy('Copied the replay link.', false)
-      } catch (err) {
-        tellCopy(`Could not copy the replay link: ${err.message}`, true)
-      }
+      const { message, failed } = await copyLink('replay', () => engine.getReplayLink())
+      tellCopy(message, failed)
     })
 
     // Never with the current link: an edit copy of a contest puzzle would show its solution layer.
