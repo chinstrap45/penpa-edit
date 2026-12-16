@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { UNDO_VISIBLE_MS, el, setDark } = window.uiKit
+  const { NOTICE_VISIBLE_MS, el, setDark } = window.uiKit
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
   // Opens a puzzle as pasting its link does: the address data it was opened on, then a reload.
@@ -75,7 +75,7 @@
       undoTimer = setTimeout(() => {
         undoRow.replaceChildren()
         hideWhenEmpty()
-      }, UNDO_VISIBLE_MS)
+      }, NOTICE_VISIBLE_MS)
     }
 
     // Shown while it lists a puzzle, holds the Undo notice or reports a problem; the paste box stands alone otherwise.

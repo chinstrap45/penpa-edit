@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { addTooltip, confirmDialog, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
+  const { NOTICE_VISIBLE_MS, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton } = window.uiKit
   const { createTrial } = window.trial
 
   const PAUSE_KEY = 'F4'
@@ -16,7 +16,8 @@
     redo: '<path d="M12.5 6.5H6a3.5 3.5 0 0 0 0 7h3"/><path d="M9.5 3.5l3 3-3 3"/>',
     restart: '<path d="M2.9 8.6a5.2 5.2 0 1 0 1.5-4.3"/><path d="M2.6 1.9v3.2h3.2"/>',
     pause: '<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.4"/>',
-    resume: '<path d="M5 3l8 5-8 5z" fill="currentColor"/>'
+    resume: '<path d="M5 3l8 5-8 5z" fill="currentColor"/>',
+    link: '<path d="M6.5 9.5l3-3"/><path d="M7.5 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1"/><path d="M8.5 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"/>'
   }
 
   const twoDigits = (n) => String(n).padStart(2, '0')
@@ -132,6 +133,20 @@
 
     openInPenpa.node.classList.add('ui-open-penpa')
 
+    const copyNotice = el('div', { class: 'ui-copy-notice', hidden: '' })
+    let copyNoticeTimer
+    function tellCopy (text, failed) {
+      clearTimeout(copyNoticeTimer)
+      copyNotice.setAttribute('role', failed ? 'alert' : 'status')
+      copyNotice.textContent = text
+      copyNotice.hidden = false
+      copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true }, NOTICE_VISIBLE_MS)
+    }
+    const copyReplay = iconButton(ICONS.link, 'Copy replay link', async () => {
+      const { message, failed } = await copyLink('replay', () => engine.getReplayLink())
+      tellCopy(message, failed)
+    })
+
     // Never with the current link: an edit copy of a contest puzzle would show its solution layer.
     const setPuzzle = textButton('Set a puzzle', 'Start a new puzzle on the Setter page',
       () => window.open(new URL('edit.html', window.location.href), '_blank', 'noopener'))
@@ -190,10 +205,10 @@
     const divider = () => el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' })
     // Restart clears everything, so a divider and the clock keep it off undo, redo and Try.
     // The trial box opens leftwards into the bar's free room, so a Try never moves the button under the pointer.
-    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, setPuzzle.node)
+    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, copyReplay.node, setPuzzle.node)
     // Added once the label is in the bar: the tooltip finds it by id.
     addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
-    bar.after(restartDialog, notSavedDialog, solvedDialog)
+    bar.after(restartDialog, notSavedDialog, solvedDialog, copyNotice)
 
     function renderTimer () {
       // Only the solver's own pause covers the board: a solve stops the clock and leaves the board usable.

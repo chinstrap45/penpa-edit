@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { copyLink, el, onDeskReady, textButton } = window.uiKit
 
   const LINKS = [
     ['edit', 'Opens the puzzle for editing, to keep working on it.'],
@@ -61,13 +61,8 @@
 
     // Reads the links when asked: a click copies the puzzle as it is then.
     async function copy (name, read = () => engine.getLinks()[name], warn = () => '') {
-      try {
-        const text = read()
-        await navigator.clipboard.writeText(text)
-        tell(`Copied the ${name} link.${warn(text)}`, false)
-      } catch (err) {
-        tell(`Could not copy the ${name} link: ${err.message}`, true)
-      }
+      const { text, message, failed } = await copyLink(name, read)
+      tell(failed ? message : `${message}${warn(text)}`, failed)
     }
 
     // The button's own text is its accessible name, since a label on the host does not reach the button inside it.
