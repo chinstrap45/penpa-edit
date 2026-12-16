@@ -3,7 +3,7 @@
 // name; the board's size is what its canvas draws.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { boardAgainstCard, LAYOUT_KEY, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool } from './page.mjs'
+import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { CARDS } from './desk-layout.mjs'
 
@@ -57,24 +57,24 @@ describe('the desk', () => {
   it('treats a saved layout it did not write as none', async () => {
     const start = await boxOf(page, 'Pinned')
     // A left width that would show, beside values that are no widths.
-    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ left: 'wide', right: -5 })), LAYOUT_KEY)
+    await saveSetting(page, 'layout', { left: 'wide', right: -5 })
     await page.reload()
     await card(page, 'Pinned').waitFor()
     await settleTo(() => boxOf(page, 'Pinned'), start, 'widths that are no numbers')
 
     const cardsAtStart = await page.evaluate(readCardsInPage, CARDS)
     // A card order with Rules twice and no Mouse, beside a left width that would show.
-    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ left: 500, cards: { left: ['rules', 'rules'], right: ['pins', 'mode', 'recent'] } })), LAYOUT_KEY)
+    await saveSetting(page, 'layout', { left: 500, cards: { left: ['rules', 'rules'], right: ['pins', 'mode', 'recent'] } })
     await page.reload()
     await settleTo(() => page.evaluate(readCardsInPage, CARDS), cardsAtStart, 'a card order that does not hold each card once')
 
     const warnings = []
     page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
-    await page.evaluate((key) => localStorage.setItem(key, '{"left":'), LAYOUT_KEY)
+    await saveSetting(page, 'layout', 'left')
     await page.reload()
     await card(page, 'Pinned').waitFor()
-    await settleTo(() => boxOf(page, 'Pinned'), start, 'a value that is no JSON')
-    assert.equal(warnings.some((w) => w.includes(LAYOUT_KEY) && w.includes('unreadable')), true, `the console says the layout was unreadable: ${warnings}`)
+    await settleTo(() => boxOf(page, 'Pinned'), start, 'a value that is no object')
+    assert.equal(warnings.some((w) => w.includes('setting layout')), true, `the console says the layout was unusable: ${warnings}`)
   })
 
   const bodyFontSize = (name) => page.evaluate((n) => parseFloat(getComputedStyle(document.querySelector(`section[aria-label="${n}"] .ui-body`)).fontSize), name)
@@ -115,13 +115,13 @@ describe('the desk', () => {
     const start = await bodyFontSize('Rules')
     const warnings = []
     page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
-    for (const bad of ['abc', '99', '9']) {
-      await page.evaluate((v) => localStorage.setItem('chinstrap-solve-rules-text-v1', v), bad)
+    for (const bad of ['abc', 99, 9]) {
+      await saveSetting(page, 'rulesText', bad)
       await page.reload()
       await card(page, 'Rules').waitFor()
       await settleTo(() => bodyFontSize('Rules'), start, `a kept size of ${bad}`)
     }
-    assert.equal(warnings.filter((w) => w.includes('chinstrap-solve-rules-text-v1')).length >= 3, true, `the console says each was unusable: ${warnings}`)
+    assert.equal(warnings.filter((w) => w.includes('setting rulesText')).length >= 3, true, `the console says each was unusable: ${warnings}`)
   })
 
   it('keeps every card inside the window after it shrinks', async () => {

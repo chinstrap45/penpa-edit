@@ -195,13 +195,19 @@
     return stored
   }
 
-  function storeFlag (key, value, on) {
-    if (on) {
-      localStorage.setItem(key, value)
-    } else {
-      localStorage.removeItem(key)
+  // The setting `name` out of the settings store: `fallback` when it is left out, and also, with a console warning, when
+  // `isValid` refuses it.
+  function readSetting (name, isValid, fallback, what) {
+    const value = settingsStore.get(name)
+    if (value === undefined) {
+      return fallback
     }
+    if (!isValid(value)) {
+      console.warn(`The setting ${name} does not hold ${what} in the form this page saves. Nothing is read from it, and the next write replaces it.`)
+      return fallback
+    }
+    return value
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

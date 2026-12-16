@@ -4,7 +4,7 @@
 // found by role and accessible name; the pins are read by walking them with Tab and by `engine.getTool()`.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting } from './page.mjs'
 import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -39,7 +39,7 @@ async function walkPins (page, count) {
 }
 
 const seedSavedPresets = async (page, presets) => {
-  await page.evaluate((value) => localStorage.setItem('chinstrap.pinPresets', JSON.stringify(value)), presets)
+  await saveSetting(page, 'pinPresets', presets)
   await page.reload()
   await waitForDesk(page)
 }
@@ -317,14 +317,14 @@ describe('favourites', () => {
 
   it('a star on a built-in preset that no longer exists is ignored, with no page error', async () => {
     const { page } = opened
-    await page.evaluate(() => localStorage.setItem('chinstrap.pinPresetStars', JSON.stringify(['built-in:Kropki', 'built-in:Masyu', 'built-in:Slitherlink'])))
+    await saveSetting(page, 'pinPresetStars', ['built-in:Kropki', 'built-in:Masyu', 'built-in:Slitherlink'])
     await page.reload()
     await waitForDesk(page)
     await openList(page)
     assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['Slitherlink'], 'a renamed row\'s star goes with its old name')
     assert.equal(await presetList(page).getByRole('option', { name: 'Kropki' }).count(), 0)
     await star(page, 'Slitherlink').click()
-    assert.equal(await page.evaluate(() => localStorage.getItem('chinstrap.pinPresetStars')), '[]', 'the stale star left storage with the next write')
+    assert.deepEqual(await savedSetting(page, 'pinPresetStars'), [], 'the stale star left storage with the next write')
     await page.keyboard.press('Escape')
     await closed(page)
   })
@@ -355,7 +355,7 @@ describe('the compact save flow', () => {
   before(async () => { opened = await openSolve(await link(['Line Normal', 'Sudoku Corner', 'Wall'])) })
   after(async () => { await opened?.context.close() })
 
-  const storedNames = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap.pinPresets') ?? '[]').map((p) => p.name))
+  const storedNames = async (page) => (await savedSetting(page, 'pinPresets') ?? []).map((p) => p.name)
 
   // Two rows of chips, each with room for a mode word over its name.
   it('rests with no name field, at most 216 px tall with three pins', async () => {
@@ -524,7 +524,7 @@ describe('a saved preset value this page did not write', () => {
   before(async () => { opened = await openSolve(await link(['Line Normal'])) })
   after(async () => { await opened?.context.close() })
 
-  const DAMAGED = [['no JSON', '{"name":'], ['an entry with no tools', JSON.stringify([{ name: 'Broken' }])]]
+  const DAMAGED = [['no list', '{"name":'], ['an entry with no tools', [{ name: 'Broken' }]]]
   for (const [what, stored] of DAMAGED) {
     it(`offers no saved preset and says so in the console: ${what}`, async () => {
       const { page } = opened
@@ -532,13 +532,13 @@ describe('a saved preset value this page did not write', () => {
       const onConsole = (m) => { if (m.type() === 'warning') warnings.push(m.text()) }
       page.on('console', onConsole)
       try {
-        await page.evaluate((value) => localStorage.setItem('chinstrap.pinPresets', value), stored)
+        await saveSetting(page, 'pinPresets', stored)
         await page.reload()
         await waitForDesk(page)
         await openList(page)
         assert.equal(await presetList(page).getByRole('button', { name: /^Delete preset/ }).count(), 0, 'no saved preset is offered')
         await page.keyboard.press('Escape')
-        assert.equal(warnings.some((w) => w.includes('chinstrap.pinPresets') && /unreadable|does not hold saved presets/.test(w)), true, `the console names the key: ${warnings}`)
+        assert.equal(warnings.some((w) => w.includes('setting pinPresets does not hold saved presets')), true, `the console names the setting: ${warnings}`)
       } finally {
         page.off('console', onConsole)
       }
@@ -566,11 +566,11 @@ describe('deleting a saved preset', () => {
     assert.equal(await presetList(page).locator('[role=option][data-tools]').filter({ hasText: new RegExp(`^${PATHS}$`) }).count(), 1)
     await deleteButton(page, 'First').click()
     assert.deepEqual(await optionsOfGroup(page, 'Your presets'), ['Second'])
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap.pinPresets')).map((p) => p.name).join()), 'Second')
+    assert.equal(await savedSetting(page, 'pinPresets').then((presets) => presets.map((p) => p.name).join()), 'Second')
     await pinnedCard(page).getByRole('button', { name: 'Undo delete of First' }).click()
     assert.deepEqual(await optionsOfGroup(page, 'Your presets'), ['First', 'Second'], 'undo puts it back where it was')
     await deleteButton(page, 'Second').click()
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap.pinPresets')).map((p) => p.name).join()), 'First')
+    assert.equal(await savedSetting(page, 'pinPresets').then((presets) => presets.map((p) => p.name).join()), 'First')
     await page.keyboard.press('Escape')
     await closed(page)
   })
@@ -591,7 +591,7 @@ describe('deleting a saved preset', () => {
     assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['First'])
     await deleteButton(page, 'First').click()
     assert.equal(await hasFavourites(page), false)
-    assert.equal(await page.evaluate(() => localStorage.getItem('chinstrap.pinPresetStars')), '[]', 'the deleted preset is no longer starred in storage')
+    assert.deepEqual(await savedSetting(page, 'pinPresetStars'), [], 'the deleted preset is no longer starred in storage')
     await pinnedCard(page).getByRole('button', { name: 'Undo delete of First' }).click()
     assert.deepEqual(await optionsOfGroup(page, 'Favourites'), ['First'])
     await star(page, 'First').click()
@@ -636,7 +636,7 @@ describe('undoing a delete', () => {
     await page.keyboard.press('Escape')
     await savePreset(page, 'A')
     assert.equal(await pinnedCard(page).getByRole('button', { name: 'Undo delete of A' }).count(), 0)
-    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap.pinPresets')).map((p) => p.tools.length)), [2])
+    assert.deepEqual((await savedSetting(page, 'pinPresets')).map((p) => p.tools.length), [2])
   })
 })
 

@@ -10,7 +10,7 @@ import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFiles, checkPuzzles, checkReloads, siteFiles, staleCheckout } from './check-live.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
-import { stubNetwork, THEME_KEY, useBrowser } from './page.mjs'
+import { stubNetwork, useBrowser } from './page.mjs'
 
 const DOCS = new URL('../docs/', import.meta.url)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' }
@@ -118,7 +118,7 @@ test('an error raised after a reload has opened is named', async (t) => {
 })
 
 test('an error raised after a puzzle has opened fails that puzzle, in each theme', async (t) => {
-  const url = await serve(t, await afterOpened(`throw new Error("planted " + localStorage.getItem("${THEME_KEY}"))`))
+  const url = await serve(t, await afterOpened('throw new Error("planted " + settingsStore.get("theme"))'))
   const failures = await checkPuzzles(browser(), { url, puzzles: puzzle('killer'), setup: offline })
   assert.deepEqual(failures, ['light killer: planted light', 'dark killer: planted dark'])
 })

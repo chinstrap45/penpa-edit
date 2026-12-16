@@ -2,11 +2,7 @@
 // card with no tool to switch to yet, or no chips. Hidden is not closed: nothing the solver stored is written. Cards are read through their boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import {
-  cardsMenuItem, CLOSED_KEY_SUFFIX, closeCardsMenu, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu,
-  openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser,
-  useUnpinnedTool
-} from './page.mjs'
+import { cardsMenuItem, closeCardsMenu, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'
 import { CARD_GAP_PX, CARDS, dockedFaults, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
 
@@ -21,7 +17,7 @@ const read = (page) => steady(page, readDeskInPage, CARDS)
 const assertSame = (now, was, names) => names.forEach((name) =>
   assert.equal(sameBox(now.cards[name], was.cards[name]), true, `${name}: ${JSON.stringify(now.cards[name])} against ${JSON.stringify(was.cards[name])}`))
 
-const closedKeys = (page) => page.evaluate((suffix) => Object.keys(localStorage).filter((key) => key.endsWith(suffix)), CLOSED_KEY_SUFFIX)
+const closedCards = (page) => savedSetting(page, 'closedCards')
 
 const closeRecent = (page) => recentCard(page).getByRole('button', { name: 'Close Recent card' }).click()
 
@@ -64,7 +60,7 @@ describe('what a link leaves empty is hidden', () => {
     await openCardsMenu(page)
     assert.deepEqual(await cardsMenuItem(page, 'Rules').evaluate((item) => [item.disabled, item.checked]), [true, false])
     await closeCardsMenu(page)
-    assert.deepEqual(await closedKeys(page), [])
+    assert.equal(await closedCards(page), null)
   })
 
   const recentItem = async (page) => {
@@ -84,7 +80,7 @@ describe('what a link leaves empty is hidden', () => {
     assert.deepEqual(await recentItem(page), TICKED, 'a tool picked with the menu closed')
     await pinRecent(page)
     assert.deepEqual(await recentItem(page), GREYED, 'its last chip pinned')
-    assert.deepEqual(await closedKeys(page), [])
+    assert.equal(await closedCards(page), null)
   })
 
   it('keeps a closed Recent closed while it is empty and after it has chips again (#639)', async () => {
@@ -121,7 +117,7 @@ describe('what a link leaves empty is hidden', () => {
     assert.equal(hidden.cards.Recent, null, 'Recent goes with its last chip')
     assertSame(hidden, before, ['Board', 'Mouse'])
     assert.deepEqual(dockedFaults(hidden), [])
-    assert.deepEqual(await closedKeys(page), [])
+    assert.equal(await closedCards(page), null)
   })
 
   it('shows Recent under Mode on a desk too short for the tool cards, their column scrolling', async () => {

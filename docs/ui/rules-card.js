@@ -3,9 +3,8 @@
 (function () {
   'use strict'
 
-  const { el, readStored, clamp } = window.uiKit
+  const { el, readSetting, clamp } = window.uiKit
 
-  const TEXT_KEY = 'chinstrap-solve-rules-text-v1'
   const TEXT_RANGE_PX = { min: 10, max: 20, step: 2 }
   const MARKER = /^(\s*(?:[-•*]|\d{1,2}[.)])\s+)([\s\S]*)$/
   const LINK_PATTERN = /https?:\/\/[^\s<>"]+/g
@@ -94,7 +93,7 @@
 
   function showTextSize ({ body }, { smaller, bigger }) {
     const { min, max } = TEXT_RANGE_PX
-    const kept = readStored(TEXT_KEY, (size) => Number.isFinite(size) && size >= min && size <= max, null, `a size from ${min} to ${max}`)
+    const kept = readSetting('rulesText', (size) => Number.isFinite(size) && size >= min && size <= max, null, `a size from ${min} to ${max}`)
     body.style.setProperty('--ui-rules-text', kept === null ? '' : `${kept}px`)
     const shown = textSize(body)
     smaller.disabled = shown <= min
@@ -103,11 +102,11 @@
 
   function stepTextSize (card, buttons, steps) {
     const { min, max, step } = TEXT_RANGE_PX
-    localStorage.setItem(TEXT_KEY, String(clamp(textSize(card.body) + steps * step, min, max)))
+    settingsStore.set('rulesText', clamp(textSize(card.body) + steps * step, min, max))
     showTextSize(card, buttons)
   }
 
-  const forgetTextSize = () => localStorage.removeItem(TEXT_KEY)
+  const forgetTextSize = () => settingsStore.set('rulesText', undefined)
 
   window.rulesCard = { parseRules, hasRules, show, height, showTextSize, stepTextSize, forgetTextSize }
 })()

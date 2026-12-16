@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { settleTo } from './settle.mjs'
-import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, pretendHidden, setPageHidden, showSection, setTool, typedDigits, useBrowser, waitForDesk, WELCOME_KEY, WELCOME_SEEN, SITE_NAME } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, pretendHidden, setPageHidden, showSection, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -14,7 +14,7 @@ const welcome = (page) => page.getByRole('dialog', { name: `Welcome to ${SITE_NA
 const welcomeBox = (page) => page.locator('wa-dialog.ui-welcome')
 const startButton = (page) => welcomeBox(page).getByRole('button', { name: 'Start solving', exact: true })
 const openFirstVisit = async () => openSolvePage(browser(), await makeNumberSolveLink(browser()), { welcome: true })
-const storedWelcome = (page) => page.evaluate((key) => localStorage.getItem(key), WELCOME_KEY)
+const storedWelcome = (page) => savedSetting(page, 'welcomeSeen')
 
 // The dialog is up once the desk is built, so after two frames past that a dialog that is not there is not coming.
 async function welcomeShownAfterLoad (page) {
@@ -58,7 +58,7 @@ describe('the welcome dialog on a first visit', () => {
     const { context, page } = await openFirstVisit()
     t.after(() => context.close())
     await welcome(page).waitFor()
-    assert.equal(await storedWelcome(page), WELCOME_SEEN)
+    assert.equal(await storedWelcome(page), true)
     await page.reload()
     assert.equal(await welcomeShownAfterLoad(page), 0, 'the welcome shows on the first visit only')
   })
@@ -152,7 +152,7 @@ describe('the clock on a first visit (#639)', () => {
     await startButton(page).click()
     await ranFor(page, 2)
     assert.equal(await page.evaluate(() => engine.saveProgress()), true, 'the progress was saved')
-    await page.evaluate((key) => localStorage.removeItem(key), WELCOME_KEY)
+    await saveSetting(page, 'welcomeSeen', undefined)
     await page.reload()
     await waitForDesk(page)
     await welcome(page).waitFor()

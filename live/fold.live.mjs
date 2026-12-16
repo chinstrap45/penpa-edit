@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear, CARDS, dockedFaults, headPoint, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
-import { CLOSED_KEY_SUFFIX, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -113,13 +113,10 @@ describe('a folded card', () => {
   it('measures a column as if unfolded, the first time it shows', async () => {
     const page = await open(DESKTOP)
     await page.evaluate((pin) => window.pinList.list.replace([...window.pinList.list.snapshot(), pin]), LONG_NAMED_PIN)
-    const keys = LEFT_CARDS.map((name) => `chinstrap-solve-${name.toLowerCase()}${CLOSED_KEY_SUFFIX}`)
     const firstShownWidth = async (folded) => {
       // As a first visit with the left cards closed: no saved layout.
-      await page.evaluate(([layout, closed]) => {
-        localStorage.removeItem(layout)
-        closed.forEach((key) => localStorage.setItem(key, '1'))
-      }, [LAYOUT_KEY, keys])
+      await saveSetting(page, 'layout', undefined)
+      await saveSetting(page, 'closedCards', LEFT_CARDS.map((name) => name.toLowerCase()))
       await page.reload()
       await waitForDesk(page)
       if (folded) await foldButton(page, 'Pinned').click()

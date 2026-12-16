@@ -1,0 +1,158 @@
+// The one settings store (#826): every fork setting in one localStorage key, the old keys read into it once and removed,
+// data keys left as they are.
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { AKARI_SOLVE, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, savedSetting, useBrowser, waitForDesk } from './page.mjs'
+
+const browser = useBrowser()
+
+const PRESETS = [{ name: 'Mine', tools: [] }]
+const LAYOUT = { left: 320, right: 400, board: 500, deskWidth: 1400, byHand: ['left'] }
+
+// Every old settings key, each at a value that is not its default.
+const OLD_SETTINGS = {
+  'chinstrap-solve-theme-v1': 'dark',
+  'chinstrap-solve-tour-v1': 'seen',
+  'chinstrap.pinPresets': JSON.stringify(PRESETS),
+  'chinstrap.pinPresetStars': JSON.stringify(['saved:Mine']),
+  'chinstrap-solve-docked-v1': JSON.stringify(LAYOUT),
+  'chinstrap-solve-mouse-closed-v1': '1',
+  'chinstrap-solve-recent-closed-v1': '1',
+  'chinstrap-solve-rules-text-v1': '18',
+  'chinstrap-edit-answer-ticked-v1': JSON.stringify(['kept']),
+  'chinstrap-solve-grid-numbers-v1': '1',
+  'chinstrap-solve-crop-blank-border-off-v1': '1',
+  'chinstrap-solve-number-grid-only-v1': 'all',
+  'chinstrap-solve-labels-all-sides-v1': 'off',
+  'chinstrap-solve-labels-all-sides-v2': '1',
+  'chinstrap-solve-hover-band-v1': 'off',
+  'chinstrap-solve-coordinates-bold-v1': '1',
+  'chinstrap-solve-coordinates-corner-name-v1': '1',
+  'chinstrap-solve-coordinates-letters-v1': '1',
+  'chinstrap-solve-coordinates-size-v1': '100',
+  'chinstrap-solve-coordinates-size-v2': '14',
+  'chinstrap-solve-coordinates-ink-v1': '"#112233"',
+  'chinstrap-solve-coordinates-band-v1': '"#445566"',
+  'chinstrap-solve-coordinates-highlight-v1': '"#778899"',
+  'chinstrap-solve-coordinates-look-migrated-v1': '1',
+  'chinstrap-solve-coordinates-size-converted-v1': '1',
+  'chinstrap-solve-board-brightness-v1': '84',
+  'chinstrap-solve-layout-v1': '{}',
+  'chinstrap-solve-pins-width-v1': '300'
+}
+
+const MIGRATED = {
+  theme: 'dark',
+  welcomeSeen: true,
+  pinPresets: PRESETS,
+  pinPresetStars: ['saved:Mine'],
+  closedCards: ['mouse', 'recent'],
+  rulesText: 18,
+  answerTicked: ['kept'],
+  coordinates: true,
+  crop: false,
+  innerGridOnly: false,
+  farLabels: true,
+  selectionBand: false,
+  coordinatesBold: true,
+  cornerName: true,
+  letters: true,
+  coordinatesSize: 14,
+  coordinatesInk: '#112233',
+  coordinatesBand: '#445566',
+  coordinatesHighlight: '#778899',
+  boardBrightness: 84
+}
+
+// Data, not settings: of another puzzle than the one opened, so nothing on the page writes them.
+const DATA = {
+  'chinstrap.pins:other': '{"nextId":1,"pins":[]}',
+  'chinstrap.conflict-off:other': '1',
+  'chinstrap-solved-v1-other': '1',
+  'chinstrap-original-puzzle-ids-v1': '{"a":"b"}',
+  'chinstrap-solve-coordinates-pick-v1-other': '{"row":1,"col":1}',
+  'chinstrap-solve-coordinates-pick-index-v1': '["other"]',
+  'chinstrap-solve-coordinates-range-v1-other': '{"row1":0,"col1":0,"row2":1,"col2":1}',
+  'chinstrap-solve-coordinates-range-index-v1': '["other"]',
+  'chinstrap-solve-progress-v1:other': 'progress',
+  'chinstrap-edit-saved-v1:other': 'draft'
+}
+
+const open = (storage) => openSolvePage(browser(), AKARI_SOLVE, { served: true, look: 'new', storage })
+const entries = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)))
+const store = async (page) => JSON.parse((await entries(page))[SETTINGS_KEY])
+const isDark = (page) => page.evaluate(() => document.documentElement.classList.contains('wa-dark'))
+const isWanted = (page, name) => page.evaluate((n) => window.boardView.isWanted(n), name)
+const without = (object, name) => Object.fromEntries(Object.entries(object).filter(([key]) => key !== name))
+
+describe('the settings store (#826)', () => {
+  it('takes every old key into the store once, removes it, and leaves the data keys as they are', async () => {
+    const { context, page } = await open({ ...OLD_SETTINGS, ...DATA })
+    const saved = await entries(page)
+    assert.deepEqual(Object.keys(saved).filter((key) => key in OLD_SETTINGS), [], 'no old key is left')
+    for (const [key, value] of Object.entries(DATA)) assert.equal(saved[key], value, key)
+    const { version, settings } = await store(page)
+    assert.equal(version, 1)
+    // The desk saves its layout again as it opens, so only the hand-set side is compared.
+    assert.equal(settings.layout.left, LAYOUT.left)
+    assert.deepEqual(without(settings, 'layout'), MIGRATED)
+    assert.equal(await isDark(page), true, 'the theme is on the page')
+    assert.equal(await isWanted(page, 'coordinates'), true)
+    assert.equal(await page.getByRole('region', { name: 'Mouse' }).isVisible(), false, 'the closed card stays closed')
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(without((await store(page)).settings, 'layout'), MIGRATED, 'a later load reads the store')
+    await context.close()
+  })
+
+  it('takes a v1-only machine\'s size in percent and its labels on all four sides', async () => {
+    const { context, page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-coordinates-size-v1': '80' })
+    assert.equal(await savedSetting(page, 'coordinatesSize'), 15, '80% of 19px')
+    assert.equal(await savedSetting(page, 'farLabels'), true)
+    await context.close()
+  })
+
+  it('keeps the labels on two sides for a v1-only machine that had turned the far ones off', async () => {
+    const { context, page } = await open({ 'chinstrap-solve-grid-numbers-v1': '1', 'chinstrap-solve-labels-all-sides-v1': 'off' })
+    assert.equal(await savedSetting(page, 'farLabels'), null)
+    assert.equal(await savedSetting(page, 'coordinatesSize'), 19, 'the old look')
+    await context.close()
+  })
+
+  it('starts a fresh browser at the defaults', async () => {
+    const { context, page } = await open({})
+    assert.deepEqual(without((await store(page)).settings, 'layout'), { welcomeSeen: true })
+    assert.equal(await isDark(page), false)
+    assert.equal(await isWanted(page, 'coordinates'), false)
+    assert.equal(await isWanted(page, 'crop'), true)
+    await context.close()
+  })
+
+  for (const [what, raw] of [['text that does not parse', '{"version":1,'], ['another shape', '[1]'], ['a newer version', '{"version":99,"settings":{"theme":"dark"}}']]) {
+    it(`opens a store holding ${what} at the defaults, and the next change replaces it`, async () => {
+      const { context, page, errors } = await open({ [SETTINGS_KEY]: raw })
+      assert.equal(await isDark(page), false)
+      assert.equal(await isWanted(page, 'coordinates'), false)
+      await page.evaluate(() => engine.setTheme('dark'))
+      assert.equal((await store(page)).settings.theme, 'dark')
+      assert.deepEqual(errors, [])
+      await context.close()
+    })
+  }
+
+  it('is one store for the Solve page and the Setter page', async () => {
+    const { context, page } = await open({})
+    await page.goto(`${PENPA_ORIGIN}/edit.html`)
+    await waitForDesk(page)
+    await page.evaluate(() => { engine.setTheme('dark'); window.boardView.setWanted('coordinates', true) })
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await isDark(page), true)
+    assert.equal(await isWanted(page, 'coordinates'), true)
+    await page.goto(`${PENPA_ORIGIN}/solve.html${AKARI_SOLVE}`)
+    await waitForDesk(page)
+    assert.equal(await isDark(page), true)
+    assert.equal(await isWanted(page, 'coordinates'), true)
+    await context.close()
+  })
+})

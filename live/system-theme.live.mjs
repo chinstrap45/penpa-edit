@@ -2,18 +2,15 @@
 // first frames are `solve-loading.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, afterChange, animationsDone, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, afterChange, animationsDone, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-// The localStorage key ui/rules-card.js keeps the Rules card's text size under.
-const RULES_TEXT_KEY = 'chinstrap-solve-rules-text-v1'
-
 // Saves `value` as the theme and reloads, so the page opens with it. Not an init script, which would save it again on a
 // later reload.
 async function reopenSaved (page, value) {
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, value])
+  await saveSetting(page, 'theme', value)
   await page.reload()
 }
 
@@ -133,7 +130,7 @@ describe('the Theme field in Settings', () => {
       it(`shows each choice whole at ${size} text size, in the ${theme} theme`, async (t) => {
         const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { contextOptions: { viewport, colorScheme: theme } })
         t.after(() => context.close())
-        await page.evaluate(([key, value]) => localStorage.setItem(key, value), [RULES_TEXT_KEY, String(rulesText)])
+        await saveSetting(page, 'rulesText', rulesText)
         await page.reload()
         await waitForDesk(page)
         for (const name of [SYSTEM, 'Light', 'Dark']) {

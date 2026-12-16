@@ -334,7 +334,7 @@
 
   // All are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
   // `setterPage` is edit.html's: it keeps an edit link in Edit mode, with the solver's clock, solved state, saved progress and crop off.
-  const { THEME_KEY, THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData, setterPage } = window.solvePage
+  const { THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData, setterPage } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
 
   // MVP gap: Penpa+ keeps its theme in its `color_theme` cookie, which Penpa+'s own page shares. Taken off the list of
@@ -2080,14 +2080,14 @@
       }
     },
 
-    // A choice as `getThemeChoice` names it: it sets the page's theme and the board's, and is kept in localStorage for the
-    // next visit.
+    // A choice as `getThemeChoice` names it: it sets the page's theme and the board's, and is kept in the settings store for
+    // the next visit.
     setTheme (choice) {
       if (!THEME_CHOICES.includes(choice)) {
         throw new RangeError(`engine.setTheme: theme must be one of ${THEME_CHOICES.join(', ')}, got ${String(choice)}`)
       }
       boardCanvas()
-      localStorage.setItem(THEME_KEY, choice)
+      settingsStore.set('theme', choice)
       applyTheme(shownTheme())
     },
 

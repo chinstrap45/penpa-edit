@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
-import { LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
 
 const browser = useBrowser()
@@ -98,7 +98,7 @@ const NEARBY = { width: 1500, height: 840 }
 const STEP_WIDER = { width: 1570, height: 880 }
 const STEP_WIDER_AGAIN = { width: 1800, height: 1000 }
 
-const saved = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LAYOUT_KEY)
+const saved = (page) => savedSetting(page, 'layout')
 const boxes = async (page) => {
   const { cards } = await steady(page, readDeskInPage, CARDS)
   return Object.fromEntries(Object.entries(cards).map(([name, c]) => [name, c && { w: c.w, h: c.h }]))
@@ -124,7 +124,7 @@ describe('a saved layout in a window much wider or narrower than it was measured
   async function freshBoxes (viewport) {
     return boxes(await open(viewport))
   }
-  const store = (page, layout) => page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [LAYOUT_KEY, layout])
+  const store = (page, layout) => saveSetting(page, 'layout', layout)
 
   it('measures the widths and card heights again, as a fresh load does', async () => {
     const page = await open(LAPTOP)
