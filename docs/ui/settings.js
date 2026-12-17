@@ -258,8 +258,10 @@
       resetLayout()
     })
 
-    const helpRows = [control(SHORTCUTS_ROW),
-      el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton, welcomeButton]),
+    const keyboardRows = [control(SHORTCUTS_ROW),
+      el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton])]
+
+    const helpRows = [el('div', { class: 'ui-setting ui-setting-buttons' }, [welcomeButton]),
       el('ul', { class: 'ui-set-tips' }, TIPS.map((tip) => el('li', {}, [tip])))]
 
     const pageRows = [el('div', { class: 'ui-setting' }, [theme]),
@@ -287,6 +289,7 @@
       ['Progress', [...PROGRESS_ROWS.map(control), clearRow]],
       ...(setter ? [['Setter', setter.rows]] : []),
       ['Page', pageRows],
+      ['Keyboard', keyboardRows],
       ['Help', helpRows],
       ['About', [about, contact]]])
     const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings' }, [sections.node])

@@ -44,7 +44,7 @@ describe('the dialog locators', () => {
   it('does not take a button in the dialog body for a footer one', async () => {
     const page = await openDesk()
     const settings = await openSettings(page)
-    await showSection(page, 'Help')
+    await showSection(page, 'Keyboard')
     assert.equal(await settings.getByRole('button', { name: 'Keyboard shortcuts' }).count(), 1)
     assert.equal(await footerButton(settings, 'Keyboard shortcuts').count(), 0)
   })
