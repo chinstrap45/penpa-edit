@@ -78,8 +78,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 
 ## End-to-end seam
 
-- **Seam**: `npm run lint && npm test && npm run test:live:changed`. Run it and the Narrowed command under `job-run --memory 5G --name seam-penpa-$$ --await-memory 1800 --`: the default 4G cap, which counts the
-  Playwright browsers, killed it while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on 2026-12-19 (#849), so 5G is that plus about 50%, rounded up; a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
+- **Seam**: `npm run lint && npm test && npm run test:live:changed`. Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the default 4G cap, which counts the
+  Playwright browsers, killed it while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on 2026-12-19 (#849), and at 2625M once `answer-label.live.mjs` closed its pages as it went (#861, `research/live-memory-peaks-2026-12.md`), so 4G is that plus about 50%, rounded up; a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
   over the `merge=ours` files, its scope read from git; before you change it, read its header. `npm test` runs the Node checks under
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
@@ -96,7 +96,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
-- **Narrowed**: `job-run --memory 5G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
+- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
   - The post-deploy step after every merge drain or `/implement` makes, from a

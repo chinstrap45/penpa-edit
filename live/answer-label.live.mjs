@@ -43,6 +43,15 @@ async function enterAnswer (page) {
   await page.keyboard.press('2')
 }
 
+async function withSolvePage (link, act) {
+  const { context, page } = await openSolvePage(browser(), link)
+  try {
+    return await act(page)
+  } finally {
+    await context.close()
+  }
+}
+
 async function open (t, link) {
   const opened = await openSolvePage(browser(), link)
   t.after(() => opened.context.close())
@@ -85,13 +94,13 @@ describe('the answer check label', () => {
     let entries
     before(async () => { entries = await galleryEntries(browser()) })
 
-    it('says the check is on exactly where the link carries an answer', async (t) => {
+    it('says the check is on exactly where the link carries an answer', async () => {
       const seen = new Set()
       for (const { id, link } of entries) {
         const hasAnswer = carriesAnswer(link)
         seen.add(hasAnswer)
-        const { page } = await open(t, link.slice(link.indexOf('#')))
-        assert.deepEqual(await read(page), hasAnswer ? ON : NONE, id)
+        // One page at a time: a context held to the end of the test, for every entry, peaked the run at 2.3 GB.
+        await withSolvePage(link.slice(link.indexOf('#')), async (page) => assert.deepEqual(await read(page), hasAnswer ? ON : NONE, id))
       }
       assert.equal(seen.size, 2, 'the gallery has puzzles with and without an answer (the premise)')
     })
