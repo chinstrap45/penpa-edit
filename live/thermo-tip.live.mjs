@@ -74,14 +74,26 @@ for (const submode of ['thermo', 'nobulbthermo']) {
       }
     })
 
-    it('keeps at least 2 cells, and a press on the bulb still starts a new one', async () => {
+    it('keeps at least 2 cells', async () => {
       const { page, context } = await open()
       try {
         await dragThrough(page, [0, 1, 2])
         await dragThrough(page, [2, 1, 0])
         assert.equal((await thermos(page, submode))[0].length, 2)
-        await dragThrough(page, [6, 7])
-        assert.equal((await thermos(page, submode)).length, 2)
+      } finally {
+        await context.close()
+      }
+    })
+
+    it('still clears a thermometer on a click on its bulb, also when the cell is another one\'s tip', async () => {
+      const { page, context } = await open()
+      try {
+        await dragThrough(page, [2, 3, 4])
+        await dragThrough(page, [0, 1, 2])
+        const [b, a] = await thermos(page, submode)
+        assert.deepEqual(a.slice(-1), b.slice(0, 1), 'the cell is one thermometer\'s tip and the other\'s bulb')
+        await dragThrough(page, [2])
+        assert.deepEqual(await thermos(page, submode), [[], a], 'the bulb press clears the thermometer that starts there')
       } finally {
         await context.close()
       }
