@@ -1535,7 +1535,24 @@
   const BACKGROUND_TOGGLES = { foreground: 'foreground', maskWhite: 'mask_white' }
   // What Penpa+'s dialog shows before an image is set: its boxes' own values, with both checkboxes clear.
   const NO_BACKGROUND = { url: '', x: 0, y: 0, width: null, height: null, opacity: 100, threshold: 240, foreground: false, maskWhite: false }
-  const IMAGE_NOT_LOADED = 'The image could not be loaded. Check the address; the site that holds the image must also let other pages use it.'
+  const HOW_TO_COPY_ADDRESS = "On the host's page, right-click the picture and choose Copy image address, or use the host's direct link (it ends in .jpg, .png and so on)."
+  const IMAGE_NOT_LOADED = `The image could not be loaded. The address is often a web page and not the picture itself. ${HOW_TO_COPY_ADDRESS} If it is the picture's own address, the site that holds the image must also let other pages use it.`
+  const IMAGE_ADDRESS_IS_PAGE = `The image could not be loaded: that address is the host's web page, not the picture. ${HOW_TO_COPY_ADDRESS}`
+  // A viewer page of a common image host: its picture lives on the host's `i.` address, which is not matched here.
+  const IMAGE_VIEWER_HOSTS = /^(ibb\.co|imgur\.com|postimg\.cc)$/i
+  const IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i
+
+  // The refusal for an image that did not load: a known viewer host's page, said plainly, else the common cause first.
+  function imageNotLoadedMessage (url) {
+    let address
+    try {
+      address = new URL(url)
+    } catch (err) {
+      return IMAGE_NOT_LOADED
+    }
+    const isViewerPage = IMAGE_VIEWER_HOSTS.test(address.hostname.replace(/^www\./i, '')) && !IMAGE_EXTENSION.test(address.pathname)
+    return isViewerPage ? IMAGE_ADDRESS_IS_PAGE : IMAGE_NOT_LOADED
+  }
 
   function backgroundRefusal (values) {
     for (const [key, { label, min, max, blank }] of Object.entries(BACKGROUND_NUMBERS)) {
@@ -1798,7 +1815,7 @@
         image.addEventListener('error', () => resolve(false))
       })
       await SavedPuzzles.keep()
-      return wanted.url === '' || await loaded ? { shown: true } : { shown: false, message: IMAGE_NOT_LOADED }
+      return wanted.url === '' || await loaded ? { shown: true } : { shown: false, message: imageNotLoadedMessage(wanted.url) }
     },
 
     // Whether the Solution layer is drawn while the Problem layer is the one shown, which is Penpa+'s Visibility. A reload starts with it on.
