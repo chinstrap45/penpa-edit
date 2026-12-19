@@ -153,8 +153,13 @@ describe('the Setter page\'s Background dialog', () => {
     assert.match(await dialog(page).getByRole('alert').textContent(), /Copy image address/)
   })
 
-  it('names the common cause for a host's own picture address that did not load', async () => {
-    await putImage(page, 'https://i.ibb.co/6RD0QJ2F/shaquarium.jpg', PLACED)
+  it('says a viewer page on a www. host is a web page too', async () => {
+    await putImage(page, 'https://www.imgur.com/gallery/abc', PLACED)
+    await settleTo(async () => /is the host's web page, not the picture/.test(await dialog(page).getByRole('alert').textContent()), true)
+  })
+
+  it('names the common cause for a viewer-host address that ends in an image extension', async () => {
+    await putImage(page, 'https://ibb.co/6RD0QJ2F.jpg', PLACED)
     await settleTo(async () => /often a web page/.test(await dialog(page).getByRole('alert').textContent()), true)
   })
 
