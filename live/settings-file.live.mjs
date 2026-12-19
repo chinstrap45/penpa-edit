@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_FILE_TAG as TAG, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -10,9 +10,12 @@ const open = (storage = {}) => openSolvePage(browser(), AKARI_SOLVE, { served: t
 const isDark = (page) => page.evaluate(() => document.documentElement.classList.contains('wa-dark'))
 const isWanted = (page, name) => page.evaluate((n) => window.boardView.isWanted(n), name)
 const outline = (page) => page.evaluate(() => engine.getSettings().outline_text)
+const storedSettings = async (page) => {
+  const { layout, ...rest } = JSON.parse(await page.evaluate((key) => localStorage.getItem(key), SETTINGS_KEY)).settings
+  return rest
+}
 const entries = (page) => page.evaluate(() => Object.fromEntries(Object.entries(localStorage)))
 const FILE = { name: 'penpa-settings.json', mimeType: 'application/json' }
-const TAG = 'Penpa (chinstrap45 fork) settings'
 
 async function exportFile (page) {
   await openSettings(page)
@@ -24,7 +27,7 @@ async function exportFile (page) {
   return file
 }
 
-// Imports `text` through Settings; a good file reloads the page, so the caller waits for the desk again.
+// Imports `text` through Settings; a good file reloads the page, so the helper waits for the desk again.
 async function importFile (page, text, { reloads }) {
   await openSettings(page)
   await showSection(page, 'Page')
@@ -51,6 +54,7 @@ describe('the Settings file (#845)', () => {
       const file = await exportFile(first.page)
       assert.match(file.name, /^penpa-settings-\d{4}-\d{2}-\d{2}\.json$/)
       assert.equal(JSON.parse(file.text).settings.theme, theme)
+      const sent = await storedSettings(first.page)
       await first.context.close()
 
       const second = await open()
@@ -60,6 +64,7 @@ describe('the Settings file (#845)', () => {
       assert.equal(await isWanted(second.page, 'coordinates'), true)
       assert.equal(await isWanted(second.page, 'crop'), false)
       assert.equal(await outline(second.page), false)
+      assert.deepEqual(await storedSettings(second.page), sent, 'every setting arrives as it was')
       assert.deepEqual(second.errors, [])
       await second.context.close()
     })
@@ -69,7 +74,7 @@ describe('the Settings file (#845)', () => {
     const empty = await open()
     const { outlineText, ...bare } = JSON.parse((await exportFile(empty.page)).text)
     assert.equal(outlineText, true)
-    const file = { text: JSON.stringify(bare) }
+    const text = JSON.stringify(bare)
     await empty.context.close()
     const { context, page } = await open()
     await page.evaluate(() => {
@@ -77,7 +82,7 @@ describe('the Settings file (#845)', () => {
       engine.setTheme('dark')
       engine.setSetting('outline_text', false)
     })
-    await importFile(page, file.text, { reloads: true })
+    await importFile(page, text, { reloads: true })
     assert.equal(await isWanted(page, 'coordinates'), false)
     assert.equal(await isDark(page), false)
     assert.equal(await outline(page), true)
@@ -114,6 +119,7 @@ describe('the Settings file (#845)', () => {
     ['that is not JSON', '{"version":1,', /not JSON/],
     ['of another shape', '[1]', /not a settings file from this page/],
     ['of the store alone, with no name', JSON.stringify({ version: 1, settings: { theme: 'light' } }), /not a settings file from this page/],
+    ['with an outline setting that is not true or false', JSON.stringify({ file: TAG, version: 1, settings: {}, outlineText: 'no' }), /outline setting/],
     ['with no settings', JSON.stringify({ file: TAG, version: 1 }), /this page can read/]
   ]
   for (const [what, text, message] of REFUSED) {

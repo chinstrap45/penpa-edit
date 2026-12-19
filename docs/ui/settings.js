@@ -69,6 +69,7 @@
   // The Settings file (#845): the store's `{ version, settings }`, a field naming it, and the one fork setting kept outside the store.
   const FILE_TAG = 'Penpa (chinstrap45 fork) settings'
 
+  // Fixed, never `Identity.appOwner`: a file already saved must still import if the page's name changes.
   // The store and the outline setting a Settings file holds, brought up to this version's; an Error whose message says why when it is not one.
   function readSettingsFile (text) {
     let file
@@ -87,7 +88,10 @@
     if (!store) {
       throw new Error('That file is not a settings file this page can read.')
     }
-    return { store, outlineText: typeof file.outlineText === 'boolean' ? file.outlineText : true }
+    if (file.outlineText !== undefined && typeof file.outlineText !== 'boolean') {
+      throw new Error('That settings file\'s outline setting is not true or false.')
+    }
+    return { store, outlineText: file.outlineText ?? true }
   }
 
   const THEMES = [['system', 'Same as my system'], ['light', 'Light'], ['dark', 'Dark']]
@@ -288,9 +292,7 @@
       const { version, settings } = settingsStore.read()
       const body = JSON.stringify({ file: FILE_TAG, version, settings, outlineText: engine.getSettings().outline_text }, null, 2)
       const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: `penpa-settings-${new Date().toLocaleDateString('en-CA')}.json` })
-      document.body.append(link)
       link.click()
-      link.remove()
       URL.revokeObjectURL(link.href)
       fileNote.textContent = 'Settings exported.'
     })
@@ -303,8 +305,8 @@
       }
       try {
         const { store, outlineText } = readSettingsFile(await file.text())
-        engine.setSetting('outline_text', outlineText)
         settingsStore.write(store)
+        engine.setSetting('outline_text', outlineText)
       } catch (e) {
         fileNote.textContent = e.message
         return
