@@ -16,6 +16,8 @@ export const MODE_MIN_HEIGHT_PX = 170
 // (Chris, 2026-11-17).
 export const RULES_MIN_HEIGHT_PX = 80
 export const MOUSE_MIN_HEIGHT_PX = 140
+// desk.js's least height of a card another script adds.
+export const ADDED_MIN_HEIGHT_PX = 80
 export const RULES_SHARE = 0.55
 // desk.js's step of a bar per arrow key.
 export const BAR_KEY_STEP_PX = 10

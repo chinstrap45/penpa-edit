@@ -94,9 +94,14 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Bar
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole
   content, and the column itself scrolls only when that, with Rules and Mouse at their smallest, does not fit.
-- **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
-- **Reading card**: Rules or Mouse, the side cards that are read and scroll inside when their column is short of room,
-  down to a least height (Rules 80px, Mouse 140px). Not a **Tool card**.
+- **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent, or an **Added card**. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
+- **Reading card**: Rules, Mouse or an **Added card**, the side cards that are read and scroll inside when their column is
+  short of room, down to a least height (Rules 80px, Mouse 140px, an Added card 80px). Not a **Tool card**.
+- **Added card**: a side card another script puts on the desk with `deskReady`'s `addCard({ id, title, column })` (#850),
+  which returns its body for that script to fill; the desk knows nothing of what it shows. It docks at the bottom of its
+  column, and drags, folds, closes and shows in the Cards menu like a built-in side card; its slot, height and fold are
+  saved in the layout. A saved layout keeps an added card's entries while no script adds it, and Reset layout forgets
+  them. An id a built-in card has is refused.
 - **Tool card**: Pinned, Mode or Recent, the side cards that pick a tool. A short column never cuts one under its
   content: the reading cards give first, and past them the column scrolls (Chris, 2026-12-05).
 - **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
