@@ -20,12 +20,13 @@
   const BAR_KEY_STEP_PX = 10
   // Which way each arrow key moves a bar, by its `aria-orientation`: `vertical` between columns, `horizontal` between cards.
   const BAR_KEY_DIRECTIONS = { vertical: { ArrowLeft: -1, ArrowRight: 1 }, horizontal: { ArrowUp: -1, ArrowDown: 1 } }
-  // The least height of each reading card, which scrolls inside. A tool card is never cut under its content.
+  // The least height of each reading card, which scrolls inside. A tool card is never cut under its content. `addCard`
+  // adds to this table and the three below, so code that reads them sees the cards added so far.
   const READING_MIN_HEIGHT_PX = { rules: 80, mouse: 140 }
   // A card another script adds (`addCard`) is a reading card, since the desk cannot know how tall its content may grow.
   const ADDED_CARD_MIN_HEIGHT_PX = 80
   // An added card's id is kept to these letters, so a saved layout's unknown ids can be told from stray data.
-  const ADDED_ID = /^[a-z][a-z0-9-]*$/
+  const ADDED_ID = /^[A-Za-z][\w-]*$/
   // A press on a title bar that moves less than this is a click, not a drag.
   const DRAG_START_PX = 4
   const SIDE_COLUMN_MAX_PX = 640
@@ -57,7 +58,7 @@
   const showOrHide = (card, id, emptyCards) => { card.node.hidden = isCardClosed(id) || emptyCards.has(id) }
 
   const SIDES = ['left', 'right']
-  // Each side column's cards, top to bottom, until the solver moves one.
+  // Each side column's cards, top to bottom, until the solver moves one; an added card is last of its column.
   const DEFAULT_COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
   // The least width of each side column and of the Board.
   const COLUMN_MIN_WIDTH_PX = { left: 260, right: 280 }
@@ -167,7 +168,6 @@
       ids.filter((id) => BUILT_IN_SIDE_CARDS.includes(id)).sort().join() === [...BUILT_IN_SIDE_CARDS].sort().join()
   }
 
-  // Puts `id` into `ids` after the nearest card that was before it in `saved`, else first.
   function insertAsSaved (ids, saved, id) {
     const before = saved.slice(0, saved.indexOf(id)).findLast((other) => ids.includes(other))
     ids.splice(before === undefined ? 0 : ids.indexOf(before) + 1, 0, id)
@@ -332,7 +332,7 @@
     const isDefaultOrder = () => JSON.stringify(order) === JSON.stringify(DEFAULT_COLUMNS)
     // The order to save: the desk's, with each saved card no script has added yet put back where it was.
     function orderToSave () {
-      const unclaimed = (side) => (savedOrder?.[side] ?? []).filter((id) => !cards[id])
+      const unclaimed = (side) => (savedOrder?.[side] ?? []).filter((id) => !Object.hasOwn(cards, id))
       if (isDefaultOrder() && !SIDES.some((side) => unclaimed(side).length)) {
         return undefined
       }
@@ -739,8 +739,7 @@
       return { side, above, below, line: { left: area.left, top: lineY, width: area.width, room } }
     }
 
-    // A card added by another script goes to the slot its saved layout gives it, else to the bottom of `side`.
-    function addCard (id, side) {
+    function placeAddedCard (id, side) {
       DEFAULT_COLUMNS[side].push(id)
       const savedSide = SIDES.find((key) => savedOrder?.[key].includes(id))
       if (savedSide) {
@@ -769,7 +768,7 @@
     window.addEventListener('resize', layout)
     window.addEventListener('resize', settleResize)
 
-    return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty, addCard }
+    return { fit, relayout: layout, resetLayout, setCardClosed, setRecentEmpty, placeAddedCard }
   }
 
   // A side card is dragged by its title bar to a slot of either side column. The Board cannot be dragged. Returns the
@@ -961,9 +960,9 @@
         throw new Error(`addCard: "${id}" is a built-in card's id`)
       }
       if (!isAddableId(id)) {
-        throw new Error(`addCard: the id "${id}" is not a lowercase letter then lowercase letters, digits or hyphens`)
+        throw new Error(`addCard: the id "${id}" is not a letter then letters, digits, underscores or hyphens`)
       }
-      if (desk.cards[id]) {
+      if (Object.hasOwn(desk.cards, id)) {
         throw new Error(`addCard: a card "${id}" is already added`)
       }
       if (typeof title !== 'string' || !title) {
@@ -977,7 +976,7 @@
       READING_MIN_HEIGHT_PX[id] = ADDED_CARD_MIN_HEIGHT_PX
       const card = desk.cards[id] = newCard(id, 'ui-card-added')
       const closeButton = addSideParts(card, id)
-      deskLayout.addCard(id, column)
+      deskLayout.placeAddedCard(id, column)
       addedCards.push([[id, title], closeButton])
       addedListeners.forEach((listener) => listener([id, title], closeButton))
       return card.body
