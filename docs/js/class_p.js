@@ -10045,19 +10045,60 @@ class Puzzle {
                         this.re_specialup(num, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]);
                     }
                 }
+                this.re_specialend(this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]);
                 this.drawing = false;
                 this.last = -1;
                 this.redraw();
             }
         } else if (this.mouse_mode === "out") {
             this.re_specialup(this.last, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]);
+            this.re_specialend(this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]);
             this.drawing = false;
             this.last = -1;
             this.redraw();
         }
     }
 
+    // A press on the tip of a thermometer of 2 or more cells picks it up: the drag then shortens or lengthens that one
+    // thermometer, and the stroke is one undo step (#847).
+    re_specialtip(num, arr) {
+        if (arr !== "thermo" && arr !== "nobulbthermo") {
+            return -1;
+        }
+        const list = this[this.mode.qa][arr];
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && list[i].length >= 2 && list[i].slice(-1)[0] === num) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    re_specialend(arr) {
+        const edit = this.special_edit;
+        this.special_edit = null;
+        if (!edit) {
+            return;
+        }
+        const qa = this.mode.qa;
+        if (JSON.stringify(this[qa][arr][edit.index]) === edit.before) { // nothing changed: no undo step
+            this[qa].command_undo.pop();
+            this[qa + "_col"].command_undo.pop();
+        } else {
+            this.record_replay(arr, edit.index);
+        }
+    }
+
     re_specialdown(num, arr) {
+        this.special_edit = null;
+        const tip = this.re_specialtip(num, arr);
+        if (tip !== -1) {
+            this.record(arr, tip);
+            this.special_edit = {index: tip, before: JSON.stringify(this[this.mode.qa][arr][tip])};
+            this.drawing = true;
+            this.last = num;
+            return;
+        }
         this.record(arr, -1);
         this[this.mode.qa][arr].push([num]);
         this.record_replay(arr, -1);
@@ -10066,18 +10107,23 @@ class Puzzle {
     }
 
     re_special(num, arr) {
+        const idx = this.special_edit ? this.special_edit.index : this[this.mode.qa][arr].length - 1;
         if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1) { // If they are adjacent
-            if (this[this.mode.qa][arr].slice(-1)[0].slice(-2)[0] === num) {
-                this[this.mode.qa][arr].slice(-1)[0].pop();
+            const cells = this[this.mode.qa][arr][idx];
+            if (cells.slice(-2)[0] === num) {
+                if (!this.special_edit || cells.length > 2) { // a picked-up thermometer keeps its 2 cells
+                    cells.pop();
+                    this.last = num;
+                }
             } else {
-                this[this.mode.qa][arr].slice(-1)[0].push(num);
+                cells.push(num);
+                this.last = num;
             }
-            this.last = num;
         }
-        if (this[this.mode.qa][arr].slice(-1)[0] && this[this.mode.qa][arr].slice(-1)[0].length > 1) {
+        if (this[this.mode.qa][arr][idx] && this[this.mode.qa][arr][idx].length > 1) {
             if (UserSettings.custom_colors_on) {
                 let cc = this.get_customcolor();
-                let cc_idx = this[this.mode.qa][arr].length - 1;
+                let cc_idx = idx;
                 if (!cc || tinycolor.equals(cc, CustomColor.default_special_style_color(arr))) {
                     delete this[this.mode.qa + "_col"][arr][cc_idx];
                 } else {
@@ -10089,6 +10135,9 @@ class Puzzle {
     }
 
     re_specialup(num, arr) {
+        if (this.special_edit) {
+            return;
+        }
         if (this[this.mode.qa][arr].slice(-1)[0] && this[this.mode.qa][arr].slice(-1)[0].length === 1) {
             //*********SPECIAL CASE of EMPTY STARTS HERE***************
             // If the mouse was released back on the starting cell, basically no thermo then remove the custom color entry as well.
