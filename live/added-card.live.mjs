@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, steady } from './desk-layout.mjs'
-import { LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, savedSetting, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -17,7 +17,7 @@ const NAMES = [...CARDS, ADDED.title]
 let link
 
 const readDesk = (page) => steady(page, readDeskInPage, NAMES)
-const storedLayout = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LAYOUT_KEY)
+const storedLayout = (page) => savedSetting(page, 'layout')
 
 // Adds the card and fills its body, as a script would.
 const addCard = (page, options = ADDED) => page.evaluate((options) => window.deskReady.then((desk) => {

@@ -496,7 +496,7 @@ wa-tooltip kbd { margin-left: 4px; }
 
 .ui-settings-group { border: 0; border-top: 1px solid #ddd7c8; margin: 0 0 12px; padding: 8px 0 0; display: grid; gap: 10px; }
 .ui-settings-group legend { padding: 0 8px 0 0; }
-/* Settings: a rail of sections beside the chosen one. Its height holds whatever the section, and only the section scrolls. */
+/* Settings: a rail of sections beside the chosen one. Its height holds whatever the section, and each side scrolls on its own. */
 wa-dialog.ui-settings { --width: 680px; }
 wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-set {
@@ -523,8 +523,8 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
     --ui-set-line: oklch(0.34 0.02 264);
     --ui-set-hover: oklch(1 0 0 / .07);
 }
-.ui-set-rail { display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; background: var(--ui-set-rail); border-right: 1px solid var(--ui-set-edge); }
-.ui-set-rail [role="tab"] { padding: 8px 10px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: var(--ui-set-name); font: 500 var(--ui-text-s)/1.35 var(--ui-font); text-align: left; cursor: pointer; }
+.ui-set-rail { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; padding: 12px 8px; background: var(--ui-set-rail); border-right: 1px solid var(--ui-set-edge); }
+.ui-set-rail [role="tab"] { flex: none; padding: 8px 10px; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: var(--ui-set-name); font: 500 var(--ui-text-s)/1.35 var(--ui-font); text-align: left; cursor: pointer; }
 .ui-set-rail [role="tab"]:hover { background: var(--ui-set-hover); }
 .ui-set-rail [role="tab"][aria-selected="true"] { background: var(--ui-set-chosen-fill); color: var(--ui-set-chosen); font-weight: 600; }
 .ui-set-rail [role="tab"]:focus-visible { outline: var(--wa-focus-ring); outline-offset: -2px; }

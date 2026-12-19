@@ -160,7 +160,7 @@ async function openWithPins (theme) {
   const opened = await openIn(theme)
   const { page } = opened
   await page.evaluate((n) => {
-    const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith('chinstrap.pins:'))
     if (keys.length !== 1) throw new Error(`expected one saved pin set, found ${keys.length}`)
     const pins = engine.listTools().slice(0, n).map(({ mode, submode }) => ({ mode, submode, style: null }))
     localStorage.setItem(keys[0], JSON.stringify({ pins }))
@@ -286,7 +286,7 @@ describe('the dark theme elsewhere', () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialogButtons = () => settle(() => page.evaluate(() => window.__dialogButtons()), null)
     const inSettings = []
-    for (const section of ['Progress', 'Page', 'Help']) {
+    for (const section of ['Progress', 'Page', 'Keyboard', 'Help']) {
       await showSection(page, section)
       await animationsDone(page)
       inSettings.push(...await dialogButtons())

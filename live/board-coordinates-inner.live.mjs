@@ -3,7 +3,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, THEME_KEY, COORDINATE_KEYS } from './page.mjs'
+import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { pointPixel } from './replay.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
@@ -198,7 +198,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   for (const [name, options, cropped] of [['cropped', { columns: 11, rows: 11, ring: 1 }, true], ['uncropped', { columns: 11, rows: 11, ring: 1, clue: true }, false]]) {
     it(`keeps the labels in the gutter, off the ${name} board, in the dark theme (#502)`, async () => {
       const { context, page } = await openBoard(options)
-      await page.evaluate((key) => localStorage.setItem(key, 'dark'), THEME_KEY)
+      await saveSetting(page, 'theme', 'dark')
       await page.reload()
       await waitForDesk(page)
       assert.equal(await page.evaluate(() => document.querySelector('.ui-dark') !== null), true, 'the page is dark')

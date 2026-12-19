@@ -1,12 +1,13 @@
 // The pins and the Tab cycle of `solve.html`: the engine reports the link's Tab set, the Pinned card seeds from it once
-// per puzzle and keeps it across reloads, Tab, Shift+Tab, Enter and Z/X/C/V step or jump between pins, a pin remembers its
+// per puzzle (or from the last pins used, #848) and keeps it across reloads, Tab, Shift+Tab, Enter and Z/X/C/V step or jump between pins, a pin remembers its
 // style, and the board's frame tells the pins apart. The UI is found by role and accessible name, the board by what Penpa+
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
+import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -126,7 +127,7 @@ describe('a saved value the Pinned card did not write', () => {
     { pins: 'line' }
   ]
   const savedPinKey = (page) => page.evaluate(() => {
-    const keys = Object.keys(localStorage).filter((key) => localStorage.getItem(key).includes('"pins"'))
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith('chinstrap.pins:'))
     if (keys.length !== 1) throw new Error(`expected one saved pin set, found ${keys.length}`)
     return keys[0]
   })
@@ -150,7 +151,8 @@ describe('a saved value the Pinned card did not write', () => {
       const seeded = ['Line Normal', 'Sudoku Corner']
       await settleTo(() => chipNames(page), seeded)
       const key = await savedPinKey(page)
-      await page.evaluate(([k, saved]) => localStorage.setItem(k, JSON.stringify(saved)), [key, value])
+      // The last pins hold the same pins, so they go too: the Tab set is what seeds.
+      await page.evaluate(([k, saved]) => { localStorage.removeItem('chinstrap.pins-last'); localStorage.setItem(k, JSON.stringify(saved)) }, [key, value])
       const warnings = []
       const onConsole = (m) => { if (m.type() === 'warning') warnings.push(m.text()) }
       page.on('console', onConsole)
@@ -629,5 +631,74 @@ describe('the pin toggles', () => {
     await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Unpin Wall' }).click()
     await settleTo(() => chipNames(page), ['Line Normal', 'Sudoku Corner'])
     assert.equal((await currentTool(page)).mode, 'surface')
+  })
+})
+
+// #848: the givens a setter draws change the puzzle's id, so the Setter page keeps one pin set, and a puzzle with no pins of its
+// own starts from the last pins used.
+describe('the pins across puzzles', () => {
+  it('stay the same on the Setter page when it opens a puzzle with other givens, and across a reload', async () => {
+    const link = await editLinkOfNewBoard(browser(), { columns: 4 })
+    const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    try {
+      await waitForDesk(page)
+      await setTool(page, { mode: 'line', submode: '1' })
+      await page.getByRole('region', { name: 'Mode' }).getByRole('button', { name: 'Pin Line Normal' }).click()
+      await settleTo(() => chipNames(page), ['Line Normal'])
+      // Another board is another puzzle id, as a drawn given makes.
+      const otherLink = await editLinkOfNewBoard(browser(), { columns: 5 })
+      const editAddress = page.url().split(/[?#]/)[0]
+      const idOf = () => page.evaluate(() => engine.getOriginalPuzzleId())
+      const first = await idOf()
+      await reopen(page, editAddress + otherLink)
+      assert.notEqual(await idOf(), first, 'the other link is another puzzle')
+      await page.reload()
+      await waitForDesk(page)
+      await settleTo(() => chipNames(page), ['Line Normal'])
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('start a puzzle with none of its own from the last pins used, and a puzzle with its own keeps them', async () => {
+    const firstTabSet = ['Line Normal', 'Sudoku Corner']
+    const first = await openSolve(firstTabSet)
+    try {
+      const { page } = first
+      await settleTo(() => chipNames(page), firstTabSet)
+      await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+      await settleTo(() => chipNames(page), ['Sudoku Corner'])
+      const solveAddress = page.url().split(/[?#]/)[0]
+      // A board of another size is another puzzle id; the Tab set is not part of an id.
+      const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface', 'Special'], size: 5 })
+      await reopen(page, solveAddress + other)
+      await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
+      await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
+      await settleTo(() => chipNames(page), [])
+      // The last pins are now none, and the first puzzle's own are not.
+      await reopen(page, solveAddress + await newBoardSolveLink(browser(), firstTabSet))
+      await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the puzzle\'s own pins, not the last used')
+    } finally {
+      await first.context.close()
+    }
+  })
+
+  it('on the Setter page start from the Tab set, not the pins last used on the solve page, and leave them be', async () => {
+    const first = await openSolve(['Line Normal', 'Sudoku Corner'])
+    try {
+      const { page } = first
+      await page.getByRole('button', { name: 'Unpin Line Normal' }).click()
+      await settleTo(() => chipNames(page), ['Sudoku Corner'])
+      const editAddress = page.url().split(/[?#]/)[0].replace('solve.html', 'edit.html')
+      await reopen(page, editAddress + await editLinkOfNewBoard(browser(), { columns: 4 }))
+      await settleTo(() => chipNames(page), [])
+      // Opening the Setter page leaves the solve page's last pins alone.
+      const solveAddress = editAddress.replace('edit.html', 'solve.html')
+      const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface', 'Special'], size: 5 })
+      await reopen(page, solveAddress + other)
+      await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins the solve page left, after the Setter page opened')
+    } finally {
+      await first.context.close()
+    }
   })
 })

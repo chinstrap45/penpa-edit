@@ -173,9 +173,18 @@
     return { left, top, right: left + node.clientWidth, bottom: top + node.clientHeight }
   }
 
-  // What an earlier visit stored under `key`, parsed as JSON: `fallback` for none. A value that is unreadable, or that `isValid`
-  // refuses (another version's, or edited by hand), also gives `fallback`, with a console warning naming `what` it should hold,
-  // so the loss is never silent.
+  // `value` when `isValid` takes it; else `fallback`, with a console warning naming `where` it was and `what` it should
+  // hold, so the loss is never silent.
+  function accept (value, isValid, fallback, where, what) {
+    if (!isValid(value)) {
+      console.warn(`${where} does not hold ${what} in the form this page saves. Nothing is read from it, and the next write replaces it.`)
+      return fallback
+    }
+    return value
+  }
+
+  // What an earlier visit stored under `key`, parsed as JSON: `fallback` for none, and, with a console warning, for a value
+  // that is unreadable or that `isValid` refuses (another version's, or edited by hand).
   function readStored (key, isValid, fallback, what) {
     const raw = localStorage.getItem(key)
     if (raw === null) {
@@ -188,20 +197,14 @@
       console.warn(`${key} is unreadable (${e.message}): it should hold ${what}. Nothing is read from it, and the next write replaces it.`)
       return fallback
     }
-    if (!isValid(stored)) {
-      console.warn(`${key} does not hold ${what} in the form this page saves. Nothing is read from it, and the next write replaces it.`)
-      return fallback
-    }
-    return stored
+    return accept(stored, isValid, fallback, key, what)
   }
 
-  function storeFlag (key, value, on) {
-    if (on) {
-      localStorage.setItem(key, value)
-    } else {
-      localStorage.removeItem(key)
-    }
+  // The setting `name` out of the settings store: `fallback` when it is left out or refused, as `readStored` refuses.
+  function readSetting (name, isValid, fallback, what) {
+    const value = settingsStore.get(name)
+    return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, storeFlag, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

@@ -4,10 +4,6 @@
 
   const { el, onDeskReady } = window.uiKit
 
-  // The key of the tour this dialog replaced, kept so a visitor who has seen that is not welcomed.
-  const WELCOME_KEY = 'chinstrap-solve-tour-v1'
-  const WELCOME_SEEN = 'seen'
-
   const BLUE = 'var(--ui-accent)'
   const LIGHT_BLUE = 'oklch(0.6 0.13 255)'
   const WHITE = 'oklch(1 0 0)'
@@ -90,8 +86,8 @@
     }
 
     window.solveWelcome = { start }
-    if (localStorage.getItem(WELCOME_KEY) !== WELCOME_SEEN) {
-      localStorage.setItem(WELCOME_KEY, WELCOME_SEEN)
+    if (settingsStore.get('welcomeSeen') !== true) {
+      settingsStore.set('welcomeSeen', true)
       start(engine.holdClock())
     }
   })

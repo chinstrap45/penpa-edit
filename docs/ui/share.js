@@ -13,6 +13,9 @@
     ['replay', 'Penpa+\'s replay link, with the solution layer as the replay.']
   ]
 
+  // The engine's links, each with this puzzle's Row 1, column 1.
+  const linkOf = (name) => window.boardView.withOrigin(engine.getLinks()[name])
+
   // Discord's message limit without Nitro.
   const DISCORD_LIMIT = 2000
 
@@ -23,7 +26,7 @@
     const escaped = (text) => text.trim() && text.replace(/[[\]\\*_~|`]/g, '\\$&')
     const name = escaped(title) || 'Penpa puzzle'
     const by = escaped(author)
-    return `[${by ? `${name} by ${by}` : name}](<${engine.getLinks().solve}>)`
+    return `[${by ? `${name} by ${by}` : name}](<${linkOf('solve')}>)`
   }
 
   onDeskReady(({ bar }) => {
@@ -60,7 +63,7 @@
     }
 
     // Reads the links when asked: a click copies the puzzle as it is then.
-    async function copy (name, read = () => engine.getLinks()[name], warn = () => '') {
+    async function copy (name, read = () => linkOf(name), warn = () => '') {
       const { text, message, failed } = await copyLink(name, read)
       tell(failed ? message : `${message}${warn(text)}`, failed)
     }
@@ -87,7 +90,7 @@
     testSolve.addEventListener('click', () => {
       try {
         // An address that differs only in its `#` does not load again, so each press has a query of its own, whatever the tab holds now.
-        const tab = window.open(`solve.html?test=${++presses}${new URL(engine.getLinks().solve).hash}`, testTab)
+        const tab = window.open(`solve.html?test=${++presses}${new URL(linkOf('solve')).hash}`, testTab)
         // Asks the browser to bring a reused tab forward.
         tab?.focus()
       } catch (err) {

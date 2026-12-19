@@ -4,10 +4,7 @@
 // are real.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import {
-  cardsMenuItem, CLOSEABLE_CARDS, CLOSED_KEY_SUFFIX, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, LAYOUT_KEY, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool,
-  toggleInCardsMenu, useBrowser, waitForDesk, waitForTool
-} from './page.mjs'
+import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool, toggleInCardsMenu, useBrowser, waitForDesk, waitForTool, SETTINGS_KEY, saveSetting } from './page.mjs'
 import { savePreset } from './pin-card.mjs'
 import { CARDS, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 
@@ -61,8 +58,11 @@ const resetFromMenu = async (page) => {
 }
 
 // Everything the page keeps but what Reset layout is there to forget.
-const keptApartFromLayout = (page) => page.evaluate(([layoutKey, suffix]) => Object.fromEntries(Object.entries(localStorage)
-  .filter(([key]) => key !== layoutKey && !key.endsWith(suffix))), [LAYOUT_KEY, CLOSED_KEY_SUFFIX])
+const keptApartFromLayout = (page) => page.evaluate((key) => {
+  const { [key]: store, ...others } = Object.fromEntries(Object.entries(localStorage))
+  const { layout, closedCards, ...settings } = JSON.parse(store).settings
+  return { others, settings }
+}, SETTINGS_KEY)
 
 describe('Reset layout brings closed cards back', () => {
   let opened
@@ -77,7 +77,7 @@ describe('Reset layout brings closed cards back', () => {
       await flipSettingsSwitch(page, 'Show board coordinates')
       // The desk is measured with the settings above, as a first visit with them is: board coordinates change the Board's
       // width, so a layout measured before them would not be the one Reset layout measures.
-      await page.evaluate((key) => localStorage.removeItem(key), LAYOUT_KEY)
+      await saveSetting(page, 'layout', undefined)
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)

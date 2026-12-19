@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
-import { currentTool, LAYOUT_KEY, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -291,7 +291,7 @@ describe('the bars between the columns', () => {
     const page = await open(SEEDED)
     await pinLongName(page)
     // Wide columns saved in this window, which the narrower one squeezes (a window under 20% narrower is not measured again).
-    await page.evaluate(([key, deskWidth]) => localStorage.setItem(key, JSON.stringify({ left: 500, right: 560, board: 240, deskWidth, byHand: ['left', 'right'] })), [LAYOUT_KEY, SEEDED.width])
+    await saveSetting(page, 'layout', { left: 500, right: 560, board: 240, deskWidth: SEEDED.width, byHand: ['left', 'right'] })
     await page.reload()
     await waitForDesk(page)
     await page.setViewportSize(TOO_NARROW)

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARDS, DESK_MARGIN_PX, dockedFaults, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
-import { CLOSED_KEY_SUFFIX, FREE_LAYOUT_KEY, LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { CLOSED_KEY_SUFFIX, FREE_LAYOUT_KEY, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -150,10 +150,8 @@ describe('the docked desk', () => {
   it('measures a column the first time it shows, when its cards were closed on the first visit', async () => {
     const page = await open(DESKTOP, OTHER_PUZZLE)
     // As a first visit with both cards closed: no saved layout.
-    await page.evaluate(([layout, closed]) => {
-      localStorage.removeItem(layout)
-      closed.forEach((key) => localStorage.setItem(key, '1'))
-    }, [LAYOUT_KEY, [`chinstrap-solve-rules${CLOSED_KEY_SUFFIX}`, `chinstrap-solve-mouse${CLOSED_KEY_SUFFIX}`]])
+    await saveSetting(page, 'layout', undefined)
+    await saveSetting(page, 'closedCards', ['rules', 'mouse'])
     await page.reload()
     await waitForDesk(page)
     const right = (await readDesk(page)).cards.Pinned.w

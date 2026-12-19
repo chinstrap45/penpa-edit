@@ -1,9 +1,9 @@
-// The keyboard shortcut sheet of `solve.html`: `?` or Settings → Help opens it, Escape closes it and hands the keyboard back,
+// The keyboard shortcut sheet of `solve.html`: `?` or Settings → Keyboard opens it, Escape closes it and hands the keyboard back,
 // its Z X C V B N row says whether the setting is on, and each group's keys do what the sheet says. Real key presses; the sheet is
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, openPenpa, openSolvePage, typedDigits, useBrowser, setShortcuts, showSection } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -62,13 +62,34 @@ describe('the keyboard shortcut sheet', () => {
     assert.equal(await box.inputValue(), '?')
   })
 
-  it('Settings → Help has a button that opens it', async (t) => {
+  it('Settings → Keyboard has a button that opens it', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    await page.getByRole('button', { name: 'Settings', exact: true }).click()
-    await showSection(page, 'Help')
-    await page.locator('wa-dialog[label="Settings"][open]').getByRole('button', { name: SHEET }).click()
+    await openSettings(page)
+    await (await showSection(page, 'Keyboard')).getByRole('button', { name: SHEET }).click()
     await sheetOf(page).waitFor({ state: 'attached' })
+  })
+
+  it('the switch turned off in Settings → Keyboard stops Z–N picking pins and updates the sheet', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const pressXFromSurface = async () => {
+      await setTool(page, { mode: 'surface' })
+      await clickCell(page, CELL)
+      await page.keyboard.press('x')
+      return (await currentTool(page)).mode
+    }
+    assert.equal(await pressXFromSurface(), 'sudoku', 'on, X picks the second pin')
+    await openSettings(page)
+    const keyboard = await showSection(page, 'Keyboard')
+    const toggle = keyboard.locator('wa-switch', { hasText: 'Z, X, C, V, B and N shortcuts' })
+    assert.equal(await toggle.count(), 1, 'the switch sits in Keyboard')
+    await toggle.click()
+    await closeSettings(page)
+    assert.equal(await pressXFromSurface(), 'surface', 'off, X picks nothing')
+    await openWithQuestionMark(page)
+    const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V B N' })
+    assert.match(await row.innerText(), /Off: turn it on in Settings > Keyboard/)
   })
 
   it('Escape closes it and the keyboard is the board\'s again', async (t) => {
@@ -91,7 +112,7 @@ describe('the keyboard shortcut sheet', () => {
       const row = rowsOfGroup(page, 'Tools').filter({ hasText: 'Z X C V B N' })
       assert.equal(await row.count(), 1)
       assert.match(await row.innerText(), new RegExp(`\\b${word}\\b`))
-      assert.equal((await row.innerText()).includes('turn it on in Settings > Help'), !on, 'off, the row says where to turn it on')
+      assert.equal((await row.innerText()).includes('turn it on in Settings > Keyboard'), !on, 'off, the row says where to turn it on')
     })
   }
 

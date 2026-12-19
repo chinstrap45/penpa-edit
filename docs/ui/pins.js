@@ -7,6 +7,11 @@
   const { el, iconButton, onDeskReady, readStored, toolNameNodes } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
+  // The pins last saved on any page, which a puzzle with no pins of its own starts from (#848). Its name does not start with
+  // STORAGE_PREFIX, so a read of "the puzzle's pins" never finds it.
+  const LAST_KEY = 'chinstrap.pins-last'
+  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it (#848).
+  const SETTER_KEY = STORAGE_PREFIX + 'setter'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
@@ -42,11 +47,13 @@
 
   onDeskReady(({ cards, fit, relayout }) => {
     const tools = engine.listTools()
-    const storageKey = STORAGE_PREFIX + engine.getOriginalPuzzleId()
+    const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const toolOf = (pin) => findTool(tools, pin)
 
     const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
-    const savedState = () => readStored(storageKey, isSavedState, null, 'pins')
+    const readPins = (key) => readStored(key, isSavedState, null, 'pins')
+    // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
+    const savedState = () => readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
 
     const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet() })
     window.pinList.list = list
@@ -56,7 +63,11 @@
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
 
     function save () {
-      localStorage.setItem(storageKey, JSON.stringify(list.state()))
+      const state = JSON.stringify(list.state())
+      localStorage.setItem(storageKey, state)
+      if (!engine.isSetterPage) {
+        localStorage.setItem(LAST_KEY, state)
+      }
     }
     save()
 
@@ -76,7 +87,7 @@
           {
             keys: SHORTCUT_LABELS.join(' '),
             text: `Jump to pinned tool 1 to ${SHORTCUT_LABELS.length}, except in Number mode`,
-            state: engine.getSettings().shortcuts_enabled ? 'On' : 'Off: turn it on in Settings > Help'
+            state: engine.getSettings().shortcuts_enabled ? 'On' : 'Off: turn it on in Settings > Keyboard'
           }
         ]
       : []))

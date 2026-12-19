@@ -2,7 +2,7 @@
 // in Settings, and each field's Default button. `look: 'new'` opens a browser that never saw the old look.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS } from './page.mjs'
+import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { SWITCH, boardLinkOf, showTheme } from './board-coordinates.mjs'
 
@@ -10,7 +10,6 @@ const browser = useBrowser()
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
 const KEYS = COORDINATE_KEYS
-const stored = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
 
 // What the first start label and the board box draw now.
 const read = (page) => page.evaluate(() => {
@@ -55,7 +54,7 @@ describe('the board coordinates\' look', () => {
     assert.equal(look.weight, '700')
     assert.equal(look.ground, OLD_GUTTER)
     assert.equal(look.gutter, 30)
-    assert.equal(await stored(page, KEYS.marker), '1')
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEYS.coordinates), null, 'the old key is gone')
     await showTheme(page, 'dark')
     assert.equal((await read(page)).color, 'rgb(243, 244, 246)', 'today\'s ink in dark')
     await page.evaluate(() => window.boardView.setLook('size', 14))
@@ -71,11 +70,11 @@ describe('the board coordinates\' look', () => {
     await context.close()
   })
 
-  it('shows no new key for a browser with the coordinates off', async () => {
+  it('saves no look for a browser with the coordinates off', async () => {
     const { context, page } = await open()
-    assert.equal(await stored(page, KEYS.size), null)
-    assert.equal(await stored(page, KEYS.ink), null)
-    assert.equal(await stored(page, KEYS.sides), null)
+    assert.equal(await savedSetting(page, 'coordinatesSize'), null)
+    assert.equal(await savedSetting(page, 'coordinatesInk'), null)
+    assert.equal(await savedSetting(page, 'farLabels'), null)
     await context.close()
   })
 
@@ -114,7 +113,7 @@ describe('the board coordinates\' look', () => {
   for (const [percent, px] of [[60, 11], [100, 19], [20, 8], [120, 23]]) {
     it(`converts a saved ${percent}% to ${px} px`, async () => {
       const { context, page } = await open(percentSaved(percent))
-      assert.equal(await stored(page, KEYS.size), String(px))
+      assert.equal(await savedSetting(page, 'coordinatesSize'), px)
       assert.equal((await read(page)).fontSize, px)
       await context.close()
     })
@@ -123,18 +122,18 @@ describe('the board coordinates\' look', () => {
   it('converts no percent the old control could not have saved', async () => {
     for (const percent of [0, 63, 1000]) {
       const { context, page } = await open(percentSaved(percent))
-      assert.equal(await stored(page, KEYS.size), null, `${percent}%`)
+      assert.equal(await savedSetting(page, 'coordinatesSize'), null, `${percent}%`)
       assert.equal((await read(page)).fontSize, 11, `${percent}%`)
       await context.close()
     }
   })
 
-  it('does not read the percent key again after the conversion, even once the size is back at its default', async () => {
+  it('does not read the percent again after the conversion, even once the size is back at its default', async () => {
     const { context, page } = await open(percentSaved(100))
     await page.evaluate(() => window.boardView.resetLook('size'))
     await page.reload()
     await waitForDesk(page)
-    assert.equal(await stored(page, KEYS.size), null)
+    assert.equal(await savedSetting(page, 'coordinatesSize'), null)
     assert.equal((await read(page)).fontSize, 11)
     await context.close()
   })
@@ -155,12 +154,12 @@ describe('the board coordinates\' look', () => {
       assert.deepEqual(await inks(), ['rgb(138, 138, 138)', 'rgb(243, 244, 246)'], 'default')
       await set('#ff0000')
       assert.deepEqual(await inks(), ['rgb(255, 0, 0)', 'rgb(255, 0, 0)'], 'a chosen colour')
-      assert.equal(await stored(page, KEYS.ink), '"#ff0000"')
+      assert.equal(await savedSetting(page, 'coordinatesInk'), '#ff0000')
       await set('page-text')
       assert.deepEqual(await inks(), ['rgb(17, 24, 39)', 'rgb(243, 244, 246)'], 'the page text colour')
       await set(null)
       assert.deepEqual(await inks(), ['rgb(138, 138, 138)', 'rgb(243, 244, 246)'], 'default again')
-      assert.equal(await stored(page, KEYS.ink), null)
+      assert.equal(await savedSetting(page, 'coordinatesInk'), null)
       await context.close()
     })
   })
@@ -174,7 +173,7 @@ describe('the board coordinates\' look', () => {
       assert.equal((await read(page)).weight, '700', theme)
     }
     await page.evaluate(() => window.boardView.setWanted('coordinatesBold', false))
-    assert.equal(await stored(page, KEYS.bold), null)
+    assert.equal(await savedSetting(page, 'coordinatesBold'), null)
     assert.equal((await read(page)).weight, '400')
     await context.close()
   })
@@ -227,7 +226,7 @@ describe('the board coordinates\' look', () => {
       await context.close()
     })
 
-    it('applies a field as it changes, and each Default button puts its field back and removes its key', async () => {
+    it('applies a field as it changes, and each Default button puts its field back and leaves its setting out', async () => {
       const { context, page } = await open()
       await flipSettingsSwitch(page, SWITCH)
       await openSettings(page)
@@ -238,14 +237,14 @@ describe('the board coordinates\' look', () => {
         node.dispatchEvent(new Event('change'))
       })
       await settleTo(async () => (await read(page)).fontSize, 15, 'the size applies')
-      assert.equal(await stored(page, KEYS.size), '15')
-      const keys = [KEYS.ink, KEYS.band, KEYS.highlight]
+      assert.equal(await savedSetting(page, 'coordinatesSize'), 15)
+      const keys = ['coordinatesInk', 'coordinatesBand', 'coordinatesHighlight']
       for (const [i, label] of FIELDS.entries()) {
         const picker = page.locator(`wa-dialog[open] input[aria-label="${label}"]`)
         await picker.fill('#123456')
-        assert.equal(await stored(page, keys[i]), '"#123456"', label)
+        assert.equal(await savedSetting(page, keys[i]), '#123456', label)
         await picker.locator('xpath=..').getByRole('button', { name: 'Default' }).click()
-        assert.equal(await stored(page, keys[i]), null, `${label}: Default removes the key`)
+        assert.equal(await savedSetting(page, keys[i]), null, `${label}: Default leaves the setting out`)
       }
       assert.equal((await read(page)).color, 'rgb(138, 138, 138)')
       await context.close()

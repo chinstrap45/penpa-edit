@@ -12,6 +12,8 @@ const DOCS = new URL('../docs/', import.meta.url)
 
 // Inline in solve.html: the failure message's Penpa+ link needs it, and a script file can be what failed to load.
 const SOLVE_FORWARD = readFileSync(new URL('js/solve_forward.js', DOCS), 'utf8').replaceAll('\r\n', '\n')
+// Inline too: the head reads the theme from it before the first paint.
+const SETTINGS_STORE = readFileSync(new URL('js/settings_store.js', DOCS), 'utf8').replaceAll('\r\n', '\n')
 
 // Written with LF; `buildSolve` turns each into the file's own line ending.
 export const EDITS = [
@@ -83,15 +85,16 @@ export const EDITS = [
     <script>
 ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
     <script>
+${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
+    <script>
         // Above the code that appends scripts: one from the browser cache can run before the body is parsed.
         // \`hasLink\` is boot()'s own test for a link (general.js): a query with \`p=\`, else any \`#\` data. \`hasPuzzleData\` is whether
         // the page opens a puzzle.
         window.solvePage = {
-            THEME_KEY: 'chinstrap-solve-theme-v1',
             systemDark: matchMedia('(prefers-color-scheme: dark)'),
             THEME_CHOICES: ['system', 'light', 'dark'],
             themeChoice: () => {
-                const saved = localStorage.getItem(solvePage.THEME_KEY);
+                const saved = settingsStore.get('theme');
                 return solvePage.THEME_CHOICES.includes(saved) ? saved : 'system';
             },
             shownTheme: () => {
@@ -198,8 +201,8 @@ ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
 export const EDIT_EDITS = [
   {
     name: 'the Setter page flag',
-    find: "            THEME_KEY: 'chinstrap-solve-theme-v1',\n",
-    replace: "            setterPage: true,\n            THEME_KEY: 'chinstrap-solve-theme-v1',\n"
+    find: "            systemDark: matchMedia('(prefers-color-scheme: dark)'),\n",
+    replace: "            setterPage: true,\n            systemDark: matchMedia('(prefers-color-scheme: dark)'),\n"
   },
   {
     name: 'a Setter page with no link opens the default grid',
