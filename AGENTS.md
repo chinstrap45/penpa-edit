@@ -79,7 +79,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 ## End-to-end seam
 
 - **Seam**: `npm run lint && npm test && npm run test:live:changed`. Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the default 4G cap, which counts the
-  Playwright browsers, killed it while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on 2026-12-19 (#849), and at 2625M once `answer-label.live.mjs` closed its pages as it went (#861, `research/live-memory-peaks-2026-12.md`), so 4G is that plus about 50%, rounded up; a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
+  Playwright browsers, killed it while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on 2026-12-19 (#849), and at 2625M once `answer-label.live.mjs` closed its pages as it went (#861, `research/live-memory-peaks-2026-12.md`), so 4G is that plus about 50%, rounded up (it now equals `job-run`'s default, and stays spelled out so the cap does not move with the default); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
   over the `merge=ours` files, its scope read from git; before you change it, read its header. `npm test` runs the Node checks under
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.

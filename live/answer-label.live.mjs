@@ -99,7 +99,7 @@ describe('the answer check label', () => {
       for (const { id, link } of entries) {
         const hasAnswer = carriesAnswer(link)
         seen.add(hasAnswer)
-        // One page at a time: a context held to the end of the test, for every entry, peaked the run at 2.3 GB.
+        // One page at a time, so the browser holds one entry's page and not all of them.
         await withSolvePage(link.slice(link.indexOf('#')), async (page) => assert.deepEqual(await read(page), hasAnswer ? ON : NONE, id))
       }
       assert.equal(seen.size, 2, 'the gallery has puzzles with and without an answer (the premise)')
