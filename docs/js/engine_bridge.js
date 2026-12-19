@@ -1542,7 +1542,6 @@
   const IMAGE_VIEWER_HOSTS = /^(ibb\.co|imgur\.com|postimg\.cc)$/i
   const IMAGE_EXTENSION = /\.(jpe?g|png|gif|webp|avif|bmp|svg)$/i
 
-  // The refusal for an image that did not load: a known viewer host's page, said plainly, else the common cause first.
   function imageNotLoadedMessage (url) {
     let address
     try {

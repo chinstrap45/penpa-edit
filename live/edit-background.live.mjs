@@ -153,8 +153,8 @@ describe('the Setter page\'s Background dialog', () => {
     assert.match(await dialog(page).getByRole('alert').textContent(), /Copy image address/)
   })
 
-  it('names the common cause for any other address that did not load', async () => {
-    await putImage(page, 'data:image/png;base64,AAAA', PLACED)
+  it('names the common cause for a host's own picture address that did not load', async () => {
+    await putImage(page, 'https://i.ibb.co/6RD0QJ2F/shaquarium.jpg', PLACED)
     await settleTo(async () => /often a web page/.test(await dialog(page).getByRole('alert').textContent()), true)
   })
 
