@@ -151,9 +151,11 @@ describe('a card added by another script', () => {
       await assert.rejects(addFilledCard(page, { id, title: 'Odd' }), /is not a letter/, String(id))
     }
     await assert.rejects(addFilledCard(page, { id: 'untitled' }), /title/)
-    await assert.rejects(addFilledCard(page, { id: 'middle', title: 'Middle', column: 'middle' }), /column/)
-    // None of them reached the desk.
-    assert.deepEqual(await page.locator('.ui-card-added').count(), 0)
+    await assert.rejects(addFilledCard(page, { id: 'middle', title: 'Middle', column: 'middle' }), /the column "middle"/)
+    // None of them reached the desk, nor kept its id from a later add.
+    assert.equal(await page.locator('.ui-card-added').count(), 0)
+    await addFilledCard(page, { id: 'middle', title: 'Middle' })
+    assert.deepEqual(dockedFaults(await steady(page, readDeskInPage, [...CARDS, 'Middle']), { right: ['Pinned', 'Mode', 'Middle'] }), [])
   })
 
   it('takes an id an object has by inheritance, and one with capitals and underscores', async () => {
