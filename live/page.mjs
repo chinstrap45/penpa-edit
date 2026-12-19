@@ -816,6 +816,8 @@ export async function setPageHidden (page, hidden) {
 // The one localStorage key every fork setting is kept under (docs/js/settings_store.js), and the setting `name` as it is
 // saved there: null when it is left out, so at its default.
 export const SETTINGS_KEY = 'chinstrap-settings'
+// The `file` field of a Settings file (#845).
+export const SETTINGS_FILE_TAG = 'Penpa (chinstrap45 fork) settings'
 export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ version: 1, settings })]
 export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.get(n) ?? null, name)
 export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])
