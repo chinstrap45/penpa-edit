@@ -67,7 +67,9 @@ describe('the Settings file (#845)', () => {
 
   it('puts a setting the file lacks back to its default', async () => {
     const empty = await open()
-    const file = await exportFile(empty.page)
+    const { outlineText, ...bare } = JSON.parse((await exportFile(empty.page)).text)
+    assert.equal(outlineText, true)
+    const file = { text: JSON.stringify(bare) }
     await empty.context.close()
     const { context, page } = await open()
     await page.evaluate(() => {
