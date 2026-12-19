@@ -66,6 +66,30 @@
 
   const newTabLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, [text])
 
+  // The Settings file (#845): the store's `{ version, settings }`, a field naming it, and the one fork setting kept outside the store.
+  const FILE_TAG = 'Penpa (chinstrap45 fork) settings'
+
+  // The store and the outline setting a Settings file holds, brought up to this version's; an Error whose message says why when it is not one.
+  function readSettingsFile (text) {
+    let file
+    try {
+      file = JSON.parse(text)
+    } catch (e) {
+      throw new Error('That file is not JSON, so it is not a settings file.')
+    }
+    if (file === null || typeof file !== 'object' || file.file !== FILE_TAG) {
+      throw new Error('That file is not a settings file from this page.')
+    }
+    if (Number.isInteger(file.version) && file.version > settingsStore.VERSION) {
+      throw new Error('That settings file is from a newer version of this page. Update the page, then import it again.')
+    }
+    const store = settingsStore.upgrade(file)
+    if (!store) {
+      throw new Error('That file is not a settings file this page can read.')
+    }
+    return { store, outlineText: typeof file.outlineText === 'boolean' ? file.outlineText : true }
+  }
+
   const THEMES = [['system', 'Same as my system'], ['light', 'Light'], ['dark', 'Dark']]
 
   function sectionTabs (sections) {
@@ -258,6 +282,39 @@
       resetLayout()
     })
 
+    const fileNote = el('span', { class: 'ui-settings-note', role: 'status' })
+    const exportButton = el('wa-button', { size: 's' }, ['Export settings'])
+    exportButton.addEventListener('click', () => {
+      const { version, settings } = settingsStore.read()
+      const body = JSON.stringify({ file: FILE_TAG, version, settings, outlineText: engine.getSettings().outline_text }, null, 2)
+      const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: `penpa-settings-${new Date().toLocaleDateString('en-CA')}.json` })
+      document.body.append(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(link.href)
+      fileNote.textContent = 'Settings exported.'
+    })
+    const picker = el('input', { type: 'file', accept: '.json,application/json', hidden: '', 'aria-label': 'Settings file' })
+    picker.addEventListener('change', async () => {
+      const [file] = picker.files
+      picker.value = ''
+      if (!file) {
+        return
+      }
+      try {
+        const { store, outlineText } = readSettingsFile(await file.text())
+        engine.setSetting('outline_text', outlineText)
+        settingsStore.write(store)
+      } catch (e) {
+        fileNote.textContent = e.message
+        return
+      }
+      location.reload()
+    })
+    const importButton = el('wa-button', { size: 's' }, ['Import settings'])
+    importButton.addEventListener('click', () => picker.click())
+    const fileRow = el('div', { class: 'ui-setting ui-setting-buttons' }, [exportButton, importButton, picker, fileNote])
+
     const keyboardRows = [control(SHORTCUTS_ROW),
       el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton])]
 
@@ -267,7 +324,8 @@
     const pageRows = [el('div', { class: 'ui-setting' }, [theme]),
       el('div', { class: 'ui-setting' }, [brightness]),
       ...optionRows,
-      el('div', { class: 'ui-setting ui-setting-buttons' }, [resetLayoutButton])]
+      el('div', { class: 'ui-setting ui-setting-buttons' }, [resetLayoutButton]),
+      fileRow]
 
     const about = el('div', { class: 'ui-settings-about' }, [
       el('p', {}, [`${Identity.appOwner} is a fork of `, newTabLink(PENPA_URL, 'Penpa+'), ' by swaroopg92, with its own solve and setter pages. The puzzle engine is Penpa+\'s.']),
@@ -312,6 +370,7 @@
       showSubSettings()
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
+      fileNote.textContent = ''
       setter?.reset()
       theme.value = engine.getThemeChoice()
       brightness.value = String(getBrightness())

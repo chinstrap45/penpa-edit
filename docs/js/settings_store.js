@@ -166,7 +166,7 @@
     return settings
   }
 
-  window.settingsStore = { read, write, upgrade, get, set, LABEL_SIZES_PX, PAGE_TEXT_INK }
+  window.settingsStore = { read, write, upgrade, get, set, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
 
   // Once: written before the old keys go, so a write that fails loses nothing.
   if (localStorage.getItem(KEY) === null) {
