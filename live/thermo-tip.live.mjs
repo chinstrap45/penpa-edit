@@ -120,6 +120,17 @@ for (const submode of ['thermo', 'nobulbthermo']) {
       }
     })
 
+    it('keeps at least 2 cells when shortened from the bulb', async () => {
+      const { page, context } = await open()
+      try {
+        await dragThrough(page, [0, 1, 2])
+        await dragThrough(page, [0, 1, 2])
+        assert.equal((await thermos(page, submode))[0].length, 2)
+      } finally {
+        await context.close()
+      }
+    })
+
     it('keeps at least 2 cells', async () => {
       const { page, context } = await open()
       try {

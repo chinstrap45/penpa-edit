@@ -569,7 +569,7 @@ describe('the Mouse card and the title bar', () => {
     [{ mode: 'combi', submode: 'blwh' }, 'Yin-Yang', [['Left click', 'white ○ → black ● → clear'],
       ['Right click', 'black ● → white ○ → clear'], ['Drag', 'the first cell\'s change repeated on each cell'], ['Given circles', 'left alone']]],
     [{ mode: 'special', submode: 'thermo' }, 'Thermo', [['Left click', 'on the bulb: clear the thermometer'],
-      ['Drag', 'thermometer from the bulb cell through cells, diagonals too; drag back to undo a step']]],
+      ['Drag', 'thermometer from the bulb cell through cells, diagonals too; drag back to undo a step; starting on a thermometer\'s bulb or tip: shorten or lengthen it from that end']]],
     [{ mode: 'cage', submode: '2' }, 'Cage Free', [['Drag', 'cage line through points a quarter cell in from the corners; starting on a cage line: clear it']]],
     [{ mode: 'move', submode: '2' }, 'Move Numbers', [['Drag', 'a number you entered, moved to an empty cell']]],
     [{ mode: 'symbol', submode: 'circle_L' }, 'Circle L', [['Left click', 'the shape\'s first variant → clear; on another variant: the first variant'],
