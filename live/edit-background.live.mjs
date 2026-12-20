@@ -280,9 +280,10 @@ describe('the Setter page\'s Background image at another cell size', () => {
     const second = await open(withImage, { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(second.page)
     const before = numbersOf(await second.page.evaluate(() => engine.getBackground()))
+    const r = await drawnScale(second.page)
     await second.page.evaluate(() => engine.setBackground({ threshold: 200 }))
     assert.deepEqual(numbersOf(await second.page.evaluate(() => engine.getBackground())), before)
-    await checkEdges(second.page, before, await drawnScale(second.page))
+    await checkEdges(second.page, before, r)
   })
 
   it('writes an image of its own size at the size the link is written at', async () => {
