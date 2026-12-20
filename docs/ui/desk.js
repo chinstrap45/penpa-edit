@@ -125,7 +125,8 @@
   }
 
   function build (info) {
-    const topBar = el('header', { class: 'ui-bar' }, [
+    engine.namePublicParts()
+    const topBar = el('header', { class: 'ui-bar', 'data-bar': 'top' }, [
       el('div', { class: 'ui-heading' }, [
         // A page keeps its h1 for screen readers, whether or not the link names the puzzle.
         el('h1', { class: info.title ? 'ui-title' : 'ui-title ui-sr-only' }, [info.title || 'Untitled puzzle']),

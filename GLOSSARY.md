@@ -175,3 +175,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Rule**: something that must hold on the solve page after every action of a UI fuzz run (`live/ui-fuzz/rules.mjs`); a broken
   rule fails the run as a crash does.
 - **Area**: the card or part of the page an action kind exercises; `--focus <area>` draws its kinds more often.
+- **Public names**: the `data-*` attributes through which a script outside penpa-edit reads the solve page (and the Setter page, which shares them), one per part. Renaming or removing one breaks such readers. A name says what the part is, never what a reader does with it. The names are set when the desk is built, so a reader looks for them after that (`window.deskReady`). `live/public-names.live.mjs` fails, naming the name, when one is gone.
+  - `data-dialog="settings"`: the Settings dialog. (`data-dialog="close"` on a dialog's button is Web Awesome's own, and is not a public name.)
+  - `data-tab="<section>"` and `data-tab-panel="<section>"`: a Settings section's tab and its panel, the section's title in lower case (`board`, `checking`, `progress`, `setter` on the Setter page only, `page`, `keyboard`, `help`, `about`).
+  - `data-bar="top"`: the top bar. `data-button="settings"`: its Settings (gear) button.
+  - `data-part="<id>"`: Penpa+'s own parts of the page, named by their ids: `header`, `timer`, `tool-container`, `tool-holder`, `puzzleinfo`, `stop_watch`, `ruletext`, `float-key`, `puzzle-container`, `saveinfotitle`, `saveinforules`. Penpa+'s `btnarea` and `timerpanel` (pzpr's) are not on this page and have no name.

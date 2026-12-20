@@ -770,6 +770,8 @@
     return document.querySelector('.swal2-container') !== null ||
             [...document.querySelectorAll('.modal')].some((m) => m.style.display && m.style.display !== 'none')
   }
+  const PUBLIC_PART_IDS = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
+
   // The nodes `ignoreChangesIn` was given: the UI redraws there on `change`, which would wake the next one every frame.
   // The board `mount` moves into one goes unwatched with it: what the board shows changes through the hooked
   // Puzzle methods above.
@@ -2433,6 +2435,12 @@
         throw new TypeError('engine.ignoreChangesIn: node must be a DOM node')
       }
       uiNodes.add(node)
+    },
+
+    // Gives each of Penpa+'s own parts of the page `data-part` with its id as the name, so an outside reader keeps the name when
+    // the id changes (GLOSSARY.md, Public names). A part this page lacks is skipped; live/public-names.live.mjs counts them.
+    namePublicParts () {
+      PUBLIC_PART_IDS.forEach((id) => document.getElementById(id)?.setAttribute('data-part', id))
     },
 
     CELL_SIZE_RANGE,
