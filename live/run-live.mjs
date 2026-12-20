@@ -122,7 +122,7 @@ const isInput = (path, inputs) => inputs.has(path) || [...inputs].some((input) =
 // `seeds`, the modules `files` import, and the `live/` or `test/` paths those modules name with `new URL(...,
 // import.meta.url)` (the recordings among them), read under `root`, a directory's ending in `/`. A module's own
 // directory, a base to list or run git in, is no input. Throws when a module cannot be read.
-function withImports (root, seeds, files) {
+export function withImports (root, seeds, files) {
   const inputs = new Set(seeds)
   const visit = (path) => {
     if (inputs.has(path)) return
