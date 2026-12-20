@@ -87,11 +87,12 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it:
   a change to an input of the engine side runs the full set, but `live/fuzz.live.mjs` only when a changed file is one of the
   fuzz's inputs (`class_p.js` and `solve_forward.js`, the fuzz and what it imports, the recordings, the harness); any other
-  change off the skip list runs every live file but the engine side's, except a change made only of `live/` and `test/` files,
-  skip-list paths and live test files, which runs each changed live test file and every live file that imports a changed
-  module, directly or through others (none at all when none does); a change made only of skip-list paths runs every live
-  file but the safety net's. No change, or a detection that fails, runs the full set, and it prints which set it chose and
-  why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
+  change with a path off the skip list outside `live/` and `test/` runs every live file but the engine side's; a change made
+  only of skip-list paths outside `live/` and `test/` runs every live file but the safety net's; a change made only of
+  `live/` and `test/` files and skip-list paths runs each changed live test file and every live file that imports a changed
+  module, directly or through others, plus every live file but the safety net's when a `docs/ui/` path is in it (its `.md`,
+  `research/` and `adr/` paths add nothing, and none at all runs when nothing is picked). No change, or a detection that
+  fails, runs the full set, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   Both cap node at `--test-concurrency=4` (`live/run-live.mjs` holds the live files' flags), so at most 4 test files run at once on
   the shared box.

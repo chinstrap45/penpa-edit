@@ -10,13 +10,15 @@
 //     diffs and the scripts are read against the checkout, which must have the map's `docs/ui/`.
 // A finer rule applies only when every changed path off the skip list is a `docs/ui/` file, a live test, or a live or test
 // module some live file imports; any other change keeps the current rule's files.
+// A PR the current rule already narrows, such as one made only of `live/` and `test/` files (#871), is printed with its
+// files and not estimated.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, globSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, fuzzInputs, LIVE_GLOB, NODE_TEST_FLAGS, onSkipList, withImports } from './run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, fuzzInputs, inHelperTree, isLiveTest, liveReach, LIVE_GLOB, NODE_TEST_FLAGS, onSkipList } from './run-live.mjs'
 import { carryLine, changedLines, functionsTouched, lineSpan, median, parseHunks } from './selection-savings.mjs'
 
 const flag = (name) => NODE_TEST_FLAGS.find((f) => f.startsWith(`--${name}=`))
@@ -122,13 +124,13 @@ function pullRequests (limit, masterSha) {
 
 // The live files a per-script and a per-function rule would pick for `changed`, or null for a rule when the change has a
 // path neither can read.
-function finerSelections (changed, picked, { map, universe, ran, imports, masterSha, sha }) {
+function finerSelections (changed, picked, { map, universe, ran, reach, masterSha, sha }) {
   const own = []
   const scripts = []
   for (const path of changed) {
     if (path.startsWith('docs/ui/')) scripts.push(path)
-    else if (/^live\/[^/]+\.live\.mjs$/.test(path)) own.push(path)
-    else if (path.startsWith('live/') || path.startsWith('test/')) own.push(...picked.filter((file) => imports[file].has(path)))
+    else if (isLiveTest(path)) own.push(path)
+    else if (inHelperTree(path)) own.push(...picked.filter((file) => reach.get(file).has(path)))
     else if (!onSkipList(path)) return { blocked: path }
   }
   const alwaysOwn = own.filter((file) => picked.includes(file))
@@ -181,7 +183,7 @@ function report ({ map: mapPath, prs: prCount, master }) {
   const inputs = engineInputs('.', all)
   const fuzzSet = fuzzInputs('.', all)
   const { universe, ran } = indexMap(map)
-  const imports = Object.fromEntries(all.map((file) => [file, withImports('.', [], [file])]))
+  const reach = liveReach('.', all)
   const out = []
   out.push(`Coverage run on \`${map.sha}\`: ${picked.length} live files, ${minutes(sum(picked, seconds))} summed minutes with coverage on.`, '')
   const failed = picked.filter((file) => map.files[file]?.exit !== 0)
@@ -198,12 +200,12 @@ function report ({ map: mapPath, prs: prCount, master }) {
   for (const pr of prList) {
     const sha = pr.mergeCommit.oid
     const changed = pr.files.map((f) => f.path)
-    const rule = chooseLiveFiles(changed, all, inputs, fuzzSet)
+    const rule = chooseLiveFiles(changed, all, inputs, fuzzSet, reach)
     const affected = rule.files.length === picked.length && picked.every((f) => rule.files.includes(f))
     const row = { pr, sha, rule, affected, changed }
     if (affected) {
       row.now = sum(picked, timed)
-      const finer = finerSelections(changed, picked, { map, universe, ran, imports, masterSha, sha })
+      const finer = finerSelections(changed, picked, { map, universe, ran, reach, masterSha, sha })
       row.blocked = finer.blocked
       row.perScript = finer.perScript ?? picked
       row.perFunction = finer.perFunction ?? picked

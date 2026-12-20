@@ -1,10 +1,11 @@
 // Runs the live files a change needs. A change to an input of the engine side (a file `docs/index.html`
 // loads, or one the engine side's tests import or read) runs the full set, but the fuzz only when a changed file is an
-// input of the fuzz (`fuzzInputs`); any other change off the skip list runs every live file but the engine side's; a
-// change made only of skip-list paths runs every live file but the safety net's. A change made only of `live/` and
-// `test/` files, skip-list paths and live test files, none an input of the engine side, runs each changed live test
-// file and every live file that imports a changed module, directly or through others, plus what the skip-list paths
-// alone would run (`importersOf`). An empty change, a run with no `--base`, and a detection that fails run the full set.
+// input of the fuzz (`fuzzInputs`). Otherwise a change with a path off the skip list outside `live/` and `test/` runs
+// every live file but the engine side's, and a change made only of skip-list paths outside `live/` and `test/` every live
+// file but the safety net's. A change made only of `live/` and `test/` files and skip-list paths, at least one in `live/`
+// or `test/`, runs each changed live test file and every live file that imports or names a changed path, directly or
+// through others, plus every live file but the safety net's when a `docs/ui/` path changed (`importersOf`); its other
+// skip-list paths add nothing. An empty change, a run with no `--base`, and a detection that fails run the full set.
 // Usage: node live/run-live.mjs [--base <ref>] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
 //   --part <k>/<n>  runs the k-th of n parts
@@ -52,16 +53,16 @@ const FUZZ_SCRIPTS = ['docs/js/class_p.js', 'docs/js/solve_forward.js']
 const ENGINE_HARNESS = ['package.json', 'package-lock.json', '.github/workflows/ci.yml', '.github/actions/',
   'live/run-live.mjs']
 
+export const isLiveTest = (path) => /^live\/[^/]+\.live\.mjs$/.test(path)
+export const inHelperTree = (path) => /^(live|test)\/./.test(path)
+
 // A live test file outside the safety net is on the skip list: no other file imports it, and the reduced set runs it.
 export const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
-  (/^live\/[^/]+\.live\.mjs$/.test(path) && !SAFETY_NET_FILES.includes(path))
+  (isLiveTest(path) && !SAFETY_NET_FILES.includes(path))
 
-const inHelperTree = (path) => /^(live|test)\/./.test(path)
-const isLiveTest = (path) => /^live\/[^/]+\.live\.mjs$/.test(path)
-
-// `reach` maps each live file to the paths it imports or names, itself included (`liveReach`). Without it a change in
-// `live/` or `test/` keeps the rule of any path off the skip list.
+// `reach` maps each live file among `allFiles` to the paths it imports or names, itself included (`liveReach`). Throws
+// when `reach` has no entry for a live file the change reaches the last rule with.
 export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
   if (changed.length === 0) return { files: allFiles, reason: 'no changed file: the full set' }
   const input = changed.find((path) => isInput(path, inputs))
@@ -73,7 +74,7 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
       reason: `${input} is an input of the engine side and no changed file is an input of the fuzz: every live file but the fuzz`
     }
   }
-  const off = changed.find((path) => !onSkipList(path) && !(reach && inHelperTree(path)))
+  const off = changed.find((path) => !onSkipList(path) && !inHelperTree(path))
   if (off) {
     return {
       files: allFiles.filter((file) => !ENGINE_FILES.includes(file)),
@@ -81,7 +82,7 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
         'every live file but the engine side\'s'
     }
   }
-  if (!reach || !changed.some(inHelperTree)) {
+  if (!changed.some(inHelperTree)) {
     return {
       files: allFiles.filter((file) => !SAFETY_NET_FILES.includes(file)),
       reason: `the ${changed.length} changed files are all on the skip list: every live file but the safety net's`
@@ -90,27 +91,36 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
   return importersOf(changed, allFiles, reach)
 }
 
-// The change is only `live/` and `test/` files, skip-list paths and live test files: each changed live test file, each
-// live file that reaches a changed module, and, when a skip-list path other than a live test file changed, every live
-// file but the safety net's.
+// The change is only `live/` and `test/` files and skip-list paths: each changed live test file, each live file that
+// reaches a changed `live/` or `test/` path (a reached directory holding what is under it), and, when a `docs/ui/` path
+// changed, every live file but the safety net's. Each file is credited to the one path that picked it: itself, else the
+// first changed module it reaches, else the `docs/ui/` path.
 function importersOf (changed, allFiles, reach) {
-  const skipped = changed.find((path) => onSkipList(path) && !isLiveTest(path))
+  const modules = changed.filter(inHelperTree)
+  const ui = changed.find((path) => path.startsWith('docs/ui/'))
   const picked = new Map()
   for (const file of allFiles) {
-    const through = skipped !== undefined && !SAFETY_NET_FILES.includes(file)
-      ? skipped
-      : changed.find((path) => reach.get(file)?.has(path))
+    const reached = reach.get(file)
+    if (reached === undefined) throw new Error(`no import list for the live file ${file}`)
+    const through = changed.includes(file)
+      ? file
+      : modules.find((path) => isInput(path, reached)) ?? (ui !== undefined && !SAFETY_NET_FILES.includes(file) ? ui : undefined)
     if (through !== undefined) picked.set(file, through)
   }
   const files = [...picked.keys()]
-  const modules = changed.filter((path) => inHelperTree(path) && !isLiveTest(path) && [...picked.values()].includes(path))
-  const named = files.filter((file) => picked.get(file) !== file)
-  const reason = files.length === 0
-    ? `the ${changed.length} changed files are live and test files no live file imports: no live file runs`
-    : `the ${changed.length} changed files are live and test files, skip-list paths and live test files: ` +
-      `${files.length} live files, each changed or importing a changed module (` +
-      (modules.length ? `${modules.join(', ')} picked ${named.length}` : 'no changed module picked one') + ')'
-  return { files, reason }
+  const head = `the ${changed.length} changed files are only live and test files and skip-list paths: `
+  if (files.length === 0) return { files, reason: head + 'no live file imports a changed one, so no live file runs' }
+  const counts = new Map()
+  for (const [file, through] of picked) {
+    const key = through === file ? 'self' : through
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  const parts = []
+  if (counts.has('self')) parts.push(`${counts.get('self')} changed live test files`)
+  const credited = modules.filter((path) => counts.has(path)).map((path) => `${path} picked ${counts.get(path)}`)
+  parts.push(credited.length ? credited.join(', ') : 'no changed module picked one')
+  if (counts.has(ui)) parts.push(`${ui}, a docs/ui/ path, picked ${counts.get(ui)}, every live file but the safety net's`)
+  return { files, reason: head + `${files.length} live files (${parts.join('; ')})` }
 }
 
 // Each live file among `allFiles` mapped to the paths it imports or names, itself included. Throws when a module cannot
@@ -171,7 +181,7 @@ export function withImports (root, seeds, files) {
     for (const [, name] of text.matchAll(/(?:\bfrom|\bimport\s*\(?)\s*['"](\.{1,2}\/[^'"]+)['"]/g)) visit(posix.join(dir, name))
     for (const [, name] of text.matchAll(/new URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g)) {
       const named = posix.normalize(posix.join(dir, name))
-      if (/^(live|test)\/./.test(named) && named !== dir + '/') inputs.add(named)
+      if (inHelperTree(named) && named !== dir + '/') inputs.add(named)
     }
   }
   files.forEach(visit)
@@ -207,19 +217,14 @@ function changedSince (ref) {
   return [...new Set([...git('diff', '--name-only', '--no-renames', base), ...untracked])].sort()
 }
 
-// The files `chooseLiveFiles` picks for the change since `ref`; when the change or the engine side's inputs cannot be
-// read, the full set, saying why, so a broken detection never skips a test.
+// The files `chooseLiveFiles` picks for the change since `ref`; when the change, the engine side's inputs or a live file's
+// imports cannot be read, the full set, saying why, so a broken detection never skips a test.
 function detect (ref, all) {
-  let changed, inputs, fuzzSet, reach
   try {
-    changed = changedSince(ref)
-    inputs = engineInputs('.', all)
-    fuzzSet = fuzzInputs('.', all)
-    reach = liveReach('.', all)
+    return chooseLiveFiles(changedSince(ref), all, engineInputs('.', all), fuzzInputs('.', all), liveReach('.', all))
   } catch (err) {
     return { files: all, reason: `change detection failed (${err.message.split('\n')[0]}): the full set` }
   }
-  return chooseLiveFiles(changed, all, inputs, fuzzSet, reach)
 }
 
 function main () {
