@@ -327,6 +327,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-tcount { margin-left: auto; color: oklch(0.6167 0.0228 91.69); font-size: var(--ui-text-xs); }
 .ui-none { padding: 6px 8px; color: var(--ui-muted-ink); }
 .ui-toolopts { margin-top: 10px; display: grid; gap: 4px; }
+.ui-toolcolour { width: 44px; height: 28px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
 .ui-sub { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); }
 .ui-styles { display: flex; flex-wrap: wrap; gap: 3px; padding: 2px; }
 .ui-edges { display: flex; justify-self: start; padding: 2px; border-radius: var(--ui-radius-l); background: oklch(0.91 0.012 90); }

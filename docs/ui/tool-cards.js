@@ -337,20 +337,28 @@
       return [el('div', { class: 'ui-sub' }, ['Draw on edges']), group]
     }
 
-    function renderToolOptions (target, tool, style, orientation, edges) {
-      const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(orientation ? orientationGroup(orientation) : []),
+    // The colour the tool's next shape gets, for a tool with no colour swatch among its styles (#866).
+    function colourGroup (colour) {
+      const picker = el('input', { type: 'color', class: 'ui-toolcolour', 'aria-label': 'Colour', value: colour })
+      picker.addEventListener('input', () => engine.setToolColour(picker.value))
+      picker.addEventListener('change', () => picker.blur())
+      return [el('div', { class: 'ui-sub' }, ['Colour']), picker]
+    }
+
+    function renderToolOptions (target, tool, style, orientation, edges, colour) {
+      const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
         ...(tool.drawsOnEdges ? drawEdgesGroup(edges) : [])]
       target.replaceChildren(...parts)
       target.hidden = parts.length === 0
     }
 
     return {
-      render (tool, style, orientation, edges) {
+      render (tool, style, orientation, edges, colour) {
         toolTree.select(tool)
         if (!open) {
           showCurrent()
         }
-        renderToolOptions(toolOptions, tool, style, orientation, edges)
+        renderToolOptions(toolOptions, tool, style, orientation, edges, colour)
       },
       measure (sized, width) {
         return tallestOf(modeHeights, sized, `${width}/${getComputedStyle(body).fontSize}`, (unseen) => {
@@ -360,7 +368,7 @@
           const heights = unseen.map((tool) => {
             // Number is the one tool with an orientation; which direction is picked changes no height.
             const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
-            renderToolOptions(options, tool, tool.styles[0]?.style ?? null, orientation, false)
+            renderToolOptions(options, tool, tool.styles[0]?.style ?? null, orientation, false, engine.toolTakesColour(tool) ? '#000000' : null)
             return probe.offsetHeight
           })
           probe.remove()
@@ -409,8 +417,14 @@
       const held = engine.getState().held
       const orientation = engine.getOrientation()
       const settings = engine.getSettings()
+      const toolColour = engine.getToolColour()
       const secondColour = styleColour(surfaceTool, settings.secondcolor)
-      const now = `${toolKey(current)}/${current.style}/${orientation}/${held}/${secondColour}/${settings.draw_edges}`
+      const now = `${toolKey(current)}/${current.style}/${orientation}/${held}/${secondColour}/${settings.draw_edges}/${toolColour !== null}`
+      // A pick keeps its control, whose native picker a redraw would close; any other change of colour is shown in place.
+      const picker = cards.mode.body.querySelector('.ui-toolcolour')
+      if (picker && toolColour !== null && picker.value !== toolColour) {
+        picker.value = toolColour
+      }
       if (now === drawn) {
         return
       }
@@ -423,7 +437,7 @@
       // The label keeps to one line and may be cut short (desk.css), so its whole text is its tooltip.
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
-      mode.render(tool, current.style, orientation, settings.draw_edges)
+      mode.render(tool, current.style, orientation, settings.draw_edges, toolColour)
     }
 
     render()

@@ -2173,6 +2173,39 @@
       pu.set_orientation(direction)
     },
 
+    // Whether a tool's Mode card needs a colour control of its own (#866): its mode takes custom colours in this grid and none of its
+    // styles is a colour swatch, which every Special tool, Shape and Cage style is. `tool` is `{ mode, submode }` of `listTools()`.
+    toolTakesColour (tool) {
+      const entry = toolCatalog().find((t) => t.mode === tool.mode && t.submode === (tool.submode ?? null))
+      return Boolean(entry) && penpa_modes[pu.gridtype].customcolor.includes(tool.mode) && entry.styles.every((s) => s.swatch === null)
+    },
+
+    // The colour the tool in use gives its next shape, as `#rrggbb`: the one picked for this tool or else its default, and never
+    // another tool's. Null while custom colours are off, since the board then draws every shape in its own colour, and for a tool
+    // that `toolTakesColour` leaves out.
+    getToolColour () {
+      boardCanvas()
+      const tool = engine.getTool()
+      if (!UserSettings.custom_colors_on || !engine.toolTakesColour(tool)) {
+        return null
+      }
+      return tinycolor(pu.tool_colour()).toHexString()
+    },
+
+    // Sets the colour the tool in use gives its next shape (`#rrggbb`), kept for that tool alone. Throws when `getToolColour()` is null.
+    setToolColour (colour) {
+      if (engine.getToolColour() === null) {
+        throw new Error('engine.setToolColour: the tool in use takes no colour of its own, or custom colours are off')
+      }
+      const parsed = tinycolor(colour)
+      if (typeof colour !== 'string' || !parsed.isValid()) {
+        throw new RangeError(`engine.setToolColour: ${JSON.stringify(colour)} is not a colour`)
+      }
+      // MVP gap: Penpa+ reads the colour a new shape gets from its colour picker, so the pick goes through it.
+      $('#colorpicker_special').spectrum('set', parsed.toRgbString())
+      pu.update_customcolor(parsed.toRgbString())
+    },
+
     // The Setter page's Tab set choices, every mode Penpa+'s Tab settings list, in its order: `name` is what a link carries, `label`
     // what to show, `chosen` whether the open puzzle's links carry it.
     getTabChoices () {
