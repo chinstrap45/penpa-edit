@@ -1985,7 +1985,7 @@ class Puzzle {
         text += "," + multisolution;
 
         // Background image
-        text += "," + encrypt_data(JSON.stringify(this.bg_image_data_at_size()));
+        text += "," + encrypt_data(JSON.stringify(this.bg_image_data_at_size())); // caneff: the image's numbers at this size (#874)
 
         return text + "\n";
     }
@@ -12813,6 +12813,11 @@ class Puzzle {
     bg_image_data_at_size() {
         let data = Object.assign({}, this.bg_image_data);
         let scale = this.bg_image_scale();
+        // The image's own size is drawn scaled too, but a link holds no such size: write it, or Penpa+ draws it unscaled
+        if (scale !== 1 && !data.width && !data.height && this.bg_image && this.bg_image.width) {
+            data.width = this.bg_image.width;
+            data.height = this.bg_image.height;
+        }
         for (let v of ['x', 'y', 'width', 'height'])
             if (data[v] !== undefined)
                 data[v] = Math.round(data[v] * scale);
@@ -12821,8 +12826,8 @@ class Puzzle {
 
     draw_bg_image() {
         if (this.bg_image && this.bg_image_canvas) {
-            let data = Object.assign({}, this.bg_image_data);
-            let scale = this.bg_image_scale();
+            let data = this.bg_image_data;
+            let scale = this.bg_image_scale(); // caneff: (#874)
 
             // Take the width/height from the given parameters or from the given image if not
             let width = data.width,
@@ -12836,7 +12841,7 @@ class Puzzle {
             } else if (!height)
                 height = (this.bg_image.height / this.bg_image.width) * width;
 
-            this.ctx.drawImage(this.bg_image_canvas, data.x * scale, data.y * scale, width * scale, height * scale);
+            this.ctx.drawImage(this.bg_image_canvas, data.x * scale, data.y * scale, width * scale, height * scale); // caneff: scaled with the cell size (#874)
         }
     }
 

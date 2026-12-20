@@ -46,6 +46,8 @@ const cellPixel = async (page, cell) => pixel(page, await page.evaluate(cellMidd
 const isRed = ([r, g, b]) => r > 200 && g < 60 && b < 60
 const isPink = ([r, g, b]) => r > 240 && g > 100 && g < 160 && b > 100 && b < 160
 const WHITE = [255, 255, 255]
+// How many times larger the numbers of the link the page writes are than the ones it holds: the link is written at its cell size.
+const linkScaleInPage = () => Math.min(pu.size, 90) / pu.bg_image_size
 
 // A point of the board's top left corner that the image covers and the grid does not.
 const CORNER = { x: 5, y: 5 }
@@ -63,15 +65,19 @@ const backgroundData = (page) => page.evaluate(() => ({ ...pu.bg_image_data }))
 
 async function putImage (page, url, values = {}, switches = []) {
   await openDialog(page)
-  await field(page, 'Image address').fill(url)
-  await field(page, 'Image address').blur()
+  await enter(page, 'Image address', url)
   for (const [name, value] of Object.entries(values)) {
-    await field(page, name).fill(String(value))
-    await field(page, name).blur()
+    await enter(page, name, value)
   }
   for (const name of switches) {
     await toggle(page, name).click()
   }
+}
+
+// A field applies when it changes, which a box does on losing focus.
+async function enter (page, name, value) {
+  await field(page, name).fill(String(value))
+  await field(page, name).blur()
 }
 
 const PLACED = { 'From the left': 0, 'From the top': 0, Width: 200, Height: 200 }
@@ -100,8 +106,7 @@ describe('the Setter page\'s Background dialog', () => {
     await putImage(page, image, { 'From the left': 20, 'From the top': 30, Width: 10, Height: 10 })
     await settleTo(async () => isRed(await pixel(page, { x: 25, y: 35 })), true)
     for (const left of [40, 60]) {
-      await field(page, 'From the left').fill(String(left))
-      await field(page, 'From the left').blur()
+      await enter(page, 'From the left', left)
       await settleTo(async () => isRed(await pixel(page, { x: left + 5, y: 35 })), true)
       assert.deepEqual(await pixel(page, { x: left - 15, y: 35 }), WHITE)
       assert.equal(await dialog(page).evaluate((node) => node.open), true)
@@ -126,14 +131,13 @@ describe('the Setter page\'s Background dialog', () => {
     const kept = await backgroundData(page)
     assert.deepEqual(kept, { url: image, x: 0, y: 0, width: 200, height: 200, opacity: 50, threshold: 240, foreground: false, mask_white: false })
     const link = await page.evaluate(() => engine.getLinks().edit)
-    const written = await page.evaluate(() => Math.min(pu.size, 90))
-    const base = await page.evaluate(() => pu.bg_image_size)
+    const written = await page.evaluate(linkScaleInPage)
 
     const penpa = await openPenpa(browser(), link.slice(link.indexOf('#')))
     try {
       await settleTo(async () => isPink(await pixel(penpa.page, CORNER)), true)
       // The link says the numbers at the cell size it is written at, which is at most Penpa+'s own largest.
-      assert.deepEqual(await backgroundData(penpa.page), { ...kept, width: Math.round(200 * written / base), height: Math.round(200 * written / base) })
+      assert.deepEqual(await backgroundData(penpa.page), { ...kept, width: Math.round(200 * written), height: Math.round(200 * written) })
     } finally {
       await penpa.context.close()
     }
@@ -144,7 +148,7 @@ describe('the Setter page\'s Background dialog', () => {
     await settleTo(async () => isPink(await pixel(page, CORNER)), true)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     // What is saved is written at the cell size of a link, at most Penpa+'s own largest.
-    const width = await page.evaluate(() => Math.round(200 * Math.min(pu.size, 90) / pu.bg_image_size))
+    const width = Math.round(200 * await page.evaluate(linkScaleInPage))
     await page.reload()
     await waitForDesk(page)
     await settleTo(async () => isPink(await pixel(page, CORNER)), true)
@@ -188,8 +192,7 @@ describe('the Setter page\'s Background dialog', () => {
   it('takes a good address after one that did not load', async () => {
     await putImage(page, 'data:image/png;base64,AAAA', PLACED)
     await settleTo(async () => /could not be loaded/.test(await dialog(page).getByRole('alert').textContent()), true)
-    await field(page, 'Image address').fill(image)
-    await field(page, 'Image address').blur()
+    await enter(page, 'Image address', image)
     await settleTo(async () => isRed(await pixel(page, CORNER)), true)
   })
 
@@ -204,16 +207,17 @@ describe('the Setter page\'s Background dialog', () => {
     await settleTo(async () => isPink(await pixel(page, CORNER)), true)
   })
 
-  it('refuses a width that is not a whole number above zero, and leaves the board', async () => {
-    await putImage(page, '', { Width: 0 })
+  it('refuses a width that is not a whole number above zero, and leaves the image as it was', async () => {
+    await putImage(page, image, PLACED)
+    await settleTo(async () => isRed(await pixel(page, CORNER)), true)
+    await enter(page, 'Width', 0)
     await settleTo(async () => /Width/.test(await dialog(page).getByRole('alert').textContent()), true)
-    assert.deepEqual(await pixel(page, CORNER), WHITE)
-    assert.equal((await backgroundData(page)).url ?? '', '')
+    assert.equal(isRed(await pixel(page, CORNER)), true)
+    assert.equal((await backgroundData(page)).width, 200)
   })
 })
 
 describe('the Setter page\'s Background image at another cell size', () => {
-  const PLACE = { x: 20, y: 30, width: 100, height: 100 }
   // The image's drawn corner points, a few pixels in and out, for numbers drawn `r` times larger than they are written.
   async function checkEdges (page, { x, y, width, height }, r) {
     const inside = { x: x * r + 3, y: y * r + 3 }
@@ -224,46 +228,73 @@ describe('the Setter page\'s Background image at another cell size', () => {
     assert.deepEqual(await pixel(page, { x: (x + width) * r + 3, y: (y + height) * r + 3 }), WHITE)
   }
   const cellSize = (page) => page.evaluate(() => pu.size)
+  // How much larger the page draws than the link's numbers say, read in one go with the numbers, since the page refits to its window.
+  const drawnScale = (page) => page.evaluate(() => pu.size / pu.bg_image_size)
+  const numbersOf = ({ x, y, width, height }) => ({ x, y, width, height })
 
-  it('scales the image with the cell size, here and in the link the page writes', async () => {
+  let first
+  let image
+  const opened = []
+  const open = async (link, options) => {
+    const page = await openPenpa(browser(), link.slice(link.indexOf('#')), options)
+    opened.push(page)
+    return page
+  }
+  beforeEach(async () => {
     const link = await linkFromNewBoard(browser(), boardLinkInPage, GIVEN_AT)
-    const first = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
-    let second
-    let third
-    try {
-      await waitForDesk(first.page)
-      const image = await first.page.evaluate(redImageInPage)
-      await first.page.evaluate((values) => engine.setBackground(values), { url: image, ...PLACE })
-      // The link says the numbers at the size it is written at, at most Penpa+'s own largest.
-      const written = await first.page.evaluate(() => Math.min(pu.size, 90) / pu.bg_image_size)
-      const withImage = await first.page.evaluate(() => engine.getLinks().edit)
+    first = await open(link, { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(first.page)
+    image = await first.page.evaluate(redImageInPage)
+  })
+  afterEach(async () => { await Promise.all(opened.splice(0).map(({ context }) => context.close())) })
 
-      // Opened at the size it was written at, then taken to another.
-      second = await openPenpa(browser(), withImage.slice(withImage.indexOf('#')), { edit: true, contextOptions: DESK_SIZE })
-      await waitForDesk(second.page)
-      const base = await second.page.evaluate(() => pu.bg_image_size)
-      const shown = await second.page.evaluate(() => engine.getBackground())
-      const numbers = { x: shown.x, y: shown.y, width: shown.width, height: shown.height }
-      assert.deepEqual(numbers, Object.fromEntries(Object.entries(PLACE).map(([key, n]) => [key, Math.round(n * written)])), 'the dialog shows the link\'s numbers')
-      const other = base + 12
-      await second.page.evaluate((px) => engine.setCellSize(px), other)
-      assert.equal(await cellSize(second.page), other)
-      await checkEdges(second.page, numbers, other / base)
-      assert.deepEqual(await second.page.evaluate(() => engine.getBackground()), shown, 'a new size leaves the numbers the dialog shows')
+  const PLACE = { x: 20, y: 30, width: 100, height: 100 }
 
-      // The link this page writes puts the image at the same place against the grid when Penpa+ opens it.
-      const again = await second.page.evaluate(() => engine.getLinks().edit)
-      third = await openPenpa(browser(), again.slice(again.indexOf('#')))
-      const size = await cellSize(third.page)
-      assert.equal(size, Math.min(other, 90), 'Penpa+ opens it at the size written')
-      const kept = await backgroundData(third.page)
-      assert.deepEqual([kept.x, kept.y, kept.width, kept.height], Object.values(numbers).map((n) => Math.round(n * size / base)))
-      await checkEdges(third.page, kept, 1)
-    } finally {
-      await first.context.close()
-      await second?.context.close()
-      await third?.context.close()
-    }
+  it('opens a link at a cell size other than the page\'s fit with the image in its place against the grid, and writes one that does too', async () => {
+    await first.page.evaluate((values) => engine.setBackground(values), { url: image, ...PLACE })
+    // The link says the numbers at the size it is written at, at most Penpa+'s own largest.
+    const written = await first.page.evaluate(linkScaleInPage)
+    const withImage = await first.page.evaluate(() => engine.getLinks().edit)
+
+    const second = await open(withImage, { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(second.page)
+    const shown = await second.page.evaluate(() => engine.getBackground())
+    const numbers = numbersOf(shown)
+    assert.deepEqual(numbers, Object.fromEntries(Object.entries(PLACE).map(([key, n]) => [key, Math.round(n * written)])), 'the dialog shows the link\'s numbers')
+    const r = await drawnScale(second.page)
+    assert.notEqual(r, 1, 'the page is not at the size the link was written at')
+    await checkEdges(second.page, numbers, r)
+
+    // The link this page writes puts the image at the same place against the grid when Penpa+ opens it.
+    const { again, base, size } = await second.page.evaluate(() => ({ again: engine.getLinks().edit, base: pu.bg_image_size, size: Math.min(pu.size, 90) }))
+    const third = await open(again)
+    assert.equal(await cellSize(third.page), size, 'Penpa+ opens it at the size written')
+    const kept = await backgroundData(third.page)
+    assert.deepEqual([kept.x, kept.y, kept.width, kept.height], Object.values(numbers).map((n) => Math.round(n * size / base)))
+    await checkEdges(third.page, kept, 1)
+  })
+
+  it('keeps the numbers a change of another field is made at, when the page is at another size', async () => {
+    await first.page.evaluate((values) => engine.setBackground(values), { url: image, ...PLACE })
+    const withImage = await first.page.evaluate(() => engine.getLinks().edit)
+    const second = await open(withImage, { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(second.page)
+    const before = numbersOf(await second.page.evaluate(() => engine.getBackground()))
+    await second.page.evaluate(() => engine.setBackground({ threshold: 200 }))
+    assert.deepEqual(numbersOf(await second.page.evaluate(() => engine.getBackground())), before)
+    await checkEdges(second.page, before, await drawnScale(second.page))
+  })
+
+  it('writes an image of its own size at the size the link is written at', async () => {
+    await first.page.evaluate((values) => engine.setBackground(values), { url: image, x: 20, y: 30 })
+    const written = await first.page.evaluate(linkScaleInPage)
+    const withImage = await first.page.evaluate(() => engine.getLinks().edit)
+    const second = await open(withImage, { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(second.page)
+    const numbers = numbersOf(await second.page.evaluate(() => engine.getBackground()))
+    const OWN = 10 // the picture's width and height
+    assert.deepEqual([numbers.width, numbers.height], [Math.round(OWN * written), Math.round(OWN * written)], 'the picture\'s own size is in the link, scaled')
+    await checkEdges(second.page, numbers, await drawnScale(second.page))
   })
 })
 
