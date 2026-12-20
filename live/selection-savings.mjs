@@ -1,8 +1,7 @@
-// The pure parts of `live/measure-selection.mjs` (#864): reading a git diff's hunks, carrying a line of an older
-// version to a newer one, finding the function a span of text sits in, and the median. Kept apart so `test/` can check
-// them without a browser.
+// The pure parts of the live-selection measurement (#864): reading a git diff's hunks, carrying a line of an older
+// version to a newer one, finding the function a span of text sits in, and the median. They need no browser.
 
-// The hunks of a `git diff -U0` as `{ oldStart, oldCount, newStart, newCount }`; a header with no count means 1.
+// The hunks of a `git diff -U0`; a header with no count means 1.
 export function parseHunks (diff) {
   return [...diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map((m) => ({
     oldStart: Number(m[1]),
@@ -56,7 +55,7 @@ export function median (numbers) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
-// The offsets of line `n` (1-based) of `text`, trimmed of its whitespace; null for a blank or missing line.
+// The offsets of line `n` (1-based) of `text`, trimmed; null for a blank or missing line.
 export function lineSpan (text, n) {
   let start = 0
   for (let i = 1; i < n; i++) {

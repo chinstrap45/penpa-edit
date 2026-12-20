@@ -5,10 +5,11 @@ import { carryLine, changedLines, functionsTouched, lineSpan, median, parseHunks
 
 describe('parseHunks', () => {
   it('reads counts, and a header with none means one line', () => {
-    const diff = '@@ -3 +3,2 @@ x\n-a\n+b\n+c\n@@ -10,2 +11,0 @@\n-d\n-e\n'
+    const diff = '@@ -3 +3,2 @@ x\n-a\n+b\n+c\n@@ -10,2 +11,0 @@\n-d\n-e\n@@ -20,3 +22 @@\n'
     assert.deepEqual(parseHunks(diff), [
       { oldStart: 3, oldCount: 1, newStart: 3, newCount: 2 },
-      { oldStart: 10, oldCount: 2, newStart: 11, newCount: 0 }
+      { oldStart: 10, oldCount: 2, newStart: 11, newCount: 0 },
+      { oldStart: 20, oldCount: 3, newStart: 22, newCount: 1 }
     ])
   })
 })
@@ -41,6 +42,9 @@ describe('functionsTouched', () => {
   })
   it('takes the script itself for a change outside every function', () => {
     assert.deepEqual(functionsTouched(functions, 95, 98), [{ start: 0, end: 100 }])
+  })
+  it('takes the function holding the last character as well as the one holding the first', () => {
+    assert.deepEqual(functionsTouched(functions, 25, 75), [{ start: 20, end: 30 }, { start: 70, end: 90 }])
   })
   it('adds a function wholly inside a changed span', () => {
     assert.equal(functionsTouched(functions, 15, 35).length, 2)

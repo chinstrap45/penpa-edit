@@ -1,27 +1,26 @@
 // `npm run measure:selection`: what a narrower live-file selection would save (#864, for #856). Run by hand, not by the seam.
-//   node live/measure-selection.mjs run --out <map.json> [--no-coverage] [--limit <n>]
-//     runs every live file the "every live file but the engine side's" rule picks, 4 at once as the seam does, each as its
-//     own `node --test`, and records its wall seconds and, with coverage on (the default), the `docs/ui/` scripts its pages
-//     execute and the functions of each (`live/selection-coverage.mjs`). A file already in `--out` is skipped, so a killed
-//     run resumes. `--no-coverage` records the seconds alone, which coverage's overhead does not inflate.
-//   node live/measure-selection.mjs report --map <map.json> [--times <plain.json>] [--prs <n>] [--master <sha>]
+//   node live/measure-selection.mjs run --out <map.json> [--limit <n>]
+//     runs every live file the "every live file but the engine side's" rule picks, as many at once as the seam does, each as
+//     its own `node --test`, and records its wall seconds and, through `live/selection-coverage.mjs`, the `docs/ui/` scripts
+//     its pages execute and the functions of each. A file already in `--out` is skipped, so a killed run resumes, but only
+//     on the checkout the map was made on. A run in which a page's coverage could not be read fails.
+//   node live/measure-selection.mjs report --map <map.json> [--prs <n>] [--master <sha>]
 //     prints, as Markdown, the live-file table and, for each of the last `--prs` (30) merged PRs, the files the current rule
-//     picks and what a per-script and a per-function rule would pick, with the medians. `--times` takes the seconds from a
-//     `--no-coverage` run. The PRs are read from `gh`; the diffs and the coverage are read against the checkout's `HEAD`.
-// A finer rule applies only when every changed path off the skip list is a `docs/ui/` file, a live test, or a live module
-// some live file imports; any other change keeps the current rule's files. The rules and their caveats are in
-// `research/live-selection-savings-2026-12.md`.
+//     picks and what a per-script and a per-function rule would pick, with the medians. The PRs are read from `gh`; the
+//     diffs and the scripts are read against the checkout, which must have the map's `docs/ui/`.
+// A finer rule applies only when every changed path off the skip list is a `docs/ui/` file, a live test, or a live or test
+// module some live file imports; any other change keeps the current rule's files.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, globSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, fuzzInputs, withImports } from './run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, fuzzInputs, LIVE_GLOB, NODE_TEST_FLAGS, onSkipList, withImports } from './run-live.mjs'
 import { carryLine, changedLines, functionsTouched, lineSpan, median, parseHunks } from './selection-savings.mjs'
 
-const LIVE_GLOB = 'live/**/*.live.mjs'
-const CONCURRENCY = 4
+const flag = (name) => NODE_TEST_FLAGS.find((f) => f.startsWith(`--${name}=`))
+const CONCURRENCY = Number(flag('test-concurrency').split('=')[1])
 const PRELOAD = fileURLToPath(new URL('./selection-coverage.mjs', import.meta.url))
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 })
 const log = (line) => process.stderr.write(line + '\n')
@@ -35,37 +34,51 @@ function runOne (file, coverage) {
   if (coverage) Object.assign(env, { SELECTION_COVERAGE_DIR: dir, NODE_OPTIONS: `--import=${PRELOAD}` })
   const started = Date.now()
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['--test', '--test-timeout=60000', file], { env, stdio: 'ignore' })
+    const child = spawn(process.execPath, ['--test', flag('test-timeout'), file], { env, stdio: 'ignore' })
     child.on('close', (code) => {
       const result = { seconds: (Date.now() - started) / 1000, exit: code }
       if (coverage) {
         const scripts = {}
         const resources = new Set()
+        const failures = []
         for (const name of readdirSync(dir)) {
           const part = JSON.parse(readFileSync(join(dir, name), 'utf8'))
-          for (const [path, fns] of Object.entries(part.scripts)) scripts[path] = fns
+          for (const [path, fns] of Object.entries(part.scripts)) {
+            // Several processes of one file (a test that starts a node child) each wrote their own: a function ran if any ran it.
+            const merged = new Map((scripts[path] ?? []).map((f) => [`${f[1]}-${f[2]}`, f]))
+            for (const f of fns) {
+              const was = merged.get(`${f[1]}-${f[2]}`)
+              merged.set(`${f[1]}-${f[2]}`, was ? [f[0], f[1], f[2], was[3] || f[3] ? 1 : 0] : f)
+            }
+            scripts[path] = [...merged.values()]
+          }
           part.resources.forEach((r) => resources.add(r))
+          failures.push(...part.failures)
         }
-        Object.assign(result, { scripts, resources: [...resources].sort() })
+        Object.assign(result, { scripts, resources: [...resources].sort(), failures })
       }
       resolve(result)
     })
   })
 }
 
-async function run ({ out, noCoverage, limit }) {
-  const map = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : { sha: git('rev-parse', 'HEAD').trim(), coverage: !noCoverage, files: {} }
+async function run ({ out, limit }) {
+  const head = git('rev-parse', 'HEAD').trim()
+  const map = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : { sha: head, files: {} }
+  if (map.sha !== head) throw new Error(`${out} was made on ${map.sha}, this checkout is ${head}`)
   const todo = runSet().filter((file) => !(file in map.files)).slice(0, limit)
   log(`${todo.length} live files to run, ${CONCURRENCY} at once, on ${map.sha}`)
   let next = 0
   await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
     while (next < todo.length) {
       const file = todo[next++]
-      map.files[file] = await runOne(file, !noCoverage)
+      map.files[file] = await runOne(file, true)
       log(`${file} ${map.files[file].seconds.toFixed(1)} s, exit ${map.files[file].exit}`)
       writeFileSync(out, JSON.stringify(map))
     }
   }))
+  const unread = Object.entries(map.files).filter(([, r]) => r.failures.length)
+  if (unread.length) throw new Error(`coverage could not be read for ${unread.map(([file, r]) => `${file} (${r.failures[0]})`).join(', ')}`)
 }
 
 const minutes = (seconds) => (seconds / 60).toFixed(1)
@@ -91,12 +104,18 @@ function indexMap (map) {
   return { universe, ran }
 }
 
-const SKIP = (path) => path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md')
-
 function pullRequests (limit, masterSha) {
   const merged = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'merged', '--base', 'master', '--limit', String(limit + 40),
     '--json', 'number,title,mergeCommit,mergedAt,files'], { encoding: 'utf8', maxBuffer: 1 << 28 }))
-  const onMaster = (sha) => { try { git('merge-base', '--is-ancestor', sha, masterSha); return true } catch { return false } }
+  const onMaster = (sha) => {
+    try {
+      git('merge-base', '--is-ancestor', sha, masterSha)
+      return true
+    } catch (e) {
+      if (e.status === 1) return false
+      throw e
+    }
+  }
   return merged.filter((pr) => pr.mergeCommit && onMaster(pr.mergeCommit.oid))
     .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt)).slice(0, limit)
 }
@@ -110,7 +129,7 @@ function finerSelections (changed, picked, { map, universe, ran, imports, master
     if (path.startsWith('docs/ui/')) scripts.push(path)
     else if (/^live\/[^/]+\.live\.mjs$/.test(path)) own.push(path)
     else if (path.startsWith('live/') || path.startsWith('test/')) own.push(...picked.filter((file) => imports[file].has(path)))
-    else if (!SKIP(path)) return { blocked: path }
+    else if (!onSkipList(path)) return { blocked: path }
   }
   const alwaysOwn = own.filter((file) => picked.includes(file))
   const loads = (file, path) => (map.files[file].resources ?? []).includes(path) || path in (map.files[file].scripts ?? {})
@@ -150,12 +169,13 @@ function touchedFunctions (path, masterSha, sha, universe) {
   return keys.size ? [...keys] : null
 }
 
-function report ({ map: mapPath, times, prs: prCount, master }) {
+function report ({ map: mapPath, prs: prCount, master }) {
   const map = JSON.parse(readFileSync(mapPath, 'utf8'))
   const masterSha = master ?? map.sha
   const seconds = Object.fromEntries(Object.entries(map.files).map(([file, r]) => [file, r.seconds]))
-  const plain = times ? JSON.parse(readFileSync(times, 'utf8')) : null
-  const timed = plain ? Object.fromEntries(Object.entries(plain.files).map(([file, r]) => [file, r.seconds])) : seconds
+  const timed = seconds
+  if (Object.values(map.files).some((r) => !r.scripts)) throw new Error(`${mapPath} holds a file with no coverage, which would read as one that runs no script`)
+  git('diff', '--quiet', map.sha, 'HEAD', '--', 'docs/ui') // throws when the scripts differ from the ones the offsets are of
   const all = liveFiles()
   const picked = runSet()
   const inputs = engineInputs('.', all)
@@ -163,8 +183,7 @@ function report ({ map: mapPath, times, prs: prCount, master }) {
   const { universe, ran } = indexMap(map)
   const imports = Object.fromEntries(all.map((file) => [file, withImports('.', [], [file])]))
   const out = []
-  out.push(`Coverage run on \`${map.sha}\`: ${picked.length} live files, ${minutes(sum(picked, seconds))} summed minutes with coverage on` +
-    (plain ? `, ${minutes(sum(picked, timed))} without (\`${plain.sha}\`).` : '.'), '')
+  out.push(`Coverage run on \`${map.sha}\`: ${picked.length} live files, ${minutes(sum(picked, seconds))} summed minutes with coverage on.`, '')
   const failed = picked.filter((file) => map.files[file]?.exit !== 0)
   if (failed.length) out.push(`Files that did not exit 0: ${failed.map((f) => `\`${f}\``).join(', ')}`, '')
   out.push('| live file | seconds | `docs/ui/` scripts it executes |', '| --- | --- | --- |')
@@ -204,7 +223,7 @@ function report ({ map: mapPath, times, prs: prCount, master }) {
   out.push(`${prList.length} merged PRs read; ${hit.length} affected, ${prList.length - hit.length} not.`, '')
   for (const [name, key] of [['per-script', 'perScript'], ['per-function', 'perFunction']]) {
     const s = saving(key)
-    out.push(`- ${name}: median saving ${median(s).toFixed(1)} summed minutes per affected PR (mean ${(s.reduce((a, b) => a + b, 0) / (s.length || 1)).toFixed(1)}; on 4 cores about ${(median(s) / CONCURRENCY).toFixed(1)} wall minutes)`)
+    out.push(`- ${name}: median saving ${median(s).toFixed(1)} summed minutes per affected PR (on ${CONCURRENCY} cores about ${(median(s) / CONCURRENCY).toFixed(1)} wall minutes)`)
   }
   console.log(out.join('\n'))
 }
@@ -212,22 +231,19 @@ function report ({ map: mapPath, times, prs: prCount, master }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: {
-      out: { type: 'string' },
-      map: { type: 'string' },
-      times: { type: 'string' },
-      prs: { type: 'string', default: '30' },
-      master: { type: 'string' },
-      'no-coverage': { type: 'boolean' },
-      limit: { type: 'string' }
-    }
+    options: { out: { type: 'string' }, map: { type: 'string' }, prs: { type: 'string', default: '30' }, master: { type: 'string' }, limit: { type: 'string' } }
   })
+  const count = (text) => {
+    const n = Number(text)
+    if (!Number.isInteger(n) || n < 1) throw new Error(`not a count: ${text}`)
+    return n
+  }
   if (positionals[0] === 'run' && values.out) {
-    await run({ out: values.out, noCoverage: values['no-coverage'], limit: values.limit ? Number(values.limit) : Infinity })
+    await run({ out: values.out, limit: values.limit ? count(values.limit) : Infinity })
   } else if (positionals[0] === 'report' && values.map) {
-    report({ map: values.map, times: values.times, prs: Number(values.prs), master: values.master })
+    report({ map: values.map, prs: count(values.prs), master: values.master })
   } else {
-    console.error('usage: node live/measure-selection.mjs run --out <map.json> [--no-coverage] [--limit <n>] | report --map <map.json> [--times <plain.json>] [--prs <n>]')
+    console.error('usage: node live/measure-selection.mjs run --out <map.json> [--limit <n>] | report --map <map.json> [--prs <n>] [--master <sha>]')
     process.exitCode = 2
   }
 }

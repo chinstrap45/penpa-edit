@@ -8,11 +8,15 @@ Question (#856): would a per-script or per-function live-file rule save at least
 
 The two rules save the same, because the PRs that a finer rule can narrow either touch no `docs/ui/` script (only `live/` or `test/` files, where an import-graph reading of the change already picks few or no live files) or touch a script that nearly every live file runs at its top level (`desk.js`, `cards-menu.js`, `desk.css`: 116 of 142 files). Per-function adds nothing there because a changed `.css` file and a changed top-level statement are both read as the whole script. Four of the nine affected PRs cannot be narrowed at all, since each changes a path outside `docs/ui/`, `live/` and `test/` (`docs/js/engine_bridge.js`, `.gitattributes`).
 
+## How the rules are read
+
+The spec defines the per-script rule as "live files that execute any changed `docs/ui/` script". Read literally, a PR that changes no `docs/ui/` script picks no live file, so a change to `docs/js/engine_bridge.js` would run nothing, and eight of the nine affected PRs would save the full 83.3 minutes and the median would be 83.3, over the bar. That reading is not a selection rule anyone could ship, so this note does not use it: a change to a path the rules cannot read (`docs/js/engine_bridge.js`, `.gitattributes`) keeps today's file set and saves 0, and a change to a `live/` or `test/` module picks the live files that import it (a live test picks itself). The verdict depends on this reading; the table shows every PR, so the other reading can be checked against it. #856 would have to build the same fallback, since a rule that runs no live file for an unreadable change is unsafe.
+
 ## Method
 
-- Tool: `node live/measure-selection.mjs run|report` (`npm run measure:selection`), run by hand, not by the seam (`AGENTS.md` § End-to-end seam, "Blind to"). `live/selection-coverage.mjs` is the preload that turns Playwright JS coverage on for every page a live file opens; `live/selection-savings.mjs` holds the pure helpers `test/selection-savings.test.mjs` checks. `.gitattributes` already marks `live/**` and `research/**` `merge=ours`, so the new files need no line of their own (the test file has one).
+- Tool: `node live/measure-selection.mjs run|report` (`npm run measure:selection`), run by hand, not by the seam (`AGENTS.md` § End-to-end seam, "Blind to"). `live/selection-coverage.mjs` is the preload that turns Playwright JS coverage on for every page a live file opens; `live/selection-savings.mjs` holds the pure helpers `test/selection-savings.test.mjs` checks. The one edit outside the new files is `export` on three names of `live/run-live.mjs` (`LIVE_GLOB`, `onSkipList`, `withImports`), so the tool reads the rule it measures instead of keeping a copy; no behavior changes. The coverage map itself (`map.json`, 5 MB, every live file's executed functions) is not committed: `npm run measure:selection -- run --out <file>` makes it again, and the table below is its per-script half. `.gitattributes` already marks `live/**` and `research/**` `merge=ours`, so the new files need no line of their own (the test file has one).
 - Coverage run: `master` at `edd9967414005ddf6a0280346d17156ccb8877c1`, each of the 142 live files today's rule picks for an affected PR (150 live files less the 8 engine-side ones), run as its own `node --test`, 4 at once, all exit 0. Peak memory 3.0 GB.
-- Seconds are wall seconds of each file's own run with coverage on, 4 files at once, so they include coverage's overhead and the load of the other three. No coverage-off pass was made: the result sits far enough under the bar (2.8 against 10) that a correction of tens of percent cannot move it.
+- Seconds are wall seconds of each file's own run with coverage on, 4 files at once, so they include coverage's overhead and the load of the other three. The tool has no coverage-off pass: the result sits far enough under the bar (2.8 against 10) that a correction of tens of percent cannot move it.
 - Merged PRs: `gh pr list --state merged`, the 30 most recent whose squash commit is on `edd99674`'s history. Numbers and squash shas are from `gh`.
 - Affected: today's `chooseLiveFiles` picks every live file but the engine side's, judged with the current engine inputs and the current live-file set (not the set at the PR's time).
 - Per-script rule: the live files whose pages loaded any changed `docs/ui/` file (script or stylesheet), plus a changed live test, plus the live files that import a changed `live/` or `test/` module. Per-function rule: the same, except a changed `docs/ui/` script picks only the files that called a function the PR changed. The changed lines of the PR are carried to current `master` (git diff of the squash commit against it; a line a later commit rewrote is dropped), then read against V8's function ranges: the innermost function around the first and last character of each changed line, and any function inside it. A change outside every function is the script's own and picks every file that loads it. A PR where no changed line survives falls back to the whole script.
@@ -20,7 +24,7 @@ The two rules save the same, because the PRs that a finer rule can narrow either
 
 ## Caveats
 
-- Coverage is of current `master`, not each PR's parent. A function a PR added and a later change removed has no coverage; such a line falls back to the whole script, which can only overstate a file set.
+- Coverage is of current `master`, not each PR's parent. A changed line that a later commit rewrote is dropped, which can leave a function out of the per-function file set; only when every changed line of a script is dropped does the whole script count.
 - A function no live file calls selects no file at all under the per-function rule. None of the 9 PRs depended on that.
 - A coverage-only measure of "executes it" is not "asserts it": a file that runs a changed function without checking it is still picked; and a file that checks a changed behavior through a path the coverage did not see (a page that died before flush) would be missed. Pages closed by a browser or context close are flushed first; a page killed by a timeout is not.
 - Nine affected PRs is a small sample. Sorted, their savings are 0, 0, 0, 0, 2.8, 66.6, 77.3, 83.3 and 83.3 minutes: the median is #857's 2.8, and the four large savings are PRs that changed only live or test modules, which neither a per-script nor a per-function rule is needed for.
@@ -213,5 +217,5 @@ Minutes are summed file seconds. "Today" is the rule as `live/run-live.mjs` has 
 
 ## Medians
 
-- per-script: median saving 2.8 summed minutes per affected PR (mean 34.8; on 4 cores about 0.7 wall minutes)
-- per-function: median saving 2.8 summed minutes per affected PR (mean 34.8; on 4 cores about 0.7 wall minutes)
+- per-script: median saving 2.8 summed minutes per affected PR (on 4 cores about 0.7 wall minutes)
+- per-function: median saving 2.8 summed minutes per affected PR (on 4 cores about 0.7 wall minutes)

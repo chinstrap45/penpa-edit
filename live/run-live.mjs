@@ -15,7 +15,7 @@ import { parseArgs } from 'node:util'
 
 // At most 4 files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
 export const NODE_TEST_FLAGS = ['--test-concurrency=4', '--test-timeout=60000']
-const LIVE_GLOB = 'live/**/*.live.mjs'
+export const LIVE_GLOB = 'live/**/*.live.mjs'
 
 // The safety net's live files, heaviest first, so `partOf` spreads the slowest across the parts.
 export const SAFETY_NET_FILES = [
@@ -51,7 +51,7 @@ const ENGINE_HARNESS = ['package.json', 'package-lock.json', '.github/workflows/
   'live/run-live.mjs']
 
 // A live test file outside the safety net is on the skip list: no other file imports it, and the reduced set runs it.
-const onSkipList = (path) =>
+export const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (/^live\/[^/]+\.live\.mjs$/.test(path) && !SAFETY_NET_FILES.includes(path))
 
