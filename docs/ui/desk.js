@@ -124,8 +124,13 @@
     return close
   }
 
+  // Penpa+'s own parts of the page, found by id. Each takes `data-part` with its id as the name, so an outside reader keeps a name
+  // when the page is reworked (GLOSSARY.md, Public names).
+  const NAMED_PARTS = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
+
   function build (info) {
-    const topBar = el('header', { class: 'ui-bar' }, [
+    NAMED_PARTS.forEach((id) => document.getElementById(id)?.setAttribute('data-part', id))
+    const topBar = el('header', { class: 'ui-bar', 'data-bar': 'top' }, [
       el('div', { class: 'ui-heading' }, [
         // A page keeps its h1 for screen readers, whether or not the link names the puzzle.
         el('h1', { class: info.title ? 'ui-title' : 'ui-title ui-sr-only' }, [info.title || 'Untitled puzzle']),

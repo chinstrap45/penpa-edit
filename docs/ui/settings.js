@@ -97,8 +97,8 @@
   const THEMES = [['system', 'Same as my system'], ['light', 'Light'], ['dark', 'Dark']]
 
   function sectionTabs (sections) {
-    const tabs = sections.map(([title], i) => el('button', { type: 'button', role: 'tab', id: `ui-set-tab-${i}`, 'aria-controls': `ui-set-panel-${i}` }, [title]))
-    const panels = sections.map(([, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}` }, children))
+    const tabs = sections.map(([title], i) => el('button', { type: 'button', role: 'tab', id: `ui-set-tab-${i}`, 'aria-controls': `ui-set-panel-${i}`, 'data-tab': title.toLowerCase() }, [title]))
+    const panels = sections.map(([title, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}`, 'data-tab-panel': title.toLowerCase() }, children))
     const rail = el('div', { class: 'ui-set-rail', role: 'tablist', 'aria-label': 'Sections', 'aria-orientation': 'vertical' }, tabs)
     const pane = el('div', { class: 'ui-set-pane' }, panels)
     // A section that is not there is a caller's mistake, never a quiet move to another tab.
@@ -352,7 +352,7 @@
       ['Keyboard', keyboardRows],
       ['Help', helpRows],
       ['About', [about, contact]]])
-    const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings' }, [sections.node])
+    const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings', 'data-dialog': 'settings' }, [sections.node])
     // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
     // On the section named `section`, and with the row of the option `show` in view.
     function openDialog ({ section, show } = {}) {
@@ -391,7 +391,9 @@
     }
     window.uiSettings = { open: openDialog }
 
-    bar.append(iconButton(GEAR_ICON, 'Settings', () => openDialog()).node)
+    const gear = iconButton(GEAR_ICON, 'Settings', () => openDialog()).node
+    gear.setAttribute('data-button', 'settings')
+    bar.append(gear)
     document.querySelector('.ui-root').append(dialog, clearDialog, ...(setter ? [setter.confirm] : []))
   })
 })()
