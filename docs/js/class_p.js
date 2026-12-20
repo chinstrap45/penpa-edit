@@ -10092,7 +10092,7 @@ class Puzzle {
     re_specialend(arr) {
         const edit = this.special_edit;
         this.special_edit = null;
-        if (!edit) {
+        if (!edit || edit.pending) {
             return;
         }
         const qa = this.mode.qa;
@@ -10104,13 +10104,24 @@ class Puzzle {
         }
     }
 
+    // caneff: the history entry and the copy of the picked thermometer's list, so no other history entry shares it (#847). A
+    // bulb press waits for the first move to do it: until then it is a click, which runs the old path, #867.
+    re_specialcopy(arr) {
+        const edit = this.special_edit;
+        this.record(arr, edit.index);
+        this[this.mode.qa][arr][edit.index] = this[this.mode.qa][arr][edit.index].slice();
+        edit.before = JSON.stringify(this[this.mode.qa][arr][edit.index]);
+        edit.pending = false;
+    }
+
     re_specialdown(num, arr) {
         this.special_edit = null; // caneff: #847
         const pickup = this.re_specialpickup(num, arr);
-        if (pickup) { // caneff: pick the thermometer up (#847); a copy, so no other history entry shares its list
-            this.record(arr, pickup.index);
-            this[this.mode.qa][arr][pickup.index] = this[this.mode.qa][arr][pickup.index].slice();
-            this.special_edit = {index: pickup.index, bulb: pickup.bulb, moved: false, before: JSON.stringify(this[this.mode.qa][arr][pickup.index])};
+        if (pickup) { // caneff: pick the thermometer up (#847, #867)
+            this.special_edit = {index: pickup.index, bulb: pickup.bulb, pending: pickup.bulb};
+            if (!pickup.bulb) {
+                this.re_specialcopy(arr);
+            }
             this.drawing = true;
             this.last = num;
             return;
@@ -10124,8 +10135,13 @@ class Puzzle {
 
     re_special(num, arr) {
         const picked = this.special_edit; // caneff: the stroke picked a thermometer up, which keeps its colour and 2 cells (#847)
+        const adjacent = this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1;
+        if (picked && picked.pending && adjacent) { // caneff: #867
+            this.re_specialcopy(arr);
+            picked.moved = true;
+        }
         const cells = picked ? this[this.mode.qa][arr][picked.index] : this[this.mode.qa][arr].slice(-1)[0];
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1) { // If they are adjacent
+        if (adjacent) { // If they are adjacent
             if (picked && picked.bulb) { // caneff: a bulb pick-up edits the front (#867)
                 if (cells[1] === num) {
                     if (cells.length <= 2) {
@@ -10142,9 +10158,6 @@ class Puzzle {
                 cells.pop();
             } else {
                 cells.push(num);
-            }
-            if (picked) { // caneff: #867
-                picked.moved = true;
             }
             this.last = num;
         }
@@ -10163,16 +10176,13 @@ class Puzzle {
     }
 
     re_specialup(num, arr) {
-        const picked = this.special_edit;
-        if (picked) { // caneff: #847
-            // caneff: a click on a picked-up bulb clears the thermometer, as it did before the pick-up; re_specialend records it (#867)
-            const cells = this[this.mode.qa][arr][picked.index];
-            if (picked.bulb && !picked.moved && cells && cells[0] === num) {
-                this[this.mode.qa][arr][picked.index] = [];
-                if (UserSettings.custom_colors_on) {
-                    this[this.mode.qa + "_col"][arr][picked.index] = [];
-                }
-            }
+        if (this.special_edit && this.special_edit.pending) { // caneff: a bulb press that never moved is a click: clear as before (#867)
+            this.special_edit = null;
+            this.record(arr, -1);
+            this[this.mode.qa][arr].push([this.last]);
+            this.record_replay(arr, -1);
+        }
+        if (this.special_edit) { // caneff: #847
             return;
         }
         if (this[this.mode.qa][arr].slice(-1)[0] && this[this.mode.qa][arr].slice(-1)[0].length === 1) {
