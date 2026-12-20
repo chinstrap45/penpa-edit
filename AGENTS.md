@@ -84,14 +84,16 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
-  since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it:
+  since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it (and one exception, the UI fuzz's test):
   a change to an input of the engine side runs the full set, but `live/fuzz.live.mjs` only when a changed file is one of the
   fuzz's inputs (`class_p.js` and `solve_forward.js`, the fuzz and what it imports, the recordings, the harness); any other
   change with a path off the skip list outside `live/` and `test/` runs every live file but the engine side's; a change made
   only of skip-list paths outside `live/` and `test/` runs every live file but the safety net's; a change made only of
   `live/` and `test/` files and skip-list paths runs each changed live test file and every live file that imports a changed
   module, directly or through others, plus every live file but the safety net's when a `docs/ui/` path is in it (its `.md`,
-  `research/` and `adr/` paths add nothing, and none at all runs when nothing is picked). No change, or a detection that
+  `research/` and `adr/` paths add nothing, and none at all runs when nothing is picked). The UI fuzz's own test,
+  `live/ui-fuzz.live.mjs`, is in none of those sets unless a changed path is under `live/ui-fuzz/`, is `live/plants.mjs`, or is
+  the file itself, so a `docs/ui/` change does not run it; the nightly's full set does (Chris, 2026-12-20, #880). No change, or a detection that
   fails, runs the full set, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   Both cap node at `--test-concurrency=4` (`live/run-live.mjs` holds the live files' flags), so at most 4 test files run at once on
