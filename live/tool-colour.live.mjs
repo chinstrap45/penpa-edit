@@ -28,6 +28,9 @@ async function drawThermo (page, indexes) {
   await page.mouse.up()
 }
 
+// The colour Penpa+ draws the next shape in, which its picker holds, as `#rrggbb`.
+const drawnColour = (page) => page.evaluate(() => tinycolor(pu.get_customcolor()).toHexString())
+
 const thermoColours = (page, key = 'thermo') => page.evaluate((key) => (readEngineState().pu_a_col[key] ?? []).map((c) => c ?? null), key)
 
 describe('the colour of a tool with no swatch', () => {
@@ -83,6 +86,16 @@ describe('the colour of a tool with no swatch', () => {
       await setTool(page, { mode: 'special', submode: 'thermo' })
       await afterChange(page)
       assert.equal(await control(page).inputValue(), '#ff0000', 'the pick is remembered')
+      assert.equal(await drawnColour(page), '#ff0000', 'a sub-mode change inside Special keeps the pick')
+      await setTool(page, { mode: 'special', submode: 'nobulbthermo' })
+      assert.equal(await drawnColour(page), defaultThermo, 'the next shape of another tool gets its default')
+      await setTool(page, { mode: 'line', style: 3 })
+      await setTool(page, { mode: 'special', submode: 'thermo' })
+      assert.equal(await drawnColour(page), '#ff0000', 'coming back to the mode gets the tool\'s pick')
+      await setTool(page, { mode: 'special', submode: 'nobulbthermo' })
+      await setTool(page, { mode: 'line', style: 3 })
+      await setTool(page, { mode: 'special' })
+      assert.equal(await drawnColour(page), defaultThermo, 'coming back to the mode gets the remembered tool\'s own colour')
       await setTool(page, { mode: 'cage', style: 10 })
       await afterChange(page)
       await control(page).fill('#0000ff')
