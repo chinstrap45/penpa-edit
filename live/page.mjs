@@ -541,10 +541,12 @@ export async function openSolvePage (browser, query, { look = 'old', storage = {
 
 // Waits out the first visit's welcome dialog, which the harness closes (`closeWelcomeInPage`): its closing animation would
 // otherwise overlap the test's first steps. `solveWelcome` is set in the task that opens the dialog, so once it is there the
-// dialog is already in the page, or never will be.
+// dialog is already in the page, or never will be. The paste page (no link, or one that failed) builds no desk and so no
+// welcome. A page with neither fails the test on this wait, at Playwright's default timeout.
+const PASTE_PAGE = '.ui-paste-page'
 async function welcomeClosed (page) {
-  // A page whose desk never builds has no welcome to wait for; the test's own wait for the desk then fails it.
-  const built = await page.waitForFunction(() => window.solveWelcome !== undefined, undefined, { timeout: 10000 }).then(() => true, () => false)
+  const built = await page.waitForFunction((pastePage) => window.solveWelcome !== undefined || document.querySelector(pastePage) !== null, PASTE_PAGE)
+    .then(() => page.evaluate(() => window.solveWelcome !== undefined))
   if (!built) return
   await page.waitForFunction(() => !document.querySelector('.ui-welcome'))
 }

@@ -27,6 +27,14 @@ const pasteAndOpen = async ({ box, open }, link) => {
 }
 
 describe('solve.html with no puzzle data', () => {
+  it('opens through openPenpa without waiting for a welcome it never shows (#878)', async (t) => {
+    const started = Date.now()
+    const { context } = await openPenpa(browser(), '', { solve: true })
+    t.after(() => context.close())
+    const took = Date.now() - started
+    assert.ok(took < 2000, `took ${took} ms`)
+  })
+
   it('shows a paste box and no error', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())
