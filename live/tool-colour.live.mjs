@@ -94,7 +94,7 @@ describe('the colour of a tool with no swatch', () => {
       assert.equal(await drawnColour(page), '#ff0000', 'coming back to the mode gets the tool\'s pick')
       await setTool(page, { mode: 'special', submode: 'nobulbthermo' })
       await setTool(page, { mode: 'line', style: 3 })
-      await setTool(page, { mode: 'special' })
+      await page.evaluate(() => pu.mode_set('special')) // a mode key, which does not re-pick the sub-mode
       assert.equal(await drawnColour(page), defaultThermo, 'coming back to the mode gets the remembered tool\'s own colour')
       await setTool(page, { mode: 'cage', style: 10 })
       await afterChange(page)
