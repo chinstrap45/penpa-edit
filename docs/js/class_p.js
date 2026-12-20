@@ -10063,30 +10063,36 @@ class Puzzle {
         }
     }
 
-    // caneff: a press on the tip of a thermometer of 2 or more cells picks it up: the drag then shortens or lengthens that one
-    // thermometer, and the stroke is one undo step (#847). A cell that is also another thermometer's bulb keeps its old
-    // meaning, a click that clears that thermometer.
-    re_specialtip(num, arr) {
+    // caneff: a press on the tip or the bulb of a thermometer of 2 or more cells picks it up: the drag then shortens or
+    // lengthens that one thermometer from that end, and the stroke is one undo step (#847, #867). A bulb press that never
+    // moves is a click, which clears the thermometer on release. A cell that is a bulb is picked up by the bulb, also when it
+    // is another thermometer's tip.
+    re_specialpickup(num, arr) {
         if (arr !== "thermo" && arr !== "nobulbthermo") {
-            return -1;
+            return null;
         }
         const list = this[this.mode.qa][arr];
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && list[i].length >= 2 && list[i][0] === num) {
+                return {index: i, bulb: true};
+            }
+        }
         if (list.some((cells) => cells && cells[0] === num)) {
-            return -1;
+            return null;
         }
         for (let i = list.length - 1; i >= 0; i--) {
             if (list[i] && list[i].length >= 2 && list[i].slice(-1)[0] === num) {
-                return i;
+                return {index: i, bulb: false};
             }
         }
-        return -1;
+        return null;
     }
 
     // caneff: ends a stroke that picked a thermometer up (#847); a stroke that changed no cell leaves no undo step
     re_specialend(arr) {
         const edit = this.special_edit;
         this.special_edit = null;
-        if (!edit) {
+        if (!edit || edit.pending) {
             return;
         }
         const qa = this.mode.qa;
@@ -10098,13 +10104,24 @@ class Puzzle {
         }
     }
 
+    // caneff: the history entry and the copy of the picked thermometer's list, so no other history entry shares it (#847). A
+    // bulb press waits for the first move to do it: until then it is a click, which runs the old path, #867.
+    re_specialcopy(arr) {
+        const edit = this.special_edit;
+        this.record(arr, edit.index);
+        this[this.mode.qa][arr][edit.index] = this[this.mode.qa][arr][edit.index].slice();
+        edit.before = JSON.stringify(this[this.mode.qa][arr][edit.index]);
+        edit.pending = false;
+    }
+
     re_specialdown(num, arr) {
         this.special_edit = null; // caneff: #847
-        const tip = this.re_specialtip(num, arr);
-        if (tip !== -1) { // caneff: pick the thermometer up (#847); a copy, so no other history entry shares its list
-            this.record(arr, tip);
-            this[this.mode.qa][arr][tip] = this[this.mode.qa][arr][tip].slice();
-            this.special_edit = {index: tip, before: JSON.stringify(this[this.mode.qa][arr][tip])};
+        const pickup = this.re_specialpickup(num, arr);
+        if (pickup) { // caneff: pick the thermometer up (#847, #867)
+            this.special_edit = {index: pickup.index, bulb: pickup.bulb, pending: pickup.bulb};
+            if (!pickup.bulb) {
+                this.re_specialcopy(arr);
+            }
             this.drawing = true;
             this.last = num;
             return;
@@ -10118,9 +10135,22 @@ class Puzzle {
 
     re_special(num, arr) {
         const picked = this.special_edit; // caneff: the stroke picked a thermometer up, which keeps its colour and 2 cells (#847)
+        const adjacent = this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1;
+        if (picked && picked.pending && adjacent) { // caneff: #867
+            this.re_specialcopy(arr);
+        }
         const cells = picked ? this[this.mode.qa][arr][picked.index] : this[this.mode.qa][arr].slice(-1)[0];
-        if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1) { // If they are adjacent
-            if (cells.slice(-2)[0] === num) {
+        if (adjacent) { // If they are adjacent
+            if (picked && picked.bulb) { // caneff: a bulb pick-up edits the front (#867)
+                if (cells[1] === num) {
+                    if (cells.length <= 2) {
+                        return;
+                    }
+                    cells.shift();
+                } else {
+                    cells.unshift(num);
+                }
+            } else if (cells.slice(-2)[0] === num) {
                 if (picked && cells.length <= 2) { // caneff: #847
                     return;
                 }
@@ -10145,6 +10175,12 @@ class Puzzle {
     }
 
     re_specialup(num, arr) {
+        if (this.special_edit && this.special_edit.pending) { // caneff: a bulb press that never moved is a click: clear as before (#867)
+            this.special_edit = null;
+            this.record(arr, -1);
+            this[this.mode.qa][arr].push([this.last]);
+            this.record_replay(arr, -1);
+        }
         if (this.special_edit) { // caneff: #847
             return;
         }

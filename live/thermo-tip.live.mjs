@@ -1,5 +1,5 @@
 // A press on the tip of a thermometer picks it up: dragging back shortens it, dragging on lengthens it, and one undo
-// puts it back as it was (#847).
+// puts it back as it was (#847). The bulb does the same from the start, and a click on it still clears (#867).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
@@ -69,6 +69,63 @@ for (const submode of ['thermo', 'nobulbthermo']) {
         await dragThrough(page, [2])
         assert.deepEqual(await thermos(page, submode), [three])
         assert.equal(await page.evaluate(() => engine.getState().historyLength), history)
+      } finally {
+        await context.close()
+      }
+    })
+
+    it('shortens a thermometer dragged along from its bulb, and one undo restores it', async () => {
+      const { page, context } = await open()
+      try {
+        const six = await cells(page, [0, 1, 2, 3, 4, 5])
+        await dragThrough(page, [0, 1, 2, 3, 4, 5])
+        await dragThrough(page, [0, 1, 2])
+        assert.deepEqual(await thermos(page, submode), [six.slice(2)])
+        await page.evaluate(() => engine.undo())
+        assert.deepEqual(await thermos(page, submode), [six])
+      } finally {
+        await context.close()
+      }
+    })
+
+    it('lengthens it from the bulb, and one undo restores it', async () => {
+      const { page, context } = await open()
+      try {
+        const three = await cells(page, [1, 2, 3])
+        await dragThrough(page, [1, 2, 3])
+        await dragThrough(page, [1, 0])
+        assert.deepEqual(await thermos(page, submode), [await cells(page, [0, 1, 2, 3])])
+        await page.evaluate(() => engine.undo())
+        assert.deepEqual(await thermos(page, submode), [three])
+      } finally {
+        await context.close()
+      }
+    })
+
+    it('clears a thermometer on a click on its bulb in one undo step, but not a stroke that moved and came back', async () => {
+      const { page, context } = await open()
+      try {
+        const three = await cells(page, [0, 1, 2])
+        await dragThrough(page, [0, 1, 2])
+        const history = await page.evaluate(() => engine.getState().historyLength)
+        await dragThrough(page, [0, 1, 0])
+        assert.deepEqual(await thermos(page, submode), [three], 'a stroke that moved never deletes')
+        assert.equal(await page.evaluate(() => engine.getState().historyLength), history)
+        await dragThrough(page, [0])
+        assert.deepEqual(await thermos(page, submode), [[]])
+        await page.evaluate(() => engine.undo())
+        assert.deepEqual(await thermos(page, submode), [three])
+      } finally {
+        await context.close()
+      }
+    })
+
+    it('keeps at least 2 cells when shortened from the bulb', async () => {
+      const { page, context } = await open()
+      try {
+        await dragThrough(page, [0, 1, 2])
+        await dragThrough(page, [0, 1, 2])
+        assert.equal((await thermos(page, submode))[0].length, 2)
       } finally {
         await context.close()
       }
