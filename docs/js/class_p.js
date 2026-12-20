@@ -10138,7 +10138,6 @@ class Puzzle {
         const adjacent = this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1;
         if (picked && picked.pending && adjacent) { // caneff: #867
             this.re_specialcopy(arr);
-            picked.moved = true;
         }
         const cells = picked ? this[this.mode.qa][arr][picked.index] : this[this.mode.qa][arr].slice(-1)[0];
         if (adjacent) { // If they are adjacent
