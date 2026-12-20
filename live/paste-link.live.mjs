@@ -31,7 +31,8 @@ describe('solve.html with no puzzle data', () => {
     const started = Date.now()
     const { context } = await openPenpa(browser(), '', { solve: true })
     t.after(() => context.close())
-    assert.ok(Date.now() - started < 2000, `took ${Date.now() - started} ms`)
+    const took = Date.now() - started
+    assert.ok(took < 2000, `took ${took} ms`)
   })
 
   it('shows a paste box and no error', async (t) => {
