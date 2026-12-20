@@ -173,6 +173,7 @@ const SOLVE_LIVE_FILES_READING_PU = [
   'live/solved-state.live.mjs',
   'live/text-outline.live.mjs',
   'live/thermo-tip.live.mjs',
+  'live/tool-colour.live.mjs',
   'live/tool-reload.live.mjs',
   'live/tools.live.mjs',
   'live/top-bar.live.mjs'
