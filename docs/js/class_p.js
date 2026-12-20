@@ -1655,7 +1655,11 @@ class Puzzle {
             this.set_orientation(dir);
         }
         if (UserSettings.custom_colors_on && penpa_modes[this.gridtype].customcolor.includes(mode)) {
-            let cc = this.mode[this.mode.qa][mode][2];
+            // caneff: the colour this tool remembers or starts at, never the last tool's (#866). A loaded link carries the
+            // one colour last picked, which its tool takes up again.
+            if (loadtype === 'url' && this.mode[this.mode.qa][mode][2])
+                this.custom_colors[this.tool_colour_key()] = this.mode[this.mode.qa][mode][2];
+            let cc = this.tool_colour() || this.mode[this.mode.qa][mode][2];
             if (cc) {
                 $("#colorpicker_special").spectrum("set", cc);
             }
@@ -1691,7 +1695,7 @@ class Puzzle {
             // set the custom color to default
             let cc = this.custom_colors[name];
             if (cc === undefined)
-                cc = CustomColor.default_stylemode_color(name);
+                cc = CustomColor.default_stylemode_color(name) || CustomColor.default_specialmode_color(name); // caneff: a Special tool starts at its own default (#866)
             if (cc) {
                 $("#colorpicker_special").spectrum("set", cc);
             }
@@ -1744,8 +1748,8 @@ class Puzzle {
         // caneff: textContent, since a link's saved mode name is untrusted (#11).
         document.getElementById("symmode_content").textContent = mode;
         if (UserSettings.custom_colors_on) {
-            // set the custom color to default
-            let cc = CustomColor.default_symbol_color(mode);
+            // set the custom color to the shape's own pick, else its default (#866)
+            let cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode); // caneff: #866
             $("#colorpicker_special").spectrum("set", cc);
         }
         panel_pu.draw_panel();
@@ -13962,15 +13966,45 @@ class Puzzle {
         }
     }
 
+    // caneff: the key a tool's colour is kept under in custom_colors: a Special tool or a Shape has one per sub-mode,
+    // every other mode one per style (#866).
+    colour_key(mode, submode, style) {
+        if (mode === 'special' || mode === 'symbol')
+            return 'sub_' + mode + submode;
+        if (mode === 'multicolor')
+            mode = 'surface';
+        return 'st_' + mode + style;
+    }
+
+    tool_colour_key() {
+        const mode = this.mode[this.mode.qa].edit_mode;
+        const [submode, style] = this.mode[this.mode.qa][mode];
+        return this.colour_key(mode, submode, style);
+    }
+
+    // caneff: the colour the next shape of the current tool gets, or undefined where the tool has no default (#866).
+    tool_colour() {
+        const mode = this.mode[this.mode.qa].edit_mode;
+        const [submode, style] = this.mode[this.mode.qa][mode];
+        const key = this.colour_key(mode, submode, style);
+        if (this.custom_colors[key] !== undefined)
+            return this.custom_colors[key];
+        if (mode === 'special')
+            return CustomColor.default_special_style_color(submode);
+        if (mode === 'symbol')
+            return CustomColor.default_symbol_color(submode);
+        return CustomColor.default_stylemode_color(key);
+    }
+
     update_customcolor(color) {
         let mode = this.mode[this.mode.qa].edit_mode;
         this.mode[this.mode.qa][mode][2] = color;
 
         // Save custom color for this submode
         const [submode, style] = this.mode[this.mode.qa][mode];
+        let name = this.colour_key(mode, submode, style); // caneff: a Special tool or a Shape keeps its own (#866)
         if (mode === 'multicolor')
             mode = 'surface';
-        let name = 'st_' + mode + style;
         if (color === null)
             delete this.custom_colors[name];
         else

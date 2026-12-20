@@ -22,6 +22,7 @@
     "globals": [
       "$",
       "COMPRESS_SUB",
+      "CustomColor",
       "Color",
       "DOMPurify",
       "GALLERY_PUZZLES",
@@ -62,6 +63,7 @@
       "penpa_modes",
       "penpa_tags",
       "pu",
+      "tinycolor",
       "readEngineState",
       "redraw_grid",
       "SavedPuzzles",
