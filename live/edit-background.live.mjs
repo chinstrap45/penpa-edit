@@ -53,20 +53,25 @@ const CORNER = { x: 5, y: 5 }
 const dialog = (page) => page.locator('wa-dialog.ui-background')
 const field = (page, name) => dialog(page).getByLabel(name, { exact: true })
 const toggle = (page, name) => dialog(page).locator('wa-switch', { hasText: name })
-const openDialog = (page) => barButton(page, 'Background').click()
-const apply = (page) => dialog(page).getByRole('button', { name: 'Apply', exact: true }).click()
+// The dialog stays open once opened, so a test that opened it already does not click the button behind it.
+const openDialog = async (page) => {
+  if (!await dialog(page).evaluate((node) => node.open)) {
+    await barButton(page, 'Background').click()
+  }
+}
 const backgroundData = (page) => page.evaluate(() => ({ ...pu.bg_image_data }))
 
 async function putImage (page, url, values = {}, switches = []) {
   await openDialog(page)
   await field(page, 'Image address').fill(url)
+  await field(page, 'Image address').blur()
   for (const [name, value] of Object.entries(values)) {
     await field(page, name).fill(String(value))
+    await field(page, name).blur()
   }
   for (const name of switches) {
     await toggle(page, name).click()
   }
-  await apply(page)
 }
 
 const PLACED = { 'From the left': 0, 'From the top': 0, Width: 200, Height: 200 }
@@ -84,11 +89,23 @@ describe('the Setter page\'s Background dialog', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
-  it('shows the image at its place and opacity, behind the grid, and closes', async () => {
+  it('shows the image at its place and opacity, behind the grid, and stays open', async () => {
     await putImage(page, image, { ...PLACED, 'Opacity (%)': 50 })
     await settleTo(async () => isPink(await pixel(page, CORNER)), true)
     assert.equal(isRed(await cellPixel(page, GIVEN_AT)) || isPink(await cellPixel(page, GIVEN_AT)), false, 'the given is drawn over the image')
-    await settleTo(() => dialog(page).evaluate((node) => node.open), false)
+    assert.equal(await dialog(page).evaluate((node) => node.open), true)
+  })
+
+  it('moves the image with each change of "From the left", the dialog staying open', async () => {
+    await putImage(page, image, { 'From the left': 20, 'From the top': 30, Width: 10, Height: 10 })
+    await settleTo(async () => isRed(await pixel(page, { x: 25, y: 35 })), true)
+    for (const left of [40, 60]) {
+      await field(page, 'From the left').fill(String(left))
+      await field(page, 'From the left').blur()
+      await settleTo(async () => isRed(await pixel(page, { x: left + 5, y: 35 })), true)
+      assert.deepEqual(await pixel(page, { x: left - 15, y: 35 }), WHITE)
+      assert.equal(await dialog(page).evaluate((node) => node.open), true)
+    }
   })
 
   it('puts the image where "From the left" and "From the top" say, at the size given', async () => {
@@ -109,11 +126,14 @@ describe('the Setter page\'s Background dialog', () => {
     const kept = await backgroundData(page)
     assert.deepEqual(kept, { url: image, x: 0, y: 0, width: 200, height: 200, opacity: 50, threshold: 240, foreground: false, mask_white: false })
     const link = await page.evaluate(() => engine.getLinks().edit)
+    const written = await page.evaluate(() => Math.min(pu.size, 90))
+    const base = await page.evaluate(() => pu.bg_image_size)
 
     const penpa = await openPenpa(browser(), link.slice(link.indexOf('#')))
     try {
       await settleTo(async () => isPink(await pixel(penpa.page, CORNER)), true)
-      assert.deepEqual(await backgroundData(penpa.page), kept)
+      // The link says the numbers at the cell size it is written at, which is at most Penpa+'s own largest.
+      assert.deepEqual(await backgroundData(penpa.page), { ...kept, width: Math.round(200 * written / base), height: Math.round(200 * written / base) })
     } finally {
       await penpa.context.close()
     }
@@ -123,13 +143,15 @@ describe('the Setter page\'s Background dialog', () => {
     await putImage(page, image, { ...PLACED, 'Opacity (%)': 50 })
     await settleTo(async () => isPink(await pixel(page, CORNER)), true)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    // What is saved is written at the cell size of a link, at most Penpa+'s own largest.
+    const width = await page.evaluate(() => Math.round(200 * Math.min(pu.size, 90) / pu.bg_image_size))
     await page.reload()
     await waitForDesk(page)
     await settleTo(async () => isPink(await pixel(page, CORNER)), true)
     await openDialog(page)
     await settleTo(() => field(page, 'Opacity (%)').inputValue(), '50')
     assert.equal(await field(page, 'Image address').inputValue(), image)
-    assert.equal(await field(page, 'Width').inputValue(), '200')
+    assert.equal(await field(page, 'Width').inputValue(), String(width))
   })
 
   it('takes the image off the board and out of the link with Remove', async () => {
@@ -167,7 +189,7 @@ describe('the Setter page\'s Background dialog', () => {
     await putImage(page, 'data:image/png;base64,AAAA', PLACED)
     await settleTo(async () => /could not be loaded/.test(await dialog(page).getByRole('alert').textContent()), true)
     await field(page, 'Image address').fill(image)
-    await apply(page)
+    await field(page, 'Image address').blur()
     await settleTo(async () => isRed(await pixel(page, CORNER)), true)
   })
 
@@ -183,10 +205,65 @@ describe('the Setter page\'s Background dialog', () => {
   })
 
   it('refuses a width that is not a whole number above zero, and leaves the board', async () => {
-    await putImage(page, image, { Width: 0 })
+    await putImage(page, '', { Width: 0 })
     await settleTo(async () => /Width/.test(await dialog(page).getByRole('alert').textContent()), true)
     assert.deepEqual(await pixel(page, CORNER), WHITE)
     assert.equal((await backgroundData(page)).url ?? '', '')
+  })
+})
+
+describe('the Setter page\'s Background image at another cell size', () => {
+  const PLACE = { x: 20, y: 30, width: 100, height: 100 }
+  // The image's drawn corner points, a few pixels in and out, for numbers drawn `r` times larger than they are written.
+  async function checkEdges (page, { x, y, width, height }, r) {
+    const inside = { x: x * r + 3, y: y * r + 3 }
+    await settleTo(async () => isRed(await pixel(page, inside)), true)
+    assert.equal(isRed(await pixel(page, { x: (x + width) * r - 3, y: (y + height) * r - 3 })), true, 'the far corner is inside the image')
+    assert.deepEqual(await pixel(page, { x: x * r - 3, y: y * r + 3 }), WHITE)
+    assert.deepEqual(await pixel(page, { x: x * r + 3, y: y * r - 3 }), WHITE)
+    assert.deepEqual(await pixel(page, { x: (x + width) * r + 3, y: (y + height) * r + 3 }), WHITE)
+  }
+  const cellSize = (page) => page.evaluate(() => pu.size)
+
+  it('scales the image with the cell size, here and in the link the page writes', async () => {
+    const link = await linkFromNewBoard(browser(), boardLinkInPage, GIVEN_AT)
+    const first = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    let second
+    let third
+    try {
+      await waitForDesk(first.page)
+      const image = await first.page.evaluate(redImageInPage)
+      await first.page.evaluate((values) => engine.setBackground(values), { url: image, ...PLACE })
+      // The link says the numbers at the size it is written at, at most Penpa+'s own largest.
+      const written = await first.page.evaluate(() => Math.min(pu.size, 90) / pu.bg_image_size)
+      const withImage = await first.page.evaluate(() => engine.getLinks().edit)
+
+      // Opened at the size it was written at, then taken to another.
+      second = await openPenpa(browser(), withImage.slice(withImage.indexOf('#')), { edit: true, contextOptions: DESK_SIZE })
+      await waitForDesk(second.page)
+      const base = await second.page.evaluate(() => pu.bg_image_size)
+      const shown = await second.page.evaluate(() => engine.getBackground())
+      const numbers = { x: shown.x, y: shown.y, width: shown.width, height: shown.height }
+      assert.deepEqual(numbers, Object.fromEntries(Object.entries(PLACE).map(([key, n]) => [key, Math.round(n * written)])), 'the dialog shows the link\'s numbers')
+      const other = base + 12
+      await second.page.evaluate((px) => engine.setCellSize(px), other)
+      assert.equal(await cellSize(second.page), other)
+      await checkEdges(second.page, numbers, other / base)
+      assert.deepEqual(await second.page.evaluate(() => engine.getBackground()), shown, 'a new size leaves the numbers the dialog shows')
+
+      // The link this page writes puts the image at the same place against the grid when Penpa+ opens it.
+      const again = await second.page.evaluate(() => engine.getLinks().edit)
+      third = await openPenpa(browser(), again.slice(again.indexOf('#')))
+      const size = await cellSize(third.page)
+      assert.equal(size, Math.min(other, 90), 'Penpa+ opens it at the size written')
+      const kept = await backgroundData(third.page)
+      assert.deepEqual([kept.x, kept.y, kept.width, kept.height], Object.values(numbers).map((n) => Math.round(n * size / base)))
+      await checkEdges(third.page, kept, 1)
+    } finally {
+      await first.context.close()
+      await second?.context.close()
+      await third?.context.close()
+    }
   })
 })
 
