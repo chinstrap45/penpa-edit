@@ -89,6 +89,43 @@ describe('chooseLiveFiles', () => {
   })
 })
 
+describe('chooseLiveFiles with the live files\' reach', () => {
+  const [A, B, C] = SOLVE_UI_FILES
+  const REACH = new Map(ALL.map((file) => [file, new Set([file])]))
+  REACH.get(A).add('live/shared.mjs')
+  REACH.get(B).add('live/shared.mjs')
+  REACH.get(C).add('test/other.mjs')
+  const reached = (changed) => chooseLiveFiles(changed, ALL, INPUTS, FUZZ_INPUTS, REACH)
+
+  it('runs only the live files that import a changed live module, and names it', () => {
+    const { files, reason } = reached(['live/shared.mjs'])
+    assert.deepEqual(files, [A, B].sort())
+    assert.match(reason, /live\/shared\.mjs picked 2/)
+  })
+
+  it('runs a changed live test file with the importers of a changed module', () => {
+    assert.deepEqual(reached(['live/shared.mjs', C]).files, [A, B, C].sort())
+  })
+
+  it('runs no live file for a module no live file imports, and says so', () => {
+    const { files, reason } = reached(['test/unused.mjs'])
+    assert.deepEqual(files, [])
+    assert.match(reason, /no live file runs/)
+  })
+
+  it('adds every live file but the safety net\'s for a changed skip-list path', () => {
+    assert.deepEqual(reached(['live/shared.mjs', 'docs/ui/pins.js']).files, [...SOLVE_UI_FILES].sort())
+  })
+
+  it('keeps the rule of a path off the skip list outside live/ and test/', () => {
+    assert.deepEqual(reached(['live/shared.mjs', 'docs/js/engine_bridge.js']).files, BUT_ENGINE)
+  })
+
+  it('still runs the full set for an input of the engine side', () => {
+    assert.deepEqual(reached(['live/shared.mjs', 'live/run-live.mjs']).files, ALL)
+  })
+})
+
 describe('pageReach', () => {
   const PAGE = {
     'docs/index.html': '<link rel="icon" href="./css/images/logo.png"/>\n<script>let s = ["./css/base.css", "./js/main.js"]\n' +
@@ -171,6 +208,18 @@ describe('node live/run-live.mjs', () => {
     const { lines, said } = list(dir, '--base', 'master')
     assert.deepEqual(lines, [PINS])
     assert.match(said, /all on the skip list/)
+  })
+
+  it('runs only the live files importing an edited live helper, and names it', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'live/helper.mjs'), '// one\n')
+    writeFileSync(join(dir, PINS), "import './helper.mjs'\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'helper')
+    writeFileSync(join(dir, 'live/helper.mjs'), '// two\n')
+    const { lines, said } = list(dir, '--base', 'HEAD')
+    assert.deepEqual(lines, [PINS])
+    assert.match(said, /live\/helper\.mjs picked 1/)
   })
 
   it('runs the full set for an edit to a script the page loads, and names it', () => {
