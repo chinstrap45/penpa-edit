@@ -345,7 +345,7 @@
       return [el('div', { class: 'ui-sub' }, ['Colour']), picker]
     }
 
-    function renderToolOptions (target, tool, style, orientation, edges, colour) {
+    function renderToolOptions (target, tool, { style, orientation, edges, colour }) {
       const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
         ...(tool.drawsOnEdges ? drawEdgesGroup(edges) : [])]
       target.replaceChildren(...parts)
@@ -353,12 +353,12 @@
     }
 
     return {
-      render (tool, style, orientation, edges, colour) {
+      render (tool, shown) {
         toolTree.select(tool)
         if (!open) {
           showCurrent()
         }
-        renderToolOptions(toolOptions, tool, style, orientation, edges, colour)
+        renderToolOptions(toolOptions, tool, shown)
       },
       measure (sized, width) {
         return tallestOf(modeHeights, sized, `${width}/${getComputedStyle(body).fontSize}`, (unseen) => {
@@ -368,7 +368,7 @@
           const heights = unseen.map((tool) => {
             // Number is the one tool with an orientation; which direction is picked changes no height.
             const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
-            renderToolOptions(options, tool, tool.styles[0]?.style ?? null, orientation, false, engine.toolTakesColour(tool) ? '#000000' : null)
+            renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation, edges: false, colour: engine.toolTakesColour(tool) ? '#000000' : null })
             return probe.offsetHeight
           })
           probe.remove()
@@ -437,7 +437,7 @@
       // The label keeps to one line and may be cut short (desk.css), so its whole text is its tooltip.
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
-      mode.render(tool, current.style, orientation, settings.draw_edges, toolColour)
+      mode.render(tool, { style: current.style, orientation, edges: settings.draw_edges, colour: toolColour })
     }
 
     render()

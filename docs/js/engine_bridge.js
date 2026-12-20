@@ -2174,7 +2174,7 @@
     },
 
     // Whether a tool's Mode card needs a colour control of its own (#866): its mode takes custom colours in this grid and none of its
-    // styles is a colour swatch, which every Special tool, Shape and Cage style is. `tool` is `{ mode, submode }` of `listTools()`.
+    // styles is a colour swatch, which every Special tool, Shape and Cage style is.
     toolTakesColour (tool) {
       const entry = toolCatalog().find((t) => t.mode === tool.mode && t.submode === (tool.submode ?? null))
       return Boolean(entry) && penpa_modes[pu.gridtype].customcolor.includes(tool.mode) && entry.styles.every((s) => s.swatch === null)
@@ -2182,17 +2182,18 @@
 
     // The colour the tool in use gives its next shape, as `#rrggbb`: the one picked for this tool or else its default, and never
     // another tool's. Null while custom colours are off, since the board then draws every shape in its own colour, and for a tool
-    // that `toolTakesColour` leaves out.
+    // that `toolTakesColour` leaves out or that has no default colour.
     getToolColour () {
       boardCanvas()
       const tool = engine.getTool()
       if (!UserSettings.custom_colors_on || !engine.toolTakesColour(tool)) {
         return null
       }
-      return tinycolor(pu.tool_colour()).toHexString()
+      const colour = pu.tool_colour()
+      return colour ? tinycolor(colour).toHexString() : null
     },
 
-    // Sets the colour the tool in use gives its next shape (`#rrggbb`), kept for that tool alone. Throws when `getToolColour()` is null.
+    // Sets the colour the tool in use gives its next shape (`#rrggbb`), kept for that tool alone.
     setToolColour (colour) {
       if (engine.getToolColour() === null) {
         throw new Error('engine.setToolColour: the tool in use takes no colour of its own, or custom colours are off')

@@ -31,23 +31,33 @@ async function drawThermo (page, indexes) {
 // The colour Penpa+ draws the next shape in, which its picker holds, as `#rrggbb`.
 const drawnColour = (page) => page.evaluate(() => tinycolor(pu.get_customcolor()).toHexString())
 
-const thermoColours = (page, key = 'thermo') => page.evaluate((key) => (readEngineState().pu_a_col[key] ?? []).map((c) => c ?? null), key)
+const thermoColours = (page, layer) => page.evaluate((layer) => (pu[`${layer}_col`].thermo ?? []).filter(Boolean), layer)
 
 describe('the colour of a tool with no swatch', () => {
-  it('starts a thermometer at its default after another tool picked a colour', async () => {
-    const { page, context } = await open()
-    try {
-      await setTool(page, { mode: 'line', style: 3 })
-      await page.evaluate(() => pu.update_customcolor('rgba(0,255,0,1)'))
-      await setTool(page, { mode: 'special', submode: 'thermo' })
-      await afterChange(page)
-      await drawThermo(page, [0, 1, 2])
-      assert.deepEqual((await thermoColours(page)).filter(Boolean), [], 'the default colour is stored as none')
-      assert.equal(await control(page).inputValue(), await page.evaluate(() => tinycolor(CustomColor.default_special_style_color('thermo')).toHexString()))
-    } finally {
-      await context.close()
-    }
-  })
+  for (const layer of ['pu_a', 'pu_q']) {
+    it(`starts a thermometer at its default after another tool picked a colour, in ${layer}`, async () => {
+      const { page, context } = await open()
+      try {
+        await page.evaluate((layer) => pu.mode_qa(layer), layer)
+        await setTool(page, { mode: 'line', style: 3 })
+        // What the colour picker's change does: the pick reaches the picker Penpa+ draws from.
+        await page.evaluate(() => {
+          $('#colorpicker_special').spectrum('set', 'rgba(0,255,0,1)')
+          pu.update_customcolor('rgba(0,255,0,1)')
+        })
+        assert.equal(await drawnColour(page), '#00ff00')
+        await setTool(page, { mode: 'special', submode: 'thermo' })
+        await afterChange(page)
+        const defaultThermo = await page.evaluate(() => tinycolor(CustomColor.default_special_style_color('thermo')).toHexString())
+        assert.equal(await drawnColour(page), defaultThermo)
+        await drawThermo(page, [0, 1, 2])
+        assert.deepEqual(await thermoColours(page, layer), [], 'the default colour is stored as none')
+        assert.equal(await control(page).inputValue(), defaultThermo)
+      } finally {
+        await context.close()
+      }
+    })
+  }
 
   it('shows a control for Special, Shape and Cage tools and none for a swatch tool or with custom colours off', async () => {
     const { page, context } = await open()
@@ -79,7 +89,7 @@ describe('the colour of a tool with no swatch', () => {
       const defaultThermo = await control(page).inputValue()
       await control(page).fill('#ff0000')
       await drawThermo(page, [0, 1, 2])
-      assert.deepEqual((await thermoColours(page)).filter(Boolean), ['rgba(255,0,0,1)'])
+      assert.deepEqual(await thermoColours(page, 'pu_a'), ['rgba(255,0,0,1)'])
       await setTool(page, { mode: 'special', submode: 'nobulbthermo' })
       await afterChange(page)
       assert.equal(await control(page).inputValue(), defaultThermo, 'another tool starts at its own default')
@@ -115,15 +125,51 @@ describe('the colour of a tool with no swatch', () => {
     try {
       await setTool(page, { mode: 'symbol', submode: 'circle_L' })
       await afterChange(page)
-      const defaultShape = await control(page).inputValue()
       await control(page).fill('#00ff00')
+      assert.equal(await drawnColour(page), '#00ff00')
       await setTool(page, { mode: 'symbol', submode: 'square_L' })
       await afterChange(page)
       assert.notEqual(await control(page).inputValue(), '#00ff00')
-      assert.ok(defaultShape)
+      assert.notEqual(await drawnColour(page), '#00ff00')
       await setTool(page, { mode: 'symbol', submode: 'circle_L' })
       await afterChange(page)
       assert.equal(await control(page).inputValue(), '#00ff00')
+      assert.equal(await drawnColour(page), '#00ff00')
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('shows a colour set by a script at once, and refuses a tool with no control or a value that is no colour', async () => {
+    const { page, context } = await open()
+    try {
+      await setTool(page, { mode: 'special', submode: 'arrows' })
+      await afterChange(page)
+      await page.evaluate(() => engine.setToolColour('#123456'))
+      await afterChange(page)
+      assert.equal(await control(page).inputValue(), '#123456')
+      assert.equal(await drawnColour(page), '#123456')
+      await assert.rejects(page.evaluate(() => engine.setToolColour('not a colour')), /not a colour/)
+      await setTool(page, { mode: 'line', style: 3 })
+      await assert.rejects(page.evaluate(() => engine.setToolColour('#123456')), /takes no colour/)
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('gives a tool back the colour its saved link recorded', async () => {
+    const { page, context } = await open()
+    try {
+      await setTool(page, { mode: 'special', submode: 'thermo' })
+      await afterChange(page)
+      await control(page).fill('#ff0000')
+      // A load reads the one colour last picked from the link; the per-tool picks are not saved.
+      await page.evaluate(() => {
+        pu.custom_colors = {}
+        $('#colorpicker_special').spectrum('set', '#000000')
+        pu.mode_set('special', 'url')
+      })
+      assert.equal(await drawnColour(page), '#ff0000')
     } finally {
       await context.close()
     }
