@@ -124,8 +124,7 @@
     return close
   }
 
-  // Penpa+'s own parts of the page, found by id. Each takes `data-part` with its id as the name, so an outside reader keeps a name
-  // when the page is reworked (GLOSSARY.md, Public names).
+  // Named by id so an outside reader keeps its name when Penpa+'s id changes (GLOSSARY.md, Public names).
   const NAMED_PARTS = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
 
   function build (info) {

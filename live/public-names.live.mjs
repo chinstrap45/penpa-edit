@@ -27,12 +27,14 @@ describe('the solve page public names', () => {
   it('the names sit on the parts the readers look for', async () => {
     const { page } = await openSolvePage(browser(), AKARI_SOLVE, { served: true })
     await openSettings(page)
-    const found = await page.evaluate(() => ({
+    const found = await page.evaluate((PARTS) => ({
       dialog: document.querySelector('[data-dialog="settings"]') === document.querySelector('.ui-root wa-dialog[label="Settings"]'),
       bar: document.querySelector('[data-bar="top"]') === document.querySelector('.ui-root > .ui-bar'),
       gear: document.querySelector('[data-button="settings"]').parentElement === document.querySelector('.ui-root > .ui-bar'),
-      pageTab: document.querySelector('[data-tab="page"]').getAttribute('aria-controls') === document.querySelector('[data-tab-panel="page"]').id
-    }))
-    assert.deepEqual(found, { dialog: true, bar: true, gear: true, pageTab: true })
+      gearLabel: document.querySelector('[data-button="settings"] .ui-sr-only').textContent.trim(),
+      pageTab: document.querySelector('[data-tab="page"]').getAttribute('aria-controls') === document.querySelector('[data-tab-panel="page"]').id,
+      misplacedParts: PARTS.filter((name) => document.querySelector(`[data-part="${name}"]`) !== document.getElementById(name))
+    }), PART_NAMES)
+    assert.deepEqual(found, { dialog: true, bar: true, gear: true, gearLabel: 'Settings', pageTab: true, misplacedParts: [] })
   })
 })
