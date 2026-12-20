@@ -10063,23 +10063,29 @@ class Puzzle {
         }
     }
 
-    // caneff: a press on the tip of a thermometer of 2 or more cells picks it up: the drag then shortens or lengthens that one
-    // thermometer, and the stroke is one undo step (#847). A cell that is also another thermometer's bulb keeps its old
-    // meaning, a click that clears that thermometer.
+    // caneff: a press on the tip or the bulb of a thermometer of 2 or more cells picks it up: the drag then shortens or
+    // lengthens that one thermometer from that end, and the stroke is one undo step (#847, #867). A bulb press that never
+    // moves is a click, which clears the thermometer on release. A cell that is a bulb is picked up by the bulb, also when it
+    // is another thermometer's tip. Returns {index, bulb}, or null.
     re_specialtip(num, arr) {
         if (arr !== "thermo" && arr !== "nobulbthermo") {
-            return -1;
+            return null;
         }
         const list = this[this.mode.qa][arr];
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && list[i].length >= 2 && list[i][0] === num) {
+                return {index: i, bulb: true};
+            }
+        }
         if (list.some((cells) => cells && cells[0] === num)) {
-            return -1;
+            return null;
         }
         for (let i = list.length - 1; i >= 0; i--) {
             if (list[i] && list[i].length >= 2 && list[i].slice(-1)[0] === num) {
-                return i;
+                return {index: i, bulb: false};
             }
         }
-        return -1;
+        return null;
     }
 
     // caneff: ends a stroke that picked a thermometer up (#847); a stroke that changed no cell leaves no undo step
@@ -10101,10 +10107,10 @@ class Puzzle {
     re_specialdown(num, arr) {
         this.special_edit = null; // caneff: #847
         const tip = this.re_specialtip(num, arr);
-        if (tip !== -1) { // caneff: pick the thermometer up (#847); a copy, so no other history entry shares its list
-            this.record(arr, tip);
-            this[this.mode.qa][arr][tip] = this[this.mode.qa][arr][tip].slice();
-            this.special_edit = {index: tip, before: JSON.stringify(this[this.mode.qa][arr][tip])};
+        if (tip) { // caneff: pick the thermometer up (#847); a copy, so no other history entry shares its list
+            this.record(arr, tip.index);
+            this[this.mode.qa][arr][tip.index] = this[this.mode.qa][arr][tip.index].slice();
+            this.special_edit = {index: tip.index, bulb: tip.bulb, moved: false, before: JSON.stringify(this[this.mode.qa][arr][tip.index])};
             this.drawing = true;
             this.last = num;
             return;
@@ -10120,13 +10126,29 @@ class Puzzle {
         const picked = this.special_edit; // caneff: the stroke picked a thermometer up, which keeps its colour and 2 cells (#847)
         const cells = picked ? this[this.mode.qa][arr][picked.index] : this[this.mode.qa][arr].slice(-1)[0];
         if (this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1) { // If they are adjacent
-            if (cells.slice(-2)[0] === num) {
+            if (picked && picked.bulb) { // caneff: a bulb pick-up edits the front (#867)
+                if (cells[1] === num) {
+                    if (cells.length <= 2) {
+                        return;
+                    }
+                    cells.shift();
+                } else {
+                    cells.unshift(num);
+                }
+                picked.moved = true;
+            } else if (cells.slice(-2)[0] === num) {
                 if (picked && cells.length <= 2) { // caneff: #847
                     return;
                 }
                 cells.pop();
+                if (picked) {
+                    picked.moved = true;
+                }
             } else {
                 cells.push(num);
+                if (picked) {
+                    picked.moved = true;
+                }
             }
             this.last = num;
         }
@@ -10145,7 +10167,16 @@ class Puzzle {
     }
 
     re_specialup(num, arr) {
-        if (this.special_edit) { // caneff: #847
+        const picked = this.special_edit;
+        if (picked) { // caneff: #847
+            // a click on a picked-up bulb clears the thermometer, as it did before the pick-up; re_specialend records it (#867)
+            const cells = this[this.mode.qa][arr][picked.index];
+            if (picked.bulb && !picked.moved && cells && cells[0] === num) {
+                this[this.mode.qa][arr][picked.index] = [];
+                if (UserSettings.custom_colors_on) {
+                    this[this.mode.qa + "_col"][arr][picked.index] = [];
+                }
+            }
             return;
         }
         if (this[this.mode.qa][arr].slice(-1)[0] && this[this.mode.qa][arr].slice(-1)[0].length === 1) {
