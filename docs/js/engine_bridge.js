@@ -1756,7 +1756,7 @@
     },
 
     // The Setter page's background image: `{ url, x, y, width, height, opacity, threshold, foreground, maskWhite }`, `url` '' with none set and
-    // `width` and `height` null for the image's own. Positions and sizes are the board's pixels. `maskWhite` clears each pixel above `threshold`.
+    // `width` and `height` null for the image's own. Positions and sizes are in the cell size the image was set or its link written at, which the board scales to its own (#874). `maskWhite` clears each pixel above `threshold`.
     // MVP gap: reads `pu.bg_image_data`, which Penpa+'s links write.
     getBackground () {
       boardCanvas()
@@ -1787,6 +1787,10 @@
       const message = backgroundRefusal(wanted)
       if (message !== null) {
         return { shown: false, message }
+      }
+      if (!pu.bg_image_data.url) {
+        // The numbers are in the cell size the image is first set at, and stay in it when the board is fitted to the window (#874).
+        pu.bg_image_size = pu.size
       }
       const sameImage = wanted.url === pu.bg_image_data.url && isImageReady(pu.bg_image)
       if (!sameImage) {

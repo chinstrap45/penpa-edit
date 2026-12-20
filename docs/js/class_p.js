@@ -121,6 +121,8 @@ class Puzzle {
             mask_white: true,
         };
         this.bg_image_canvas = null;
+        // caneff: the cell size bg_image_data's x, y, width and height are in; null draws them as they are (#874)
+        this.bg_image_size = null;
 
         // Drawing position
         this.mouse_mode = "";
@@ -1983,7 +1985,7 @@ class Puzzle {
         text += "," + multisolution;
 
         // Background image
-        text += "," + encrypt_data(JSON.stringify(this.bg_image_data));
+        text += "," + encrypt_data(JSON.stringify(this.bg_image_data_at_size()));
 
         return text + "\n";
     }
@@ -12802,9 +12804,25 @@ class Puzzle {
         this.update_bg_image_url();
     }
 
+    // caneff: how many times the image's numbers are drawn larger than they are written, as the cell size has changed since (#874)
+    bg_image_scale() {
+        return this.bg_image_size ? this.size / this.bg_image_size : 1;
+    }
+
+    // caneff: bg_image_data with its place and size in the current cell size, which is what a link says the size is (#874)
+    bg_image_data_at_size() {
+        let data = Object.assign({}, this.bg_image_data);
+        let scale = this.bg_image_scale();
+        for (let v of ['x', 'y', 'width', 'height'])
+            if (data[v] !== undefined)
+                data[v] = Math.round(data[v] * scale);
+        return data;
+    }
+
     draw_bg_image() {
         if (this.bg_image && this.bg_image_canvas) {
-            let data = this.bg_image_data;
+            let data = Object.assign({}, this.bg_image_data);
+            let scale = this.bg_image_scale();
 
             // Take the width/height from the given parameters or from the given image if not
             let width = data.width,
@@ -12818,7 +12836,7 @@ class Puzzle {
             } else if (!height)
                 height = (this.bg_image.height / this.bg_image.width) * width;
 
-            this.ctx.drawImage(this.bg_image_canvas, data.x, data.y, width, height);
+            this.ctx.drawImage(this.bg_image_canvas, data.x * scale, data.y * scale, width * scale, height * scale);
         }
     }
 
