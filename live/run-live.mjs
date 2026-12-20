@@ -8,6 +8,7 @@
 // or `test/`, runs each changed live test file and every live file that imports or names a changed path, directly or
 // through others, plus every live file but the safety net's when a `docs/ui/` path changed (`importersOf`); its other
 // skip-list paths add nothing. An empty change, a run with no `--base`, and a detection that fails run the full set.
+// The files start longest first (`startOrder`, from `live/file-seconds.json`), at most `LIVE_CONCURRENCY` at once.
 // Usage: node live/run-live.mjs [--base <ref>] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
 //   --part <k>/<n>  runs the k-th of n parts
@@ -18,8 +19,14 @@ import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-// At most 4 files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
-export const NODE_TEST_FLAGS = ['--test-concurrency=4', '--test-timeout=60000']
+// At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
+// CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY (#879).
+export const LOCAL_CONCURRENCY = 8
+export const CI_CONCURRENCY = 4
+export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
+export const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
+// Each live file's seconds in a full run, the numbers `startOrder` sorts by (`research/live-file-seconds-2026-12.md`).
+export const FILE_SECONDS_PATH = new URL('./file-seconds.json', import.meta.url)
 export const LIVE_GLOB = 'live/**/*.live.mjs'
 
 // The safety net's live files, heaviest first, so `partOf` spreads the slowest across the parts.
@@ -212,6 +219,13 @@ export function fuzzInputs (root, liveFiles) {
   return withImports(root, [...FUZZ_SCRIPTS, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
 }
 
+// `files` longest first by `seconds`, so a long file does not start last and run alone at the end; a file with no entry
+// goes first, since nothing says it is short, and ties keep their order.
+export function startOrder (files, seconds) {
+  const of = (file) => seconds[file] ?? Infinity
+  return [...files].sort((a, b) => of(b) - of(a))
+}
+
 export function partOf (files, k, n) {
   const ordered = [...SAFETY_NET_FILES.filter((file) => files.includes(file)), ...files.filter((file) => !SAFETY_NET_FILES.includes(file))]
   return ordered.filter((_, i) => i % n === k - 1)
@@ -257,7 +271,8 @@ function main () {
   }
   // node --test with no file runs its default glob, which is not this part.
   if (files.length === 0) return 0
-  return spawnSync(process.execPath, ['--test', ...NODE_TEST_FLAGS, ...files], { stdio: 'inherit' }).status ?? 1
+  const seconds = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
+  return spawnSync(process.execPath, ['--test', ...NODE_TEST_FLAGS, ...startOrder(files, seconds)], { stdio: 'inherit' }).status ?? 1
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main()

@@ -12,7 +12,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, UI_FUZZ_FILE } from '../live/run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
@@ -435,5 +435,27 @@ describe('SAFETY_NET_FILES', () => {
       'live/ui-replay-4.live.mjs is not in SAFETY_NET_FILES',
       '5 UI part files on disk, 4 parts declared'
     ])
+  })
+})
+
+describe('startOrder', () => {
+  it('starts the longest file first, a file with no time before them all, and keeps ties in order', () => {
+    const seconds = { 'a.mjs': 5, 'b.mjs': 400, 'c.mjs': 5, 'd.mjs': 60 }
+    assert.deepEqual(startOrder(['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'new.mjs'], seconds), ['new.mjs', 'b.mjs', 'd.mjs', 'a.mjs', 'c.mjs'])
+  })
+
+  it('leaves the list it was given as it was', () => {
+    const files = ['a.mjs', 'b.mjs']
+    startOrder(files, { 'b.mjs': 9 })
+    assert.deepEqual(files, ['a.mjs', 'b.mjs'])
+  })
+
+  it('has a time for each live file the repo\'s list names, each a number, and none for a file that is gone', () => {
+    const seconds = JSON.parse(readFileSync(new URL('../live/file-seconds.json', import.meta.url), 'utf8'))
+    const live = new Set(globSync('live/**/*.live.mjs', { cwd: REPO }))
+    for (const [file, s] of Object.entries(seconds)) {
+      assert.ok(live.has(file), `${file} is a live file`)
+      assert.ok(Number.isFinite(s) && s >= 0, `${file} has a time`)
+    }
   })
 })
