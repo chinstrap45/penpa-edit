@@ -2119,6 +2119,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     if (rtext_para[21]) {
         let data = decrypt_data(rtext_para[21])
         pu.bg_image_data = JSON.parse(data);
+        pu.bg_image_size = Number(UserSettings.displaysize); // caneff: the link's cell size (#874)
         pu.load_bg_image_attrs();
     }
 

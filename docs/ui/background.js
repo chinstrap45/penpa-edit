@@ -1,5 +1,6 @@
-// The Setter page's Background dialog (#732): an image to trace from, with the values of Penpa+'s Edit Background. Apply closes it, so the board
-// shows the result; a value the engine refuses or an image that does not load keeps it open with the message.
+// The Setter page's Background dialog (#732): an image to trace from, with the values of Penpa+'s Edit Background. Each field applies as it
+// changes (#875), as Penpa+'s own does, and the dialog stays open until the setter closes it, so the board shows the result behind it;
+// a value the engine refuses or an image that does not load shows its message in the dialog.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -24,18 +25,17 @@
     const url = el('wa-input', { label: 'Image address', placeholder: 'https://…', autocomplete: 'off', spellcheck: 'false' })
     const numbers = NUMBERS.map(([key, label, placeholder]) => ({ key, node: el('wa-input', { label, type: 'number', placeholder }) }))
     const switches = SWITCHES.map(([key, label]) => ({ key, node: el('wa-switch', {}, [label]) }))
-    const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Apply'])
     const remove = el('wa-button', { slot: 'footer', appearance: 'filled', variant: 'neutral' }, ['Remove image'])
     const { dialog, say } = formDialog({
       label: 'Background image',
       className: 'ui-background',
       fields: [url, el('div', { class: 'ui-background-numbers' }, numbers.map(({ node }) => node)), ...switches.map(({ node }) => node)],
-      buttons: [submit, remove],
+      buttons: [remove],
       submit: () => set(typed())
     })
     engine.ignoreChangesIn(dialog)
 
-    // The newest call's number: an image still loading must not close or mark a dialog a later press has moved on from.
+    // The newest call's number: an image still loading must not mark a dialog a later change has moved on from.
     let latest = 0
 
     function show () {
@@ -59,10 +59,6 @@
       if (call !== latest) {
         return
       }
-      if (message === null) {
-        dialog.open = false
-        return
-      }
       say(message)
     }
 
@@ -71,7 +67,8 @@
       ...Object.fromEntries(numbers.map(({ key, node }) => [key, node.value === '' ? null : Number(node.value)])),
       ...Object.fromEntries(switches.map(({ key, node }) => [key, node.checked]))
     })
-    submit.addEventListener('click', () => set(typed()))
+    // A box's `change` fires when it loses focus or takes Enter; a switch's, when it is flipped.
+    ;[url, ...numbers.map(({ node }) => node), ...switches.map(({ node }) => node)].forEach((node) => node.addEventListener('change', () => set(typed())))
     remove.addEventListener('click', () => set({ url: '' }))
 
     bar.append(textButton('Background', 'Put an image behind the grid to trace from', () => {
