@@ -124,11 +124,8 @@
     return close
   }
 
-  // Named by id so an outside reader keeps its name when Penpa+'s id changes (GLOSSARY.md, Public names).
-  const NAMED_PARTS = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
-
   function build (info) {
-    NAMED_PARTS.forEach((id) => document.getElementById(id)?.setAttribute('data-part', id))
+    engine.namePublicParts()
     const topBar = el('header', { class: 'ui-bar', 'data-bar': 'top' }, [
       el('div', { class: 'ui-heading' }, [
         // A page keeps its h1 for screen readers, whether or not the link names the puzzle.
