@@ -1,6 +1,8 @@
-// The live run's selection (`live/run-live.mjs`): a change to an input of the engine side runs every live
-// file, any other change off the skip list every one but the engine side's, a change made only of skip-list paths every
-// one but the safety net's, and the parts CI spreads them over hold each file once.
+// The live run's selection (`live/run-live.mjs`): a change to an input of the engine side runs every live file, a change
+// with another path off the skip list outside `live/` and `test/` every one but the engine side's, a change made only of
+// skip-list paths outside `live/` and `test/` every one but the safety net's, a change made only of `live/` and `test/`
+// files and skip-list paths the changed live test files and the importers of the changed modules (with every one but the
+// safety net's for a `docs/ui/` path), and the parts CI spreads them over hold each file once.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -12,23 +14,33 @@ import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
 import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES } from '../live/run-live.mjs'
 
-const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs']
+const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES].sort()
+// What each live file imports, itself included: A and B import live/shared.mjs, C imports test/other.mjs, D nothing.
+const [A, B, C, D] = SOLVE_UI_FILES
+const REACH = new Map(ALL.map((file) => [file, new Set([file])]))
+REACH.get(A).add('live/shared.mjs')
+REACH.get(B).add('live/shared.mjs')
+REACH.get(C).add('test/other.mjs')
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 const INPUTS = engineInputs(REPO, SAFETY_NET_FILES)
 const FUZZ_INPUTS = fuzzInputs(REPO, SAFETY_NET_FILES)
-const choose = (changed) => chooseLiveFiles(changed, ALL, INPUTS, FUZZ_INPUTS)
+const choose = (changed, reach = REACH) => chooseLiveFiles(changed, ALL, INPUTS, FUZZ_INPUTS, reach)
 const BUT_FUZZ = ALL.filter((file) => file !== FUZZ_FILE)
 const BUT_ENGINE = ALL.filter((file) => !ENGINE_FILES.includes(file))
 
 describe('chooseLiveFiles', () => {
-  it('runs every live file but the safety net when each changed file is on the skip list', () => {
+  it('runs every live file but the safety net when each changed file is on the skip list outside live/ and test/', () => {
     const changed = ['docs/ui/pins.js', 'docs/ui/desk.css', 'research/notes.md', 'adr/0001-x.md', 'docs/agents.md',
-      'GLOSSARY.md', 'live/pins.live.mjs']
+      'GLOSSARY.md']
     const { files, reason } = choose(changed)
     assert.deepEqual(files, [...SOLVE_UI_FILES].sort())
-    assert.match(reason, /7 changed files are all on the skip list/)
+    assert.match(reason, /6 changed files are all on the skip list/)
+  })
+
+  it('runs every live file but the safety net for skip-list paths outside live/ and test/ only, a .md one alone too', () => {
+    assert.deepEqual(choose(['AGENTS.md']).files, [...SOLVE_UI_FILES].sort())
   })
 
   it('runs the full set when a change mixes skip-list paths with an input of the engine side, and names that input', () => {
@@ -66,7 +78,7 @@ describe('chooseLiveFiles', () => {
 
   // Off the skip list but outside index.html's reach: the UI driver's replays still run (they replay on solve.html).
   for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/js/penpa_layer.js', 'docs/gallery.js',
-    'test/run-live.test.mjs', 'userscript/penpa-redirect.user.js', 'live/ui-replay-0.live.mjs',
+    'userscript/penpa-redirect.user.js',
     '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {
     it(`runs every live file but the engine side's for a change to ${path}, and says why`, () => {
       const { files, reason } = choose([path])
@@ -86,6 +98,78 @@ describe('chooseLiveFiles', () => {
     const { files, reason } = choose([])
     assert.deepEqual(files, ALL)
     assert.match(reason, /no changed file/)
+  })
+})
+
+describe('chooseLiveFiles for a change made only of live/ and test/ files and skip-list paths', () => {
+  it('runs only the live files that import a changed live module, and names it', () => {
+    const { files, reason } = choose(['live/shared.mjs'])
+    assert.deepEqual(files, [A, B].sort())
+    assert.match(reason, /only live and test files and skip-list paths: 2 live files \(live\/shared\.mjs picked 2\)/)
+  })
+
+  it('runs a changed live test file with the importers of a changed module, and no other live file', () => {
+    const { files, reason } = choose(['live/shared.mjs', C])
+    assert.deepEqual(files, [A, B, C].sort())
+    assert.match(reason, /1 changed live test files; live\/shared\.mjs picked 2\)/)
+  })
+
+  it('runs only the changed live test files for a change made only of them, and says no module picked one', () => {
+    const { files, reason } = choose([C, D])
+    assert.deepEqual(files, [C, D].sort())
+    assert.match(reason, /2 changed live test files; no changed module picked one/)
+  })
+
+  it('runs only a changed UI replay part, which is in the safety net', () => {
+    assert.deepEqual(choose(['live/ui-replay-0.live.mjs']).files, ['live/ui-replay-0.live.mjs'])
+  })
+
+  it('runs no live file for a module no live file imports, and says so', () => {
+    const { files, reason } = choose(['test/unused.mjs'])
+    assert.deepEqual(files, [])
+    assert.match(reason, /no live file imports a changed one, so no live file runs/)
+  })
+
+  it('runs no live file for a test file changed with .md, research/ and adr/ paths (#836)', () => {
+    const { files, reason } = choose(['AGENTS.md', 'adr/0002-y.md', 'research/notes.md', 'test/run-live.test.mjs'])
+    assert.deepEqual(files, [])
+    assert.match(reason, /no live file runs/)
+  })
+
+  it('adds nothing for .md, research/ and adr/ paths changed with a module', () => {
+    assert.deepEqual(choose(['AGENTS.md', 'live/shared.mjs', 'research/notes.md']).files, [A, B].sort())
+  })
+
+  it('adds every live file but the safety net\'s for a docs/ui/ path, and credits each file to what picked it', () => {
+    const { files, reason } = choose(['docs/ui/pins.js', 'live/shared.mjs'])
+    assert.deepEqual(files, [...SOLVE_UI_FILES].sort())
+    assert.match(reason, /live\/shared\.mjs picked 2; docs\/ui\/pins\.js, a docs\/ui\/ path, picked 2,/)
+  })
+
+  it('names the docs/ui/ path that widened a change to it and its own live test', () => {
+    const { files, reason } = choose(['docs/ui/pins.js', A])
+    assert.deepEqual(files, [...SOLVE_UI_FILES].sort())
+    assert.match(reason, /1 changed live test files; no changed module picked one; docs\/ui\/pins\.js, a docs\/ui\/ path, picked 3,/)
+  })
+
+  it('runs a live file that names a directory when a file under it changes', () => {
+    const reach = new Map([...REACH].map(([file, paths]) => [file, new Set(paths)]))
+    reach.get(D).add('test/fixtures/')
+    assert.deepEqual(choose(['test/fixtures/a.json'], reach).files, [D])
+  })
+
+  it('fails when a live file has no import list, rather than skipping it', () => {
+    const reach = new Map(REACH)
+    reach.delete(A)
+    assert.throws(() => choose(['live/shared.mjs'], reach), new RegExp(`no import list for the live file ${A}`))
+  })
+
+  it('keeps the rule of a path off the skip list outside live/ and test/', () => {
+    assert.deepEqual(choose(['live/shared.mjs', 'docs/js/engine_bridge.js']).files, BUT_ENGINE)
+  })
+
+  it('still runs the full set for an input of the engine side', () => {
+    assert.deepEqual(choose(['live/shared.mjs', 'live/run-live.mjs']).files, ALL)
   })
 })
 
@@ -171,6 +255,30 @@ describe('node live/run-live.mjs', () => {
     const { lines, said } = list(dir, '--base', 'master')
     assert.deepEqual(lines, [PINS])
     assert.match(said, /all on the skip list/)
+  })
+
+  it('runs only the live files importing an edited live helper, and names it', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'live/helper.mjs'), '// one\n')
+    writeFileSync(join(dir, PINS), "import './helper.mjs'\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'helper')
+    writeFileSync(join(dir, 'live/helper.mjs'), '// two\n')
+    const { lines, said } = list(dir, '--base', 'HEAD')
+    assert.deepEqual(lines, [PINS])
+    assert.match(said, /live\/helper\.mjs picked 1/)
+  })
+
+  it('runs the full set when a live file\'s import cannot be read, and says why', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'live/helper.mjs'), '// one\n')
+    writeFileSync(join(dir, PINS), "import './missing.mjs'\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'helper')
+    writeFileSync(join(dir, 'live/helper.mjs'), '// two\n')
+    const { lines, said } = list(dir, '--base', 'HEAD')
+    assert.deepEqual(lines, [ENGINE, PINS, UI])
+    assert.match(said, /change detection failed .*missing\.mjs.*: the full set/)
   })
 
   it('runs the full set for an edit to a script the page loads, and names it', () => {
