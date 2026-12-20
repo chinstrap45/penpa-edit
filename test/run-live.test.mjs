@@ -12,7 +12,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE } from '../live/run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
@@ -272,6 +272,12 @@ describe('node live/run-live.mjs', () => {
     assert.match(said, /all on the skip list/)
   })
 
+  it('lists the files longest first, a file with no time before them all (#879)', () => {
+    const { dir } = scratchRepo()
+    writeFileSync(join(dir, 'live/zzz-new.live.mjs'), '// new\n')
+    assert.deepEqual(list(dir).lines, ['live/zzz-new.live.mjs', ENGINE, PINS, UI])
+  })
+
   it('runs only the live files importing an edited live helper, and names it', () => {
     const { dir, git } = scratchRepo()
     writeFileSync(join(dir, 'live/helper.mjs'), '// one\n')
@@ -450,9 +456,9 @@ describe('startOrder', () => {
     assert.deepEqual(files, ['a.mjs', 'b.mjs'])
   })
 
-  it('has a time for each live file the repo\'s list names, each a number, and none for a file that is gone', () => {
-    const seconds = JSON.parse(readFileSync(new URL('../live/file-seconds.json', import.meta.url), 'utf8'))
-    const live = new Set(globSync('live/**/*.live.mjs', { cwd: REPO }))
+  it('names only live files that exist, each with a number of seconds', () => {
+    const seconds = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
+    const live = new Set(globSync(LIVE_GLOB, { cwd: REPO }))
     for (const [file, s] of Object.entries(seconds)) {
       assert.ok(live.has(file), `${file} is a live file`)
       assert.ok(Number.isFinite(s) && s >= 0, `${file} has a time`)

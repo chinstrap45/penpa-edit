@@ -137,7 +137,7 @@ async function fuzzCommand (args, target) {
 
 // Hunts, shrinks and checks the plant is found and shrunk to its action. `replays` also proves the tool's replay chain: the
 // printed command fails again on the same step, so does a reordered puzzle list. That is a property of the tool, so one test
-// pays for it (the `UI_PLANTS` one) and the others do not (#880).
+// pays for it and the others do not (#880).
 async function findsAndShrinks (target, error, { hunt = plantHunt(1), focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true, replays = false } = {}) {
   const { output, result: found } = await fuzzCommand([...hunt, ...focus.flatMap((area) => ['--focus', area])], target)
   assert.equal(found.failed, true, `the run finds the plant, got ${output}`)

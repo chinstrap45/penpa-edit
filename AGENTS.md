@@ -92,7 +92,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `live/` and `test/` files and skip-list paths runs each changed live test file and every live file that imports a changed
   module, directly or through others, plus every live file but the safety net's when a `docs/ui/` path is in it (its `.md`,
   `research/` and `adr/` paths add nothing, and none at all runs when nothing is picked). The UI fuzz's own test,
-  `live/ui-fuzz.live.mjs`, is in none of those sets unless a changed path is under `live/ui-fuzz/`, is `live/plants.mjs`, or is
+  `live/ui-fuzz.live.mjs`, is in none of those sets but the full one (no change, a failed detection, or a changed input of the fuzz) unless a changed path is under `live/ui-fuzz/`, is `live/plants.mjs`, or is
   the file itself, so a `docs/ui/` change does not run it; the nightly's full set does (Chris, 2026-12-20, #880). No change, or a detection that
   fails, runs the full set, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
