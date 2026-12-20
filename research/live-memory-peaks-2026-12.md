@@ -166,3 +166,7 @@ Sorted heaviest first (`answer-label` measured before the fix below; after it, 6
 `node live/run-live.mjs` under `job-run`: 3382M before (#849), 2625M after (3373 tests, all passing). The cap on the Seam and Narrowed lines of `AGENTS.md` goes from 5G to 4G (2625M plus 50% is 3938M).
 
 The next heaviest files, `top-bar` (1244M), `fuzz` (1040M) and `board-coordinates-text-look` (1007M), are left as they are: none holds contexts across a loop the way `answer-label` did, and a flag or a weighted concurrency would be a guess the table does not back.
+
+## Full run at 4, 6 and 8 files at once (#879)
+
+`node --test --test-concurrency=<cap>` over the full set, 3395 tests, all passing: 2650M at 4 (alphabetical order), 2769M at 4, 3849M at 6 and 4578M at 8 (both longest first). The cap on the Seam and Narrowed lines of `AGENTS.md` goes from 4G to 7G (4578M plus 50% is 6867M). Timings and method: `research/live-file-seconds-2026-12.md`.
