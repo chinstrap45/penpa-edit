@@ -1,4 +1,4 @@
-// The ruleset that makes the safety-net checks required on master (`.github/scripts/require-checks.sh`), read
+// The ruleset that makes the safety-net checks required on dev (`.github/scripts/require-checks.sh`), read
 // from its dry run: it requires exactly CI's jobs. Applying it is Chris's, once.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -21,14 +21,14 @@ function checkIds (file) {
 // The text of ci.yml's job `<id>`, up to the next job.
 const ciJob = (id) => readFileSync(path('.github/workflows/ci.yml'), 'utf8').match(new RegExp(`^ {2}${id}:\n[\\s\\S]*?(?=^ {2}[\\w#-]|(?![\\s\\S]))`, 'm'))?.[0] ?? ''
 
-describe('the master ruleset', () => {
-  it('targets master alone, with only the admin role able to bypass it', () => {
+describe('the dev ruleset', () => {
+  it('targets dev alone, with only the admin role able to bypass it', () => {
     assert.equal(ruleset.target, 'branch')
-    assert.deepEqual(ruleset.conditions.ref_name.include, ['refs/heads/master'])
+    assert.deepEqual(ruleset.conditions.ref_name.include, ['refs/heads/dev'])
     assert.deepEqual(ruleset.bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }])
   })
 
-  it('is strict: a PR must contain the current master before it merges (#221)', () => {
+  it('is strict: a PR must contain the current dev before it merges (#221)', () => {
     const { parameters } = ruleset.rules.find((r) => r.type === 'required_status_checks')
     assert.equal(parameters.strict_required_status_checks_policy, true)
   })

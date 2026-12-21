@@ -39,7 +39,7 @@ export function tree (files) {
 export function committedTree (files) {
   const dir = tree(files)
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
-  git('init', '-q', '-b', 'master')
+  git('init', '-q', '-b', 'dev')
   git('config', 'user.name', 'test')
   git('config', 'user.email', 'test@example.com')
   git('add', '-A')

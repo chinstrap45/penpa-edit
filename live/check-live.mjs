@@ -1,7 +1,7 @@
 // The post-deploy check (`npm run check:live`): that GitHub Pages serves what this checkout holds, and that the served solve page
 // opens. In turn: every file the built pages load is compared byte for byte, waiting for the deploy; the first gallery
 // puzzle is reloaded 60 times; every gallery puzzle is opened in both themes. It exits 1 on any failure.
-// Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>]   (from a checkout whose docs/ is origin/master's)
+// Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>]   (from a checkout whose docs/ is origin/dev's)
 import { spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -48,12 +48,12 @@ export async function siteFiles () {
 // Why `root`'s docs/ cannot stand for what the site should serve, or null.
 export function staleCheckout (root) {
   const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
-  const fetched = git('fetch', '--quiet', 'origin', 'master')
-  if (fetched.status !== 0) return `origin/master could not be fetched: ${(fetched.error?.message ?? fetched.stderr).trim()}`
-  const diff = git('diff', '--quiet', 'origin/master', '--', 'docs')
+  const fetched = git('fetch', '--quiet', 'origin', 'dev')
+  if (fetched.status !== 0) return `origin/dev could not be fetched: ${(fetched.error?.message ?? fetched.stderr).trim()}`
+  const diff = git('diff', '--quiet', 'origin/dev', '--', 'docs')
   if (diff.status === 0) return null
-  if (diff.status === 1) return "docs/ here is not origin/master's: run git pull --ff-only (and set local changes aside), then rerun"
-  return `docs/ could not be compared with origin/master: ${(diff.error?.message ?? diff.stderr).trim()}`
+  if (diff.status === 1) return "docs/ here is not origin/dev's: run git pull --ff-only (and set local changes aside), then rerun"
+  return `docs/ could not be compared with origin/dev: ${(diff.error?.message ?? diff.stderr).trim()}`
 }
 
 async function compare (url, file) {
@@ -177,7 +177,7 @@ async function main () {
     if (failures.length) process.exitCode = 1
   }
 
-  // Only the deployed site has to match origin/master; another `--url` serves whatever it was given.
+  // Only the deployed site has to match origin/dev; another `--url` serves whatever it was given.
   const behind = () => url === SITE ? staleCheckout(ROOT) : null
   const before = behind()
   if (before) throw new Error(before)

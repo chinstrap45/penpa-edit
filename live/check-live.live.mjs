@@ -66,11 +66,11 @@ test('a deploy that arrives while the check waits passes', async (t) => {
   assert.deepEqual(await checkFiles({ url, waitSeconds: 30, retrySeconds: 0, log }), [])
 })
 
-test('a checkout whose docs/ is not origin/master is refused', async (t) => {
+test('a checkout whose docs/ is not origin/dev is refused', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'check-live-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const [origin, clone] = [join(dir, 'origin'), join(dir, 'clone')]
-  const git = (cwd, ...args) => execFileSync('git', ['-c', 'init.defaultBranch=master', ...args], { cwd, stdio: 'pipe' })
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'init.defaultBranch=dev', ...args], { cwd, stdio: 'pipe' })
   const commit = async (text) => {
     await writeFile(join(origin, 'docs', 'page.html'), text)
     git(origin, 'add', '-A')
@@ -82,10 +82,10 @@ test('a checkout whose docs/ is not origin/master is refused', async (t) => {
   git(dir, 'clone', '-q', origin, clone)
   assert.equal(staleCheckout(clone), null)
   await commit('two')
-  assert.match(staleCheckout(clone), /docs\/ here is not origin\/master's/)
+  assert.match(staleCheckout(clone), /docs\/ here is not origin\/dev's/)
   git(clone, 'pull', '-q')
   await writeFile(join(clone, 'docs', 'page.html'), 'edited')
-  assert.match(staleCheckout(clone), /docs\/ here is not origin\/master's/)
+  assert.match(staleCheckout(clone), /docs\/ here is not origin\/dev's/)
   await rm(origin, { recursive: true })
   assert.match(staleCheckout(clone), /could not be fetched/)
 })

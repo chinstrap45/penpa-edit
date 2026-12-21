@@ -35,7 +35,7 @@ fi
   elif [[ $result == success ]]; then
     echo 'The nightly UI corpus succeeded but compared no recording, so it checked nothing.'
   elif [[ $result == failure ]]; then
-    echo 'The nightly UI corpus (every recording on the UI driver) failed on master.'
+    echo 'The nightly UI corpus (every recording on the UI driver) failed on dev.'
   else
     echo "The nightly UI corpus did not finish: its result was $result."
   fi
