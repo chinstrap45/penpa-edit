@@ -1,9 +1,9 @@
 // The solve page's UI fuzz (`live/ui-fuzz/`): a scripted action list holding every action kind runs clean, rules included,
 // on every puzzle of its set, `--focus` raises its area's share of the actions, a run whose time limit passes before its
 // first list gives no verdict, and `npm run fuzz:ui` on a page that throws on one action, or breaks a rule on one, finds
-// it, shrinks it and prints a replay command, puzzle and focus and all, that fails again on the same step, even on a
-// reordered puzzle list. A planted solve-UI bug (`UI_PLANTS`, `live/plants.mjs`) is found the same way, and the same seed
-// runs as many lists clean with no plant in.
+// it and shrinks it. A planted solve-UI bug (`UI_PLANTS`, `live/plants.mjs`) is found the same way, and that one test also
+// proves the replay chain once (#880): the printed command, puzzle and focus and all, fails again on the same step, even on
+// a reordered puzzle list, and the same seed runs as many lists clean with no plant in.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import fc from 'fast-check'
@@ -135,7 +135,10 @@ async function fuzzCommand (args, target) {
   return { output: lines.join('\n'), result }
 }
 
-async function findsAndReplays (target, error, { hunt = plantHunt(1), focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true } = {}) {
+// Hunts, shrinks and checks the plant is found and shrunk to its action. `replays` also proves the tool's replay chain: the
+// printed command fails again on the same step, so does a reordered puzzle list. That is a property of the tool, so one test
+// pays for it and the others do not (#880).
+async function findsAndShrinks (target, error, { hunt = plantHunt(1), focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true, replays = false } = {}) {
   const { output, result: found } = await fuzzCommand([...hunt, ...focus.flatMap((area) => ['--focus', area])], target)
   assert.equal(found.failed, true, `the run finds the plant, got ${output}`)
   assert.match(found.error, error)
@@ -144,6 +147,7 @@ async function findsAndReplays (target, error, { hunt = plantHunt(1), focus = PL
   assert.ok(found.actions.length <= HANDFUL, `shrunk to at most ${HANDFUL} actions, got ${found.actions.join('; ')}`)
   assert.ok(found.huntActions > found.actions.length, `the shrink cut the ${found.huntActions} actions the hunt found to fewer, got ${found.actions.length}`)
   assert.equal(found.step, found.actions.length, 'the failure is read after the last step of the shrunk list')
+  if (!replays) return found
 
   const command = /^replay: (.*)$/m.exec(output)?.[1]
   assert.ok(command, `the run prints a replay command, got ${output}`)
@@ -196,17 +200,17 @@ describe('the solve page\'s UI fuzz', () => {
     await runActionList({ openTarget: openTarget(browser()), puzzle: sudoku, actions: scriptedList([['resize', 0], ['resize', 1], ['reload', null]]) })
   })
 
-  it('finds a crash on a seeded run and prints a replay command that fails again on the same step', async () => {
-    await findsAndReplays(initScript(throwOnToolPickInPage), /planted tool pick/)
+  it('finds a crash on a seeded run and shrinks it', async () => {
+    await findsAndShrinks(initScript(throwOnToolPickInPage), /planted tool pick/)
     takePageErrors()
   })
 
-  it('finds a broken rule on a seeded run and prints a replay command that fails again on the same step', async () => {
-    await findsAndReplays(initScript(overlapOnToolPickInPage), /^rules? broken after step \d+ \(.*\): cards-do-not-overlap: Board and Pinned overlap/)
+  it('finds a broken rule on a seeded run and shrinks it', async () => {
+    await findsAndShrinks(initScript(overlapOnToolPickInPage), /^rules? broken after step \d+ \(.*\): cards-do-not-overlap: Board and Pinned overlap/)
   })
 
-  it('finds a broken rule that reads the step\'s action on a seeded run, and its replay fails again on the same step', async () => {
-    await findsAndReplays(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCVBN] left /, { hunt: plantHunt(3), focus: ['pinned'], last: /^press pin key [ZXCVBN]/, only: false })
+  it('finds a broken rule that reads the step\'s action on a seeded run and shrinks it', async () => {
+    await findsAndShrinks(initScript(swallowPinKeysInPage), /pin-keys-select-their-pin: pressing [ZXCVBN] left /, { hunt: plantHunt(3), focus: ['pinned'], last: /^press pin key [ZXCVBN]/, only: false })
   })
 
   it('names the column of a card moved by hand', async () => {
@@ -221,9 +225,9 @@ describe('the solve page\'s UI fuzz', () => {
   })
 
   for (const { kind, seed, gesture, last } of DESK_ACTIONS) {
-    it(`finds a gap planted on a ${kind} and replays it from its printed path`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
+    it(`finds a gap planted on a ${kind} and shrinks it`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
       const target = { setup: (context) => context.addInitScript(gapOnGestureInPage, gesture) }
-      await findsAndReplays(target, /columns-filled: the (left|right) column has a \d+ px gap above/, { hunt: plantHunt(seed), focus: ['layout'], last, only: false })
+      await findsAndShrinks(target, /columns-filled: the (left|right) column has a \d+ px gap above/, { hunt: plantHunt(seed), focus: ['layout'], last, only: false })
     })
   }
 
@@ -233,8 +237,8 @@ describe('the solve page\'s UI fuzz', () => {
   })
 
   for (const plant of UI_PLANTS) {
-    it(`finds the planted ${plant.id}, shrinks it, replays it on the same step, and passes on the same seed without it`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
-      const found = await findsAndReplays({ served: true, setup: await uiPlantSetup(plant) }, plant.caughtBy, { hunt: UI_PLANT_HUNT, focus: plant.focus, last: plant.last, only: false })
+    it(`finds the planted ${plant.id}, shrinks it, replays it on the same step and on a reordered puzzle list, and passes on the same seed without it`, { timeout: UI_PLANT_TIMEOUT_MS }, async () => {
+      const found = await findsAndShrinks({ served: true, setup: await uiPlantSetup(plant) }, plant.caughtBy, { hunt: UI_PLANT_HUNT, focus: plant.focus, last: plant.last, only: false, replays: true })
       const clean = await runFuzz({ openTarget: openTarget(browser(), { served: true }), puzzles, ...parseFuzzArgs(UI_PLANT_HUNT), focus: plant.focus, runs: found.runs })
       assert.equal(clean.failed, false, `with no plant the same seed passes, got ${clean.error}`)
       assert.equal(clean.runs, found.runs, 'with no plant the same seed runs every list up to the planted one')

@@ -79,23 +79,28 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 ## End-to-end seam
 
 - **Seam**: `npm run lint && npm test && npm run test:live:changed`. Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the default 4G cap, which counts the
-  Playwright browsers, killed it while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on 2026-12-19 (#849), and at 2625M once `answer-label.live.mjs` closed its pages as it went (#861, `research/live-memory-peaks-2026-12.md`), so 4G is that plus about 50%, rounded up (it now equals `job-run`'s default, and stays spelled out so the cap does not move with the default); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
+  Playwright browsers, killed it while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on 2026-12-19 (#849), and at 2625M once `answer-label.live.mjs` closed its pages as it went (#861, `research/live-memory-peaks-2026-12.md`), so 4G is that plus about 50%, rounded up (it now equals `job-run`'s default, and stays spelled out so the cap does not move with the default); 8 files at once peaked at 4578M and 6 at 3849M, over it (`research/live-file-seconds-2026-12.md`, #879); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
   over the `merge=ours` files, its scope read from git; before you change it, read its header. `npm test` runs the Node checks under
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
-  since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it:
+  since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it (and one exception, the UI fuzz's test):
   a change to an input of the engine side runs the full set, but `live/fuzz.live.mjs` only when a changed file is one of the
   fuzz's inputs (`class_p.js` and `solve_forward.js`, the fuzz and what it imports, the recordings, the harness); any other
   change with a path off the skip list outside `live/` and `test/` runs every live file but the engine side's; a change made
   only of skip-list paths outside `live/` and `test/` runs every live file but the safety net's; a change made only of
   `live/` and `test/` files and skip-list paths runs each changed live test file and every live file that imports a changed
   module, directly or through others, plus every live file but the safety net's when a `docs/ui/` path is in it (its `.md`,
-  `research/` and `adr/` paths add nothing, and none at all runs when nothing is picked). No change, or a detection that
+  `research/` and `adr/` paths add nothing, and none at all runs when nothing is picked). The UI fuzz's own test,
+  `live/ui-fuzz.live.mjs`, is in none of those sets but the full one (no change, a failed detection, or a changed input of the fuzz) unless a changed path is under `live/ui-fuzz/`, is `live/plants.mjs`, or is
+  the file itself, so a `docs/ui/` change does not run it; the nightly's full set does (Chris, 2026-12-20, #880). No change, or a detection that
   fails, runs the full set, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
-  Both cap node at `--test-concurrency=4` (`live/run-live.mjs` holds the live files' flags), so at most 4 test files run at once on
-  the shared box.
+  Both cap node at `--test-concurrency=5` (`live/run-live.mjs` holds the live files' flags), so at most 5 test files run at once on
+  the shared box, and start the files longest first from `live/file-seconds.json`, a file with no entry first (#879). CI (`CI` set) keeps 4 on
+  its 4-core runners. The measured full set: 1324 s at 4, 1098 s at 6, 1039 s at 8, with peaks 2650M, 3849M and 4578M; 5 is the most that fits the seam's 4G (3138M, 1236 s
+  of live files)
+  (`research/live-file-seconds-2026-12.md`); refresh the file's times from a full run after a change that moves a live file's time a lot.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.

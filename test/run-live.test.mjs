@@ -2,7 +2,7 @@
 // with another path off the skip list outside `live/` and `test/` every one but the engine side's, a change made only of
 // skip-list paths outside `live/` and `test/` every one but the safety net's, a change made only of `live/` and `test/`
 // files and skip-list paths the changed live test files and the importers of the changed modules (with every one but the
-// safety net's for a `docs/ui/` path), and the parts CI spreads them over hold each file once.
+// safety net's for a `docs/ui/` path, but the UI fuzz's test, which only its own paths pick: #880), and the parts CI spreads them over hold each file once.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -12,23 +12,24 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES } from '../live/run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
-const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES].sort()
+const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
 // What each live file imports, itself included: A and B import live/shared.mjs, C imports test/other.mjs, D nothing.
 const [A, B, C, D] = SOLVE_UI_FILES
 const REACH = new Map(ALL.map((file) => [file, new Set([file])]))
 REACH.get(A).add('live/shared.mjs')
 REACH.get(B).add('live/shared.mjs')
 REACH.get(C).add('test/other.mjs')
+REACH.get(UI_FUZZ_FILE).add('live/ui-fuzz/actions.mjs').add('live/ui-fuzz/rules.mjs').add('live/shared.mjs')
 
 const REPO = fileURLToPath(new URL('..', import.meta.url))
 const INPUTS = engineInputs(REPO, SAFETY_NET_FILES)
 const FUZZ_INPUTS = fuzzInputs(REPO, SAFETY_NET_FILES)
 const choose = (changed, reach = REACH) => chooseLiveFiles(changed, ALL, INPUTS, FUZZ_INPUTS, reach)
-const BUT_FUZZ = ALL.filter((file) => file !== FUZZ_FILE)
-const BUT_ENGINE = ALL.filter((file) => !ENGINE_FILES.includes(file))
+const BUT_FUZZ = ALL.filter((file) => file !== FUZZ_FILE && file !== UI_FUZZ_FILE)
+const BUT_ENGINE = ALL.filter((file) => !ENGINE_FILES.includes(file) && file !== UI_FUZZ_FILE)
 
 describe('chooseLiveFiles', () => {
   it('runs every live file but the safety net when each changed file is on the skip list outside live/ and test/', () => {
@@ -61,7 +62,7 @@ describe('chooseLiveFiles', () => {
   for (const path of ['docs/index.html', 'docs/js/progress_autosave.js', 'docs/js/libs/gif.worker.js',
     'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png', 'docs/js/images/new_year.jpg',
     'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs',
-    'live/plants.mjs', 'live/engine-replay-0.live.mjs']) {
+    'live/engine-replay-0.live.mjs']) {
     it(`runs every live file but the fuzz for a change to ${path}, and says why`, () => {
       const { files, reason } = choose([path])
       assert.deepEqual(files, BUT_FUZZ)
@@ -69,6 +70,20 @@ describe('chooseLiveFiles', () => {
       assert.match(reason, /no changed file is an input of the fuzz/)
     })
   }
+
+  it('runs the UI fuzz\'s test only for a path of its own, and every live file but the fuzz and the engine side\'s otherwise (#880)', () => {
+    const but = (...left) => ALL.filter((file) => !left.includes(file))
+    // live/plants.mjs is an input of the engine side, so the fuzz's files are left out of the full set it would pick otherwise.
+    assert.deepEqual(choose(['live/plants.mjs']).files, but(FUZZ_FILE))
+    assert.deepEqual(choose(['live/ui-fuzz/actions.mjs']).files, [UI_FUZZ_FILE])
+    assert.ok(!choose(['live/shared.mjs']).files.includes(UI_FUZZ_FILE), 'a helper the fuzz imports does not pick it')
+    assert.deepEqual(choose([UI_FUZZ_FILE]).files, [UI_FUZZ_FILE])
+    assert.ok(!choose(['docs/ui/pins.js']).files.includes(UI_FUZZ_FILE))
+    assert.ok(!choose(['docs/js/engine_bridge.js']).files.includes(UI_FUZZ_FILE))
+    assert.ok(choose(['docs/js/engine_bridge.js', 'live/ui-fuzz/rules.mjs']).files.includes(UI_FUZZ_FILE))
+    assert.ok(choose(['docs/ui/pins.js', 'live/ui-fuzz/rules.mjs']).files.includes(UI_FUZZ_FILE))
+    assert.ok(choose([]).files.includes(UI_FUZZ_FILE), 'the full set holds it')
+  })
 
   it('runs the full set when a change holds an input of the fuzz after another input of the engine side', () => {
     const { files, reason } = choose(['docs/js/progress_autosave.js', 'docs/js/class_p.js'])
@@ -257,6 +272,12 @@ describe('node live/run-live.mjs', () => {
     assert.match(said, /all on the skip list/)
   })
 
+  it('lists the files longest first, a file with no time before them all (#879)', () => {
+    const { dir } = scratchRepo()
+    writeFileSync(join(dir, 'live/zzz-new.live.mjs'), '// new\n')
+    assert.deepEqual(list(dir).lines, ['live/zzz-new.live.mjs', ENGINE, PINS, UI])
+  })
+
   it('runs only the live files importing an edited live helper, and names it', () => {
     const { dir, git } = scratchRepo()
     writeFileSync(join(dir, 'live/helper.mjs'), '// one\n')
@@ -420,5 +441,27 @@ describe('SAFETY_NET_FILES', () => {
       'live/ui-replay-4.live.mjs is not in SAFETY_NET_FILES',
       '5 UI part files on disk, 4 parts declared'
     ])
+  })
+})
+
+describe('startOrder', () => {
+  it('starts the longest file first, a file with no time before them all, and keeps ties in order', () => {
+    const seconds = { 'a.mjs': 5, 'b.mjs': 400, 'c.mjs': 5, 'd.mjs': 60 }
+    assert.deepEqual(startOrder(['a.mjs', 'b.mjs', 'c.mjs', 'd.mjs', 'new.mjs'], seconds), ['new.mjs', 'b.mjs', 'd.mjs', 'a.mjs', 'c.mjs'])
+  })
+
+  it('leaves the list it was given as it was', () => {
+    const files = ['a.mjs', 'b.mjs']
+    startOrder(files, { 'b.mjs': 9 })
+    assert.deepEqual(files, ['a.mjs', 'b.mjs'])
+  })
+
+  it('names only live files that exist, each with a number of seconds', () => {
+    const seconds = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
+    const live = new Set(globSync(LIVE_GLOB, { cwd: REPO }))
+    for (const [file, s] of Object.entries(seconds)) {
+      assert.ok(live.has(file), `${file} is a live file`)
+      assert.ok(Number.isFinite(s) && s >= 0, `${file} has a time`)
+    }
   })
 })

@@ -2,10 +2,14 @@
 // loads, or one the engine side's tests import or read) runs the full set, but the fuzz only when a changed file is an
 // input of the fuzz (`fuzzInputs`). Otherwise a change with a path off the skip list outside `live/` and `test/` runs
 // every live file but the engine side's, and a change made only of skip-list paths outside `live/` and `test/` every live
-// file but the safety net's. A change made only of `live/` and `test/` files and skip-list paths, at least one in `live/`
+// file but the safety net's. The UI fuzz's own test (`live/ui-fuzz.live.mjs`) is left out of every set but the full
+// one unless a changed path is under `live/ui-fuzz/`, is `live/plants.mjs`, or is the file itself: it tests the fuzz tool,
+// so a `docs/ui/` change does not pick it, and the nightly's full set runs it (Chris, 2026-12-20, #880). A change made only of `live/` and `test/` files and skip-list paths, at least one in `live/`
 // or `test/`, runs each changed live test file and every live file that imports or names a changed path, directly or
 // through others, plus every live file but the safety net's when a `docs/ui/` path changed (`importersOf`); its other
 // skip-list paths add nothing. An empty change, a run with no `--base`, and a detection that fails run the full set.
+// The files start longest first (`startOrder`, from `live/file-seconds.json`), at most `LIVE_CONCURRENCY` at once.
+// `--list` prints them in that order.
 // Usage: node live/run-live.mjs [--base <ref>] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
 //   --part <k>/<n>  runs the k-th of n parts
@@ -16,8 +20,14 @@ import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-// At most 4 files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
-export const NODE_TEST_FLAGS = ['--test-concurrency=4', '--test-timeout=60000']
+// At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
+// CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY (#879).
+const LOCAL_CONCURRENCY = 5
+const CI_CONCURRENCY = 4
+export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
+export const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
+// Each live file's seconds in a full run, the numbers `startOrder` sorts by (`research/live-file-seconds-2026-12.md`).
+export const FILE_SECONDS_PATH = new URL('./file-seconds.json', import.meta.url)
 export const LIVE_GLOB = 'live/**/*.live.mjs'
 
 // The safety net's live files, heaviest first, so `partOf` spreads the slowest across the parts.
@@ -44,6 +54,11 @@ export const ENGINE_PAGE = 'docs/index.html'
 
 export const FUZZ_FILE = 'live/fuzz.live.mjs'
 
+export const UI_FUZZ_FILE = 'live/ui-fuzz.live.mjs'
+
+// What picks the UI fuzz's test outside the full set: its own files, and the plants it plants.
+const isUiFuzzPath = (path) => path === UI_FUZZ_FILE || path === 'live/plants.mjs' || path.startsWith('live/ui-fuzz/')
+
 // The page scripts the fuzz reads itself: `class_p.js`, which it plants its bugs in, and `solve_forward.js`, which
 // `live/penpa-link.mjs` runs for `live/page.mjs`.
 const FUZZ_SCRIPTS = ['docs/js/class_p.js', 'docs/js/solve_forward.js']
@@ -61,6 +76,11 @@ export const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (isLiveTest(path) && !SAFETY_NET_FILES.includes(path))
 
+// `files` less the UI fuzz's test, unless a changed path is one of its own (see the header).
+const withUiFuzz = (changed, files) => changed.some(isUiFuzzPath) ? files : files.filter((file) => file !== UI_FUZZ_FILE)
+
+const UI_FUZZ_SAID = (changed) => changed.some(isUiFuzzPath) ? '' : ` and the UI fuzz's test (${UI_FUZZ_FILE})`
+
 // `reach` maps each live file among `allFiles` to the paths it imports or names, itself included (`liveReach`). Throws
 // when `reach` has no entry for a live file the change reaches the last rule with.
 export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
@@ -70,22 +90,22 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
     const fuzzed = changed.find((path) => isInput(path, fuzzSet))
     if (fuzzed) return { files: allFiles, reason: `${fuzzed} is an input of the engine side: the full set` }
     return {
-      files: allFiles.filter((file) => file !== FUZZ_FILE),
-      reason: `${input} is an input of the engine side and no changed file is an input of the fuzz: every live file but the fuzz`
+      files: withUiFuzz(changed, allFiles.filter((file) => file !== FUZZ_FILE)),
+      reason: `${input} is an input of the engine side and no changed file is an input of the fuzz: every live file but the fuzz${UI_FUZZ_SAID(changed)}`
     }
   }
   const off = changed.find((path) => !onSkipList(path) && !inHelperTree(path))
   if (off) {
     return {
-      files: allFiles.filter((file) => !ENGINE_FILES.includes(file)),
+      files: withUiFuzz(changed, allFiles.filter((file) => !ENGINE_FILES.includes(file))),
       reason: `${off} is off the skip list and no changed file is an input of the engine side: ` +
-        'every live file but the engine side\'s'
+        `every live file but the engine side's${UI_FUZZ_SAID(changed)}`
     }
   }
   if (!changed.some(inHelperTree)) {
     return {
-      files: allFiles.filter((file) => !SAFETY_NET_FILES.includes(file)),
-      reason: `the ${changed.length} changed files are all on the skip list: every live file but the safety net's`
+      files: withUiFuzz(changed, allFiles.filter((file) => !SAFETY_NET_FILES.includes(file))),
+      reason: `the ${changed.length} changed files are all on the skip list: every live file but the safety net's${UI_FUZZ_SAID(changed)}`
     }
   }
   return importersOf(changed, allFiles, reach)
@@ -99,7 +119,7 @@ function importersOf (changed, allFiles, reach) {
   const modules = changed.filter(inHelperTree)
   const ui = changed.find((path) => path.startsWith('docs/ui/'))
   const picked = new Map()
-  for (const file of allFiles) {
+  for (const file of withUiFuzz(changed, allFiles)) {
     const reached = reach.get(file)
     if (reached === undefined) throw new Error(`no import list for the live file ${file}`)
     const through = changed.includes(file)
@@ -202,6 +222,13 @@ export function fuzzInputs (root, liveFiles) {
   return withImports(root, [...FUZZ_SCRIPTS, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
 }
 
+// `files` longest first by `seconds`, so a long file does not start last and run alone at the end; a file with no entry
+// goes first, since nothing says it is short, and ties keep their order.
+export function startOrder (files, seconds) {
+  const of = (file) => seconds[file] ?? Infinity
+  return [...files].sort((a, b) => of(b) - of(a))
+}
+
 export function partOf (files, k, n) {
   const ordered = [...SAFETY_NET_FILES.filter((file) => files.includes(file)), ...files.filter((file) => !SAFETY_NET_FILES.includes(file))]
   return ordered.filter((_, i) => i % n === k - 1)
@@ -240,6 +267,7 @@ function main () {
     files = partOf(files, k, n)
     said += `, part ${k} of ${n}: ${files.length} files`
   }
+  files = startOrder(files, JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8')))
   console.error(said)
   if (values.list) {
     if (files.length) console.log(files.join('\n'))
