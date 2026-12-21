@@ -46,6 +46,7 @@ test/userscript.test.mjs merge=ours
 test/owned-files.test.mjs merge=ours
 test/issue-scripts.test.mjs merge=ours
 test/build-solve.test.mjs merge=ours
+test/build-site.test.mjs merge=ours
 test/package-scripts.test.mjs merge=ours
 test/stub-gh.mjs merge=ours
 test/run-live.test.mjs merge=ours

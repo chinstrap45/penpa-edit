@@ -35,6 +35,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to Penpa (chinstrap45 fork) button to `solve.html` (#364);
   `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550; the link's Row 1, column 1, `o`, #828); it also forwards a desktop solve link from index.html to `solve.html` and an edit link to `edit.html`, unless the link carries the mark the Penpa+ button adds (#376, #735). `penpaLink.isEditLink` is the one reader of an edit link, for that forward, `solve.html`'s send-on and the Setter page's Load: a link with no `m` is one, and a solve's Clone (`m=edit` with `l=solvedup`) is not, and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
+- **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
+  deploys: prod at the root, dev under `/dev/` (noindex) with its own copy of the Redirect script; no workflow runs it yet.
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).

@@ -1,0 +1,54 @@
+// Writes the folder GitHub Pages deploys (spec #887): the `main` checkout's `docs/` at the root, the `dev` checkout's
+// `docs/` under `dev/` with every page marked noindex, and at `dev/penpa-redirect.user.js` a copy of `dev`'s Redirect
+// script that sends links to the dev site and updates from it. Each line the copy changes must occur exactly once in the
+// script, so the copy can never update from prod or send links there.
+// Usage: node live/build-site.mjs <main checkout> <dev checkout> <out>   (`out` must not exist)
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+
+const USERSCRIPT = 'userscript/penpa-redirect.user.js'
+const NOINDEX = '<meta name="robots" content="noindex">'
+
+// Replaces the one line of `text` that `line` matches with `to(...match)`.
+function rewrite (text, name, line, to) {
+  const found = [...text.matchAll(new RegExp(line, 'gm'))].length
+  if (found !== 1) throw new Error(`${USERSCRIPT}: the ${name} line occurs ${found} times, not once`)
+  return text.replace(new RegExp(line, 'm'), to)
+}
+
+function devScript (text) {
+  // The prod address, read from the script's own FORK_URL line.
+  let prod
+  text = rewrite(text, 'const FORK_URL', /^( *const FORK_URL = ')([^'\r\n]*)'/.source, (all, start, url) => {
+    prod = url
+    return `${start}${url}dev/'`
+  })
+  const dev = `${prod}dev/`
+  text = rewrite(text, '@name', /^(\/\/ @name +[^\r\n]*)/.source, '$1 (dev)')
+  text = rewrite(text, '@updateURL', /^(\/\/ @updateURL +)[^\r\n]*/.source,
+    (all, start) => `// @match        ${prod}*\n// @exclude      ${dev}*\n${start}${dev}penpa-redirect.user.js`)
+  text = rewrite(text, '@downloadURL', /^(\/\/ @downloadURL +)[^\r\n]*/.source, `$1${dev}penpa-redirect.user.js`)
+  text = rewrite(text, 'const PENPA_URLS', /^( *const PENPA_URLS = \[[^\]\r\n]*)\]/.source, `$1, '${prod}']`)
+  // A dev address starts with the prod one, so the copy would catch its own pages. The added `/` takes in `.../dev`.
+  return rewrite(text, 'const penpa', /^( *const penpa = )(PENPA_URLS\.find[^\r\n]*)/.source,
+    "$1!(location.href.split(/[?#]/)[0] + '/').startsWith(FORK_URL) && $2")
+}
+
+const [main, devCheckout, out] = process.argv.slice(2)
+if (!out) throw new Error('usage: node live/build-site.mjs <main checkout> <dev checkout> <out>')
+
+// Made before anything is written, so a refusal leaves no folder to deploy.
+const script = devScript(await readFile(join(devCheckout, USERSCRIPT), 'utf8'))
+
+await mkdir(out)
+await cp(join(main, 'docs'), out, { recursive: true })
+const devDocs = join(out, 'dev')
+await cp(join(devCheckout, 'docs'), devDocs, { recursive: true })
+for (const name of await readdir(devDocs, { recursive: true })) {
+  if (!name.endsWith('.html')) continue
+  const path = join(devDocs, name)
+  const html = await readFile(path, 'utf8')
+  if (!/<head[\s>]/i.test(html)) throw new Error(`${path}: no <head> to mark noindex`)
+  await writeFile(path, html.replace(/<head(\s[^>]*)?>/i, `$&${NOINDEX}`))
+}
+await writeFile(join(devDocs, 'penpa-redirect.user.js'), script)
