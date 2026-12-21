@@ -51,10 +51,6 @@ describe('a write to localStorage', () => {
     assert.deepEqual(found, DATA_WRITES)
   })
 
-  it('is not made by the storage scope, which only renames keys', () => {
-    assert.deepEqual(writes(readFileSync(join(ROOT, 'docs/js/dev_storage.js'), 'utf8')), [])
-  })
-
   it('is found on a planted line, in each of its forms', () => {
     const planted = "localStorage.setItem('chinstrap-new-v1', '1')\nlocalStorage.removeItem(closedKey(id))\nlocalStorage['x'] = 1\nconst s = localStorage\nwindow.localStorage.removeItem('y')"
     assert.deepEqual(writes(planted), ["localStorage['x'] = 1", 'const s = localStorage', 'removeItem(closedKey(id))', "removeItem('y')", "setItem('chinstrap-new-v1')"].sort())

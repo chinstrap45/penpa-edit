@@ -13,10 +13,10 @@ const Identity = {
 
   incorrectMessage: 'Keep trying.',
 
-  // What the dev copy of the site says about itself (#892)
+  // What dev says about itself (#892)
   devTitleSuffix: ' (dev)',
-  devStripText: 'This is the dev copy of the site, for testing.',
-  devStripLinkText: 'Open this page on the real site',
+  devStripText: 'This is dev, for testing.',
+  devStripLinkText: 'Open this page on prod',
 
   // Usage Button Amendments
   addUsageButtons: {
@@ -36,7 +36,7 @@ const Identity = {
   }
 })()
 
-// The dev copy, under /penpa-edit/dev/ (dev_storage.js's check), says so (#892): its title ends with the suffix and a strip
+// Dev (dev_storage.js's check) says so (#892): its title ends with the suffix and a strip
 // at the top links the same address on prod.
 ;(function () {
   if (!window.devStorage.isDev) {
@@ -59,8 +59,8 @@ const Identity = {
     html.dev-site { --dev-strip-height: 28px; }
     html.dev-site body { box-sizing: border-box; padding-top: var(--dev-strip-height); }
     html.dev-site :is(.ui-root, .ui-paste-page, .boot, .boot-failure) { top: var(--dev-strip-height); }
-    .dev-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--dev-strip-height); z-index: 2001; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; background: #8a3b00; color: #fff; font: 600 13px/1 system-ui, sans-serif; }
-    .dev-strip a { color: #fff; text-decoration: underline; }
+    .dev-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--dev-strip-height); z-index: 2001; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; background: oklch(0.452 0.123 48); color: oklch(1 0 0); font: 600 13px/1 system-ui, sans-serif; }
+    .dev-strip a { color: oklch(1 0 0); text-decoration: underline; }
     /* The solve page's failure message hides the rest of the body. */
     html.dev-site.boot-failed body > .dev-strip { visibility: visible !important; }
   `
@@ -73,7 +73,7 @@ const Identity = {
   const link = document.createElement('a')
   link.textContent = Identity.devStripLinkText
   // A page rewrites its own address (a loaded link, the review page's picks), so the link is read again as it is reached.
-  const pointAtProd = () => { link.href = location.href.replace('/penpa-edit/dev/', '/penpa-edit/') }
+  const pointAtProd = () => { link.href = location.href.replace(window.devStorage.devPath, window.devStorage.prodPath) }
   pointAtProd()
   for (const type of ['pointerover', 'pointerdown', 'focus']) {
     link.addEventListener(type, pointAtProd)

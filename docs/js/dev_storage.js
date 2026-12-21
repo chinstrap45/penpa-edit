@@ -1,4 +1,4 @@
-// The test copy of the site, under /penpa-edit/dev/, keeps its own saved data (#888): it and prod share one origin, so on
+// Dev, under /penpa-edit/dev/, keeps its own saved data (#888): it and prod share one origin, so on
 // dev every localStorage and sessionStorage key, cookie name, Web Lock name and IndexedDB database name (localforage's,
 // which holds Solve progress and Saved puzzles) gets PREFIX. On prod nothing changes. It runs before every other script,
 // so nothing holds the unprefixed stores.
@@ -6,8 +6,11 @@
   'use strict'
 
   const PREFIX = 'chinstrap-dev.'
-  const isDev = location.hostname === 'chinstrap45.github.io' && location.pathname.startsWith('/penpa-edit/dev/')
-  window.devStorage = Object.freeze({ isDev })
+  const HOST = 'chinstrap45.github.io'
+  const PROD_PATH = '/penpa-edit/'
+  const DEV_PATH = `${PROD_PATH}dev/`
+  const isDev = location.hostname === HOST && location.pathname.startsWith(DEV_PATH)
+  window.devStorage = Object.freeze({ isDev, host: HOST, prodPath: PROD_PATH, devPath: DEV_PATH, prefix: PREFIX })
   if (!isDev) {
     return
   }

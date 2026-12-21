@@ -6,13 +6,14 @@
 // Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>] [--repo <checkout>]   (from a current checkout of dev:
 // the bytes are the two branches' own, the passes over the pages are this checkout's code)
 import { spawnSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { runInNewContext } from 'node:vm'
 import { chromium } from 'playwright'
 import { listedPuzzles } from './gallery-puzzles.mjs'
 import { barButton, settingsEntry } from './page.mjs'
@@ -24,9 +25,14 @@ const SITE = 'https://chinstrap45.github.io/penpa-edit/'
 // The branch each site serves. The builder is dev's, as in `.github/workflows/pages.yml`.
 const BRANCHES = ['main', 'dev']
 const DEV_SCRIPT = 'penpa-redirect.user.js'
-// The dev site's address and key prefix, as `docs/js/dev_storage.js` has them: a setting written before the page's scripts
-// run has to carry the prefix there.
-const DEV_STORAGE = { host: 'chinstrap45.github.io', path: '/penpa-edit/dev/', prefix: 'chinstrap-dev.' }
+// A setting written before the page's scripts run has to carry dev's key prefix there, so dev's host, path and prefix are
+// read from the script that owns them, run as on a page that is not dev.
+function devStorage () {
+  const window = {}
+  runInNewContext(readFileSync(new URL('js/dev_storage.js', DOCS), 'utf8'), { window, location: { hostname: '', pathname: '' } })
+  const { host, devPath, prefix } = window.devStorage
+  return { host, path: devPath, prefix }
+}
 const SIZE = { width: 1366, height: 768 }
 const FETCH_MS = 30000
 // How long a page that has opened is watched for a late error: a "nothing happened" window.
@@ -61,14 +67,13 @@ function git (repo, ...args) {
   return result.stdout.trim()
 }
 
-// Fetches both branches and returns the commit each is at.
 function fetchBranches (repo) {
   git(repo, 'fetch', '--quiet', 'origin', ...BRANCHES.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`))
   return BRANCHES.map((branch) => git(repo, 'rev-parse', `origin/${branch}`))
 }
 
 // Writes at `out`, which must not exist, what the site should serve now: `dev`'s builder run on the two branches as
-// `repo`'s origin has them. Returns their commits, for `movedBranches`.
+// `repo`'s origin has them.
 export async function expectedSite (repo, out) {
   const commits = fetchBranches(repo)
   const work = await mkdtemp(join(tmpdir(), 'check-live-tree-'))
@@ -136,7 +141,7 @@ async function newPage (browser, entries, setup) {
   await context.addInitScript(([entries, dev]) => {
     const prefix = location.hostname === dev.host && location.pathname.startsWith(dev.path) ? dev.prefix : ''
     for (const [key, value] of entries) localStorage.setItem(prefix + key, value)
-  }, [entries, DEV_STORAGE])
+  }, [entries, devStorage()])
   await setup?.(context)
   const page = await context.newPage()
   const errors = []

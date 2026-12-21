@@ -1,12 +1,13 @@
 // `live/build-site.mjs`: the folder Pages deploys, built from a `main` checkout and a `dev` checkout.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { tree } from './live-scratch.mjs'
 import { FORK_URL, REDIRECT_SCRIPT, UPSTREAM_URL, ZWEGNER_URL } from './redirect-urls.mjs'
 
 const BUILDER = fileURLToPath(new URL('../live/build-site.mjs', import.meta.url))
@@ -18,16 +19,6 @@ const NOINDEX = '<meta name="robots" content="noindex">'
 
 const scratch = mkdtempSync(join(tmpdir(), 'build-site-'))
 after(() => rmSync(scratch, { recursive: true, force: true }))
-
-// Writes `files` (path: text) under a new folder and returns it.
-function tree (files) {
-  const root = mkdtempSync(join(scratch, 'tree-'))
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true })
-    writeFileSync(join(root, path), text)
-  }
-  return root
-}
 
 function build (main, dev) {
   const out = join(mkdtempSync(join(scratch, 'out-')), 'site')
@@ -110,9 +101,16 @@ describe('the site builder', () => {
       for (const broken of [USERSCRIPT.replace(line, ''), USERSCRIPT.replace(line, '$&$&')]) {
         const run = build(sample('prod'), sample('dev', broken))
         assert.notEqual(run.status, 0, name)
-        assert.match(run.stderr, new RegExp(name.replace('@', '@')), name)
+        assert.match(run.stderr, new RegExp(name), name)
       }
     }
+  })
+
+  it('refuses a dev page with no <head> to mark noindex, naming it', () => {
+    const dev = tree({ 'docs/bare.html': '<p>bare</p>\n', 'userscript/penpa-redirect.user.js': USERSCRIPT })
+    const run = build(sample('prod'), dev)
+    assert.notEqual(run.status, 0)
+    assert.match(run.stderr, /bare\.html: no <head>/)
   })
 
   it('builds from the repo\'s own tree', () => {

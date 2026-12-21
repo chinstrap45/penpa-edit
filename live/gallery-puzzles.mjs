@@ -61,7 +61,6 @@ export function recordedEntries () {
 
 export const GALLERY_FILE = new URL('../docs/gallery-puzzles.js', import.meta.url)
 
-// The entries it holds, or those a served copy of it at `file` does.
 export function listedPuzzles (file = GALLERY_FILE) {
   const source = readFileSync(file, 'utf8')
   // eslint-disable-next-line no-new-func -- reads the list from the page's own script text

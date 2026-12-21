@@ -114,7 +114,7 @@ async function twoBranches (t) {
   git(origin, 'checkout', '-qb', 'dev')
   await commit('dev')
   git(dir, 'clone', '-q', origin, clone)
-  return { dir, origin, clone, git, commit }
+  return { dir, origin, clone, git }
 }
 
 test('what each site should serve is built from origin/main and origin/dev, not from the checkout', async (t) => {

@@ -1,5 +1,4 @@
-// The test copy of the site under `/dev/` keeps its own saved data (#888, docs/js/dev_storage.js) and says it is the test
-// copy (#892, docs/identity.js): one browser context is served `docs/` at both the prod and the `/dev/` address, so the two
+// Dev keeps its own saved data (#888, docs/js/dev_storage.js) and says it is dev (#892, docs/identity.js): one browser context is served `docs/` at both the prod and the `/dev/` address, so the two
 // share an origin, as on GitHub Pages.
 /* global SavedPuzzles, SolveProgress, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, axe -- the page defines them */
 import assert from 'node:assert/strict'
@@ -145,6 +144,13 @@ describe('the dev mark', () => {
       assert.equal(result.passed, 2, 'the words and the link were judged')
     })
   }
+
+  it('leaves the replay link the solve page writes naming /dev/', async (t) => {
+    const { open } = await openSite(t)
+    const page = await openSolve(open, DEV)
+    const link = await page.evaluate(() => engine.getReplayLink())
+    assert.ok(link.startsWith(DEV), link)
+  })
 
   it('leaves the links the Setter page writes naming /dev/', async (t) => {
     const { open } = await openSite(t)
