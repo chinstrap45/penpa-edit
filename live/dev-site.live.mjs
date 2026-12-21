@@ -1,14 +1,17 @@
-// The test copy of the site under `/dev/` keeps its own saved data (#888, docs/js/dev_storage.js): one browser context is
-// served `docs/` at both the prod and the `/dev/` address, so the two share an origin, as on GitHub Pages.
-/* global SavedPuzzles, SolveProgress, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY -- the page defines them */
+// The test copy of the site under `/dev/` keeps its own saved data (#888, docs/js/dev_storage.js) and says it is the test
+// copy (#892, docs/identity.js): one browser context is served `docs/` at both the prod and the `/dev/` address, so the two
+// share an origin, as on GitHub Pages.
+/* global SavedPuzzles, SolveProgress, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, axe -- the page defines them */
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
 import { FORK_URL } from '../test/redirect-urls.mjs'
-import { AKARI_SOLVE, openPenpa, serveDocs, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, animationsDone, openPenpa, serveDocs, setTheme, SITE_NAME, titledNumberLink, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
+const AXE_SOURCE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 
 const PROD = FORK_URL
 const DEV = `${PROD}dev/`
@@ -62,6 +65,94 @@ describe('the dev address', () => {
         assert.equal(await isDev(page), expected, base + name)
         await page.close()
       }
+    }
+  })
+})
+
+// By class: a popup of Penpa+'s hides the rest of the body from screen readers, and so from a role locator.
+const strip = (page) => page.locator('.dev-strip')
+const stripLink = (page) => strip(page).locator('a')
+// The query and `#` data each page is opened with; index.html's is no Penpa+ link, which it would forward to solve.html.
+const PAGE_DATA = [
+  ['index.html', '?keep=1#top'],
+  ['solve.html', AKARI_SOLVE],
+  ['edit.html', ''],
+  ['gallery.html', '?size=fill#top']
+]
+
+describe('the dev mark', () => {
+  for (const [name, data] of PAGE_DATA) {
+    it(`${name} on dev says dev and links the same page on prod; on prod it does not`, async (t) => {
+      const { open } = await openSite(t)
+      const dev = await open(`${DEV}${name}${data}`)
+      await strip(dev).waitFor()
+      assert.match(await strip(dev).innerText(), /dev/)
+      await settleTo(() => dev.evaluate(() => document.title.endsWith(' (dev)')), true, 'the title says dev')
+      // The page may rewrite its own address as it loads (gallery.html does); the link follows it.
+      await stripLink(dev).focus()
+      const address = dev.url()
+      assert.ok(address.startsWith(`${DEV}${name}`), address)
+      assert.equal(await stripLink(dev).getAttribute('href'), address.replace(DEV, PROD))
+
+      const prod = await open(`${PROD}${name}${data}`)
+      await prod.waitForFunction(() => document.title !== '')
+      assert.equal(await strip(prod).count(), 0)
+      assert.doesNotMatch(await prod.title(), /\(dev\)/)
+    })
+  }
+
+  it('keeps the query and # data in the link, and the link goes to prod', async (t) => {
+    const { open } = await openSite(t)
+    const page = await openSolve(open, DEV)
+    assert.equal(await stripLink(page).getAttribute('href'), `${PROD}solve.html${AKARI_SOLVE}`)
+    await stripLink(page).click()
+    await page.waitForURL(`${PROD}solve.html${AKARI_SOLVE}`)
+  })
+
+  it('stays on the title once the puzzle has named the tab', async (t) => {
+    const { open } = await openSite(t)
+    const link = await titledNumberLink(browser(), 'Lamps', 'Someone')
+    const page = await open(`${DEV}solve.html${link}`)
+    await waitForDesk(page)
+    await settleTo(() => page.title(), `Lamps by Someone - ${SITE_NAME} (dev)`)
+  })
+
+  it('sits above the desk, covering none of it', async (t) => {
+    const { open } = await openSite(t)
+    for (const page of [await openSolve(open, DEV), await openEdit(open, DEV)]) {
+      const stripBox = await strip(page).boundingBox()
+      assert.equal(stripBox.y, 0)
+      assert.equal((await page.locator('.ui-bar').boundingBox()).y, stripBox.height)
+      const desk = await page.locator('.ui-desk').boundingBox()
+      assert.ok(desk.y + desk.height <= page.viewportSize().height, 'the desk ends inside the window')
+    }
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`passes the contrast check in the ${theme} theme`, async (t) => {
+      const { open } = await openSite(t)
+      const page = await openSolve(open, DEV)
+      await setTheme(page, theme)
+      await animationsDone(page)
+      await page.addScriptTag({ path: AXE_SOURCE })
+      // The page's `body` is 0 high with `overflow: hidden`, which axe counts as clipping.
+      await page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
+      const result = await page.evaluate(async () => {
+        const { violations, passes } = await axe.run('.dev-strip', { runOnly: ['color-contrast'] })
+        return { violations: violations.flatMap((v) => v.nodes.map((n) => n.failureSummary)), passed: passes.flatMap((p) => p.nodes).length }
+      })
+      assert.deepEqual(result.violations, [])
+      assert.equal(result.passed, 2, 'the words and the link were judged')
+    })
+  }
+
+  it('leaves the links the Setter page writes naming /dev/', async (t) => {
+    const { open } = await openSite(t)
+    const page = await openEdit(open, DEV)
+    const links = await page.evaluate(() => Object.values(engine.getLinks()))
+    assert.equal(links.length, 5)
+    for (const link of links) {
+      assert.ok(link.startsWith(DEV), link)
     }
   })
 })
