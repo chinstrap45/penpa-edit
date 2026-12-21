@@ -2121,7 +2121,6 @@ async function load(urlParam, type = 'url', origurl = null) {
         pu.bg_image_data = JSON.parse(data);
         pu.load_bg_image_attrs();
     }
-    pu.link_size = Number(UserSettings.displaysize); // caneff: the fork writes the cell size the link came with (#883)
 
     // version save
     if (rtext[10]) {
