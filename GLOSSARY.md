@@ -3,6 +3,9 @@
 The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa+'s own UI and source (`swaroopg92/penpa-edit`).
 
 - **Penpa+**: the puzzle editor and solver at `https://swaroopg92.github.io/penpa-edit/`. Not "Penpa" alone, which names the older original.
+- **Prod**: the version of the fork's pages that solvers and setters get, at the site's root (`https://chinstrap45.github.io/penpa-edit/`). It changes only on a promotion.
+- **Dev**: the version of the fork's pages with every landed change, under the site's `/dev/`, where Chris runs changes before a promotion gives them to everyone.
+- **Promotion**: moving prod to exactly what dev holds, on Chris's word.
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
 - **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode (`index.html` on a desktop screen and `solve.html` send one there),
   with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
