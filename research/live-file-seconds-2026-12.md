@@ -25,6 +25,7 @@ so the walls carry that noise.
 | B | 4 | longest first | 1331 s (22 min 11 s) | 2769M | 6.16, 9.67, 11.07 |
 | C | 6 | longest first | 1098 s (18 min 18 s) | 3849M | 8.03, 10.89, 12.39 |
 | D | 8 | longest first | 1039 s (17 min 19 s) | 4578M | 8.04, 13.43, 15.39 |
+| E | 5 | longest first, `node live/run-narrowed.mjs --changed origin/master` under `job-run --memory 4G` | 1236 s (20 min 36 s) of live files, 3395 tests passing | 3138M | not kept |
 
 ## What it says
 
@@ -33,7 +34,7 @@ so the walls carry that noise.
   slow file from running alone at the end once the cap passes the number of long files.
 - 6 files saved 233 s (17%) over 4, and 8 saved 59 s more (4%) at 729M more peak. Load was 8 to 15 on the box before the
   runs, other work included, so 8's extra gain may be larger on a quiet box and smaller on a busy one.
-- 8 is the fastest of the three, and its peak fits `job-run --memory 7G` (4578M plus 50% is 6867M). `AGENTS.md` has 7G now.
+- 8 is the fastest of the three, but its 4578M does not fit the seam's `job-run --memory 4G`: drain's check of this PR ran 8 under the 4G of `master`'s `AGENTS.md` and `job-run` killed it. 6 (3849M) fits 4G by 6% only. The cap is 5 (run E, the seam's own command under 4G, 3138M), which keeps the cap at 4G. Raising the seam's cap to 7G for 8 files (4578M plus 50%) is the other way to take the 8; it needs the cap raised in `AGENTS.md` before the PR merges, since the pre-merge check reads `master`'s.
 - CI's `live` job keeps 4: its runners have 4 cores and it was not measured.
 
 ## Other times worth knowing

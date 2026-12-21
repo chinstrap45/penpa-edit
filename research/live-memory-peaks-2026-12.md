@@ -169,4 +169,4 @@ The next heaviest files, `top-bar` (1244M), `fuzz` (1040M) and `board-coordinate
 
 ## Full run at 4, 6 and 8 files at once (#879)
 
-`node --test --test-concurrency=<cap>` over the full set, 3395 tests, all passing: 2650M at 4 (alphabetical order), 2769M at 4, 3849M at 6 and 4578M at 8 (both longest first). The cap on the Seam and Narrowed lines of `AGENTS.md` goes from 4G to 7G (4578M plus 50% is 6867M). Timings and method: `research/live-file-seconds-2026-12.md`.
+`node --test --test-concurrency=<cap>` over the full set, 3395 tests, all passing: 2650M at 4 (alphabetical order), 2769M at 4, 3849M at 6 and 4578M at 8 (both longest first). The cap on the Seam and Narrowed lines of `AGENTS.md` stays 4G: 8 and 6 files do not fit it with a margin, so the live files run 5 at once, which peaked at 3138M under the 4G cap. Timings and method: `research/live-file-seconds-2026-12.md`.

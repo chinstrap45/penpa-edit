@@ -98,7 +98,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   Both cap node at `--test-concurrency=5` (`live/run-live.mjs` holds the live files' flags), so at most 5 test files run at once on
   the shared box, and start the files longest first from `live/file-seconds.json`, a file with no entry first (#879). CI (`CI` set) keeps 4 on
-  its 4-core runners. The measured full set: 1324 s at 4, 1098 s at 6, 1039 s at 8 and its cap-5 run below, with peaks 2650M, 3849M and 4578M
+  its 4-core runners. The measured full set: 1324 s at 4, 1098 s at 6, 1039 s at 8, with peaks 2650M, 3849M and 4578M; 5 is the most that fits the seam's 4G (3138M, 1236 s
+  of live files)
   (`research/live-file-seconds-2026-12.md`); refresh the file's times from a full run after a change that moves a live file's time a lot.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
