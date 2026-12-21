@@ -53,7 +53,8 @@ describe('the npm ci hook', () => {
     })
   }
 
-  it('tells the agent to remove the link only, never with -r', () => {
+  it('tells the agent to install only for a lock-file change, and to remove the link only, never with -r', () => {
+    assert.match(decide('npm ci', linked).reason, /Only when this branch changes package-lock\.json/)
     assert.match(decide('npm ci', linked).reason, /rm node_modules/)
     assert.match(decide('npm ci', linked).reason, /never rm -r/)
   })
