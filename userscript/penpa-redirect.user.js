@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Penpa+ to ChinStrap
 // @namespace    https://github.com/chinstrap45/penpa-edit
-// @version      1.3.0
+// @version      1.4.0
 // @description  Opens every Penpa+ link on the chinstrap45 fork, with the same query and # data; a solve link opens on its solve page.
 // @match        https://swaroopg92.github.io/penpa-edit/*
 // @match        https://zwegner.github.io/penpa-edit/*
 // @run-at       document-start
 // @grant        none
-// @updateURL    https://raw.githubusercontent.com/chinstrap45/penpa-edit/master/userscript/penpa-redirect.user.js
-// @downloadURL  https://raw.githubusercontent.com/chinstrap45/penpa-edit/master/userscript/penpa-redirect.user.js
+// @updateURL    https://raw.githubusercontent.com/chinstrap45/penpa-edit/main/userscript/penpa-redirect.user.js
+// @downloadURL  https://raw.githubusercontent.com/chinstrap45/penpa-edit/main/userscript/penpa-redirect.user.js
 // ==/UserScript==
 
 (function () {
