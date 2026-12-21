@@ -149,7 +149,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   by the engine API at the split.
 - **MVP gap**: a bridge behaviour that has to read or patch Penpa+'s internals, marked so in its comment with the reason;
   the engine API must do it natively at the split.
-- **Engine API**: the calls and events the solve UI uses to read and drive the engine. It starts as the Bridge's
+- **Engine API**: the calls and events the solve page and the Setter page use to read and drive the engine. It starts as the Bridge's
   interface; the split re-implements it over the engine's own code. Not a second interface the UI is ported to.
 - **Canonical state**: the engine's state written out the same way every time, so two replays can be compared line by
   line; timestamps and timers are left out. It holds the answer layer, and outside Solve mode also the Problem layer and
