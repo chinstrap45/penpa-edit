@@ -204,6 +204,7 @@ describe('the engine driver', () => {
   it('reports a duplicate link whose page never loads', { timeout: 90000 }, async () => {
     const { report } = await replay(browser(), { header: { source: query }, steps: [] }, {
       id: 'noload',
+      loadTimeout: 3000,
       setup: (context) => context.addInitScript(() => {
         if (location.hash.includes('l=solvedup')) Object.defineProperty(window, 'onload', { set () {}, get () { return null } })
       })

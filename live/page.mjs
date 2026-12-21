@@ -93,8 +93,8 @@ export const waitForSettingsLoaded = (page) =>
 // each load is a navigation, so the page's globals start over, and its storage and cookies start empty, as a new
 // context's do. `served`, `setup` and `contextOptions` are `openPenpa`'s, but `setup` runs once, on the context, and any
 // cookie or storage it leaves is cleared before each load like the rest. `load(query)` returns the page once `pu`
-// exists and the errors raised since that load began; `close()` closes the page's context.
-export async function openReloader (browser, { served = false, setup, contextOptions } = {}) {
+// exists and the errors raised since that load began (`loadTimeout` ms to wait for it, Playwright's default when unset); `close()` closes the page's context.
+export async function openReloader (browser, { served = false, setup, contextOptions, loadTimeout } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions })
   await context.addInitScript(wipeStorageInPage)
   const page = await context.newPage()
@@ -108,7 +108,7 @@ export async function openReloader (browser, { served = false, setup, contextOpt
       errors = []
       pageErrors.push(errors)
       await page.goto(penpaAddress(served) + markedForPenpa(query))
-      await page.waitForFunction(() => typeof pu !== 'undefined')
+      await page.waitForFunction(() => typeof pu !== 'undefined', undefined, { timeout: loadTimeout })
       return { page, errors }
     },
     close: () => context.close()
