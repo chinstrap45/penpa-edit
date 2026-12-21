@@ -74,7 +74,8 @@
     const original = Puzzle.prototype.__export_text_shared
     Puzzle.prototype.__export_text_shared = function (...args) {
       const real = { size: this.size, canvasx: this.canvasx, canvasy: this.canvasy }
-      const size = Math.min(real.size, PENPA_CELL_SIZE_MAX)
+      // The size the puzzle came with, whatever the board is fitted or zoomed to (#883).
+      const size = Math.min(this.link_size, PENPA_CELL_SIZE_MAX)
       // Scaled through the cell count, `canvasx / size`: index.html reads the canvas size with parseInt, and scaling by
       // `size / real.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
       return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
@@ -1715,7 +1716,8 @@
       resetPuzzleFields()
       const before = pu
       // The page may draw cells past what Penpa+'s own New grid takes (create_newboard refuses a size over PENPA_CELL_SIZE_MAX, in silence); the reload refits.
-      withFields(UserSettings, { _displaysize: Math.min(UserSettings._displaysize, PENPA_CELL_SIZE_MAX) }, () => create_newboard())
+      // A grid made here has Penpa+'s own cell size, which every link of it writes (#883).
+      withFields(UserSettings, { _displaysize: PENPA_NORMAL_CELL_SIZE }, () => create_newboard())
       if (pu === before) {
         throw new Error(`engine.newGrid: Penpa+ made no ${type} grid from ${JSON.stringify(given)}`)
       }
@@ -1787,10 +1789,6 @@
       const message = backgroundRefusal(wanted)
       if (message !== null) {
         return { shown: false, message }
-      }
-      if (!pu.bg_image_data.url) {
-        // The numbers are in the cell size the image is first set at, and stay in it when the board is fitted to the window (#874).
-        pu.bg_image_size = pu.size
       }
       const sameImage = wanted.url === pu.bg_image_data.url && isImageReady(pu.bg_image)
       if (!sameImage) {
