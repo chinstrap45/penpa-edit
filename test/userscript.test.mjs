@@ -72,7 +72,7 @@ describe('the Redirect script', () => {
     assert.doesNotMatch(description, /ChinStrap\b|caneff/i)
   })
 
-  it('matches upstream\'s and zwegner\'s pages, runs at document start and updates from the raw file on master', () => {
+  it('matches upstream\'s and zwegner\'s pages, runs at document start and updates from the raw file on main', () => {
     const header = headerOf()
     assert.deepEqual(matchesOf(), [UPSTREAM + '*', ZWEGNER + '*'])
     assert.equal(header['run-at'], 'document-start')
