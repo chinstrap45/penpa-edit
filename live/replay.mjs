@@ -755,11 +755,11 @@ function handlerCallsOf (entries) {
 // board, loaded in another page booted afresh for it (`roundTrips`), must give the same board, less what the link drops
 // by design (a setter's recording is round-tripped through its edit link); `roundTripped` lists the steps of those checkpoints. A replay that does not end on the recording's final board
 // is reported too; otherwise `report` is null. `served`, `solve`, `edit` and `setup` go to `openPenpa`, and `served` and
-// `setup` to `roundTrips` for the duplicate's page. With `coverage`, it also returns `handlerCalls`: each `mouse_*` and `key_*` handler of `class_p.js`
+// `setup` to `roundTrips` for the duplicate's page, which also takes `loadTimeout` (ms to wait for it to load, default Playwright's). With `coverage`, it also returns `handlerCalls`: each `mouse_*` and `key_*` handler of `class_p.js`
 // with the times the steps called it. `errors` holds every page error and `console.error` of the replay's page.
 export async function replay (browser, recording, {
   id = 'recording', expected, served = false, setup, driver = engineDriver, against = AGAINST_EXPECTED, coverage = false,
-  solve = false, edit = false, fullRoundTrips: full = fullRoundTrips()
+  solve = false, edit = false, fullRoundTrips: full = fullRoundTrips(), loadTimeout
 } = {}) {
   const setter = isSetterRecording(recording)
   const withoutLinkDrops = setter ? withoutEditLinkDrops : withoutDuplicateDrops
@@ -780,7 +780,7 @@ export async function replay (browser, recording, {
   if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false })
   const read = () => readPage(page)
   const apply = driver.start(page, recording.steps)
-  const trips = roundTrips(browser, openOptions)
+  const trips = roundTrips(browser, { ...openOptions, loadTimeout })
   const reports = []
   const roundTripped = []
   const startRoundTrip = async (n, state) => {
