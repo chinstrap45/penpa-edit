@@ -23,6 +23,7 @@ docs/js/saved_puzzles.js merge=ours
 docs/js/chinstrap_button.js merge=ours
 docs/js/solve_forward.js merge=ours
 docs/js/settings_store.js merge=ours
+docs/js/dev_storage.js merge=ours
 docs/js/penpa_layer.js merge=ours
 docs/js/puzzlink_import.js merge=ours
 docs/solve.html merge=ours
