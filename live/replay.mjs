@@ -766,7 +766,6 @@ export async function replay (browser, recording, {
   // The solved message opens from a 20 ms `setTimeout` in `check_solution`, so under the paused clock it never opens.
   const openOptions = {
     served,
-    loadTimeout,
     solve,
     edit,
     contextOptions: CONTEXT_OPTIONS,
@@ -781,7 +780,7 @@ export async function replay (browser, recording, {
   if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false })
   const read = () => readPage(page)
   const apply = driver.start(page, recording.steps)
-  const trips = roundTrips(browser, openOptions)
+  const trips = roundTrips(browser, { ...openOptions, loadTimeout })
   const reports = []
   const roundTripped = []
   const startRoundTrip = async (n, state) => {

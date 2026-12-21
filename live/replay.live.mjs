@@ -201,7 +201,8 @@ describe('the engine driver', () => {
   })
 
   // `main.js`'s `onload` boots the page; the duplicate's page never runs it, so `pu` never exists there.
-  it('reports a duplicate link whose page never loads', { timeout: 90000 }, async () => {
+  // The test's own timeout is under the 30 s default wait, so a `loadTimeout` that does not reach the load fails it.
+  it('reports a duplicate link whose page never loads', { timeout: 20000 }, async () => {
     const { report } = await replay(browser(), { header: { source: query }, steps: [] }, {
       id: 'noload',
       loadTimeout: 3000,
