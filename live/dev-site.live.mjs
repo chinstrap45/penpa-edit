@@ -73,7 +73,6 @@ describe('what one address saves', () => {
       const writer = await openSolve(open, fromUrl)
       await writer.evaluate(() => {
         window.settingsStore.set('rulesText', 21)
-        window.setCookie('responsive_mode', '1', 30)
       })
       await settleTo(() => writer.evaluate(() => engine.saveProgress()), true)
       const key = await writer.evaluate(async () => (await localforage.keys()).find((name) => name.startsWith(SolveProgress.key(''))))
@@ -86,6 +85,9 @@ describe('what one address saves', () => {
 
       // The Setter page reads, since a solve page on the same puzzle would save progress of its own as it loads.
       const reader = await openEdit(open, toUrl)
+      // Written once both pages are up: Penpa+ rewrites its cookies as a page loads.
+      await writer.evaluate(() => window.setCookie('responsive_mode', '1', 30))
+      assert.equal(await writer.evaluate(() => window.getCookie('responsive_mode')), '1', 'the writer reads its own cookie')
       assert.deepEqual(await reader.evaluate((progressKey) => Promise.all([
         window.settingsStore.get('rulesText') ?? null,
         localforage.getItem(progressKey),
@@ -108,8 +110,12 @@ describe('what one address saves', () => {
     const { page, open } = await openSite(t)
     await page.evaluate(() => localStorage.setItem('penpa_prod', 'kept'))
     const dev = await openSolve(open, DEV)
-    await dev.evaluate(async () => {
+    const listed = await dev.evaluate(() => {
       localStorage.setItem('penpa_dev', 'gone')
+      return Object.keys(localStorage).filter((key) => key.includes('penpa_'))
+    })
+    assert.deepEqual(listed, ['penpa_dev'])
+    await dev.evaluate(async () => {
       await PenpaProgress.clearAllPuzzles()
     })
     assert.equal(await dev.evaluate(() => localStorage.getItem('penpa_dev')), null)
