@@ -261,7 +261,6 @@ describe('the Setter page\'s Background image at another cell size', () => {
   })
   afterEach(async () => { await Promise.all(opened.splice(0).map(({ context }) => context.close())) })
 
-    const LINK_SIZE = PENPA_NORMAL_CELL_SIZE
   // Placed so that the image's edges are away from the grid's lines at every cell size a window fits.
   const PLACE = { x: 28, y: 47, width: 76, height: 76 }
 
@@ -280,7 +279,7 @@ describe('the Setter page\'s Background image at another cell size', () => {
     // The link this page writes puts the image at the same place against the grid when Penpa+ opens it.
     const again = await second.page.evaluate(() => engine.getLinks().edit)
     const third = await open(again)
-    assert.equal(await cellSize(third.page), LINK_SIZE, 'Penpa+ opens it at the size the link came with')
+    assert.equal(await cellSize(third.page), PENPA_NORMAL_CELL_SIZE, 'Penpa+ opens it at the size the link came with')
     const kept = await backgroundData(third.page)
     assert.deepEqual([kept.x, kept.y, kept.width, kept.height], Object.values(numbers))
     await checkEdges(third.page, kept, 1)
@@ -321,10 +320,10 @@ describe('the Setter page\'s Background image at another cell size', () => {
   it('writes Penpa+\'s own cell size for a grid made on the page', async () => {
     await first.page.evaluate(() => engine.newGrid('square', { columns: 5, rows: 5 }))
     // The page reloads on the new grid, so a read made in the middle of it fails and is read again.
-    await settleTo(() => first.page.evaluate(() => typeof pu !== 'undefined' && pu.link_size).catch(() => null), LINK_SIZE)
+    await settleTo(() => first.page.evaluate(() => typeof pu !== 'undefined' && pu.link_size).catch(() => null), PENPA_NORMAL_CELL_SIZE)
     const link = await first.page.evaluate(() => engine.getLinks().edit)
     const penpa = await open(link.slice(link.indexOf('#')))
-    assert.equal(await cellSize(penpa.page), LINK_SIZE)
+    assert.equal(await cellSize(penpa.page), PENPA_NORMAL_CELL_SIZE)
   })
 
   it('keeps the numbers a change of another field is made at, when the page is at another size', async () => {
