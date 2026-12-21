@@ -65,11 +65,11 @@
     }
   }
 
-  // What index.html reads back is a puzzle link and the `displaysize` cookie. Each is written as Penpa+
-  // would write it at PENPA_CELL_SIZE_MAX, since index.html clamps a larger size with its max-size message and sizes the
-  // board's canvas from `canvasx / size`.
+  // What index.html reads back is a puzzle link and the `displaysize` cookie. A link is written at the cell size the puzzle came
+  // with (`link_size`, #883), never the size the board is fitted to; the cookie at the fitted size, at most PENPA_CELL_SIZE_MAX,
+  // since index.html clamps a larger size with its max-size message. It sizes the board's canvas from `canvasx / size`.
   // MVP gap: this assumes every link and the stored progress text come out of Puzzle.__export_text_shared and the cookie out of
-  // UserSettings.attemptSave; a new way out of the page would carry the large size.
+  // UserSettings.attemptSave; a new way out of the page would carry the fitted size.
   function exportAtPenpaSize () {
     const original = Puzzle.prototype.__export_text_shared
     Puzzle.prototype.__export_text_shared = function (...args) {
@@ -1715,8 +1715,7 @@
       write(given)
       resetPuzzleFields()
       const before = pu
-      // The page may draw cells past what Penpa+'s own New grid takes (create_newboard refuses a size over PENPA_CELL_SIZE_MAX, in silence); the reload refits.
-      // A grid made here has Penpa+'s own cell size, which every link of it writes (#883).
+      // A grid made here has Penpa+'s own cell size, which every link of it writes (#883); the reload refits the board to the window.
       withFields(UserSettings, { _displaysize: PENPA_NORMAL_CELL_SIZE }, () => create_newboard())
       if (pu === before) {
         throw new Error(`engine.newGrid: Penpa+ made no ${type} grid from ${JSON.stringify(given)}`)

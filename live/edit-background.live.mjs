@@ -3,17 +3,33 @@
 // Driven by clicks; the board is read from the canvas's own pixels, and the edit link is reopened on `index.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, openPenpa, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { barButton, linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+
+// Penpa+'s own cell size, which a link made without one says.
+const PENPA_NORMAL_CELL_SIZE = 38
 
 // A cell of the 6×6 board, shaded black on the Problem layer, so the image has something of the grid to be behind or in front of.
 const GIVEN_AT = 7
 const ANSWER_AT = 14
 
 function boardLinkInPage (given) {
+  document.getElementById('nb_size1').value = 6
+  document.getElementById('nb_size2').value = 6
+  create_newboard()
+  pu.mode_set('surface')
+  pu.undoredo_counter++
+  pu.set_surface(pu.centerlist[given], 4)
+  const url = pu.maketext()
+  return url.slice(url.indexOf('#'))
+}
+
+// The same board made at another cell size, which a link of it then holds.
+function boardLinkAtSizeInPage ({ given, size }) {
+  UserSettings.displaysize = size
   document.getElementById('nb_size1').value = 6
   document.getElementById('nb_size2').value = 6
   create_newboard()
@@ -245,8 +261,8 @@ describe('the Setter page\'s Background image at another cell size', () => {
   })
   afterEach(async () => { await Promise.all(opened.splice(0).map(({ context }) => context.close())) })
 
-  // Penpa+'s own cell size, which the board of a link is made at here.
-  const LINK_SIZE = 38
+    const LINK_SIZE = PENPA_NORMAL_CELL_SIZE
+  // Placed so that the image's edges are away from the grid's lines at every cell size a window fits.
   const PLACE = { x: 28, y: 47, width: 76, height: 76 }
 
   it('opens a link at a cell size other than the page\'s fit with the image in its place against the grid, and writes one that does too', async () => {
@@ -270,25 +286,36 @@ describe('the Setter page\'s Background image at another cell size', () => {
     await checkEdges(third.page, kept, 1)
   })
 
-  it('writes the size the link came with from each page, at each window size', async () => {
-    await first.page.evaluate((values) => engine.setBackground(values), { url: image, ...PLACE })
-    const withImage = await first.page.evaluate(() => engine.getLinks().edit)
+  it('writes the size the link came with from the Setter page and the solve page, at each window size', async () => {
+    const CAME_WITH = 45 // not Penpa+'s own, so a page that always wrote that one fails
+    const link = await linkFromNewBoard(browser(), boardLinkAtSizeInPage, { given: GIVEN_AT, size: CAME_WITH })
+    const maker = await open(link.slice(link.indexOf('#')), { edit: true, contextOptions: DESK_SIZE })
+    await waitForDesk(maker.page)
+    await maker.page.evaluate((values) => engine.setBackground(values), { url: image, ...PLACE })
+    const links = await maker.page.evaluate(() => ({ edit: engine.getLinks().edit, solve: engine.getLinks().solve }))
     const fits = new Set()
     for (const viewport of [{ width: 900, height: 700 }, { width: 1700, height: 1000 }]) {
-      const page = await open(withImage, { edit: true, contextOptions: { viewport } })
-      await waitForDesk(page.page)
-      fits.add(await cellSize(page.page))
-      const links = await page.page.evaluate(() => ({ edit: engine.getLinks().edit, solve: pu.maketext_solve() }))
-      for (const link of Object.values(links)) {
-        const penpa = await open(link.slice(link.indexOf('#')))
-        assert.equal(await cellSize(penpa.page), LINK_SIZE)
+      const setter = await open(links.edit, { edit: true, contextOptions: { viewport } })
+      await waitForDesk(setter.page)
+      const solver = await openSolvePage(browser(), links.solve.slice(links.solve.indexOf('#')), { contextOptions: { viewport } })
+      opened.push(solver)
+      fits.add(await cellSize(setter.page))
+      fits.add(await cellSize(solver.page))
+      const written = [
+        await setter.page.evaluate(() => engine.getLinks().edit),
+        await setter.page.evaluate(() => pu.maketext_solve()),
+        await solver.page.evaluate(() => pu.maketext_solve())
+      ]
+      for (const written1 of written) {
+        const penpa = await open(written1.slice(written1.indexOf('#')))
+        assert.equal(await cellSize(penpa.page), CAME_WITH)
         const kept = await backgroundData(penpa.page)
         assert.deepEqual([kept.x, kept.y, kept.width, kept.height], Object.values(PLACE))
         await checkEdges(penpa.page, kept, 1)
       }
     }
-    assert.equal(fits.size, 2, 'the two windows fit different cell sizes')
-    assert.equal(fits.has(LINK_SIZE), false, 'neither fits the size the link came with')
+    assert.equal(fits.has(CAME_WITH), false, 'no window fits the size the link came with')
+    assert.equal(fits.size > 1, true, 'the windows fit different cell sizes')
   })
 
   it('writes Penpa+\'s own cell size for a grid made on the page', async () => {
@@ -312,14 +339,14 @@ describe('the Setter page\'s Background image at another cell size', () => {
     await checkEdges(second.page, before, r)
   })
 
-  it('writes an image of its own size at the size the link is written at', async () => {
-    await first.page.evaluate((values) => engine.setBackground(values), { url: image, x: 28, y: 47 })
+  it('draws an image with no size of its own at its own size in the link\'s cell size', async () => {
+    await first.page.evaluate((values) => engine.setBackground(values), { url: image, x: PLACE.x, y: PLACE.y })
     const withImage = await first.page.evaluate(() => engine.getLinks().edit)
     const second = await open(withImage, { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(second.page)
     const numbers = numbersOf(await second.page.evaluate(() => engine.getBackground()))
     const OWN = 10 // the picture's width and height
-    // The link holds no size for it, and each page draws the picture at its own size in the link's cell size.
+    // The link holds no size for it, so Penpa+ draws it as it is, and each page draws the picture at its own size in the link's cell size.
     await checkEdges(second.page, { ...numbers, width: OWN, height: OWN }, await drawnScale(second.page))
   })
 })
@@ -360,5 +387,20 @@ describe('the Setter page\'s "Show solution" box', () => {
     await switchTo('Problem')
     await settleTo(() => shaded(ANSWER_AT), false)
     assert.equal(await box().isChecked(), false)
+  })
+})
+
+describe('index.html\'s Display size', () => {
+  it('still writes its own size into a link', async () => {
+    const { page, context } = await openPenpa(browser())
+    try {
+      const size = await page.evaluate(() => {
+        UserSettings.displaysize = 60
+        return Number(pu.__export_text_shared(false).split(',')[3])
+      })
+      assert.equal(size, 60)
+    } finally {
+      await context.close()
+    }
   })
 })

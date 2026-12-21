@@ -121,8 +121,7 @@ class Puzzle {
             mask_white: true,
         };
         this.bg_image_canvas = null;
-        // caneff: the cell size the puzzle came with, and the one a link of the fork writes (#883); bg_image_data's x, y, width and
-        // height are in it, and the board is drawn at another size when it is fitted to the window (#874)
+        // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in (#874, #883)
         this.link_size = Number(UserSettings.displaysize);
 
         // Drawing position
