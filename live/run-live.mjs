@@ -22,7 +22,7 @@ import { parseArgs } from 'node:util'
 
 // At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
 // CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY (#879).
-const LOCAL_CONCURRENCY = 8
+const LOCAL_CONCURRENCY = 5
 const CI_CONCURRENCY = 4
 export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
 export const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
