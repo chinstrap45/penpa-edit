@@ -4,7 +4,8 @@
 // ubuntu runners ship it), never a copy downloaded while the lint runs (Chris, 2026-11-24).
 // Usage: node live/lint.mjs   (from the repo root; exits non-zero on a finding, a missing tool or an empty scope)
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -42,10 +43,13 @@ export function lintScope (root) {
   }
 }
 
-function bin (root, name) {
-  const path = join(root, 'node_modules/.bin', name)
-  if (!existsSync(path)) throw new Error(`${name} is not installed (${path}): run npm ci`)
-  return path
+// Node's own lookup, which goes up from `root`: a worktree under the primary checkout finds the primary's copy.
+function standardScript (root) {
+  try {
+    return createRequire(join(root, 'package.json')).resolve('standard/bin/cmd.cjs')
+  } catch (error) {
+    throw new Error('standard is not installed: run npm ci once in the primary checkout, which its worktrees share', { cause: error })
+  }
 }
 
 // StandardJS ignores every path under a dot-directory (`.github/`), and no flag lifts that for a named file, so
@@ -53,16 +57,16 @@ function bin (root, name) {
 const underDotDirectory = (file) => file.split('/').slice(0, -1).some((part) => part.startsWith('.'))
 
 function standard (root, files) {
-  const tool = bin(root, 'standard')
+  const tool = standardScript(root)
   const direct = files.filter((file) => !underDotDirectory(file))
   const failures = []
   if (direct.length) {
-    const out = spawnSync(tool, direct, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+    const out = spawnSync(process.execPath, [tool, ...direct], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
     if (out.error || out.status !== 0) failures.push(out.error?.message ?? out.stdout + out.stderr)
   }
   for (const file of files.filter(underDotDirectory)) {
     const source = readFileSync(join(root, file), 'utf8')
-    const out = spawnSync(tool, ['--stdin'], { cwd: root, input: source, encoding: 'utf8' })
+    const out = spawnSync(process.execPath, [tool, '--stdin'], { cwd: root, input: source, encoding: 'utf8' })
     if (out.error || out.status !== 0) failures.push((out.error?.message ?? out.stdout + out.stderr).replaceAll('<text>', file))
   }
   return failures

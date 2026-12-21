@@ -7,7 +7,8 @@ import { resolve } from 'node:path'
 import { parseCall, someSegment, writeDeny } from './command-parser.mjs'
 
 const REASON = '`npm ci` through a symlinked node_modules empties the primary checkout\'s node_modules, which every ' +
-  'worktree shares. Run `rm node_modules` first (the link only, never rm -r), then npm ci.'
+  'worktree shares. Use that shared install. Only when this branch changes package-lock.json: run `rm node_modules` first ' +
+  '(the link only, never rm -r), then npm ci.'
 const CI = new Set(['ci', 'clean-install', 'ic', 'install-clean', 'isntall-clean'])
 
 // False only when `path` is known not to be a link: absent, or read and found not to be one.

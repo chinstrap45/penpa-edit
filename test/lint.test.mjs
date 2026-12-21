@@ -1,8 +1,10 @@
 // The lint (`live/lint.mjs`): its scope is read from `.gitattributes`, never from a second list, and a missing
 // tool fails it.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, extname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { NOT_LINTED, isNotLinted, lintScope, ownedFiles, runLint } from '../live/lint.mjs'
@@ -16,9 +18,8 @@ function scratch (files, owned) {
 
 // Links the repo's installed StandardJS in; shellcheck is the system's, found on PATH.
 function withTools (dir) {
-  mkdirSync(join(dir, 'node_modules/.bin'), { recursive: true })
-  symlinkSync(join(ROOT, 'node_modules/standard'), join(dir, 'node_modules/standard'))
-  symlinkSync(join(ROOT, 'node_modules/.bin/standard'), join(dir, 'node_modules/.bin/standard'))
+  mkdirSync(join(dir, 'node_modules'), { recursive: true })
+  symlinkSync(dirname(createRequire(import.meta.url).resolve('standard/package.json')), join(dir, 'node_modules/standard'))
   return dir
 }
 
@@ -113,10 +114,18 @@ describe('runLint', () => {
     assert.match(runLint(dir).join('\n'), /\.github\/scripts\/g\.mjs:1:\d+: Extra semicolon/)
   })
 
+  it('takes StandardJS from the checkout a worktree sits in when the worktree has none', () => {
+    const primary = withTools(scratch({ 'live/a.mjs': BAD_JS, 'live/ok.sh': CLEAN_SH }, ['live/**']))
+    const worktree = join(primary, '.claude/worktrees/w')
+    execFileSync('git', ['worktree', 'add', '-q', '-b', 'w', worktree], { cwd: primary })
+    assert.ok(!existsSync(join(worktree, 'node_modules')))
+    assert.match(runLint(worktree).join('\n'), /a\.mjs:1:\d+: Extra semicolon/)
+  })
+
   it('fails when a tool is not installed', () => {
     const dir = scratch({ 'live/a.mjs': CLEAN_JS, 'live/ok.sh': CLEAN_SH }, ['live/**'])
     assert.ok(!existsSync(join(dir, 'node_modules')))
-    assert.match(runLint(dir).join('\n'), /standard is not installed/)
+    assert.match(runLint(dir).join('\n'), /standard is not installed: run npm ci once in the primary checkout/)
   })
 
   it('fails when shellcheck is not on PATH, names the install command, and still reports StandardJS findings', () => {
