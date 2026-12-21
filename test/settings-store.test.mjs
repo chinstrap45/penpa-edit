@@ -1,5 +1,7 @@
 // A fork setting is written only through the settings store (docs/js/settings_store.js, #826). Every other write to
 // localStorage in our pages' scripts is data, and listed here: a new one fails until it is listed, or moved into the store.
+// The storage scope (docs/js/dev_storage.js, #888) writes no key of its own: on the `/dev/` copy of the site it prefixes the
+// key of every write listed here, and of the store's, and on prod each keeps the name it is listed under.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,6 +49,10 @@ describe('a write to localStorage', () => {
     const found = Object.fromEntries(files.map((file) => [file, writes(readFileSync(join(ROOT, file), 'utf8'))])
       .filter(([, list]) => list.length))
     assert.deepEqual(found, DATA_WRITES)
+  })
+
+  it('is not made by the storage scope, which only renames keys', () => {
+    assert.deepEqual(writes(readFileSync(join(ROOT, 'docs/js/dev_storage.js'), 'utf8')), [])
   })
 
   it('is found on a planted line, in each of its forms', () => {

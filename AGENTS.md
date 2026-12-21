@@ -27,7 +27,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
   and the name the pages speak in; `docs/js/settings_store.js` is the one
   localStorage store of every fork setting (#826), put inline in the head of `solve.html` and `edit.html` by the build, so `index.html`
-  does not load it; a fork setting goes through it, and `test/settings-store.test.mjs` lists the other localStorage writes; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
+  does not load it; a fork setting goes through it, and `test/settings-store.test.mjs` lists the other localStorage writes; `docs/js/dev_storage.js` is the storage scope (#888), the first script of every page: under `/penpa-edit/dev/` it prefixes every localStorage and sessionStorage key, cookie name, Web Lock name and IndexedDB database name, so dev and prod share no saved data (they share an origin), and prod's names are untouched; `window.devStorage.isDev` says which a page is, and the build puts it inline in `solve.html` and `edit.html`; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
   change notice, the autosave and the recorder subscribe to, none of them patching `Puzzle` for it (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
   (the script's header says how, #431); `docs/edit.html` is the Setter page (#724, spec #723), built by the same script from `solve.html` with `EDIT_EDITS`, never edited by hand: the same `engine_bridge.js` and
   `docs/ui/` (plus the setter's own cards and dialogs, which only it loads) run it with `window.solvePage.setterPage` set, which keeps an edit link in Edit mode and the clock, solved state, saved progress and crop off (`engine.isSetterPage`, `getLayer`, `setLayer`), and `openPenpa`'s `edit: true` opens it; `docs/gallery.html`, `docs/gallery.js` and
@@ -69,7 +69,7 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and `AGENTS.md`
   when it needs prose, and `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html` and
-  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html`. The directive finds `index.html` and
+  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `index.html` and
   `solve.html` only for a script that already exists.
 
 ## Coding standards
