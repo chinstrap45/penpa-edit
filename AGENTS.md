@@ -36,7 +36,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to Penpa (chinstrap45 fork) button to `solve.html` (#364);
   `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550; the link's Row 1, column 1, `o`, #828); it also forwards a desktop solve link from index.html to `solve.html` and an edit link to `edit.html`, unless the link carries the mark the Penpa+ button adds (#376, #735). `penpaLink.isEditLink` is the one reader of an edit link, for that forward, `solve.html`'s send-on and the Setter page's Load: a link with no `m` is one, and a solve's Clone (`m=edit` with `l=solvedup`) is not, and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
-  deploys: prod at the root, dev under `/dev/` (noindex) with its own copy of the Redirect script; no workflow runs it yet.
+  deploys: prod at the root, dev under `/dev/` (noindex) with its own copy of the Redirect script; `pages.yml` runs it (§ CI).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).
@@ -112,11 +112,15 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
-  - The post-deploy step after every merge drain or `/implement` makes, from a
-    checkout whose `docs/` is `origin/dev`'s (`live/check-live.mjs`, #810): it waits for GitHub Pages to serve, byte for
-    byte, the built pages and the files they and their style sheets name, reloads one Review page puzzle 60 times, and opens
-    every Review page puzzle in both themes. It exits 1 on any failure.
+  - The post-deploy step after every merge drain or `/implement` makes, from a current checkout of `dev`
+    (`live/check-live.mjs`, #810, #893). It fetches `origin/main` and `origin/dev` and builds what Pages should serve from
+    them, so the checkout's own `docs/` is not compared; the passes over the pages are the checkout's code. On the root
+    (`main`) and on `/dev/` (`dev`) it waits for GitHub Pages to serve, byte for byte, the built pages and the files they
+    and their style sheets name, and dev's Redirect script, then reloads one Review page puzzle 60 times and opens every
+    Review page puzzle in both themes. It exits 1 on any failure, naming the site.
 - **CI**:
+  - `.github/workflows/pages.yml` deploys both sites with GitHub Actions on every push to `main` or `dev` and by hand: it
+    checks out both branches and runs `dev`'s `live/build-site.mjs` (#893).
   - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `dev`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
   - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set and files one issue on a failure, or comments on the open one (#268).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324).

@@ -1,0 +1,51 @@
+name: Pages
+
+# One Pages site from two branches (spec #887): main is prod, at the root, and dev is under /dev/. live/build-site.mjs writes both
+# from the two checkouts. The github-pages environment must allow both branches.
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: prod
+      - uses: actions/checkout@v6
+        with:
+          ref: dev
+          path: dev
+      # The builder loads no package, so nothing is installed.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node dev/live/build-site.mjs prod dev _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

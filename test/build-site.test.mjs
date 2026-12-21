@@ -1,7 +1,7 @@
 // `live/build-site.mjs`: the folder Pages deploys, built from a `main` checkout and a `dev` checkout.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -123,5 +123,27 @@ describe('the site builder', () => {
       assert.match(run.read(`dev/${name}`), /<meta name="robots" content="noindex">/, name)
     }
     assert.deepEqual(headerOf(run.read('dev/penpa-redirect.user.js'), 'updateURL'), [DEV_SCRIPT_URL])
+  })
+})
+
+describe('the Pages workflow', () => {
+  const workflow = () => readFileSync(join(REPO, '.github/workflows/pages.yml'), 'utf8')
+
+  it('runs on a push to main or dev and by hand, and deploys with Actions', () => {
+    assert.match(workflow(), /^on:\n {2}push:\n {4}branches: \[main, dev\]\n {2}workflow_dispatch:\n/m)
+    assert.match(workflow(), /uses: actions\/upload-pages-artifact@v\d+\n {8}with:\n {10}path: _site\n/)
+    assert.match(workflow(), /uses: actions\/deploy-pages@v\d+\n/)
+    assert.match(workflow(), /^ {2}pages: write\n {2}id-token: write\n/m)
+  })
+
+  it('checks out both branches and builds them with dev\'s live/build-site.mjs', () => {
+    const checkouts = [...workflow().matchAll(/uses: actions\/checkout@v\d+\n {8}with:\n {10}ref: (\S+)\n {10}path: (\S+)\n/g)]
+    assert.deepEqual(checkouts.map(([, ref, path]) => [ref, path]), [['main', 'prod'], ['dev', 'dev']])
+    const command = workflow().match(/^ +- run: (node .*)$/m)[1]
+    const cwd = mkdtempSync(join(scratch, 'run-'))
+    for (const name of ['prod', 'dev']) symlinkSync(REPO, join(cwd, name))
+    const run = spawnSync('bash', ['-c', command], { cwd, encoding: 'utf8' })
+    assert.equal(run.status, 0, run.stderr)
+    assert.match(readFileSync(join(cwd, '_site/dev/penpa-redirect.user.js'), 'utf8'), /\(dev\)/)
   })
 })
