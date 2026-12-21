@@ -121,8 +121,8 @@ class Puzzle {
             mask_white: true,
         };
         this.bg_image_canvas = null;
-        // caneff: the cell size bg_image_data's x, y, width and height are in; null draws them as they are (#874)
-        this.bg_image_size = null;
+        // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in (#874, #883)
+        this.link_size = Number(UserSettings.displaysize);
 
         // Drawing position
         this.mouse_mode = "";
@@ -12804,12 +12804,13 @@ class Puzzle {
         this.update_bg_image_url();
     }
 
-    // caneff: how many times the image's numbers are drawn larger than they are written, as the cell size has changed since (#874)
+    // caneff: how many times the image's numbers are drawn larger than they are written, as the cell size has changed since (#874, #883)
     bg_image_scale() {
-        return this.bg_image_size ? this.size / this.bg_image_size : 1;
+        return this.size / this.link_size;
     }
 
-    // caneff: bg_image_data with its place and size in the current cell size, which is what a link says the size is (#874)
+    // caneff: bg_image_data with its place and size in the current cell size, which is what a link says the size is (#874); the fork's
+    // pages write the link's own size, so there it changes nothing (#883), and index.html's Display size still does
     bg_image_data_at_size() {
         let data = Object.assign({}, this.bg_image_data);
         let scale = this.bg_image_scale();
