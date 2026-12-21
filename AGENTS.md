@@ -1,6 +1,6 @@
 # penpa-edit (caneff's fork of Penpa+)
 
-Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages from `master:/docs` at `https://chinstrap45.github.io/penpa-edit/`.
+Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages at `https://chinstrap45.github.io/penpa-edit/`: prod (branch `main`) at the root, dev (branch `dev`, the default) under `/dev/`.
 The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
 The plan is the `/wayfinder` map on the tracker. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here (Chris,
@@ -13,7 +13,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   guessing, document new code). Rules 1-3 hold here; rule 4 yields to `CODING_STANDARDS.md` rule 6 (a description stays where it
   adds a fact). A worker meets rule 3's "ask" by stopping and reporting to its controller (Chris, 2026-11-24).
 - **Upstream**: the `upstream` remote is `swaroopg92/penpa-edit`, branch `master`. Nothing merges it on a schedule (Chris,
-  2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `master`, never a rebase, run as
+  2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `dev`, never a rebase, run as
   `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
   where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
   file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
@@ -50,6 +50,9 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
 ## Agent skills
 
+- **Prod and dev** (spec #887): work lands on `dev`, the default branch: every PR, spec branch and auto-shipped doc. `main` is prod
+  and moves only on a promotion, on Chris's word, by the shared procedure in the flow docs (caneff/agent-skills#3132).
+  **Prod branch**: `main`
 - **Dispatch cap**: a controller has at most 6 workers out at once, and at most 2 whose tickets change the same file under `docs/js/`.
 
 ### Issue tracker
@@ -86,7 +89,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
-  since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it (and one exception, the UI fuzz's test):
+  since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it (and one exception, the UI fuzz's test):
   a change to an input of the engine side runs the full set, but `live/fuzz.live.mjs` only when a changed file is one of the
   fuzz's inputs (`class_p.js` and `solve_forward.js`, the fuzz and what it imports, the recordings, the harness); any other
   change with a path off the skip list outside `live/` and `test/` runs every live file but the engine side's; a change made
@@ -106,19 +109,19 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
-- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
+- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
   - The post-deploy step after every merge drain or `/implement` makes, from a
-    checkout whose `docs/` is `origin/master`'s (`live/check-live.mjs`, #810): it waits for GitHub Pages to serve, byte for
+    checkout whose `docs/` is `origin/dev`'s (`live/check-live.mjs`, #810): it waits for GitHub Pages to serve, byte for
     byte, the built pages and the files they and their style sheets name, reloads one Review page puzzle 60 times, and opens
     every Review page puzzle in both themes. It exits 1 on any failure.
 - **CI**:
-  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `master`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `master` every night with the full set and files one issue on a failure, or comments on the open one (#268).
+  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `dev`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set and files one issue on a failure, or comments on the open one (#268).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) for 30 minutes on a fresh seed each night, and files one `bug` + `needs-info` issue per new failure title or comments on the open one (#234); its manual dispatch has a `dry_run` input that prints the issues instead.
-  - `.github/scripts/require-checks.sh` makes both jobs required on `master` and strict (#221: a PR must contain the current master, else GitHub reports it BEHIND), with the admin role able to bypass.
+  - `.github/scripts/require-checks.sh` makes both jobs required on `dev` and strict (#221: a PR must contain the current dev, else GitHub reports it BEHIND), with the admin role able to bypass.
 - **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
   fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
   controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update

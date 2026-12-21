@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # The admin role bypasses the ruleset, so caneff's own direct pushes still land. The rule is strict: a PR must contain
-# the current master before it merges, so GitHub reports a PR whose base is older BEHIND, not CLEAN, until master is
+# the current dev before it merges, so GitHub reports a PR whose base is older BEHIND, not CLEAN, until dev is
 # merged in and CI passes again. Run by Chris; an existing ruleset of the same name is updated, not duplicated.
 set -euo pipefail
-name='master: safety-net checks'
+name='dev: safety-net checks'
 ruleset=$(cat <<EOF_JSON
 {
   "name": "$name",
   "target": "branch",
   "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["refs/heads/master"], "exclude": [] } },
+  "conditions": { "ref_name": { "include": ["refs/heads/dev"], "exclude": [] } },
   "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }],
   "rules": [{
     "type": "required_status_checks",

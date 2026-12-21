@@ -72,7 +72,7 @@ describe('the recordings hook in a worker session', () => {
     `rm ${RECORDINGS_DIR}genre/box.expected.json`,
     'rm -r live',
     `git checkout HEAD~1 -- ${RECORDINGS_DIR}genre/box.expected.json`,
-    'git checkout origin/master -- live',
+    'git checkout origin/dev -- live',
     'git restore --source=HEAD~1 live/'
   ]) {
     it(`denies Bash: ${command}`, () => {

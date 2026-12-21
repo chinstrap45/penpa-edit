@@ -36,7 +36,7 @@ function isGreater (a, b) {
 // Throws when `head` differs from `base` other than in its @version line, and its @version is not above `base`'s.
 function assertVersionBumped (base, head) {
   if (withoutVersion(base) === withoutVersion(head)) return
-  assert.ok(isGreater(versionOf(head), versionOf(base)), `the script changed but @version stays ${versionOf(head)} (master: ${versionOf(base)})`)
+  assert.ok(isGreater(versionOf(head), versionOf(base)), `the script changed but @version stays ${versionOf(head)} (dev: ${versionOf(base)})`)
 }
 
 describe('the Redirect script', () => {
@@ -54,9 +54,11 @@ describe('the Redirect script', () => {
     assertVersionBumped(script('1.2.0', 'a()'), script('1.2.0', 'a()'))
   })
 
-  it('has a version above the one on origin/master when it differs from master\'s', () => {
-    const onMaster = execFileSync('git', ['show', 'origin/master:userscript/penpa-redirect.user.js'], { encoding: 'utf8' })
-    assertVersionBumped(onMaster, readFileSync(REDIRECT_SCRIPT, 'utf8'))
+  // origin/HEAD is the default branch, dev. Not origin/dev by name: a clone that has not switched over holds a ref of
+  // that name from upstream's old branch, which has no Redirect script.
+  it('has a version above the one on dev when it differs from dev\'s', () => {
+    const onDev = execFileSync('git', ['show', 'origin/HEAD:userscript/penpa-redirect.user.js'], { encoding: 'utf8' })
+    assertVersionBumped(onDev, readFileSync(REDIRECT_SCRIPT, 'utf8'))
   })
 
   // A manager tells scripts apart by @namespace plus @name, so a new name would install a second copy beside the old one (#643).

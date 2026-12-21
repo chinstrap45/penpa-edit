@@ -267,7 +267,7 @@ describe('node live/run-live.mjs', () => {
   it('runs every live file but the safety net for an edit under docs/ui/, and says why', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
-    const { lines, said } = list(dir, '--base', 'master')
+    const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [PINS])
     assert.match(said, /all on the skip list/)
   })
@@ -305,7 +305,7 @@ describe('node live/run-live.mjs', () => {
   it('runs the full set for an edit to a script the page loads, and names it', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    const { lines, said } = list(dir, '--base', 'master')
+    const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /docs\/js\/class_p\.js is an input of the engine side/)
   })
@@ -313,7 +313,7 @@ describe('node live/run-live.mjs', () => {
   it('runs every live file but the engine side\'s for an edit to a script the page does not load', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// two\n')
-    const { lines, said } = list(dir, '--base', 'master')
+    const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [PINS, UI])
     assert.match(said, /docs\/js\/engine_bridge\.js is off the skip list and no changed file is an input/)
   })
@@ -322,7 +322,7 @@ describe('node live/run-live.mjs', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// two\n')
     writeFileSync(join(dir, 'docs/index.html'), '<script>load(["./js/class_p.js", "./js/engine_bridge.js"])</script>\n')
-    assert.match(list(dir, '--base', 'master').said, /is an input of the engine side/)
+    assert.match(list(dir, '--base', 'dev').said, /is an input of the engine side/)
   })
 
   it('runs the fuzz only when the change reaches one of its inputs', () => {
@@ -331,15 +331,15 @@ describe('node live/run-live.mjs', () => {
     git('add', '-A')
     git('commit', '-q', '-m', 'fuzz')
     writeFileSync(join(dir, 'docs/js/new.js'), '// new\n')
-    assert.deepEqual(list(dir, '--base', 'master').lines, [ENGINE, PINS, UI])
+    assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    assert.deepEqual(list(dir, '--base', 'master').lines, [ENGINE, FUZZ_FILE, PINS, UI])
+    assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, FUZZ_FILE, PINS, UI])
   })
 
   it('counts an untracked file as changed', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/new.js'), '// new\n')
-    const { lines, said } = list(dir, '--base', 'master')
+    const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /docs\/js\/new\.js is an input of the engine side/)
   })
@@ -348,7 +348,7 @@ describe('node live/run-live.mjs', () => {
     const { dir, git } = scratchRepo()
     git('mv', 'docs/js/class_p.js', 'docs/ui/class_p.js')
     git('commit', '-q', '-m', 'move')
-    assert.match(list(dir, '--base', 'master~1').said, /docs\/js\/class_p\.js is an input of the engine side/)
+    assert.match(list(dir, '--base', 'dev~1').said, /docs\/js\/class_p\.js is an input of the engine side/)
   })
 
   it('runs the full set with no --base, and names it', () => {
@@ -362,7 +362,7 @@ describe('node live/run-live.mjs', () => {
     const { dir } = scratchRepo()
     symlinkSync(tmpdir(), join(dir, 'node_modules'))
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
-    assert.deepEqual(list(dir, '--base', 'master').lines, [PINS])
+    assert.deepEqual(list(dir, '--base', 'dev').lines, [PINS])
   })
 
   it('runs the full set when the base cannot be read, and says why', () => {
@@ -376,7 +376,7 @@ describe('node live/run-live.mjs', () => {
     const { dir } = scratchRepo()
     rmSync(join(dir, 'docs/index.html'))
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
-    const { lines, said } = list(dir, '--base', 'master')
+    const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /change detection failed .*docs\/index\.html.*: the full set/)
   })

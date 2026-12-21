@@ -23,6 +23,10 @@ branch.
 Any feature and bug fix branch should have descriptive names that indicate what
 enhancements are being done.
 
+<!-- caneff: our own section, kept apart from upstream's text to keep merges clean -->
+## This fork's branches
+The section above is upstream's, about upstream's repository. In `chinstrap45/penpa-edit`, work lands on `dev`, the default branch; `main` is prod and moves only on a promotion.
+
 ## Contributing new feature
 
 * Fork/clone the latest repository
