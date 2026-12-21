@@ -112,9 +112,10 @@ describe('what one address saves', () => {
     const dev = await openSolve(open, DEV)
     const listed = await dev.evaluate(() => {
       localStorage.setItem('penpa_dev', 'gone')
-      return Object.keys(localStorage).filter((key) => key.includes('penpa_'))
+      const byIndex = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      return [Object.keys(localStorage), byIndex].map((keys) => keys.filter((key) => key.includes('penpa_')))
     })
-    assert.deepEqual(listed, ['penpa_dev'])
+    assert.deepEqual(listed, [['penpa_dev'], ['penpa_dev']])
     await dev.evaluate(async () => {
       await PenpaProgress.clearAllPuzzles()
     })
