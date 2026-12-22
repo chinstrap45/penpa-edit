@@ -110,7 +110,7 @@ export async function downloadRecording (page) {
 }
 
 // The header's `commit`: the short sha of the checkout a recording was made on. It reads HEAD because CI's live job has no
-// `origin/master` ref to take a merge base with.
+// `origin/dev` ref to take a merge base with.
 export function engineCommit () {
   return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8', cwd: new URL('.', import.meta.url) }).trim()
 }

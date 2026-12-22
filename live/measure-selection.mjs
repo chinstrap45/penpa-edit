@@ -4,7 +4,7 @@
 //     its own `node --test`, and records its wall seconds and, through `live/selection-coverage.mjs`, the `docs/ui/` scripts
 //     its pages execute and the functions of each. A file already in `--out` is skipped, so a killed run resumes, but only
 //     on the checkout the map was made on. A run in which a page's coverage could not be read fails.
-//   node live/measure-selection.mjs report --map <map.json> [--prs <n>] [--master <sha>]
+//   node live/measure-selection.mjs report --map <map.json> [--prs <n>] [--dev <sha>]
 //     prints, as Markdown, the live-file table and, for each of the last `--prs` (30) merged PRs, the files the current rule
 //     picks and what a per-script and a per-function rule would pick, with the medians. The PRs are read from `gh`; the
 //     diffs and the scripts are read against the checkout, which must have the map's `docs/ui/`.
@@ -106,25 +106,25 @@ function indexMap (map) {
   return { universe, ran }
 }
 
-function pullRequests (limit, masterSha) {
-  const merged = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'merged', '--base', 'master', '--limit', String(limit + 40),
+function pullRequests (limit, devSha) {
+  const merged = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'merged', '--base', 'dev', '--limit', String(limit + 40),
     '--json', 'number,title,mergeCommit,mergedAt,files'], { encoding: 'utf8', maxBuffer: 1 << 28 }))
-  const onMaster = (sha) => {
+  const onDev = (sha) => {
     try {
-      git('merge-base', '--is-ancestor', sha, masterSha)
+      git('merge-base', '--is-ancestor', sha, devSha)
       return true
     } catch (e) {
       if (e.status === 1) return false
       throw e
     }
   }
-  return merged.filter((pr) => pr.mergeCommit && onMaster(pr.mergeCommit.oid))
+  return merged.filter((pr) => pr.mergeCommit && onDev(pr.mergeCommit.oid))
     .sort((a, b) => b.mergedAt.localeCompare(a.mergedAt)).slice(0, limit)
 }
 
 // The live files a per-script and a per-function rule would pick for `changed`, or null for a rule when the change has a
 // path neither can read.
-function finerSelections (changed, picked, { map, universe, ran, reach, masterSha, sha }) {
+function finerSelections (changed, picked, { map, universe, ran, reach, devSha, sha }) {
   const own = []
   const scripts = []
   for (const path of changed) {
@@ -138,11 +138,11 @@ function finerSelections (changed, picked, { map, universe, ran, reach, masterSh
   const perScript = new Set(alwaysOwn)
   const perFunction = new Set(alwaysOwn)
   for (const path of scripts) {
-    if (!existsSync(path)) return { blocked: `${path} is gone from master` }
+    if (!existsSync(path)) return { blocked: `${path} is gone from dev` }
     const readers = picked.filter((file) => loads(file, path))
     readers.forEach((file) => perScript.add(file))
     if (!universe[path]) { readers.forEach((file) => perFunction.add(file)); continue }
-    const touched = touchedFunctions(path, masterSha, sha, universe[path])
+    const touched = touchedFunctions(path, devSha, sha, universe[path])
     if (touched === null) { readers.forEach((file) => perFunction.add(file)); continue }
     for (const file of picked) {
       if (touched.some((key) => ran[file]?.[path]?.has(key))) perFunction.add(file)
@@ -151,13 +151,13 @@ function finerSelections (changed, picked, { map, universe, ran, reach, masterSh
   return { perScript: [...perScript], perFunction: [...perFunction] }
 }
 
-// The `start-end` keys of the functions of `path` (as `master` has it) that the PR merged as `sha` changed; null when the
-// diff cannot be read or no changed line survives to master, which the caller treats as the whole script.
-function touchedFunctions (path, masterSha, sha, universe) {
+// The `start-end` keys of the functions of `path` (as `dev` has it) that the PR merged as `sha` changed; null when the
+// diff cannot be read or no changed line survives to dev, which the caller treats as the whole script.
+function touchedFunctions (path, devSha, sha, universe) {
   let before, after
   try {
     before = parseHunks(git('diff', '-U0', `${sha}^`, sha, '--', path))
-    after = parseHunks(git('diff', '-U0', sha, masterSha, '--', path))
+    after = parseHunks(git('diff', '-U0', sha, devSha, '--', path))
   } catch { return null }
   const text = readFileSync(path, 'utf8')
   const functions = [...universe.values()]
@@ -171,9 +171,9 @@ function touchedFunctions (path, masterSha, sha, universe) {
   return keys.size ? [...keys] : null
 }
 
-function report ({ map: mapPath, prs: prCount, master }) {
+function report ({ map: mapPath, prs: prCount, dev }) {
   const map = JSON.parse(readFileSync(mapPath, 'utf8'))
-  const masterSha = master ?? map.sha
+  const devSha = dev ?? map.sha
   const seconds = Object.fromEntries(Object.entries(map.files).map(([file, r]) => [file, r.seconds]))
   const timed = seconds
   if (Object.values(map.files).some((r) => !r.scripts)) throw new Error(`${mapPath} holds a file with no coverage, which would read as one that runs no script`)
@@ -196,7 +196,7 @@ function report ({ map: mapPath, prs: prCount, master }) {
   }
   out.push('')
   const rows = []
-  const prList = pullRequests(prCount, masterSha)
+  const prList = pullRequests(prCount, devSha)
   for (const pr of prList) {
     const sha = pr.mergeCommit.oid
     const changed = pr.files.map((f) => f.path)
@@ -205,7 +205,7 @@ function report ({ map: mapPath, prs: prCount, master }) {
     const row = { pr, sha, rule, affected, changed }
     if (affected) {
       row.now = sum(picked, timed)
-      const finer = finerSelections(changed, picked, { map, universe, ran, reach, masterSha, sha })
+      const finer = finerSelections(changed, picked, { map, universe, ran, reach, devSha, sha })
       row.blocked = finer.blocked
       row.perScript = finer.perScript ?? picked
       row.perFunction = finer.perFunction ?? picked
@@ -233,7 +233,7 @@ function report ({ map: mapPath, prs: prCount, master }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { out: { type: 'string' }, map: { type: 'string' }, prs: { type: 'string', default: '30' }, master: { type: 'string' }, limit: { type: 'string' } }
+    options: { out: { type: 'string' }, map: { type: 'string' }, prs: { type: 'string', default: '30' }, dev: { type: 'string' }, limit: { type: 'string' } }
   })
   const count = (text) => {
     const n = Number(text)
@@ -243,9 +243,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (positionals[0] === 'run' && values.out) {
     await run({ out: values.out, limit: values.limit ? count(values.limit) : Infinity })
   } else if (positionals[0] === 'report' && values.map) {
-    report({ map: values.map, prs: count(values.prs), master: values.master })
+    report({ map: values.map, prs: count(values.prs), dev: values.dev })
   } else {
-    console.error('usage: node live/measure-selection.mjs run --out <map.json> [--limit <n>] | report --map <map.json> [--prs <n>] [--master <sha>]')
+    console.error('usage: node live/measure-selection.mjs run --out <map.json> [--limit <n>] | report --map <map.json> [--prs <n>] [--dev <sha>]')
     process.exitCode = 2
   }
 }

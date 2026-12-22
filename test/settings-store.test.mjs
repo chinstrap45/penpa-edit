@@ -1,5 +1,7 @@
 // A fork setting is written only through the settings store (docs/js/settings_store.js, #826). Every other write to
 // localStorage in our pages' scripts is data, and listed here: a new one fails until it is listed, or moved into the store.
+// The storage scope (docs/js/dev_storage.js, #888) writes no key of its own: on the `/dev/` copy of the site it prefixes the
+// key of every write listed here, and of the store's, and on prod each keeps the name it is listed under.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

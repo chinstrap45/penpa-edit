@@ -180,7 +180,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
       mkdirSync(join(root, DIR), { recursive: true })
       writeFileSync(join(root, `${RECORDINGS_DIR}${id}${suffix}`), text)
     }
-    git('init', '-q', '-b', 'master')
+    git('init', '-q', '-b', 'dev')
     for (const id of ['genre/box', 'genre/gone', 'genre/kept']) {
       write(id, STEPS_SUFFIX, JSON.stringify({ steps: STEPS }))
       write(id, EXPECTED_SUFFIX, expected(['a = 1']))

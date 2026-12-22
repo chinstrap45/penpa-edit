@@ -15,7 +15,7 @@ describe('node live/run-narrowed.mjs --list', () => {
   it('names the lint, the unit tests and the live files CI would run for a change under docs/ui/', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
-    const { lines, said } = listed(dir, '--changed', 'master')
+    const { lines, said } = listed(dir, '--changed', 'dev')
     assert.deepEqual(lines, ['npm run lint', 'npm test', PINS])
     assert.match(said, /all on the skip list/)
   })
@@ -23,7 +23,7 @@ describe('node live/run-narrowed.mjs --list', () => {
   it('adds the engine side for an edit to a script the page loads', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    assert.deepEqual(listed(dir, '--changed', 'master').lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
+    assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
   })
 
   it('fails, rather than listing the unit tests alone, when the live files cannot be listed', () => {
@@ -53,7 +53,7 @@ describe('node live/run-narrowed.mjs', () => {
   it('runs the lint and the unit tests, then only the live files for the change', () => {
     const { dir, env, ran } = runnableRepo()
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
-    const out = run(dir, ['--changed', 'master'], env)
+    const out = run(dir, ['--changed', 'dev'], env)
     assert.equal(out.status, 0, out.stdout + out.stderr)
     assert.equal(readFileSync(env.FAKE_NPM_LOG, 'utf8').trim(), 'run lint\ntest')
     assert.deepEqual(ran(), [PINS])
@@ -84,7 +84,7 @@ describe('AGENTS.md', () => {
   const text = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8')
 
   it('names the narrowed command on a Narrowed line, under a job-run memory cap', () => {
-    assert.match(text, /^- \*\*Narrowed\*\*: `job-run --memory \d+G [^`]*-- node live\/run-narrowed\.mjs --changed origin\/master`/m)
+    assert.match(text, /^- \*\*Narrowed\*\*: `job-run --memory \d+G [^`]*-- node live\/run-narrowed\.mjs --changed origin\/dev`/m)
   })
 
   // job-run refuses to start without a name, so a command that omits it runs no suite. `$$` keeps two checkouts apart.

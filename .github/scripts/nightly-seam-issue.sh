@@ -5,7 +5,7 @@ body=$(mktemp)
 shopt -s nullglob
 logs=("$1"/*.log)
 {
-  echo 'The nightly full seam (`npm test` and every live file) failed on master.'
+  echo 'The nightly full seam (`npm test` and every live file) failed on dev.'
   echo
   echo '## Failing tests'
   echo

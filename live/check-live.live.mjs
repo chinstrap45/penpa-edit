@@ -1,28 +1,29 @@
-// `npm run check:live` (`live/check-live.mjs`), run against `docs/` served from a local address.
+// `npm run check:live` (`live/check-live.mjs`), run against `docs/`, or a built two-site folder, served from a local address.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm, symlink, writeFile, mkdir } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { extname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { checkFiles, checkPuzzles, checkReloads, siteFiles, staleCheckout } from './check-live.mjs'
+import { dirname, extname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { FORK_URL, REDIRECT_SCRIPT } from '../test/redirect-urls.mjs'
+import { checkFiles, checkPuzzles, checkReloads, expectedSite, movedBranches, siteFiles, sitesOf } from './check-live.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
-import { stubNetwork, useBrowser } from './page.mjs'
+import { serveDocs, stubNetwork, useBrowser } from './page.mjs'
 
 const DOCS = new URL('../docs/', import.meta.url)
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' }
 
 const browser = useBrowser()
 
-// `changed` maps a file to what the site serves in its place (null: not found).
-async function serve (t, changed = {}) {
+// `changed` maps a path to what the site serves in its place (null: not found).
+async function serve (t, changed = {}, root = DOCS) {
   const server = createServer(async (request, response) => {
     const file = decodeURIComponent(new URL(request.url, 'http://x').pathname).slice(1)
     try {
-      const body = file in changed ? changed[file] : await readFile(new URL(file, DOCS))
+      const body = file in changed ? changed[file] : await readFile(new URL(file, root))
       if (body === null) throw new Error('not found')
       response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
       response.end(body)
@@ -50,44 +51,84 @@ test('the file list holds the built pages and what they and their style sheets l
   assert.deepEqual(files.filter((file) => !existsSync(new URL(file, DOCS))), [])
 })
 
+const prod = (url) => [{ name: 'prod', url, docs: DOCS }]
+
 test('a site that serves this checkout differs in no file', async (t) => {
-  assert.deepEqual(await checkFiles({ url: await serve(t), waitSeconds: 0 }), [])
+  assert.deepEqual(await checkFiles({ sites: prod(await serve(t)), waitSeconds: 0 }), [])
 })
 
 test('a stale file and a missing one are each named', async (t) => {
   const url = await serve(t, { 'ui/desk.js': 'old', 'ui/welcome.js': null })
-  assert.deepEqual(await checkFiles({ url, waitSeconds: 0 }), ['ui/desk.js differs', 'ui/welcome.js answers HTTP 404'])
+  assert.deepEqual(await checkFiles({ sites: prod(url), waitSeconds: 0 }),
+    ['prod: ui/desk.js differs', 'prod: ui/welcome.js answers HTTP 404'])
 })
 
 test('a deploy that arrives while the check waits passes', async (t) => {
   const changed = { 'ui/desk.js': 'old' }
   const url = await serve(t, changed)
   const log = () => delete changed['ui/desk.js']
-  assert.deepEqual(await checkFiles({ url, waitSeconds: 30, retrySeconds: 0, log }), [])
+  assert.deepEqual(await checkFiles({ sites: prod(url), waitSeconds: 30, retrySeconds: 0, log }), [])
 })
 
-test('a checkout whose docs/ is not origin/master is refused', async (t) => {
+const tempDir = async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'check-live-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
+  return dir
+}
+
+test('a mismatch at the root or under /dev/ names the file and the site', async (t) => {
+  const out = join(await tempDir(t), 'site')
+  const repo = fileURLToPath(new URL('..', import.meta.url))
+  const built = spawnSync(process.execPath, [join(repo, 'live', 'build-site.mjs'), repo, repo, out], { encoding: 'utf8' })
+  assert.equal(built.status, 0, built.stderr)
+  const root = pathToFileURL(`${out}/`)
+  const good = await serve(t, {}, root)
+  assert.deepEqual(await checkFiles({ sites: sitesOf(good, root), waitSeconds: 0 }), [])
+  const bad = await serve(t, { 'ui/desk.js': 'old', 'dev/ui/welcome.js': 'old', 'dev/penpa-redirect.user.js': null }, root)
+  assert.deepEqual(await checkFiles({ sites: sitesOf(bad, root), waitSeconds: 0 }),
+    ['prod: ui/desk.js differs', 'dev: ui/welcome.js differs', 'dev: penpa-redirect.user.js answers HTTP 404'])
+})
+
+// A clone whose origin holds a `main` and a `dev` that differ: small pages, the real site builder and Redirect script.
+async function twoBranches (t) {
+  const dir = await tempDir(t)
   const [origin, clone] = [join(dir, 'origin'), join(dir, 'clone')]
-  const git = (cwd, ...args) => execFileSync('git', ['-c', 'init.defaultBranch=master', ...args], { cwd, stdio: 'pipe' })
-  const commit = async (text) => {
-    await writeFile(join(origin, 'docs', 'page.html'), text)
-    git(origin, 'add', '-A')
-    git(origin, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', text)
+  const git = (cwd, ...args) => execFileSync('git', ['-c', 'init.defaultBranch=main', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, stdio: 'pipe' })
+  const put = async (path, text) => {
+    await mkdir(dirname(join(origin, path)), { recursive: true })
+    await writeFile(join(origin, path), text)
   }
-  await mkdir(join(origin, 'docs'), { recursive: true })
+  const commit = async (branch) => {
+    for (const page of ['index.html', 'solve.html', 'edit.html']) {
+      await put(`docs/${page}`, `<head></head><script src="./js/a.js"></script><!-- ${branch} -->`)
+    }
+    await put('docs/js/a.js', `// ${branch}\n`)
+    git(origin, 'add', '-A')
+    git(origin, 'commit', '-qm', branch)
+  }
+  await mkdir(origin)
   git(origin, 'init', '-q')
-  await commit('one')
+  await put('live/build-site.mjs', await readFile(new URL('build-site.mjs', import.meta.url), 'utf8'))
+  await put('userscript/penpa-redirect.user.js', await readFile(REDIRECT_SCRIPT, 'utf8'))
+  await commit('main')
+  git(origin, 'checkout', '-qb', 'dev')
+  await commit('dev')
   git(dir, 'clone', '-q', origin, clone)
-  assert.equal(staleCheckout(clone), null)
-  await commit('two')
-  assert.match(staleCheckout(clone), /docs\/ here is not origin\/master's/)
-  git(clone, 'pull', '-q')
-  await writeFile(join(clone, 'docs', 'page.html'), 'edited')
-  assert.match(staleCheckout(clone), /docs\/ here is not origin\/master's/)
+  return { dir, origin, clone, git }
+}
+
+test('what each site should serve is built from origin/main and origin/dev, not from the checkout', async (t) => {
+  const { dir, origin, clone, git } = await twoBranches(t)
+  await writeFile(join(clone, 'docs', 'js', 'a.js'), '// edited here\n')
+  const out = join(dir, 'site')
+  const branches = await expectedSite(clone, out)
+  assert.equal(await readFile(join(out, 'js', 'a.js'), 'utf8'), '// main\n')
+  assert.equal(await readFile(join(out, 'dev', 'js', 'a.js'), 'utf8'), '// dev\n')
+  assert.equal(movedBranches(clone, branches), null)
+  git(origin, 'commit', '-q', '--allow-empty', '-m', 'later')
+  assert.match(movedBranches(clone, branches), /origin\/dev moved/)
   await rm(origin, { recursive: true })
-  assert.match(staleCheckout(clone), /could not be fetched/)
+  await assert.rejects(expectedSite(clone, join(dir, 'again')), /git fetch/)
 })
 
 test('every reload of a good site opens', async (t) => {
@@ -145,8 +186,8 @@ for (const [fault, file, code, says] of FAULTS) {
 }
 
 // Stopping at the stale file takes a second or so: a run that goes on to the browser is killed and has no status 1.
-async function run (script, url) {
-  const child = spawn(process.execPath, [script, '--url', url, '--wait', '0'], { timeout: 15000, killSignal: 'SIGKILL' })
+async function run (script, url, repo) {
+  const child = spawn(process.execPath, [script, '--url', url, '--wait', '0', '--repo', repo], { timeout: 15000, killSignal: 'SIGKILL' })
   let output = ''
   child.stdout.on('data', (data) => { output += data })
   child.stderr.on('data', (data) => { output += data })
@@ -154,19 +195,38 @@ async function run (script, url) {
   return { status, output }
 }
 
-test('the command exits 1 on a site that differs from this checkout, and names the file', async (t) => {
-  const url = await serve(t, { 'solve.html': 'old' })
-  const { status, output } = await run(fileURLToPath(new URL('check-live.mjs', import.meta.url)), url)
+// Serves what the two branches hold, with a stale page at the root and a stale script under /dev/.
+async function staleSite (t) {
+  const { dir, clone } = await twoBranches(t)
+  const out = join(dir, 'site')
+  await expectedSite(clone, out)
+  return { dir, clone, url: await serve(t, { 'solve.html': 'old', 'dev/js/a.js': 'old' }, pathToFileURL(`${out}/`)) }
+}
+
+test('the command exits 1 on a site that differs from origin/main or origin/dev, and names the file and the site', async (t) => {
+  const { clone, url } = await staleSite(t)
+  const { status, output } = await run(fileURLToPath(new URL('check-live.mjs', import.meta.url)), url, clone)
   assert.equal(status, 1, output)
-  assert.match(output, /solve\.html differs/)
+  assert.match(output, /prod: solve\.html differs/)
+  assert.match(output, /dev: js\/a\.js differs/)
 })
 
 test('the command still runs when reached through a symlink', async (t) => {
-  const url = await serve(t, { 'solve.html': 'old' })
-  const dir = await mkdtemp(join(tmpdir(), 'check-live-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
+  const { dir, clone, url } = await staleSite(t)
   await symlink(fileURLToPath(new URL('..', import.meta.url)), join(dir, 'repo'))
-  const { status, output } = await run(join(dir, 'repo', 'live', 'check-live.mjs'), url)
+  const { status, output } = await run(join(dir, 'repo', 'live', 'check-live.mjs'), url, clone)
   assert.equal(status, 1, output)
-  assert.match(output, /solve\.html differs/)
+  assert.match(output, /prod: solve\.html differs/)
+})
+
+test('on the dev site, the settings a check saves reach the page', async (t) => {
+  const url = `${FORK_URL}dev/`
+  const script = await planted('ui/welcome.js', 'setTimeout(() => { throw new Error("planted " + settingsStore.get("theme")) }, 100)')
+  const setup = async (context) => {
+    await stubNetwork(context)
+    await serveDocs(context, url)
+    await context.route(`${url}ui/welcome.js*`, (route) => route.fulfill({ contentType: 'text/javascript', body: script['ui/welcome.js'] }))
+  }
+  const failures = await checkPuzzles(browser(), { url, puzzles: puzzle('killer'), themes: ['dark'], setup })
+  assert.deepEqual(failures, ['dark killer: planted dark'])
 })

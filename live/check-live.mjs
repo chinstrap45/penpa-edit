@@ -1,15 +1,20 @@
-// The post-deploy check (`npm run check:live`): that GitHub Pages serves what this checkout holds, and that the served solve page
-// opens. In turn: every file the built pages load is compared byte for byte, waiting for the deploy; the first gallery
-// puzzle is reloaded 60 times; every gallery puzzle is opened in both themes. It exits 1 on any failure.
-// Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>]   (from a checkout whose docs/ is origin/master's)
+// The post-deploy check (`npm run check:live`): that GitHub Pages serves prod (`origin/main`) at the root and dev (`origin/dev`)
+// under `dev/`, and that both served solve pages open. What each should serve is built here from those two branches, as the
+// Pages workflow builds it. In turn: every file the built pages load, and dev's Redirect script, is compared byte for byte,
+// waiting for the deploy; then on each site the first gallery puzzle is reloaded 60 times and every gallery puzzle is opened
+// in both themes. It exits 1 on any failure.
+// Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>] [--repo <checkout>]   (from a current checkout of dev:
+// the bytes are the two branches' own, the passes over the pages are this checkout's code)
 import { spawnSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFileSync, realpathSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { runInNewContext } from 'node:vm'
 import { chromium } from 'playwright'
-import { buildEdit, buildSolve } from './build-solve.mjs'
 import { listedPuzzles } from './gallery-puzzles.mjs'
 import { barButton, settingsEntry } from './page.mjs'
 import { settle } from './settle.mjs'
@@ -17,6 +22,17 @@ import { settle } from './settle.mjs'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DOCS = new URL('../docs/', import.meta.url)
 const SITE = 'https://chinstrap45.github.io/penpa-edit/'
+// The branch each site serves. The builder is dev's, as in `.github/workflows/pages.yml`.
+const BRANCHES = ['main', 'dev']
+const DEV_SCRIPT = 'penpa-redirect.user.js'
+// A setting written before the page's scripts run has to carry dev's key prefix there, so dev's host, path and prefix are
+// read from the script that owns them, run as on a page that is not dev.
+function devStorage () {
+  const window = {}
+  runInNewContext(readFileSync(new URL('js/dev_storage.js', DOCS), 'utf8'), { window, location: { hostname: '', pathname: '' } })
+  const { host, devPath, prefix } = window.devStorage
+  return { host, path: devPath, prefix }
+}
 const SIZE = { width: 1366, height: 768 }
 const FETCH_MS = 30000
 // How long a page that has opened is watched for a late error: a "nothing happened" window.
@@ -28,52 +44,92 @@ const STYLED = /url\(\s*["']?(?!data:)([^"')?#]+)/g
 // The puzzle of the gallery that also takes a digit, a reload and a trial.
 const TYPED_PUZZLE = 'sudoku-9x9'
 
-export async function siteFiles () {
-  const index = await readFile(new URL('index.html', DOCS), 'utf8')
-  const pages = { 'index.html': index, 'solve.html': buildSolve(index), 'edit.html': buildEdit(index) }
-  const loaded = Object.values(pages).flatMap((html) => [...html.matchAll(LOADED)].map((match) => match[1]))
-  const files = new Set([...Object.keys(pages), ...loaded])
+export async function siteFiles (docs = DOCS) {
+  const files = new Set(['index.html', 'solve.html', 'edit.html'])
+  for (const page of [...files]) {
+    for (const [, path] of (await readFile(new URL(page, docs), 'utf8')).matchAll(LOADED)) files.add(path)
+  }
   // A set is walked with what is added during the walk, so a sheet's own imports are read too.
   for (const file of files) {
     if (!file.endsWith('.css')) continue
-    const sheet = new URL(file, DOCS)
+    const sheet = new URL(file, docs)
     for (const [, path] of (await readFile(sheet, 'utf8')).matchAll(STYLED)) {
       const target = new URL(path.trim(), sheet).href
-      if (target.startsWith(DOCS.href)) files.add(target.slice(DOCS.href.length))
+      if (target.startsWith(docs.href)) files.add(target.slice(docs.href.length))
     }
   }
   return [...files]
 }
 
-// Why `root`'s docs/ cannot stand for what the site should serve, or null.
-export function staleCheckout (root) {
-  const git = (...args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' })
-  const fetched = git('fetch', '--quiet', 'origin', 'master')
-  if (fetched.status !== 0) return `origin/master could not be fetched: ${(fetched.error?.message ?? fetched.stderr).trim()}`
-  const diff = git('diff', '--quiet', 'origin/master', '--', 'docs')
-  if (diff.status === 0) return null
-  if (diff.status === 1) return "docs/ here is not origin/master's: run git pull --ff-only (and set local changes aside), then rerun"
-  return `docs/ could not be compared with origin/master: ${(diff.error?.message ?? diff.stderr).trim()}`
+function git (repo, ...args) {
+  const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' })
+  if (result.status !== 0) throw new Error(`git ${args[0]}: ${(result.error?.message ?? result.stderr).trim()}`)
+  return result.stdout.trim()
 }
 
-async function compare (url, file) {
+function fetchBranches (repo) {
+  git(repo, 'fetch', '--quiet', 'origin', ...BRANCHES.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`))
+  return BRANCHES.map((branch) => git(repo, 'rev-parse', `origin/${branch}`))
+}
+
+// Writes at `out`, which must not exist, what the site should serve now: `dev`'s builder run on the two branches as
+// `repo`'s origin has them.
+export async function expectedSite (repo, out) {
+  const commits = fetchBranches(repo)
+  const work = await mkdtemp(join(tmpdir(), 'check-live-tree-'))
   try {
-    const local = await readFile(new URL(file, DOCS))
+    const [main, dev] = await Promise.all(BRANCHES.map(async (branch, i) => {
+      const tree = join(work, branch)
+      await mkdir(tree)
+      const paths = branch === 'dev' ? ['docs', 'userscript', 'live/build-site.mjs'] : ['docs']
+      git(repo, 'archive', `--output=${tree}.tar`, commits[i], '--', ...paths)
+      const unpacked = spawnSync('tar', ['-xf', `${tree}.tar`, '-C', tree], { encoding: 'utf8' })
+      if (unpacked.status !== 0) throw new Error(`tar: ${(unpacked.error?.message ?? unpacked.stderr).trim()}`)
+      return tree
+    }))
+    const built = spawnSync(process.execPath, [join(dev, 'live', 'build-site.mjs'), main, dev, out], { encoding: 'utf8' })
+    if (built.status !== 0) throw new Error(`the site could not be built: ${(built.error?.message ?? built.stderr).trim()}`)
+  } finally {
+    await rm(work, { recursive: true, force: true })
+  }
+  return commits
+}
+
+// Which branch is no longer at the commit `expectedSite` built, or null.
+export function movedBranches (repo, commits) {
+  const moved = fetchBranches(repo).flatMap((commit, i) => commit === commits[i] ? [] : [`origin/${BRANCHES[i]}`])
+  return moved.length ? `${moved.join(' and ')} moved while the deploy was waited for: rerun` : null
+}
+
+// The two sites under `url`, each with the folder of `built` (a `file:` URL) it should serve.
+export function sitesOf (url, built) {
+  return [
+    { name: 'prod', url, docs: built },
+    { name: 'dev', url: `${url}dev/`, docs: new URL('dev/', built), also: [DEV_SCRIPT] }
+  ]
+}
+
+async function compare ({ name, url, docs }, file) {
+  try {
+    const local = await readFile(new URL(file, docs))
     // The query passes any cache between here and the site.
     const response = await fetch(`${new URL(file, url)}?check=${Date.now()}`, { signal: AbortSignal.timeout(FETCH_MS) })
-    if (!response.ok) return `${file} answers HTTP ${response.status}`
-    return Buffer.from(await response.arrayBuffer()).equals(local) ? null : `${file} differs`
+    if (!response.ok) return `${name}: ${file} answers HTTP ${response.status}`
+    return Buffer.from(await response.arrayBuffer()).equals(local) ? null : `${name}: ${file} differs`
   } catch (error) {
-    return `${file} could not be compared: ${error.cause?.message ?? error.message}`
+    return `${name}: ${file} could not be compared: ${error.cause?.message ?? error.message}`
   }
 }
 
+const filesOf = async (sites) =>
+  (await Promise.all(sites.map(async (site) => [...await siteFiles(site.docs), ...site.also ?? []].map((file) => [site, file])))).flat()
+
 // The files that still differ after `waitSeconds`: GitHub Pages takes a few minutes to serve a merge.
-export async function checkFiles ({ url = SITE, waitSeconds = 600, retrySeconds = 15, log = () => {} }) {
-  const files = await siteFiles()
+export async function checkFiles ({ sites, waitSeconds = 600, retrySeconds = 15, log = () => {} }) {
+  const files = await filesOf(sites)
   const end = Date.now() + waitSeconds * 1000
   while (true) {
-    const failures = (await Promise.all(files.map((file) => compare(url, file)))).filter(Boolean)
+    const failures = (await Promise.all(files.map(([site, file]) => compare(site, file)))).filter(Boolean)
     if (!failures.length || Date.now() >= end) return failures
     log(`waiting for the deploy: ${failures.length} of ${files.length} files, such as ${failures[0]}`)
     await pause(retrySeconds * 1000)
@@ -82,9 +138,10 @@ export async function checkFiles ({ url = SITE, waitSeconds = 600, retrySeconds 
 
 async function newPage (browser, entries, setup) {
   const context = await browser.newContext({ viewport: SIZE })
-  await context.addInitScript((entries) => {
-    for (const [key, value] of entries) localStorage.setItem(key, value)
-  }, entries)
+  await context.addInitScript(([entries, dev]) => {
+    const prefix = location.hostname === dev.host && location.pathname.startsWith(dev.path) ? dev.prefix : ''
+    for (const [key, value] of entries) localStorage.setItem(prefix + key, value)
+  }, [entries, devStorage()])
   await setup?.(context)
   const page = await context.newPage()
   const errors = []
@@ -167,7 +224,13 @@ export async function checkPuzzles (browser, { url = SITE, puzzles, themes = ['l
 }
 
 async function main () {
-  const { values } = parseArgs({ options: { url: { type: 'string', default: SITE }, wait: { type: 'string', default: '600' } } })
+  const { values } = parseArgs({
+    options: {
+      url: { type: 'string', default: SITE },
+      wait: { type: 'string', default: '600' },
+      repo: { type: 'string', default: ROOT }
+    }
+  })
   const waitSeconds = Number(values.wait)
   if (!(waitSeconds >= 0)) throw new Error(`--wait takes seconds, not ${values.wait}`)
   const url = values.url.replace(/\/?$/, '/')
@@ -177,26 +240,35 @@ async function main () {
     if (failures.length) process.exitCode = 1
   }
 
-  // Only the deployed site has to match origin/master; another `--url` serves whatever it was given.
-  const behind = () => url === SITE ? staleCheckout(ROOT) : null
-  const before = behind()
-  if (before) throw new Error(before)
-  const stale = await checkFiles({ url, waitSeconds, log: console.log })
-  report(`${(await siteFiles()).length} files of ${url} against this checkout`, stale)
-  // A page opened off a half-deployed site says nothing about the merge.
-  if (stale.length) {
-    // A later merge can be deployed while this one is waited for.
-    const moved = behind()
-    if (moved) console.error(moved)
-    return
+  const work = await mkdtemp(join(tmpdir(), 'check-live-'))
+  try {
+    const built = join(work, 'site')
+    const commits = await expectedSite(values.repo, built)
+    const sites = sitesOf(url, pathToFileURL(`${built}/`))
+    const stale = await checkFiles({ sites, waitSeconds, log: console.log })
+    report(`${(await filesOf(sites)).length} files of ${url} against origin/main and origin/dev`, stale)
+    // A page opened off a half-deployed site says nothing about the merge.
+    if (stale.length) {
+      // A later merge can be deployed while this one is waited for.
+      const moved = movedBranches(values.repo, commits)
+      if (moved) console.error(moved)
+      return
+    }
+    await checkPages(sites, report)
+  } finally {
+    await rm(work, { recursive: true, force: true })
   }
+}
 
-  const puzzles = await listedPuzzles()
-  if (!puzzles.some((puzzle) => puzzle.id === TYPED_PUZZLE)) throw new Error(`docs/gallery-puzzles.js lists no ${TYPED_PUZZLE}`)
+async function checkPages (sites, report) {
   const browser = await chromium.launch()
   try {
-    report('reloads', await checkReloads(browser, { url, puzzle: puzzles[0] }))
-    report(`${puzzles.length} puzzles in two themes`, await checkPuzzles(browser, { url, puzzles }))
+    for (const site of sites) {
+      const puzzles = listedPuzzles(new URL('gallery-puzzles.js', site.docs))
+      if (!puzzles.some((puzzle) => puzzle.id === TYPED_PUZZLE)) throw new Error(`${site.name}: docs/gallery-puzzles.js lists no ${TYPED_PUZZLE}`)
+      report(`${site.name}: reloads`, await checkReloads(browser, { url: site.url, puzzle: puzzles[0] }))
+      report(`${site.name}: ${puzzles.length} puzzles in two themes`, await checkPuzzles(browser, { url: site.url, puzzles }))
+    }
   } finally {
     await browser.close()
   }

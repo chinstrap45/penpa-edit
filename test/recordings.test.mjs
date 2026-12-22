@@ -100,7 +100,7 @@ describe('changedExpectedFiles', () => {
       writeFileSync(resolve(root, path), text)
     }
     const at = (id, suffix) => `${RECORDINGS_DIR}${id}${suffix}`
-    git('init', '-q', '-b', 'master')
+    git('init', '-q', '-b', 'dev')
     for (const id of ['genre/box', 'genre/gone']) {
       write(at(id, STEPS_SUFFIX), '{}')
       write(at(id, EXPECTED_SUFFIX), '1')

@@ -1,6 +1,6 @@
 # penpa-edit (caneff's fork of Penpa+)
 
-Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages from `master:/docs` at `https://chinstrap45.github.io/penpa-edit/`.
+Chris's fork of Penpa+ (`swaroopg92/penpa-edit`), served by GitHub Pages at `https://chinstrap45.github.io/penpa-edit/`: prod (branch `main`) at the root, dev (branch `dev`, the default) under `/dev/`.
 The fork is splitting from upstream (Chris, 2026-11-09): upstream's engine files (parsers, grid classes, checkers) stay; the UI becomes ours, rebuilt against an engine API; `docs/js/class_p.js` is split step by step into the two.
 The plan is the `/wayfinder` map on the tracker. A Tampermonkey script, `userscript/penpa-redirect.user.js`, sends every
 `swaroopg92.github.io/penpa-edit/` and `zwegner.github.io/penpa-edit/` (Zach Wegner's Penpa+ copy, Chris 2026-12-06) link to the fork with its query and `#` data unchanged, so shared puzzle links open here (Chris,
@@ -13,7 +13,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   guessing, document new code). Rules 1-3 hold here; rule 4 yields to `CODING_STANDARDS.md` rule 6 (a description stays where it
   adds a fact). A worker meets rule 3's "ask" by stopping and reporting to its controller (Chris, 2026-11-24).
 - **Upstream**: the `upstream` remote is `swaroopg92/penpa-edit`, branch `master`. Nothing merges it on a schedule (Chris,
-  2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `master`, never a rebase, run as
+  2026-12-15, #815: it had not moved since 2026-06-02). A merge by hand is a merge into our `dev`, never a rebase, run as
   `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
   where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
   file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
@@ -25,9 +25,9 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `test/owned-files.test.mjs` read it. Every owned file not named below is only such a line. The ones that need prose:
   `.agents/` holds the skills' tracker, label and domain docs (upstream already has a `docs/agents.md`, so ours cannot be `docs/agents/`);
   `research/` holds notes read from Penpa+'s source, outside `docs/` so Pages does not serve them; `docs/identity.js` holds the popup titles
-  and the name the pages speak in; `docs/js/settings_store.js` is the one
+  and the name the pages speak in, and marks the dev copy (#892: "(dev)" in the title and a strip linking the same address on prod; `gallery.html` loads it for that); `docs/js/settings_store.js` is the one
   localStorage store of every fork setting (#826), put inline in the head of `solve.html` and `edit.html` by the build, so `index.html`
-  does not load it; a fork setting goes through it, and `test/settings-store.test.mjs` lists the other localStorage writes; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
+  does not load it; a fork setting goes through it, and `test/settings-store.test.mjs` lists the other localStorage writes; `docs/js/dev_storage.js` is the storage scope (#888), the first script of every page: under `/penpa-edit/dev/` it prefixes every localStorage and sessionStorage key, cookie name, Web Lock name and IndexedDB database name, so dev and prod share no saved data (they share an origin), and prod's names are untouched; `window.devStorage.isDev` says which a page is, and the build puts it inline in `solve.html` and `edit.html`; `docs/js/tool_calls.js` is the Puzzle calls that change the tool (one list) and `PuzzleCalls`, the one hook on the Puzzle calls the bridge's
   change notice, the autosave and the recorder subscribe to, none of them patching `Puzzle` for it (#422, #549); `docs/solve.html` is built from `index.html` plus the solve UI by `node live/build-solve.mjs`, never edited by hand
   (the script's header says how, #431); `docs/edit.html` is the Setter page (#724, spec #723), built by the same script from `solve.html` with `EDIT_EDITS`, never edited by hand: the same `engine_bridge.js` and
   `docs/ui/` (plus the setter's own cards and dialogs, which only it loads) run it with `window.solvePage.setterPage` set, which keeps an edit link in Edit mode and the clock, solved state, saved progress and crop off (`engine.isSetterPage`, `getLayer`, `setLayer`), and `openPenpa`'s `edit: true` opens it; `docs/gallery.html`, `docs/gallery.js` and
@@ -35,6 +35,8 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   written by `node live/generate-gallery.mjs` from `live/gallery-puzzles.mjs`, which a live test checks it matches; `docs/ui/` is the solve
   UI, Web Awesome's bundle vendored in it; `docs/js/chinstrap_button.js` is index.html's Back to Penpa (chinstrap45 fork) button to `solve.html` (#364);
   `docs/js/solve_forward.js` is `window.penpaLink`, the one reader of a Penpa+ link (which part holds the puzzle, the mark, the origins a pasted link may come from, #550; the link's Row 1, column 1, `o`, #828); it also forwards a desktop solve link from index.html to `solve.html` and an edit link to `edit.html`, unless the link carries the mark the Penpa+ button adds (#376, #735). `penpaLink.isEditLink` is the one reader of an edit link, for that forward, `solve.html`'s send-on and the Setter page's Load: a link with no `m` is one, and a solve's Clone (`m=edit` with `l=solvedup`) is not, and the build puts it inline in `solve.html`, for the link on the message the page shows when it cannot finish loading (#645); `docs/js/puzzlink_import.js` wraps puzzlink's decode so a failed import keeps the board (#18).
+- **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
+  deploys: prod at the root, dev under `/dev/` (noindex) with its own copy of the Redirect script; `pages.yml` runs it (§ CI).
 - **`GLOSSARY.md`**: the vocabulary.
 - **Themes** (agent-skills #2086): the solve page has two, `light` and `dark`. Switch with the `theme` setting of the
   settings store set to `light` or `dark` before the page loads (`settingsEntry` in `live/page.mjs`; `setTheme` there switches a page that is already loaded).
@@ -48,6 +50,9 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 
 ## Agent skills
 
+- **Prod and dev** (spec #887): work lands on `dev`, the default branch: every PR, spec branch and auto-shipped doc. `main` is prod
+  and moves only on a promotion, on Chris's word, by the shared procedure in the flow docs (caneff/agent-skills#3132).
+  **Prod branch**: `main`
 - **Dispatch cap**: a controller has at most 6 workers out at once, and at most 2 whose tickets change the same file under `docs/js/`.
 
 ### Issue tracker
@@ -69,7 +74,7 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and `AGENTS.md`
   when it needs prose, and `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html` and
-  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html`. The directive finds `index.html` and
+  `docs/solve.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `index.html` and
   `solve.html` only for a script that already exists.
 
 ## Coding standards
@@ -84,7 +89,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `test/` and, once in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
-  since `origin/master`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it (and one exception, the UI fuzz's test):
+  since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s, and its header says how. Four rules of it (and one exception, the UI fuzz's test):
   a change to an input of the engine side runs the full set, but `live/fuzz.live.mjs` only when a changed file is one of the
   fuzz's inputs (`class_p.js` and `solve_forward.js`, the fuzz and what it imports, the recordings, the harness); any other
   change with a path off the skip list outside `live/` and `test/` runs every live file but the engine side's; a change made
@@ -104,19 +109,23 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
-- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/master`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
+- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
   the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
-  - The post-deploy step after every merge drain or `/implement` makes, from a
-    checkout whose `docs/` is `origin/master`'s (`live/check-live.mjs`, #810): it waits for GitHub Pages to serve, byte for
-    byte, the built pages and the files they and their style sheets name, reloads one Review page puzzle 60 times, and opens
-    every Review page puzzle in both themes. It exits 1 on any failure.
+  - The post-deploy step after every merge drain or `/implement` makes, from a current checkout of `dev`
+    (`live/check-live.mjs`, #810, #893). It fetches `origin/main` and `origin/dev` and builds what Pages should serve from
+    them, so the checkout's own `docs/` is not compared; the passes over the pages are the checkout's code. On the root
+    (`main`) and on `/dev/` (`dev`) it waits for GitHub Pages to serve, byte for byte, the built pages and the files they
+    and their style sheets name, and dev's Redirect script, then reloads one Review page puzzle 60 times and opens every
+    Review page puzzle in both themes. It exits 1 on any failure, naming the site.
 - **CI**:
-  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `master`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `master` every night with the full set and files one issue on a failure, or comments on the open one (#268).
+  - `.github/workflows/pages.yml` deploys both sites with GitHub Actions on every push to `main` or `dev` and by hand: it
+    checks out both branches and runs `dev`'s `live/build-site.mjs` (#893).
+  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `dev`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set and files one issue on a failure, or comments on the open one (#268).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) for 30 minutes on a fresh seed each night, and files one `bug` + `needs-info` issue per new failure title or comments on the open one (#234); its manual dispatch has a `dry_run` input that prints the issues instead.
-  - `.github/scripts/require-checks.sh` makes both jobs required on `master` and strict (#221: a PR must contain the current master, else GitHub reports it BEHIND), with the admin role able to bypass.
+  - `.github/scripts/require-checks.sh` makes both jobs required on `dev` and strict (#221: a PR must contain the current dev, else GitHub reports it BEHIND), with the admin role able to bypass.
 - **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
   fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
   controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update

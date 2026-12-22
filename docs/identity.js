@@ -13,6 +13,11 @@ const Identity = {
 
   incorrectMessage: 'Keep trying.',
 
+  // What dev says about itself (#892)
+  devTitleSuffix: ' (dev)',
+  devStripText: 'This is dev, for testing.',
+  devStripLinkText: 'Open this page on prod',
+
   // Usage Button Amendments
   addUsageButtons: {
     // "Submission Rules for GMPuzzles": "https://tinyurl.com/GMPuzzlesFormatting"
@@ -28,5 +33,58 @@ const Identity = {
     button.classList.add('button')
     button.textContent = buttonName
     usageButtons.appendChild(button)
+  }
+})()
+
+// Dev (dev_storage.js's check) says so (#892): its title ends with the suffix and a strip
+// at the top links the same address on prod.
+;(function () {
+  if (!window.devStorage.isDev) {
+    return
+  }
+
+  const title = document.querySelector('title')
+  const markTitle = () => {
+    if (!document.title.endsWith(Identity.devTitleSuffix)) {
+      document.title += Identity.devTitleSuffix
+    }
+  }
+  markTitle()
+  // Penpa+ names the tab again once it has read the puzzle's title.
+  new MutationObserver(markTitle).observe(title, { childList: true })
+
+  const style = document.createElement('style')
+  // The desk and the pages over it are fixed to the window, so they move down by name; the rest moves with the body.
+  style.textContent = `
+    html.dev-site { --dev-strip-height: 28px; }
+    html.dev-site body { box-sizing: border-box; padding-top: var(--dev-strip-height); }
+    html.dev-site :is(.ui-root, .ui-paste-page, .boot, .boot-failure) { top: var(--dev-strip-height); }
+    .dev-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--dev-strip-height); z-index: 2001; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; background: oklch(0.452 0.123 48); color: oklch(1 0 0); font: 600 13px/1 system-ui, sans-serif; }
+    .dev-strip a { color: oklch(1 0 0); text-decoration: underline; }
+    /* The solve page's failure message hides the rest of the body. */
+    html.dev-site.boot-failed body > .dev-strip { visibility: visible !important; }
+  `
+  document.head.appendChild(style)
+  document.documentElement.classList.add('dev-site')
+
+  const strip = document.createElement('div')
+  strip.className = 'dev-strip'
+  strip.setAttribute('role', 'note')
+  const link = document.createElement('a')
+  link.textContent = Identity.devStripLinkText
+  // A page rewrites its own address (a loaded link, the review page's picks), so the link is read again as it is reached.
+  const pointAtProd = () => { link.href = location.href.replace(window.devStorage.devPath, window.devStorage.prodPath) }
+  pointAtProd()
+  for (const type of ['pointerover', 'pointerdown', 'focus']) {
+    link.addEventListener(type, pointAtProd)
+  }
+  strip.append(Identity.devStripText, link)
+
+  // This script can run before the body is parsed.
+  const addStrip = () => document.body.prepend(strip)
+  if (document.body) {
+    addStrip()
+  } else {
+    document.addEventListener('DOMContentLoaded', addStrip)
   }
 })()
