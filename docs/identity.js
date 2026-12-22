@@ -17,6 +17,9 @@ const Identity = {
   devTitleSuffix: ' (dev)',
   devStripText: 'This is dev, for testing.',
   devStripLinkText: 'Open this page on prod',
+  devStripCloseLabel: 'Hide the dev strip',
+  devChipText: 'dev',
+  devChipLabel: 'Show the dev strip',
 
   // Usage Button Amendments
   addUsageButtons: {
@@ -56,13 +59,20 @@ const Identity = {
   const style = document.createElement('style')
   // The desk and the pages over it are fixed to the window, so they move down by name; the rest moves with the body.
   style.textContent = `
-    html.dev-site { --dev-strip-height: 28px; }
+    html.dev-site { --dev-strip-height: 28px; --dev-ground: oklch(0.452 0.123 48); --dev-font: 600 13px/1 system-ui, sans-serif; }
     html.dev-site body { box-sizing: border-box; padding-top: var(--dev-strip-height); }
     html.dev-site :is(.ui-root, .ui-paste-page, .boot, .boot-failure) { top: var(--dev-strip-height); }
-    .dev-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--dev-strip-height); z-index: 2001; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; background: oklch(0.452 0.123 48); color: oklch(1 0 0); font: 600 13px/1 system-ui, sans-serif; }
+    .dev-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--dev-strip-height); z-index: 2001; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; background: var(--dev-ground); color: oklch(1 0 0); font: var(--dev-font); }
     .dev-strip a { color: oklch(1 0 0); text-decoration: underline; }
+    .dev-strip button, .dev-chip { color: oklch(1 0 0); border: 0; cursor: pointer; }
+    .dev-strip button { font: inherit; background: transparent; position: absolute; right: 8px; top: 0; height: 100%; padding: 0 8px; font-size: 18px; }
+    .dev-chip { display: none; position: fixed; right: 12px; bottom: 12px; z-index: 2001; padding: 4px 10px; border-radius: 999px; background: var(--dev-ground); font: var(--dev-font); box-shadow: 0 1px 4px oklch(0 0 0 / 0.4); }
+    /* Collapsed: the chip stands in for the strip, and the page has its whole height. */
+    html.dev-site.dev-strip-collapsed { --dev-strip-height: 0px; }
+    html.dev-site.dev-strip-collapsed .dev-strip { display: none; }
+    html.dev-site.dev-strip-collapsed .dev-chip { display: block; }
     /* The solve page's failure message hides the rest of the body. */
-    html.dev-site.boot-failed body > .dev-strip { visibility: visible !important; }
+    html.dev-site.boot-failed body > :is(.dev-strip, .dev-chip) { visibility: visible !important; }
   `
   document.head.appendChild(style)
   document.documentElement.classList.add('dev-site')
@@ -78,10 +88,31 @@ const Identity = {
   for (const type of ['pointerover', 'pointerdown', 'focus']) {
     link.addEventListener(type, pointAtProd)
   }
-  strip.append(Identity.devStripText, link)
+  const close = document.createElement('button')
+  close.type = 'button'
+  close.textContent = '×'
+  close.setAttribute('aria-label', Identity.devStripCloseLabel)
+  strip.append(Identity.devStripText, link, close)
+
+  const chip = document.createElement('button')
+  chip.type = 'button'
+  chip.className = 'dev-chip'
+  chip.textContent = Identity.devChipText
+  chip.setAttribute('aria-label', Identity.devChipLabel)
+
+  // The collapsed state is a fork setting; index.html and gallery.html load no settings store, so there it lasts until the page does.
+  const COLLAPSED = 'devStripCollapsed'
+  const root = document.documentElement
+  const collapse = (collapsed) => {
+    root.classList.toggle('dev-strip-collapsed', collapsed)
+    window.settingsStore?.set(COLLAPSED, collapsed || undefined)
+  }
+  root.classList.toggle('dev-strip-collapsed', window.settingsStore?.get(COLLAPSED) === true)
+  close.addEventListener('click', () => collapse(true))
+  chip.addEventListener('click', () => collapse(false))
 
   // This script can run before the body is parsed.
-  const addStrip = () => document.body.prepend(strip)
+  const addStrip = () => document.body.prepend(strip, chip)
   if (document.body) {
     addStrip()
   } else {
