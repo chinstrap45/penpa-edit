@@ -149,6 +149,29 @@ describe('the dev mark', () => {
     assert.equal(await strip(page).isVisible(), true)
   })
 
+  it('keeps the chip visible when the page fails to load, and readable in both themes', async (t) => {
+    const { open } = await openSite(t)
+    const page = await openSolve(open, DEV)
+    await page.getByRole('button', { name: 'Hide the dev strip' }).click()
+    // The solve page's failure message hides every other child of the body.
+    await page.addStyleTag({ content: 'html.boot-failed body > :not(.boot-failure) { visibility: hidden !important; }' })
+    await page.evaluate(() => document.documentElement.classList.add('boot-failed'))
+    assert.equal(await page.locator('.dev-chip').isVisible(), true)
+    await page.evaluate(() => document.documentElement.classList.remove('boot-failed'))
+    await page.addScriptTag({ path: AXE_SOURCE })
+    await page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
+    for (const theme of ['light', 'dark']) {
+      await setTheme(page, theme)
+      await animationsDone(page)
+      const result = await page.evaluate(async () => {
+        const { violations, passes } = await axe.run('.dev-chip', { runOnly: ['color-contrast'] })
+        return { violations: violations.flatMap((v) => v.nodes.map((n) => n.failureSummary)), passed: passes.flatMap((p) => p.nodes).length }
+      })
+      assert.deepEqual(result.violations, [], theme)
+      assert.equal(result.passed, 1, `the chip was judged in ${theme}`)
+    }
+  })
+
   for (const theme of ['light', 'dark']) {
     it(`passes the contrast check in the ${theme} theme`, async (t) => {
       const { open } = await openSite(t)
