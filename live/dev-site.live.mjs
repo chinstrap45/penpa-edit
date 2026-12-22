@@ -141,7 +141,7 @@ describe('the dev mark', () => {
         return { violations: violations.flatMap((v) => v.nodes.map((n) => n.failureSummary)), passed: passes.flatMap((p) => p.nodes).length }
       })
       assert.deepEqual(result.violations, [])
-      assert.equal(result.passed, 2, 'the words and the link were judged')
+      assert.equal(result.passed, 3, 'the words, the link and the close button were judged')
     })
   }
 
