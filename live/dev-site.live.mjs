@@ -127,6 +127,28 @@ describe('the dev mark', () => {
     }
   })
 
+  it('collapses to a corner chip that outlasts a reload, and the chip brings the strip back', async (t) => {
+    const { open } = await openSite(t)
+    const page = await openSolve(open, DEV)
+    await page.getByRole('button', { name: 'Hide the dev strip' }).click()
+    await page.reload()
+    await waitForDesk(page)
+    const chip = page.getByRole('button', { name: 'Show the dev strip' })
+    assert.equal(await strip(page).isVisible(), false)
+    assert.equal(await chip.innerText(), 'dev')
+    const { width, height } = page.viewportSize()
+    const box = await chip.boundingBox()
+    assert.ok(box.x + box.width <= width && box.y + box.height <= height && box.x > width / 2 && box.y > height / 2, 'the chip is in the lower right')
+    assert.equal((await page.locator('.ui-bar').boundingBox()).y, 0)
+    await chip.click()
+    assert.equal(await strip(page).isVisible(), true)
+    assert.equal(await chip.isVisible(), false)
+    assert.equal((await page.locator('.ui-bar').boundingBox()).y, (await strip(page).boundingBox()).height)
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await strip(page).isVisible(), true)
+  })
+
   for (const theme of ['light', 'dark']) {
     it(`passes the contrast check in the ${theme} theme`, async (t) => {
       const { open } = await openSite(t)
