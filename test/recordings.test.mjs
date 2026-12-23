@@ -1,5 +1,5 @@
 // `live/recordings.mjs`: reading and writing recordings with no browser library, and the helpers the replay, the
-// fuzz and the expected-file gate share. The gate's own import chain is walked for Playwright.
+// fuzz and the expected-file gate share. The import chains of the gate, the fuzz nightly's did-not-run filer and the site builder are walked for packages.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -50,6 +50,16 @@ describe('the expected-file gate', () => {
       "const seven = 'from'"
     ].join('\n')
     assert.deepEqual(importsOf(source), ['./one.mjs', './two.mjs', './three.mjs', './four.mjs', './five.mjs', './six.mjs', 'playwright'])
+  })
+})
+
+describe('the scripts a workflow runs with no `npm ci`', () => {
+  it('load no package: the fuzz nightly\'s did-not-run filer and the site builder', () => {
+    for (const script of ['../live/ui-fuzz/nightly.mjs', '../live/build-site.mjs']) {
+      const chain = [...importChain(here(script))]
+      assert.ok(chain.length > 1, `${script} imports something`)
+      assert.deepEqual(chain.filter((m) => !m.startsWith('/') && !m.startsWith('node:')), [], script)
+    }
   })
 })
 
