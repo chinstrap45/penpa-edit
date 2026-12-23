@@ -102,7 +102,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
-- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then only the live files the change itself touches since that ref: each changed live test file and each live file importing a changed `live/` or `test/` module (`live/run-live.mjs --local`, #969). An engine-side input or a `docs/ui/` script adds none, and a change with no such file runs no live file; CI's `live` job runs the wider selection above and is the gate. `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
+- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then only the live files `live/run-live.mjs --local` picks for the change since that ref (#969; its header has the rule: no engine-side input or `docs/ui/` script adds one). CI's `live` job runs the wider selection above and is the gate. `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
   - The post-deploy step after every merge drain or `/implement` makes, from a current checkout of `dev`
     (`live/check-live.mjs`, #810, #893; its header says what it checks on prod and dev).

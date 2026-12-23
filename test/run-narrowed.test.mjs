@@ -17,7 +17,7 @@ describe('node live/run-narrowed.mjs --list', () => {
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
     const { lines, said } = listed(dir, '--changed', 'dev')
     assert.deepEqual(lines, ['npm run lint', 'npm test'])
-    assert.match(said, /no live file runs/)
+    assert.match(said, /local run, 1 changed files: 0 changed live test files/)
   })
 
   it('names no live file for an edit to a script the page loads', () => {
@@ -37,6 +37,23 @@ describe('node live/run-narrowed.mjs --list', () => {
     git('checkout', '-q', '--', 'live/page.mjs')
     writeFileSync(join(dir, UI), '// two\n')
     assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test', UI])
+  })
+
+  it('runs the full set under --local when detection fails', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, PINS), "import './gone.mjs'\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'pins imports a missing module')
+    writeFileSync(join(dir, 'live/page.mjs'), '// two\n')
+    const { lines, said } = listed(dir, '--changed', 'dev')
+    assert.deepEqual(lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
+    assert.match(said, /change detection failed/)
+  })
+
+  it('says what the local run is, counting the whole change', () => {
+    const { dir } = scratchRepo()
+    writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
+    assert.match(listed(dir, '--changed', 'dev').said, /local run, 1 changed files: 0 changed live test files/)
   })
 
   it('fails, rather than listing the unit tests alone, when the live files cannot be listed', () => {

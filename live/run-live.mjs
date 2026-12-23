@@ -117,9 +117,12 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
   return importersOf(changed, allFiles, reach)
 }
 
-// The local selection (#969): `importersOf` the changed `live/` and `test/` paths alone.
-export function chooseLocalFiles (changed, allFiles, reach) {
-  return importersOf(changed.filter(inHelperTree), allFiles, reach)
+function chooseLocalFiles (changed, allFiles, reach) {
+  const { files } = importersOf(changed.filter(inHelperTree), allFiles, reach)
+  return {
+    files,
+    reason: `local run, ${changed.length} changed files: ${files.length} changed live test files or importers of a changed live/ or test/ file; CI's live job runs the rest`
+  }
 }
 
 // The change is only `live/` and `test/` files and skip-list paths: each changed live test file, each live file that
@@ -255,7 +258,7 @@ function changedSince (ref) {
   return [...new Set([...git('diff', '--name-only', '--no-renames', base), ...untracked])].sort()
 }
 
-// The files `chooseLiveFiles` picks for the change since `ref`; when the change, the engine side's inputs or a live file's
+// The files `chooseLiveFiles` (`chooseLocalFiles` when `local`) picks for the change since `ref`; when the change, the engine side's inputs or a live file's
 // imports cannot be read, the full set, saying why, so a broken detection never skips a test.
 function detect (ref, all, local) {
   try {
@@ -270,6 +273,7 @@ function main () {
   const { values } = parseArgs({ options: { base: { type: 'string' }, local: { type: 'boolean' }, part: { type: 'string' }, list: { type: 'boolean' } } })
   const all = globSync(LIVE_GLOB).sort()
   if (all.length === 0) throw new Error(`no live file matches ${LIVE_GLOB} under ${process.cwd()}`)
+  if (values.local && values.base === undefined) throw new Error('--local needs --base')
   const chosen = values.base === undefined ? { files: all, reason: 'no --base: the full set' } : detect(values.base, all, values.local)
   let files = chosen.files
   let said = `live files: ${chosen.reason} (${files.length} files)`
