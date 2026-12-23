@@ -6,7 +6,7 @@
 // text. `handler`, when given, names the method of `class_p.js` the change is in, and `find` is searched for in that
 // method alone. `audit` names the finding of `research/fork-audit-2026-11.md` whose fix the plant undoes.
 //
-// `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values.live.mjs`.
+// `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
 // rather than by a recording, so `npm run measure` does not hunt them.
@@ -536,7 +536,7 @@ export async function hunt (browser, plant, ids, { lanes = 1, read = { recording
 }
 
 // Planted bugs in the calls that pick a mode's sub-mode and style, each caught by the `scenario` of
-// `live/mode-values.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
+// `live/mode-values.live.mjs` or `mode-values-engine.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
 export const MODE_PLANTS = [
   {
     id: 'mode-set-forgets-the-sub-mode',

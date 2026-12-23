@@ -1,10 +1,10 @@
 // The calls that pick a mode's sub-mode and style take them as values, and the engine reads the choice from its own
 // state: each of `MODE_PLANTS` (`live/plants.mjs`) turns its scenario here red.
-// The key and click scenarios run on index.html, where Penpa+'s own handlers get every key.
+// These run on index.html, where Penpa+'s own handlers get every key; `mode-values-engine.live.mjs` has the Engine API's.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { MODE_PLANTS, plantSetup } from './plants.mjs'
-import { newBoardSolveLink, openPenpa, takePageErrors, useBrowser } from './page.mjs'
+import { openPenpa, takePageErrors, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -170,34 +170,12 @@ const SCENARIOS = {
   async tontti (page) {
     await importLink(page, 'https://puzz.link/p?tontti/3/3/j')
     assert.equal(await subModeOf(page, 'line'), '5')
-  },
-
-  async everyTool (page) {
-    const missed = await page.evaluate(() => engine.listTools().flatMap(({ mode, submode, styles }) =>
-      (styles.length ? styles.map((s) => s.style) : [null]).flatMap((style) => {
-        engine.setTool({ mode, submode, style })
-        const got = engine.getTool()
-        return got.mode === mode && got.submode === submode && got.style === style ? [] : [{ asked: [mode, submode, style], got }]
-      })))
-    assert.deepEqual(missed, [])
-  },
-
-  async swatch (page) {
-    await page.evaluate(() => { engine.setTool({ mode: 'multicolor', submode: null }); engine.colourSelection(3) })
-    assert.deepEqual(await read(page, 'multicolor', 'st_surface3'), { tool: 'multicolor', values: ['', 3], pressed: [true] })
   }
 }
 
-// The scenarios that call the Engine API, which only solve.html has.
-const ON_SOLVE_PAGE = ['everyTool', 'swatch']
-
 async function run (t, name, plant) {
-  const setup = plant && await plantSetup(plant)
-  const solve = ON_SOLVE_PAGE.includes(name)
-  const query = solve ? await newBoardSolveLink(browser()) : ''
-  const { context, page } = await openPenpa(browser(), query, { served: true, solve, setup })
+  const { context, page } = await openPenpa(browser(), '', { served: true, setup: plant && await plantSetup(plant) })
   t.after(() => context.close())
-  if (solve) await page.evaluate(() => engine.ready)
   await SCENARIOS[name](page)
 }
 
@@ -208,7 +186,7 @@ describe('a sub-mode and a style are given as values', () => {
 })
 
 describe('a planted change to a caller of submode_check or stylemode_check', () => {
-  for (const plant of MODE_PLANTS) {
+  for (const plant of MODE_PLANTS.filter((p) => p.scenario in SCENARIOS)) {
     it(`${plant.id} turns ${plant.scenario} red`, async (t) => {
       await assert.rejects(run(t, plant.scenario, plant), assert.AssertionError)
       takePageErrors()
