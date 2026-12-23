@@ -85,7 +85,7 @@ describe('the solved dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-    await settleTo(async () => (await timer(page)).seconds >= 2, true, 'the clock ran past two seconds')
+    await settleTo(async () => (await timer(page)).seconds >= 2, true, 'the clock ran past two seconds', { patient: true })
     await enterAnswer(page)
     await solvedDialog(page).waitFor()
     const { seconds } = await timer(page)

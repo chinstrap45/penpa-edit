@@ -225,7 +225,7 @@ describe('the answer check label in a bar short of room', () => {
 
   it('goes where keeping it would leave a two-deep trial no room, so a short heading\'s bar moves no button either', async (t) => {
     const { page } = await open(t, await makeNumberSolveLink(browser()))
-    assert.equal(await assertTrialMovesNothing(page, [WITH_WORDS, 1040, 1000]), true, 'widths with the words and without (the premise)')
+    assert.equal(await assertTrialMovesNothing(page, [WITH_WORDS, 1040, 1020]), true, 'widths with the words and without (the premise)')
   })
 
   it('keeps its decision into a tenth trial, whose label is wider', async (t) => {
