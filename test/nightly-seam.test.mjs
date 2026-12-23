@@ -19,12 +19,12 @@ const FAILING_LOG = [
   ''
 ].join('\n')
 
-function runReport (logs) {
-  const { dir, env, calls } = stubGh({})
+function runReport (logs, result = 'failure', open = {}) {
+  const { dir, env, calls } = stubGh(open)
   const logDir = join(dir, 'logs')
   mkdirSync(logDir)
   for (const [name, text] of Object.entries(logs)) writeFileSync(join(logDir, name), text)
-  const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL], { env, encoding: 'utf8' })
+  const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL, result], { env, encoding: 'utf8' })
   return { status, stderr, writes: calls().filter(([, verb]) => verb !== 'list') }
 }
 
@@ -44,6 +44,20 @@ describe('the nightly seam issue', () => {
     const { status, stderr, writes } = runReport({})
     assert.equal(status, 0, stderr)
     assert.match(writes[0][9], /No part left a log; read the run\./)
+  })
+
+  it('comments the green note on the open issue after a green night', () => {
+    const { status, stderr, writes } = runReport({}, 'success', { listOutput: '41\tNightly seam failed\n' })
+    assert.equal(status, 0, stderr)
+    assert.equal(writes.length, 1)
+    assert.deepEqual(writes[0].slice(0, 5), ['issue', 'comment', '41', '--repo', 'owner/repo'])
+    assert.match(writes[0][6], /green again/)
+  })
+
+  it('files nothing after a green night when no issue is open', () => {
+    const { status, stderr, writes } = runReport({}, 'success')
+    assert.equal(status, 0, stderr)
+    assert.deepEqual(writes, [])
   })
 })
 
