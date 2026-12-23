@@ -8,6 +8,15 @@ let isAltKeyPressed = key => key === "Alt";
 
 const MULTICOLOR_REMAP = [10, 1, 8, 3, 4, 2, 5, 6, 7, 9, 0, 11, 12];
 
+// Calls `check` with what the mode panel's radio button `id` chooses (radio groups are named `mode_<mode>` or
+// `style_<set>`); an id with no button, as a label's gives, does nothing.
+function pressButton(id, check) {
+    const button = document.getElementById(id);
+    if (button) {
+        pu[check](button.name.slice(button.name.indexOf("_") + 1), button.value);
+    }
+}
+
 onload = function() {
 
     // Detect mobile or Ipad beforing booting
@@ -322,7 +331,7 @@ onload = function() {
 
         if ((Date.now() - shift_release_time) < shift_time_limit) {
             shift_counter = 1;
-            pu.submode_check("sub_sudoku2");
+            pu.submode_check("sudoku", "2");
             shift_release_time = -1e5;
         }
 
@@ -411,7 +420,7 @@ onload = function() {
                 if (shift_counter === 1 && !isCtrlKeyHeld(e) && !isAltKeyHeld(e)) {
                     present_submode = pu.mode[pu.mode.qa]["sudoku"][0];
                     if (present_submode !== 2) {
-                        pu.submode_check("sub_sudoku2");
+                        pu.submode_check("sudoku", "2");
                     }
                     e.returnValue = false;
                 }
@@ -423,7 +432,7 @@ onload = function() {
                 if (ctrl_counter === 1 && !isShiftKeyHeld(e) && !isAltKeyHeld(e)) {
                     present_submode = pu.mode[pu.mode.qa]["sudoku"][0];
                     if (present_submode !== 3) {
-                        pu.submode_check("sub_sudoku3");
+                        pu.submode_check("sudoku", "3");
                     }
                     e.returnValue = false;
                 }
@@ -494,7 +503,7 @@ onload = function() {
                     if (pu.mode[pu.mode.qa].edit_mode === "multicolor" &&
                         key >= 0 && key <= MULTICOLOR_REMAP.length) {
                         key = MULTICOLOR_REMAP[key];
-                        pu.stylemode_check('st_surface' + key);
+                        pu.stylemode_check('surface', key);
                     }
                     pu.key_number(key);
                 }
@@ -517,7 +526,7 @@ onload = function() {
             if (key >= 0 && key <= MULTICOLOR_REMAP.length) {
                 // Remap color numbers to match the weird out-of-order colors of surface
                 key = MULTICOLOR_REMAP[key];
-                pu.stylemode_check('st_surface' + key);
+                pu.stylemode_check('surface', key);
                 pu.key_number(key);
             }
         }
@@ -687,7 +696,7 @@ onload = function() {
             if (surfaceCode) {
                 present_style = document.getElementById(surfaceCode).checked;
                 if (!present_style) {
-                    pu.stylemode_check(surfaceCode);
+                    pressButton(surfaceCode, "stylemode_check");
                     e.preventDefault();
                 }
             }
@@ -739,7 +748,7 @@ onload = function() {
                         pu.mode_set('line');
                         e.preventDefault();
                     }
-                    pu.submode_check(mode_name);
+                    pressButton(mode_name, "submode_check");
                     e.preventDefault();
                 }
                 e.returnValue = false;
@@ -780,7 +789,7 @@ onload = function() {
                     let sm = mappedCode[1];
                     let present_submode = document.getElementById(sm).checked;
                     if (!present_submode) {
-                        pu.submode_check(sm);
+                        pressButton(sm, "submode_check");
                         detected = true;
                     }
                 }
@@ -885,23 +894,15 @@ onload = function() {
         // See if we're releasing the key that started a temporary mode override
         if (keylocation !== 3 && pu.mode[pu.mode.qa].edit_mode === "sudoku") {
             if (isShiftKeyPressed(key)) {
-                if (present_submode === "1") {
-                    pu.submode_check("sub_sudoku1");
-                } else if (present_submode === "2") {
-                    pu.submode_check("sub_sudoku2");
-                } else if (present_submode === "3") {
-                    pu.submode_check("sub_sudoku3");
+                if (present_submode) {
+                    pu.submode_check("sudoku", present_submode);
                 }
                 shift_counter = 0;
                 shift_release_time = Date.now();
                 e.returnValue = false;
             } else if (isCtrlKeyPressed(key)) {
-                if (present_submode === "1") {
-                    pu.submode_check("sub_sudoku1");
-                } else if (present_submode === "2") {
-                    pu.submode_check("sub_sudoku2");
-                } else if (present_submode === "3") {
-                    pu.submode_check("sub_sudoku3");
+                if (present_submode) {
+                    pu.submode_check("sudoku", present_submode);
                 }
                 ctrl_counter = 0;
                 e.returnValue = false;
@@ -1849,17 +1850,17 @@ onload = function() {
         }
         // Sub mode
         if (eventTarget.id.slice(0, 4) === "sub_") {
-            pu.submode_check(eventTarget.id.slice(0, -3));
+            pressButton(eventTarget.id.slice(0, -3), "submode_check");
             e.preventDefault();
         }
         // Special check for surface radio buttons in multicolor mode
         if (e.target.id.slice(0, 3) === "st_" && pu.mode[pu.mode.qa].edit_mode === "multicolor") {
             let key = e.target.id.slice(10, -3);
-            pu.stylemode_check('st_surface' + key);
+            pu.stylemode_check('surface', key);
             pu.key_number(key);
             e.preventDefault();
         } else if (e.target.id.slice(0, 3) === "st_") { // Style mode
-            pu.stylemode_check(e.target.id.slice(0, -3));
+            pressButton(e.target.id.slice(0, -3), "stylemode_check");
             e.preventDefault();
         }
         // Number orientation

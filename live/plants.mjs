@@ -6,6 +6,8 @@
 // text. `handler`, when given, names the method of `class_p.js` the change is in, and `find` is searched for in that
 // method alone. `audit` names the finding of `research/fork-audit-2026-11.md` whose fix the plant undoes.
 //
+// `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
+//
 // `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
 // rather than by a recording, so `npm run measure` does not hunt them.
 import { readFile } from 'node:fs/promises'
@@ -469,7 +471,7 @@ export function plantIn (source, plant) {
   return planted
 }
 
-async function plantSetup (plant, dir = 'js', request = jsRequest(plant.file)) {
+export async function plantSetup (plant, dir = 'js', request = jsRequest(plant.file)) {
   const body = plantIn(await readFile(new URL(`${dir}/${plant.file}`, DOCS), 'utf8'), plant)
   return (context) => context.route(request, (route) => route.fulfill({ contentType: 'text/javascript', body }))
 }
@@ -532,3 +534,251 @@ export async function hunt (browser, plant, ids, { lanes = 1, read = { recording
   }, () => caught || error)
   return { caught, why, error, replayed }
 }
+
+// Planted bugs in the calls that pick a mode's sub-mode and style, each caught by the `scenario` of
+// `live/mode-values.live.mjs` or `mode-values-engine.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
+export const MODE_PLANTS = [
+  {
+    id: 'mode-set-forgets-the-sub-mode',
+    bug: 'switching modes presses the first sub-mode, not the remembered one',
+    file: 'class_p.js',
+    handler: 'mode_set',
+    find: 'this.submode_check(mode, this.mode[this.mode.qa][mode][0], skipredraw);',
+    replace: "this.submode_check(mode, '1', skipredraw);",
+    scenario: 'remembered'
+  },
+  {
+    id: 'mode-set-forgets-the-style',
+    bug: 'switching modes presses the first style, not the remembered one',
+    file: 'class_p.js',
+    handler: 'mode_set',
+    find: 'this.stylemode_check(mode, style);',
+    replace: 'this.stylemode_check(mode, 1);',
+    scenario: 'remembered'
+  },
+  {
+    id: 'sub-mode-button-without-its-mode',
+    bug: 'a sub-mode call looks for a button that does not exist',
+    file: 'class_p.js',
+    handler: 'submode_check',
+    find: "const name = 'sub_' + mode + submode;",
+    replace: "const name = 'sub_' + submode;",
+    scenario: 'values'
+  },
+  {
+    id: 'sub-mode-kept-as-a-number',
+    bug: 'a sub-mode given as a number is stored as one',
+    file: 'class_p.js',
+    handler: 'submode_check',
+    find: '= String(submode);',
+    replace: '= submode;',
+    scenario: 'values'
+  },
+  {
+    id: 'style-button-without-its-set',
+    bug: 'a style call looks for a button that does not exist',
+    file: 'class_p.js',
+    handler: 'stylemode_check',
+    find: "const name = 'st_' + styleSet + style;",
+    replace: "const name = 'st_' + style;",
+    scenario: 'values'
+  },
+  {
+    id: 'style-kept-as-a-string',
+    bug: 'a style given as a string is stored as one',
+    file: 'class_p.js',
+    handler: 'stylemode_check',
+    find: '= parseInt(style, 10);',
+    replace: '= style;',
+    scenario: 'values'
+  },
+  {
+    id: 'composite-line-default-style',
+    bug: 'a Composite line tool with no style starts blue, not green',
+    file: 'class_p.js',
+    handler: 'subcombimode',
+    find: "this.stylemode_check('line', 3);",
+    replace: "this.stylemode_check('line', 2);",
+    scenario: 'composite'
+  },
+  {
+    id: 'composite-edge-default-style',
+    bug: 'a Composite edge tool with no style presses no style button',
+    file: 'class_p.js',
+    handler: 'subcombimode',
+    find: "this.stylemode_check('lineE', 3);",
+    replace: '',
+    scenario: 'composite'
+  },
+  {
+    id: 'quick-shift-lends-centre',
+    bug: 'a key typed just after Shift is let go writes a centre mark',
+    file: 'main.js',
+    find: 'shift_counter = 1;\n            pu.submode_check("sudoku", "2");',
+    replace: 'shift_counter = 1;\n            pu.submode_check("sudoku", "3");',
+    scenario: 'quickShift'
+  },
+  {
+    id: 'held-shift-lends-centre',
+    bug: 'a held Shift lends Centre',
+    file: 'main.js',
+    find: 'if (present_submode !== 2) {\n                        pu.submode_check("sudoku", "2");',
+    replace: 'if (present_submode !== 2) {\n                        pu.submode_check("sudoku", "3");',
+    scenario: 'holds'
+  },
+  {
+    id: 'held-ctrl-lends-corner',
+    bug: 'a held Ctrl lends Corner',
+    file: 'main.js',
+    find: 'if (present_submode !== 3) {\n                        pu.submode_check("sudoku", "3");',
+    replace: 'if (present_submode !== 3) {\n                        pu.submode_check("sudoku", "2");',
+    scenario: 'holds'
+  },
+  {
+    id: 'shift-release-gives-normal',
+    bug: 'letting Shift go picks Normal, not the sub-mode from before',
+    file: 'main.js',
+    find: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", present_submode);',
+    replace: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", "1");',
+    scenario: 'holds'
+  },
+  {
+    id: 'ctrl-release-gives-normal',
+    bug: 'letting Ctrl go picks Normal, not the sub-mode from before',
+    file: 'main.js',
+    find: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", present_submode);',
+    replace: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", "1");',
+    scenario: 'holds'
+  },
+  {
+    id: 'multicolor-digit-presses-no-colour',
+    bug: 'a digit in Multicolor leaves the colour button as it was',
+    file: 'main.js',
+    find: "pu.stylemode_check('surface', key);\n                    }",
+    replace: "pu.stylemode_check('line', key);\n                    }",
+    scenario: 'multicolorKeys'
+  },
+  {
+    id: 'multicolor-alt-digit-presses-no-colour',
+    bug: 'Alt and a digit in Multicolor leave the colour button as it was',
+    file: 'main.js',
+    find: "pu.stylemode_check('surface', key);\n                pu.key_number(key);\n            }\n        }",
+    replace: "pu.stylemode_check('line', key);\n                pu.key_number(key);\n            }\n        }",
+    scenario: 'multicolorAltKeys'
+  },
+  {
+    id: 'surface-digit-keeps-the-colour',
+    bug: 'a digit in Surface does not pick its colour',
+    file: 'main.js',
+    find: 'pressButton(surfaceCode, "stylemode_check");',
+    replace: '',
+    scenario: 'surfaceKey'
+  },
+  {
+    id: 'tab-keeps-the-sub-mode',
+    bug: 'Tab switches the mode but not the sub-mode',
+    file: 'main.js',
+    find: 'pressButton(mode_name, "submode_check");',
+    replace: '',
+    scenario: 'tab'
+  },
+  {
+    id: 'letter-shortcut-keeps-the-sub-mode',
+    bug: 'the X shortcut switches the mode but not the sub-mode',
+    file: 'main.js',
+    find: 'pressButton(sm, "submode_check");',
+    replace: '',
+    scenario: 'shortcut'
+  },
+  {
+    id: 'sub-mode-click-does-nothing',
+    bug: 'a click on a sub-mode button does nothing',
+    file: 'main.js',
+    find: 'pressButton(eventTarget.id.slice(0, -3), "submode_check");',
+    replace: '',
+    scenario: 'clicks'
+  },
+  {
+    id: 'style-click-does-nothing',
+    bug: 'a click on a style button does nothing',
+    file: 'main.js',
+    find: 'pressButton(e.target.id.slice(0, -3), "stylemode_check");',
+    replace: '',
+    scenario: 'clicks'
+  },
+  {
+    id: 'multicolor-click-presses-no-colour',
+    bug: 'a click on a Multicolor colour leaves its button as it was',
+    file: 'main.js',
+    find: "pu.stylemode_check('surface', key);\n            pu.key_number(key);\n            e.preventDefault();",
+    replace: "pu.stylemode_check('line', key);\n            pu.key_number(key);\n            e.preventDefault();",
+    scenario: 'multicolorClick'
+  },
+  {
+    id: 'gokigen-import-keeps-normal-edges',
+    bug: 'an imported Slant opens on Edge Normal',
+    file: 'puzzlink.js',
+    find: 'pu.submode_check("lineE", "2");',
+    replace: 'pu.submode_check("lineE", "1");',
+    scenario: 'gokigen'
+  },
+  {
+    id: 'tontti-import-keeps-normal-line',
+    bug: 'an imported Tonttiraja opens on Line Normal',
+    file: 'puzzlink.js',
+    find: 'pu.submode_check("line", "5");',
+    replace: 'pu.submode_check("line", "1");',
+    scenario: 'tontti'
+  },
+  {
+    id: 'set-tool-picks-the-first-sub-mode',
+    bug: "setTool picks a mode's first sub-mode, whatever was asked",
+    file: 'engine_bridge.js',
+    find: 'pu.submode_check(mode, submode)',
+    replace: "pu.submode_check(mode, '1')",
+    scenario: 'everyTool'
+  },
+  {
+    id: 'set-tool-takes-the-mode-as-the-style-set',
+    bug: 'setTool picks no style in Multicolor or Composite',
+    file: 'engine_bridge.js',
+    find: 'pu.stylemode_check(styleBoxOf(mode, submode), style)',
+    replace: 'pu.stylemode_check(mode, style)',
+    scenario: 'everyTool'
+  },
+  {
+    id: 'swatch-presses-no-colour',
+    bug: 'a Multicolor swatch leaves the colour button as it was',
+    file: 'engine_bridge.js',
+    find: "pu.stylemode_check('surface', style)",
+    replace: "pu.stylemode_check('line', style)",
+    scenario: 'swatch'
+  },
+  {
+    id: 'killer-cage-read-as-free',
+    bug: 'a press in Cage Killer starts no killer cage',
+    file: 'class_p.js',
+    handler: 'mouse_cage',
+    find: 'if (submode === "1")',
+    replace: 'if (submode === "0")',
+    scenario: 'cage'
+  },
+  {
+    id: 'free-cage-read-as-nothing',
+    bug: 'a press in Cage Free starts no line',
+    file: 'class_p.js',
+    handler: 'mouse_cage',
+    find: 'else if (submode === "2")',
+    replace: 'else if (submode === "0")',
+    scenario: 'cage'
+  },
+  {
+    id: 'killer-cage-selection-not-drawn',
+    bug: 'the cells picked for a killer cage are not highlighted',
+    file: 'class_p.js',
+    handler: 'draw_selection',
+    find: 'this.mode[this.mode.qa].cage[0] === "1"',
+    replace: 'false',
+    scenario: 'cage'
+  }
+]

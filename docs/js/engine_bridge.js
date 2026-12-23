@@ -2377,12 +2377,11 @@
         } else if (mode === 'combi') {
           pu.subcombimode(submode)
         } else {
-          pu.submode_check(`sub_${mode}${submode}`)
+          pu.submode_check(mode, submode)
         }
       }
       if (typeof style === 'number') {
-        const box = styleBoxOf(mode, submode)
-        pu.stylemode_check(`st_${box}${style}`)
+        pu.stylemode_check(styleBoxOf(mode, submode), style)
       }
     },
 
@@ -2402,7 +2401,7 @@
       if (!colours.some((s) => s.style === style)) {
         throw new RangeError(`engine.colourSelection: Multicolor has no colour ${JSON.stringify(style)}`)
       }
-      pu.stylemode_check(`st_surface${style}`)
+      pu.stylemode_check('surface', style)
       pu.key_number(String(style))
       return true
     },

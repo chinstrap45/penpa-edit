@@ -20,7 +20,7 @@ const TOOL_CHANGES = [
   ['a sub-mode of the same mode', NUMBER_TOOL, setToolTo({ mode: 'number', submode: '10' })],
   ['a symbol shape', { mode: 'symbol', submode: 'circle_L' }, setToolTo({ mode: 'symbol', submode: 'circle_M' })],
   ['a combination tool', { mode: 'combi', submode: 'blpo' }, setToolTo({ mode: 'combi', submode: 'blwh' })],
-  ['a style of the same tool', { ...NUMBER_TOOL, style: 1 }, (page) => page.evaluate(() => pu.stylemode_check('st_number2'))]
+  ['a style of the same tool', { ...NUMBER_TOOL, style: 1 }, (page) => page.evaluate(() => pu.stylemode_check('number', 2))]
 ]
 
 async function openWithTool (link, before) {

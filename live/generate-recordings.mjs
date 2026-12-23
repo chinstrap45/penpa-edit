@@ -228,7 +228,7 @@ function arrowBoardInPage () {
   create_newboard()
   pu.mode_qa('pu_a')
   pu.mode_set('number')
-  pu.submode_check('sub_number2')
+  pu.submode_check('number', '2')
 }
 
 async function clearKeys (page, pair) {

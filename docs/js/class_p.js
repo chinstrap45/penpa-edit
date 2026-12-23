@@ -1632,7 +1632,7 @@ class Puzzle {
             document.getElementById('style_' + m).style.display = 'inline-block';
         }
         document.getElementById('mo_' + mode).checked = true;
-        this.submode_check('sub_' + mode + this.mode[this.mode.qa][mode][0], skipredraw);
+        this.submode_check(mode, this.mode[this.mode.qa][mode][0], skipredraw);
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
             UserSettings.panel_shown = true;
@@ -1647,7 +1647,7 @@ class Puzzle {
         }
         const submode = this.mode[this.mode.qa][mode][0];
         const style = this.mode[this.mode.qa][mode][1];
-        this.stylemode_check('st_' + mode + style);
+        this.stylemode_check(mode, style);
         if (mode === "symbol") {
             this.subsymbolmode(submode, skipredraw);
         } else if (mode === "combi") {
@@ -1704,11 +1704,15 @@ class Puzzle {
         }
     }
 
-    submode_check(name, skipredraw = false) {
+    // The sub-mode goes to the mode in use; `mode` names whose list `submode` is from, and a choice with no button leaves
+    // it as it is. The button is pressed for the code that still reads it.
+    submode_check(mode, submode, skipredraw = false) {
         this.drop_stale_selection();
-        if (document.getElementById(name)) {
-            document.getElementById(name).checked = true;
-            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = document.getElementById(name).value;
+        const name = 'sub_' + mode + submode; // the choice's button, and the key of its custom colour
+        const button = document.getElementById(name);
+        if (button) {
+            button.checked = true;
+            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode);
             this.cursolcheck(); // override
 
             if (pu.mode[pu.mode.qa].edit_mode === "number") {
@@ -1728,10 +1732,13 @@ class Puzzle {
         return;
     }
 
-    stylemode_check(name) {
-        if (document.getElementById(name)) {
-            document.getElementById(name).checked = true;
-            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(document.getElementById(name).value);
+    // The same for the style. Multicolor takes Surface's set and Composite takes Line's or Edge's (`lineE`).
+    stylemode_check(styleSet, style) {
+        const name = 'st_' + styleSet + style;
+        const button = document.getElementById(name);
+        if (button) {
+            button.checked = true;
+            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10);
             panel_pu.draw_panel(); // Panel update
         }
         this.set_custom_color(name);
@@ -1779,10 +1786,10 @@ class Puzzle {
         if (this.mode[this.mode.qa].combi[1] === "") {
             if (line_style !== 'none') {
                 this.mode[this.mode.qa].combi[1] = 3;
-                this.stylemode_check('st_line3');
+                this.stylemode_check('line', 3);
             } else if (edge_style !== 'none') {
                 this.mode[this.mode.qa].combi[1] = 3;
-                this.stylemode_check('st_edge3');
+                this.stylemode_check('lineE', 3);
             }
         }
 
@@ -9380,7 +9387,8 @@ class Puzzle {
     //////////////////////////
 
     mouse_cage(x, y, num) {
-        if (document.getElementById('sub_cage1').checked) /* Killer */{
+        const submode = this.mode[this.mode.qa].cage[0];
+        if (submode === "1") /* Killer */{
             if (this.mouse_mode === "down_left") {
                 this.drawing = true;
                 // find if num already exist
@@ -9551,7 +9559,7 @@ class Puzzle {
 
                 this.drawing = false;
             }
-        } else if (document.getElementById('sub_cage2').checked) /* Free */ {
+        } else if (submode === "2") /* Free */ {
             if (this.mouse_mode === "down_left") {
                 this.drawing = true;
                 this.drawing_mode = 100;
@@ -12922,7 +12930,7 @@ class Puzzle {
     draw_selection() {
         let edit_mode = this.mode[this.mode.qa].edit_mode;
         if (edit_mode === "sudoku" || this.number_multi_enabled() || edit_mode === "multicolor" ||
-            (edit_mode === "cage" && document.getElementById("sub_cage1").checked)) {
+            (edit_mode === "cage" && this.mode[this.mode.qa].cage[0] === "1")) {
             // [ZW] removing this for now, preventing escape to clear selection, not sure what the purpose is
             // since we dont want single cell highlighed while in killer submode
             // if (this.selection.length === 0 && this.mode[this.mode.qa].edit_mode === "sudoku") {
