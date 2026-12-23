@@ -112,6 +112,19 @@ describe('the Redirect script', () => {
     assert.equal(redirectOf(UPSTREAM + '#m=edit&p=xm=solve'), FORK + '#m=edit&p=xm=solve')
   })
 
+  it('leaves a link carrying the Penpa+ button\'s mark where it is, whichever page and part holds it', () => {
+    for (const origin of [UPSTREAM, ZWEGNER]) {
+      for (const tail of ['#m=edit&p=abc&l=solvedup&ui=penpa', 'index.html#m=solve&p=abc&ui=penpa', '?m=solve&p=abc&ui=penpa', '?ui=penpa&m=edit&p=abc']) {
+        assert.equal(redirectOf(origin + tail), null, tail)
+      }
+    }
+  })
+
+  it('still sends a link whose ui is another value, or whose p= value only contains the mark', () => {
+    assert.equal(redirectOf(UPSTREAM + '#m=edit&p=abc&ui=penpax'), FORK + '#m=edit&p=abc&ui=penpax')
+    assert.equal(redirectOf(UPSTREAM + '#m=edit&p=xui=penpa'), FORK + '#m=edit&p=xui=penpa')
+  })
+
   it('sends a zwegner link where the same swaroopg92 link would go, data unchanged', () => {
     for (const tail of ['index.html#m=solve&p=abc%2Fdef', '#m=solve&p=abc', '?m=solve&p=abc', '#m=edit&p=abc', 'index.html?x=1#p=abc', '']) {
       assert.equal(redirectOf(ZWEGNER + tail), redirectOf(UPSTREAM + tail), tail)

@@ -36,7 +36,7 @@ function readEngineState () {
   const INPUT_EVENTS = ['mousedown', 'mousemove', 'mouseup', 'mouseout', 'dblclick', 'keydown', 'click']
 
   const otherParams = location.search.slice(1).split('&').filter((p) => p && p !== 'record=1')
-  // The Penpa+ button's mark only keeps a link on index.html, so the link replayed from leaves it out.
+  // The Penpa+ button's mark only keeps a link where it was sent, so the link replayed from leaves it out.
   const source = window.penpaLink.withoutMark((otherParams.length ? '?' + otherParams.join('&') : '') + location.hash)
   const steps = []
   let hookedPu = null
