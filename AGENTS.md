@@ -45,6 +45,12 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it.
   Upstream's own phone support is left as it is. The one exception is routing: a phone-sized screen is checked to leave every fork page for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
+- **Test data holds only made-up puzzles or ChinStrap's own** (ChinStrap is
+  Chris's setter name). Nobody else's real puzzle goes into a test, fixture,
+  corpus, benchmark or live test: not its link, id, grid, rules text, solution
+  or picture. A test that needs a real link form encodes a made-up puzzle in
+  that form. (Chris, 2026-12-23: "only use chinstrap puzzles or simulated
+  ones".)
 
 ## Agent skills
 
