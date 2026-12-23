@@ -168,19 +168,19 @@ const TOOL_MODES = ['symbol', 'combi']
 
 // Switches to a mode step's layer, mode, sub-mode (or tool), style and orientation, each only when it differs, so a step that
 // repeats the current choice makes no input. `choose` makes the input that chooses each: `layer` and `mode` given the name,
-// `submode` and `style` given the id `submode_check` and `stylemode_check` take, which is their radio button's in the
-// mode panel, `tool` given the mode and the tool's name, and `orientation` given its direction.
+// `submode` and `style` given their radio button's id in the mode panel and then the two values `submode_check` and
+// `stylemode_check` take, `tool` given the mode and the tool's name, and `orientation` given its direction.
 async function switchMode (page, step, choose) {
-  // Multicolor keeps its styles under Surface's ids, as `mode_set` reads them.
+  // Multicolor takes Surface's styles.
   const styleIds = step.mode === 'multicolor' ? 'surface' : step.mode
   const now = () => page.evaluate(modeInPage, step.mode)
   if (step.layer && (await now()).layer !== step.layer) await choose.layer(step.layer)
   if ((await now()).edit !== step.mode) await choose.mode(step.mode)
   if ((await now()).submode !== step.submode) {
     if (TOOL_MODES.includes(step.mode)) await choose.tool(step.mode, step.submode)
-    else await choose.submode('sub_' + step.mode + step.submode)
+    else await choose.submode('sub_' + step.mode + step.submode, step.mode, step.submode)
   }
-  if ((await now()).style !== step.style) await choose.style('st_' + styleIds + step.style)
+  if ((await now()).style !== step.style) await choose.style('st_' + styleIds + step.style, styleIds, step.style)
   if (step.orientation && (await now()).orientation !== step.orientation) await choose.orientation(step.orientation)
   const { submode, style, orientation } = await now()
   if (submode !== step.submode || style !== step.style || (step.orientation && orientation !== step.orientation)) {
@@ -196,9 +196,9 @@ function startEngineDriver (page) {
   const choose = {
     layer: (layer) => page.evaluate((layer) => pu.mode_qa(layer), layer),
     mode: (mode) => page.evaluate((mode) => pu.mode_set(mode), mode),
-    submode: (id) => page.evaluate((id) => pu.submode_check(id), id),
+    submode: (_id, mode, submode) => page.evaluate(([mode, submode]) => pu.submode_check(mode, submode), [mode, submode]),
     tool: (mode, tool) => page.evaluate(([mode, tool]) => mode === 'symbol' ? pu.subsymbolmode(tool) : pu.subcombimode(tool), [mode, tool]),
-    style: (id) => page.evaluate((id) => pu.stylemode_check(id), id),
+    style: (_id, styleSet, style) => page.evaluate(([styleSet, style]) => pu.stylemode_check(styleSet, style), [styleSet, style]),
     orientation: (direction) => page.evaluate((direction) => pu.set_orientation(direction), direction)
   }
   return (step) => step.kind === 'mode' ? switchMode(page, step, choose) : page.evaluate(applyStepInPage, step)

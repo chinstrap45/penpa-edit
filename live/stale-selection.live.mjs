@@ -21,7 +21,7 @@ describe('stale 1/4 selection', () => {
     const before = await page.evaluate(() => {
       pu.mode_qa('pu_q')
       pu.mode_set('number')
-      pu.submode_check('sub_number3')
+      pu.submode_check('number', '3')
       pu.mouse_mode = 'down_left'
       pu.mouse_numberS(0, 0, pu.centerlist[0], '3')
       return pu.selection.filter((k) => !pu.point[k])
@@ -35,6 +35,6 @@ describe('stale 1/4 selection', () => {
   })
 
   it('leaves no non-point selection index when Number changes sub-mode', async () => {
-    assert.deepEqual(await staleAfter(() => pu.submode_check('sub_number1')), [])
+    assert.deepEqual(await staleAfter(() => pu.submode_check('number', '1')), [])
   })
 })

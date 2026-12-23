@@ -1632,7 +1632,7 @@ class Puzzle {
             document.getElementById('style_' + m).style.display = 'inline-block';
         }
         document.getElementById('mo_' + mode).checked = true;
-        this.submode_check('sub_' + mode + this.mode[this.mode.qa][mode][0], skipredraw);
+        this.submode_check(mode, this.mode[this.mode.qa][mode][0], skipredraw);
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
             UserSettings.panel_shown = true;
@@ -1647,7 +1647,7 @@ class Puzzle {
         }
         const submode = this.mode[this.mode.qa][mode][0];
         const style = this.mode[this.mode.qa][mode][1];
-        this.stylemode_check('st_' + mode + style);
+        this.stylemode_check(mode, style);
         if (mode === "symbol") {
             this.subsymbolmode(submode, skipredraw);
         } else if (mode === "combi") {
@@ -1704,11 +1704,15 @@ class Puzzle {
         }
     }
 
-    submode_check(name, skipredraw = false) {
+    // Gives the current mode the sub-mode `submode` of `mode`; a choice the page has no button for changes nothing.
+    // The button is pressed for the code that still reads it.
+    submode_check(mode, submode, skipredraw = false) {
         this.drop_stale_selection();
-        if (document.getElementById(name)) {
-            document.getElementById(name).checked = true;
-            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = document.getElementById(name).value;
+        const name = 'sub_' + mode + submode; // the choice's button, and the key of its custom colour
+        const button = document.getElementById(name);
+        if (button) {
+            button.checked = true;
+            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode);
             this.cursolcheck(); // override
 
             if (pu.mode[pu.mode.qa].edit_mode === "number") {
@@ -1728,10 +1732,14 @@ class Puzzle {
         return;
     }
 
-    stylemode_check(name) {
-        if (document.getElementById(name)) {
-            document.getElementById(name).checked = true;
-            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(document.getElementById(name).value);
+    // The same for the current mode's style. `styleSet` names the set `style` is one of: Multicolor takes Surface's,
+    // Composite takes Line's or Edge's.
+    stylemode_check(styleSet, style) {
+        const name = 'st_' + styleSet + style;
+        const button = document.getElementById(name);
+        if (button) {
+            button.checked = true;
+            this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10);
             panel_pu.draw_panel(); // Panel update
         }
         this.set_custom_color(name);
@@ -1779,10 +1787,10 @@ class Puzzle {
         if (this.mode[this.mode.qa].combi[1] === "") {
             if (line_style !== 'none') {
                 this.mode[this.mode.qa].combi[1] = 3;
-                this.stylemode_check('st_line3');
+                this.stylemode_check('line', 3);
             } else if (edge_style !== 'none') {
                 this.mode[this.mode.qa].combi[1] = 3;
-                this.stylemode_check('st_edge3');
+                this.stylemode_check('edge', 3);
             }
         }
 

@@ -2319,7 +2319,7 @@ function decode_puzzlink(url) {
 
             if (type === "gokigen") {
                 pu.mode_set("lineE");
-                pu.submode_check("sub_lineE2");
+                pu.submode_check("lineE", "2"); // caneff: submode_check takes values (#912)
                 UserSettings.tab_settings = ["Edge Diagonal"];
             } else {
                 pu.mode_set("combi");
@@ -2901,7 +2901,7 @@ function decode_puzzlink(url) {
                     break;
                 case "tontti":
                     pu.mode_set("line");
-                    pu.submode_check("sub_line5"); // Middle submode
+                    pu.submode_check("line", "5"); // caneff: Middle submode; submode_check takes values (#912)
                     UserSettings.tab_settings = ["Surface", "Line Middle"];
                     pu.user_tags = ["tonttiraja"];
                     break;
