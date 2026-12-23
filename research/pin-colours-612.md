@@ -1,6 +1,6 @@
 # Pin colours from the seventh on (#612)
 
-The tool-name flash this note and `pin-flash-612.png` show was removed under #631.
+The tool-name flash this note measured was removed under #631; its picture went with it (git keeps it).
 
 Colour numbers 0 to 5 are Chris's six. `research/pin-colours-612.png` shows numbers 0 to 11 in both themes.
 
@@ -26,4 +26,3 @@ reads as pink. The code lists numbers 0 to 11; from 12 on they are generated as 
   (#ece8de) and a chip's 10% tint, so it holds past the 24 pins the live checks measure.
 - Rose (4) and orchid (11) share a lightness and are 28° of hue apart: both read as pink.
 
-`research/pin-flash-612.png`: the flashed name on gold, dusty rose and blue, light theme above dark.
