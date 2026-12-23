@@ -195,11 +195,6 @@ export const barButton = (page, name) => {
   return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
 }
 
-// The free desk's layout, which the docked desk never reads.
-export const FREE_LAYOUT_KEY = 'chinstrap-solve-layout-v1'
-// The end of the key each closed card had before the settings store.
-export const CLOSED_KEY_SUFFIX = '-closed-v1'
-
 // The keys the theme and the seen welcome had before the settings store (docs/js/settings_store.js), which a first load
 // still reads: seeding one before a page's first load sets it.
 export const THEME_KEY = 'chinstrap-solve-theme-v1'
@@ -292,41 +287,6 @@ export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hide
   return url.slice(url.indexOf('#'))
 }
 
-// A Hexagon grid of `side` with no white space: a given on every tenth cell of Penpa+'s cell list, and an answer check on a Solution layer that shades every third.
-export function shadedHexBoardInPage ({ side, title, author, rules }) {
-  document.getElementById('gridtype').value = 'hex'
-  UserSettings.gridtype = 'hex'
-  document.getElementById('nb_size1').value = side
-  document.getElementById('nb_space1').value = 0
-  create_newboard()
-  pu.centerlist.forEach((cell, i) => {
-    if (i % 10 === 4) pu.pu_q.number[cell] = [String(1 + Math.floor(i / 10) % 9), 1, '1']
-    if (i % 3 === 0) pu.pu_a.surface[cell] = 1
-  })
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
-  document.getElementById('sol_surface').checked = true
-  const url = pu.maketext_solve_solution()
-  return url.slice(url.indexOf('#'))
-}
-
-// On a solve page: shades every cell the link's answer shades but one, and returns that one's index for the last click.
-export function shadeAnswerButOneInPage () {
-  engine.setTool({ mode: 'surface' })
-  const shaded = JSON.parse(pu.solution)[0].map(Number)
-  const rest = shaded.pop()
-  for (const cell of shaded) pu.pu_a.surface[cell] = 1
-  pu.redraw()
-  return pu.centerlist.indexOf(rest)
-}
-
-// The edit link's `#` part of the board the page holds.
-export function currentEditLinkInPage () {
-  const url = pu.maketext()
-  return url.slice(url.indexOf('#'))
-}
-
 // Runs in the page: every board coordinate label, with its text, axis, side and box.
 export function labelsInPage () {
   return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
@@ -355,24 +315,6 @@ export const titledNumberLink = (browser, title, author) => withPage(browser, ''
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))
 }, { given: GIVEN_CELL, answer: ANSWER_CELL, title, author }))
-
-// Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
-// categories and draws in neither.
-export function orAnswerLinkInPage ({ filled }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
-  const [shaded, boxed] = [5, 10]
-  const cells = [pu.centerlist[shaded], pu.centerlist[boxed]]
-  if (filled) {
-    pu.pu_a.surface[cells[0]] = 1
-    pu.pu_a.symbol[cells[1]] = [2, 'square_LL', 1]
-  }
-  document.getElementById('sol_or_surface').checked = true
-  document.getElementById('sol_or_square').checked = true
-  const url = pu.maketext_solve_solution()
-  return { query: url.slice(url.indexOf('#')), shaded }
-}
 
 function solveLinkInPage () {
   const url = pu.maketext_solve_solution()
@@ -735,10 +677,10 @@ export const board = (page) => page.evaluate(() => {
   return { entered, selection: state.selection, mode: state.mode }
 })
 
-// The solve page's saved progress, `{ link, history }`, or null.
 // The hash the open puzzle's progress is kept under.
 export const progressHash = (page) => page.evaluate(() => PenpaProgress.getHash(pu.url))
 
+// The solve page's saved progress, `{ link, history }`, or null.
 export const storedSolveProgress = (page) => page.evaluate(() => SolveProgress.read(PenpaProgress.getHash(pu.url)))
 
 export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
@@ -818,8 +760,6 @@ export async function setPageHidden (page, hidden) {
 // The one localStorage key every fork setting is kept under (docs/js/settings_store.js), and the setting `name` as it is
 // saved there: null when it is left out, so at its default.
 export const SETTINGS_KEY = 'chinstrap-settings'
-// The `file` field of a Settings file (#845).
-export const SETTINGS_FILE_TAG = 'Penpa (chinstrap45 fork) settings'
 export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ version: 1, settings })]
 export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.get(n) ?? null, name)
 export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])

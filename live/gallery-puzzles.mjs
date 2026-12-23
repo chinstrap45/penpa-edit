@@ -1,6 +1,31 @@
 import { readFileSync } from 'node:fs'
 import { readRecording } from './recordings.mjs'
-import { LONG_RULES_PUZZLE, currentEditLinkInPage, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage, shadedHexBoardInPage, withPage } from './page.mjs'
+import { LONG_RULES_PUZZLE, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage, withPage } from './page.mjs'
+
+// A Hexagon grid of `side` with no white space: a given on every tenth cell of Penpa+'s cell list, and an answer check on a Solution layer that shades every third.
+export function shadedHexBoardInPage ({ side, title, author, rules }) {
+  document.getElementById('gridtype').value = 'hex'
+  UserSettings.gridtype = 'hex'
+  document.getElementById('nb_size1').value = side
+  document.getElementById('nb_space1').value = 0
+  create_newboard()
+  pu.centerlist.forEach((cell, i) => {
+    if (i % 10 === 4) pu.pu_q.number[cell] = [String(1 + Math.floor(i / 10) % 9), 1, '1']
+    if (i % 3 === 0) pu.pu_a.surface[cell] = 1
+  })
+  document.getElementById('saveinfotitle').value = title
+  document.getElementById('saveinfoauthor').value = author
+  document.getElementById('saveinforules').value = rules
+  document.getElementById('sol_surface').checked = true
+  const url = pu.maketext_solve_solution()
+  return url.slice(url.indexOf('#'))
+}
+
+// The edit link's `#` part of the board the page holds.
+export function currentEditLinkInPage () {
+  const url = pu.maketext()
+  return url.slice(url.indexOf('#'))
+}
 
 const LONG_RULES_REVIEWED = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n'), outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] }
 
