@@ -819,6 +819,17 @@ describe('the top bar and the card headers on a big screen', () => {
   }
 })
 
+describe('Penpa+', () => {
+  it('goes to upstream\'s site with the puzzle\'s link data and the mark, the solver\'s entry in it', async (t) => {
+    const { context, page } = await openSolve({ served: true })
+    t.after(() => context.close())
+    await enterDigit(page)
+    await button(page, 'Penpa+').click()
+    await page.waitForURL(/^https:\/\/swaroopg92\.github\.io\/penpa-edit\//, { waitUntil: 'commit' })
+    assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=[^&]+&a=[^&]+&l=solvedup&ui=penpa$/, 'upstream\'s page, a progress link, the mark last')
+  })
+})
+
 describe('Set a puzzle', () => {
   it('opens edit.html with no link in a new tab that cannot reach the solve, whose address and board stay', async (t) => {
     const { context, page } = await openSolve({ served: true })

@@ -120,9 +120,10 @@
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)
 
-    // index.html keeps its own progress, so nothing entered here goes with the link. The save must still finish before the page is left, for
-    // the way back: saving on unload alone loses the race with the navigation. The link is marked so index.html does not forward it straight back here.
-    const goToPenpa = () => { location.href = `index.html${window.penpaLink.withMark(location.search + location.hash)}` }
+    // The link carries the solver's entries, as upstream's site has no access to this one's progress. The save must still finish before the
+    // page is left, for the way back: saving on unload alone loses the race with the navigation. The link is marked so the Redirect script
+    // leaves it on upstream's site.
+    const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getProgressData()) }
     const openInPenpa = textButton('Penpa+', 'Open this puzzle in Penpa+', async () => {
       if (await engine.saveProgress()) {
         goToPenpa()

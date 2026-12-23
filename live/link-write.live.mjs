@@ -1,6 +1,6 @@
 // The links the fork's engine writes carry the same bytes as the links Penpa+'s own code writes for the same puzzle state (ruled by
 // Chris, 2026-12-21, kept by Split order, #88 decision 6, #909). Each `pu.maketext*` method is called on the fork and on upstream's
-// unchanged code (`live/upstream-docs.mjs`), and what follows the page address must match: the fork's links may name `solve.html`.
+// unchanged code (`live/upstream-docs.mjs`), and what follows the page address must match: the fork's links may name their own pages.
 // The links upstream-links.live.mjs opens on upstream are written by the save dialog; this file compares the writers themselves.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'

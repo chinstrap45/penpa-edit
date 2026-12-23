@@ -1,13 +1,16 @@
 // Served over one origin so the two pages share storage. Each page keeps its own progress. The timer is not checked: it is a running clock.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk, SITE_NAME } from './page.mjs'
+import { board, DIGIT_CELL, goToIndexPage, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk, SITE_NAME } from './page.mjs'
+import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
 const PENPA_CELL = 15
+const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
+const penpaLink = readPenpaLink()
 
 const entered = async (page) => (await board(page)).entered
 const open = (page) => page.getByRole('button', { name: 'Penpa+', exact: true })
@@ -33,20 +36,22 @@ async function openWithEntries () {
 }
 
 describe('the Penpa+ button', () => {
-  it('opens index.html with none of the solve page\'s entries, and the way back keeps the solve page\'s own', async () => {
-    const { context, page, made } = await openWithEntries()
+  it('opens upstream\'s site with the puzzle, the solver\'s entries and the mark, and the way back keeps the solve page\'s own', async () => {
+    const { context, page, made, link } = await openWithEntries()
     await open(page).click()
-    await waitForPenpa(page)
-    assert.deepEqual(await entered(page), { ...made, number: {}, numberS: {}, surface: {} }, 'index.html opens the puzzle with nothing entered')
+    await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
+    const data = new URL(page.url()).hash
+    assert.equal(penpaLink.param(data, 'ui'), 'penpa', 'the link carries the mark')
+    assert.equal(penpaLink.param(data, 'l'), 'solvedup', 'the link is a progress link')
+    assert.notEqual(data, link + '&ui=penpa', 'the link holds more than the solve page\'s own, the entries')
 
-    await page.evaluate(typeDigitInPage, { index: PENPA_CELL, digit: '5' })
     await page.goBack()
     await waitForDesk(page)
     await settleTo(() => entered(page), made, 'the solve page shows what it had')
     await context.close()
   })
 
-  it('asks first when the progress is not being saved, and opens index.html only on "Open anyway"', async () => {
+  it('asks first when the progress is not being saved, and opens upstream\'s site only on "Open anyway"', async () => {
     const { context, page } = await openWithEntries()
     await page.evaluate(() => engine.setSetting('local_storage', false))
     await open(page).click()
@@ -59,7 +64,7 @@ describe('the Penpa+ button', () => {
 
     await open(page).click()
     await page.getByRole('button', { name: 'Open anyway', exact: true }).click()
-    await page.waitForURL(/\/index\.html/)
+    await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     await context.close()
   })
 })
@@ -80,7 +85,7 @@ describe(`the Back to ${SITE_NAME} button on index.html`, () => {
 
   it('is on a Clone of a solve, and opens solve.html with its entries', async () => {
     const { context, page } = await openWithEntries()
-    await open(page).click()
+    await goToIndexPage(page)
     await waitForPenpa(page)
     await page.evaluate(typeDigitInPage, { index: PENPA_CELL, digit: '5' })
     const madeThere = await entered(page)
@@ -113,7 +118,7 @@ describe(`the Back to ${SITE_NAME} button on index.html`, () => {
 
   it('asks first when the progress is not being saved, and opens solve.html only on "Open anyway"', async () => {
     const { context, page } = await openWithEntries()
-    await open(page).click()
+    await goToIndexPage(page)
     await waitForPenpa(page)
     await page.evaluate(() => { UserSettings.save_current_puzzle = false })
     await backButton(page).click()

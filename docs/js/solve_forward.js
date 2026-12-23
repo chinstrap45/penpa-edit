@@ -1,4 +1,4 @@
-// caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the forward skips it.
+// caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the forward, and the Redirect script on upstream's site, skip it.
 // forwardSolveLink runs before anything else loads, so a forwarded page never paints.
 // live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
 window.penpaLink = (() => {
@@ -10,6 +10,7 @@ window.penpaLink = (() => {
   // Upstream's address, Zach Wegner's copy of it, the fork's, and the fork's address before the move, kept so a link shared then still opens.
   const ORIGINS = ['https://swaroopg92.github.io', 'https://zwegner.github.io', 'https://chinstrap45.github.io', 'https://caneff.github.io']
   const PATH = '/penpa-edit/'
+  const UPSTREAM_URL = ORIGINS[0] + PATH
 
   function splitAtHash (data) {
     const hash = data.indexOf('#')
@@ -65,6 +66,9 @@ window.penpaLink = (() => {
     return `${query}${hashData}&${MARK}`
   }
 
+  // Upstream's page for the link `data` (a `?` or `#` part), marked so the Redirect script leaves it there.
+  const upstreamAddress = (data) => UPSTREAM_URL + withMark(data)
+
   // `{ row, col }`, or null for no `o` or one that is not two whole numbers.
   function originOf (data) {
     const match = /^(\d+),(\d+)$/.exec(param(data, ORIGIN_KEY) ?? '')
@@ -104,7 +108,7 @@ window.penpaLink = (() => {
     return param(data, 'p') === undefined ? null : '#' + parameterText(data)
   }
 
-  return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, withoutMark, originOf, withOrigin, puzzleDataOfLink }
+  return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
 })()
 
 // Forwards an edit link to edit.html as well as a solve link to solve.html, by location.replace, so Back does not return here.

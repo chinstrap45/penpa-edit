@@ -1873,6 +1873,15 @@
       return new URL('index.html', link).href + window.penpaLink.withMark(data)
     },
 
+    // Penpa+'s link of the solve so far, as its Clone button writes it in solve mode (the puzzle, the solver's entries and the history, `l=solvedup`),
+    // from its first `?` or `#`: the caller names the page. The Penpa+ button sends it to upstream's site.
+    // MVP gap: calls Penpa+'s `pu.maketext_duplicate()`.
+    getProgressData () {
+      boardCanvas()
+      const link = pu.maketext_duplicate() + '&l=solvedup'
+      return link.slice(link.search(/[?#]/))
+    },
+
     // The Setter page's answer check, as Penpa+ keeps it: `ticked` is the id of each box of its answer check table that is ticked (`sol_*` for
     // One answer, `sol_or_*` for Several answers) and `several` is whether the check reads as Several answers, as Penpa+ decides it: no
     // One answer box ticked and one Several box ticked. Nothing ticked is no answer check, and then `several` is false.

@@ -2,7 +2,7 @@
 // `index.html`, which clamps it and shows its max-size message. Penpa+'s own page keeps its cap and its message.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardAgainstCard, newBoardSolveLink, openPenpa, openSolvePage, useBrowser, cellSize } from './page.mjs'
+import { boardAgainstCard, goToIndexPage, newBoardSolveLink, openPenpa, openSolvePage, useBrowser, cellSize } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -62,7 +62,7 @@ describe('solve.html with a big Board card', () => {
     assert.notEqual(saved.cookie, null, 'solve.html saves the size, so the check below reads something')
     assert.ok(Number(saved.cookie.split('=')[1]) <= PENPA_MAX, `the cookie holds ${saved.cookie}`)
     assert.ok(saved.size > PENPA_MAX, 'the page itself still draws the large size')
-    await page.getByRole('button', { name: 'Penpa+', exact: true }).click()
+    await goToIndexPage(page)
     await page.waitForFunction(() => typeof pu !== 'undefined' && !document.querySelector('section[aria-label="Board"]'))
     const size = await page.evaluate(() => UserSettings.displaysize)
     assert.ok(size >= PENPA_MIN && size <= PENPA_MAX, `index.html draws at ${size}`)
