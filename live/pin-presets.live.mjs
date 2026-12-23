@@ -1,14 +1,16 @@
 // Pin presets of `solve.html`: the Pinned card's "Pin presets" combobox loads a built-in set (for one genre, or the genres
 // its name lists, filed by genre group) or one the solver saved, replacing the puzzle's pins. Typing filters the list; a star files a preset under Favourites;
-// a saved set can be deleted, with an undo. Saved sets and stars are kept in localStorage and offered on every puzzle. The UI is
+// a saved set can be deleted, with an undo; a load, a same-name save and an unpin can be undone. Saved sets and stars are kept in localStorage and offered on every puzzle. The UI is
 // found by role and accessible name; the pins are read by walking them with Tab and by `engine.getTool()`.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting } from './page.mjs'
-import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets } from './pin-card.mjs'
-import { settleTo } from './settle.mjs'
+import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting, setTool } from './page.mjs'
+import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets, modeCard, chipColours, undoLine, toolNamed, PIN_TAB_SET, withPinnedPage, pinLabels, pinChipTexts } from './pin-card.mjs'
+import { settleTo, settle } from './settle.mjs'
 
 const browser = useBrowser()
+const linkHash = () => newBoardSolveLink(browser(), PIN_TAB_SET)
+const inPinnedPage = (body) => withPinnedPage(browser, body)
 
 const BROAD_TAB_SET = ['Sudoku Normal', 'Line Normal', 'Wall', 'Number Normal', 'Surface']
 
@@ -656,4 +658,154 @@ describe('stored favourites this page did not write', () => {
     assert.equal((await offered(page)).includes(SUDOKU), true)
     await page.keyboard.press('Escape')
   })
+})
+
+describe('preset undo', () => {
+  it('Undo after a load brings the earlier pins back', inPinnedPage(async (page) => {
+    const earlier = await pinChipTexts(page)
+    assert.equal(earlier.length, 3)
+    await choosePreset(page, 'Slitherlink')
+    assert.notDeepEqual(await settle(() => pinChipTexts(page), earlier), earlier, 'the preset replaced the pins')
+    await undoLine(page).getByRole('button', { name: /^Undo/ }).click()
+    await settleTo(() => pinChipTexts(page), earlier)
+  }))
+
+  it('saving under an existing name offers an Undo that brings the earlier preset back', inPinnedPage(async (page) => {
+    await savePreset(page, 'Mine')
+    await pinnedCard(page).getByRole('button', { name: 'Unpin Surface' }).click()
+    await savePreset(page, 'Mine')
+    await undoLine(page).getByText(/Replaced/).waitFor()
+    await undoLine(page).getByRole('button', { name: /^Undo/ }).click()
+    await choosePreset(page, 'Mine')
+    await settleTo(() => pinChipTexts(page), ['Line Normal', 'Sudoku Corner', 'Surface'])
+  }))
+
+  it('the Deleted line clears when the list closes', inPinnedPage(async (page) => {
+    await savePreset(page, 'Mine')
+    await openList(page)
+    await presetList(page).getByRole('button', { name: 'Delete preset Mine' }).click()
+    await undoLine(page).getByText(/Deleted/).waitFor()
+    await page.keyboard.press('Escape')
+    await presetList(page).waitFor({ state: 'hidden' })
+    await settleTo(() => undoLine(page).textContent(), '')
+  }))
+
+  it('Ctrl+Z in the preset field undoes a delete, for a keyboard that cannot reach the Undo button', inPinnedPage(async (page) => {
+    await savePreset(page, 'Mine')
+    await openList(page)
+    await presetField(page).fill('mine your')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Shift+Delete')
+    await undoLine(page).getByText(/Deleted/).waitFor()
+    await page.keyboard.press('Control+z')
+    await undoLine(page).getByText(/Deleted/).waitFor({ state: 'detached' })
+    assert.equal(await presetList(page).getByRole('option', { name: 'Mine', exact: true }).count(), 1)
+  }))
+
+  it('an Undo line goes away after a few seconds', async (t) => {
+    const opened = await openSolvePage(browser(), await linkHash())
+    t.after(() => opened.context.close())
+    const { page } = opened
+    await page.clock.install()
+    await choosePreset(page, 'Slitherlink')
+    await undoLine(page).getByRole('button', { name: /^Undo/ }).waitFor()
+    await page.clock.runFor(60000)
+    await settleTo(() => undoLine(page).textContent(), '')
+  })
+})
+
+describe('unpin undo', () => {
+  const unpinLine = (page, name) => undoLine(page).getByText(`Unpinned ${name}.`)
+  const undoButton = (page) => undoLine(page).getByRole('button', { name: /^Undo/ })
+
+  it('the chip\'s minus offers an Undo that puts the pin back in its slot, with its key and colour', inPinnedPage(async (page) => {
+    const names = await pinLabels(page)
+    const colours = await chipColours(page)
+    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[1]}` }).click()
+    await unpinLine(page, names[1]).waitFor()
+    assert.equal((await pinLabels(page)).length, 2)
+    await undoButton(page).click()
+    await settleTo(() => pinLabels(page), names)
+    assert.deepEqual(await chipColours(page), colours)
+    assert.deepEqual(await pinChips(page).locator('.ui-chip-num').allInnerTexts(), ['Z', 'X', 'C'])
+  }))
+
+  it('Unpin all is one Undo that brings every pin back in order', inPinnedPage(async (page) => {
+    const names = await pinLabels(page)
+    await pinnedCard(page).getByRole('button', { name: 'Unpin all' }).click()
+    await undoLine(page).getByText(/Unpinned all/).waitFor()
+    assert.equal((await pinLabels(page)).length, 0)
+    await undoButton(page).click()
+    await settleTo(() => pinLabels(page), names)
+  }))
+
+  it('the Mode card\'s pin button offers the same Undo', inPinnedPage(async (page) => {
+    const names = await pinLabels(page)
+    await setTool(page, await toolNamed(page, names[0]))
+    await modeCard(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
+    await unpinLine(page, names[0]).waitFor()
+    await undoButton(page).click()
+    await settleTo(() => pinLabels(page), names)
+  }))
+
+  it('Undo restores the pin\'s style', inPinnedPage(async (page) => {
+    await page.evaluate(() => {
+      const [first, second, third] = window.pinList.list.snapshot()
+      window.pinList.list.replace([first, { ...second, style: 7 }, third])
+    })
+    const names = await pinLabels(page)
+    const styles = () => page.evaluate(() => window.pinList.list.snapshot().map((p) => p.style))
+    const before = await styles()
+    assert.equal(before[1], 7)
+    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[1]}` }).click()
+    await undoButton(page).click()
+    await settleTo(styles, before)
+  }))
+
+  it('Undo does not pin a tool twice when it was pinned again meanwhile', inPinnedPage(async (page) => {
+    const names = await pinLabels(page)
+    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
+    await unpinLine(page, names[0]).waitFor()
+    await setTool(page, await toolNamed(page, names[0]))
+    await modeCard(page).getByRole('button', { name: `Pin ${names[0]}`, exact: true }).click()
+    await undoButton(page).click()
+    const after = await settle(() => pinLabels(page), [...names.slice(1), names[0]])
+    assert.equal(after.length, 3)
+  }))
+
+  it('a chip drawn before a preset replaced the pins unpins its own tool and Undo restores it', inPinnedPage(async (page) => {
+    const names = await pinLabels(page)
+    await choosePreset(page, 'Puzzle defaults')
+    await undoLine(page).getByText(/Loaded/).waitFor()
+    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
+    await unpinLine(page, names[0]).waitFor()
+    await settleTo(() => pinLabels(page), names.slice(1))
+    await undoButton(page).click()
+    await settleTo(() => pinLabels(page), names)
+  }))
+
+  it('a click on the start of a chip\'s label picks the tool and never unpins', inPinnedPage(async (page) => {
+    const main = pinChips(page).nth(2).locator('.ui-chip-main')
+    const { height } = await main.boundingBox()
+    await main.click({ position: { x: 40, y: height / 2 } })
+    assert.equal((await pinChipTexts(page)).length, 3)
+    assert.equal(await main.getAttribute('aria-pressed'), 'true')
+    assert.equal(await undoLine(page).textContent(), '')
+  }))
+
+  it('the minus lies over the chip\'s end in the chip\'s own fill only while the chip is pointed at, and is still a fair target', inPinnedPage(async (page) => {
+    const chip = pinChips(page).first()
+    const minus = chip.locator('.ui-chip-unpin')
+    const lookOf = () => minus.evaluate((node) => ({ opacity: getComputedStyle(node).opacity, fill: getComputedStyle(node).backgroundColor, chipFill: getComputedStyle(node.parentElement).backgroundColor }))
+    await page.mouse.move(0, 0)
+    assert.equal((await lookOf()).opacity, '0')
+    await chip.hover()
+    const hovered = await lookOf()
+    assert.equal(hovered.opacity, '0.6')
+    assert.equal(hovered.fill, hovered.chipFill, 'solid, in the chip\'s own fill')
+    assert.notEqual(hovered.fill, 'rgba(0, 0, 0, 0)')
+    const [box, edge] = [await minus.boundingBox(), await chip.boundingBox()]
+    assert.ok(edge.x + edge.width - (box.x + box.width) <= 2, `the minus ends at ${box.x + box.width}, the chip at ${edge.x + edge.width}`)
+    assert.ok(box.width >= 22 && box.height >= 18, `the minus is ${box.width} x ${box.height}`)
+  }))
 })

@@ -1,12 +1,16 @@
 // While a Pinned chip is dragged over the card, a drop line shows where it will land: worked out by the rule the drop uses, so
-// the line and the drop agree. Read mid-drag with the mouse held, the way a solver sees it.
+// the line and the drop agree. A dragged chip also moves, and its order survives a reload. Read mid-drag with the mouse held, the way a solver sees it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { setTheme, useBrowser } from './page.mjs'
-import { pinChips, pinChipTexts, pinnedCard, resizePinned, withPinnedPage } from './pin-card.mjs'
+import { setTheme, useBrowser, waitForDesk, waitForTool } from './page.mjs'
+import { pinChips, pinChipTexts, pinnedCard, resizePinned, withPinnedPage, toolNamed } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+const pinsSaved = (page) => page.evaluate(() => {
+  const key = Object.keys(localStorage).find((k) => k.startsWith('chinstrap.pins:'))
+  return JSON.parse(localStorage.getItem(key)).pins.map((p) => `${p.mode}/${p.submode ?? ''}`)
+})
 const inPinnedPage = (body) => withPinnedPage(browser, body)
 
 // At rest the strip holds no line at all, so the desk's card-move line is the only one on the page.
@@ -136,4 +140,22 @@ describe('the drop line of a dragged Pinned chip', () => {
       assert.equal(drawn, ring)
     }))
   }
+})
+
+describe('dragging a chip', () => {
+  it('moves it, Z selects the moved tool, and the order survives a reload', inPinnedPage(async (page) => {
+    const before = await pinChipTexts(page)
+    const third = pinChips(page).nth(2)
+    const first = pinChips(page).nth(0)
+    const box = await first.boundingBox()
+    await third.dragTo(first, { targetPosition: { x: 2, y: box.height / 2 } })
+    const after = [before[2], before[0], before[1]]
+    await settleTo(() => pinChipTexts(page), after)
+    await page.keyboard.press('KeyZ')
+    await waitForTool(page, await toolNamed(page, before[2]))
+    assert.equal((await pinsSaved(page)).length, 3)
+    await page.reload()
+    await waitForDesk(page)
+    await settleTo(() => pinChipTexts(page), after)
+  }))
 })

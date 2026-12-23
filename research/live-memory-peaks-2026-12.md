@@ -86,7 +86,7 @@ Sorted heaviest first (`answer-label` measured before the fix below; after it, 6
 | `live/chip-click.live.mjs` | 448 |
 | `live/identity.live.mjs` | 445 |
 | `live/edit-background.live.mjs` | 442 |
-| `live/pins-polish.live.mjs` | 441 |
+| `live/pins-polish.live.mjs` (split since, #928) | 441 |
 | `live/draw-edges.live.mjs` | 438 |
 | `live/card-bars.live.mjs` | 436 |
 | `live/about.live.mjs` | 434 |
@@ -107,7 +107,7 @@ Sorted heaviest first (`answer-label` measured before the fix below; after it, 6
 | `live/solve-page.live.mjs` | 402 |
 | `live/mode-swatches.live.mjs` | 402 |
 | `live/keys-focus.live.mjs` | 399 |
-| `live/solve-polish.live.mjs` | 397 |
+| `live/quiet-look.live.mjs` | 397 |
 | `live/tool-change-board.live.mjs` | 392 |
 | `live/picker-float.live.mjs` | 392 |
 | `live/coordinates-button-icon.live.mjs` | 392 |
@@ -120,7 +120,7 @@ Sorted heaviest first (`answer-label` measured before the fix below; after it, 6
 | `live/index-autosave.live.mjs` | 379 |
 | `live/holds.live.mjs` | 379 |
 | `live/empty-pins.live.mjs` | 377 |
-| `live/settings.live.mjs` | 373 |
+| `live/penpa-cookies.live.mjs` | 373 |
 | `live/popup-style.live.mjs` | 372 |
 | `live/tooltips.live.mjs` | 367 |
 | `live/style-samples.live.mjs` | 362 |
