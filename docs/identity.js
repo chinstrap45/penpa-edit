@@ -9,7 +9,6 @@ const Identity = {
 
   solveTitle: undefined,
   solveDefaultMessage: 'Congratulations 🙂', // Default - Congratulations 🙂
-  solveOKButtonText: 'Hurray!',
 
   incorrectMessage: 'Keep trying.',
 
