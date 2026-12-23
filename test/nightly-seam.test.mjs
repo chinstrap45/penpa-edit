@@ -1,5 +1,5 @@
-// The nightly full seam's failure report (`.github/workflows/nightly.yml`): a planted failing test in a part's log
-// files one issue naming it, through a stub `gh`. The workflow's run on GitHub is proven only by a scheduled run.
+// The nightly full seam's report (`.github/workflows/nightly.yml`): a planted failing test in a part's log files one
+// issue naming it, and a green night comments on the open issue only, through a stub `gh`. The workflow's run on GitHub is proven only by a scheduled run.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -19,12 +19,12 @@ const FAILING_LOG = [
   ''
 ].join('\n')
 
-function runReport (logs) {
-  const { dir, env, calls } = stubGh({})
+function runReport (logs, result = 'failure', open = {}) {
+  const { dir, env, calls } = stubGh(open)
   const logDir = join(dir, 'logs')
   mkdirSync(logDir)
   for (const [name, text] of Object.entries(logs)) writeFileSync(join(logDir, name), text)
-  const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL], { env, encoding: 'utf8' })
+  const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL, result], { env, encoding: 'utf8' })
   return { status, stderr, writes: calls().filter(([, verb]) => verb !== 'list') }
 }
 
@@ -45,6 +45,20 @@ describe('the nightly seam issue', () => {
     assert.equal(status, 0, stderr)
     assert.match(writes[0][9], /No part left a log; read the run\./)
   })
+
+  it('comments the green note on the open issue after a green night', () => {
+    const { status, stderr, writes } = runReport({}, 'success', { listOutput: '41\tNightly seam failed\n' })
+    assert.equal(status, 0, stderr)
+    assert.equal(writes.length, 1)
+    assert.deepEqual(writes[0].slice(0, 5), ['issue', 'comment', '41', '--repo', 'owner/repo'])
+    assert.match(writes[0][6], /green again/)
+  })
+
+  it('files nothing after a green night when no issue is open', () => {
+    const { status, stderr, writes } = runReport({}, 'success')
+    assert.equal(status, 0, stderr)
+    assert.deepEqual(writes, [])
+  })
 })
 
 // The full mode of the engine replay (`FULL_ROUND_TRIPS_ENV` in `live/replay.mjs`): the nightly's call of CI turns it on
@@ -54,6 +68,12 @@ describe('the nightly full round trips', () => {
 
   it('is passed by the nightly to the CI it calls', () => {
     assert.match(workflow('nightly.yml'), /uses: \.\/\.github\/workflows\/ci\.yml\n(?: {4}#.*\n)*? {4}with:\n {6}full-round-trips: true\n/)
+  })
+
+  it('runs the report job on a green night too and passes it the seam result', () => {
+    const nightly = workflow('nightly.yml')
+    assert.match(nightly, /report:\n {4}needs: seam\n {4}if: success\(\) \|\| failure\(\)\n/)
+    assert.match(nightly, /nightly-seam-issue\.sh .*\$GITHUB_RUN_ID" "\$\{\{ needs\.seam\.result \}\}"\n/)
   })
 
   it('is an input of CI that defaults to off and reaches the live job as REPLAY_FULL_ROUND_TRIPS', () => {
