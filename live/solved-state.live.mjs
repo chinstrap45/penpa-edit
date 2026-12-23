@@ -18,6 +18,7 @@ const clockText = (page) => page.getByRole('timer').textContent()
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const cardIsInert = (page, card) => page.getByRole('region', { name: card }).evaluate((node) => node.querySelector('.ui-body').closest('[inert]') !== null)
 const solvedDialog = (page) => page.getByRole('dialog', { name: 'Puzzle solved' })
+const dialogButton = (page, text) => page.locator('wa-dialog[label="Puzzle solved"] > wa-button[slot="footer"]', { hasText: text })
 const swalCount = (page) => page.locator('.swal2-container').count()
 
 const countSolvedDialogs = (page) => page.evaluate(() => {
@@ -79,13 +80,54 @@ describe('the solved message', () => {
   })
 })
 
+describe('the solved dialog', () => {
+  it('says the time the solve took and has a Copy replay link that copies the replay link', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await settleTo(async () => (await timer(page)).seconds >= 2, true, 'the clock ran past two seconds', { patient: true })
+    await enterAnswer(page)
+    await solvedDialog(page).waitFor()
+    const { seconds } = await timer(page)
+    const shown = (await page.locator('.ui-solved-time').textContent()).trim()
+    assert.match(shown, /^Solved in \d+:\d\d$/)
+    assert.notEqual(shown, 'Solved in 0:00', 'the solve took time')
+    assert.equal(shown, `Solved in ${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`, 'it is the clock\'s time')
+    await dialogButton(page, 'Copy replay link').click()
+    await settleTo(() => dialogButton(page, 'Copied').count(), 1, 'the button says it copied')
+    const link = await page.evaluate(() => navigator.clipboard.readText())
+    assert.equal(link, await page.evaluate(() => window.boardView.withOrigin(engine.getReplayLink())), 'the replay link is on the clipboard')
+  })
+})
+
+describe('the engine\'s solved event', () => {
+  it('sends the title and message once, and check_solution returns the verdict and calls no Swal', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await page.evaluate(() => {
+      window.solvedEvents = []
+      engine.on('solved', (detail) => window.solvedEvents.push(detail))
+      window.swalCalls = 0
+      Swal.fire = () => { window.swalCalls++ }
+    })
+    await enterAnswer(page)
+    await settleTo(() => page.evaluate(() => window.solvedEvents.length), 1, 'the event came')
+    const [detail] = await page.evaluate(() => window.solvedEvents)
+    assert.deepEqual(Object.keys(detail).sort(), ['message', 'title'])
+    assert.notEqual(detail.message, '')
+    const verdict = await page.evaluate(() => pu.check_solution())
+    assert.deepEqual([verdict.solved, verdict.newly_solved, verdict.message], [true, false, ''], 'a solved board is no new solve')
+    assert.equal(await page.evaluate(() => window.swalCalls), 0, 'no Swal call')
+    assert.equal(await page.evaluate(() => window.solvedEvents.length), 1, 'once')
+  })
+})
+
 describe('the clock after a solve', () => {
-  it('cannot be paused: Pause is disabled and a forced press covers nothing', async (t) => {
+  it('cannot be paused: Pause is hidden and the engine\'s pause covers nothing', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const stopped = await solve(page)
-    await settleTo(() => button(page, 'Pause').isDisabled(), true, 'Pause is disabled')
-    await button(page, 'Pause').click({ force: true })
+    await settleTo(() => button(page, 'Pause').isHidden(), true, 'Pause is hidden')
     assert.equal(await page.evaluate(() => { engine.pauseTimer(); return engine.getTimer().covered }), false, 'engine.pauseTimer covers nothing either')
     await sleep(HOLD_WATCH_MS)
     assert.equal(await page.getByRole('region', { name: 'Paused' }).isVisible(), false, 'no cover')
@@ -110,7 +152,7 @@ describe('the clock after a solve', () => {
     await button(page, 'Restart').click()
     await button(page, 'Restart puzzle').click()
     await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
-    assert.equal(await button(page, 'Pause').isDisabled(), false, 'and Pause works again')
+    assert.equal(await button(page, 'Pause').isVisible(), true, 'and Pause is back')
     assert.doesNotMatch(await clockText(page), /✓/)
   })
 })

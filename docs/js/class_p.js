@@ -12606,7 +12606,10 @@ class Puzzle {
             if (check_sol) {
                 // caneff: a checker error is logged and must not skip draw() after flushcanvas() blanked the board.
                 try {
-                    this.check_solution();
+                    const verdict = this.check_solution();
+                    if (verdict.newly_solved) {
+                        this.solved_notice(verdict);
+                    }
                 } catch (err) {
                     console.error(err);
                 }
@@ -13390,29 +13393,17 @@ class Puzzle {
         return output;
     }
 
+    // caneff: shows no popup (#911). `newly_solved` is true only for the call that solved the board.
     check_solution() {
+        let newly_solved = false;
         if (!this.multisolution) {
             if (this.solution) {
                 var text = JSON.stringify(this.make_solution());
                 let conflict = this.check_conflict(text);
                 if (!conflict) {
                     if (text === this.solution && this.sol_flag === 0) {
-                        let message = document.getElementById("custom_message").value;
-                        message = DOMPurify.sanitize(message);
-                        if (message == "" || message.includes("http-equiv=")) {
-                            message = Identity.solveDefaultMessage;
-                        }
-                        setTimeout(() => {
-                            Swal.fire({
-                                title: Identity.solveTitle ? '<h3 class="wish">' + Identity.solveTitle + '</h3>' : undefined,
-                                html: '<h2 class="wish">' + message + '</h2>',
-                                background: 'url(js/images/new_year.jpg)',
-                                icon: 'success',
-                                confirmButtonText: Identity.solveOKButtonText,
-                                // timer: 5000
-                            })
-                        }, 20);
                         sw_timer.pause();
+                        newly_solved = true;
                         // this.mouse_mode = "out";
                         // this.mouseevent(0, 0, 0);
                         this.sol_flag = 1;
@@ -13438,21 +13429,8 @@ class Puzzle {
                     for (var j = 0; j < text.length; j++) {
                         let user_sol = JSON.stringify(text[j]);
                         if (user_sol === author_sol && this.sol_flag === 0) {
-                            let message = document.getElementById("custom_message").value;
-                            message = DOMPurify.sanitize(message);
-                            if (message == "" || message.includes("http-equiv=")) {
-                                message = Identity.solveDefaultMessage;
-                            }
-                            setTimeout(() => {
-                                Swal.fire({
-                                    title: Identity.solveTitle ? '<h3 class="wish">' + Identity.solveTitle + '</h3>' : undefined,
-                                    html: '<h2 class="wish">' + message + '</h2>',
-                                    background: 'url(js/images/new_year.jpg)',
-                                    icon: 'success',
-                                    confirmButtonText: Identity.solveOKButtonText,
-                                })
-                            }, 20);
                             sw_timer.pause();
+                            newly_solved = true;
                             this.sol_flag = 1;
                             // document.getElementById("pu_a_label").innerHTML = "Correct Solution";
                             // document.getElementById("pu_a_label").style.backgroundColor = Color.GREEN_LIGHT_VERY;
@@ -13473,6 +13451,18 @@ class Puzzle {
                 }
             }
         }
+        let message = "";
+        if (newly_solved) {
+            message = DOMPurify.sanitize(document.getElementById("custom_message").value);
+            if (message == "" || message.includes("http-equiv=")) {
+                message = Identity.solveDefaultMessage;
+            }
+        }
+        return { solved: this.sol_flag === 1, newly_solved: newly_solved, title: Identity.solveTitle || "", message: message };
+    }
+
+    // caneff: the engine API listens for a solve by replacing this (#911).
+    solved_notice(verdict) {
     }
 
     only_alphanumeric(str) {

@@ -64,7 +64,7 @@ const PLANTS = [
   },
   {
     invariant: 'one draw() per redraw()',
-    from: /(\r?\n {20}this\.check_solution\(\);\r?\n)/,
+    from: /(\r?\n {20}const verdict = this\.check_solution\(\);\r?\n)/,
     to: '$1                    if (check_sol && this.pu_a.command_undo.__a.length) this.redraw(false, false);\n',
     failure: /^step \d+ \(.*\) ran a redraw\(\) with 2 draw\(\) calls$/
   },

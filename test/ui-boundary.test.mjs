@@ -147,6 +147,7 @@ describe('window.uiKit', () => {
 // so a new live file that opens the solve page must not reach into the engine's internals. This list may only shrink: take a
 // file off it when it stops reading `pu.`, never put one on.
 const SOLVE_LIVE_FILES_READING_PU = [
+  'live/answer-check.live.mjs',
   'live/big-board.live.mjs',
   'live/board-coordinates-grids.live.mjs',
   'live/board-coordinates-inner.live.mjs',

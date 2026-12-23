@@ -493,11 +493,10 @@
     }
   }
 
-  // ---- The solved state. Penpa+ shows its SweetAlert2 popup (fireworks, its own fonts) on every solve and pauses the
-  // clock, which Pause and Resume then restart. The solve page keeps the popup out, tells the UI once (`solved` event, the
-  // first solve only) and holds the clock stopped for good: once latched, `sw_timer.start` does nothing until `restart()`.
+  // ---- The solved state. A solve pauses the clock, which Pause and Resume then restart. The solve page tells the UI once
+  // (`solved` event, the first solve only) and holds the clock stopped for good: once latched, `sw_timer.start` does nothing until `restart()`.
   // A puzzle that opens already solved (a reload) is latched at the end of boot, with no event.
-  // MVP gap: wraps Puzzle.check_solution, whose popup is a `Swal.fire` call 20 ms later, and the timer's start on the page.
+  // MVP gap: the timer's start on the page.
   let latched = false
   // Set at the end of a boot that found the tab hidden: the clock waits for the first show.
   let startOnShow = false
@@ -514,9 +513,6 @@
   const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
   let bootDone = false
   let solvedWhileBooting = false
-  // Set when a solve just happened: the next success popup is that solve's, and `announce` says whether the UI is told.
-  let solvePopupDue = false
-  let announce = false
   const solvedHandlers = new Set()
 
   // Kept per puzzle, so a reload of a board that was solved and then undone still opens with the clock stopped.
@@ -534,38 +530,23 @@
     wakeTimerHandlers()
   }
 
-  const penpaCheckSolution = Puzzle.prototype.check_solution
-  Puzzle.prototype.check_solution = function () {
-    const before = this.sol_flag
-    const result = penpaCheckSolution.apply(this, arguments)
-    if (before === 0 && this.sol_flag === 1) {
-      solvePopupDue = true
-      if (bootDone) {
-        announce = !latched
-        latchSolved()
-      } else {
-        solvedWhileBooting = true
-      }
-    }
-    return result
-  }
-
-  // The text of the popup's HTML, which Penpa+ builds from the setter's sanitized message.
-  const textOfHtml = (html) => (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent.trim() : '')
-
-  const penpaFire = Swal.fire
-  Swal.fire = function (options) {
-    if (solvePopupDue && options && options.icon === 'success') {
-      solvePopupDue = false
+  // The UI hears of a solve 20 ms later, as it did from Penpa+'s popup: a dialog opened at once would be open over the board
+  // for the rest of a replay, whose paused clock never reaches the timer.
+  Puzzle.prototype.solved_notice = function (verdict) {
+    if (bootDone) {
+      const announce = !latched
+      latchSolved()
       if (announce) {
-        announce = false
-        const detail = { title: textOfHtml(options.title), message: textOfHtml(options.html) }
-        solvedHandlers.forEach((handler) => handler(detail))
+        const detail = { title: verdict.title, message: textOfHtml(verdict.message) }
+        setTimeout(() => solvedHandlers.forEach((handler) => handler(detail)), 20)
       }
-      return Promise.resolve({ isConfirmed: true })
+    } else {
+      solvedWhileBooting = true
     }
-    return penpaFire.apply(this, arguments)
   }
+
+  // The text of the setter's sanitized message, which is HTML.
+  const textOfHtml = (html) => (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent.trim() : '')
 
   // Penpa+ covers the board whenever it redraws the grid with a paused clock (general.js redraw_grid, which the desk's fit and
   // zoom call), and a solved clock is paused: so a solved board would be covered by its first resize. A solved board is never
@@ -770,7 +751,7 @@
     return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
   }
 
-  // MVP gap: Penpa+'s popups are SweetAlert2's container (the Congratulations popup, its alerts) and its `.modal` elements,
+  // MVP gap: Penpa+'s popups are SweetAlert2's container (its alerts) and its `.modal` elements,
   // shown by setting `style.display`. The watcher only wakes the `change` event; getState reads the live elements.
   function penpaDialogOpen () {
     return document.querySelector('.swal2-container') !== null ||

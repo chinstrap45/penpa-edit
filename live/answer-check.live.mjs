@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { ANSWER_CELL, makeNumberSolveLink, openPenpa, SAME_ROW_CELL, typeDigitInPage, useBrowser, withPage } from './page.mjs'
+import { ANSWER_CELL, makeNumberSolveLink, openPenpa, openSolvePage, SAME_ROW_CELL, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { duplicateLinkInPage } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -31,15 +31,16 @@ describe('an OR answer check with an empty category', () => {
     // Waits for 1 (solved); a fixed page stays 0 until `settle` gives up on it.
     const solved = await settle(() => page.evaluate(() => pu.sol_flag), 1)
     assert.equal(solved, 0)
-    assert.equal(await page.locator('.swal2-popup').count(), 0, 'no Congratulations popup')
     assert.equal(await page.evaluate(() => sw_timer.isPaused()), false, 'timer still running')
   })
 
   it('solves once the cell is shaded', async (t) => {
-    const { context, page } = await openPenpa(browser(), author.query)
+    const { context, page } = await openSolvePage(browser(), author.query)
     t.after(() => context.close())
+    await page.evaluate(() => { window.solvedEvents = 0; engine.on('solved', () => window.solvedEvents++) })
     await page.evaluate((cell) => { pu.pu_a.surface[cell] = 1; pu.redraw() }, author.cell)
     await settleTo(() => page.evaluate(() => pu.sol_flag), 1)
+    await settleTo(() => page.evaluate(() => window.solvedEvents), 1, 'the solve is announced once')
   })
 })
 

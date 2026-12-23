@@ -153,7 +153,7 @@ export function liveReach (root, allFiles) {
 // Every file under `root` that `page` can load, repo-relative: the page, and each file named by a quoted string or a
 // `url()` in it or in a script or sheet it reaches, read beside the page (a sheet's names beside the sheet). The page
 // builds its `<script>` and `<link>` tags from such lists, and its scripts name the theme sheets, the GIF worker and the
-// solved popup's image the same way. A named path with an extension is kept even when no such file exists, so a change
+// images the same way. A named path with an extension is kept even when no such file exists, so a change
 // deleting a file the page loads reaches the page. Throws when the page is not a file.
 export function pageReach (root, page) {
   const pageDir = posix.dirname(page)

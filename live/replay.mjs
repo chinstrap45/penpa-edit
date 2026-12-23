@@ -763,7 +763,7 @@ export async function replay (browser, recording, {
 } = {}) {
   const setter = isSetterRecording(recording)
   const withoutLinkDrops = setter ? withoutEditLinkDrops : withoutDuplicateDrops
-  // The solved message opens from a 20 ms `setTimeout` in `check_solution`, so under the paused clock it never opens.
+  // Paused clock: a solve in a replay sends `solved` at once, so its dialog opens over the board (nothing in the checkpoints reads it).
   const openOptions = {
     served,
     solve,
