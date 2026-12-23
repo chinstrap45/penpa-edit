@@ -1,5 +1,5 @@
-// The nightly full seam's failure report (`.github/workflows/nightly.yml`): a planted failing test in a part's log
-// files one issue naming it, through a stub `gh`. The workflow's run on GitHub is proven only by a scheduled run.
+// The nightly full seam's report (`.github/workflows/nightly.yml`): a planted failing test in a part's log files one
+// issue naming it, and a green night comments on the open issue only, through a stub `gh`. The workflow's run on GitHub is proven only by a scheduled run.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -68,6 +68,12 @@ describe('the nightly full round trips', () => {
 
   it('is passed by the nightly to the CI it calls', () => {
     assert.match(workflow('nightly.yml'), /uses: \.\/\.github\/workflows\/ci\.yml\n(?: {4}#.*\n)*? {4}with:\n {6}full-round-trips: true\n/)
+  })
+
+  it('runs the report job on a green night too and passes it the seam result', () => {
+    const nightly = workflow('nightly.yml')
+    assert.match(nightly, /report:\n {4}needs: seam\n {4}if: success\(\) \|\| failure\(\)\n/)
+    assert.match(nightly, /nightly-seam-issue\.sh .*\$GITHUB_RUN_ID" "\$\{\{ needs\.seam\.result \}\}"\n/)
   })
 
   it('is an input of CI that defaults to off and reaches the live job as REPLAY_FULL_ROUND_TRIPS', () => {
