@@ -110,6 +110,7 @@
   "live/solve-replay.live.mjs": 5,
   "live/unpin-all.live.mjs": 5,
   "live/upstream-links.live.mjs": 5,
+  "live/link-write.live.mjs": 2,
   "live/copy-page-text.live.mjs": 4,
   "live/dialog-helpers.live.mjs": 4,
   "live/edit-journey.live.mjs": 4,

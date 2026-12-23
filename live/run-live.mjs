@@ -43,6 +43,7 @@ export const SAFETY_NET_FILES = [
   'live/ui-replay-2.live.mjs',
   'live/ui-replay-3.live.mjs',
   'live/upstream-links.live.mjs',
+  'live/link-write.live.mjs',
   'live/safety-net.live.mjs'
 ]
 
