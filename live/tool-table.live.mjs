@@ -1,0 +1,139 @@
+// `engine.listTools()` lists from the tool table (`docs/js/tool_table.js`, #913): on every grid type it lists what
+// Penpa+'s own menus, as the page has hidden them for that grid, offer, and it reads no element to do it. Each of
+// `TABLE_PLANTS` (`live/plants.mjs`) turns one of its checks red.
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { linkFromNewBoard, openPenpa, useBrowser } from './page.mjs'
+import { plantSetup, TABLE_PLANTS } from './plants.mjs'
+
+const browser = useBrowser()
+
+const GRIDS = [
+  'square', 'sudoku', 'kakuro', 'hex', 'tri', 'pyramid', 'iso', 'tetrakis_square', 'truncated_square', 'snub_square',
+  'cairo_pentagonal', 'rhombitrihexagonal', 'deltoidal_trihexagonal', 'penrose_P3'
+]
+
+// The solve, competitive and edit links of a new board of `grid`.
+function linksInPage (grid) {
+  if (grid !== 'square') {
+    document.getElementById('gridtype').value = grid
+    UserSettings.gridtype = grid
+    changetype() // eslint-disable-line no-undef -- Penpa+'s grid-type control's handler, a global of index.html
+  }
+  if (!['square', 'sudoku', 'kakuro'].includes(grid)) document.getElementById('nb_size1').value = 3
+  create_newboard()
+  const hash = (url) => url.slice(url.indexOf('#'))
+  return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }
+}
+
+// Each tool `listTools()` gives, and each tool the menus show: an entry Penpa+ leaves out of this grid or this mode of
+// the page is hidden by `is_hidden` or `display: none`, on itself or an entry around it.
+function toolsInPage () {
+  const shown = (node, box) => {
+    for (let n = node; n && n !== box; n = n.parentElement) {
+      if (n.classList.contains('is_hidden') || n.style.display === 'none') return false
+    }
+    return Boolean(node)
+  }
+  const subs = (mode) => {
+    const box = document.getElementById(`mode_${mode}`)
+    if (mode === 'symbol') {
+      return [...box.querySelectorAll('span[id^=ms_]')].filter((node) => shown(node, box)).map((node) => node.id.slice(3))
+    }
+    if (mode === 'combi') {
+      return penpa_modes[pu.gridtype].combisub.filter((name) => shown(document.getElementById(`combisub_${name}`), box))
+    }
+    const radios = box ? [...box.querySelectorAll(`input[type=radio][id^="sub_${mode}"]`)] : []
+    const offered = radios.filter((radio) => shown(document.getElementById(`${radio.id}_lb`), box) && penpa_modes[pu.gridtype].sub.includes(radio.id.slice(4)))
+    return offered.length ? offered.map((radio) => radio.value) : [null]
+  }
+  const menus = penpa_modes[pu.gridtype].mode.filter((mode) => shown(document.getElementById(`mo_${mode}_lb`), null))
+    .flatMap((mode) => subs(mode).map((submode) => `${mode}/${submode}`))
+  return { listed: engine.listTools().map((tool) => `${tool.mode}/${tool.submode}`), menus }
+}
+
+async function onPage (query, options, act) {
+  const opened = await openPenpa(browser(), query, options)
+  try {
+    await opened.page.evaluate(() => engine.ready)
+    return await act(opened.page)
+  } finally {
+    await opened.context.close()
+  }
+}
+
+async function listsWhatTheMenusOffer (grid, setup) {
+  const links = await linkFromNewBoard(browser(), linksInPage, grid)
+  for (const [kind, query] of Object.entries(links)) {
+    const { opened, listed, menus } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true, setup }, async (page) =>
+      ({ opened: await page.evaluate(() => pu.gridtype), ...await page.evaluate(toolsInPage) }))
+    assert.equal(opened, grid)
+    assert.ok(listed.length > 0, `the ${kind} link offers tools`)
+    assert.deepEqual(listed, menus, `the ${kind} link`)
+  }
+}
+
+// Each Composite tool's styles as listed, against the style box Penpa+ shows once it is the tool.
+function compositeStylesInPage () {
+  return engine.listTools().filter((tool) => tool.mode === 'combi').map((tool) => {
+    engine.setTool({ mode: 'combi', submode: tool.submode })
+    const box = ['line', 'lineE'].find((name) => document.getElementById(`style_${name}`).style.display !== 'none')
+    const shown = box ? [...document.querySelectorAll(`#style_${box} input[type=radio]`)].map((radio) => Number(radio.value)) : []
+    return { submode: tool.submode, listed: tool.styles.map((s) => s.style), shown }
+  })
+}
+
+async function listsTheStylesPenpaShows (setup) {
+  const { solve } = await linkFromNewBoard(browser(), linksInPage, 'square')
+  const tools = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(compositeStylesInPage))
+  assert.ok(tools.some((tool) => tool.shown.length > 0), 'some Composite tool has styles')
+  assert.deepEqual(tools.map(({ submode, listed }) => [submode, listed]), tools.map(({ submode, shown }) => [submode, shown]))
+}
+
+const scenario = (name, setup) => name === 'composite' ? listsTheStylesPenpaShows(setup) : listsWhatTheMenusOffer(name, setup)
+
+describe('engine.listTools on every grid type', () => {
+  for (const grid of GRIDS) {
+    it(`lists what the menus offer on a ${grid} grid's solve, competitive and edit links`, () => scenario(grid))
+  }
+
+  it('lists for each Composite tool the styles Penpa+ shows for it', () => scenario('composite'))
+})
+
+describe('each planted bug in the tool list turns its check red', () => {
+  for (const plant of TABLE_PLANTS) {
+    it(plant.id, async () => {
+      await assert.rejects(scenario(plant.scenario, await plantSetup(plant)), { name: 'AssertionError' })
+    })
+  }
+})
+
+// Records each element lookup made while the tool list is being built. The bridge builds it once, at first use, so the
+// page is watched from its first script; the two functions' names in the stack say a lookup was theirs.
+function watchLookups () {
+  window.catalogLookups = []
+  for (const [owner, name] of [[Document, 'getElementById'], [Document, 'querySelector'], [Document, 'querySelectorAll'], [Element, 'querySelector'], [Element, 'querySelectorAll']]) {
+    const original = owner.prototype[name]
+    owner.prototype[name] = function (...args) {
+      const stack = new Error().stack
+      if (/\b(toolCatalog|buildCatalog)\b/.test(stack)) window.catalogLookups.push(`${name}(${args.join(', ')})`)
+      return original.apply(this, args)
+    }
+  }
+}
+
+describe('engine.listTools reads no element', () => {
+  for (const kind of ['solve', 'edit']) {
+    it(`on the ${kind} page`, async () => {
+      const links = await linkFromNewBoard(browser(), linksInPage, 'square')
+      const opened = await openPenpa(browser(), links[kind], { [kind]: true, setup: (context) => context.addInitScript(watchLookups) })
+      try {
+        await opened.page.evaluate(() => engine.ready)
+        assert.ok(await opened.page.evaluate(() => engine.listTools().length) > 0)
+        assert.deepEqual(await opened.page.evaluate(() => window.catalogLookups), [])
+      } finally {
+        await opened.context.close()
+      }
+    })
+  }
+})

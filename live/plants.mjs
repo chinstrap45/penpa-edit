@@ -8,6 +8,8 @@
 //
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
+// `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
+//
 // `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
 // rather than by a recording, so `npm run measure` does not hunt them.
 import { readFile } from 'node:fs/promises'
@@ -780,5 +782,58 @@ export const MODE_PLANTS = [
     find: 'this.mode[this.mode.qa].cage[0] === "1"',
     replace: 'false',
     scenario: 'cage'
+  }
+]
+
+// Planted bugs in the tool list built from the tool table, each caught by the `scenario` of `live/tool-table.live.mjs`
+// it names rather than by a recording, so `npm run measure` does not hunt them.
+export const TABLE_PLANTS = [
+  {
+    id: 'grid-keeps-every-shape-group',
+    bug: 'a grid type lists the Shape groups it leaves out',
+    file: 'engine_bridge.js',
+    find: "['ms1', 'ms3', 'ms4'].every((list) => gridOffers(list, group))",
+    replace: 'true',
+    scenario: 'tri'
+  },
+  {
+    id: 'grid-keeps-every-shape',
+    bug: 'a grid type lists the shapes it leaves out',
+    file: 'engine_bridge.js',
+    find: "rows.filter(([submode]) => gridOffers('ms', submode))",
+    replace: 'rows',
+    scenario: 'tri'
+  },
+  {
+    id: 'grid-keeps-every-sub-mode',
+    bug: 'a grid type lists the sub-modes it leaves out',
+    file: 'engine_bridge.js',
+    find: '!penpa_modes[pu.gridtype].sub.includes(id) || ',
+    replace: '',
+    scenario: 'tri'
+  },
+  {
+    id: 'solve-link-keeps-the-setter-tools',
+    bug: 'a solve link lists Box and the arrow numbers',
+    file: 'engine_bridge.js',
+    find: "pu.mmode === 'solve' && TOOL_TABLE.hidden.solve",
+    replace: 'false',
+    scenario: 'square'
+  },
+  {
+    id: 'competitive-link-keeps-move',
+    bug: 'a competitive link lists Move',
+    file: 'engine_bridge.js',
+    find: 'pu.comp && TOOL_TABLE.hidden.contest',
+    replace: 'false',
+    scenario: 'square'
+  },
+  {
+    id: 'composite-edge-tool-takes-line-styles',
+    bug: 'a Composite edge tool lists the line styles',
+    file: 'tool_table.js',
+    find: "{ submode: 'edgex', label: 'Edge x', styles: 'lineE' }",
+    replace: "{ submode: 'edgex', label: 'Edge x', styles: 'line' }",
+    scenario: 'composite'
   }
 ]
