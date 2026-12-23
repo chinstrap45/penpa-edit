@@ -170,3 +170,11 @@ The next heaviest files, `top-bar` (1244M), `fuzz` (1040M) and `board-coordinate
 ## Full run at 4, 6 and 8 files at once (#879)
 
 `node --test --test-concurrency=<cap>` over the full set, 3395 tests, all passing: 2650M at 4 (alphabetical order), 2769M at 4, 3849M at 6 and 4578M at 8 (both longest first). The cap on the Seam and Narrowed lines of `AGENTS.md` stays 4G: 8 and 6 files do not fit it with a margin, so the live files run 5 at once, which peaked at 3138M under the 4G cap. Timings and method: `research/live-file-seconds-2026-12.md`.
+
+## Why the seam's cap is 4G
+
+Moved from `AGENTS.md`'s Seam line (2026-12-23). The default 4G cap, which counts the Playwright browsers, killed the seam
+while `gallery.live.mjs` leaked contexts (#813, fixed by #833). The full live set peaked at 3382M under `job-run` on
+2026-12-19 (#849), and at 2625M once `answer-label.live.mjs` closed its pages as it went (#861), so 4G is that plus about
+50%, rounded up; it now equals `job-run`'s default. 8 files at once peaked at 4578M and 6 at 3849M, over it
+(`research/live-file-seconds-2026-12.md`, #879).

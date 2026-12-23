@@ -41,8 +41,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Tab cycle**: Tab and Shift+Tab stepping through the pins in the new solve UI. Not the Tab set, which only seeds them at first.
 - **Review page**: `docs/gallery.html` (the file keeps the name "gallery"): a list of representative puzzles, each opened in `solve.html` inside an iframe at a size the reviewer picks, for going through the solve page and the Setter page by hand. A puzzle built in the page can be opened in the Setter page instead.
 - **Upstream**: `swaroopg92/penpa-edit`, the Penpa+ this repo forks.
-- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `Penpa (chinstrap45 fork)`, never
-  `chinstrap45` alone, and never ChinStrap, the setter name (`AGENTS.md` names the exceptions).
+- **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `Penpa (chinstrap45 fork)`; the naming rules are `AGENTS.md`'s.
 - **Redirect script**: `userscript/penpa-redirect.user.js`, which sends Penpa+ links (upstream's, and Zach Wegner's copy's) to the fork.
 - **Engine**: Penpa+'s puzzle model, grid geometry, importers and checkers: the part of upstream the fork keeps. Not "core" or "backend".
 - **Owned file**: a file of the fork's own, or an upstream one it has taken over, marked `merge=ours`: the lint reads
@@ -98,9 +97,9 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Bar
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole
   content, and the column itself scrolls only when that, with Rules and Mouse at their smallest, does not fit.
-- **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent, or an **Added card**. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
-- **Reading card**: Rules, Mouse or an **Added card**, the side cards that are read and scroll inside when their column is
-  short of room, down to a least height (Rules 80px, Mouse 140px, an Added card 80px). Not a **Tool card**.
+- **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent, the Setter page's Answer check, or an **Added card**. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.
+- **Reading card**: Rules, Mouse, the Setter page's Answer check or an **Added card**, the side cards that are read and scroll inside when their column is
+  short of room, down to a least height (Rules 80px, Mouse 140px, Answer check 180px, an Added card 80px). Not a **Tool card**.
 - **Added card**: a side card another script puts on the desk with `deskReady`'s `addCard({ id, title, column })` (#850),
   which returns its body for that script to fill; the desk knows nothing of what it shows. It docks at the bottom of its
   column, and drags, folds, closes and shows in the Cards menu like a built-in side card; its slot, height and fold are
