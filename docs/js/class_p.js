@@ -6780,535 +6780,288 @@ class Puzzle {
         return text;
     }
 
+    // caneff: undo, redo and record run one body for both layers (#910). `stacks` is the layer's own history (pu_q or
+    // pu_a), `pu_mode` the layer a step's data lives in: a deletelineE of the answer layer lives in pu_q.
     undo(replay = false) {
         var pu_mode = this.mode.qa;
+        const answer = pu_mode !== "pu_q";
+        const stacks = this[pu_mode];
+        const stacks_col = this[pu_mode + "_col"];
         var undocounter = 1;
         let groupindex;
-        if (pu_mode === "pu_q") {
-            while (undocounter !== 0) {
-                var a = this.pu_q.command_undo.pop(); /*a[0]:list_name,a[1]:point_number, a[4]: groupindex (optional)*/
-                var a_col = this.pu_q_col.command_undo.pop();
-                if (a && a[4]) { // If part of group undo
-                    if (!groupindex) {
-                        groupindex = a[4];
-                    }
-                    if (a[4] != groupindex) { // If part of different group, stop
-                        this.pu_q.command_undo.push(a);
-                        if (a_col) {
-                            this.pu_q_col.command_undo.push(a_col);
-                        }
-                        break;
-                    }
-                } else if (!groupindex) {
-                    undocounter = 0;
-                } else { // group undo is done, stop
-                    if (a) {
-                        this.pu_q.command_undo.push(a);
-                    }
+        while (undocounter !== 0) {
+            var a = stacks.command_undo.pop(); /*a[0]:list_name,a[1]:point_number,a[2]:value, a[4]: groupindex (optional)*/
+            var a_col = stacks_col.command_undo.pop();
+            if (a && a[4]) { // If part of group undo
+                if (!groupindex) {
+                    groupindex = a[4];
+                }
+                if (a[4] != groupindex) { // If part of different group, stop
+                    stacks.command_undo.push(a);
                     if (a_col) {
-                        this.pu_q_col.command_undo.push(a_col);
+                        stacks_col.command_undo.push(a_col);
                     }
                     break;
                 }
+            } else if (!groupindex) {
+                undocounter = 0;
+            } else { // group undo is done, stop
                 if (a) {
-                    if ((a[0] === "thermo" ||
-                        a[0] === "nobulbthermo" ||
-                        a[0] === "arrows" ||
-                        a[0] === "direction" ||
-                        a[0] === "squareframe" ||
-                        a[0] === "polygon") && a[1] === -1) {
-                        if (this[pu_mode][a[0]].length > 0) {
-                            this.pu_q.command_redo.push([a[0], a[1], this[pu_mode][a[0]].pop(), pu_mode]);
-                            if (a_col) {
-                                this.pu_q_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]].pop(), pu_mode + "_col"]);
-                            }
-                        }
-                    } else if (a[0] === "killercages" && a[1] === -1) {
-                        if (this[pu_mode][a[0]].length > 0) {
-                            this.pu_q.command_redo.push([a[0], a[1], this[pu_mode][a[0]].pop(), pu_mode, a[4]]);
-                            if (a_col) {
-                                this.pu_q_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]].pop(), pu_mode + "_col", a_col[4]]);
-                            }
-                        }
-                    } else if (a[0] === "move") { //a[0]:move a[1]:point_from a[2]:point_to
-                        for (var i in a[1]) {
-                            if (a[1][i] != a[2]) {
-                                this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]];
-                                delete this[pu_mode][i][a[2]];
-                                if (a_col) {
-                                    this[pu_mode + "_col"][i][a_col[1][i]] = this[pu_mode + "_col"][i][a_col[2]];
-                                    delete this[pu_mode + "_col"][i][a_col[2]];
-                                }
-                            }
-                        }
-                        this.pu_q.command_redo.push([a[0], a[1], a[2], pu_mode]);
+                    stacks.command_undo.push(a);
+                }
+                if (a_col) {
+                    stacks_col.command_undo.push(a_col);
+                }
+                break;
+            }
+            if (a) {
+                var a_replay = [...a];
+                if (a_col) {
+                    var a_col_replay = [...a_col];
+                }
+                // counter and timestamp
+                var a_45 = [],
+                    a_4 = []; // for color array
+                if (typeof a[4] !== "undefined" && typeof a[5] !== "undefined") {
+                    a_45 = [a[4], a[5]];
+                    a_4 = [a[4]];
+                } else if (typeof a[4] !== "undefined") {
+                    a_45 = [a[4]];
+                    a_4 = [a[4]];
+                }
+                if ((a[0] === "thermo" ||
+                    a[0] === "nobulbthermo" ||
+                    a[0] === "arrows" ||
+                    a[0] === "direction" ||
+                    a[0] === "squareframe" ||
+                    a[0] === "polygon" ||
+                    a[0] === "killercages") && a[1] === -1) {
+                    if (this[pu_mode][a[0]].length > 0) {
+                        stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]].pop(), pu_mode].concat(a_45));
                         if (a_col) {
-                            this.pu_q_col.command_redo.push([a_col[0], a_col[1], a_col[2], pu_mode + "_col"]);
+                            stacks_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]].pop(), pu_mode + "_col"].concat(a_4));
+                        }
+                    }
+                } else if (a[0] === "move") { //a[0]:move a[1]:point_from a[2]:point_to
+                    for (var i in a[1]) {
+                        if (a[1][i] != a[2]) {
+                            this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]];
+                            delete this[pu_mode][i][a[2]];
+                            if (a_col) {
+                                this[pu_mode + "_col"][i][a_col[1][i]] = this[pu_mode + "_col"][i][a_col[2]];
+                                delete this[pu_mode + "_col"][i][a_col[2]];
+                            }
+                        }
+                    }
+                    stacks.command_redo.push([a[0], a[1], a[2], pu_mode].concat(a_45));
+                    if (a_col) {
+                        stacks_col.command_redo.push([a_col[0], a_col[1], a_col[2], pu_mode + "_col"].concat(a_4));
+                    }
+                } else {
+                    if (answer && a[0] === "deletelineE") {
+                        pu_mode = "pu_q";
+                    }
+                    if (this[pu_mode][a[0]][a[1]]) { //symbol etc
+                        stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45));
+                        if (a_col) {
+                            stacks_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]][a_col[1]], pu_mode + "_col"].concat(a_4));
                         }
                     } else {
-                        if (a[4]) {
-                            if (this[pu_mode][a[0]][a[1]]) { //symbol etc
-                                this.pu_q.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode, a[4]]);
-                                if (a_col) {
-                                    this.pu_q_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]][a_col[1]], pu_mode + "_col", a_col[4]]);
-                                }
+                        stacks.command_redo.push([a[0], a[1], null, pu_mode].concat(a_45));
+                        if (a_col) {
+                            stacks_col.command_redo.push([a_col[0], a_col[1], null, pu_mode + "_col"].concat(a_4));
+                        }
+                    }
+
+                    if (a[2]) {
+                        this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]); //JSON.parse with decode
+                        a_replay[2] = JSON.parse(a[2]);
+                        if (a_col) {
+                            if (a_col[2]) {
+                                this[pu_mode + "_col"][a_col[0]][a_col[1]] = JSON.parse(a_col[2]); //JSON.parse with decode
+                                a_col_replay[2] = JSON.parse(a_col[2]);
                             } else {
-                                this.pu_q.command_redo.push([a[0], a[1], null, pu_mode, a[4]]);
-                                if (a_col) {
-                                    this.pu_q_col.command_redo.push([a_col[0], a_col[1], null, pu_mode + "_col", a_col[4]]);
-                                }
-                            }
-                        } else {
-                            if (this[pu_mode][a[0]][a[1]]) { //symbol etc
-                                this.pu_q.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode]);
-                                if (a_col) {
-                                    this.pu_q_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]][a_col[1]], pu_mode + "_col"]);
-                                }
-                            } else {
-                                this.pu_q.command_redo.push([a[0], a[1], null, pu_mode]);
-                                if (a_col) {
-                                    this.pu_q_col.command_redo.push([a_col[0], a_col[1], null, pu_mode + "_col"]);
-                                }
+                                this[pu_mode + "_col"][a_col[0]][a_col[1]] = null;
                             }
                         }
-                        if (a[2]) {
-                            this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]); //JSON.parse with decode
-                            if (a_col) {
-                                if (a_col[2]) {
-                                    this[pu_mode + "_col"][a_col[0]][a_col[1]] = JSON.parse(a_col[2]); //JSON.parse with decode
-                                } else {
-                                    this[pu_mode + "_col"][a_col[0]][a_col[1]] = null;
-                                }
-                            }
-                        } else {
-                            delete this[pu_mode][a[0]][a[1]];
-                            if (a_col) {
-                                delete this[pu_mode + "_col"][a_col[0]][a_col[1]];
-                            }
+                    } else {
+                        delete this[pu_mode][a[0]][a[1]];
+                        if (a_col) {
+                            delete this[pu_mode + "_col"][a_col[0]][a_col[1]];
                         }
+                    }
+                }
+
+                if (answer && !replay) {
+                    // Introducing timestamp for live replay (in milli seconds)
+                    let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100;
+                    if (timestamp > this.replaycutoff) {
+                        timestamp = null;
+                    }
+
+                    // Save the record
+                    a_replay[5] = timestamp;
+                    stacks.command_replay.push(a_replay);
+                    if (a_col) {
+                        a_col_replay[5] = timestamp;
+                        stacks_col.command_replay.push(a_col_replay);
                     }
                 }
             }
-            this.redraw();
-        } else {
-            while (undocounter !== 0) {
-                var a = this.pu_a.command_undo.pop(); /*a[0]:list_name,a[1]:point_number,a[2]:value, a[4]: groupindex (optional)*/
-                var a_col = this.pu_a_col.command_undo.pop();
-                if (a && a[4] && a[4] != 0) { // if part of group undo
-                    if (!groupindex) {
-                        groupindex = a[4];
-                    }
-                    if (a[4] != groupindex) {
-                        this.pu_a.command_undo.push(a); // if part of ganother group, stop
-                        if (a_col) {
-                            this.pu_a_col.command_undo.push(a_col); // if part of ganother group, stop
-                        }
-                        break;
-                    }
-                } else if (!groupindex) {
-                    undocounter = 0;
-                } else { // group undo is done, stop
-                    if (a) {
-                        this.pu_a.command_undo.push(a);
-                    }
-                    if (a_col) {
-                        this.pu_a_col.command_undo.push(a_col);
-                    }
-                    break;
-                }
-                if (a) {
-                    var a_replay = [...a];
-                    if (a_col) {
-                        var a_col_replay = [...a_col];
-                    }
-                    // counter and timestamp
-                    var a_45 = [],
-                        a_4 = []; // for color array
-                    if (typeof a[4] !== "undefined" && typeof a[5] !== "undefined") {
-                        a_45 = [a[4], a[5]];
-                        a_4 = [a[4]];
-                    } else if (typeof a[4] !== "undefined") {
-                        a_45 = [a[4]];
-                        a_4 = [a[4]];
-                    }
-                    if ((a[0] === "thermo" ||
-                        a[0] === "nobulbthermo" ||
-                        a[0] === "arrows" ||
-                        a[0] === "direction" ||
-                        a[0] === "squareframe" ||
-                        a[0] === "polygon" ||
-                        a[0] === "killercages") && a[1] === -1) {
-                        if (this[pu_mode][a[0]].length > 0) {
-                            this.pu_a.command_redo.push([a[0], a[1], this[pu_mode][a[0]].pop(), pu_mode].concat(a_45));
-                            if (a_col) {
-                                this.pu_a_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]].pop(), pu_mode + "_col"].concat(a_4));
-                            }
-                        }
-                    } else if (a[0] === "move") { //a[0]:move a[1]:point_from a[2]:point_to
-                        for (var i in a[1]) {
-                            if (a[1][i] != a[2]) {
-                                this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]];
-                                delete this[pu_mode][i][a[2]];
-                                if (a_col) {
-                                    this[pu_mode + "_col"][i][a_col[1][i]] = this[pu_mode + "_col"][i][a_col[2]];
-                                    delete this[pu_mode + "_col"][i][a_col[2]];
-                                }
-                            }
-                        }
-                        this.pu_a.command_redo.push([a[0], a[1], a[2], pu_mode].concat(a_45));
-                        if (a_col) {
-                            this.pu_a_col.command_redo.push([a_col[0], a_col[1], a_col[2], pu_mode + "_col"].concat(a_4));
-                        }
-                    } else {
-                        if (a[0] === "deletelineE") {
-                            pu_mode = "pu_q";
-                        }
-                        if (this[pu_mode][a[0]][a[1]]) { //symbol etc
-                            this.pu_a.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45));
-                            if (a_col) {
-                                this.pu_a_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + "_col"][a_col[0]][a_col[1]], pu_mode + "_col"].concat(a_4));
-                            }
-                        } else {
-                            this.pu_a.command_redo.push([a[0], a[1], null, pu_mode].concat(a_45));
-                            if (a_col) {
-                                this.pu_a_col.command_redo.push([a_col[0], a_col[1], null, pu_mode + "_col"].concat(a_4));
-                            }
-                        }
-
-                        if (a[2]) {
-                            this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]); //JSON.parse with decode
-                            a_replay[2] = JSON.parse(a[2]);
-                            if (a_col) {
-                                if (a_col[2]) {
-                                    this[pu_mode + "_col"][a_col[0]][a_col[1]] = JSON.parse(a_col[2]); //JSON.parse with decode
-                                    a_col_replay[2] = JSON.parse(a_col[2]);
-                                } else {
-                                    this[pu_mode + "_col"][a_col[0]][a_col[1]] = null;
-                                }
-                            }
-                        } else {
-                            delete this[pu_mode][a[0]][a[1]];
-                            if (a_col) {
-                                delete this[pu_mode + "_col"][a_col[0]][a_col[1]];
-                            }
-                        }
-                    }
-
-                    if (!replay) {
-                        // Introducing timestamp for live replay (in milli seconds)
-                        let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100;
-                        if (timestamp > this.replaycutoff) {
-                            timestamp = null;
-                        }
-
-                        // Save the record
-                        a_replay[5] = timestamp;
-                        this.pu_a.command_replay.push(a_replay);
-                        if (a_col) {
-                            a_col_replay[5] = timestamp;
-                            this.pu_a_col.command_replay.push(a_col_replay);
-                        }
-                    }
-                }
-            }
-            this.redraw();
         }
+        this.redraw();
     }
 
     redo(replay = false) {
         var pu_mode = this.mode.qa;
+        const answer = pu_mode !== "pu_q";
+        const stacks = this[pu_mode];
+        const stacks_col = this[pu_mode + "_col"];
         var redocounter = 1;
         let groupindex;
-        if (pu_mode === "pu_q") {
-            while (redocounter !== 0) {
-                var a = this.pu_q.command_redo.pop();
-                var a_col = this.pu_q_col.command_redo.pop();
-                if (a && a[4]) { // if part of group redo
-                    if (!groupindex) {
-                        groupindex = a[4];
-                    }
-                    if (a[4] != groupindex) { // if part of different group, stop
-                        this.pu_q.command_redo.push(a);
-                        if (a_col) {
-                            this.pu_q_col.command_redo.push(a_col);
-                        }
-                        break;
-                    }
-                } else if (!groupindex) {
-                    redocounter = 0;
-                } else { // group redo is done, stop
-                    if (a) {
-                        this.pu_q.command_redo.push(a);
-                    }
+        while (redocounter !== 0) {
+            var a = stacks.command_redo.pop();
+            var a_col = stacks_col.command_redo.pop();
+            if (a && a[4]) { // if part of group redo
+                if (!groupindex) {
+                    groupindex = a[4];
+                }
+                if (a[4] != groupindex) { // if part of different group, stop
+                    stacks.command_redo.push(a);
                     if (a_col) {
-                        this.pu_q_col.command_redo.push(a_col);
+                        stacks_col.command_redo.push(a_col);
                     }
                     break;
                 }
+            } else if (!groupindex) {
+                redocounter = 0;
+            } else { // group redo is done, stop
                 if (a) {
-                    if ((a[0] === "thermo" ||
-                        a[0] === "nobulbthermo" ||
-                        a[0] === "arrows" ||
-                        a[0] === "direction" ||
-                        a[0] === "squareframe" ||
-                        a[0] === "polygon") && a[1] === -1) {
-                        this.pu_q.command_undo.push([a[0], a[1], null, pu_mode]);
-                        this[pu_mode][a[0]].push(a[2]);
-                        if (a_col) {
-                            this.pu_q_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col"]);
-                            this[pu_mode + "_col"][a_col[0]].push(a_col[2]);
-                        }
-                    } else if (a[0] === "killercages" && a[1] === -1) {
-                        this.pu_q.command_undo.push([a[0], a[1], null, pu_mode, a[4]]);
-                        this[pu_mode][a[0]].push(a[2]);
-                        if (a_col) {
-                            this.pu_q_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col", a_col[4]]);
-                            this[pu_mode + "_col"][a_col[0]].push(a_col[2]);
-                        }
-                    } else if (a[0] === "move") { //a[0]:move a[1]:point_from a[2]:point_to
-                        for (var i in a[1]) {
-                            if (a[1][i] != a[2]) {
-                                this[pu_mode][i][a[2]] = this[pu_mode][i][a[1][i]];
-                                delete this[pu_mode][i][a[1][i]];
-                                if (a_col) {
-                                    this[pu_mode + "_col"][i][a_col[2]] = this[pu_mode + "_col"][i][a_col[1][i]];
-                                    delete this[pu_mode + "_col"][i][a_col[1][i]];
-                                }
-                            }
-                        }
-                        this.pu_q.command_undo.push([a[0], a[1], a[2], pu_mode]);
-                        if (a_col) {
-                            this.pu_q_col.command_undo.push([a_col[0], a_col[1], a_col[2], pu_mode + "_col"]);
-                        }
-                    } else {
-                        if (a[4]) {
-                            if (this[pu_mode][a[0]][a[1]]) {
-                                this.pu_q.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode, a[4]]);
-                                if (a_col) {
-                                    this.pu_q_col.command_undo.push([a_col[0], a_col[1], JSON.stringify(this[pu_mode + "_col"][a_col[0]][a_col[1]]), pu_mode + "_col", a_col[4]]);
-                                }
-                            } else {
-                                this.pu_q.command_undo.push([a[0], a[1], null, pu_mode, a[4]]);
-                                if (a_col) {
-                                    this.pu_q_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col", a_col[4]]);
-                                }
-                            }
-                        } else {
-                            if (this[pu_mode][a[0]][a[1]]) {
-                                this.pu_q.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode]);
-                                if (a_col) {
-                                    this.pu_q_col.command_undo.push([a_col[0], a_col[1], JSON.stringify(this[pu_mode + "_col"][a_col[0]][a_col[1]]), pu_mode + "_col"]);
-                                }
-                            } else {
-                                this.pu_q.command_undo.push([a[0], a[1], null, pu_mode]);
-                                if (a_col) {
-                                    this.pu_q_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col"]);
-                                }
-                            }
-                        }
-                        if (a[2]) {
-                            this[pu_mode][a[0]][a[1]] = a[2];
-                            if (a_col) {
-                                this[pu_mode + "_col"][a_col[0]][a_col[1]] = a_col[2];
-                            }
-                        } else {
-                            delete this[pu_mode][a[0]][a[1]];
-                            if (a_col) {
-                                delete this[pu_mode + "_col"][a_col[0]][a_col[1]];
-                            }
-                        }
-                    }
+                    stacks.command_redo.push(a);
                 }
+                if (a_col) {
+                    stacks_col.command_redo.push(a_col);
+                }
+                break;
             }
-            this.redraw();
-        } else {
-            while (redocounter !== 0) {
-                var a = this.pu_a.command_redo.pop();
-                var a_col = this.pu_a_col.command_redo.pop();
-                if (a && a[4] && a[4] != 0) { // if its part of group
-                    if (!groupindex) {
-                        groupindex = a[4];
+            if (a) {
+                // counter and timestamp
+                var a_45 = [],
+                    a_4 = []; // for color array
+                if (typeof a[4] !== "undefined" && typeof a[5] !== "undefined") {
+                    a_45 = [a[4], a[5]];
+                    a_4 = [a[4]];
+                } else if (typeof a[4] !== "undefined") {
+                    a_45 = [a[4]];
+                    a_4 = [a[4]];
+                }
+                if ((a[0] === "thermo" ||
+                    a[0] === "nobulbthermo" ||
+                    a[0] === "arrows" ||
+                    a[0] === "direction" ||
+                    a[0] === "squareframe" ||
+                    a[0] === "polygon" ||
+                    a[0] === "killercages") && a[1] === -1) {
+                    stacks.command_undo.push([a[0], a[1], null, pu_mode].concat(a_45));
+                    this[pu_mode][a[0]].push(a[2]);
+                    if (a_col) {
+                        stacks_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col"].concat(a_4));
+                        this[pu_mode + "_col"][a_col[0]].push(a_col[2]);
                     }
-                    if (a[4] != groupindex) { // if its part of another group then stop
-                        this.pu_a.command_redo.push(a);
-                        if (a_col) {
-                            this.pu_a_col.command_redo.push(a_col);
+                } else if (a[0] === "move") { //a[0]:move a[1]:point_from a[2]:point_to
+                    for (var i in a[1]) {
+                        if (a[1][i] != a[2]) {
+                            this[pu_mode][i][a[2]] = this[pu_mode][i][a[1][i]];
+                            delete this[pu_mode][i][a[1][i]];
+                            if (a_col) {
+                                this[pu_mode + "_col"][i][a_col[2]] = this[pu_mode + "_col"][i][a_col[1][i]];
+                                delete this[pu_mode + "_col"][i][a_col[1][i]];
+                            }
                         }
-                        break;
                     }
-                } else if (!groupindex) {
-                    redocounter = 0;
+                    stacks.command_undo.push([a[0], a[1], a[2], pu_mode].concat(a_45));
+                    if (a_col) {
+                        stacks_col.command_undo.push([a_col[0], a_col[1], a_col[2], pu_mode + "_col"].concat(a_4));
+                    }
                 } else {
-                    if (a) {
-                        this.pu_a.command_redo.push(a); // group redo is done, stop
+                    if (answer && a[0] === "deletelineE") {
+                        pu_mode = "pu_q";
                     }
-                    if (a_col) {
-                        this.pu_a_col.command_redo.push(a_col);
-                    }
-                    break;
-                }
-                if (a) {
-                    // counter and timestamp
-                    var a_45 = [],
-                        a_4 = []; // for color array
-                    if (typeof a[4] !== "undefined" && typeof a[5] !== "undefined") {
-                        a_45 = [a[4], a[5]];
-                        a_4 = [a[4]];
-                    } else if (typeof a[4] !== "undefined") {
-                        a_45 = [a[4]];
-                        a_4 = [a[4]];
-                    }
-                    if ((a[0] === "thermo" ||
-                        a[0] === "nobulbthermo" ||
-                        a[0] === "arrows" ||
-                        a[0] === "direction" ||
-                        a[0] === "squareframe" ||
-                        a[0] === "polygon" ||
-                        a[0] === "killercages") && a[1] === -1) {
-                        this.pu_a.command_undo.push([a[0], a[1], null, pu_mode].concat(a_45));
-                        this[pu_mode][a[0]].push(a[2]);
+                    if (this[pu_mode][a[0]][a[1]]) {
+                        stacks.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45));
                         if (a_col) {
-                            this.pu_a_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col"].concat(a_4));
-                            this[pu_mode + "_col"][a_col[0]].push(a_col[2]);
-                        }
-                    } else if (a[0] === "move") { //a[0]:move a[1]:point_from a[2]:point_to
-                        for (var i in a[1]) {
-                            if (a[1][i] != a[2]) {
-                                this[pu_mode][i][a[2]] = this[pu_mode][i][a[1][i]];
-                                delete this[pu_mode][i][a[1][i]];
-                                if (a_col) {
-                                    this[pu_mode + "_col"][i][a_col[2]] = this[pu_mode + "_col"][i][a_col[1][i]];
-                                    delete this[pu_mode + "_col"][i][a_col[1][i]];
-                                }
-                            }
-                        }
-                        this.pu_a.command_undo.push([a[0], a[1], a[2], pu_mode].concat(a_45));
-                        if (a_col) {
-                            this.pu_a_col.command_undo.push([a_col[0], a_col[1], a_col[2], pu_mode + "_col"].concat(a_4));
+                            stacks_col.command_undo.push([a_col[0], a_col[1], JSON.stringify(this[pu_mode + "_col"][a_col[0]][a_col[1]]), pu_mode + "_col"].concat(a_4));
                         }
                     } else {
-                        if (a[0] === "deletelineE") {
-                            pu_mode = "pu_q";
-                        }
-                        if (this[pu_mode][a[0]][a[1]]) {
-                            this.pu_a.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45));
-                            if (a_col) {
-                                this.pu_a_col.command_undo.push([a_col[0], a_col[1], JSON.stringify(this[pu_mode + "_col"][a_col[0]][a_col[1]]), pu_mode + "_col"].concat(a_4));
-                            }
-                        } else {
-                            this.pu_a.command_undo.push([a[0], a[1], null, pu_mode].concat(a_45));
-                            if (a_col) {
-                                this.pu_a_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col"].concat(a_4));
-                            }
-                        }
-                        if (a[2]) {
-                            this[pu_mode][a[0]][a[1]] = a[2];
-                            if (a_col) {
-                                this[pu_mode + "_col"][a_col[0]][a_col[1]] = a_col[2];
-                            }
-                        } else {
-                            delete this[pu_mode][a[0]][a[1]];
-                            if (a_col) {
-                                delete this[pu_mode + "_col"][a_col[0]][a_col[1]];
-                            }
+                        stacks.command_undo.push([a[0], a[1], null, pu_mode].concat(a_45));
+                        if (a_col) {
+                            stacks_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + "_col"].concat(a_4));
                         }
                     }
-
-                    if (!replay) {
-                        // Introducing timestamp for live replay (in milli seconds)
-                        let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100;
-                        if (timestamp > this.replaycutoff) {
-                            timestamp = null;
-                        }
-
-                        // Save the record
-                        a[5] = timestamp;
-                        this.pu_a.command_replay.push(a);
+                    if (a[2]) {
+                        this[pu_mode][a[0]][a[1]] = a[2];
                         if (a_col) {
-                            a_col[5] = timestamp;
-                            this.pu_a_col.command_replay.push(a_col);
+                            this[pu_mode + "_col"][a_col[0]][a_col[1]] = a_col[2];
                         }
+                    } else {
+                        delete this[pu_mode][a[0]][a[1]];
+                        if (a_col) {
+                            delete this[pu_mode + "_col"][a_col[0]][a_col[1]];
+                        }
+                    }
+                }
+
+                if (answer && !replay) {
+                    // Introducing timestamp for live replay (in milli seconds)
+                    let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100;
+                    if (timestamp > this.replaycutoff) {
+                        timestamp = null;
+                    }
+
+                    // Save the record
+                    a[5] = timestamp;
+                    stacks.command_replay.push(a);
+                    if (a_col) {
+                        a_col[5] = timestamp;
+                        stacks_col.command_replay.push(a_col);
                     }
                 }
             }
-            this.redraw();
         }
+        this.redraw();
     }
 
 
     record(arr, num, groupcounter = 0) {
-        if (this.mode.qa === "pu_q") {
-            if ((arr === "thermo" || arr === "nobulbthermo" || arr === "arrows" || arr === "direction" || arr === "squareframe") && num === -1) {
-                this.pu_q.command_undo.push([arr, num, null, this.mode.qa]);
-                this.pu_q_col.command_undo.push([arr, num, null, this.mode.qa + "_col"]);
-            } else if (arr === "killercages" && num === -1) { // killer cages always have groupcounter passed
-                this.pu_q.command_undo.push([arr, num, null, this.mode.qa, groupcounter]);
-                this.pu_q_col.command_undo.push([arr, num, null, this.mode.qa + "_col", groupcounter]);
-            } else if (arr === "move") {
-                this.pu_q.command_undo.push([arr, num[0], num[1], this.mode.qa]); //num[0]:start_point num[1]:to_point
-                this.pu_q_col.command_undo.push([arr, num[0], num[1], this.mode.qa + "_col"]); //num[0]:start_point num[1]:to_point
-            } else {
-                if (this.pu_q[arr][num]) {
-                    if (groupcounter === 0) {
-                        this.pu_q.command_undo.push([arr, num, JSON.stringify(this.pu_q[arr][num]), this.mode.qa]); // Array is also recorded in JSON
-                        if (penpa_modes[this.gridtype].customcolor.includes(penpa_modes_map[arr])) {
-                            this.pu_q_col.command_undo.push([arr, num, JSON.stringify(this.pu_q_col[arr][num]), this.mode.qa + "_col"]); // Array is also recorded in JSON
-                        } else {
-                            this.pu_q_col.command_undo.push([arr, num, JSON.stringify(this.pu_q[arr][num]), this.mode.qa + "_col"]); // Array is also recorded in JSON
-                        }
-                    } else {
-                        this.pu_q.command_undo.push([arr, num, JSON.stringify(this.pu_q[arr][num]), this.mode.qa, groupcounter]); // Array is also recorded in JSON
-                        if (penpa_modes[this.gridtype].customcolor.includes(penpa_modes_map[arr])) {
-                            this.pu_q_col.command_undo.push([arr, num, JSON.stringify(this.pu_q_col[arr][num]), this.mode.qa + "_col", groupcounter]); // Array is also recorded in JSON
-                        } else {
-                            this.pu_q_col.command_undo.push([arr, num, JSON.stringify(this.pu_q[arr][num]), this.mode.qa + "_col", groupcounter]); // Array is also recorded in JSON
-                        }
-                    }
-                } else {
-                    if (groupcounter === 0) {
-                        this.pu_q.command_undo.push([arr, num, null, this.mode.qa]);
-                        this.pu_q_col.command_undo.push([arr, num, null, this.mode.qa + "_col"]);
-                    } else {
-                        this.pu_q.command_undo.push([arr, num, null, this.mode.qa, groupcounter]);
-                        this.pu_q_col.command_undo.push([arr, num, null, this.mode.qa + "_col", groupcounter]);
-                    }
-                }
-            }
-            this.pu_q.command_redo = new Stack();
-            this.pu_q_col.command_redo = new Stack();
+        const pu_mode = this.mode.qa;
+        const answer = pu_mode !== "pu_q";
+        const stacks = this[pu_mode];
+        const stacks_col = this[pu_mode + "_col"];
+        // The answer layer's entries always carry the group and a timestamp slot; the question layer's carry a group only when there is one.
+        const group = (answer || groupcounter !== 0) ? [groupcounter] : [];
+        const timestamp = answer ? [null] : [];
+        const push = (a1, a2, a2_col, store, group_of_entry = group) => {
+            stacks.command_undo.push([arr, a1, a2, store, ...group_of_entry, ...timestamp]);
+            stacks_col.command_undo.push([arr, a1, a2_col, store + "_col", ...group_of_entry]);
+        };
+        if ((arr === "thermo" || arr === "nobulbthermo" || arr === "arrows" || arr === "direction" || arr === "squareframe" || arr === "killercages") && num === -1) {
+            // killer cages always have groupcounter passed
+            push(num, null, null, pu_mode, (answer || arr === "killercages") ? [groupcounter] : []);
+        } else if (arr === "move") {
+            push(num[0], num[1], num[1], pu_mode); //num[0]:start_point num[1]:to_point
         } else {
-            let timestamp = null;
-
-            if ((arr === "thermo" || arr === "nobulbthermo" || arr === "arrows" || arr === "direction" || arr === "squareframe" || arr === "killercages") && num === -1) {
-                this.pu_a.command_undo.push([arr, num, null, this.mode.qa, groupcounter, timestamp]);
-                this.pu_a_col.command_undo.push([arr, num, null, this.mode.qa + "_col", groupcounter]);
-            } else if (arr === "move") {
-                this.pu_a.command_undo.push([arr, num[0], num[1], this.mode.qa, groupcounter, timestamp]); //num[0]:start_point num[1]:to_point
-                this.pu_a_col.command_undo.push([arr, num[0], num[1], this.mode.qa + "_col", groupcounter]); //num[0]:start_point num[1]:to_point
-            } else if (arr === "deletelineE") {
-                if (this.pu_q[arr][num]) { // caneff: deletelineE lives in pu_q
-                    this.pu_a.command_undo.push([arr, num, JSON.stringify(this.pu_q[arr][num]), "pu_q", groupcounter, timestamp]); // Array is also recorded in JSON
-                    this.pu_a_col.command_undo.push([arr, num, JSON.stringify(this.pu_q[arr][num]), "pu_q_col", groupcounter]); // Array is also recorded in JSON // caneff: the group id is part of the entry
-                } else {
-                    this.pu_a.command_undo.push([arr, num, null, "pu_q", groupcounter, timestamp]);
-                    this.pu_a_col.command_undo.push([arr, num, null, "pu_q_col", groupcounter]);
-                }
+            const store = (answer && arr === "deletelineE") ? "pu_q" : pu_mode; // caneff: deletelineE lives in pu_q
+            const value = this[store][arr][num];
+            if (value) {
+                const json = JSON.stringify(value); // Array is also recorded in JSON
+                const color_json = (store === pu_mode && penpa_modes[this.gridtype].customcolor.includes(penpa_modes_map[arr])) ? JSON.stringify(this[store + "_col"][arr][num]) : json;
+                push(num, json, color_json, store);
             } else {
-                if (this.pu_a[arr][num]) {
-                    this.pu_a.command_undo.push([arr, num, JSON.stringify(this.pu_a[arr][num]), this.mode.qa, groupcounter, timestamp]); // Array is also recorded in JSON
-                    if (penpa_modes[this.gridtype].customcolor.includes(penpa_modes_map[arr])) {
-                        this.pu_a_col.command_undo.push([arr, num, JSON.stringify(this.pu_a_col[arr][num]), this.mode.qa + "_col", groupcounter]); // Array is also recorded in JSON
-                    } else {
-                        this.pu_a_col.command_undo.push([arr, num, JSON.stringify(this.pu_a[arr][num]), this.mode.qa + "_col", groupcounter]); // Array is also recorded in JSON
-                    }
-                } else {
-                    this.pu_a.command_undo.push([arr, num, null, this.mode.qa, groupcounter, timestamp]);
-                    this.pu_a_col.command_undo.push([arr, num, null, this.mode.qa + "_col", groupcounter]);
-                }
+                push(num, null, null, store);
             }
-            this.pu_a.command_redo = new Stack();
-            this.pu_a_col.command_redo = new Stack();
         }
+        stacks.command_redo = new Stack();
+        stacks_col.command_redo = new Stack();
     }
 
     record_replay(arr, num, groupcounter = 0) {

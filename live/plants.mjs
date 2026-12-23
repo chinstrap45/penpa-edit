@@ -244,6 +244,190 @@ export const PLANTS = [
     handler: 'mouse_move',
     find: 'this.record("move", [this.start_point, num]);',
     replace: ''
+  },
+  {
+    id: 'undo-restores-nothing',
+    bug: 'undo puts the cell back as it was not',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]); //JSON.parse with decode',
+    replace: ''
+  },
+  {
+    id: 'undo-leaves-the-cell',
+    bug: 'undo does not take away a cell it drew',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'delete this[pu_mode][a[0]][a[1]];',
+    replace: ''
+  },
+  {
+    id: 'undo-cannot-be-redone',
+    bug: 'a step that is undone cannot be redone',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45));',
+    replace: ''
+  },
+  {
+    id: 'undo-takes-the-whole-history',
+    bug: 'one undo takes every group of a step with it',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'if (a[4] != groupindex) { // If part of different group, stop',
+    replace: 'if (false) {'
+  },
+  {
+    id: 'undo-leaves-the-list-item',
+    bug: 'undo leaves a thermometer, arrow or cage list item in place',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'this[pu_mode][a[0]].pop(), pu_mode].concat(a_45));',
+    replace: 'null, pu_mode].concat(a_45));'
+  },
+  {
+    id: 'undo-move-stays',
+    bug: 'undoing a Move leaves the cell where it went',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]];',
+    replace: ''
+  },
+  {
+    id: 'undo-edge-delete-in-wrong-layer',
+    bug: 'undoing an erased edge line looks in the answer layer',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'pu_mode = "pu_q";',
+    replace: ''
+  },
+  {
+    id: 'undo-not-kept-for-live-replay',
+    bug: 'an undo is left out of the live replay',
+    file: 'class_p.js',
+    handler: 'undo',
+    find: 'stacks.command_replay.push(a_replay);',
+    replace: ''
+  },
+  {
+    id: 'redo-restores-nothing',
+    bug: 'redo puts the cell back as it was',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'this[pu_mode][a[0]][a[1]] = a[2];',
+    replace: ''
+  },
+  {
+    id: 'redo-leaves-the-cell',
+    bug: 'redo does not take away a cell',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'delete this[pu_mode][a[0]][a[1]];',
+    replace: ''
+  },
+  {
+    id: 'redo-cannot-be-undone',
+    bug: 'a step that is redone cannot be undone again',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'stacks.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45));',
+    replace: ''
+  },
+  {
+    id: 'redo-takes-the-whole-history',
+    bug: 'one redo takes every group of a step with it',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'if (a[4] != groupindex) { // if part of different group, stop',
+    replace: 'if (false) {'
+  },
+  {
+    id: 'redo-leaves-the-list-item',
+    bug: 'redo leaves a thermometer, arrow or cage list item out',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'this[pu_mode][a[0]].push(a[2]);',
+    replace: ''
+  },
+  {
+    id: 'redo-move-stays',
+    bug: 'redoing a Move leaves the cell where it was',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'this[pu_mode][i][a[2]] = this[pu_mode][i][a[1][i]];',
+    replace: ''
+  },
+  {
+    id: 'redo-edge-delete-in-wrong-layer',
+    bug: 'redoing an erased edge line looks in the answer layer',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'pu_mode = "pu_q";',
+    replace: ''
+  },
+  {
+    id: 'redo-not-kept-for-live-replay',
+    bug: 'a redo is left out of the live replay',
+    file: 'class_p.js',
+    handler: 'redo',
+    find: 'stacks.command_replay.push(a);',
+    replace: ''
+  },
+  {
+    id: 'record-keeps-no-history',
+    bug: 'a cell drawn is not put in the history',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'push(num, json, color_json, store);',
+    replace: ''
+  },
+  {
+    id: 'record-keeps-no-empty-cell',
+    bug: 'a cell drawn on an empty cell is not put in the history',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'push(num, null, null, store);',
+    replace: ''
+  },
+  {
+    id: 'record-keeps-no-list-item',
+    bug: 'a thermometer, arrow or cage started is not put in the history',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'push(num, null, null, pu_mode, (answer || arr === "killercages") ? [groupcounter] : []);',
+    replace: ''
+  },
+  {
+    id: 'record-keeps-no-move',
+    bug: 'a Move is not put in the history',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'push(num[0], num[1], num[1], pu_mode); //num[0]:start_point num[1]:to_point',
+    replace: ''
+  },
+  {
+    id: 'record-keeps-redo',
+    bug: 'a new step leaves the redo history standing',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'stacks.command_redo = new Stack();',
+    replace: ''
+  },
+  {
+    id: 'record-edge-delete-in-wrong-layer',
+    bug: 'an erased edge line is recorded from the answer layer',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'const store = (answer && arr === "deletelineE") ? "pu_q" : pu_mode;',
+    replace: 'const store = pu_mode;'
+  },
+  {
+    id: 'record-forgets-the-group',
+    bug: 'a grouped step is recorded without its group',
+    file: 'class_p.js',
+    handler: 'record',
+    find: 'const group = (answer || groupcounter !== 0) ? [groupcounter] : [];',
+    replace: 'const group = [];'
   }
 ]
 
