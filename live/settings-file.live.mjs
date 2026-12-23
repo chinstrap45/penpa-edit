@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_FILE_TAG as TAG, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
+
+// The `file` field of a Settings file (#845).
+const TAG = 'Penpa (chinstrap45 fork) settings'
 
 const browser = useBrowser()
 
