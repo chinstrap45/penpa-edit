@@ -21,6 +21,6 @@ describe('useBrowser', () => {
   it('has closed that context, and kept the one a before hook made', () => {
     const open = browser().contexts()
     assert.equal(open.length, 1)
-    assert.ok(open[0] === shared, 'only the shared context is left')
+    assert.equal(open[0], shared, 'only the shared context is left')
   })
 })
