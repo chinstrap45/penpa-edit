@@ -247,7 +247,7 @@ export const PLANTS = [
   },
   {
     id: 'undo-restores-nothing',
-    bug: 'undo puts the cell back as it was not',
+    bug: 'undo leaves the cell as it was drawn',
     file: 'class_p.js',
     handler: 'undo',
     find: 'this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]); //JSON.parse with decode',
@@ -311,7 +311,7 @@ export const PLANTS = [
   },
   {
     id: 'redo-restores-nothing',
-    bug: 'redo puts the cell back as it was',
+    bug: 'redo leaves the cell as it was undone',
     file: 'class_p.js',
     handler: 'redo',
     find: 'this[pu_mode][a[0]][a[1]] = a[2];',

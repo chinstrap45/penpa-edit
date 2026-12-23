@@ -26,12 +26,12 @@ function undoRedoMoveInPage ({ layer, from, to }) {
 
 describe('redo of a Move', () => {
   for (const layer of ['pu_q', 'pu_a']) {
-    it(`puts the number back at the cell it was moved to: ${layer}`, async () => {
+    it(`puts the number back at the cell it was moved to: ${layer}`, async (t) => {
       const { context, page } = await openPenpa(browser())
+      t.after(() => context.close())
       const { undone, redone } = await page.evaluate(undoRedoMoveInPage, { layer, from: FROM, to: TO })
       assert.deepEqual(undone, { atStart: true, atEnd: false })
       assert.deepEqual(redone, { atStart: false, atEnd: true })
-      await context.close()
     })
   }
 })

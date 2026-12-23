@@ -6780,8 +6780,7 @@ class Puzzle {
         return text;
     }
 
-    // caneff: undo, redo and record run one body for both layers (#910). `stacks` is the layer's own history (pu_q or
-    // pu_a), `pu_mode` the layer a step's data lives in: a deletelineE of the answer layer lives in pu_q.
+    // `stacks` is the layer's own history; `pu_mode` is where a step's data lives, which for an answer layer's deletelineE is pu_q.
     undo(replay = false) {
         var pu_mode = this.mode.qa;
         const answer = pu_mode !== "pu_q";
