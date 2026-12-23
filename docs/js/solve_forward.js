@@ -118,14 +118,15 @@ function forwardPhone () {
 }
 
 // index.html is no page of the fork's: a desktop link carrying the Penpa+ button's mark goes to upstream's page, an edit link to
-// edit.html, and any other link or none to solve.html, by location.replace so Back does not return here. A phone goes to upstream.
+// edit.html, and any other link or none to solve.html, by location.replace so Back does not return here. A phone goes on from
+// solve.html or edit.html to upstream (forwardPhone), with the link unchanged.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
 function forwardSolveLink () {
   if (location.protocol === 'file:') {
     return
   }
   const data = location.search + location.hash
-  if (isPhoneSized() || window.penpaLink.isMarked(data)) {
+  if (window.penpaLink.isMarked(data)) {
     location.replace(window.penpaLink.upstreamAddress(data))
     return
   }
