@@ -190,11 +190,11 @@ describe('the dev mark', () => {
     })
   }
 
-  it('leaves the replay link the solve page writes naming /dev/', async (t) => {
+  it('writes the replay link the solve page writes on upstream\'s site, whatever copy it is', async (t) => {
     const { open } = await openSite(t)
     const page = await openSolve(open, DEV)
     const link = await page.evaluate(() => engine.getReplayLink())
-    assert.ok(link.startsWith(DEV), link)
+    assert.ok(link.startsWith('https://swaroopg92.github.io/penpa-edit/'), link)
   })
 
   it('leaves the links the Setter page writes naming /dev/', async (t) => {
@@ -202,9 +202,11 @@ describe('the dev mark', () => {
     const page = await openEdit(open, DEV)
     const links = await page.evaluate(() => Object.values(engine.getLinks()))
     assert.equal(links.length, 5)
-    for (const link of links) {
+    // The replay link names upstream's site (#907).
+    for (const link of links.filter((link) => !link.startsWith('https://swaroopg92.github.io/'))) {
       assert.ok(link.startsWith(DEV), link)
     }
+    assert.equal(links.filter((link) => link.startsWith(DEV)).length, 4)
   })
 })
 
