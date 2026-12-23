@@ -30,7 +30,7 @@ describe("the repo's .gitattributes", () => {
     .split('\n').filter((line) => line.endsWith(': merge: ours')).map((line) => line.slice(0, -': merge: ours'.length))
 
   // A mark on a file upstream ships lints upstream's style and keeps our side of a hand merge's clash; these we took over on purpose.
-  const TAKEN_OVER = ['docs/identity.js']
+  const TAKEN_OVER = ['docs/identity.js', 'docs/js/class_p.js']
   it('marks no file upstream/master tracks but the ones we took over, so upstream\'s files stay upstream\'s', () => {
     assert.deepEqual(markedOurs(git(REPO_ROOT, 'ls-tree', '-r', '--name-only', 'upstream/master').split('\n')), TAKEN_OVER)
   })
