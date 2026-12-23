@@ -43,6 +43,23 @@ interim step). The engine split follows under the safety net, and the bridge is 
 - **The old page is retired before the split**: the switch-over from the flagged page to the default happens at the
   end of the MVP, so no split step has to keep two UIs working on one engine.
 - **Links stay upstream's in both directions**: every upstream link opens and works on the fork, every link the fork
-  writes opens on upstream's site, and fork-only state never goes in a link.
+  writes opens on upstream's site, and fork-only state never goes in a link. Replaced by § Penpa+'s page and links
+  (2026-12-23) for the fork's own links; the first half stands.
 - **The Engine API is the Bridge's interface**, re-implemented over the engine's own code and extended only where
   the split forces it. The new page drives the engine by calls, with no hidden legacy controls.
+
+## Penpa+'s page and links (Chris, 2026-12-23, Split order #88)
+
+- **Upstream links open on the fork**, unchanged: every upstream link opens and works here.
+- **The fork's own links are the fork's**: they may name its own pages (`solve.html`, `edit.html`) and carry fork-only
+  state. A pasted fork link names the fork's address, so it opens here. Holding every link to upstream's format would
+  have frozen the link format, ruling out any fork-only puzzle content for good.
+- **The Penpa+ button exports to upstream's site**: it opens the puzzle on `swaroopg92.github.io/penpa-edit/`, not on the
+  fork's `index.html`, as a link that basically works there: the same puzzle and the solver's entries, fork-only extras
+  allowed to drop. The Redirect script skips a link carrying the button's mark. That link is the one the fork promises
+  upstream opens.
+- **The fork stops serving its own `index.html` as a page**: phones go to upstream's site until the fork's own phone and
+  tablet UI (a later effort), and replay links name upstream's site. So no split step keeps Penpa+'s UI working on the
+  engine: the engine has one UI, the fork's. Considered and rejected: keeping `index.html` on the split engine (every step
+  then serves two UIs) and a frozen copy of today's engine for it (a second engine to serve). The cost taken: phones and
+  replay depend on upstream's site staying up, and progress saved on the fork's own `index.html` stays behind.
