@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url'
 
 const JS_EXTENSIONS = ['.js', '.mjs']
 const SHELL_EXTENSIONS = ['.sh']
-export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js']
+// docs/js/class_p.js stays here until "Delete class_p.js's dead UI code and lint it engine-only" reformats it.
+export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/class_p.js']
 
 const git = (root, args, input) => {
   const out = spawnSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 1 << 28 })
