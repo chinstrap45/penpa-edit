@@ -1,4 +1,4 @@
-// The in-page boards of `answer-label.live.mjs`, which read Penpa+'s `pu.`: a live file that opens `solve.html` does not (`test/ui-boundary.test.mjs`).
+// In-page boards that read Penpa+'s `pu.`, which a live file that opens `solve.html` may not (`test/ui-boundary.test.mjs`).
 // On a solve page: shades every cell the link's answer shades but one, and returns that one's index for the last click.
 export function shadeAnswerButOneInPage () {
   engine.setTool({ mode: 'surface' })

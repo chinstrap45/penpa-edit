@@ -5,7 +5,7 @@ import { openPenpa, useBrowser } from './page.mjs'
 const browser = useBrowser()
 
 // The second test reads what the first left behind, so the two run in this order. Contexts are compared by identity:
-// `deepEqual` walks Playwright's context objects, which fails slowly and prints nothing readable (#833).
+// `deepEqual` or `equal` on the objects walks Playwright's context objects, which fails slowly and prints nothing readable (#833), so the check is of `===`.
 describe('useBrowser', () => {
   let shared
   before(async () => { shared = await browser().newContext() })
@@ -21,6 +21,6 @@ describe('useBrowser', () => {
   it('has closed that context, and kept the one a before hook made', () => {
     const open = browser().contexts()
     assert.equal(open.length, 1)
-    assert.equal(open[0], shared, 'only the shared context is left')
+    assert.equal(open[0] === shared, true, 'only the shared context is left')
   })
 })
