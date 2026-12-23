@@ -19,6 +19,13 @@ export function penpaNewGridInPage ({ type, boxes }) {
 // Penpa+'s own New grid list on `index.html`, in its order.
 export const penpaGridTypesInPage = () => [...document.getElementById('gridtype').options].map((option) => option.value)
 
+// The type of the grid the page holds, and that grid's solve, competitive and edit links.
+export const penpaGridTypeInPage = () => pu.gridtype
+export function penpaBoardLinksInPage () {
+  const hash = (url) => url.slice(url.indexOf('#'))
+  return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }
+}
+
 // What Penpa+'s dialog shows in `boxes` (element ids) once `type` is picked in its list, as numbers.
 export function penpaBoxValuesInPage ({ type, boxes }) {
   document.getElementById('gridtype').value = type

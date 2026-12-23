@@ -3,7 +3,7 @@
 // `TABLE_PLANTS` (`live/plants.mjs`) turns one of its checks red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
+import { penpaBoardLinksInPage, penpaGridTypeInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
 import { linkFromNewBoard, openPenpa, useBrowser, withPage } from './page.mjs'
 import { plantSetup, TABLE_PLANTS } from './plants.mjs'
 
@@ -14,22 +14,16 @@ const GRIDS = [
   'cairo_pentagonal', 'rhombitrihexagonal', 'deltoidal_trihexagonal', 'penrose_P3'
 ]
 
-// The solve, competitive and edit links of the board the page holds.
-function linksInPage () {
-  const hash = (url) => url.slice(url.indexOf('#'))
-  return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }
-}
-
 // The links of a new board of `grid`, the uniform grids at a small size.
 const newGridLinks = (grid) => withPage(browser(), '', async (page) => {
   const boxes = ['square', 'sudoku', 'kakuro'].includes(grid) ? {} : { nb_size1: 3 }
   await page.evaluate(penpaNewGridInPage, { type: grid, boxes })
-  return page.evaluate(linksInPage)
+  return page.evaluate(penpaBoardLinksInPage)
 })
 
 // Each tool `listTools()` gives, and each tool the menus show: an entry Penpa+ leaves out of this grid or this mode of
-// the page is hidden by `is_hidden` or `display: none`, on itself or an entry around it.
-function toolsInPage () {
+// the page is hidden by `is_hidden` or `display: none`, on itself or an entry around it. `grid` is the open grid type.
+function toolsInPage (grid) {
   const shown = (node, box) => {
     for (let n = node; n && n !== box; n = n.parentElement) {
       if (n.classList.contains('is_hidden') || n.style.display === 'none') return false
@@ -42,13 +36,13 @@ function toolsInPage () {
       return [...box.querySelectorAll('span[id^=ms_]')].filter((node) => shown(node, box)).map((node) => node.id.slice(3))
     }
     if (mode === 'combi') {
-      return penpa_modes[pu.gridtype].combisub.filter((name) => shown(document.getElementById(`combisub_${name}`), box))
+      return penpa_modes[grid].combisub.filter((name) => shown(document.getElementById(`combisub_${name}`), box))
     }
     const radios = box ? [...box.querySelectorAll(`input[type=radio][id^="sub_${mode}"]`)] : []
-    const offered = radios.filter((radio) => shown(document.getElementById(`${radio.id}_lb`), box) && penpa_modes[pu.gridtype].sub.includes(radio.id.slice(4)))
+    const offered = radios.filter((radio) => shown(document.getElementById(`${radio.id}_lb`), box) && penpa_modes[grid].sub.includes(radio.id.slice(4)))
     return offered.length ? offered.map((radio) => radio.value) : [null]
   }
-  const menus = penpa_modes[pu.gridtype].mode.filter((mode) => shown(document.getElementById(`mo_${mode}_lb`), null))
+  const menus = penpa_modes[grid].mode.filter((mode) => shown(document.getElementById(`mo_${mode}_lb`), null))
     .flatMap((mode) => subs(mode).map((submode) => `${mode}/${submode}`))
   return { listed: engine.listTools().map((tool) => `${tool.mode}/${tool.submode}`), menus }
 }
@@ -67,7 +61,7 @@ async function listsWhatTheMenusOffer (grid, setup) {
   const links = await newGridLinks(grid)
   for (const [kind, query] of Object.entries(links)) {
     const { opened, listed, menus } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true, setup }, async (page) =>
-      ({ opened: await page.evaluate(() => pu.gridtype), ...await page.evaluate(toolsInPage) }))
+      ({ opened: await page.evaluate(penpaGridTypeInPage), ...await page.evaluate(toolsInPage, grid) }))
     assert.equal(opened, grid)
     assert.ok(listed.length > 0, `the ${kind} link offers tools`)
     assert.deepEqual(listed, menus, `the ${kind} link`)
@@ -165,7 +159,7 @@ function watchLookups () {
 describe('engine.listTools looks no element up', () => {
   for (const kind of ['solve', 'edit']) {
     it(`on the ${kind} page`, async () => {
-      const links = await linkFromNewBoard(browser(), linksInPage, 'square')
+      const links = await newGridLinks('square')
       const opened = await openPenpa(browser(), links[kind], { [kind]: true, setup: (context) => context.addInitScript(watchLookups) })
       try {
         await opened.page.evaluate(() => engine.ready)
