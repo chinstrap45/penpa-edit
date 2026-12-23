@@ -68,3 +68,11 @@ const readPinNamesInPage = () => [...document.querySelectorAll('section[aria-lab
 export const cutPins = async (page) => (await page.evaluate(readPinNamesInPage))
   .filter(({ chip, shown, overflows }) => overflows || shown.replace(/\s+/g, '') !== chipName(chip).replace(/\s+/g, ''))
   .map(({ chip, shown }) => `${chipName(chip)}: ${shown}`)
+
+export const modeCard = (page) => page.getByRole('region', { name: 'Mode' })
+export const chipColours = (page) => pinChips(page).evaluateAll((nodes) => nodes.map((n) => n.style.getPropertyValue('--ui-pin-colour')))
+export const undoLine = (page) => pinnedCard(page).locator('.ui-preset-undo')
+export const toolNamed = (page, name) => page.evaluate((n) => {
+  const tool = engine.listTools().find((t) => window.toolGuide.chipLabel(t) === n)
+  return { mode: tool.mode, submode: tool.submode }
+}, name)

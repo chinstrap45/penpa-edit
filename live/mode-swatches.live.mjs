@@ -1,12 +1,16 @@
 // The Mode card's colour swatches: every swatch's digit reads against its fill at 1366x768 in both themes, and the swatches
 // grow with the desk-wide text scale from 1366x768 to 2560x1440. Colours are read from the page's computed styles.
+// The swatches show the key that picks each, and the key picks it.
 // A page that opens in a saved dark theme draws swatches even when the theme's stylesheet arrives after the tools are read.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT, setTheme } from './page.mjs'
+import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT, setTheme, waitForTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
+import { modeCard, withPinnedPage } from './pin-card.mjs'
+
 const browser = useBrowser()
+const inPinnedPage = (body) => withPinnedPage(browser, body)
 
 const LAPTOP = { width: 1366, height: 768 }
 const HUGE = { width: 2560, height: 1440 }
@@ -88,4 +92,36 @@ describe('a saved dark theme whose stylesheet is slow to arrive (#247)', () => {
     const buttons = await settle(() => page.evaluate(() => [...document.querySelectorAll('.ui-stylebtn')].map((b) => b.querySelector('.ui-swatch') ? 'swatch' : b.textContent.trim())), null)
     assert.deepEqual(buttons, COLOURS.surface.map(() => 'swatch'), 'every Surface button is a swatch')
   })
+})
+
+describe('swatches', () => {
+  const swatchGroup = (page) => modeCard(page).getByRole('group', { name: 'Style' }).getByRole('button')
+
+  it('show the key that picks each, and twelve split six and six', inPinnedPage(async (page) => {
+    await setTool(page, { mode: 'multicolor', submode: null })
+    await waitForTool(page, { mode: 'multicolor', submode: null })
+    await swatchGroup(page).first().waitFor()
+    const texts = await swatchGroup(page).evaluateAll((nodes) => nodes.map((n) => n.textContent.trim()))
+    assert.deepEqual(texts, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '11', '12'])
+    // The card lays out after the swatches appear, so the rows are read until they settle at six and six.
+    const rowCounts = () => swatchGroup(page).evaluateAll((nodes) => {
+      const rows = {}
+      for (const n of nodes) { const top = Math.round(n.getBoundingClientRect().top); rows[top] = (rows[top] ?? 0) + 1 }
+      return Object.keys(rows).map(Number).sort((x, y) => x - y).map((top) => rows[top])
+    })
+    await settleTo(rowCounts, [6, 6], 'swatches sit in two rows of six')
+  }))
+
+  it('are picked by the key they show', inPinnedPage(async (page) => {
+    await setTool(page, { mode: 'surface', submode: null })
+    await waitForTool(page, { mode: 'surface', submode: null })
+    await swatchGroup(page).first().waitFor()
+    const labels = await swatchGroup(page).evaluateAll((nodes) => nodes.map((n) => n.textContent.trim()))
+    // Descending, and without 1: Penpa+ reads 1 then 2 pressed together as the twelfth colour.
+    for (const key of labels.filter((l) => l.length === 1 && l !== '1').reverse()) {
+      await page.keyboard.press(`Digit${key}`)
+      const pressed = swatchGroup(page).and(page.locator('[aria-pressed="true"]'))
+      assert.equal(await settle(async () => (await pressed.allInnerTexts()).map((t) => t.trim()), [key]).then((t) => t[0]), key, `key ${key} presses the swatch labelled ${key}`)
+    }
+  }))
 })

@@ -763,3 +763,5 @@ export const SETTINGS_KEY = 'chinstrap-settings'
 export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ version: 1, settings })]
 export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.get(n) ?? null, name)
 export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])
+
+export const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)

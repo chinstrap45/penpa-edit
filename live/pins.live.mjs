@@ -1,15 +1,28 @@
 // The pins and the Tab cycle of `solve.html`: the engine reports the link's Tab set, the Pinned card seeds from it once
 // per puzzle (or from the last pins used, #848) and keeps it across reloads, Tab, Shift+Tab, Enter and Z/X/C/V step or jump between pins, a pin remembers its
-// style, and the board's frame tells the pins apart. The UI is found by role and accessible name, the board by what Penpa+
+// style, and the board's frame tells the pins apart; a pin keeps its colour, the chips are labelled with their keys and tooltips, and Settings has no Reset pins button. The UI is found by role and accessible name, the board by what Penpa+
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard } from './page.mjs'
+import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf } from './page.mjs'
 import { clickCell } from './replay.mjs'
-import { settleTo } from './settle.mjs'
+import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
+import { chipColours, undoLine, toolNamed, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset } from './pin-card.mjs'
+
 const browser = useBrowser()
+const colourOfChip = async (page, name) => {
+  const texts = await pinLabels(page)
+  return (await chipColours(page))[texts.indexOf(name)]
+}
+const pinToolAt = async (page, index) => {
+  const tool = await page.evaluate((i) => { const t = engine.listTools()[i]; return { mode: t.mode, submode: t.submode, name: window.toolGuide.chipLabel(t) } }, index)
+  await setTool(page, { mode: tool.mode, submode: tool.submode })
+  await modeCard(page).getByRole('button', { name: `Pin ${tool.name}`, exact: true }).click()
+  return tool.name
+}
+const inPinnedPage = (body) => withPinnedPage(browser, body)
 
 // Index in `pu.centerlist` of a cell clear of the board's edges.
 const CELL = 12
@@ -562,7 +575,7 @@ describe('the board frame', () => {
     const [one, two, other] = await threeTools(page)
     await page.evaluate((entries) => window.pinList.list.replace(entries), [one, two].map((t) => ({ ...t, style: null })))
     await setTool(page, one)
-    const nameOf = (tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
+    const nameOf = (tool) => labelOf(page, tool)
     const first = await frameOnce(page, [await nameOf(one)])
     await setTool(page, two)
     const second = await frameOnce(page, [await nameOf(two)])
@@ -583,8 +596,6 @@ describe('the pin toggles', () => {
     }
   })
   after(async () => { await opened?.context.close() })
-
-  const modeCard = (page) => page.getByRole('region', { name: 'Mode' })
 
   it('has no Pin current tool button', async () => {
     assert.equal(await opened.page.getByRole('button', { name: 'Pin current tool' }).count(), 0)
@@ -701,4 +712,134 @@ describe('the pins across puzzles', () => {
       await first.context.close()
     }
   })
+})
+
+describe('pin colours', () => {
+  it('give every pin its own colour, however many there are', inPinnedPage(async (page) => {
+    const count = await page.evaluate(() => { window.pinList.list.replace(engine.listTools()); return engine.listTools().length })
+    assert.ok(count > 30, `${count} pins, well past a short palette`)
+    await settleTo(async () => (await chipColours(page)).length, count)
+    const colours = await chipColours(page)
+    assert.equal(new Set(colours).size, count, `${count} pins, ${new Set(colours).size} different colours`)
+  }))
+
+  it('keep a tool\'s colour when it is pinned again, though another tool was pinned meanwhile', inPinnedPage(async (page) => {
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 8)))
+    await settleTo(async () => (await chipColours(page)).length, 8)
+    const names = await pinLabels(page)
+    const before = await colourOfChip(page, names[2])
+    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[2]}` }).click()
+    await settleTo(async () => (await pinLabels(page)).length, 7)
+    await pinToolAt(page, 8)
+    await settleTo(async () => (await pinLabels(page)).length, 8)
+    await setTool(page, await toolNamed(page, names[2]))
+    await modeCard(page).getByRole('button', { name: `Pin ${names[2]}`, exact: true }).click()
+    await settleTo(async () => (await pinLabels(page)).length, 9)
+    assert.equal(await colourOfChip(page, names[2]), before)
+    const colours = await chipColours(page)
+    assert.equal(new Set(colours).size, 9, `still nine different colours: ${colours}`)
+  }))
+
+  it('survive a preset load and the Puzzle defaults entry', inPinnedPage(async (page) => {
+    const names = await pinLabels(page)
+    const before = await chipColours(page)
+    await choosePreset(page, 'Slitherlink')
+    await undoLine(page).getByRole('button', { name: /^Undo/ }).click()
+    await settleTo(() => chipColours(page), before)
+    await choosePreset(page, 'Slitherlink')
+    assert.notDeepEqual(await settle(() => pinLabels(page), names), names, 'other pins are showing')
+    await choosePreset(page, 'Puzzle defaults')
+    await settleTo(() => pinLabels(page), names)
+    assert.deepEqual(await chipColours(page), before)
+  }))
+
+  // A stored value this code did not write must not reach a chip's colour: each of these is read as no colour for the tool.
+  for (const colours of [null, 'red', { 'line/1': 1.5, 'sudoku/2': 'x', 'surface/': -1 }]) {
+    it(`are real colours whatever a stored value holds: ${JSON.stringify(colours)}`, inPinnedPage(async (page) => {
+      await page.evaluate((bad) => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith('chinstrap.pins:'))
+        localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), colours: bad }))
+      }, colours)
+      await page.reload()
+      await waitForDesk(page)
+      await settleTo(async () => (await chipColours(page)).length, 3)
+      const drawn = await chipColours(page)
+      assert.equal(drawn.every((c) => /^oklch\(0\.\d/.test(c)), true, `colours: ${drawn}`)
+      assert.equal(new Set(drawn).size, 3)
+    }))
+  }
+})
+
+describe('the chips', () => {
+  it('label the first six Z, X, C, V, B and N and later ones with a blank tab', inPinnedPage(async (page) => {
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 8)))
+    await settleTo(async () => (await pinChips(page).count()), 8)
+    const keys = await pinChips(page).locator('.ui-chip-num').allInnerTexts()
+    assert.deepEqual(keys, ['Z', 'X', 'C', 'V', 'B', 'N', '', ''])
+  }))
+
+  it('say Pin or Unpin in a title', inPinnedPage(async (page) => {
+    assert.equal(await pinnedCard(page).getByRole('button', { name: 'Unpin Surface' }).getAttribute('title'), 'Unpin Surface')
+    await setTool(page, { mode: 'wall', submode: null })
+    assert.equal(await modeCard(page).getByRole('button', { name: 'Pin Wall' }).getAttribute('title'), 'Pin Wall')
+  }))
+
+  it('Recent chips have no tan bar', inPinnedPage(async (page) => {
+    await useTool(page, { mode: 'wall', submode: null })
+    await useTool(page, { mode: 'surface', submode: null })
+    await recentCard(page).getByRole('button', { name: 'Pin Wall' }).waitFor()
+    const bar = await recentCard(page).locator('.ui-chip').first().evaluate((n) => getComputedStyle(n).borderLeftWidth)
+    assert.equal(bar, '1px')
+  }))
+
+  it('have a hover state', inPinnedPage(async (page) => {
+    const chip = pinChips(page).nth(1)
+    const rest = await chip.evaluate((n) => getComputedStyle(n).backgroundColor)
+    await chip.hover()
+    assert.notEqual(await settle(() => chip.evaluate((n) => getComputedStyle(n).backgroundColor), rest), rest)
+  }))
+
+  it('an empty Pinned card says how to pin', inPinnedPage(async (page) => {
+    await page.evaluate(() => window.pinList.list.replace([]))
+    await pinnedCard(page).getByText(/pin button/i).waitFor()
+  }))
+})
+
+describe('Settings', () => {
+  it('has no Reset pins button', inPinnedPage(async (page) => {
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await showSection(page, 'Page')
+    await page.getByRole('button', { name: 'Reset layout' }).first().waitFor()
+    assert.equal(await page.getByRole('button', { name: /Reset pins/ }).count(), 0)
+  }))
+})
+
+describe('a pin chip\'s tooltip', () => {
+  const titles = (page) => pinChips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
+  // The titles of PIN_TAB_SET's chips with no key to name: each shows its full name, so the plain name alone.
+  const TITLES = ['Line', 'Corner marks', 'Shade cells']
+
+  it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line, corner, surface] = TITLES
+    await settleTo(() => titles(page), [`${line} (Z)`, `${corner} (X, hold Shift)`, `${surface} (C)`])
+  }))
+
+  it('drops the jump key but keeps the hold key once shortcuts go off', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line, corner, surface] = TITLES
+    await setShortcuts(page, false)
+    await settleTo(() => titles(page), [line, `${corner} (hold Shift)`, surface])
+  }))
+
+  it('follows a pin to its new slot, and a seventh pin has no jump key', inPinnedPage(async (page) => {
+    await setShortcuts(page, true)
+    const [line, corner, surface] = TITLES
+    await page.evaluate(() => window.pinList.list.replace(window.pinList.list.snapshot().reverse()))
+    await settleTo(() => titles(page), [`${surface} (Z)`, `${corner} (X, hold Shift)`, `${line} (C)`])
+    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 7)))
+    await settleTo(async () => (await pinChips(page).count()), 7)
+    const seventh = await page.evaluate(() => window.toolGuide.tooltipAttrs(window.toolGuide.findTool(engine.listTools(), window.pinList.list.snapshot()[6])).title)
+    assert.equal((await titles(page))[6], seventh)
+  }))
 })
