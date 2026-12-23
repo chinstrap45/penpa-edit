@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The admin role bypasses the ruleset, so caneff's own direct pushes still land. The rule is strict: a PR must contain
-# the current dev before it merges, so GitHub reports a PR whose base is older BEHIND, not CLEAN, until dev is
-# merged in and CI passes again. Run by Chris; an existing ruleset of the same name is updated, not duplicated.
+# The admin role bypasses the ruleset, so caneff's own direct pushes still land. The rule is not strict (#970): a PR
+# whose base is older than dev reads mergeable once its checks pass, and merging one PR does not make every other open PR
+# run its tests again. The backstop for two merged changes that clash is the push run on dev (the full set) and
+# nightly.yml; revert is the undo. Run by Chris; an existing ruleset of the same name is updated, not duplicated.
 set -euo pipefail
 name='dev: safety-net checks'
 ruleset=$(cat <<EOF_JSON
@@ -14,7 +15,7 @@ ruleset=$(cat <<EOF_JSON
   "rules": [{
     "type": "required_status_checks",
     "parameters": {
-      "strict_required_status_checks_policy": true,
+      "strict_required_status_checks_policy": false,
       "do_not_enforce_on_create": false,
       "required_status_checks": [{ "context": "test" }, { "context": "expected-files" }]
     }
