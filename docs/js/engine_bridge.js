@@ -90,7 +90,7 @@
   exportAtPenpaSize()
 
   // Surface's colours as [style, name], in the order of Penpa+'s palette; `secondcolor` takes the same values.
-  const SURFACE_COLOURS = TOOL_TABLE.styles.surface
+  const SURFACE_COLOURS = Object.freeze(TOOL_TABLE.styles.surface.map((pair) => Object.freeze([...pair])))
 
   // The Penpa+ settings the solve UI shows, by name. A boolean setting takes `true` or `false`; the others take one of the
   // whole numbers listed, which are the values of Penpa+'s own controls.
@@ -254,10 +254,12 @@
 
   const isPuzzleOpen = () => Boolean(document.getElementById('canvas')) && typeof pu !== 'undefined'
 
+  const noPuzzle = () => new Error('engine: no puzzle is open')
+
   function boardCanvas () {
     const canvas = document.getElementById('canvas')
     if (!isPuzzleOpen()) {
-      throw new Error('engine: no puzzle is open')
+      throw noPuzzle()
     }
     return canvas
   }
@@ -772,17 +774,14 @@
   // ---- The tool catalog: what the link offers, built once from the tool table (tool_table.js). A tool is a mode, a
   // sub-mode (null where the mode has none) and a style (null where the tool has none).
 
-  const SURFACE_NAMES = SURFACE_COLOURS.map(([, name]) => name)
-
   // The modes whose colour styles are pen strokes, so their swatch is the stroke colour of Penpa+'s `set_line_style`.
   const PEN_BOXES = new Set(['line', 'lineE', 'wall'])
-  const COLOUR_STYLE_NAMES = new Set([...SURFACE_NAMES, 'green', 'black', 'grey', 'red', 'blue', 'dark blue'])
+  const COLOUR_STYLE_NAMES = new Set([...SURFACE_COLOURS.map(([, name]) => name), 'green', 'black', 'grey', 'red', 'blue', 'dark blue'])
 
   // The key that picks each Surface colour, which Penpa+'s `surfaceKeys` (main.js) deals out in a different order from the colours' own
   // numbers. Multicolor's keys pick the same colours.
   const SURFACE_KEY_OF_STYLE = { 1: '1', 8: '2', 3: '3', 4: '4', 2: '5', 5: '6', 6: '7', 7: '8', 9: '9', 10: '0', 11: '11', 12: '12' }
 
-  // The style list a tool picks from, or null when it has none.
   function styleBoxOf (mode, submode) {
     const row = mode === 'combi' ? TOOL_TABLE.composites.find((c) => c.submode === submode) : TOOL_TABLE.modes[mode]
     return row?.styles ?? null
@@ -832,7 +831,10 @@
 
   function stylesOf (mode, submode) {
     const box = styleBoxOf(mode, submode)
-    return (TOOL_TABLE.styles[box] ?? []).map(([style, name]) => {
+    if (box === null) {
+      return []
+    }
+    return TOOL_TABLE.styles[box].map(([style, name]) => {
       const swatch = COLOUR_STYLE_NAMES.has(name) ? colourOf(box, style) : null
       const sample = box === 'number' && style in TEXT_STYLE_DISC ? textSampleOf(style) : null
       return { style, name, swatch, sample, key: box === 'surface' ? SURFACE_KEY_OF_STYLE[style] ?? null : null }
@@ -844,7 +846,6 @@
     return !penpa_modes.square[list].includes(id) || penpa_modes[pu.gridtype][list].includes(id)
   }
 
-  // The Shape menu's shapes this grid type offers.
   function shapeTools () {
     return TOOL_TABLE.shapes.filter(({ group }) => ['ms1', 'ms3', 'ms4'].every((list) => gridOffers(list, group)))
       .flatMap(({ name, rows }) => rows.filter(([submode]) => gridOffers('ms', submode))
@@ -852,16 +853,12 @@
   }
 
   function compositeTools () {
-    return penpa_modes[pu.gridtype].combisub.flatMap((name) => {
-      const row = TOOL_TABLE.composites.find((c) => c.submode === name)
-      if (!row) {
-        return []
-      }
-      return [{ submode: name, submodeName: row.label, labels: [row.label] }]
+    return penpa_modes[pu.gridtype].combisub.map((name) => {
+      const { label } = TOOL_TABLE.composites.find((c) => c.submode === name)
+      return { submode: name, submodeName: label, labels: [label] }
     })
   }
 
-  // The radio sub-modes of `mode` this grid type offers, less the ones `hidden` names.
   function radioTools (mode, hidden) {
     return (TOOL_TABLE.modes[mode].subs ?? []).flatMap(([submode, label, name]) => {
       const id = `${mode}${submode}`
@@ -904,7 +901,7 @@
   let catalog = null
   function toolCatalog () {
     if (typeof pu === 'undefined') {
-      throw new Error('engine: no puzzle is open')
+      throw noPuzzle()
     }
     catalog ??= buildCatalog()
     return catalog
@@ -2020,7 +2017,7 @@
       }
     },
 
-    // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the names Penpa+'s own menus give it,
+    // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the English names Penpa+'s own menus give it,
     // `onOff` whether a Shape's digits switch its parts on and off, `drawsOnEdges` whether Penpa+'s Draw on Edges option changes where it draws,
     // `styles` its colours and line looks with a display name, the swatch colour (null where the style is no colour), the `key` that picks a Surface
     // or Multicolor colour (null elsewhere) and, for Number's text styles drawn as outline or on a disc, a `sample` of how Penpa+ paints the digit and its disc.

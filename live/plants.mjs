@@ -835,5 +835,13 @@ export const TABLE_PLANTS = [
     find: "{ submode: 'edgex', label: 'Edge x', styles: 'lineE' }",
     replace: "{ submode: 'edgex', label: 'Edge x', styles: 'line' }",
     scenario: 'composite'
+  },
+  {
+    id: 'shape-styles-named-backwards',
+    bug: 'a Shape style in front of lines is named as behind them',
+    file: 'tool_table.js',
+    find: "symbol: [[1, 'behind lines'], [2, 'in front of lines']],",
+    replace: "symbol: [[1, 'in front of lines'], [2, 'behind lines']],",
+    scenario: 'names'
   }
 ]

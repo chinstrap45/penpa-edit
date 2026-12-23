@@ -103,11 +103,11 @@ const TOOL_TABLE = (() => {
     sized('hexflat', 'Hexagon flat', 'LL L M S SS'),
     coloured('ox', '○ △ □ ×', ['B', 'Black'], ['E', 'Green'], ['G', 'Gray']),
     plain(['cross', 'Cross'], ['line', 'Lines'], ['frameline', 'Cage Lines']),
-    run('Bars', 'bars', [['bars_B', 'Black'], ['bars_G', 'Gray'], ['bars_W', 'White']]),
+    coloured('bars', 'Bars', ['B', 'Black'], ['G', 'Gray'], ['W', 'White']),
     plain(['tri', '◢ ◣ ◤ ◥']),
     run('Math', 'math', [['math', 'Black'], ['math_G', 'Green']]),
     plain(['inequality', '＜ ＞ ^ v']),
-    run('Segment digits', 'degital', [['degital_B', 'Black'], ['degital_E', 'Green'], ['degital_G', 'Gray']]),
+    coloured('degital', 'Segment digits', ['B', 'Black'], ['E', 'Green'], ['G', 'Gray']),
     // Outside the Segment digits entry in the menu, but named with it.
     run('Segment digits', null, [['degital_f', 'Digital Frame']]),
     plain(['dice', '⚀ ⚂ ⚅'], ['pills', 'Pills']),

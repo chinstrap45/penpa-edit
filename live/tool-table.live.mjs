@@ -3,7 +3,8 @@
 // `TABLE_PLANTS` (`live/plants.mjs`) turns one of its checks red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, useBrowser } from './page.mjs'
+import { penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
+import { linkFromNewBoard, openPenpa, useBrowser, withPage } from './page.mjs'
 import { plantSetup, TABLE_PLANTS } from './plants.mjs'
 
 const browser = useBrowser()
@@ -13,18 +14,18 @@ const GRIDS = [
   'cairo_pentagonal', 'rhombitrihexagonal', 'deltoidal_trihexagonal', 'penrose_P3'
 ]
 
-// The solve, competitive and edit links of a new board of `grid`.
-function linksInPage (grid) {
-  if (grid !== 'square') {
-    document.getElementById('gridtype').value = grid
-    UserSettings.gridtype = grid
-    changetype() // eslint-disable-line no-undef -- Penpa+'s grid-type control's handler, a global of index.html
-  }
-  if (!['square', 'sudoku', 'kakuro'].includes(grid)) document.getElementById('nb_size1').value = 3
-  create_newboard()
+// The solve, competitive and edit links of the board the page holds.
+function linksInPage () {
   const hash = (url) => url.slice(url.indexOf('#'))
   return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }
 }
+
+// The links of a new board of `grid`, the uniform grids at a small size.
+const newGridLinks = (grid) => withPage(browser(), '', async (page) => {
+  const boxes = ['square', 'sudoku', 'kakuro'].includes(grid) ? {} : { nb_size1: 3 }
+  await page.evaluate(penpaNewGridInPage, { type: grid, boxes })
+  return page.evaluate(linksInPage)
+})
 
 // Each tool `listTools()` gives, and each tool the menus show: an entry Penpa+ leaves out of this grid or this mode of
 // the page is hidden by `is_hidden` or `display: none`, on itself or an entry around it.
@@ -63,7 +64,7 @@ async function onPage (query, options, act) {
 }
 
 async function listsWhatTheMenusOffer (grid, setup) {
-  const links = await linkFromNewBoard(browser(), linksInPage, grid)
+  const links = await newGridLinks(grid)
   for (const [kind, query] of Object.entries(links)) {
     const { opened, listed, menus } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true, setup }, async (page) =>
       ({ opened: await page.evaluate(() => pu.gridtype), ...await page.evaluate(toolsInPage) }))
@@ -84,13 +85,30 @@ function compositeStylesInPage () {
 }
 
 async function listsTheStylesPenpaShows (setup) {
-  const { solve } = await linkFromNewBoard(browser(), linksInPage, 'square')
+  const { solve } = await newGridLinks('square')
   const tools = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(compositeStylesInPage))
   assert.ok(tools.some((tool) => tool.shown.length > 0), 'some Composite tool has styles')
   assert.deepEqual(tools.map(({ submode, listed }) => [submode, listed]), tools.map(({ submode, shown }) => [submode, shown]))
 }
 
-const scenario = (name, setup) => name === 'composite' ? listsTheStylesPenpaShows(setup) : listsWhatTheMenusOffer(name, setup)
+// The styles whose menu label is words, as listed and as the menu words them.
+function wordedStylesInPage () {
+  return engine.listTools().filter((tool) => ['lineE', 'wall', 'symbol', 'cage'].includes(tool.mode)).flatMap((tool) =>
+    tool.styles.map(({ style, name }) => {
+      const words = document.getElementById(`st_${tool.mode}${style}_lb`).textContent.trim().toLowerCase()
+      return { tool: `${tool.mode}/${tool.submode} ${style}`, name, words }
+    })).filter(({ words }) => words.length > 1)
+}
+
+async function namesStylesAsTheMenusWordThem (setup) {
+  const { solve } = await newGridLinks('square')
+  const styles = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(wordedStylesInPage))
+  assert.ok(styles.length > 0, 'some styles are worded')
+  assert.deepEqual(styles.map(({ tool, name }) => [tool, name]), styles.map(({ tool, words }) => [tool, words]))
+}
+
+const SCENARIOS = { composite: listsTheStylesPenpaShows, names: namesStylesAsTheMenusWordThem }
+const scenario = (name, setup) => SCENARIOS[name]?.(setup) ?? listsWhatTheMenusOffer(name, setup)
 
 describe('engine.listTools on every grid type', () => {
   for (const grid of GRIDS) {
@@ -98,6 +116,25 @@ describe('engine.listTools on every grid type', () => {
   }
 
   it('lists for each Composite tool the styles Penpa+ shows for it', () => scenario('composite'))
+
+  it('names each worded style as the menu does', () => scenario('names'))
+
+  it('covers every grid type Penpa+ lists', async () => {
+    assert.deepEqual([...GRIDS].sort(), (await linkFromNewBoard(browser(), penpaGridTypesInPage)).sort())
+  })
+
+  it('throws where no puzzle is open', async () => {
+    const { solve } = await newGridLinks('square')
+    const message = await onPage(solve, { solve: true }, (page) => page.evaluate(() => {
+      window.pu = undefined
+      try {
+        engine.listTools()
+      } catch (error) {
+        return error.message
+      }
+    }))
+    assert.equal(message, 'engine: no puzzle is open')
+  })
 })
 
 describe('each planted bug in the tool list turns its check red', () => {
@@ -109,10 +146,13 @@ describe('each planted bug in the tool list turns its check red', () => {
 })
 
 // Records each element lookup made while the tool list is being built. The bridge builds it once, at first use, so the
-// page is watched from its first script; the two functions' names in the stack say a lookup was theirs.
+// page is watched from its first script; the two functions' names in the stack say a lookup was theirs, however deep,
+// since V8 keeps only ten frames unless told otherwise.
 function watchLookups () {
   window.catalogLookups = []
-  for (const [owner, name] of [[Document, 'getElementById'], [Document, 'querySelector'], [Document, 'querySelectorAll'], [Element, 'querySelector'], [Element, 'querySelectorAll']]) {
+  Error.stackTraceLimit = Infinity
+  const lookups = ['getElementById', 'querySelector', 'querySelectorAll', 'getElementsByClassName', 'getElementsByTagName', 'getElementsByName']
+  for (const [owner, name] of [Document, Element].flatMap((owner) => lookups.filter((name) => Object.hasOwn(owner.prototype, name)).map((name) => [owner, name]))) {
     const original = owner.prototype[name]
     owner.prototype[name] = function (...args) {
       const stack = new Error().stack
@@ -122,7 +162,7 @@ function watchLookups () {
   }
 }
 
-describe('engine.listTools reads no element', () => {
+describe('engine.listTools looks no element up', () => {
   for (const kind of ['solve', 'edit']) {
     it(`on the ${kind} page`, async () => {
       const links = await linkFromNewBoard(browser(), linksInPage, 'square')

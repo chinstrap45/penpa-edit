@@ -88,7 +88,18 @@ describe("the tool table against index.html's menus", () => {
     assert.deepEqual(headed.map(({ submode }) => [submode, names[submode]]), headed.map(({ submode, heading }) => [submode, heading]))
   })
 
-  it('gives every style a name', () => {
-    assert.deepEqual(Object.entries(table.styles).flatMap(([box, rows]) => rows.filter(([, name]) => !name).map(([style]) => `${box} ${style}`)), [])
+  // The menus label most styles by a letter or not at all, so the names are written out here.
+  it('names each style', () => {
+    const names = Object.fromEntries(Object.entries(table.styles).map(([box, rows]) => [box, rows.map(([, name]) => name).join(', ')]))
+    assert.deepEqual(names, {
+      surface: 'dark grey, grey, light grey, black, green, blue, red, yellow, pink, orange, purple, brown',
+      line: 'green, black, grey, red, blue, thin, dotted, fat dots, short, double',
+      lineE: 'green, black, grey, red, blue, thicker, thin, dotted, fat dots, double',
+      wall: 'green, black, grey, red, blue, thin, dotted, fat dots, grey dot',
+      number: 'black, green, blue, grey, dark blue, red, white, outline, black on white circle, white on black circle, white on red circle, white background',
+      sudoku: 'black, green, blue, grey, dark blue, red',
+      symbol: 'behind lines, in front of lines',
+      cage: 'dotted line, grey line, grey dots, solid line'
+    })
   })
 })
