@@ -8,24 +8,12 @@ let isAltKeyPressed = key => key === "Alt";
 
 const MULTICOLOR_REMAP = [10, 1, 8, 3, 4, 2, 5, 6, 7, 9, 0, 11, 12];
 
-// What the mode panel's radio button `id` chooses: its group's name after `mode_` or `style_`, and its value. Null for
-// an id that is no radio button's.
-function buttonChoice(id) {
+// Calls `check` with what the mode panel's radio button `id` chooses (radio groups are named `mode_<mode>` or
+// `style_<set>`); an id with no button, as a label's gives, does nothing.
+function pressButton(id, check) {
     const button = document.getElementById(id);
-    return button && button.type === "radio" ? [button.name.slice(button.name.indexOf("_") + 1), button.value] : null;
-}
-
-function pressSubmode(id) {
-    const choice = buttonChoice(id);
-    if (choice) {
-        pu.submode_check(...choice);
-    }
-}
-
-function pressStyle(id) {
-    const choice = buttonChoice(id);
-    if (choice) {
-        pu.stylemode_check(...choice);
+    if (button) {
+        pu[check](button.name.slice(button.name.indexOf("_") + 1), button.value);
     }
 }
 
@@ -708,7 +696,7 @@ onload = function() {
             if (surfaceCode) {
                 present_style = document.getElementById(surfaceCode).checked;
                 if (!present_style) {
-                    pressStyle(surfaceCode);
+                    pressButton(surfaceCode, "stylemode_check");
                     e.preventDefault();
                 }
             }
@@ -760,7 +748,7 @@ onload = function() {
                         pu.mode_set('line');
                         e.preventDefault();
                     }
-                    pressSubmode(mode_name);
+                    pressButton(mode_name, "submode_check");
                     e.preventDefault();
                 }
                 e.returnValue = false;
@@ -801,7 +789,7 @@ onload = function() {
                     let sm = mappedCode[1];
                     let present_submode = document.getElementById(sm).checked;
                     if (!present_submode) {
-                        pressSubmode(sm);
+                        pressButton(sm, "submode_check");
                         detected = true;
                     }
                 }
@@ -907,14 +895,14 @@ onload = function() {
         if (keylocation !== 3 && pu.mode[pu.mode.qa].edit_mode === "sudoku") {
             if (isShiftKeyPressed(key)) {
                 if (present_submode) {
-                    pu.submode_check("sudoku", present_submode); // back from Shift's Corner
+                    pu.submode_check("sudoku", present_submode);
                 }
                 shift_counter = 0;
                 shift_release_time = Date.now();
                 e.returnValue = false;
             } else if (isCtrlKeyPressed(key)) {
                 if (present_submode) {
-                    pu.submode_check("sudoku", present_submode); // back from Ctrl's Centre
+                    pu.submode_check("sudoku", present_submode);
                 }
                 ctrl_counter = 0;
                 e.returnValue = false;
@@ -1862,7 +1850,7 @@ onload = function() {
         }
         // Sub mode
         if (eventTarget.id.slice(0, 4) === "sub_") {
-            pressSubmode(eventTarget.id.slice(0, -3));
+            pressButton(eventTarget.id.slice(0, -3), "submode_check");
             e.preventDefault();
         }
         // Special check for surface radio buttons in multicolor mode
@@ -1872,7 +1860,7 @@ onload = function() {
             pu.key_number(key);
             e.preventDefault();
         } else if (e.target.id.slice(0, 3) === "st_") { // Style mode
-            pressStyle(e.target.id.slice(0, -3));
+            pressButton(e.target.id.slice(0, -3), "stylemode_check");
             e.preventDefault();
         }
         // Number orientation

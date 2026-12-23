@@ -6,6 +6,8 @@
 // text. `handler`, when given, names the method of `class_p.js` the change is in, and `find` is searched for in that
 // method alone. `audit` names the finding of `research/fork-audit-2026-11.md` whose fix the plant undoes.
 //
+// `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values.live.mjs`.
+//
 // `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
 // rather than by a recording, so `npm run measure` does not hunt them.
 import { readFile } from 'node:fs/promises'
@@ -469,12 +471,10 @@ export function plantIn (source, plant) {
   return planted
 }
 
-async function plantSetup (plant, dir = 'js', request = jsRequest(plant.file)) {
+export async function plantSetup (plant, dir = 'js', request = jsRequest(plant.file)) {
   const body = plantIn(await readFile(new URL(`${dir}/${plant.file}`, DOCS), 'utf8'), plant)
   return (context) => context.route(request, (route) => route.fulfill({ contentType: 'text/javascript', body }))
 }
-
-export const jsPlantSetup = (plant) => plantSetup(plant)
 
 export const uiPlantSetup = (plant) => plantSetup(plant, 'ui', new RegExp(`/ui/${plant.file.replace(/\./g, '\\.')}(\\?|$)`))
 
@@ -603,11 +603,11 @@ export const MODE_PLANTS = [
   },
   {
     id: 'composite-edge-default-style',
-    bug: 'a Composite edge tool with no style starts blue, not green',
+    bug: 'a Composite edge tool with no style presses no style button',
     file: 'class_p.js',
     handler: 'subcombimode',
-    find: "this.stylemode_check('edge', 3);",
-    replace: "this.stylemode_check('lineE', 2);",
+    find: "this.stylemode_check('lineE', 3);",
+    replace: '',
     scenario: 'composite'
   },
   {
@@ -638,16 +638,16 @@ export const MODE_PLANTS = [
     id: 'shift-release-gives-normal',
     bug: 'letting Shift go picks Normal, not the sub-mode from before',
     file: 'main.js',
-    find: 'pu.submode_check("sudoku", present_submode); // back from Shift\'s Corner',
-    replace: 'pu.submode_check("sudoku", "1");',
+    find: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", present_submode);',
+    replace: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", "1");',
     scenario: 'holds'
   },
   {
     id: 'ctrl-release-gives-normal',
     bug: 'letting Ctrl go picks Normal, not the sub-mode from before',
     file: 'main.js',
-    find: 'pu.submode_check("sudoku", present_submode); // back from Ctrl\'s Centre',
-    replace: 'pu.submode_check("sudoku", "1");',
+    find: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", present_submode);',
+    replace: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", "1");',
     scenario: 'holds'
   },
   {
@@ -670,7 +670,7 @@ export const MODE_PLANTS = [
     id: 'surface-digit-keeps-the-colour',
     bug: 'a digit in Surface does not pick its colour',
     file: 'main.js',
-    find: 'pressStyle(surfaceCode);',
+    find: 'pressButton(surfaceCode, "stylemode_check");',
     replace: '',
     scenario: 'surfaceKey'
   },
@@ -678,7 +678,7 @@ export const MODE_PLANTS = [
     id: 'tab-keeps-the-sub-mode',
     bug: 'Tab switches the mode but not the sub-mode',
     file: 'main.js',
-    find: 'pressSubmode(mode_name);',
+    find: 'pressButton(mode_name, "submode_check");',
     replace: '',
     scenario: 'tab'
   },
@@ -686,7 +686,7 @@ export const MODE_PLANTS = [
     id: 'letter-shortcut-keeps-the-sub-mode',
     bug: 'the X shortcut switches the mode but not the sub-mode',
     file: 'main.js',
-    find: 'pressSubmode(sm);',
+    find: 'pressButton(sm, "submode_check");',
     replace: '',
     scenario: 'shortcut'
   },
@@ -694,7 +694,7 @@ export const MODE_PLANTS = [
     id: 'sub-mode-click-does-nothing',
     bug: 'a click on a sub-mode button does nothing',
     file: 'main.js',
-    find: 'pressSubmode(eventTarget.id.slice(0, -3));',
+    find: 'pressButton(eventTarget.id.slice(0, -3), "submode_check");',
     replace: '',
     scenario: 'clicks'
   },
@@ -702,7 +702,7 @@ export const MODE_PLANTS = [
     id: 'style-click-does-nothing',
     bug: 'a click on a style button does nothing',
     file: 'main.js',
-    find: 'pressStyle(e.target.id.slice(0, -3));',
+    find: 'pressButton(e.target.id.slice(0, -3), "stylemode_check");',
     replace: '',
     scenario: 'clicks'
   },
@@ -753,5 +753,32 @@ export const MODE_PLANTS = [
     find: "pu.stylemode_check('surface', style)",
     replace: "pu.stylemode_check('line', style)",
     scenario: 'swatch'
+  },
+  {
+    id: 'killer-cage-read-as-free',
+    bug: 'a press in Cage Killer starts no killer cage',
+    file: 'class_p.js',
+    handler: 'mouse_cage',
+    find: 'if (submode === "1")',
+    replace: 'if (submode === "0")',
+    scenario: 'cage'
+  },
+  {
+    id: 'free-cage-read-as-nothing',
+    bug: 'a press in Cage Free starts no line',
+    file: 'class_p.js',
+    handler: 'mouse_cage',
+    find: 'else if (submode === "2")',
+    replace: 'else if (submode === "0")',
+    scenario: 'cage'
+  },
+  {
+    id: 'killer-cage-selection-not-drawn',
+    bug: 'the cells picked for a killer cage are not highlighted',
+    file: 'class_p.js',
+    handler: 'draw_selection',
+    find: 'this.mode[this.mode.qa].cage[0] === "1"',
+    replace: 'false',
+    scenario: 'cage'
   }
 ]

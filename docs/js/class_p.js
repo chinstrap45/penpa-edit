@@ -1704,8 +1704,8 @@ class Puzzle {
         }
     }
 
-    // Gives the current mode the sub-mode `submode` of `mode`; a choice the page has no button for changes nothing.
-    // The button is pressed for the code that still reads it.
+    // The sub-mode goes to the mode in use; `mode` names whose list `submode` is from, and a choice with no button leaves
+    // it as it is. The button is pressed for the code that still reads it.
     submode_check(mode, submode, skipredraw = false) {
         this.drop_stale_selection();
         const name = 'sub_' + mode + submode; // the choice's button, and the key of its custom colour
@@ -1732,8 +1732,7 @@ class Puzzle {
         return;
     }
 
-    // The same for the current mode's style. `styleSet` names the set `style` is one of: Multicolor takes Surface's,
-    // Composite takes Line's or Edge's.
+    // The same for the style. Multicolor takes Surface's set and Composite takes Line's or Edge's (`lineE`).
     stylemode_check(styleSet, style) {
         const name = 'st_' + styleSet + style;
         const button = document.getElementById(name);
@@ -1790,7 +1789,7 @@ class Puzzle {
                 this.stylemode_check('line', 3);
             } else if (edge_style !== 'none') {
                 this.mode[this.mode.qa].combi[1] = 3;
-                this.stylemode_check('edge', 3);
+                this.stylemode_check('lineE', 3);
             }
         }
 
@@ -9388,7 +9387,8 @@ class Puzzle {
     //////////////////////////
 
     mouse_cage(x, y, num) {
-        if (document.getElementById('sub_cage1').checked) /* Killer */{
+        const submode = this.mode[this.mode.qa].cage[0];
+        if (submode === "1") /* Killer */{
             if (this.mouse_mode === "down_left") {
                 this.drawing = true;
                 // find if num already exist
@@ -9559,7 +9559,7 @@ class Puzzle {
 
                 this.drawing = false;
             }
-        } else if (document.getElementById('sub_cage2').checked) /* Free */ {
+        } else if (submode === "2") /* Free */ {
             if (this.mouse_mode === "down_left") {
                 this.drawing = true;
                 this.drawing_mode = 100;
@@ -12930,7 +12930,7 @@ class Puzzle {
     draw_selection() {
         let edit_mode = this.mode[this.mode.qa].edit_mode;
         if (edit_mode === "sudoku" || this.number_multi_enabled() || edit_mode === "multicolor" ||
-            (edit_mode === "cage" && document.getElementById("sub_cage1").checked)) {
+            (edit_mode === "cage" && this.mode[this.mode.qa].cage[0] === "1")) {
             // [ZW] removing this for now, preventing escape to clear selection, not sure what the purpose is
             // since we dont want single cell highlighed while in killer submode
             // if (this.selection.length === 0 && this.mode[this.mode.qa].edit_mode === "sudoku") {

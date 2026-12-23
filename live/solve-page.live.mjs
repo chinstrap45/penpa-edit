@@ -304,7 +304,7 @@ describe('the theme', () => {
   })
 })
 
-// An upstream rename of main.js's key handler would leave the gate unable to wrap it; onKey refuses then, so the UI
+// A rename of main.js's key handler would leave the gate unable to wrap it; onKey refuses then, so the UI
 // fails loudly instead of leaving every key ungated.
 describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
   it('makes engine.onKey throw', async (t) => {

@@ -1,9 +1,9 @@
-// The calls that pick a mode's sub-mode and style take them as values: each caller of `submode_check` and
-// `stylemode_check` is driven here, and each of `MODE_PLANTS` (`live/plants.mjs`) turns its scenario red.
+// The calls that pick a mode's sub-mode and style take them as values, and the engine reads the choice from its own
+// state: each of `MODE_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 // The key and click scenarios run on index.html, where Penpa+'s own handlers get every key.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { jsPlantSetup, MODE_PLANTS } from './plants.mjs'
+import { MODE_PLANTS, plantSetup } from './plants.mjs'
 import { newBoardSolveLink, openPenpa, takePageErrors, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
@@ -48,6 +48,7 @@ const SCENARIOS = {
     for (const [tool, style] of [['linex', 'st_line3'], ['edgex', 'st_lineE3']]) {
       await page.evaluate((tool) => {
         document.getElementById('st_line2').checked = true
+        document.getElementById('st_lineE2').checked = true
         pu.mode[pu.mode.qa].combi.splice(0, 2, tool, '')
       }, tool)
       await setMode(page, 'combi')
@@ -122,7 +123,37 @@ const SCENARIOS = {
     await setMode(page, 'number')
     await page.dispatchEvent('#sub_number5_lb', 'mousedown')
     await page.dispatchEvent('#st_number2_lb', 'mousedown')
+    await page.dispatchEvent('#sub_txt', 'mousedown') // a label with no button
     assert.deepEqual(await read(page, 'number', 'sub_number5', 'st_number2'), { tool: 'number', values: ['5', 2], pressed: [true, true] })
+  },
+
+  // Each radio button is ticked against the sub-mode, so only the engine's own state can give the right cage.
+  async cage (page) {
+    await setMode(page, 'cage')
+    const seen = await page.evaluate(() => {
+      const press = (submode, otherButton) => {
+        pu.submode_check('cage', submode)
+        document.getElementById(otherButton).checked = true
+        pu.cageselection = []
+        pu.drawing_mode = -1
+        pu.mouse_mode = 'down_left'
+        pu.mouse_cage(0, 0, pu.centerlist[12])
+        const got = { killerCells: pu.cageselection.length, lineMode: pu.drawing_mode }
+        pu.mouse_mode = 'out'
+        pu.mouse_cage(0, 0, pu.centerlist[12])
+        return got
+      }
+      const killer = press('1', 'sub_cage2')
+      const free = press('2', 'sub_cage1')
+      pu.submode_check('cage', '1')
+      document.getElementById('sub_cage2').checked = true
+      const drawn = () => { pu.redraw(); return document.getElementById('canvas').toDataURL() }
+      pu.selection = []
+      const bare = drawn()
+      pu.selection = [pu.centerlist[12]]
+      return { killer, free, highlighted: drawn() !== bare }
+    })
+    assert.deepEqual(seen, { killer: { killerCells: 1, lineMode: -1 }, free: { killerCells: 0, lineMode: 100 }, highlighted: true })
   },
 
   async multicolorClick (page) {
@@ -161,7 +192,7 @@ const SCENARIOS = {
 const ON_SOLVE_PAGE = ['everyTool', 'swatch']
 
 async function run (t, name, plant) {
-  const setup = plant && await jsPlantSetup(plant)
+  const setup = plant && await plantSetup(plant)
   const solve = ON_SOLVE_PAGE.includes(name)
   const query = solve ? await newBoardSolveLink(browser()) : ''
   const { context, page } = await openPenpa(browser(), query, { served: true, solve, setup })
