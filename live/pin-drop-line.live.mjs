@@ -1,5 +1,5 @@
 // While a Pinned chip is dragged over the card, a drop line shows where it will land: worked out by the rule the drop uses, so
-// the line and the drop agree. A dragged chip also moves, and its order survives a reload. Read mid-drag with the mouse held, the way a solver sees it.
+// the line and the drop agree. Read mid-drag with the mouse held, the way a solver sees it. A drag that ends moves the chip, and the order survives a reload.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTheme, useBrowser, waitForDesk, waitForTool } from './page.mjs'

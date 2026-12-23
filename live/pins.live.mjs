@@ -1,10 +1,10 @@
 // The pins and the Tab cycle of `solve.html`: the engine reports the link's Tab set, the Pinned card seeds from it once
 // per puzzle (or from the last pins used, #848) and keeps it across reloads, Tab, Shift+Tab, Enter and Z/X/C/V step or jump between pins, a pin remembers its
-// style, and the board's frame tells the pins apart; a pin keeps its colour, the chips are labelled with their keys and tooltips, and the Settings has no Reset pins. The UI is found by role and accessible name, the board by what Penpa+
+// style, and the board's frame tells the pins apart; a pin keeps its colour, the chips are labelled with their keys and tooltips, and Settings has no Reset pins button. The UI is found by role and accessible name, the board by what Penpa+
 // would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection } from './page.mjs'
+import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
@@ -575,7 +575,7 @@ describe('the board frame', () => {
     const [one, two, other] = await threeTools(page)
     await page.evaluate((entries) => window.pinList.list.replace(entries), [one, two].map((t) => ({ ...t, style: null })))
     await setTool(page, one)
-    const nameOf = (tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
+    const nameOf = (tool) => labelOf(page, tool)
     const first = await frameOnce(page, [await nameOf(one)])
     await setTool(page, two)
     const second = await frameOnce(page, [await nameOf(two)])
@@ -596,8 +596,6 @@ describe('the pin toggles', () => {
     }
   })
   after(async () => { await opened?.context.close() })
-
-  const modeCard = (page) => page.getByRole('region', { name: 'Mode' })
 
   it('has no Pin current tool button', async () => {
     assert.equal(await opened.page.getByRole('button', { name: 'Pin current tool' }).count(), 0)

@@ -152,7 +152,7 @@ describe('one name per tool', () => {
     assert.ok(unknown, 'some listed tool has no plain name')
     await pin(page, [{ mode: unknown.mode, submode: unknown.submode, style: null }])
     await settleTo(async () => (await chipTexts(region(page, 'Pinned'))).length, 1)
-    const unknownLabel = await page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((l) => l.mode === t.mode && l.submode === t.submode)), unknown)
+    const unknownLabel = await labelOf(page, unknown)
     assert.equal(await region(page, 'Pinned').locator('.ui-chip-main').getAttribute('title'), `${unknownLabel} (Z)`, 'the label, since a jump key is all it has to add')
     await pin(page, [])
     await setTool(page, { mode: unknown.mode, submode: unknown.submode })
