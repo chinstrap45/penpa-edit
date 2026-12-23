@@ -17,7 +17,6 @@ const LINKS = {
 describe('the Penpa+ mark', () => {
   for (const [name, data] of Object.entries(LINKS)) {
     it(`is found where it was put, and taken off again, on ${name}`, () => {
-      assert.equal(link.isSolveLink(data), true, 'the link reads as the solve it holds')
       assert.equal(link.isMarked(data), false)
       const withMark = link.withMark(data)
       assert.equal(link.isMarked(withMark), true, withMark)

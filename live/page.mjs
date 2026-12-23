@@ -21,12 +21,13 @@ export const PENPA_MARK = penpaLink.MARK
 // The address the Penpa+ button goes to: upstream's page.
 export const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
 
-export const markedForPenpa = (query) => penpaLink.isSolveLink(query) || penpaLink.isEditLink(query) ? penpaLink.withMark(query) : query
+// Upstream's page, as an address and as a pattern of one: where the Penpa+ button, Copy replay link and a phone go.
+export const UPSTREAM_SITE = 'https://swaroopg92.github.io/penpa-edit/'
 
-// Leaves a page of the served docs for the fork's own `index.html` with the same link, marked as the forward expects.
+// Leaves a page of the served docs for the fork's own `index.html` with the same link.
 export async function goToIndexPage (page) {
   const { search, hash } = new URL(page.url())
-  await page.goto(new URL('/index.html' + markedForPenpa(search + hash), page.url()).href)
+  await page.goto(new URL('/index.html' + search + hash, page.url()).href)
 }
 
 // `pu.maketext_solve()` after importing Akari 1 of `test/public/puzz_link_parser.js`, whose snapshot holds 13 numbers.
@@ -69,7 +70,13 @@ export function serveDocs (context, base, { forward = false } = {}) {
     if (forward || !file.endsWith('.html')) {
       return route.fulfill({ path: file })
     }
-    return route.fulfill({ body: readFileSync(file, 'utf8').replace(/forward(SolveLink|Phone)\(\);/g, ''), contentType: 'text/html' })
+    const page = readFileSync(file, 'utf8')
+    const served = page.replace(/forward(SolveLink|Phone)\(\);/g, '')
+    // A page of ours that has a forward must lose it: a rename that stops the pattern matching fails here, not in a test that runs forwarded.
+    if (/\/(index|solve|edit)\.html$/.test(file) && served === page) {
+      throw new Error(`serveDocs: no forward call to cut out of ${file}`)
+    }
+    return route.fulfill({ body: served, contentType: 'text/html' })
   })
 }
 
@@ -96,7 +103,7 @@ export async function openPenpa (browser, query = '', { cookies = [], served = f
   onErrors(page, (e) => errors.push(e))
   const dialogs = []
   page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss() })
-  await page.goto((url ?? penpaAddress(served, solve, edit)) + (solve || edit ? query : markedForPenpa(query)))
+  await page.goto((url ?? penpaAddress(served, solve, edit)) + query)
   await page.waitForFunction(ready)
   if ((solve || edit) && !welcome) await welcomeClosed(page)
   return { context, page, dialogs, errors }
@@ -124,7 +131,7 @@ export async function openReloader (browser, { served = false, setup, contextOpt
       await context.clearCookies()
       errors = []
       pageErrors.push(errors)
-      await page.goto(penpaAddress(served) + markedForPenpa(query))
+      await page.goto(penpaAddress(served) + query)
       await page.waitForFunction(() => typeof pu !== 'undefined', undefined, { timeout: loadTimeout })
       return { page, errors }
     },

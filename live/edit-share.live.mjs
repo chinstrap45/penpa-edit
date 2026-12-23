@@ -3,7 +3,7 @@
 // Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
+import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
 import { answerCellInPage, answerKeysInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -89,7 +89,7 @@ describe('the Setter page\'s Share dialog', () => {
         solve: 'https://penpa.test/solve.html',
         clone: 'https://penpa.test/edit.html',
         contest: 'https://penpa.test/solve.html',
-        replay: 'https://swaroopg92.github.io/penpa-edit/'
+        replay: UPSTREAM_SITE
       })
     } finally {
       await served.context.close()

@@ -196,17 +196,15 @@
           }
 
           const isMarked = (data) => param(data, MARK_KEY) === MARK_VALUE
-          const isSolveLink = (data) => param(data, 'm') === 'solve'
           // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in general.js). A solve's Clone says m=edit, but Penpa+ opens it as a
           // solve (`l=solvedup`, load() in general.js).
           const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
-          // The address of the page of ours a link opens on: edit.html for an edit link, solve.html for any other, a link with none included
-          // (solve.html's Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file index.html loads.
+          // The page of ours a link opens on: edit.html for an edit link, solve.html for any other (none: its Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file index.html loads.
           const addressOfLink = (data) => isEditLink(data) ? `edit.html${data}` : `solve.html${data}`
 
           function withMark (data) {
-            // A link with no parameters is forwarded nowhere, so there is nothing to keep on this page.
+            // A link with no parameters has no puzzle to mark: it goes to upstream's front page as it is.
             if (parameterText(data) === '' || isMarked(data)) {
               return data
             }
@@ -260,16 +258,17 @@
             return param(data, 'p') === undefined ? null : '#' + parameterText(data)
           }
 
-          return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
+          return { MARK, param, isMarked, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
         })()
 
         const isPhoneSized = () => matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
 
         // A phone or tablet leaves for upstream's page with the link unchanged and marked, or for its front page when there is no link.
-        // By location.replace, so Back does not return here. A page opened over file:// stays: the tests open index.html there.
+        // By location.replace, so Back does not return here. A page opened over file:// stays, and so does one in a frame, whose width is
+        // the frame's (the Review page frames solve.html and edit.html).
         // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
         function forwardPhone () {
-          if (location.protocol !== 'file:' && isPhoneSized()) {
+          if (location.protocol !== 'file:' && window.self === window.top && isPhoneSized()) {
             location.replace(window.penpaLink.upstreamAddress(location.search + location.hash))
           }
         }

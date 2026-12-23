@@ -6,14 +6,13 @@
 // compared by its givens, read the same way on both pages.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
-import { DESK_SIZE, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, withPage } from './page.mjs'
+import { DESK_SIZE, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, UPSTREAM_SITE as UPSTREAM, useBrowser, waitForDesk, withPage } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, shadingInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
 const PHONE_SIZE = { viewport: { width: 390, height: 844 } }
-const UPSTREAM = 'https://swaroopg92.github.io/penpa-edit/'
 
 const givens = (page) => page.evaluate(() => JSON.parse(JSON.stringify(pu.pu_q.number)))
 const pathOf = (page) => new URL(page.url()).pathname
@@ -32,8 +31,7 @@ async function openFork (path, data, contextOptions = DESK_SIZE) {
 
 const openIndex = (data, contextOptions) => openFork('index.html', data, contextOptions)
 
-// A page's address without its query or `#` data.
-const upstreamAt = (page) => `${page.url().split(/[?#]/)[0]}`
+const withoutData = (page) => page.url().split(/[?#]/)[0]
 
 describe('a solve link opened on index.html', () => {
   let hashLink
@@ -73,7 +71,7 @@ describe('a solve link opened on index.html', () => {
     for (const path of ['index.html', 'solve.html']) {
       const { context, page } = await openFork(path, hashLink, PHONE_SIZE)
       t.after(() => context.close())
-      await settleTo(() => upstreamAt(page), UPSTREAM, path)
+      await settleTo(() => withoutData(page), UPSTREAM, path)
       assert.equal(dataOf(page), `${hashLink}&${PENPA_MARK}`, `${path}: the link's data and the mark`)
     }
   })
@@ -81,14 +79,14 @@ describe('a solve link opened on index.html', () => {
   it('goes to upstream\'s site on a touch screen, whatever its width', async (t) => {
     const { context, page } = await openIndex(hashLink, { ...DESK_SIZE, hasTouch: true })
     t.after(() => context.close())
-    await settleTo(() => upstreamAt(page), UPSTREAM, 'a touch screen')
+    await settleTo(() => withoutData(page), UPSTREAM, 'a touch screen')
   })
 
   it('goes to upstream\'s site when the Penpa+ button marked it, in either form, with the mark once', async (t) => {
     for (const data of [`${hashLink}&${PENPA_MARK}`, `?${hashLink.slice(1)}&${PENPA_MARK}`]) {
       const { context, page } = await openIndex(data)
       t.after(() => context.close())
-      await settleTo(() => upstreamAt(page), UPSTREAM, data)
+      await settleTo(() => withoutData(page), UPSTREAM, data)
       assert.equal(dataOf(page), data, 'the marked link\'s data came along unchanged')
     }
   })
@@ -107,7 +105,7 @@ describe('a link with both a query and `#` data opened on index.html', () => {
     assert.equal(pathOf(forwarded.page), '/solve.html', 'a query with no `p=` leaves the `#` data to decide')
     const marked = await openIndex(`?x=1${hashLink}&${PENPA_MARK}`)
     t.after(() => marked.context.close())
-    await settleTo(() => upstreamAt(marked.page), UPSTREAM, 'the mark in the `#` data')
+    await settleTo(() => withoutData(marked.page), UPSTREAM, 'the mark in the `#` data')
   })
 
   it('is a solve when its query says so: forwarded, and sent to upstream by the mark in the query', async (t) => {
@@ -118,7 +116,7 @@ describe('a link with both a query and `#` data opened on index.html', () => {
     assert.equal(pathOf(forwarded.page), '/solve.html', 'the query alone decides the forward')
     const marked = await openIndex(`${query}&${PENPA_MARK}#m=edit`)
     t.after(() => marked.context.close())
-    await settleTo(() => upstreamAt(marked.page), UPSTREAM, 'the mark in the query')
+    await settleTo(() => withoutData(marked.page), UPSTREAM, 'the mark in the query')
   })
 })
 
@@ -149,7 +147,7 @@ describe('an edit link opened on index.html', () => {
     for (const path of ['index.html', 'edit.html']) {
       const { context, page } = await openFork(path, editLink, PHONE_SIZE)
       t.after(() => context.close())
-      await settleTo(() => upstreamAt(page), UPSTREAM, path)
+      await settleTo(() => withoutData(page), UPSTREAM, path)
       assert.equal(dataOf(page), `${editLink}&${PENPA_MARK}`, `${path}: the link's data and the mark`)
     }
   })
@@ -157,7 +155,7 @@ describe('an edit link opened on index.html', () => {
   it('goes to upstream\'s site when it carries the Penpa+ mark', async (t) => {
     const { context, page } = await openIndex(`${editLink}&${PENPA_MARK}`)
     t.after(() => context.close())
-    await settleTo(() => upstreamAt(page), UPSTREAM, 'the marked edit link')
+    await settleTo(() => withoutData(page), UPSTREAM, 'the marked edit link')
   })
 
   // Penpa+ opens a link with no `m` in Edit mode (loadver1 in general.js), so it is an edit link.
@@ -198,4 +196,36 @@ describe('the site root with no link', () => {
     t.after(() => context.close())
     await settleTo(() => page.url(), UPSTREAM, 'the front page')
   })
+})
+
+// The Review page frames solve.html and edit.html at set sizes: a frame's width is no phone, and a page on a disk is no site.
+describe('a page the phone forward leaves alone', () => {
+  it('is solve.html in a narrow frame of a desktop-sized page', async (t) => {
+    const hashLink = await makeNumberSolveLink(browser())
+    const { context, page } = await openFork('solve.html', hashLink)
+    t.after(() => context.close())
+    await waitForDesk(page)
+    const frameAddress = await page.evaluate(async (link) => {
+      const frame = document.createElement('iframe')
+      frame.style.width = '390px'
+      frame.src = `solve.html${link}`
+      document.body.append(frame)
+      await new Promise((resolve) => frame.addEventListener('load', resolve))
+      return frame.contentWindow.location.href.split('#')[0]
+    }, hashLink)
+    assert.equal(frameAddress, `${PENPA_ORIGIN}/solve.html`)
+  })
+
+  for (const name of ['index.html', 'solve.html', 'edit.html']) {
+    it(`is ${name} opened from disk at a phone size, marked link or not`, async (t) => {
+      const link = await makeNumberSolveLink(browser())
+      const options = { solve: name === 'solve.html', edit: name === 'edit.html', contextOptions: PHONE_SIZE, ready: () => true }
+      for (const query of [link, `${link}&${PENPA_MARK}`]) {
+        const { context, page } = await openPenpa(browser(), query, options)
+        t.after(() => context.close())
+        await page.waitForLoadState('load')
+        assert.match(page.url(), new RegExp(`^file:.*/${name}`))
+      }
+    })
+  }
 })
