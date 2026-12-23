@@ -1,5 +1,5 @@
-// caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the forward, and the Redirect script on upstream's site, skip it.
-// forwardSolveLink runs before anything else loads, so a forwarded page never paints.
+// caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the Redirect script on upstream's site skips it.
+// forwardSolveLink (index.html) and forwardPhone (the built pages) run before anything else loads, so a forwarded page never paints.
 // live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
 window.penpaLink = (() => {
   const MARK_KEY = 'ui'
@@ -44,14 +44,9 @@ window.penpaLink = (() => {
   // solve (`l=solvedup`, load() in general.js).
   const isEditLink = (data) => param(data, 'p') !== undefined && [undefined, 'edit'].includes(param(data, 'm')) && param(data, 'l') !== 'solvedup'
 
-  // The address of the page of ours a link opens on, or null for one index.html keeps. Each page is named in a template with the
-  // data: live/run-live.mjs reads a quoted file name as a file index.html loads.
-  function addressOfLink (data) {
-    if (isSolveLink(data)) {
-      return `solve.html${data}`
-    }
-    return isEditLink(data) ? `edit.html${data}` : null
-  }
+  // The address of the page of ours a link opens on: edit.html for an edit link, solve.html for any other, a link with none included
+  // (solve.html's Paste page). Each page is named in a template with the data: live/run-live.mjs reads a quoted file name as a file index.html loads.
+  const addressOfLink = (data) => isEditLink(data) ? `edit.html${data}` : `solve.html${data}`
 
   function withMark (data) {
     // A link with no parameters is forwarded nowhere, so there is nothing to keep on this page.
@@ -111,16 +106,28 @@ window.penpaLink = (() => {
   return { MARK, param, isMarked, isSolveLink, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
 })()
 
-// Forwards an edit link to edit.html as well as a solve link to solve.html, by location.replace, so Back does not return here.
+const isPhoneSized = () => matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
+
+// A phone or tablet leaves for upstream's page with the link unchanged and marked, or for its front page when there is no link.
+// By location.replace, so Back does not return here. A page opened over file:// stays: the tests open index.html there.
+// eslint-disable-next-line no-unused-vars -- a global the page's scripts call
+function forwardPhone () {
+  if (location.protocol !== 'file:' && isPhoneSized()) {
+    location.replace(window.penpaLink.upstreamAddress(location.search + location.hash))
+  }
+}
+
+// index.html is no page of the fork's: a desktop link carrying the Penpa+ button's mark goes to upstream's page, an edit link to
+// edit.html, and any other link or none to solve.html, by location.replace so Back does not return here. A phone goes to upstream.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
 function forwardSolveLink () {
+  if (location.protocol === 'file:') {
+    return
+  }
   const data = location.search + location.hash
-  const address = window.penpaLink.addressOfLink(data)
-  if (address === null || window.penpaLink.isMarked(data)) {
+  if (isPhoneSized() || window.penpaLink.isMarked(data)) {
+    location.replace(window.penpaLink.upstreamAddress(data))
     return
   }
-  if (matchMedia('(pointer: coarse)').matches || window.innerWidth < 768) {
-    return
-  }
-  location.replace(address)
+  location.replace(window.penpaLink.addressOfLink(data))
 }

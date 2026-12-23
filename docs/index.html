@@ -28,7 +28,7 @@
     <!-- caneff: no Google Tag Manager here or after <body>: the page sends no analytics (#374) -->
     <!-- caneff: the copy under /dev/ keeps its own saved data (#888); before every other script, so none holds the unscoped stores -->
     <script src="./js/dev_storage.js"></script>
-    <!-- caneff: a desktop solve link opens on solve.html (#376), before anything else loads -->
+    <!-- caneff: index.html is no page of ours: a phone leaves for upstream, a desktop link for solve.html or edit.html, before anything else loads (#376, #907) -->
     <script src="./js/solve_forward.js"></script>
     <script>forwardSolveLink();</script>
     <!-- STYLES -->
@@ -118,8 +118,7 @@
             "./js/translate.js",
             "./js/tool_calls.js", // caneff: the one list of the Puzzle calls that change the tool (#422)
             "./js/recorder.js", // caneff: ?record=1 records a solve for replay (#29)
-            "./js/progress_autosave.js", // caneff: saves progress after each change (#162)
-            "./js/chinstrap_button.js" // caneff: a Back to Penpa (chinstrap45 fork) button back to solve.html (#364)
+            "./js/progress_autosave.js" // caneff: saves progress after each change (#162)
         ];
         for (let i = 0; i < script_sources.length; i++) {
             let script = document.createElement("script");

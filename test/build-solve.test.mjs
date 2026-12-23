@@ -37,8 +37,8 @@ describe('the Setter page build', () => {
   })
 
   it('reaches edit.html with a change made to index.html', () => {
-    const changed = read('index.html').replace('<title>', '<title>upstream change ')
-    assert.match(buildEdit(changed), /<title>upstream change /)
+    const changed = read('index.html').replace('<meta name="keywords" content="', '<meta name="keywords" content="upstream change ')
+    assert.match(buildEdit(changed), /content="upstream change /)
   })
 
   it('fails naming the edit and EDIT_EDITS when the solve page holds its text twice', () => {
@@ -56,5 +56,45 @@ describe('the Setter page build', () => {
   it('is the solve page with the Setter page\'s own parts, and no solve page text of its own', () => {
     assert.match(read('edit.html'), /setterPage: true/)
     assert.doesNotMatch(read('solve.html'), /setterPage/)
+  })
+})
+
+// What a link preview and a tab show: each built page names itself, not index.html's site root (#954).
+describe('the address and title each built page names', () => {
+  const FORK = 'https://chinstrap45.github.io/penpa-edit/'
+  const head = (name) => {
+    const html = read(name)
+    const content = (attribute, value) => html.match(new RegExp(`<meta ${attribute}="${value}" content="([^"]*)">`))[1]
+    return {
+      title: html.match(/<title>(.*)<\/title>/)[1],
+      ogUrl: content('property', 'og:url'),
+      twitterUrl: content('property', 'twitter:url'),
+      ogTitle: content('property', 'og:title'),
+      twitterTitle: content('name', 'twitter:title'),
+      description: content('name', 'description'),
+      ogDescription: content('property', 'og:description'),
+      twitterDescription: content('name', 'twitter:description')
+    }
+  }
+
+  it('is solve.html\'s own URL, with the site\'s title and description, on the solve page', () => {
+    const solve = head('solve.html')
+    assert.equal(solve.ogUrl, `${FORK}solve.html`)
+    assert.equal(solve.twitterUrl, `${FORK}solve.html`)
+    assert.equal(solve.title, 'Penpa (chinstrap45 fork)')
+    assert.equal(solve.ogTitle, solve.title)
+    assert.equal(solve.twitterTitle, solve.title)
+  })
+
+  it('is edit.html\'s own URL, title and description on the Setter page, the title ending with the site name', () => {
+    const edit = head('edit.html')
+    assert.equal(edit.ogUrl, `${FORK}edit.html`)
+    assert.equal(edit.twitterUrl, `${FORK}edit.html`)
+    assert.equal(edit.title, 'Setter - Penpa (chinstrap45 fork)')
+    assert.equal(edit.ogTitle, edit.title)
+    assert.equal(edit.twitterTitle, edit.title)
+    assert.notEqual(edit.description, head('solve.html').description)
+    assert.equal(edit.ogDescription, edit.description)
+    assert.equal(edit.twitterDescription, edit.description)
   })
 })

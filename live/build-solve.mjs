@@ -25,11 +25,21 @@ export const EDITS = [
     replace: ''
   },
   {
+    name: 'og:url names this page, not the site root',
+    find: '    <meta property="og:url" content="https://chinstrap45.github.io/penpa-edit/">\n',
+    replace: '    <meta property="og:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n'
+  },
+  {
+    name: 'twitter:url names this page, not the site root',
+    find: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/">\n',
+    replace: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n'
+  },
+  {
     name: 'header: no forward, the storage scope inline, and how the file is made',
     find: `    <!-- caneff: no Google Tag Manager here or after <body>: the page sends no analytics (#374) -->
     <!-- caneff: the copy under /dev/ keeps its own saved data (#888); before every other script, so none holds the unscoped stores -->
     <script src="./js/dev_storage.js"></script>
-    <!-- caneff: a desktop solve link opens on solve.html (#376), before anything else loads -->
+    <!-- caneff: index.html is no page of ours: a phone leaves for upstream, a desktop link for solve.html or edit.html, before anything else loads (#376, #907) -->
     <script src="./js/solve_forward.js"></script>
     <script>forwardSolveLink();</script>
 `,
@@ -91,6 +101,7 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
     <link rel="stylesheet" href="./ui/desk.css">
     <script>
 ${SOLVE_FORWARD.replace(/^(?=.)/gm, '        ')}    </script>
+    <script>forwardPhone();</script>
     <script>
 ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
     <script>
@@ -171,9 +182,7 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
   },
   {
     name: 'solve UI scripts',
-    find: `            "./js/progress_autosave.js", // caneff: saves progress after each change (#162)
-            "./js/chinstrap_button.js" // caneff: a Back to Penpa (chinstrap45 fork) button back to solve.html (#364)
-`,
+    find: '            "./js/progress_autosave.js" // caneff: saves progress after each change (#162)\n',
     replace: `            "./ui/vendor/webawesome/webawesome.iife.js",
             "./ui/ui-kit.js",
             "./ui/board-view.js",
@@ -235,6 +244,46 @@ export const EDIT_EDITS = [
             "./ui/layer-visibility.js",
             "./ui/tab-set.js",
 `
+  },
+  {
+    name: 'the Setter page\'s own title',
+    find: '    <title>Penpa (chinstrap45 fork)</title>\n',
+    replace: '    <title>Setter - Penpa (chinstrap45 fork)</title>\n'
+  },
+  {
+    name: 'the Setter page\'s own description',
+    find: '    <meta name="description" content="Web application to create and solve Sudokus and Puzzles.">\n',
+    replace: '    <meta name="description" content="Web application to create Sudokus and Puzzles.">\n'
+  },
+  {
+    name: 'the Setter page\'s own og:url',
+    find: '    <meta property="og:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n',
+    replace: '    <meta property="og:url" content="https://chinstrap45.github.io/penpa-edit/edit.html">\n'
+  },
+  {
+    name: 'the Setter page\'s own og:title',
+    find: '    <meta property="og:title" content="Penpa (chinstrap45 fork)">\n',
+    replace: '    <meta property="og:title" content="Setter - Penpa (chinstrap45 fork)">\n'
+  },
+  {
+    name: 'the Setter page\'s own og:description',
+    find: '    <meta property="og:description" content="Web application to create and solve Sudokus and Puzzles.">\n',
+    replace: '    <meta property="og:description" content="Web application to create Sudokus and Puzzles.">\n'
+  },
+  {
+    name: 'the Setter page\'s own twitter:url',
+    find: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n',
+    replace: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/edit.html">\n'
+  },
+  {
+    name: 'the Setter page\'s own twitter:title',
+    find: '    <meta name="twitter:title" content="Penpa (chinstrap45 fork)">\n',
+    replace: '    <meta name="twitter:title" content="Setter - Penpa (chinstrap45 fork)">\n'
+  },
+  {
+    name: 'the Setter page\'s own twitter:description',
+    find: '    <meta name="twitter:description" content="Web application to create and solve Sudokus and Puzzles.">\n',
+    replace: '    <meta name="twitter:description" content="Web application to create Sudokus and Puzzles.">\n'
   },
   {
     name: 'a Setter page that cannot finish loading says open, not solve',

@@ -8,6 +8,8 @@ const browser = useBrowser()
 
 const FORK_ADDRESS = 'https://chinstrap45.github.io/penpa-edit/'
 const PAGES = [['index.html', { solve: false }], ['solve.html', { solve: true }]]
+// What each page names itself: its own address and title (#954); index.html keeps the site root's.
+const SELF = { 'index.html': [FORK_ADDRESS, SITE_NAME], 'solve.html': [`${FORK_ADDRESS}solve.html`, SITE_NAME], 'edit.html': [`${FORK_ADDRESS}edit.html`, `Setter - ${SITE_NAME}`] }
 
 function headIdentity () {
   const metas = [...document.head.querySelectorAll('meta')]
@@ -18,7 +20,7 @@ function headIdentity () {
 
 // The file's own title is what a tab shows before any script runs.
 describe('the title in the file as served', () => {
-  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', SITE_NAME], ['gallery.html', `${SITE_NAME} review`]]) {
+  for (const [name, title] of [['index.html', SITE_NAME], ['solve.html', SITE_NAME], ['edit.html', `Setter - ${SITE_NAME}`], ['gallery.html', `${SITE_NAME} review`]]) {
     it(`${name} is titled "${title}"`, () => {
       const source = readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
       assert.equal(source.match(/<title>(.*)<\/title>/)[1], title)
@@ -28,17 +30,18 @@ describe('the title in the file as served', () => {
 
 describe('the page head', () => {
   for (const [name, options] of [...PAGES, ['edit.html', { edit: true }]]) {
-    it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives the fork's address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
+    it(`${name} ends its title with "${SITE_NAME}" and previews a link as it, gives its own address, and has nothing of swaroopg92 or Penpa+`, async (t) => {
       const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
       t.after(() => context.close())
       const head = await page.evaluate(headIdentity)
       // A puzzle with a title or an author puts it before the name.
       assert.equal(head.title.endsWith(SITE_NAME), true, `title: ${head.title}`)
       const byName = Object.fromEntries(head.metas)
-      assert.equal(byName['og:title'], SITE_NAME)
-      assert.equal(byName['twitter:title'], SITE_NAME)
-      assert.equal(byName['og:url'], FORK_ADDRESS)
-      assert.equal(byName['twitter:url'], FORK_ADDRESS)
+      const [address, title] = SELF[name]
+      assert.equal(byName['og:title'], title)
+      assert.equal(byName['twitter:title'], title)
+      assert.equal(byName['og:url'], address)
+      assert.equal(byName['twitter:url'], address)
       assert.equal(byName['twitter:domain'], 'chinstrap45.github.io')
       assert.doesNotMatch(JSON.stringify(head), /swaroop|Penpa\+/i)
       assert.doesNotMatch(JSON.stringify(head), /ChinStrap/)

@@ -78,7 +78,7 @@ describe('the Setter page\'s Share dialog', () => {
     assert.deepEqual(await page.evaluate(answerKeysInPage), [await page.evaluate(answerCellInPage, ANSWER_CELL)], 'the Solution layer holds the answer')
   })
 
-  it('names edit.html in the edit and clone links and solve.html in the others, on a served page', async () => {
+  it('names edit.html in the edit and clone links, solve.html in the solve and contest links and upstream\'s site in the replay link, on a served page', async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4 })
     const served = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
     try {
@@ -89,7 +89,7 @@ describe('the Setter page\'s Share dialog', () => {
         solve: 'https://penpa.test/solve.html',
         clone: 'https://penpa.test/edit.html',
         contest: 'https://penpa.test/solve.html',
-        replay: 'https://penpa.test/solve.html'
+        replay: 'https://swaroopg92.github.io/penpa-edit/'
       })
     } finally {
       await served.context.close()

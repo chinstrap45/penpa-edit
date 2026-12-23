@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { PNG } from 'pngjs'
@@ -20,7 +21,7 @@ export const PENPA_MARK = penpaLink.MARK
 // The address the Penpa+ button goes to: upstream's page.
 export const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
 
-export const markedForPenpa = (query) => penpaLink.addressOfLink(query) === null ? query : penpaLink.withMark(query)
+export const markedForPenpa = (query) => penpaLink.isSolveLink(query) || penpaLink.isEditLink(query) ? penpaLink.withMark(query) : query
 
 // Leaves a page of the served docs for the fork's own `index.html` with the same link, marked as the forward expects.
 export async function goToIndexPage (page) {
@@ -57,11 +58,18 @@ export function useBrowser () {
   return () => browser
 }
 
-export function serveDocs (context, base) {
+// Serves `docs/` at `base`. A page's forward (`forwardSolveLink`, `forwardPhone`: they leave index.html for solve.html or upstream's
+// site, and a phone-sized page for upstream's) is cut out of the page served, so a test opens the page it names whatever its size or
+// link; `forward: true` keeps it, for the tests of the forward.
+export function serveDocs (context, base, { forward = false } = {}) {
   const prefix = new URL(base).pathname.replace(/\/$/, '')
   return context.route(`${base.replace(/\/$/, '')}/**`, (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname).slice(prefix.length)
-    return route.fulfill({ path: fileURLToPath(new URL('../docs' + (path === '/' ? '/index.html' : path), import.meta.url)) })
+    const file = fileURLToPath(new URL('../docs' + (path === '/' ? '/index.html' : path), import.meta.url))
+    if (forward || !file.endsWith('.html')) {
+      return route.fulfill({ path: file })
+    }
+    return route.fulfill({ body: readFileSync(file, 'utf8').replace(/forward(SolveLink|Phone)\(\);/g, ''), contentType: 'text/html' })
   })
 }
 
@@ -73,13 +81,13 @@ export function jsRequest (file) {
 // `cookies` (as `context.cookies()` returns them) start in the context; Chromium keeps no cookie for `file://`, so a
 // cookie test passes `served: true` to be served `docs/` from `https://penpa.test/`, answered from this checkout.
 // `url` opens that address (plus `query`) instead of the checkout's page, `solve: true` opens `solve.html` in place of the
-// default page, `edit: true` opens `edit.html` the same way, `ready` is the page function that says the page is up (default: `pu` exists), and `setup(context)` runs
+// default page, `edit: true` opens `edit.html` the same way, `ready` is the page function that says the page is up (default: `pu` exists), `forward: true` keeps the page's forward (`serveDocs`), and `setup(context)` runs
 // before the page opens.
 // `contextOptions` go to `browser.newContext`. solve.html's welcome dialog is closed on every page of the context as it shows,
 // unless `welcome` is true. `dialogs` holds the message of every native dialog the page opened, each dismissed, and `errors` every page
 // error and `console.error` so far.
-export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false } = {}) {
-  const context = await penpaContext(browser, { served, setup, contextOptions })
+export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false, forward = false } = {}) {
+  const context = await penpaContext(browser, { served, setup, contextOptions, forward })
   if (!welcome) context.on('page', closeWelcomeOnEveryLoad)
   if (cookies.length) await context.addCookies(cookies)
   const page = await context.newPage()
@@ -165,12 +173,12 @@ function closeWelcomeInPage () {
 // Answers every request `match` takes with an empty page, so none leaves the box.
 export const stubNetwork = (context, match = /^https?:\/\//) => context.route(match, (route) => route.fulfill({ status: 200, body: '' }))
 
-async function penpaContext (browser, { served, setup, contextOptions }) {
+async function penpaContext (browser, { served, setup, contextOptions, forward }) {
   // The solve page's default theme is the system's: light here unless a test asks otherwise, whatever the machine's.
   const context = await browser.newContext({ colorScheme: 'light', ...contextOptions })
   await stubNetwork(context)
   if (served) {
-    await serveDocs(context, PENPA_ORIGIN)
+    await serveDocs(context, PENPA_ORIGIN, { forward })
   }
   // Registered after the catch-all and `served`, so a test's own routes win.
   await setup?.(context)

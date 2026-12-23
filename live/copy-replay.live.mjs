@@ -1,7 +1,7 @@
-// Copy replay link on the solve page (#825): the copied link opens Penpa+'s replay player on the solve so far.
+// Copy replay link on the solve page (#825): the copied link names upstream's site (#907) and opens Penpa+'s replay player there on the solve so far.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, readSolverDigits, SHADED_CELL, typeDigitInPage, useBrowser, waitForDesk } from './page.mjs'
+import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, serveDocs, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -28,9 +28,12 @@ async function copyLink (page) {
   return page.evaluate(() => navigator.clipboard.readText())
 }
 
+// The player on upstream's site, which these tests serve from this checkout's `docs/`: the network is stubbed.
+const UPSTREAM_SITE = 'https://swaroopg92.github.io/penpa-edit'
+
 // The solver's digits after each step of the player, from its empty start to its last move.
 async function playback (t, link) {
-  const { context, page } = await openPenpa(browser(), '', { url: link })
+  const { context, page } = await openPenpa(browser(), '', { url: link, setup: (context) => serveDocs(context, UPSTREAM_SITE) })
   t.after(() => context.close())
   const forward = page.locator('#replay_forward_btn')
   await forward.waitFor()
@@ -53,6 +56,15 @@ async function statesWhileEntering (page, moves, from) {
 }
 
 describe('Copy replay link', () => {
+  it('copies a link on upstream\'s site, carrying the mark', async (t) => {
+    const page = await openSolver(t)
+
+    const link = await copyLink(page)
+
+    assert.match(link, UPSTREAM_PAGE)
+    assert.equal(link.includes(`&${PENPA_MARK}`), true, 'the Redirect script leaves it there')
+  })
+
   it('copies a link that plays the solver\'s marks back in order', async (t) => {
     const page = await openSolver(t)
     const expected = await statesWhileEntering(page, MOVES)

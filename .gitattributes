@@ -20,7 +20,6 @@ docs/js/recorder.js merge=ours
 docs/js/engine_bridge.js merge=ours
 docs/js/progress_autosave.js merge=ours
 docs/js/saved_puzzles.js merge=ours
-docs/js/chinstrap_button.js merge=ours
 docs/js/solve_forward.js merge=ours
 docs/js/settings_store.js merge=ours
 docs/js/dev_storage.js merge=ours

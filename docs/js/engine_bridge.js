@@ -346,6 +346,11 @@
     UserSettings.color_theme = THEMES[theme]
   }
 
+  // `link`'s puzzle data on upstream's page, marked so the Redirect script leaves it there.
+  function onUpstreamSite (link) {
+    return window.penpaLink.upstreamAddress(link.slice(link.search(/[?#]/)))
+  }
+
   // MVP gap: main.js's onload uses the canvas boot() makes, so solve.html boots an edit link (Penpa+ opens it in Edit mode) and then hands it,
   // as it is, to the Setter page. `replace`, so Back does not loop.
   function openOnSetterPage () {
@@ -1856,12 +1861,12 @@
         solve: forSolvePage(answerCheckSet ? pu.maketext_solve_solution() : pu.maketext_solve()),
         clone: pu.maketext_duplicate(),
         contest: forSolvePage(pu.maketext_compsolve()),
-        replay: forSolvePage(pu.maketext_replay())
+        replay: onUpstreamSite(pu.maketext_replay())
       }
     },
 
-    // Penpa+'s replay link of the solve so far. It names index.html, since solve.html hides Penpa+'s replay player, and carries the
-    // mark that keeps index.html from forwarding it back.
+    // Penpa+'s replay link of the solve so far. It names upstream's site, since solve.html hides Penpa+'s replay player and the fork serves
+    // no Penpa+ page of its own, with the mark the Redirect script leaves alone.
     // MVP gap: calls Penpa+'s `pu.maketext_replay()`, which writes its failure into the link instead of throwing.
     getReplayLink () {
       boardCanvas()
@@ -1869,8 +1874,7 @@
       if (link.includes('&r=penpaerror')) {
         throw new Error('engine.getReplayLink: Penpa+ could not encode the replay')
       }
-      const data = link.slice(link.search(/[?#]/))
-      return new URL('index.html', link).href + window.penpaLink.withMark(data)
+      return onUpstreamSite(link)
     },
 
     // Penpa+'s link of the solve so far, as its Clone button writes it in solve mode (the puzzle, the solver's entries and the history, `l=solvedup`),
