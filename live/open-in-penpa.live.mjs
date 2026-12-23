@@ -1,7 +1,7 @@
 // Served over one origin so the two pages share storage. Each page keeps its own progress. The timer is not checked: it is a running clock.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, DIGIT_CELL, goToIndexPage, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk, SITE_NAME } from './page.mjs'
+import { board, DIGIT_CELL, goToIndexPage, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openPenpa, openSolvePage, setTool, shadeInPage, typeDigitInPage, useBrowser, waitForDesk, SITE_NAME } from './page.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -9,7 +9,6 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 
 const PENPA_CELL = 15
-const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
 const penpaLink = readPenpaLink()
 
 const entered = async (page) => (await board(page)).entered
@@ -37,13 +36,12 @@ async function openWithEntries () {
 
 describe('the Penpa+ button', () => {
   it('opens upstream\'s site with the puzzle, the solver\'s entries and the mark, and the way back keeps the solve page\'s own', async () => {
-    const { context, page, made, link } = await openWithEntries()
+    const { context, page, made } = await openWithEntries()
     await open(page).click()
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     const data = new URL(page.url()).hash
-    assert.equal(penpaLink.param(data, 'ui'), 'penpa', 'the link carries the mark')
+    assert.equal(data.endsWith(`&${PENPA_MARK}`), true, 'the link carries the mark')
     assert.equal(penpaLink.param(data, 'l'), 'solvedup', 'the link is a progress link')
-    assert.notEqual(data, link + '&ui=penpa', 'the link holds more than the solve page\'s own, the entries')
 
     await page.goBack()
     await waitForDesk(page)

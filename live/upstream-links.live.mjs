@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { buildNumberBoardInPage, ANSWER_CELL, GIVEN_CELL, linkOfButtonInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
+import { buildNumberBoardInPage, PENPA_MARK, ANSWER_CELL, GIVEN_CELL, linkOfButtonInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { linkOfPenpaButton } from './penpa-button.mjs'
 import { settle } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
@@ -130,7 +130,7 @@ describe('links the fork writes, opened on upstream/master', () => {
 
   it('opens the link the solve page\'s Penpa+ button sends to upstream\'s site, on upstream\'s code, with the puzzle and the solver\'s entries', async () => {
     const sent = await linkOfPenpaButton(browser(), links.solution, { digitCell: OTHER_CELL, digit: TYPED_DIGIT, shadedCell: SHADED_CELL })
-    assert.equal(sent.endsWith('&ui=penpa'), true, 'the link carries the mark')
+    assert.equal(sent.endsWith(`&${PENPA_MARK}`), true, 'the link carries the mark')
     const onUpstream = await openAndRead(upstream.pageUrl, sent)
     const onFork = await openAndRead(undefined, sent)
     assert.equal(onUpstream.board.forkOnlyGlobalDefined, false, 'the page opened for upstream runs upstream\'s files')

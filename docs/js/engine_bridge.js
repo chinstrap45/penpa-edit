@@ -1874,9 +1874,9 @@
     },
 
     // Penpa+'s link of the solve so far, as its Clone button writes it in solve mode (the puzzle, the solver's entries and the history, `l=solvedup`),
-    // from its first `?` or `#`: the caller names the page. The Penpa+ button sends it to upstream's site.
+    // from its first `?` or `#`: the caller names the page.
     // MVP gap: calls Penpa+'s `pu.maketext_duplicate()`.
-    getProgressData () {
+    getCloneLink () {
       boardCanvas()
       const link = pu.maketext_duplicate() + '&l=solvedup'
       return link.slice(link.search(/[?#]/))

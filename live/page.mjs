@@ -17,10 +17,12 @@ export const PENPA_ORIGIN = 'https://penpa.test'
 const penpaLink = readPenpaLink()
 export const PENPA_MARK = penpaLink.MARK
 
+// The address the Penpa+ button goes to: upstream's page.
+export const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
+
 export const markedForPenpa = (query) => penpaLink.addressOfLink(query) === null ? query : penpaLink.withMark(query)
 
-// Leaves a page of the served docs for the fork's own `index.html` with the same link, marked as the forward expects (the Penpa+ button
-// no longer goes there: it goes to upstream's site, #906).
+// Leaves a page of the served docs for the fork's own `index.html` with the same link, marked as the forward expects.
 export async function goToIndexPage (page) {
   const { search, hash } = new URL(page.url())
   await page.goto(new URL('/index.html' + markedForPenpa(search + hash), page.url()).href)

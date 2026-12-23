@@ -123,7 +123,7 @@
     // The link carries the solver's entries, as upstream's site has no access to this one's progress. The save must still finish before the
     // page is left, for the way back: saving on unload alone loses the race with the navigation. The link is marked so the Redirect script
     // leaves it on upstream's site.
-    const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getProgressData()) }
+    const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getCloneLink()) }
     const openInPenpa = textButton('Penpa+', 'Open this puzzle in Penpa+', async () => {
       if (await engine.saveProgress()) {
         goToPenpa()
