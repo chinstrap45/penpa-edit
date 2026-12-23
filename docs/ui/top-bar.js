@@ -143,8 +143,9 @@
       copyNotice.hidden = false
       copyNoticeTimer = setTimeout(() => { copyNotice.hidden = true }, NOTICE_VISIBLE_MS)
     }
+    const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
     const copyReplay = iconButton(ICONS.link, 'Copy replay link', async () => {
-      const { message, failed } = await copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
+      const { message, failed } = await copyReplayLink()
       tellCopy(message, failed)
     })
 
@@ -186,18 +187,30 @@
     ])
     cards.board.node.append(cover)
 
-    // The setter's words, shown as text.
+    // The setter's words, shown as text, under the time the solve took.
     const solvedTitle = el('div', { class: 'ui-solved-title' })
+    const solvedTime = el('div', { class: 'ui-solved-time' })
     const solvedMessage = el('div', { class: 'ui-solved-message' })
+    const copyReplayInDialog = el('wa-button', { slot: 'footer', appearance: 'plain', variant: 'neutral' }, ['Copy replay link'])
+    copyReplayInDialog.addEventListener('click', async () => {
+      const { message, failed } = await copyReplayLink()
+      tellCopy(message, failed)
+      copyReplayInDialog.textContent = failed ? 'Could not copy' : 'Copied'
+    })
     const solvedDialog = el('wa-dialog', { label: 'Puzzle solved' }, [
       solvedTitle,
+      solvedTime,
       solvedMessage,
+      copyReplayInDialog,
       el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, ['Close'])
     ])
     engine.on('solved', ({ title, message }) => {
       solvedTitle.textContent = title
       solvedTitle.hidden = !title
+      // The clock stopped at the solve, so it reads the time the solve took.
+      solvedTime.textContent = `Solved in ${clockText(engine.getTimer().seconds).replace(/^0(?=\d)/, '')}`
       solvedMessage.textContent = message
+      copyReplayInDialog.textContent = 'Copy replay link'
       solvedDialog.open = true
     })
 
@@ -224,7 +237,8 @@
         renderHistory()
       }
       pause.show(covered ? ICONS.resume : ICONS.pause, covered ? 'Resume' : 'Pause')
-      pause.node.toggleAttribute('disabled', solved && !covered)
+      // A solved clock never runs again, so there is nothing to pause.
+      pause.node.hidden = solved
     }
 
     function renderHistory () {

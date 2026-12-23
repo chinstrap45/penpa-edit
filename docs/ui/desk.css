@@ -410,7 +410,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
-.ui-timer { font: 600 calc(var(--ui-text-l) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); min-width: 3.4em; text-align: center; }
+.ui-timer { font: 600 calc(var(--ui-text-l) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); flex: none; width: 5.2em; text-align: center; }
 .ui-timer.is-paused { color: #aab0bc; }
 .ui-timer.is-solved { color: #7bd88f; }
 .ui-answer-check { flex: none; margin-left: 6px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
@@ -426,7 +426,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-paused wa-button { margin-top: 14px; }
 .ui-body[inert] { opacity: 0.45; }
 
-.ui-solved-title { font-weight: 700; margin-bottom: 8px; }
+.ui-solved-title, .ui-solved-time { font-weight: 700; margin-bottom: 8px; }
 .ui-solved-message { white-space: pre-wrap; }
 .ui-paused-hint { font-size: var(--ui-text-s); font-weight: 400; color: var(--ui-label-ink); }
 

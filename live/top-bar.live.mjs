@@ -883,3 +883,34 @@ describe('Set a puzzle', () => {
     })
   }
 })
+
+describe('the clock\'s width', () => {
+  const clockWidth = (page) => page.getByRole('timer').evaluate((node) => node.getBoundingClientRect().width)
+  const runFrom = (page, seconds) => page.evaluate((from) => {
+    sw_timer.stop()
+    sw_timer.start({ startValues: { seconds: from }, precision: 'secondTenths' })
+    sw_timer.pause()
+  }, seconds)
+
+  it('is the same at 0:09 and 10:00, so the bar does not jump', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await runFrom(page, 9)
+    await settleTo(() => timerText(page), '00:09', 'the clock shows 0:09')
+    const early = await clockWidth(page)
+    await runFrom(page, 600)
+    await settleTo(() => timerText(page), '10:00', 'the clock shows 10:00')
+    assert.equal(await clockWidth(page), early, 'the width did not change')
+  })
+
+  it('is the same with the check mark of a solve', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const running = await clockWidth(page)
+    await clickCell(page, ANSWER_CELL)
+    await page.keyboard.press('2')
+    await page.getByRole('dialog', { name: 'Puzzle solved' }).waitFor()
+    await settleTo(() => clockHas(page, 'is-solved'), true, 'the clock is solved')
+    assert.equal(await clockWidth(page), running)
+  })
+})
