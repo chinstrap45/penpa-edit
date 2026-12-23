@@ -530,14 +530,15 @@
     wakeTimerHandlers()
   }
 
-  // A solve reaches the bridge as the Puzzle's `solved_notice`, which a redraw calls with `check_solution`'s verdict.
+  // The UI hears of a solve 20 ms later, as it did from Penpa+'s popup: a dialog opened at once would be open over the board
+  // for the rest of a replay, whose paused clock never reaches the timer.
   Puzzle.prototype.solved_notice = function (verdict) {
     if (bootDone) {
       const announce = !latched
       latchSolved()
       if (announce) {
         const detail = { title: verdict.title, message: textOfHtml(verdict.message) }
-        solvedHandlers.forEach((handler) => handler(detail))
+        setTimeout(() => solvedHandlers.forEach((handler) => handler(detail)), 20)
       }
     } else {
       solvedWhileBooting = true
@@ -750,7 +751,7 @@
     return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
   }
 
-  // MVP gap: Penpa+'s popups are SweetAlert2's container (the Congratulations popup, its alerts) and its `.modal` elements,
+  // MVP gap: Penpa+'s popups are SweetAlert2's container (its alerts) and its `.modal` elements,
   // shown by setting `style.display`. The watcher only wakes the `change` event; getState reads the live elements.
   function penpaDialogOpen () {
     return document.querySelector('.swal2-container') !== null ||

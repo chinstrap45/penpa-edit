@@ -13393,8 +13393,7 @@ class Puzzle {
         return output;
     }
 
-    // caneff: returns the verdict and the setter's message and shows no popup (#911). `newly_solved` is true for the call that
-    // solved the board; the redraw hands it to `solved_notice`.
+    // caneff: shows no popup (#911). `newly_solved` is true only for the call that solved the board.
     check_solution() {
         let newly_solved = false;
         if (!this.multisolution) {
@@ -13462,7 +13461,7 @@ class Puzzle {
         return { solved: this.sol_flag === 1, newly_solved: newly_solved, title: Identity.solveTitle || "", message: message };
     }
 
-    // caneff: the call a solve makes with `check_solution`'s verdict (#911); the engine API listens by replacing it.
+    // caneff: the engine API listens for a solve by replacing this (#911).
     solved_notice(verdict) {
     }
 

@@ -892,15 +892,18 @@ describe('the clock\'s width', () => {
     sw_timer.pause()
   }, seconds)
 
-  it('is the same at 0:09 and 10:00, so the bar does not jump', async (t) => {
+  it('is the same at 00:09, 10:00 and 1:00:00, so the bar does not jump', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await runFrom(page, 9)
-    await settleTo(() => timerText(page), '00:09', 'the clock shows 0:09')
+    await settleTo(() => timerText(page), '00:09', 'the clock shows 00:09')
     const early = await clockWidth(page)
     await runFrom(page, 600)
     await settleTo(() => timerText(page), '10:00', 'the clock shows 10:00')
     assert.equal(await clockWidth(page), early, 'the width did not change')
+    await runFrom(page, 3600)
+    await settleTo(() => timerText(page), '1:00:00', 'the clock shows 1:00:00')
+    assert.equal(await clockWidth(page), early, 'nor with an hour')
   })
 
   it('is the same with the check mark of a solve', async (t) => {

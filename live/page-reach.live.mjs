@@ -1,4 +1,4 @@
-// Files the page loads only later (the solved popup's image, the GIF worker) are covered by `pageReach`'s own tests. This file is
+// Files the page loads only later (the GIF worker) are covered by `pageReach`'s own tests. This file is
 // not the engine side's, so every PR runs it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
