@@ -121,7 +121,7 @@ describe('a solve link with `o`', () => {
   for (const mode of ['solve', 'edit']) {
     it(`keeps it on the forward from index.html to ${mode}.html`, async (t) => {
       const link = mode === 'solve' ? await solveLink() : await editLinkOfNewBoard(browser(), { columns: SIDE })
-      const { context, page } = await openPenpa(browser(), '', { served: true, contextOptions: DESK_SIZE })
+      const { context, page } = await openPenpa(browser(), '', { served: true, forward: true, contextOptions: DESK_SIZE })
       t.after(() => context.close())
       const visited = []
       page.on('framenavigated', (frame) => visited.push(frame.url()))
