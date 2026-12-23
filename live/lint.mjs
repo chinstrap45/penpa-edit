@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 
 const JS_EXTENSIONS = ['.js', '.mjs']
 const SHELL_EXTENSIONS = ['.sh']
+// docs/js/class_p.js stays here until "Delete class_p.js's dead UI code and lint it engine-only" reformats it.
 export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/class_p.js']
 
 const git = (root, args, input) => {
