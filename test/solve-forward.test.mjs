@@ -17,7 +17,6 @@ const LINKS = {
 describe('the Penpa+ mark', () => {
   for (const [name, data] of Object.entries(LINKS)) {
     it(`is found where it was put, and taken off again, on ${name}`, () => {
-      assert.equal(link.isSolveLink(data), true, 'the link reads as the solve it holds')
       assert.equal(link.isMarked(data), false)
       const withMark = link.withMark(data)
       assert.equal(link.isMarked(withMark), true, withMark)
@@ -79,19 +78,24 @@ describe('a pasted link', () => {
   })
 })
 
-describe('an edit link', () => {
-  it('is one with m=edit, in either form, or with no `m`, which Penpa+ opens in Edit mode', () => {
+describe('the address a link opens on', () => {
+  it('is edit.html for one with m=edit, in either form, or with no `m`, which Penpa+ opens in Edit mode', () => {
     for (const data of ['#m=edit&p=abc', '?m=edit&p=abc', '#p=abc', '?p=abc#m=solve']) {
       assert.equal(link.isEditLink(data), true, data)
       assert.equal(link.addressOfLink(data), `edit.html${data}`, data)
     }
   })
 
-  it('is not a solve link, a solve\'s Clone, or a link with no puzzle data', () => {
+  it('reads no edit link in a solve, a solve\'s Clone, or data with no puzzle', () => {
     for (const data of ['#m=solve&p=abc', '#m=edit&p=abc&l=solvedup', '?fbclid=1', '', '#m=edit']) {
       assert.equal(link.isEditLink(data), false, data)
     }
-    assert.equal(link.addressOfLink('#m=edit&p=abc&l=solvedup'), null, 'index.html keeps a Clone')
+  })
+
+  it('goes to edit.html, and every other link to solve.html: a solve, a solve\'s Clone, or none (the Paste page)', () => {
+    for (const data of ['#m=solve&p=abc', '?m=solve&p=abc', '#m=edit&p=abc&l=solvedup', '?fbclid=1', '']) {
+      assert.equal(link.addressOfLink(data), `solve.html${data}`, data)
+    }
   })
 })
 

@@ -33,7 +33,7 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
   let docs
   before(async () => {
     link = await editLinkOfNewBoard(browser(), { columns: 4 })
-    opened = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    opened = await openPenpa(browser(), link, { edit: true, served: true, forward: true, contextOptions: DESK_SIZE })
     page = opened.page
     await waitForDesk(page)
     docs = page.url().slice(0, page.url().lastIndexOf('/') + 1)

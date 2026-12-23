@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
 import { FORK_URL } from '../test/redirect-urls.mjs'
-import { AKARI_SOLVE, animationsDone, openPenpa, serveDocs, setTheme, SITE_NAME, titledNumberLink, useBrowser, waitForDesk } from './page.mjs'
+import { UPSTREAM_SITE, AKARI_SOLVE, animationsDone, openPenpa, serveDocs, setTheme, SITE_NAME, titledNumberLink, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 
@@ -190,11 +190,11 @@ describe('the dev mark', () => {
     })
   }
 
-  it('leaves the replay link the solve page writes naming /dev/', async (t) => {
+  it('writes the replay link the solve page writes on upstream\'s site, whatever copy it is', async (t) => {
     const { open } = await openSite(t)
     const page = await openSolve(open, DEV)
     const link = await page.evaluate(() => engine.getReplayLink())
-    assert.ok(link.startsWith(DEV), link)
+    assert.ok(link.startsWith(UPSTREAM_SITE), link)
   })
 
   it('leaves the links the Setter page writes naming /dev/', async (t) => {
@@ -202,9 +202,11 @@ describe('the dev mark', () => {
     const page = await openEdit(open, DEV)
     const links = await page.evaluate(() => Object.values(engine.getLinks()))
     assert.equal(links.length, 5)
-    for (const link of links) {
+    // The replay link names upstream's site (#907).
+    for (const link of links.filter((link) => !link.startsWith(UPSTREAM_SITE))) {
       assert.ok(link.startsWith(DEV), link)
     }
+    assert.equal(links.filter((link) => link.startsWith(DEV)).length, 4)
   })
 })
 
