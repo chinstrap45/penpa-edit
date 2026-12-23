@@ -1,6 +1,5 @@
 // The verdict lines a UI fuzz run prints (with the replay command a failure prints) beside the reader of those lines. It
-// imports no package: `nightly.mjs --did-not-run` runs after a failed `npm ci`, and `test/ui-fuzz-nightly.test.mjs` walks
-// this chain for one. Not a check itself.
+// imports no package: `nightly.mjs --did-not-run` runs after a failed `npm ci`. Not a check itself.
 
 // A path holds digits, `:`, `@` and fast-check's replay letters, and a puzzle name or an area lowercase letters, digits
 // and `-`, none of which a shell reads, so none is quoted.
