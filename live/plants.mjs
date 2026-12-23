@@ -350,14 +350,6 @@ export const PLANTS = [
     replace: ''
   },
   {
-    id: 'redo-move-stays',
-    bug: 'redoing a Move leaves the cell where it was',
-    file: 'class_p.js',
-    handler: 'redo',
-    find: 'this[pu_mode][i][a[2]] = this[pu_mode][i][a[1][i]];',
-    replace: ''
-  },
-  {
     id: 'redo-edge-delete-in-wrong-layer',
     bug: 'redoing an erased edge line looks in the answer layer',
     file: 'class_p.js',
