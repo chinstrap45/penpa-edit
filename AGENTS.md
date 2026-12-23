@@ -50,7 +50,9 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   corpus, benchmark or live test: not its link, id, grid, rules text, solution
   or picture. A test that needs a real link form encodes a made-up puzzle in
   that form. (Chris, 2026-12-23: "only use chinstrap puzzles or simulated
-  ones".)
+  ones".) One exception: the puzz.link cases inherited from Penpa+
+  (`test/public/puzz_link_parser.js`) and what is made from them stay. A
+  recorded solve of one of those boards does not. (Chris, 2026-12-23.)
 
 ## Agent skills
 
