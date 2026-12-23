@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { parseVerdict } from './command.mjs'
+import { parseVerdict } from './verdict.mjs'
 
 const FUZZ_MINUTES = 30
 const MINUTE_MS = 60000

@@ -37,6 +37,14 @@ describe('the expected-file gate', () => {
     assert.deepEqual(chain.filter((m) => /playwright/.test(m) || /\/(replay|page)\.mjs$/.test(m)), [])
   })
 
+  it('runs, before `npm ci`, only scripts that load no package: the did-not-run filer and the site builder', () => {
+    for (const script of ['../live/ui-fuzz/nightly.mjs', '../live/build-site.mjs']) {
+      const chain = [...importChain(here(script))]
+      assert.ok(chain.length > 1, `${script} imports something`)
+      assert.deepEqual(chain.filter((m) => !m.startsWith('/') && !m.startsWith('node:')), [], script)
+    }
+  })
+
   it('is walked through every form of import', () => {
     const source = [
       "import { a } from './one.mjs'",
