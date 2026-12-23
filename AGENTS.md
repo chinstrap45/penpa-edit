@@ -89,7 +89,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 
 ## End-to-end seam
 
-- **Seam**: `npm run lint && npm test && npm run test:live:changed`. Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the cap counts the Playwright browsers, and stays spelled out so it does not move with `job-run`'s default (`research/live-memory-peaks-2026-12.md` § Why the seam's cap is 4G); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
+- **Seam**: `npm run lint && npm test && npm run test:live:changed` (CI's own selection; a worker's local check before it pushes is the Narrowed command, whose live set is narrower and leaves the rest to CI). Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the cap counts the Playwright browsers, and stays spelled out so it does not move with `job-run`'s default (`research/live-memory-peaks-2026-12.md` § Why the seam's cap is 4G); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396) runs StandardJS and shellcheck
   over the `merge=ours` files, its scope read from git; before you change it, read its header. `npm test` runs the Node checks under
   `test/` and, in headless Chromium (Playwright) over `file://`, upstream's puzz.link import snapshots (`test/snapshots.test.mjs`) and `useBrowser`'s page-error check (`test/use-browser.test.mjs`);
   a missing or changed snapshot, or a snapshot file with no puzzle in the list, fails it, and nothing writes one.
@@ -102,8 +102,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
-- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then the live files CI's `live` job would run for
-  the change since that ref (`live/run-live.mjs`'s rule above); `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
+- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then only the live files the change itself touches since that ref: each changed live test file and each live file importing a changed `live/` or `test/` module (`live/run-live.mjs --local`, #969). An engine-side input or a `docs/ui/` script adds none, and a change with no such file runs no live file; CI's `live` job runs the wider selection above and is the gate. `--list` prints one suite per line. A detection that fails runs the full set and says why (#316).
 - **Deploy**: `npm run check:live`
   - The post-deploy step after every merge drain or `/implement` makes, from a current checkout of `dev`
     (`live/check-live.mjs`, #810, #893; its header says what it checks on prod and dev).

@@ -10,8 +10,13 @@
 // skip-list paths add nothing. An empty change, a run with no `--base`, and a detection that fails run the full set.
 // The files start longest first (`startOrder`, from `live/file-seconds.json`), at most `LIVE_CONCURRENCY` at once.
 // `--list` prints them in that order.
-// Usage: node live/run-live.mjs [--base <ref>] [--part <k>/<n>] [--list]
+// `--local` is the worker's own check before it pushes (#969): only the changed live test files and the live files that
+// import or name a changed `live/` or `test/` path (`chooseLocalFiles`); an engine-side input or a `docs/ui/` path adds
+// nothing, since CI's `live` job, which keeps the selection above, is the gate for them. A change with no such file runs
+// no live file; a detection that fails still runs the full set.
+// Usage: node live/run-live.mjs [--base <ref>] [--local] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
+//   --local         the local selection above, with --base
 //   --part <k>/<n>  runs the k-th of n parts
 //   --list          prints the chosen files instead of running them
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -110,6 +115,11 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
     }
   }
   return importersOf(changed, allFiles, reach)
+}
+
+// The local selection (#969): `importersOf` the changed `live/` and `test/` paths alone.
+export function chooseLocalFiles (changed, allFiles, reach) {
+  return importersOf(changed.filter(inHelperTree), allFiles, reach)
 }
 
 // The change is only `live/` and `test/` files and skip-list paths: each changed live test file, each live file that
@@ -247,8 +257,9 @@ function changedSince (ref) {
 
 // The files `chooseLiveFiles` picks for the change since `ref`; when the change, the engine side's inputs or a live file's
 // imports cannot be read, the full set, saying why, so a broken detection never skips a test.
-function detect (ref, all) {
+function detect (ref, all, local) {
   try {
+    if (local) return chooseLocalFiles(changedSince(ref), all, liveReach('.', all))
     return chooseLiveFiles(changedSince(ref), all, engineInputs('.', all), fuzzInputs('.', all), liveReach('.', all))
   } catch (err) {
     return { files: all, reason: `change detection failed (${err.message.split('\n')[0]}): the full set` }
@@ -256,10 +267,10 @@ function detect (ref, all) {
 }
 
 function main () {
-  const { values } = parseArgs({ options: { base: { type: 'string' }, part: { type: 'string' }, list: { type: 'boolean' } } })
+  const { values } = parseArgs({ options: { base: { type: 'string' }, local: { type: 'boolean' }, part: { type: 'string' }, list: { type: 'boolean' } } })
   const all = globSync(LIVE_GLOB).sort()
   if (all.length === 0) throw new Error(`no live file matches ${LIVE_GLOB} under ${process.cwd()}`)
-  const chosen = values.base === undefined ? { files: all, reason: 'no --base: the full set' } : detect(values.base, all)
+  const chosen = values.base === undefined ? { files: all, reason: 'no --base: the full set' } : detect(values.base, all, values.local)
   let files = chosen.files
   let said = `live files: ${chosen.reason} (${files.length} files)`
   if (values.part !== undefined) {

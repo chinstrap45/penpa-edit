@@ -1,5 +1,6 @@
-// The narrowed seam: the lint, the unit tests, then the live files CI would run for the same change. A detection that
-// fails runs the full set, and says why there.
+// The narrowed seam: the lint, the unit tests, then the live files the change itself touches: the changed live test files and those importing a changed `live/` or `test/` module
+// (`run-live.mjs --local`, #969). CI's `live` job runs the wider selection and is the gate. A detection that fails runs the full
+// set, and says why there.
 // Usage: node live/run-narrowed.mjs [--changed <ref>] [--list]
 //   --changed <ref>  the change is the working tree against its merge base with <ref>; without it, the full set
 //   --list           prints one suite per line (`npm run lint`, `npm test`, then each live file) instead of running them
@@ -15,7 +16,7 @@ function main () {
     { name: 'npm run lint', command: 'npm', args: ['run', 'lint'] },
     { name: 'npm test', command: 'npm', args: ['test'] }
   ]
-  const live = { command: process.execPath, args: [RUN_LIVE, ...(values.changed === undefined ? [] : ['--base', values.changed])] }
+  const live = { command: process.execPath, args: [RUN_LIVE, ...(values.changed === undefined ? [] : ['--base', values.changed, '--local'])] }
   const fail = (step, result) => {
     console.error(`${step}: ${result.error ? result.error.message : `exited ${result.status ?? result.signal}`}`)
     return result.status || 1

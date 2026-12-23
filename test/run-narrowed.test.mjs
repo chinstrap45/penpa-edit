@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -12,18 +12,31 @@ const run = (dir, args, env = ENV) => spawnSync(process.execPath, [RUN, ...args]
 const listed = (dir, ...args) => listedBy(RUN, dir, ...args)
 
 describe('node live/run-narrowed.mjs --list', () => {
-  it('names the lint, the unit tests and the live files CI would run for a change under docs/ui/', () => {
+  it('names no live file for a change to a docs/ui/ script alone: CI is the gate for it', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
     const { lines, said } = listed(dir, '--changed', 'dev')
-    assert.deepEqual(lines, ['npm run lint', 'npm test', PINS])
-    assert.match(said, /all on the skip list/)
+    assert.deepEqual(lines, ['npm run lint', 'npm test'])
+    assert.match(said, /no live file runs/)
   })
 
-  it('adds the engine side for an edit to a script the page loads', () => {
+  it('names no live file for an edit to a script the page loads', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
+    assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test'])
+  })
+
+  it('names a changed live file, and the live files that import a changed live/ module', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'live/page.mjs'), '// one\n')
+    writeFileSync(join(dir, PINS), "import './page.mjs'\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'pins imports page')
+    writeFileSync(join(dir, 'live/page.mjs'), '// two\n')
+    assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test', PINS])
+    git('checkout', '-q', '--', 'live/page.mjs')
+    writeFileSync(join(dir, UI), '// two\n')
+    assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test', UI])
   })
 
   it('fails, rather than listing the unit tests alone, when the live files cannot be listed', () => {
@@ -52,7 +65,7 @@ function runnableRepo () {
 describe('node live/run-narrowed.mjs', () => {
   it('runs the lint and the unit tests, then only the live files for the change', () => {
     const { dir, env, ran } = runnableRepo()
-    writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
+    appendFileSync(join(dir, PINS), '// two\n')
     const out = run(dir, ['--changed', 'dev'], env)
     assert.equal(out.status, 0, out.stdout + out.stderr)
     assert.equal(readFileSync(env.FAKE_NPM_LOG, 'utf8').trim(), 'run lint\ntest')
