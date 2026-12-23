@@ -72,8 +72,8 @@ Single-context: a root `GLOSSARY.md` and upstream's `docs/agents.md`, plus a roo
 - **Paths**: relative to the including file
 - **Generator**: `node live/build-solve.mjs`
 - **Shared files**, which no include line shows, so a ticket's body names them: a new owned file changes `.gitattributes` (and `AGENTS.md`
-  when it needs prose, and `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html` and
-  `docs/solve.html`, or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `index.html` and
+  when it needs prose, and `package.json`'s `standard.globals` when it defines a global); a new `docs/js/` script changes `docs/index.html`,
+  `docs/solve.html` and `docs/edit.html` (the build makes `edit.html` from `solve.html`), or, when only the Setter page loads it, `live/build-solve.mjs` (`EDIT_EDITS`) and `docs/edit.html`; a change to `docs/index.html`, `docs/js/solve_forward.js`, `docs/js/settings_store.js` or `live/build-solve.mjs` changes `docs/solve.html` and `docs/edit.html` (so does one to `docs/js/dev_storage.js`). The directive finds `index.html` and
   `solve.html` only for a script that already exists.
 
 ## Coding standards
