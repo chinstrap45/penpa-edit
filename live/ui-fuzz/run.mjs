@@ -6,7 +6,8 @@
 // failure, and on a run with no verdict (bad arguments, or no list ran). Not in `npm test` or `npm run test:live`.
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { noVerdictLine, parseFuzzArgs, verdictLines } from './command.mjs'
+import { parseFuzzArgs } from './command.mjs'
+import { noVerdictLine, verdictLines } from './verdict.mjs'
 import { runFuzz } from './engine.mjs'
 import { uiFuzzPuzzles } from './puzzles.mjs'
 import { openTarget } from './target.mjs'

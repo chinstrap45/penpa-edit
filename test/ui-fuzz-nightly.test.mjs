@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { noVerdictLine, parseVerdict, replayCommand, verdictLines } from '../live/ui-fuzz/command.mjs'
+import { noVerdictLine, parseVerdict, replayCommand, verdictLines } from '../live/ui-fuzz/verdict.mjs'
 import { TITLE_MAX, didNotRunIssue, failureTitle, fileIssue, filerFor, nightly } from '../live/ui-fuzz/nightly.mjs'
 
 const rule = (when, ...lines) => `${lines.length === 1 ? 'rule broken' : 'rules broken'} ${when}: ${lines.join('; ')}`
