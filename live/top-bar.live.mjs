@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, openNumberBoard, openPenpa, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -827,6 +827,16 @@ describe('Penpa+', () => {
     await button(page, 'Penpa+').click()
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=[^&]+&a=[^&]+&l=solvedup&ui=penpa$/, 'upstream\'s page, a progress link, the mark last')
+  })
+})
+
+describe('Penpa+ with a stray query on the address', () => {
+  it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async (t) => {
+    const { context, page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
+    t.after(() => context.close())
+    await button(page, 'Penpa+').click()
+    await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
+    assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=/)
   })
 })
 

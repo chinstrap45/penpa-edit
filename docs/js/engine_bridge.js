@@ -1874,12 +1874,13 @@
     },
 
     // Penpa+'s link of the solve so far, as its Clone button writes it in solve mode (the puzzle, the solver's entries and the history, `l=solvedup`),
-    // from its first `?` or `#`: the caller names the page.
+    // from its `#`: the caller names the page.
     // MVP gap: calls Penpa+'s `pu.maketext_duplicate()`.
     getCloneLink () {
       boardCanvas()
       const link = pu.maketext_duplicate() + '&l=solvedup'
-      return link.slice(link.search(/[?#]/))
+      // From the `#`: a stray query kept in the address (`?fbclid=`) would be read by upstream's page as the whole link.
+      return link.slice(link.indexOf('#'))
     },
 
     // The Setter page's answer check, as Penpa+ keeps it: `ticked` is the id of each box of its answer check table that is ticked (`sol_*` for
