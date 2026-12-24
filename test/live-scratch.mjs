@@ -50,7 +50,7 @@ export function committedTree (files) {
 export function scratchRepo () {
   return committedTree({
     ...Object.fromEntries([ENGINE, UI, PINS, 'docs/ui/pins.js', 'docs/js/class_p.js', 'docs/js/engine_bridge.js']
-      .map((file) => [file, '// one\n'])),
+      .map((file) => [file, 'void 1\n'])),
     'docs/index.html': '<script>load(["./js/class_p.js", "./js/new.js"])</script>\n',
     'package.json': readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')
   })
