@@ -284,8 +284,8 @@ describe('the Setter page\'s Share dialog', () => {
     assert.equal(text.slice(0, text.indexOf('](<') + 1), '[a\\\\b\\*c\\_d\\~e\\|f\\`g by \\[x\\]\\_y]')
   })
 
-  it('names the Discord link by the title alone with no author, and Penpa puzzle with no title', async () => {
-    for (const [title, author, name] of [['', '', 'Penpa puzzle'], ['Kropki', '', 'Kropki'], ['', 'ChinStrap', 'Penpa puzzle by ChinStrap'], ['  ', ' ', 'Penpa puzzle']]) {
+  it('names the Discord link by the title alone with no author, and Untitled puzzle with no title', async () => {
+    for (const [title, author, name] of [['', '', 'Untitled puzzle'], ['Kropki', '', 'Kropki'], ['', 'ChinStrap', 'Untitled puzzle by ChinStrap'], ['  ', ' ', 'Untitled puzzle']]) {
       await nameShare(title, author)
       const solve = await copied('solve')
       assert.equal(await copiedForDiscord(), `[${name}](<${solve}>)`)

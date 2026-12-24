@@ -134,7 +134,7 @@ describe('the bars between the columns', () => {
   it('keeps a column dragged to its least width that wide where a card dropped on the Board brings it back', async () => {
     const page = await open()
     await dragColumnBar(page, 'right', FAR_PX)
-    for (const name of ['Pinned', 'Mode']) await page.getByRole('button', { name: `Close ${name} card` }).click()
+    for (const name of ['Pinned', 'Mode']) await page.getByRole('button', { name: `Close the ${name} card` }).click()
     const { cards } = await readDesk(page)
     await liftCard(page, 'Mouse', { x: cards.Board.x + cards.Board.w - RIGHT_COLUMN_MIN_PX / 2, y: cards.Board.y + cards.Board.h / 2 })
     await page.mouse.up()
@@ -162,7 +162,7 @@ describe('the bars between the columns', () => {
     for (const side of ['left', 'right']) {
       assert.equal(await columnBar(page, side).evaluate((node) => getComputedStyle(node).cursor), 'col-resize', side)
     }
-    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close ${name} card` }).click()
+    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close the ${name} card` }).click()
     await settleTo(() => columnBar(page, 'left').count(), 0)
     assert.equal(await columnBar(page, 'right').count(), 1)
   })
@@ -235,17 +235,17 @@ describe('the bars between the columns', () => {
     const narrow = await readColumns(page)
     const uncut = await uncutPinned(page)
     near(narrow.right, uncut, 'the right column')
-    await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
+    await page.getByRole('button', { name: 'Fold the Pinned card', exact: true }).click()
     const folded = await readColumns(page)
     assert.ok(folded.right < uncut - GRID_STEP_PX, `the right column is ${folded.right}, the uncut Pinned width ${uncut}`)
-    await page.getByRole('button', { name: 'Unfold Pinned card', exact: true }).click()
+    await page.getByRole('button', { name: 'Unfold the Pinned card', exact: true }).click()
     near((await readColumns(page)).right, uncut, 'the right column unfolded')
   })
 
   it('narrows no column when a hidden one comes back to the window its widths were set in', async () => {
     const page = await open()
     const before = await readColumns(page)
-    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close ${name} card` }).click()
+    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close the ${name} card` }).click()
     await dragColumnBar(page, 'right', -60)
     for (const name of LEFT_CARDS) await toggleInCardsMenu(page, name)
     const after = await readColumns(page)

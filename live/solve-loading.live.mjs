@@ -232,7 +232,7 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
   ]) {
     it(`ends on the paste page for ${why}, keeps the failure in the console, and opens a good link pasted there`, async (t) => {
       const { page, warnings, box } = await openWatched(t, query)
-      assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
+      assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
       assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
       await settleTo(() => page.locator('.swal2-popup').count(), 0, 'no popup is left over the paste page')
       await settleTo(() => page.evaluate(() => document.activeElement.id), 'paste-link-input', 'the field is focused')
@@ -268,7 +268,7 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
       }
     }))
     await settleTo(() => errors.some((e) => e.startsWith('console.error') && e.includes('planted after the load')), true)
-    assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
+    assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
     // The planted error is this test's own; the harness would fail the test on it.
     takePageErrors()
   })
@@ -277,7 +277,7 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
     const { page, box } = await openWatched(t, CUT_LINK)
     await page.reload()
     await box.waitFor()
-    assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
+    assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
   })
 })
 
@@ -308,7 +308,7 @@ function popupLookInPage () {
 }
 
 describe('a Penpa+ popup on solve.html', () => {
-  for (const [call, title] of [['errorMsg', 'That didn’t work'], ['infoMsg', 'Good to know']]) {
+  for (const [call, title] of [['errorMsg', "That didn't work"], ['infoMsg', 'Good to know']]) {
     it(`from ${call} is 420px wide with no icon, left-aligned text and its OK button at the bottom right`, async (t) => {
       const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, contextOptions: { viewport: VIEWPORT } })
       t.after(() => context.close())

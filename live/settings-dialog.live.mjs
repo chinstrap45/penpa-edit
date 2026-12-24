@@ -241,7 +241,7 @@ describe('the Settings dialog', () => {
     t.after(() => context.close())
     await openSettings(page)
     await flipSwitch(page, 'Show board coordinates')
-    for (const label of ['Coordinate colour', 'Coordinate band colour (light theme)', 'Highlight colour']) {
+    for (const label of ['Coordinate colour', 'Coordinate background colour (light theme)', 'Highlight colour']) {
       assert.equal(await page.getByRole('button', { name: `Default ${label}`, exact: true }).count(), 1, label)
     }
   })
@@ -938,7 +938,7 @@ describe('the desk\'s own settings in the dialog', () => {
     t.after(() => context.close())
     const mouse = page.getByRole('region', { name: 'Mouse' })
     const start = await mouse.boundingBox()
-    await page.getByRole('button', { name: 'Close Mouse card' }).click()
+    await page.getByRole('button', { name: 'Close the Mouse card' }).click()
     await mouse.waitFor({ state: 'hidden' })
     await openSettings(page)
     await (await showSection(page, 'Page')).getByRole('button', { name: 'Reset layout' }).click()

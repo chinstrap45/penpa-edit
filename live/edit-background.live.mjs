@@ -1,4 +1,4 @@
-// The Setter page's Background dialog and "Show solution" box (#732, spec #723): an image behind or in front of the grid, drawn and kept in the
+// The Setter page's Background dialog and "Show Solution" box (#732, spec #723): an image behind or in front of the grid, drawn and kept in the
 // edit link as Penpa+'s Edit Background does, and Penpa+'s Visibility, which hides the Solution layer while the Problem is drawn.
 // Driven by clicks; the board is read from the canvas's own pixels, and the edit link is reopened on `index.html`.
 import assert from 'node:assert/strict'
@@ -353,10 +353,10 @@ describe('the Setter page\'s Background image at another cell size', () => {
   })
 })
 
-describe('the Setter page\'s "Show solution" box', () => {
+describe('the Setter page\'s "Show Solution" box', () => {
   let opened
   let page
-  const box = () => page.getByRole('checkbox', { name: 'Show solution' })
+  const box = () => page.getByRole('checkbox', { name: 'Show Solution' })
   const shaded = async (cell) => (await cellPixel(page, cell)).join() !== WHITE.join()
   const switchTo = (name) => page.getByRole('radio', { name, exact: true }).click()
 

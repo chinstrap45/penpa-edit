@@ -89,7 +89,7 @@
   const isAddableId = (id) => typeof id === 'string' && ADDED_ID.test(id) && !BUILT_IN_IDS.includes(id)
   const ARROW_DOWN_ICON = '<path d="M3.5 5.5h9L8 11z" fill="currentColor"/>'
   const ARROW_RIGHT_ICON = '<path d="M5.5 3.5v9L11 8z" fill="currentColor"/>'
-  const foldLabel = (id, folded) => `${folded ? 'Unfold' : 'Fold'} ${CARD_TITLES[id]} card`
+  const foldLabel = (id, folded) => `${folded ? 'Unfold' : 'Fold'} the ${CARD_TITLES[id]} card`
 
   function headButton (content, label, hoverLabel = label) {
     const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' },
@@ -114,7 +114,7 @@
   function addSideParts (card, id) {
     card.bar = resizeBar('horizontal', `Resize the ${CARD_TITLES[id]} card`)
     card.bar.classList.add('ui-card-bar')
-    const close = headButton('\u00d7', `Close ${CARD_TITLES[id]} card`)
+    const close = headButton('\u00d7', `Close the ${CARD_TITLES[id]} card`)
     close.classList.add('ui-close')
     card.head.append(close)
     card.fold = iconButton(ARROW_DOWN_ICON, foldLabel(id, false), () => card.onFold())
@@ -129,7 +129,7 @@
     const topBar = el('header', { class: 'ui-bar', 'data-bar': 'top' }, [
       el('div', { class: 'ui-heading' }, [
         // A page keeps its h1 for screen readers, whether or not the link names the puzzle.
-        el('h1', { class: info.title ? 'ui-title' : 'ui-title ui-sr-only' }, [info.title || 'Untitled puzzle']),
+        el('h1', { class: info.title ? 'ui-title' : 'ui-title ui-sr-only' }, [info.title || Identity.untitled]),
         el('span', { class: 'ui-author' }, [info.author ? `by ${info.author}` : ''])
       ]),
       el('span', { class: 'ui-spacer' })

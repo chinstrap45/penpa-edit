@@ -9608,7 +9608,7 @@ class Puzzle {
 
     check_last_cell() {
         if (this.centerlist.length == 1) {
-            infoMsg(PenpaText.get('box_mode_warning'));
+            infoMsg('Box mode cannot take out the last cell.'); // caneff: Penpa+'s message names controls the Setter page has not (#953)
             return true;
         } else {
             return false;

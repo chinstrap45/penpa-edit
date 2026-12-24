@@ -46,7 +46,7 @@ describe('The Mouse card closes and reopens', () => {
     const before = await read(page)
     assert.notEqual(before.cards.Mouse, null, 'Mouse starts open')
 
-    await page.getByRole('region', { name: 'Mouse' }).getByRole('button', { name: 'Close Mouse card' }).click()
+    await page.getByRole('region', { name: 'Mouse' }).getByRole('button', { name: 'Close the Mouse card' }).click()
     assert.equal((await read(page)).cards.Mouse, null, 'the x hides Mouse')
     await settleTo(() => fillsColumn(page), true, 'Rules fills the column')
 
@@ -71,7 +71,7 @@ describe('The Mouse card closes and reopens', () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
     const before = await read(page)
-    await page.getByRole('button', { name: 'Close Mouse card' }).click()
+    await page.getByRole('button', { name: 'Close the Mouse card' }).click()
     await settleTo(() => fillsColumn(page), true)
     await page.setViewportSize({ width: 1600, height: 900 })
     await page.setViewportSize(FULL_HD.viewport)
@@ -82,7 +82,7 @@ describe('The Mouse card closes and reopens', () => {
   it('sizes Mouse again for a window that was resized while it was closed', async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
-    await page.getByRole('button', { name: 'Close Mouse card' }).click()
+    await page.getByRole('button', { name: 'Close the Mouse card' }).click()
     await page.setViewportSize({ width: 1500, height: 900 })
     await settleTo(() => fillsColumn(page), true)
     await reopenFromMenu(page)
@@ -119,7 +119,7 @@ describe('The Mouse card closes and reopens', () => {
   it('leaves focus on the Cards menu button when the x is pressed from the keyboard', async () => {
     opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), undefined, SOME_RULES), { served: true, contextOptions: FULL_HD })
     const { page } = opened
-    await page.getByRole('button', { name: 'Close Mouse card' }).focus()
+    await page.getByRole('button', { name: 'Close the Mouse card' }).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => page.evaluate(() => document.activeElement.closest('wa-dropdown')?.querySelector('[slot="trigger"]') === document.activeElement), true)
   })
@@ -131,7 +131,7 @@ describe('The Mouse card closes and reopens', () => {
     await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
     const zoomed = await cellSize(page)
     assert.notEqual(zoomed, fitted, 'Zoom in changes the cell size')
-    await page.getByRole('button', { name: 'Close Mouse card' }).click()
+    await page.getByRole('button', { name: 'Close the Mouse card' }).click()
     await settleTo(() => fillsColumn(page), true)
     assert.equal(await cellSize(page), zoomed, 'closing Mouse keeps the zoom')
     await reopenFromMenu(page)

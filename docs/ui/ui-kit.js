@@ -179,7 +179,7 @@
   // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, author if it is given and last change, which `onOpen` opens, and a Delete button.
   // `thumbnail` resolves to an image source or null. `onDelete` resolves false when nothing was deleted, which gives the button back.
   function puzzleRow ({ title, author, changed, thumbnail, onOpen, onDelete }) {
-    const name = title || 'Untitled'
+    const name = title || Identity.untitled
     const thumb = el('span', { class: 'ui-puzzle-thumb' })
     thumbnail().then((src) => {
       if (src) thumb.append(el('img', { src, alt: '' }))

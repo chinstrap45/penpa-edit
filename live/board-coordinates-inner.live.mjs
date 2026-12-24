@@ -685,7 +685,7 @@ describe('Pick range, the labelled cells (#697)', () => {
       it(`shows each press's line beside BOARD and covers no label, in ${theme}`, async () => {
         const { context, page } = await open()
         await showTheme(page, theme)
-        const expected = ['Click the first labelled cell · Esc', 'Click the last labelled cell · Esc']
+        const expected = ['Click the first labelled cell · Escape', 'Click the last labelled cell · Escape']
         await startRange(page)
         for (const text of expected) {
           const line = await lineOf(page)
@@ -702,7 +702,7 @@ describe('Pick range, the labelled cells (#697)', () => {
         await openMenu(page)
         await page.getByRole('button', { name: 'Pick', exact: true }).click()
         const line = await lineOf(page)
-        assert.equal(line.text, 'Click a cell for row 1, column 1 · Esc')
+        assert.equal(line.text, 'Click a cell for row 1, column 1 · Escape')
         assert.equal(line.covers, 0)
         assert.deepEqual(line.overlaps, [])
         assert.equal(line.cut, false)

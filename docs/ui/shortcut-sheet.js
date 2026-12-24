@@ -16,7 +16,7 @@
   ]
   const SOLVE_TIPS = ['Penpa+ opens this puzzle in Penpa+, which keeps its own progress.']
   const SETTER_TIPS = [
-    'Show solution lays the answer over the puzzle.',
+    'Show Solution lays the answer over the puzzle.',
     'Share also names the puzzle; Test solve opens it on the solve page.',
     'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
   ]

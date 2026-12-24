@@ -24,7 +24,7 @@ describe('a broken edit link on edit.html', () => {
   it('shows an edit link box, and New grid and Saved puzzles', async (t) => {
     const { page, box } = await openBroken(t)
     await box.waitFor()
-    assert.equal(await page.getByRole('heading', { name: 'This edit link didn’t open' }).count(), 1)
+    assert.equal(await page.getByRole('heading', { name: "This edit link didn't open" }).count(), 1)
     assert.match(await page.locator('#paste-link-input').getAttribute('placeholder'), /edit\.html\?m=edit&p=/)
     assert.equal(await button(page, 'Open').isDisabled(), true)
     assert.equal(await button(page, 'New grid').count(), 1)

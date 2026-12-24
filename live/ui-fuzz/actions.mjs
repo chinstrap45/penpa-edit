@@ -114,7 +114,7 @@ const CARD_CLOSED = 'card closed'
 const isOpen = (page, name) => card(page, name).isVisible()
 const heading = (page, name) => card(page, name).locator('.ui-head h2')
 
-const isFolded = (page, name) => button(card(page, name), `Unfold ${name} card`).isVisible()
+const isFolded = (page, name) => button(card(page, name), `Unfold the ${name} card`).isVisible()
 
 // A step inside a card needs it on the desk with its body showing.
 const inOpenCard = (name, run) => async (page, arg) => {
@@ -486,7 +486,7 @@ export const KINDS = [
     arg: fc.nat({ max: CLOSEABLE_CARDS.length - 1 }),
     label: (c) => `close the ${CLOSEABLE_CARDS[c]} card`,
     run: async (page, c) => {
-      const close = button(page, `Close ${CLOSEABLE_CARDS[c]} card`)
+      const close = button(page, `Close the ${CLOSEABLE_CARDS[c]} card`)
       if (!await close.isVisible()) return 'already closed'
       return clickReachable(close)
     }

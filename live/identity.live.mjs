@@ -51,7 +51,7 @@ describe('the page head', () => {
 
 describe('a popup', () => {
   for (const [name, options] of PAGES) {
-    for (const [kind, want] of [['errorMsg', 'That didn’t work'], ['infoMsg', 'Good to know']]) {
+    for (const [kind, want] of [['errorMsg', "That didn't work"], ['infoMsg', 'Good to know']]) {
       it(`${kind} on ${name} is titled "${want}", with nothing of Swaroop's`, async (t) => {
         const { context, page } = await openPenpa(browser(), name === 'solve.html' ? AKARI_SOLVE : '', { served: true, ...options })
         t.after(() => context.close())

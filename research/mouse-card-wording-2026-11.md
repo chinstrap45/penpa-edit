@@ -24,8 +24,8 @@ Things that hold for many rows, so they are not repeated in every cell:
 
 | key | name | Left click | Right click | Drag | More | Changed? | Sure? | Handler |
 |---|---|---|---|---|---|---|---|---|
-| surface/ | Shade cells | colour in the cell → clear | second colour in the cell → clear | colour on many cells; starting on a coloured cell: clear many | Digit: pick that colour (0–9); Right drag: second colour on many cells; starting on one: clear many; Alt + drag: colour in a rectangle; starting on the colour: clear it ‡; Alt + right drag: second colour in a rectangle ‡ | reworded | yes (Shift + click checked live) | `mouse_surface`, `re_surface_twobutton`, `re_surfaceR`, `re_surfacemove`, `handle_rect_mousedown` |
-| multicolor/ | Colour selected cells | only that cell selected | — | many cells selected | Digit: that colour (0–9) added to the selected cells, again: removed; Ctrl/Shift + click: cell added to the selection, again: removed; Ctrl/Shift + drag: from a selected cell: those cells leave the selection; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same colour selected | fixed | yes | `mouse_sudoku`, `dblmouseevent`, `key_number` (`edit_mode === "multicolor"`) |
+| surface/ | Shade cells | colour in the cell → clear | second colour in the cell → clear | colour on many cells; starting on a coloured cell: clear many | Digit: pick that colour (0–9); Right drag: second colour on many cells; starting on one: clear many; Alt+drag: colour in a rectangle; starting on the colour: clear it ‡; Alt+right drag: second colour in a rectangle ‡ | reworded | yes (Shift + click checked live) | `mouse_surface`, `re_surface_twobutton`, `re_surfaceR`, `re_surfacemove`, `handle_rect_mousedown` |
+| multicolor/ | Colour selected cells | only that cell selected | — | many cells selected | Digit: that colour (0–9) added to the selected cells, again: removed; Ctrl/Shift+click: cell added to the selection, again: removed; Ctrl/Shift+drag: from a selected cell: those cells leave the selection; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same colour selected | fixed | yes | `mouse_sudoku`, `dblmouseevent`, `key_number` (`edit_mode === "multicolor"`) |
 | combi/blpo | Shade + dot | shade → dot · → clear | dot · → shade → clear | the first cell's change repeated on each cell (shade, dot or clear) | — | reworded | yes | `re_combi_blpo`, `re_combi_blpo_downright`, `re_combi_blpo_move` |
 | combi/shaka | Corner triangles + dot | dot · → clear | — | from a cell toward a corner: black triangle filling that corner's half → clear (same way) | — | new | yes (checked live) | `re_combi_shaka`, `re_combi_shaka_move`, `re_combi_shaka_up` |
 
@@ -64,17 +64,17 @@ Things that hold for many rows, so they are not repeated in every cell:
 
 | key | name | Left click | Right click | Drag | More | Changed? | Sure? | Handler |
 |---|---|---|---|---|---|---|---|---|
-| number/1 | Number | only that cell selected | — | many cells selected | Digit: number in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes (right click checked live) | `mouse_sudoku` (via `number_multi_enabled`), `dblmouseevent`, `key_number` |
-| number/10 | Large number | only that cell selected | — | many cells selected | Digit: large number in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
-| number/6 | Medium number | only that cell selected | — | many cells selected | Digit: medium number in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
-| number/5 | Small number | only that cell selected | — | many cells selected | Digit: small number in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
-| number/7 | Candidates | only that cell selected | — | many cells selected | Digit: candidate in the selected cells, again: removed; Ctrl/Shift + click: cell added to the selection, again: removed; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same number selected; on candidates: only that cell selected | fixed | yes | as number/1 |
-| number/8 | Long number | only that cell selected | — | many cells selected | Digit: digit added to the long number in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
-| number/3 | Quarter numbers | cursor on the nearest cell corner spot; cell selected | cursor on the nearest cell corner spot | as a click where it starts | Digit: number at the cursor | reworded | yes (checked live: Alt + drag selects cells it does not show, and the digit still goes to the cursor, so no Alt + drag row) | `mouse_numberS` |
+| number/1 | Number | only that cell selected | — | many cells selected | Digit: number in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes (right click checked live) | `mouse_sudoku` (via `number_multi_enabled`), `dblmouseevent`, `key_number` |
+| number/10 | Large number | only that cell selected | — | many cells selected | Digit: large number in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
+| number/6 | Medium number | only that cell selected | — | many cells selected | Digit: medium number in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
+| number/5 | Small number | only that cell selected | — | many cells selected | Digit: small number in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
+| number/7 | Candidates | only that cell selected | — | many cells selected | Digit: candidate in the selected cells, again: removed; Ctrl/Shift+click: cell added to the selection, again: removed; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same number selected; on candidates: only that cell selected | fixed | yes | as number/1 |
+| number/8 | Long number | only that cell selected | — | many cells selected | Digit: digit added to the long number in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same number selected | fixed | yes | as number/1 |
+| number/3 | Quarter numbers | cursor on the nearest cell corner spot; cell selected | cursor on the nearest cell corner spot | as a click where it starts | Digit: number at the cursor | reworded | yes (checked live: Alt+drag selects cells it does not show, and the digit still goes to the cursor, so no Alt+drag row) | `mouse_numberS` |
 | number/9 | Side numbers | cursor on the nearest cell side spot; cell selected | cursor on the nearest cell side spot | as a click where it starts | Digit: number at the cursor | reworded | yes (checked live, as number/3) | `mouse_numberS` |
-| sudoku/1 | Digits | only that cell selected | — | many cells selected | Digit: digit in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Ctrl/Shift + drag: from a selected cell: those cells leave the selection; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same digit selected; Shift + digit: corner mark in the selected cells ‡; Ctrl + digit: centre mark in the selected cells | fixed | yes (right click checked live) | `mouse_sudoku`, `dblmouseevent`, `handle_rect_mousedown` |
-| sudoku/2 | Corner marks | only that cell selected | — | many cells selected | Digit: corner mark in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Ctrl/Shift + drag: from a selected cell: those cells leave the selection; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same digit selected; on corner marks only: selection cleared | fixed | yes | as sudoku/1 |
-| sudoku/3 | Centre marks | only that cell selected | — | many cells selected | Digit: centre mark in the selected cells; Ctrl/Shift + click: cell added to the selection, again: removed; Ctrl/Shift + drag: from a selected cell: those cells leave the selection; Alt + drag: rectangle of cells selected ‡; Double click: every cell with the same digit selected | fixed | yes | as sudoku/1 |
+| sudoku/1 | Digits | only that cell selected | — | many cells selected | Digit: digit in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Ctrl/Shift+drag: from a selected cell: those cells leave the selection; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same digit selected; Shift+digit: corner mark in the selected cells ‡; Ctrl+digit: centre mark in the selected cells | fixed | yes (right click checked live) | `mouse_sudoku`, `dblmouseevent`, `handle_rect_mousedown` |
+| sudoku/2 | Corner marks | only that cell selected | — | many cells selected | Digit: corner mark in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Ctrl/Shift+drag: from a selected cell: those cells leave the selection; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same digit selected; on corner marks only: selection cleared | fixed | yes | as sudoku/1 |
+| sudoku/3 | Centre marks | only that cell selected | — | many cells selected | Digit: centre mark in the selected cells; Ctrl/Shift+click: cell added to the selection, again: removed; Ctrl/Shift+drag: from a selected cell: those cells leave the selection; Alt+drag: rectangle of cells selected ‡; Double click: every cell with the same digit selected | fixed | yes | as sudoku/1 |
 | combi/numfl | Numbers by flick | 5 in the cell → clear | — | from a cell: a digit by direction | — | new | yes (click and ↑ checked live) | `re_combi_numfl`, `re_combi_numfl_move`, `re_combi_numfl_up`, `direction_num8` |
 | combi/alfl | Letters by flick | E in the cell → clear | — | from a cell: a letter by direction | — | new | yes (↘ checked live) | `re_combi_alfl`, `re_combi_alfl_move`, `re_combi_alfl_up` |
 
@@ -122,7 +122,7 @@ Today's text is `mouseRows` / `COMPOSITE_ROWS` (and, for the eight placeholder C
 1. **Right click in Number (1, 10, 6, 5, 7, 8), Sudoku (1, 2, 3) and Multicolor**: today "cursor on the cell" / "select a
    cell". It does nothing: `mouse_sudoku` has no `down_right` branch (checked live: selection and cursor unchanged).
 2. **Number / Sudoku / Multicolor Left click**: today "cursor on the cell". It selects the cell and drops the rest of
-   the selection (`mouse_sudoku`); Ctrl/Shift + click adds or removes.
+   the selection (`mouse_sudoku`); Ctrl/Shift+click adds or removes.
 3. **Shape, Left click "(again: next variant)"**: a click places the shape's first variant and a second click clears it;
    it never steps to the next variant. Picking a Shape turns on Penpa's input-panel setting (`panelflag` in `mode_set`);
    solve.html keeps the panel hidden, and `mouse_symbol` then types the panel's selected variant (1) on each click
@@ -303,7 +303,7 @@ Polyhex, Firefly, Pencils, Arc, Darts, Spans, Neighbors and Pills.
 
 ### Existing ENTRIES rows that differ on non-square grids
 
-- **Alt + drag** (surface, multicolor, number rows): a rectangle only on square, sudoku and kakuro
+- **Alt+drag** (surface, multicolor, number rows): a rectangle only on square, sudoku and kakuro
   (`handle_rect_mousedown`, `grid_is_square()`). On other grids it is a plain drag. Read from code.
 - **number/3 "Quarter numbers" / "a number in a quarter (1/4)"**: on hex the spots are the 6 corners of the cell
   (type 6), and the spots are corner spots on tri and pyramid too. "Quarter" is a square-only word. Read from code
@@ -312,7 +312,7 @@ Polyhex, Firefly, Pencils, Arc, Darts, Spans, Neighbors and Pills.
   penrose.
 - **sudoku "Shift / Ctrl held: corner / centre"**: hex and every other non-square grid offer no corner marks
   (sudoku/2). Seen live on hex: after a Shift press, `engine.getTool()` reports sudoku/2 with style null, a tool
-  listTools() does not list. Unsure what Shift + digit then types; my key presses entered no digit on square either.
+  listTools() does not list. Unsure what Shift+digit then types; my key presses entered no digit on square either.
 - **special/\***: on square they snap to cell centres and corners (type [0, 1]), on hex and tri to cell centres
   only. The wording "through the cells" still fits.
 - **cage/2 "along corners"**: on hex and tri it uses the corner spots (type 6), which fits.
@@ -357,7 +357,7 @@ names the case that showed it.
 | `number/3`, `number/9` | Drag | — | as a click where it starts | a drag moved the cursor and selected the cell | the press does |
 | `number/7` | Double click | select every cell with the same number | …; on candidates: just that cell | double click on candidates selected only that cell | `dblmouseevent` compares `number[c][0]`, an array for candidates |
 | `sudoku/2` | Double click | select every cell with the same digit | …; on corner marks only: clear the selection | the selection emptied | corner marks are in `numberS`, which `dblmouseevent` does not read; it clears first |
-| `sudoku/1` | Ctrl held: centre marks | Ctrl held: centre marks (square grids only) | Ctrl + digit: centre marks | Ctrl + 5 wrote nothing (#186); fixed by #207 | `docs/ui/keys.js` left Ctrl + digit to the browser; it now hands it to the board while the Centre tool is in use, and Penpa+'s Ctrl block writes the mark |
+| `sudoku/1` | Ctrl held: centre marks | Ctrl held: centre marks (square grids only) | Ctrl+digit: centre marks | Ctrl + 5 wrote nothing (#186); fixed by #207 | `docs/ui/keys.js` left Ctrl+digit to the browser; it now hands it to the board while the Centre tool is in use, and Penpa+'s Ctrl block writes the mark |
 | `combi/doublemines` | Drag | starting on a marked cell: clear many | starting on 💣💣 or ×: clear many | a drag from one 💣 made it 💣💣 and cleared nothing | only the clearing press sets `drawing_mode` 2 |
 
 The Digits description lost "Ctrl: centre" for the same reason. Chris's ruling of 2026-11-16 renamed "loop" to "line" in
@@ -387,9 +387,9 @@ Gestures Penpa+ supports that the card leaves out (not added; read from the code
 
 One verb for removing, "clear" (the lineE sub-mode "erase" is now "Clear"). One grammar: an effect names what appears on
 the board (`only that cell selected`, `colour in the cell → clear`). `Digit` is a main row for every tool that types, and
-its `n` is `1–9`. Gestures are short (`Ctrl/Shift + drag`) with the qualifier in the effect (`from a selected cell: ...`),
+its `n` is `1–9`. Gestures are short (`Ctrl/Shift+drag`) with the qualifier in the effect (`from a selected cell: ...`),
 a click before the drag that builds on it. The flick tools show their keys as a 3×3 keypad; Letters by flick's ↘ writes a
 dash (`-`, `re_combi_alfl_move`). Surface's second colour is `UserSettings.secondcolor`, which `engine.getSettings()` returns, so
-the card draws a dot in it. "Shift + digit" writes corner marks (`key_space`); Shift + click adds or removes a cell
+the card draws a dot in it. "Shift+digit" writes corner marks (`key_space`); Shift + click adds or removes a cell
 (`mouse_sudoku`): two gestures, two rows. Polygon's Drag stays `as a click where it starts`, not `—`: a drag starts a
 polygon (checked live), so `—` would be false.

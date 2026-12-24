@@ -71,7 +71,13 @@
   const MODIFIERS = /(Ctrl|Shift|Alt)/
 
   function gestureNodes (gesture) {
-    return gesture.split(MODIFIERS).map((part, i) => (i % 2 ? el('kbd', {}, [part]) : part.replace(/^ \+ /, ' ')))
+    // The "+" is drawn at no size, as in a tooltip's keycaps: the text still names the chord as it is written.
+    return gesture.split(MODIFIERS).flatMap((part, i) => {
+      if (i % 2) {
+        return el('kbd', {}, [part])
+      }
+      return part.startsWith('+') ? [el('span', { class: 'ui-key-join' }, ['+']), part.slice(1)] : part
+    })
   }
 
   const keypad = (keys) => el('div', { class: 'ui-keypad' }, keys.map((key) => el('span', {}, [key])))

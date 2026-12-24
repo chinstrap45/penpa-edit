@@ -141,7 +141,7 @@ for (const theme of ['light', 'dark']) {
         setup: (context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, theme])
       })
       t.after(() => context.close())
-      await page.getByRole('heading', { name: edit ? 'This edit link didn’t open' : 'This link didn’t open' }).waitFor()
+      await page.getByRole('heading', { name: edit ? "This edit link didn't open" : "This link didn't open" }).waitFor()
       await page.addScriptTag({ path: AXE_SOURCE })
       await addContrastHelpers(page)
       await page.addStyleTag({ content: 'body.engine-no-puzzle { height: 100vh; }' })

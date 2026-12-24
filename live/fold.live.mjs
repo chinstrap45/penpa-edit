@@ -16,8 +16,8 @@ let link
 const puzzleLink = () => (link ??= linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE))
 
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
-const foldButton = (page, name) => page.getByRole('button', { name: `Fold ${name} card`, exact: true })
-const unfoldButton = (page, name) => page.getByRole('button', { name: `Unfold ${name} card`, exact: true })
+const foldButton = (page, name) => page.getByRole('button', { name: `Fold the ${name} card`, exact: true })
+const unfoldButton = (page, name) => page.getByRole('button', { name: `Unfold the ${name} card`, exact: true })
 const title = (page, name) => page.getByRole('region', { name, exact: true }).getByRole('heading', { name })
 
 describe('a folded card', () => {

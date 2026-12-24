@@ -371,7 +371,7 @@ describe('the unpin action (#295)', () => {
       isVisible: async () => true,
       locator: (selector) => { log.looked.push(selector); return selector === UNPIN_SELECTOR ? chipButtons : { count: async () => 0 } },
       getByRole: (role, { name }) => {
-        if (name === 'Unfold Pinned card') return { isVisible: async () => false }
+        if (name === 'Unfold the Pinned card') return { isVisible: async () => false }
         log.looked.push(`${role} ${name}`)
         return { count: async () => 1, nth: () => { log.clicked++; throw new Error('clicked Unpin all') } }
       }
@@ -414,7 +414,7 @@ describe('the actions inside a closable card (#342)', () => {
     getByRole: () => ({
       isVisible: async () => true,
       getByRole: (role, { name }) => {
-        if (role !== 'button' || name !== `Unfold ${foldedName} card`) throw new Error(`looked for the ${role} ${name} before checking the card`)
+        if (role !== 'button' || name !== `Unfold the ${foldedName} card`) throw new Error(`looked for the ${role} ${name} before checking the card`)
         return { isVisible: async () => true }
       }
     })

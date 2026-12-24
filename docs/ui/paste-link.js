@@ -123,7 +123,7 @@
     }
     let heading = `${Identity.appOwner} solve page`
     if (linkFailed) {
-      heading = setter ? 'This edit link didn’t open' : 'This link didn’t open'
+      heading = setter ? "This edit link didn't open" : "This link didn't open"
     }
     const form = el('form', { class: 'ui-paste' }, [
       el('h1', {}, [heading]),

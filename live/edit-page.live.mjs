@@ -165,7 +165,7 @@ describe('the Setter page\'s bar', () => {
   afterEach(async () => { await opened?.context.close() })
 
   it('reads by kind, every control inside a 1024x768 window, with no Penpa+ button', async () => {
-    const names = ['Undo', 'Redo', 'Problem', 'Solution', 'Show solution', 'Puzzle', 'Grid', 'Test solve', 'Share', 'Cards', 'Board coordinates', 'Help', 'Settings']
+    const names = ['Undo', 'Redo', 'Problem', 'Solution', 'Show Solution', 'Puzzle', 'Grid', 'Test solve', 'Share', 'Cards', 'Board coordinates', 'Help', 'Settings']
     assert.deepEqual(await page.evaluate(barControlsInPage), names.map((name) => ({ name, inside: true })))
     assert.equal(await barButton(page, 'Share').getAttribute('variant'), 'brand')
   })

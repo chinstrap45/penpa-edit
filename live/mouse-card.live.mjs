@@ -105,10 +105,10 @@ const selectingTool = ({ digit, removeDrag = false, double = [['selects every ce
   'Right click': nothing(rightClick(at(A)), [click(at(B))]),
   Drag: [['selects many cells', [], [stage(drag([A, B, C]), [`selection=${A},${B},${C}`])]]],
   ...(removeDrag
-    ? { 'Ctrl/Shift + drag': MODIFIERS.map((m) => [`with ${m}: removes cells`, [drag([A, B, C])], [stage(drag([A, B], [m]), [`selection=${C}`])]]) }
+    ? { 'Ctrl/Shift+drag': MODIFIERS.map((m) => [`with ${m}: removes cells`, [drag([A, B, C])], [stage(drag([A, B], [m]), [`selection=${C}`])]]) }
     : {}),
-  'Ctrl/Shift + click': MODIFIERS.map((m) => [`with ${m}: adds the cell, again removes it`, [click(at(A))], cycle(click(at(B), [m]), [`selection=${A},${B}`], [])]),
-  'Alt + drag': [['selects a rectangle', [], [stage(drag([A, E], ['Alt']), [`selection=${A},${B},${D},${E}`])]]],
+  'Ctrl/Shift+click': MODIFIERS.map((m) => [`with ${m}: adds the cell, again removes it`, [click(at(A))], cycle(click(at(B), [m]), [`selection=${A},${B}`], [])]),
+  'Alt+drag': [['selects a rectangle', [], [stage(drag([A, E], ['Alt']), [`selection=${A},${B},${D},${E}`])]]],
   'Double click': double,
   Digit: [digit]
 })
@@ -181,11 +181,11 @@ const CASES = {
       ['puts the second colour on many cells', [], [stage(rightDrag([A, B, C]), times(3, `surface@cell=${SECOND}`))]],
       ['starting on it clears many', [rightDrag([A, B, C])], [stage(rightDrag([A, B]), times(2, 'surface@cell=-'))]]
     ],
-    'Alt + drag': [
+    'Alt+drag': [
       ['paints a rectangle', [], [stage(drag([A, E], ['Alt']), times(4, `surface@cell=${SHADE}`))]],
       ['starting on the colour clears it', [drag([A, E], ['Alt'])], [stage(drag([A, E], ['Alt']), times(4, 'surface@cell=-'))]]
     ],
-    'Alt + right drag': [['paints a rectangle in the second colour', [], [stage(rightDrag([A, E], ['Alt']), times(4, `surface@cell=${SECOND}`))]]],
+    'Alt+right drag': [['paints a rectangle in the second colour', [], [stage(rightDrag([A, E], ['Alt']), times(4, `surface@cell=${SECOND}`))]]],
     Digit: [['picks colour n', [], [stage(key('3'), ['style=3'])]]]
   },
 
@@ -333,8 +333,8 @@ const CASES = {
   'number/9': cursorTool({ dx: 0.35, dy: 0 }, 'type5', 'numberS@type5=["5",2]'),
   'sudoku/1': {
     ...selectingTool({ digit: ['writes a digit in the selected cells', [click(at(A))], [stage(key('5'), ['number@cell=["5",9,"1"]'])]], removeDrag: true }),
-    'Shift + digit': [['writes corner marks', [click(at(A))], [stage(key('5', ['Shift']), ['numberS@type4=["5",9]'])]]],
-    'Ctrl + digit': [['writes a centre mark', [click(at(A))], [stage(key('5', ['Control']), ['number@cell=["5",9,"6"]'])]]]
+    'Shift+digit': [['writes corner marks', [click(at(A))], [stage(key('5', ['Shift']), ['numberS@type4=["5",9]'])]]],
+    'Ctrl+digit': [['writes a centre mark', [click(at(A))], [stage(key('5', ['Control']), ['number@cell=["5",9,"6"]'])]]]
   },
   'sudoku/2': selectingTool({
     double: [
@@ -754,7 +754,7 @@ async function drawnRows (page) {
 
 // The rows that do something on a grid of square cells only: a rectangle drawn with Alt, and Shift's corner mark.
 const squareOnlyRows = (drawn) => Object.entries(drawn).flatMap(([k, rows]) => rows.map(([gesture]) => gesture)
-  .filter((gesture) => /^Alt |^Shift digit/.test(gesture)).map((gesture) => `${k} ${gesture}`))
+  .filter((gesture) => /^Alt\+|^Shift\+digit/.test(gesture)).map((gesture) => `${k} ${gesture}`))
 const noted = (drawn) => Object.values(drawn).flat().filter(([, effect]) => /square grids/.test(effect))
 
 describe('rows only a grid of square cells has (#639)', () => {
@@ -767,7 +767,7 @@ describe('rows only a grid of square cells has (#639)', () => {
   it('shows each on a square grid, without a note', async (t) => {
     const drawn = await drawnRows(await openRecording(t, 'solve/sudoku-9x9'))
     const rows = squareOnlyRows(drawn)
-    for (const row of ['surface/ Alt drag', 'surface/ Alt right drag', 'multicolor/ Alt drag', 'number/1 Alt drag', 'sudoku/1 Alt drag', 'sudoku/1 Shift digit']) {
+    for (const row of ['surface/ Alt+drag', 'surface/ Alt+right drag', 'multicolor/ Alt+drag', 'number/1 Alt+drag', 'sudoku/1 Alt+drag', 'sudoku/1 Shift+digit']) {
       assert.equal(rows.includes(row), true, `${row} in ${rows.join(', ')}`)
     }
     assert.deepEqual(noted(drawn), [])
@@ -800,7 +800,7 @@ describe('rows only a grid of square cells has (#639)', () => {
       for (const [i, cell] of [a, b].entries()) {
         await perform(page, click(at(cell)))
         await perform(page, key('5', ['Control']))
-        assert.deepEqual(await centreMark(ids[i]), ['5', 9, '6'], 'Ctrl + digit writes a centre mark in the selected cell')
+        assert.deepEqual(await centreMark(ids[i]), ['5', 9, '6'], 'Ctrl+digit writes a centre mark in the selected cell')
       }
       await perform(page, doubleClick(at(a)))
       assert.deepEqual(await selection(), both, 'Double click selects every cell with the same digit')

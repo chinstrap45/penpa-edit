@@ -290,7 +290,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
 describe('the board coordinates\' look (#694)', () => {
   const OLD_GUTTER = 'rgb(228, 225, 216)'
-  const FIELDS = ['Coordinate colour', 'Coordinate band colour (light theme)', 'Highlight colour']
+  const FIELDS = ['Coordinate colour', 'Coordinate background colour (light theme)', 'Highlight colour']
   const open = async (storage) => openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
   it('migrates a browser that had the coordinates on to today\'s look, once', async () => {

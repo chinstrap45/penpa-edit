@@ -19,7 +19,7 @@ const assertSame = (now, was, names) => names.forEach((name) =>
 
 const closedCards = (page) => savedSetting(page, 'closedCards')
 
-const closeRecent = (page) => recentCard(page).getByRole('button', { name: 'Close Recent card' }).click()
+const closeRecent = (page) => recentCard(page).getByRole('button', { name: 'Close the Recent card' }).click()
 
 const pinRecent = async (page) => {
   const pins = recentCard(page).getByRole('button', { name: /^Pin / })
@@ -40,7 +40,7 @@ describe('what a link leaves empty is hidden', () => {
       await setTheme(page, theme)
       const { desk, cards } = await read(page)
       assert.deepEqual({ Rules: cards.Rules, Recent: cards.Recent }, { Rules: null, Recent: null })
-      assert.equal(await page.getByText('Untitled', { exact: true }).count(), 0)
+      assert.equal(await page.getByText('Untitled puzzle', { exact: true }).count(), 1, 'only the hidden heading says it')
       const heading = page.getByRole('heading', { level: 1 })
       assert.equal(await heading.count(), 1, 'a screen reader still finds an h1')
       assert.equal((await heading.boundingBox()).width <= 1, true, 'and it is not drawn')
@@ -52,7 +52,7 @@ describe('what a link leaves empty is hidden', () => {
   it('still shows the author of a link with no title', async () => {
     const page = await open(await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, title: '', author: 'Ada' }))
     assert.equal(await page.getByText('by Ada', { exact: true }).isVisible(), true)
-    assert.equal(await page.getByText('Untitled', { exact: true }).count(), 0)
+    assert.equal(await page.getByText('Untitled puzzle', { exact: true }).count(), 1, 'only the hidden heading says it')
   })
 
   it('disables Rules in the Cards menu for a link with no rules, and writes no closed state', async () => {

@@ -30,7 +30,7 @@ const SavedPuzzles = (function () {
 
   const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
   const titleOfPuzzle = () => engine.getInfo().title.trim()
-  const nameOf = (entry) => entry.title || 'Untitled'
+  const nameOf = (entry) => entry.title || Identity.untitled
   const notify = (listeners, ...args) => listeners.forEach((listener) => listener(...args))
   // Kept so the page's list, which mounts after boot, still shows what boot reported.
   const notices = []
@@ -98,7 +98,7 @@ const SavedPuzzles = (function () {
         console.warn('saved puzzles: a dropped puzzle\'s data stays:', err)
       }
       await removeThumbnail(old.id)
-      tell(`Saved puzzles keeps ${SAVED_LIMIT} puzzles at most: "${nameOf(old)}" was dropped to make room.`)
+      tell(`Saved puzzles keeps ${SAVED_LIMIT} puzzles at most: “${nameOf(old)}” was dropped to make room.`)
     }
   }
 
@@ -162,7 +162,7 @@ const SavedPuzzles = (function () {
         const stored = wanted && await localforage.getItem(SAVED_PUZZLE_KEY(wanted.id))
         const link = typeof stored === 'string' ? stored : stored?.link
         if (wanted && typeof link !== 'string') {
-          tell(`"${nameOf(wanted)}" could not be opened: its saved data is missing.`)
+          tell(`“${nameOf(wanted)}” could not be opened: its saved data is missing.`)
         }
         if (typeof link === 'string') {
           history.replaceState(null, '', `${location.pathname}#${link}`)
@@ -173,7 +173,7 @@ const SavedPuzzles = (function () {
             currentSaved = true
             return
           }
-          tell(`"${nameOf(wanted)}" is open in another tab, so this tab opened a copy of it, kept as a puzzle of its own.`)
+          tell(`“${nameOf(wanted)}” is open in another tab, so this tab opened a copy of it, kept as a puzzle of its own.`)
         }
       } catch (err) {
         noticeFailure('read the saved puzzles', err)

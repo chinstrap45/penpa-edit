@@ -108,7 +108,7 @@ for (const theme of ['light', 'dark']) {
     it('draws a header button with no box and a faint icon, full while the card or the button is pointed at or focused', async () => {
       const { page } = opened
       const want = await coloursOf(page, theme)
-      const close = page.getByRole('region', { name: 'Rules' }).getByRole('button', { name: 'Close Rules card' })
+      const close = page.getByRole('region', { name: 'Rules' }).getByRole('button', { name: 'Close the Rules card' })
       const button = page.locator('section[aria-label="Rules"] wa-button.ui-close')
       const look = async () => { await animationsDone(page); return partLook(button) }
       await away(page)
@@ -166,14 +166,14 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(read.filter((r) => r.got < WCAG_AA_TEXT), [])
     })
 
-    it('draws each modifier of a Mouse card gesture as a keycap, the " + " after it a space', async () => {
+    it('draws each modifier of a Mouse card gesture as a keycap, the "+" after it a gap', async () => {
       const { page } = opened
       const want = await coloursOf(page, theme)
       const gestures = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Mouse"] .ui-mg')]
         .map((node) => [node.textContent, [...node.querySelectorAll('kbd')].map((cap) => cap.textContent)]))
       assert.deepEqual(gestures.filter(([, caps]) => caps.length), [
-        ['Ctrl/Shift click', ['Ctrl', 'Shift']], ['Ctrl/Shift drag', ['Ctrl', 'Shift']], ['Alt drag', ['Alt']],
-        ['Shift digit', ['Shift']], ['Ctrl digit', ['Ctrl']]])
+        ['Ctrl/Shift+click', ['Ctrl', 'Shift']], ['Ctrl/Shift+drag', ['Ctrl', 'Shift']], ['Alt+drag', ['Alt']],
+        ['Shift+digit', ['Shift']], ['Ctrl+digit', ['Ctrl']]])
       const cap = await page.locator('section[aria-label="Mouse"] .ui-mg kbd').first().evaluate((node) => {
         const s = getComputedStyle(node)
         return {
