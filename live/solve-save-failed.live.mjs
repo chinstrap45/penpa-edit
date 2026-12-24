@@ -1,7 +1,7 @@
 // A solve page whose progress cannot be saved says so in the Setter page's red notice, once per kind of failure, with Dismiss.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DIGIT_CELL, MARK_CELL, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser } from './page.mjs'
+import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -47,5 +47,24 @@ describe('a failed solve-page autosave', () => {
     await typeAndWaitForWrite(page, SHADED_CELL, '3')
     await notice(page).waitFor()
     assert.equal(await notice(page).locator('span').textContent(), 'Your progress is not being saved in this browser. Keep the page open until you finish.')
+  })
+
+  it('is told when the page was allowed no storage from the start', async (t) => {
+    const { context, page } = await openNumberBoard(browser())
+    t.after(() => context.close())
+    await page.evaluate(() => { PenpaProgress._localStorageAvailable = false })
+    await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '1' })
+    await notice(page).waitFor()
+  })
+
+  it('is drawn under a refused copy\'s notice, whose Close stays reachable', async (t) => {
+    const page = await open(t, 'QuotaExceededError')
+    await typeAndWaitForWrite(page, DIGIT_CELL, '1')
+    await notice(page).waitFor()
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
+    await barButton(page, 'Copy replay link').click()
+    // Playwright's click fails when another element would take it.
+    await page.locator('.ui-copy-notice').getByRole('button', { name: 'Close' }).click({ timeout: 5000 })
+    await page.locator('.ui-copy-notice').waitFor({ state: 'hidden' })
   })
 })

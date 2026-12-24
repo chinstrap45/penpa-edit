@@ -262,5 +262,12 @@ describe('the solved dialog\'s Copy replay link when the clipboard is not allowe
     await field.waitFor()
     assert.match(await page.locator('.ui-solved-copy').textContent(), /^This browser did not let the page copy the replay link\. Copy it from here:/)
     await settleTo(() => field.evaluate((node) => document.activeElement === node && node.selectionEnd === node.value.length && node.value !== ''), true)
+
+    await button(page, 'Close').first().click()
+    await button(page, 'Restart').click()
+    await button(page, 'Restart puzzle').click()
+    await enterAnswer(page)
+    await solvedDialog(page).waitFor()
+    assert.equal(await page.locator('.ui-solved-copy').isVisible(), false, 'the old failure is gone on the next solve')
   })
 })

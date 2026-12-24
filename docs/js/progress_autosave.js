@@ -213,12 +213,14 @@ const UnsolvedPuzzles = (function () {
   }
 })()
 
+// Whether this page keeps progress at all.
+const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle && pu.mmode === 'solve' && !pu.replay)
+
 // Resolves false, writing nothing, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
 // does not wait for its write, so this repeats its conditions and its stored text and awaits the write.
 // MVP gap: a second copy of PenpaProgress.save's conditions, until the engine API owns saving.
 async function saveProgressNow () {
-  if (!pu.url || !UserSettings.save_current_puzzle || pu.mmode !== 'solve' || pu.replay ||
-        !(await PenpaProgress.canSaveProgress())) {
+  if (!progressWanted() || !(await PenpaProgress.canSaveProgress())) {
     return false
   }
   const hash = PenpaProgress.getHash(pu.url)
@@ -231,12 +233,18 @@ async function saveProgressNow () {
   return true
 }
 
+// The window event a save that did not happen raises, its error the event's `detail`.
+const PROGRESS_SAVE_FAILED = 'progress-save-failed'
+
 async function saveProgressAndReport () {
   try {
-    await saveProgressNow()
+    // Storage that was full or refused when the page loaded makes no write to fail.
+    if (!(await saveProgressNow()) && progressWanted() && !(await PenpaProgress.canSaveProgress())) {
+      throw new Error('this browser allows the page no storage')
+    }
   } catch (err) {
     console.warn('progress autosave: could not save to local storage:', err)
-    window.dispatchEvent(new CustomEvent('progress-save-failed', { detail: err }))
+    window.dispatchEvent(new CustomEvent(PROGRESS_SAVE_FAILED, { detail: err }))
   }
 }
 

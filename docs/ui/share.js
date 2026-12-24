@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { copyLink, el, linkField, onDeskReady, selectIn, textButton } = window.uiKit
+  const { copyByHand, copyLink, el, onDeskReady, textButton } = window.uiKit
 
   const LINKS = [
     ['edit', 'Opens the puzzle for editing, to keep working on it.'],
@@ -61,9 +61,7 @@
       problem.replaceChildren(failed ? text : '')
       problem.hidden = !failed
       if (failed && link) {
-        const field = linkField(link)
-        problem.append(el('div', { class: 'ui-copy-row' }, [field]))
-        selectIn(field)
+        problem.append(copyByHand(link))
       }
     }
 

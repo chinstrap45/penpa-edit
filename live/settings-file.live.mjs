@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, closeSettings, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
 
 // The `file` field of a Settings file (#845).
 const TAG = 'Penpa (chinstrap45 fork) settings'
@@ -154,4 +154,16 @@ describe('the Settings file (#845)', () => {
       await context.close()
     })
   }
+
+  it('drops a refused file\'s message when Settings is opened again', async () => {
+    const { context, page } = await open()
+    await importFile(page, '{', { reloads: false })
+    const problem = page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: 'not JSON' })
+    await problem.waitFor()
+    await closeSettings(page)
+    await openSettings(page)
+    await showSection(page, 'Page')
+    assert.equal(await problem.count(), 0)
+    await context.close()
+  })
 })

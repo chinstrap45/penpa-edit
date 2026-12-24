@@ -131,29 +131,37 @@
     }
   }
 
-  // A link the browser would not copy, in a field to copy it from by hand. `selectIn` focuses and selects it once it is on the page.
-  function linkField (link) {
-    return el('input', { type: 'text', readonly: '', class: 'ui-copy-field', 'aria-label': 'Link to copy', value: link })
-  }
-  function selectIn (field) {
+  // A link the browser would not copy, in a row with `beside`, to copy by hand. The field is selected once it is on the page.
+  function copyByHand (link, ...beside) {
+    const field = el('input', { type: 'text', readonly: '', class: 'ui-copy-field', 'aria-label': 'Link to copy', value: link })
     // A mouse click on a bar button hands the keyboard back to the board in a timeout, asked for after a refused copy can
     // already have answered, so this waits two.
     setTimeout(() => setTimeout(() => {
       field.focus()
       field.select()
     }))
+    return el('div', { class: 'ui-copy-row' }, [field, ...beside])
   }
 
-  // A button on the page a broken link opens reloads the page and asks here for a dialog to open on it.
-  const OPEN_AFTER_RELOAD_KEY = 'chinstrap-open-after-reload'
-  const openAfterReload = (name) => sessionStorage.setItem(OPEN_AFTER_RELOAD_KEY, name)
-  function takeOpenAfterReload (name) {
-    const wanted = sessionStorage.getItem(OPEN_AFTER_RELOAD_KEY) === name
-    if (wanted) {
-      sessionStorage.removeItem(OPEN_AFTER_RELOAD_KEY)
+  // A red problem line floating under the top bar, until dismissed.
+  function floatingNotice () {
+    const text = el('span')
+    const dismiss = el('wa-button', { appearance: 'plain', size: 's' }, ['Dismiss'])
+    const node = el('div', { class: 'ui-form-problem ui-saved-notice', role: 'alert', hidden: '' }, [text, dismiss])
+    dismiss.addEventListener('click', () => { node.hidden = true })
+    function show (message) {
+      text.textContent = message
+      node.hidden = false
     }
-    return wanted
+    return { node, show }
   }
+
+  // A dialog asked for across a reload. It is read and cleared as the page loads, so it is asked for once.
+  const AFTER_RELOAD_KEY = 'chinstrap-open-after-reload'
+  const DIALOG = { newGrid: 'new-grid', savedPuzzles: 'saved-puzzles' }
+  const dialogAsked = sessionStorage.getItem(AFTER_RELOAD_KEY)
+  sessionStorage.removeItem(AFTER_RELOAD_KEY)
+  const openAfterReload = (dialog) => sessionStorage.setItem(AFTER_RELOAD_KEY, dialog)
 
   function textButton (text, tooltip, onClick) {
     const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' }, [text])
@@ -237,5 +245,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, linkField, selectIn, openAfterReload, takeOpenAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

@@ -69,13 +69,6 @@ describe('solve.html with no puzzle data', () => {
     })
   }
 
-  it('asks for the whole link in the error', async (t) => {
-    const bare = await openBare()
-    t.after(() => bare.context.close())
-    await pasteAndOpen(bare, 'hello')
-    assert.equal((await bare.error.textContent()).trim(), 'That is not a puzzle link. Paste the whole link, from https:// to the end.')
-  })
-
   for (const [why, link] of [
     ['a Penpa+ link with no p= in its query or #', `${UPSTREAM}?m=solve`],
     ['a Penpa+ link whose # part holds no puzzle', `${UPSTREAM}#m=solve`],

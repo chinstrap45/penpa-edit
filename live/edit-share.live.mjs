@@ -292,5 +292,7 @@ describe('the Setter page\'s Share dialog', () => {
     await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'This browser did not let the page copy the edit link. Copy it from here:')
     assert.equal(await shareDialog(page).getByRole('alert').getAttribute('class'), 'ui-form-problem ui-share-problem', 'the problem line\'s look')
     assert.match(await shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).inputValue(), /penpa|github/)
+    await settleTo(() => shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).evaluate((node) =>
+      node.getRootNode().activeElement === node && node.selectionStart === 0 && node.selectionEnd === node.value.length), true, 'the link is selected')
   })
 })

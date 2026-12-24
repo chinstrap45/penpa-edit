@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { el, formDialog, onDeskReady, takeOpenAfterReload, textButton } = window.uiKit
+  const { DIALOG, dialogAsked, el, formDialog, onDeskReady, textButton } = window.uiKit
 
   onDeskReady(({ bar }) => {
     const types = engine.listGridTypes()
@@ -67,7 +67,7 @@
     })
     bar.append(openButton.node)
     bar.after(dialog)
-    if (takeOpenAfterReload('new-grid')) {
+    if (dialogAsked === DIALOG.newGrid) {
       dialog.open = true
     }
   })

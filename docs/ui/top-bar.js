@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, linkField, selectIn } = window.uiKit
+  const { NOTICE_VISIBLE_MS, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
   const { createTrial } = window.trial
 
   const PAUSE_KEY = 'F4'
@@ -136,7 +136,7 @@
 
     const copyNotice = el('div', { class: 'ui-copy-notice', hidden: '' })
     let copyNoticeTimer
-    // A failure with a link stays until closed, the link in a selected field.
+    // A failure stays until closed; its link, if one was made, is in a selected field.
     function tellCopy (text, failed, link) {
       clearTimeout(copyNoticeTimer)
       copyNotice.setAttribute('role', failed ? 'alert' : 'status')
@@ -149,11 +149,7 @@
       }
       const close = el('wa-button', { appearance: 'plain', size: 's' }, ['Close'])
       close.addEventListener('click', () => { copyNotice.hidden = true })
-      const field = link ? linkField(link) : null
-      copyNotice.append(el('div', { class: 'ui-copy-row' }, field ? [field, close] : [close]))
-      if (field) {
-        selectIn(field)
-      }
+      copyNotice.append(link ? copyByHand(link, close) : el('div', { class: 'ui-copy-row' }, [close]))
     }
     const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
     const copyReplay = iconButton(ICONS.link, 'Copy replay link', async () => {
@@ -205,17 +201,13 @@
     const solvedMessage = el('div', { class: 'ui-solved-message' })
     const copyReplayInDialog = el('wa-button', { slot: 'footer', appearance: 'plain', variant: 'neutral' }, ['Copy replay link'])
     // The open dialog makes the page's notice inert, so a failure is told inside it.
-    const solvedCopyFailure = el('div', { class: 'ui-solved-copy', role: 'alert', hidden: '' })
+    const solvedCopyFailure = el('div', { class: 'ui-form-problem ui-solved-copy', role: 'alert', hidden: '' })
     copyReplayInDialog.addEventListener('click', async () => {
       const { message, failed, text } = await copyReplayLink()
       solvedCopyFailure.hidden = !failed
       solvedCopyFailure.replaceChildren()
       if (failed) {
-        const field = text ? linkField(text) : null
-        solvedCopyFailure.append(message, ...(field ? [el('div', { class: 'ui-copy-row' }, [field])] : []))
-        if (field) {
-          selectIn(field)
-        }
+        solvedCopyFailure.append(message, ...(text ? [copyByHand(text)] : []))
       } else {
         tellCopy(message, failed)
       }
@@ -250,13 +242,9 @@
     addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
     bar.after(restartDialog, notSavedDialog, solvedDialog, copyNotice)
 
-    // A failed autosave is told once per kind of failure.
-    const saveNotice = el('div', { class: 'ui-form-problem ui-saved-notice', role: 'alert', hidden: '' })
-    const saveNoticeText = el('span')
-    const saveDismiss = el('wa-button', { appearance: 'plain', size: 's' }, ['Dismiss'])
-    saveDismiss.addEventListener('click', () => { saveNotice.hidden = true })
-    saveNotice.append(saveNoticeText, saveDismiss)
-    copyNotice.after(saveNotice)
+    // A failed autosave is told once per kind of failure. Before the copy notice in the page, so that one is drawn over it.
+    const saveNotice = floatingNotice()
+    copyNotice.before(saveNotice.node)
     const toldSaveFailures = new Set()
     engine.on('saveFailed', (error) => {
       const kind = error?.name
@@ -264,10 +252,9 @@
         return
       }
       toldSaveFailures.add(kind)
-      saveNoticeText.textContent = kind === 'QuotaExceededError'
+      saveNotice.show(kind === 'QuotaExceededError'
         ? 'Your progress is not being saved: this browser\u2019s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.'
-        : 'Your progress is not being saved in this browser. Keep the page open until you finish.'
-      saveNotice.hidden = false
+        : 'Your progress is not being saved in this browser. Keep the page open until you finish.')
     })
 
     function renderTimer () {

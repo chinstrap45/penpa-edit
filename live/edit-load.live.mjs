@@ -41,6 +41,11 @@ describe('the Setter page\'s Load dialog', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
+  it('asks for an edit link or a puzz.link link in the box', async () => {
+    await loadButton(page).click()
+    assert.equal(await dialog(page).locator('wa-input').getAttribute('placeholder'), 'An edit link or a puzz.link link')
+  })
+
   it('opens a Penpa+ edit link as a new entry, with the puzzle Penpa+ loads from it', async () => {
     const otherLink = await editLinkWithGiven(6)
     const expected = await penpaPuzzleOf(`https://chinstrap45.github.io/penpa-edit/index.html${otherLink.replace('#', '?')}`)

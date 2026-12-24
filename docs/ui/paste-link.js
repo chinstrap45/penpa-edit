@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, el, openAfterReload, setDark } = window.uiKit
+  const { DIALOG, NOTICE_VISIBLE_MS, el, openAfterReload, setDark } = window.uiKit
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
   // Opens a puzzle as pasting its link does: the address data it was opened on, then a reload.
@@ -120,7 +120,7 @@
     const error = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' }, [engine.notALinkMessage])
     function showUnreadable (message, link) {
       const line = (content) => el('span', { class: 'ui-paste-error-text' }, content)
-      const parts = [line([message.replace(/\s*\n\s*/g, ' ')])]
+      const parts = [line([message])]
       try {
         const own = new URL(link)
         if (/^https?:$/.test(own.protocol)) {
@@ -132,7 +132,7 @@
       error.replaceChildren(...parts)
       error.hidden = false
     }
-    const openButton = el('wa-button', { type: 'submit', variant: 'brand', class: 'ui-paste-open', disabled: '' }, ['Open'])
+    const openButton = el('wa-button', { type: 'submit', variant: 'brand', disabled: '' }, ['Open'])
     // Web Awesome gives no value until the box is typed in.
     const typed = () => (input.value ?? '').trim()
     input.addEventListener('input', () => openButton.toggleAttribute('disabled', typed() === ''))
@@ -148,7 +148,7 @@
     }
     const otherWays = setter
       ? [el('div', { class: 'ui-paste-others' }, [
-          el('span', { class: 'ui-paste-or' }, ['or']), startOver('New grid', 'new-grid'), startOver('Saved puzzles', 'saved-puzzles')])]
+          el('span', { class: 'ui-paste-or' }, ['or']), startOver('New grid', DIALOG.newGrid), startOver('Saved puzzles', DIALOG.savedPuzzles)])]
       : []
     const note = () => {
       if (!linkFailed) {
@@ -182,7 +182,7 @@
           return
         }
         if (engine.isPuzzlink(text)) {
-          showUnreadable(result.message.replace(/\s*The board is unchanged\./, ''), text)
+          showUnreadable(result.message, text)
         } else {
           showRefusal(result.message)
         }
