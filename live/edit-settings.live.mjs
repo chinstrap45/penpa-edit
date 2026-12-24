@@ -2,7 +2,7 @@
 // button's action on the board, and Penpa+'s "clear saved settings". Driven by clicks; the solve link is opened on `solve.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -17,7 +17,7 @@ const tabDialog = (page) => page.locator('wa-dialog.ui-tab-set')
 const tabBox = (page, name) => tabDialog(page).getByRole('checkbox', { name, exact: true })
 
 async function openTabSet (page) {
-  await barButton(page, 'Tab set').click()
+  await chooseSetterItem(page, 'Tab set')
   await tabBox(page, 'Surface').waitFor()
 }
 
@@ -189,7 +189,7 @@ describe('the solve page beside the setter settings', () => {
   it('has no Setter section, no middle button setting and no Tab set button', async () => {
     const solve = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     try {
-      assert.equal(await barButton(solve.page, 'Tab set').count(), 0)
+      assert.equal(await setterMenuItem(solve.page, 'Tab set').count(), 0)
       assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)
       await openSettings(solve.page)
       assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'About'])

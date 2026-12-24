@@ -4,7 +4,7 @@
 /* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- saved_puzzles.js defines them in the page */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf } from './setter-page.mjs'
@@ -69,7 +69,6 @@ async function reopenWithEntry (page, base, damage) {
   await reopen(page, base)
 }
 
-const savedButton = (page) => page.getByRole('button', { name: 'Saved puzzles' })
 const rows = (page) => page.locator('.ui-saved-row')
 const thumbBox = (page, row) => rows(page).nth(row).locator('.ui-saved-thumb')
 
@@ -110,7 +109,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       await waitForDesk(page)
       await typeGivens(page, 1)
       await page.evaluate(() => engine.savedPuzzles.whenWritten())
-      await savedButton(page).click()
+      await chooseSetterItem(page, 'Saved puzzles')
       await settleTo(() => rows(page).first().locator('.ui-saved-thumb img').count(), 1)
       const { colours, ...thumb } = await thumbOfFirstRow(page)
       assert.deepEqual(thumb, { shown: 48, stored, type: 'data:image/webp' })
@@ -127,7 +126,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const [, older] = await indexOf(page)
     await page.evaluate((id) => localforage.removeItem(SAVED_THUMB_KEY(id)), older.id)
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await settleTo(() => page.locator('.ui-saved-thumb img').count(), 1)
     await settleTo(() => thumbBox(page, 1).getAttribute('title'), 'No thumbnail yet')
     assert.equal(await thumbBox(page, 1).locator('img').count(), 0)
@@ -156,7 +155,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     assert.ok((await indexOf(page))[0].changed > changed, 'and the list took it')
     assert.equal(await savedThumbOf(page, id), null)
     assert.equal(await page.getByRole('alert').isVisible(), false, 'nothing to tell: the puzzle is kept')
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await settleTo(() => rows(page).count(), 1)
     await settleTo(() => thumbBox(page, 0).getAttribute('title'), 'No thumbnail yet')
     assert.equal(await thumbBox(page, 0).locator('img').count(), 0)
@@ -169,7 +168,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const [{ id }] = await indexOf(page)
     await page.evaluate((puzzleId) => localforage.setItem(SAVED_THUMB_KEY(puzzleId), { damaged: true }), id)
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await settleTo(() => thumbBox(page, 0).getAttribute('title'), 'The thumbnail could not be read')
     assert.equal(await thumbBox(page, 0).locator('img').count(), 0)
   })
@@ -299,7 +298,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 2)
 
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await settleTo(() => rows(page).count(), 2)
     assert.deepEqual(await page.locator('.ui-saved-title').allTextContents(), ['Untitled', 'Untitled'])
     const stored = await indexOf(page)
@@ -310,7 +309,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await waitForDesk(page)
     assert.equal(await boardPicture(page), pictureA, 'the older puzzle, with its one given, is open')
 
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
     await settleTo(() => rows(page).count(), 1)
     const left = await indexOf(page)
@@ -392,7 +391,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     })
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))[0].changed > 0, true)
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
     await settleTo(() => rows(page).count(), 0)
     const touched = await page.evaluate(() => window.touchedKeys)
@@ -439,7 +438,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       localforage.setItem = async (...args) => { await window.releaseWrites.promise; return setItem(...args) }
     })
     await typeGivens(page, 1)
-    await savedButton(page).click()
+    await chooseSetterItem(page, 'Saved puzzles')
     const opening = page.waitForEvent('load')
     await rows(page).nth(1).locator('.ui-saved-open').click()
     // A page that did not wait has already left, so there is nothing left to release.

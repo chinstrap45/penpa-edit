@@ -219,6 +219,17 @@ export const barButton = (page, name) => {
   return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
 }
 
+// The Setter bar menu each item is in.
+const SETTER_MENUS = { 'New grid': 'Puzzle', Load: 'Puzzle', 'Saved puzzles': 'Puzzle', 'Tab set': 'Puzzle', Transform: 'Grid', Background: 'Grid' }
+
+export const setterMenuItem = (page, item) => page.locator('.ui-bar wa-dropdown-item', { hasText: new RegExp(`^\\s*${item}\\s*$`) })
+
+// Opens the Setter bar's menu that holds `item` and chooses it.
+export async function chooseSetterItem (page, item) {
+  await barButton(page, SETTER_MENUS[item]).click()
+  await setterMenuItem(page, item).click()
+}
+
 // The keys the theme and the seen welcome had before the settings store (docs/js/settings_store.js), which a first load
 // still reads: seeding one before a page's first load sets it.
 export const THEME_KEY = 'chinstrap-solve-theme-v1'

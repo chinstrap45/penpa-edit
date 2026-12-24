@@ -94,6 +94,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-solution-layer .ui-layer[aria-checked="true"] { background: oklch(0.55 0.14 60); }
 .ui-layer:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: -2px; }
+/* Share is the Setter bar's one filled button. */
+.ui-bar wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
+.ui-bar wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it

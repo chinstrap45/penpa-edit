@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { el, onDeskReady } = window.uiKit
   const { fitBoard } = window.boardView
 
   const NOTHING_TO_UNDO = 'There is nothing to undo.'
@@ -29,10 +29,10 @@
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
     engine.ignoreChangesIn(dialog)
 
-    bar.append(textButton('Transform', 'Turn or flip the whole grid, or move the board', () => {
+    window.setterBar.onChoose('Transform', () => {
       status.textContent = ''
       dialog.open = true
-    }).node)
+    })
     bar.after(dialog)
   })
 })()

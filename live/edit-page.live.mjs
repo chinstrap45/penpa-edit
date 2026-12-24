@@ -2,7 +2,7 @@
 // setter-only tools are on the Mode card. Driven by clicks and read against `pu`;
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME } from './page.mjs'
+import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, barButton, chooseSetterItem, setterMenuItem } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -137,4 +137,52 @@ describe('the Setter page\'s welcome and settings', () => {
     assert.equal(await settings.locator('wa-switch', { hasText: 'Show board coordinates' }).count(), 1)
     assert.equal(await settings.locator('wa-switch', { hasText: 'Crop a blank border' }).count(), 0)
   })
+})
+
+const NARROW = { viewport: { width: 1024, height: 768 } }
+
+// Each menu item with the name of the dialog it opens.
+const MENUS = {
+  Puzzle: [['New grid', 'New grid'], ['Load', 'Load a puzzle'], ['Saved puzzles', 'Saved puzzles'], ['Tab set', 'Tab set']],
+  Grid: [['Transform', 'Transform'], ['Background', 'Background image']]
+}
+
+// The bar's controls left to right, each with whether it lies inside the window.
+const barControlsInPage = () => [...document.querySelectorAll('.ui-bar :is(wa-button, .ui-layer, .ui-show-solution)')]
+  .filter((node) => node.checkVisibility())
+  .map((node) => ({ name: node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim(), box: node.getBoundingClientRect() }))
+  .sort((a, b) => a.box.left - b.box.left)
+  .map(({ name, box }) => ({ name, inside: box.left >= 0 && box.right <= window.innerWidth && box.width > 0 }))
+
+describe('the Setter page\'s bar', () => {
+  let opened
+  let page
+  beforeEach(async () => {
+    opened = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: NARROW })
+    page = opened.page
+    await waitForDesk(page)
+  })
+  afterEach(async () => { await opened?.context.close() })
+
+  it('reads by kind, every control inside a 1024x768 window, with no Penpa+ button', async () => {
+    const names = ['Undo', 'Redo', 'Problem', 'Solution', 'Show solution', 'Puzzle', 'Grid', 'Test solve', 'Share', 'Cards', 'Board coordinates', 'Help', 'Settings']
+    assert.deepEqual(await page.evaluate(barControlsInPage), names.map((name) => ({ name, inside: true })))
+    assert.equal(await barButton(page, 'Share').getAttribute('variant'), 'brand')
+  })
+
+  for (const [menu, items] of Object.entries(MENUS)) {
+    it(`lists ${items.map(([item]) => item).join(', ')} under ${menu}, each opening its dialog`, async () => {
+      await barButton(page, menu).click()
+      assert.deepEqual(await page.locator('.ui-bar wa-dropdown[open] wa-dropdown-item').allTextContents(), items.map(([item]) => item))
+      await page.keyboard.press('Escape')
+      await setterMenuItem(page, items[0][0]).waitFor({ state: 'hidden' })
+      for (const [item, label] of items) {
+        await chooseSetterItem(page, item)
+        const dialog = page.getByRole('dialog', { name: label, exact: true })
+        await dialog.waitFor()
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+      }
+    })
+  }
 })

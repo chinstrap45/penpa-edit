@@ -86,30 +86,35 @@
       return el('li', { class: 'ui-share-link' }, [...buttons, el('span', { class: 'ui-share-hint' }, [hint])])
     })
 
-    const testSolve = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Test solve'])
+    const dialogTestSolve = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Test solve'])
     // A window name of this page's own, so every Setter tab keeps its own test-solve tab. Not randomUUID, which plain http lacks.
     const testTab = `test-solve-${Date.now()}-${Math.random()}`
     let presses = 0
-    testSolve.addEventListener('click', () => {
+    function testSolve () {
       try {
         // An address that differs only in its `#` does not load again, so each press has a query of its own, whatever the tab holds now.
         const tab = window.open(`solve.html?test=${++presses}${new URL(linkOf('solve')).hash}`, testTab)
         // Asks the browser to bring a reused tab forward.
         tab?.focus()
       } catch (err) {
+        // The message is the dialog's, so it is opened to show it when the bar's button was pressed.
+        if (!dialog.open) {
+          openShare()
+        }
         tell(`Could not open the solve link: ${err.message}`, true)
       }
-    })
+    }
+    dialogTestSolve.addEventListener('click', testSolve)
 
     const dialog = el('wa-dialog', { label: 'Share', class: 'ui-share' }, [
       title, author, source, rules.node, genre, message.node,
       el('ul', { class: 'ui-share-links' }, rows),
       status, problem,
-      testSolve,
+      dialogTestSolve,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])
     ])
 
-    const openButton = textButton('Share', 'Name the puzzle and copy links to share it or keep working on it', () => {
+    function openShare () {
       const info = engine.getShareInfo()
       title.value = info.title
       author.value = info.author
@@ -119,8 +124,11 @@
       genre.value = info.genres
       tell('', false)
       dialog.open = true
-    })
-    bar.append(openButton.node)
+    }
+    const testButton = textButton('Test solve', 'Open the solve link on the solve page', testSolve)
+    const shareButton = textButton('Share', 'Name the puzzle and copy links to share it or keep working on it', openShare)
+    shareButton.node.setAttribute('variant', 'brand')
+    bar.append(testButton.node, shareButton.node)
     bar.after(dialog)
   })
 })()
