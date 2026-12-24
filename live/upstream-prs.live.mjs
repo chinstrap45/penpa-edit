@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, useBrowser, waitForSettingsLoaded } from './page.mjs'
+import { openPenpa, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -106,22 +106,6 @@ describe('long links and Load URL (PR 229)', () => {
     await page.evaluate((text) => update_textarea(text), LONG_LINK)
     assert.equal(await settle(popup, true), false, 'no popup with the setting off')
     await context.close()
-  })
-
-  it('keeps the warning setting off after a restart', async () => {
-    const first = await openPenpa(browser(), '', { served: true })
-    // On a busy machine the cookie may not have reached the browser's store when `context.cookies()` reads it, so wait for the
-    // settings load and then the store.
-    await waitForSettingsLoaded(first.page)
-    await first.page.evaluate(() => { UserSettings.warn_long_links = false })
-    const savedOff = async () => (await first.context.cookies()).some((c) => c.name === 'warn_long_links' && c.value === 'false')
-    await settleTo(savedOff, true, 'warn_long_links=false reached the cookie store', { patient: true })
-    const kept = await first.context.cookies()
-    await first.context.close()
-    const second = await openPenpa(browser(), '', { served: true, cookies: kept })
-    const read = () => second.page.evaluate(() => UserSettings.warn_long_links)
-    await settleTo(read, false)
-    await second.context.close()
   })
 
   it('reads back what the shorten-links setter was given', async () => {

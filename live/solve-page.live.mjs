@@ -277,7 +277,7 @@ describe('Multicolor', () => {
   })
 })
 
-// Penpa+'s own page keeps its theme in the `color_theme` cookie; solve.html keeps the UI's own choice, the system's by default.
+// Penpa+'s `color_theme` cookie is left alone; solve.html keeps the UI's own choice, the system's by default.
 describe('the theme', () => {
   const PENPA_DARK = { name: 'color_theme', value: '2', url: 'https://penpa.test/' }
   const themeCookie = async (context) => (await context.cookies()).find((c) => c.name === 'color_theme')?.value ?? null
@@ -290,15 +290,10 @@ describe('the theme', () => {
     assert.equal(await themeCookie(context), '2', 'Penpa+\'s theme is left as it was')
   })
 
-  it('keeps a dark choice for the next visit without touching Penpa+\'s theme', async (t) => {
+  it('keeps a dark choice for the next visit', async (t) => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true })
     t.after(() => context.close())
-    await page.evaluate(() => engine.ready.then(() => {
-      engine.setTheme('dark')
-      // Any setting makes Penpa+ save every setting on its cookie list.
-      engine.setSetting('outline_text', !engine.getSettings().outline_text)
-    }))
-    assert.equal(await themeCookie(context), null, 'no theme cookie is written')
+    await page.evaluate(() => engine.ready.then(() => engine.setTheme('dark')))
     await page.reload()
     assert.equal(await theme(page), 'dark')
   })

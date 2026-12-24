@@ -4,6 +4,9 @@ Answers issue #65. Read from the source at `master` (`a09c606`), local code only
 Files are under `docs/`. `S` = `js/settings.js`, `G` = `js/general.js`, `M` = `js/main.js`, `H` = `index.html`.
 Everything is READ from source unless marked **(inferred)**.
 
+**Since #914** the settings are kept in the fork's settings store (`js/settings_store.js`), not in cookies, so what this
+note says about cookies, expiry and `setCookie` describes `master` at `a09c606` only.
+
 ## How the machinery works
 
 - All persistent settings live in one object, `UserSettings` (`S:44`). Each setting is a property with a setter that

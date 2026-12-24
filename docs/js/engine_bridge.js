@@ -65,11 +65,11 @@
     }
   }
 
-  // What index.html reads back is a puzzle link and the `displaysize` cookie. A link is written at the cell size the puzzle came
-  // with (`link_size`, #883), never the size the board is fitted to; the cookie at the fitted size, at most PENPA_CELL_SIZE_MAX,
+  // What index.html reads back is a puzzle link and the stored `displaysize`. A link is written at the cell size the puzzle came
+  // with (`link_size`, #883), never the size the board is fitted to; the setting at the fitted size, at most PENPA_CELL_SIZE_MAX,
   // since index.html clamps a larger size with its max-size message. It sizes the board's canvas from `canvasx / size`.
-  // MVP gap: this assumes every link and the stored progress text come out of Puzzle.__export_text_shared and the cookie out of
-  // UserSettings.attemptSave; a new way out of the page would carry the fitted size.
+  // MVP gap: this assumes every link and the stored progress text come out of Puzzle.__export_text_shared and the setting out of
+  // UserSettings.save; a new way out of the page would carry the fitted size.
   function exportAtPenpaSize () {
     const original = Puzzle.prototype.__export_text_shared
     Puzzle.prototype.__export_text_shared = function (...args) {
@@ -81,8 +81,8 @@
       return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
         () => original.apply(this, args))
     }
-    const originalSave = UserSettings.attemptSave
-    UserSettings.attemptSave = function (...args) {
+    const originalSave = UserSettings.save
+    UserSettings.save = function (...args) {
       return withFields(this, { _displaysize: Math.min(this._displaysize, PENPA_CELL_SIZE_MAX) },
         () => originalSave.apply(this, args))
     }
@@ -128,17 +128,6 @@
     starbattle_dots: () => untagged() || pu.user_tags.includes('starbattle')
   }
 
-  // MVP gap: most setters save their own cookie, but custom_colors_on's does not, and shortcuts_enabled is in no cookie
-  // list at all. Its cookie is read back before boot() runs, so a link's own override (an `alphabet` puzzle turns the
-  // shortcuts off) still wins.
-  const SHORTCUTS_COOKIE = 'shortcuts_enabled'
-  // The outline's own cookie: Penpa+'s `outline_text` cookie is shared with Penpa+'s page, which keeps it off by default.
-  const OUTLINE_COOKIE = 'chinstrap_outline_text'
-  const SETTING_SAVERS = {
-    custom_colors_on: () => UserSettings.attemptSave(),
-    shortcuts_enabled: (on) => setCookie(SHORTCUTS_COOKIE, on ? '1' : '0', UserSettings._expDate),
-    outline_text: (on) => setCookie(OUTLINE_COOKIE, on ? '1' : '0', UserSettings._expDate)
-  }
   // The page opens with the link's own Draw on Edges value, and a flip lasts for the visit. Penpa+ writes the option into the
   // saved progress text, which boot() loads in place of the link, so a flip made on index.html comes back with its entry:
   // boot() puts the link's value back after the load, and every save writes that value, not the flipped one.
@@ -176,8 +165,7 @@
 
   // ---- Outline on text: Penpa+ strokes every board text before filling it, and its Outline on text setting only makes the
   // stroke white, at whatever width the last style left (often 1 px, whatever the font size). So the bridge scales the
-  // width to the font and rounds the joins while a text is drawn. The setting is on until the visitor turns it off, and,
-  // like the theme, is kept out of the cookies Penpa+'s own page shares.
+  // width to the font and rounds the joins while a text is drawn. The setting is on until the visitor turns it off.
   // A full-size digit takes the thinner outline; smaller text (corner and centre marks, candidates) needs the wider one.
   const FULL_SIZE_OUTLINE_WIDTH_PER_FONT_PX = 0.06
   const SMALL_TEXT_OUTLINE_WIDTH_PER_FONT_PX = 0.1
@@ -185,8 +173,6 @@
   const FULL_SIZE_FONT_PER_CELL = 0.55
   // Penpa+'s style 0 is hollow text: a black stroke round a transparent fill, which a white stroke would hide.
   const HOLLOW_TEXT_STYLE = 0
-  UserSettings.can_save = UserSettings.can_save.filter((name) => name !== 'outline_text')
-
   // The width the next text() strokes at, set by the style it follows; null for a text that keeps Penpa+'s own.
   let outlineWidth = null
   const penpaSetFontStyle = window.set_font_style
@@ -337,10 +323,7 @@
   const { THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData, setterPage } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
 
-  // MVP gap: Penpa+ keeps its theme in its `color_theme` cookie, which Penpa+'s own page shares. Taken off the list of
-  // settings Penpa+ reads from and writes to its cookies, the solve page neither follows nor changes Penpa+'s theme;
-  // Penpa+'s setter still swaps its stylesheet and redraws the board.
-  UserSettings.can_save = UserSettings.can_save.filter((name) => name !== 'color_theme')
+  // Penpa+'s theme setter swaps its stylesheet and redraws the board; the choice itself is the store's `theme`.
   function applyTheme (theme) {
     UserSettings.color_theme = THEMES[theme]
   }
@@ -428,10 +411,11 @@
     if (!setterPage) {
       holdClockWhenSolved()
     }
-    UserSettings.outline_text = getCookie(OUTLINE_COOKIE) !== '0'
-    const savedShortcuts = getCookie(SHORTCUTS_COOKIE)
-    if (savedShortcuts !== null) {
-      UserSettings.shortcuts_enabled = savedShortcuts === '1'
+    // Before the link loads, so its own override wins; a link in Penpa+'s first format loads no saved settings.
+    UserSettings.outline_text = settingsStore.get('outline_text') ?? true
+    const shortcuts = settingsStore.get('shortcuts_enabled')
+    if (shortcuts !== undefined) {
+      UserSettings.shortcuts_enabled = shortcuts
     }
     // Before the link loads, so a dark page does not open light; after, since a link's own view setting can set dark.
     applyTheme(shownTheme())
@@ -2108,7 +2092,7 @@
 
     // Makes `names` (`name`s of `getTabChoices()`) the Tab set the links carry, in Penpa+'s order, and keeps the puzzle in Saved puzzles.
     // An empty list is no Tab set. The setter's own tools stay as they are (`advancecontrol_off` above).
-    // MVP gap: writes `UserSettings.tab_settings` and the options of Penpa+'s `#mode_choices`, which its cookie is saved from.
+    // MVP gap: writes `UserSettings.tab_settings` and the options of Penpa+'s `#mode_choices`, which the saved Tab set is read from.
     setTabSet (names) {
       boardCanvas()
       requireSetterPage('setTabSet')
@@ -2123,15 +2107,12 @@
       return SavedPuzzles.keep()
     },
 
-    // Removes the settings this browser saved, as Penpa+'s "Saved Settings: Clear cookies" does, plus the two this page saves in cookies
-    // of its own. The open page keeps its values; the next load starts from the defaults.
+    // Removes the Penpa+ settings this browser saved, as Penpa+'s "Saved Settings: Clear cookies" does. The open page keeps its values; the next load starts from the defaults.
     // MVP gap: `clearSettings` reports with Penpa+'s popup, which is left out here.
     clearSavedSettings () {
       boardCanvas()
       requireSetterPage('clearSavedSettings')
       withFields(window, { infoMsg: () => {} }, () => UserSettings.clearSettings())
-      deleteCookie(SHORTCUTS_COOKIE)
-      deleteCookie(OUTLINE_COOKIE)
     },
 
     // The link's Tab set, in the order the link gives it, as tools of `listTools()` without a style. Penpa+ names a mode
@@ -2169,7 +2150,7 @@
       return Object.keys(SETTINGS).filter((name) => SETTING_GENRES[name]?.() ?? true)
     },
 
-    // Changes one setting and saves it where Penpa+ saves it, but for draw_edges, which a link sets and nothing saves. An unknown name or a value the setting does not take throws and
+    // Changes one setting and saves it in the settings store, but for draw_edges, which a link sets and nothing saves. An unknown name or a value the setting does not take throws and
     // changes nothing. conflict_detection 2 is "off for this puzzle": Penpa+ keeps it in memory only and turns it back on for
     // the next puzzle it loads, so the Bridge keeps it per puzzle.
     setSetting (name, value) {
@@ -2185,7 +2166,7 @@
         throw new RangeError(`engine.setSetting: ${name} takes one of ${allowed.join(', ')}, got ${JSON.stringify(value)}`)
       }
       UserSettings[name] = value
-      SETTING_SAVERS[name]?.(value)
+      UserSettings.save(name)
       if (name === 'conflict_detection') {
         if (value === CONFLICT_OFF_THIS_PUZZLE) {
           localStorage.setItem(conflictOffKey(), CONFLICT_OFF_FLAG)
