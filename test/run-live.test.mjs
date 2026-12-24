@@ -435,9 +435,9 @@ describe('isCommentOnly (#984)', () => {
 describe('node live/run-live.mjs and comment-only changes (#984)', () => {
   const commentChange = (dir, path) => writeFileSync(join(dir, path), '// two\n')
 
-  for (const [name, path] of [['live/settle.mjs', 'live/settle.mjs'], ['live/page.mjs', 'live/page.mjs'], ['docs/js/class_p.js', 'docs/js/class_p.js']]) {
+  for (const path of ['live/settle.mjs', 'live/page.mjs', 'docs/js/class_p.js']) {
     for (const flags of [[], ['--local']]) {
-      it(`selects no live file for a comment-only change to ${name}${flags.length ? ' locally' : ''}, and names it`, () => {
+      it(`selects no live file for a comment-only change to ${path}${flags.length ? ' locally' : ''}, and names it`, () => {
         const { dir, git } = scratchRepo()
         writeFileSync(join(dir, path), '// one\n')
         if (path.startsWith('live/')) writeFileSync(join(dir, PINS), `import './${path.slice(5)}'\n`)
