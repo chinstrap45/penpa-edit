@@ -160,7 +160,7 @@ const LONG_HEADED = { ...HEADED, title: 'A sixty character title that no narrow 
 const WIDTHS = Array.from({ length: 31 }, (_, i) => 1500 - i * 20)
 const NARROW = 1100
 // Wide enough that a short heading's bar still shows the words.
-const WITH_WORDS = 1320
+const WITH_WORDS = 1360
 
 async function barAt (page, width) {
   await page.setViewportSize({ width, height: 720 })
@@ -169,7 +169,7 @@ async function barAt (page, width) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 
-const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Settings']
+const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Help', 'Settings']
 const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
 
 // At each width, reads the bar with no trial and two deep, and checks the words, the buttons' size and their places stay.
