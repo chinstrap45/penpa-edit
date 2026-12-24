@@ -1,10 +1,10 @@
-// The solve page's welcome dialog (GLOSSARY.md **Welcome**): one dialog on a first visit. Escape or Start solving closes it, and after either it does not show again, across reloads, until Settings
+// The solve page's welcome dialog (GLOSSARY.md **Welcome**): one dialog on a first visit. Escape or Start solving closes it, and after either it does not show again, across reloads, until Help
 // replays it. It is found by role and name, as a solver sees it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { settleTo } from './settle.mjs'
-import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSettings, openSolvePage, pretendHidden, setPageHidden, showSection, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSolvePage, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -23,11 +23,11 @@ async function welcomeShownAfterLoad (page) {
   return welcomeBox(page).count()
 }
 
-async function replayFromSettings (page) {
-  await openSettings(page)
-  await (await showSection(page, 'Help')).getByRole('button', { name: 'Show the welcome' }).click()
+async function replayFromHelp (page) {
+  await page.locator('.ui-bar [data-button="help"]').click()
+  await page.locator('wa-dialog[label="Help"]').getByRole('button', { name: 'Show the welcome' }).click()
   await welcome(page).waitFor()
-  await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
+  await page.getByRole('dialog', { name: 'Help' }).waitFor({ state: 'hidden' })
 }
 
 describe('the welcome dialog on a first visit', () => {
@@ -50,7 +50,7 @@ describe('the welcome dialog on a first visit', () => {
     ].map(([heading, line]) => ({ parts: ['svg', 'h3', 'p'], hidden: 'true', heading, line })))
     assert.equal(new Set(columns.map((column) => column.top)).size, 1, 'side by side')
     assert.equal(await welcomeBox(page).evaluate((host) => Math.round(host.shadowRoot.querySelector('[part~="dialog"]').getBoundingClientRect().width)), 660)
-    assert.equal(await welcomeBox(page).getByText('More tips are in Settings, under Help.').isVisible(), true)
+    assert.equal(await welcomeBox(page).getByText('More tips and every shortcut: press ? or the ? button.').isVisible(), true)
     assert.equal(await startButton(page).count(), 1)
   })
 
@@ -81,7 +81,7 @@ describe('the welcome dialog on a first visit', () => {
 
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, DIGIT_CELL)
-    await replayFromSettings(page)
+    await replayFromHelp(page)
     await page.keyboard.press('1')
     await page.keyboard.press('Escape')
     await welcomeBox(page).waitFor({ state: 'detached' })
@@ -161,11 +161,11 @@ describe('the clock on a first visit (#639)', () => {
     await ranFor(page, resumed + 1)
   })
 
-  it('leaves a clock alone when the welcome is replayed from Settings', async (t) => {
+  it('leaves a clock alone when the welcome is replayed from Help', async (t) => {
     const { context, page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     t.after(() => context.close())
     await ranFor(page, 1)
-    await replayFromSettings(page)
+    await replayFromHelp(page)
     const behind = (await timer(page)).seconds
     assert.equal(behind >= 1, true, `not reset, got ${behind}`)
     await ranFor(page, behind + 1)
@@ -189,7 +189,7 @@ describe('the clock on a first visit (#639)', () => {
   })
 })
 
-describe('Settings', () => {
+describe('the Help sheet', () => {
   it('replays the welcome for a visitor who has seen it', async (t) => {
     const { context, page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     t.after(() => context.close())
@@ -197,7 +197,7 @@ describe('Settings', () => {
     await welcomeBox(page).waitFor({ state: 'detached' })
     await page.reload()
     assert.equal(await welcomeShownAfterLoad(page), 0, 'a visitor who has seen it is not shown it')
-    await replayFromSettings(page)
+    await replayFromHelp(page)
     await page.keyboard.press('Escape')
     await welcomeBox(page).waitFor({ state: 'detached' })
   })

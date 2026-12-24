@@ -18,7 +18,9 @@ const WIDE = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
 const TRIAL_NARROW = { width: 1100, height: 720 }
 // Narrow enough that a two-deep trial cuts a heading, wide enough that the buttons stay full size and some author shows.
-const TRIAL_ROOMY = { width: 1220, height: 720 }
+const TRIAL_ROOMY = { width: 1260, height: 720 }
+// The narrowest round width that keeps LONG_HEADING whole beside a two-deep trial.
+const WIDE_TRIAL = { width: 2000, height: 1080 }
 // desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
 const HEADING_GAP_PX = 12
 // desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
@@ -231,7 +233,7 @@ describe('the top bar on a laptop screen', () => {
   }
 
   it('keeps the heading at the left end, still whole, when a two-deep trial opens (#640)', async () => {
-    const page = await open(LONG_HEADING, WIDE)
+    const page = await open(LONG_HEADING, WIDE_TRIAL)
     const { read: before } = await barState(page)
     assert.equal(near(before.heading.x, before.bar.x + BAR_PADDING_PX), true, 'at the left end with no trial (the premise)')
     await twoDeep(page)
@@ -241,7 +243,7 @@ describe('the top bar on a laptop screen', () => {
     assertClear(read)
   })
 
-  it('cuts a heading beside a two-deep trial at 1220px wide, leaving the buttons full size, and makes it whole again (#624, #640)', async () => {
+  it('cuts a heading beside a two-deep trial at 1260px wide, leaving the buttons full size, and makes it whole again (#624, #640)', async () => {
     const page = await open(LONG_HEADING, TRIAL_ROOMY)
     const whole = await barState(page)
     assert.deepEqual([whole.look.compact, whole.read.titleCut, whole.read.authorCut], [false, false, false], 'whole, beside full-size buttons, with no trial (the premise)')
@@ -289,6 +291,7 @@ describe('the top bar on a laptop screen', () => {
       'Set a puzzle': 'Start a new puzzle on the Setter page',
       Cards: 'Cards',
       'Board coordinates': 'Board coordinates',
+      Help: 'Help ?',
       Settings: 'Settings'
     }
     // Two trials on, so the trial buttons that show only during one are there to hover.
@@ -408,7 +411,7 @@ describe('the top bar on a laptop screen', () => {
   it('has no tooltip on a heading that fits (#630)', async () => {
     const page = await open(LONG_HEADING, TRIAL_NARROW)
     await twoDeep(page)
-    await barAt(page, WIDE)
+    await barAt(page, WIDE_TRIAL)
     assert.equal(await page.locator('.ui-heading').evaluate((node) => getComputedStyle(node).pointerEvents), 'none')
     // A tooltip that does show proves the page is past the welcome's quiet window.
     await hoverUntilTooltip(page, () => barButton(page, 'Settings').hover())

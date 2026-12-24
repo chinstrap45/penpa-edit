@@ -239,6 +239,6 @@ describe('With cards closed the keys still work', () => {
     const { page } = opened
     for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
     await page.keyboard.press('?')
-    await page.getByRole('dialog', { name: 'Keyboard shortcuts' }).waitFor()
+    await page.getByRole('dialog', { name: 'Help' }).waitFor()
   })
 })

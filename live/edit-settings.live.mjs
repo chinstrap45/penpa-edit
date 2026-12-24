@@ -132,18 +132,19 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     assert.equal(await savedSetting(page, 'rulesText'), 18, 'a setting that is not Penpa+\'s stays')
   })
 
-  it('has its own Help list, with no Try and no Penpa+ tip', async () => {
-    await openSettings(page)
-    const help = await showSection(page, 'Help')
-    assert.deepEqual(await help.getByRole('listitem').allTextContents(), [
-      'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
-      'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
+  it('has its own tips in the Help sheet, with no Try and no Penpa+ tip', async () => {
+    await page.locator('.ui-bar [data-button="help"]').click()
+    const sheet = page.locator('wa-dialog[label="Help"][open]')
+    await sheet.waitFor({ state: 'attached' })
+    assert.deepEqual(await sheet.locator('.ui-help-tips li').allTextContents(), [
+      'Recent keeps your last tools.',
       'Mode lists every tool this grid has.',
       'Problem and Solution pick the layer you draw on; Show solution lays the answer over the puzzle.',
       'Share names the puzzle and copies its links; Test solve opens it on the solve page.',
       'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
     ])
-    await closeSettings(page)
+    await page.keyboard.press('Escape')
+    await sheet.waitFor({ state: 'detached' })
   })
 
   it('keeps only the history and leave-the-page rows in Progress', async () => {
@@ -167,9 +168,9 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     await closeSettings(page)
   })
 
-  it('lists the eight sections with Setter and Keyboard in place, and keeps About reachable in a short window', async () => {
+  it('lists the seven sections with Setter and Keyboard in place, and keeps About reachable in a short window', async () => {
     await openSettings(page)
-    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Setter', 'Keyboard', 'Help', 'About'])
+    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Setter', 'Keyboard', 'About'])
     await page.setViewportSize({ width: DESK_SIZE.viewport.width, height: 360 })
     await settleTo(() => page.evaluate(() => Math.round(document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect().height)), 252, '70vh in a short window')
     const aboutTab = page.getByRole('tab', { name: 'About', exact: true })
@@ -179,7 +180,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
       const last = [...document.querySelectorAll('wa-dialog[open] [role="tab"]')].at(-1).getBoundingClientRect()
       return last.top >= box.top - 1 && last.bottom <= box.bottom + 1
     })
-    assert.equal(visible, true, 'About scrolls inside the eight-section rail')
+    assert.equal(visible, true, 'About scrolls inside the seven-section rail')
     assert.equal(await (await showSection(page, 'About')).isVisible(), true)
   })
 })
@@ -191,7 +192,7 @@ describe('the solve page beside the setter settings', () => {
       assert.equal(await barButton(solve.page, 'Tab set').count(), 0)
       assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)
       await openSettings(solve.page)
-      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'Help', 'About'])
+      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'About'])
     } finally {
       await solve.context.close()
     }

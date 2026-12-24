@@ -55,12 +55,22 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())
       await openSettings(page)
-      for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help', 'About']) {
+      for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'About']) {
         await showSection(page, section)
         await page.mouse.move(0, 0)
         await animationsDone(page)
         assert.deepEqual(await contrastViolations(page), [], section)
       }
+    })
+
+    it('holds with the Help sheet open', async (t) => {
+      const { context, page } = await openIn(browser(), theme)
+      t.after(() => context.close())
+      await page.keyboard.press('?')
+      await page.getByRole('dialog', { name: 'Help' }).waitFor()
+      await page.mouse.move(0, 0)
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page), [])
     })
 
     it('holds with the Add or remove rows and columns dialog open', async (t) => {

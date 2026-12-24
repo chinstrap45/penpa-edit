@@ -5,7 +5,7 @@ import { AKARI_SOLVE, linkFromNewBoard, openPenpa, openSettings, openSolvePage, 
 
 const browser = useBrowser()
 
-const TAB_NAMES = ['board', 'checking', 'progress', 'page', 'keyboard', 'help', 'about']
+const TAB_NAMES = ['board', 'checking', 'progress', 'page', 'keyboard', 'about']
 const PART_NAMES = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
 
 const TEXT = { title: 'Lamps', author: 'Chris', rules: 'Place lamps.\nSecond line' }
@@ -18,6 +18,7 @@ const boxesInPage = () => Object.fromEntries(Object.entries({
 const NAMES = [
   ['dialog', 'settings'],
   ['bar', 'top'],
+  ['button', 'help'],
   ['button', 'settings'],
   ...TAB_NAMES.flatMap((name) => [['tab', name], ['tab-panel', name]]),
   ...PART_NAMES.map((name) => ['part', name])
