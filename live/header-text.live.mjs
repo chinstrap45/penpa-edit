@@ -16,10 +16,10 @@ describe('a link\'s Title, Author, Source and Rules', () => {
   before(async () => {
     first = await openPenpa(browser())
     await first.page.evaluate(({ title, author, source, rules }) => {
-      document.getElementById('saveinfotitle').value = title
-      document.getElementById('saveinfoauthor').value = author
-      document.getElementById('saveinfosource').value = source
-      document.getElementById('saveinforules').value = rules
+      pu.share_info.title = title
+      pu.share_info.author = author
+      pu.share_info.source = source
+      pu.share_info.rules = rules
     }, { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES })
     const link = await first.page.evaluate(() => pu.maketext_duplicate())
     second = await openPenpa(browser(), link.slice(link.indexOf('#')))
@@ -31,10 +31,10 @@ describe('a link\'s Title, Author, Source and Rules', () => {
 
   it('come back from a round trip unchanged', async () => {
     const fields = await second.page.evaluate(() => ({
-      title: document.getElementById('saveinfotitle').value,
-      author: document.getElementById('saveinfoauthor').value,
-      source: document.getElementById('saveinfosource').value,
-      rules: document.getElementById('saveinforules').value
+      title: pu.share_info.title,
+      author: pu.share_info.author,
+      source: pu.share_info.source,
+      rules: pu.share_info.rules
     }))
     assert.deepEqual(fields, { title: TITLE, author: AUTHOR, source: SOURCE, rules: RULES })
   })

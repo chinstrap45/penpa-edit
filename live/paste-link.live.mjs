@@ -202,7 +202,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
   const PZPRXS = 'https://pzprxs.vercel.app/p?nurikabe/5/5/1g2g3'
   const unsolvedRows = (page) => page.locator('.ui-unsolved-row')
 
-  const sourceOf = (page) => page.evaluate(() => document.getElementById('saveinfosource').value)
+  const sourceOf = (page) => page.evaluate(() => pu.share_info.source)
   const solveLinkOf = (page) => page.evaluate(() => location.hash)
 
   // Types a 7 in the board's middle cell and saves the progress.

@@ -194,6 +194,8 @@ class Puzzle {
         this.undoredo_counter = 0;
         this.loop_counter = false;
         this.rules = "";
+        // caneff: the Share fields' text; a new puzzle keeps the last one's, as the form that held it did (#915)
+        this.share_info = { title: "", author: "", source: "", rules: "", message: "", solver: "", ...globalThis.pu?.share_info };
         this.gridmax = {
             'square': 100,
             'hex': 20,
@@ -1493,11 +1495,11 @@ class Puzzle {
         let fontSize = 16;
         let fontLineSize = fontSize * 1.2;
         gif_ctx.font = "bold " + fontSize + "px sans-serif";
-        let puzzleTitle = 'Title: ' + document.getElementById("saveinfotitle").value;
-        let puzzleRules = document.getElementById("saveinforules").value;
+        let puzzleTitle = 'Title: ' + this.share_info.title;
+        let puzzleRules = this.share_info.rules;
         let puzzleTitleLines = this.splitTextLines(gif_ctx, puzzleTitle, main_c.offsetWidth);
         let puzzleRulesLines = this.splitTextLines(gif_ctx, puzzleRules, main_c.offsetWidth);
-        let puzzleAuthor = ('Author: ' + document.getElementById("saveinfoauthor").value).split(",");
+        let puzzleAuthor = ('Author: ' + this.share_info.author).split(",");
         var puzzletext;
         if (document.getElementById("nb_title1").checked && document.getElementById("nb_rules1").checked) {
             puzzletext = puzzleTitleLines.concat(puzzleAuthor.concat(puzzleRulesLines));
@@ -1981,18 +1983,18 @@ class Puzzle {
             this.sudoku[0].toString() + "," + this.sudoku[1].toString() + "," + this.sudoku[2].toString() + "," + this.sudoku[3].toString();
 
         // Puzzle title
-        let titleinfo = document.getElementById("saveinfotitle").value;
+        let titleinfo = this.share_info.title;
         text += "," + "Title: " + HEADER_TEXT.line.encode(titleinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Puzzle author
-        let authorinfo = document.getElementById("saveinfoauthor").value;
+        let authorinfo = this.share_info.author;
         text += "," + "Author: " + HEADER_TEXT.line.encode(authorinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Puzzle Source
-        text += "," + HEADER_TEXT.line.encode(document.getElementById("saveinfosource").value); // caneff: a comma shifts the header, so Source is escaped too (#21)
+        text += "," + HEADER_TEXT.line.encode(this.share_info.source); // caneff: a comma shifts the header, so Source is escaped too (#21)
 
         // Puzzle Rules
-        let ruleinfo = document.getElementById("saveinforules").value;
+        let ruleinfo = this.share_info.rules;
         text += "," + HEADER_TEXT.rules.encode(ruleinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Border button status
@@ -2160,7 +2162,7 @@ class Puzzle {
         if (this.mmode === "solve") {
             text += "\n" + false;
         } else {
-            let custom_message = document.getElementById("custom_message").value;
+            let custom_message = this.share_info.message;
             text += "\n" + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F');
         }
 
@@ -2249,7 +2251,7 @@ class Puzzle {
         text += this.__export_checker_shared();
 
         // Custom Answer Message
-        let custom_message = document.getElementById("custom_message").value;
+        let custom_message = this.share_info.message;
         text += "\n" + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F');
 
         for (var i = 0; i < COMPRESS_SUB.length; i++) {
@@ -2311,7 +2313,7 @@ class Puzzle {
 
         // Custom Answer Message
         if (type === "answercheck") {
-            let custom_message = document.getElementById("custom_message").value;
+            let custom_message = this.share_info.message;
             text += "\n" + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F');
         } else {
             text += "\n" + false;
@@ -2396,7 +2398,7 @@ class Puzzle {
 
         // puzzle info
         var puzzle_info = encrypt_data(JSON.stringify({
-            'sname': document.getElementById('saveinfosolver').value,
+            'sname': this.share_info.solver,
             'stime': sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths'])
         }));
 
@@ -13476,7 +13478,7 @@ class Puzzle {
         }
         let message = "";
         if (newly_solved) {
-            message = DOMPurify.sanitize(document.getElementById("custom_message").value);
+            message = DOMPurify.sanitize(this.share_info.message);
             if (message == "" || message.includes("http-equiv=")) {
                 message = Identity.solveDefaultMessage;
             }

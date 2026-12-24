@@ -11,10 +11,10 @@ function import_puzzlink (url) {
   const space_ids = ['nb_space1', 'nb_space2', 'nb_space3', 'nb_space4']
   const space = space_ids.map(id => document.getElementById(id).value)
   const tab_settings = UserSettings.tab_settings
-  const source = document.getElementById('saveinfosource').value
+  const source = previous.share_info.source
   const restoreInputs = () => {
     space_ids.forEach((id, i) => { document.getElementById(id).value = space[i] })
-    document.getElementById('saveinfosource').value = source
+    previous.share_info.source = source
   }
   try {
     puzzlink_check_size(url)

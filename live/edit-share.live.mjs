@@ -115,7 +115,7 @@ describe('the Setter page\'s Share dialog', () => {
     const solve = await openSolvePage(browser(), hashOf(link))
     try {
       assert.deepEqual(await solve.page.evaluate(() => engine.getInfo()), { title: TITLE, author: AUTHOR, rules: RULES })
-      assert.equal(await solve.page.evaluate(() => document.getElementById('saveinfosource').value), SOURCE)
+      assert.equal(await solve.page.evaluate(() => pu.share_info.source), SOURCE)
     } finally {
       await solve.context.close()
     }

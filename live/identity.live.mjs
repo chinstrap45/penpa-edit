@@ -68,7 +68,7 @@ describe('the puzzle title', () => {
   it('ends the tab title with the site name, not Penpa+', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     t.after(() => context.close())
-    const title = await page.evaluate(() => { document.getElementById('saveinfotitle').value = 'Mine'; update_title(); return document.title })
+    const title = await page.evaluate(() => { pu.share_info.title = 'Mine'; update_title(); return document.title })
     assert.equal(title, `Mine - ${SITE_NAME}`)
   })
 })

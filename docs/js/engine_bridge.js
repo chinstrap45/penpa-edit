@@ -1149,9 +1149,8 @@
   }
 
   const LAYER_QA = { problem: 'pu_q', solution: 'pu_a' }
-  // The puzzle's text fields, by the Bridge's names, with the box of Penpa+'s Share form each is kept in, where load() puts it.
-  const SHARE_FIELDS = { title: 'saveinfotitle', author: 'saveinfoauthor', source: 'saveinfosource', rules: 'saveinforules', message: 'custom_message' }
-  const shareField = (key) => document.getElementById(SHARE_FIELDS[key]).value
+  // The puzzle's text fields, by the Bridge's names, which are also their keys in `pu.share_info`.
+  const SHARE_FIELDS = ['title', 'author', 'source', 'rules', 'message']
 
   function requireSetterPage (call) {
     if (!setterPage) {
@@ -1384,8 +1383,8 @@
 
   // Penpa+ keeps these fields across a new board, since it is the same document; a puzzle of its own starts without the last one's.
   function resetPuzzleFields () {
-    for (const id of Object.values(SHARE_FIELDS)) {
-      document.getElementById(id).value = ''
+    for (const key of SHARE_FIELDS) {
+      pu.share_info[key] = ''
     }
     answerCheckBoxes().forEach((box) => { box.checked = false })
   }
@@ -1493,23 +1492,22 @@
     },
 
     // The Setter page's Share fields, as values: `genres` are tags from `listGenres()`, and `message` is what a solver who finishes is told.
-    // MVP gap: read from the fields where load() puts them.
     getShareInfo () {
       boardCanvas()
       requireSetterPage('getShareInfo')
-      return { ...engine.getInfo(), source: shareField('source'), genres: [...pu.user_tags], message: shareField('message') }
+      return { ...engine.getInfo(), source: pu.share_info.source, genres: [...pu.user_tags], message: pu.share_info.message }
     },
 
     // Writes the fields `values` names (the keys of `getShareInfo()`'s result), leaving the others, and keeps the puzzle in Saved puzzles.
-    // MVP gap: writes the fields where load() puts them, and the genre through Penpa+'s `set_genre_tags`.
+    // MVP gap: writes the genre through Penpa+'s `set_genre_tags`.
     setShareInfo (values) {
       boardCanvas()
       requireSetterPage('setShareInfo')
       for (const [key, value] of Object.entries(values)) {
         if (key === 'genres') {
           set_genre_tags(value)
-        } else if (Object.hasOwn(SHARE_FIELDS, key)) {
-          document.getElementById(SHARE_FIELDS[key]).value = value
+        } else if (SHARE_FIELDS.includes(key)) {
+          pu.share_info[key] = value
         } else {
           throw new RangeError(`engine.setShareInfo: unknown field ${key}`)
         }
@@ -1543,7 +1541,7 @@
         // The Paste page has no board to keep.
         return { message: failure.replace(/\s*The board is unchanged\./, '') }
       }
-      document.getElementById(SHARE_FIELDS.title).value = puzzlinkTitle(link)
+      pu.share_info.title = puzzlinkTitle(link)
       const solve = pu.maketext_solve()
       return { data: solve.slice(solve.indexOf('#')) }
     },
@@ -2569,10 +2567,10 @@
     },
 
     // The puzzle's text as the link carries it: Title, Author and Rules, plain text.
-    // MVP gap: read from the Share form's fields, where load() puts them.
     getInfo () {
       boardCanvas()
-      return { title: shareField('title'), author: shareField('author'), rules: shareField('rules') }
+      const { title, author, rules } = pu.share_info
+      return { title, author, rules }
     }
   }
 

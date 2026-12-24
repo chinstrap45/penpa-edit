@@ -6,6 +6,8 @@
 // text. `handler`, when given, names the method of `class_p.js` the change is in, and `find` is searched for in that
 // method alone. `audit` names the finding of `research/fork-audit-2026-11.md` whose fix the plant undoes.
 //
+// `SHARE_PLANTS`, for the readers of the Share fields, are caught by `live/share-fields.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -536,6 +538,83 @@ export async function hunt (browser, plant, ids, { lanes = 1, read = { recording
   }, () => caught || error)
   return { caught, why, error, replayed }
 }
+
+// Planted bugs in the readers of the Share fields on Puzzle, each caught by the `scenario` of `live/share-fields.live.mjs`
+// it names rather than by a recording, so `npm run measure` does not hunt them.
+export const SHARE_PLANTS = [
+  {
+    id: 'file-name-ignores-the-title',
+    bug: 'the download file name leaves out the title',
+    file: 'general.js',
+    find: 'let name = \'penpa-\' + author + \'-\' + title;',
+    replace: 'let name = \'penpa-\' + author + \'-\';',
+    scenario: 'file name'
+  },
+  {
+    id: 'shortcut-has-no-name',
+    bug: 'a Linux shortcut file is named without the title',
+    file: 'general.js',
+    find: 'var puzTitle = pu.share_info.title;',
+    replace: 'var puzTitle = \'\';',
+    scenario: 'desktop shortcut'
+  },
+  {
+    id: 'picture-has-no-title',
+    bug: 'the picture with text leaves out the title',
+    file: 'class_p.js',
+    find: '\'Title: \' + this.share_info.title',
+    replace: '\'Title: \'',
+    scenario: 'picture with text'
+  },
+  {
+    id: 'picture-has-no-author',
+    bug: 'the picture with text leaves out the author',
+    file: 'class_p.js',
+    find: '(\'Author: \' + this.share_info.author)',
+    replace: '(\'Author: \')',
+    scenario: 'picture with text'
+  },
+  {
+    id: 'picture-has-no-rules',
+    bug: 'the picture with text leaves out the rules',
+    file: 'class_p.js',
+    find: 'let puzzleRules = this.share_info.rules;',
+    replace: 'let puzzleRules = \'\';',
+    scenario: 'picture with text'
+  },
+  {
+    id: 'new-board-drops-the-fields',
+    bug: 'a new board loses the Share fields',
+    file: 'class_p.js',
+    find: ', ...globalThis.pu?.share_info };',
+    replace: ' };',
+    scenario: 'a new board keeps them'
+  },
+  {
+    id: 'replay-has-no-solver',
+    bug: 'a replay link leaves out the solver\'s name',
+    file: 'class_p.js',
+    find: '\'sname\': this.share_info.solver,',
+    replace: '\'sname\': \'\',',
+    scenario: 'replay solver name'
+  },
+  {
+    id: 'genre-ignores-the-title',
+    bug: 'an old link gets no genre from its title',
+    file: 'general.js',
+    find: 'let title = pu.share_info.title;',
+    replace: 'let title = \'\';',
+    scenario: 'genre from title'
+  },
+  {
+    id: 'solved-shows-default-message',
+    bug: 'a solver is told the default message, not the setter\'s',
+    file: 'class_p.js',
+    find: 'DOMPurify.sanitize(this.share_info.message)',
+    replace: 'DOMPurify.sanitize(\'\')',
+    scenario: 'solved message'
+  }
+]
 
 // Planted bugs in the calls that pick a mode's sub-mode and style, each caught by the `scenario` of
 // `live/mode-values.live.mjs` or `mode-values-engine.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.

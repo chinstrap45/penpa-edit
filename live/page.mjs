@@ -277,9 +277,9 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
   for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = outsideClues.length ? 1 : 0
   create_newboard()
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
+  pu.share_info.title = title
+  pu.share_info.author = author
+  pu.share_info.rules = rules
   UserSettings.tab_settings = tabs
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))
@@ -334,8 +334,8 @@ export const titledNumberLink = (browser, title, author) => withPage(browser, ''
   create_newboard()
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
+  pu.share_info.title = title
+  pu.share_info.author = author
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))
 }, { given: GIVEN_CELL, answer: ANSWER_CELL, title, author }))
@@ -423,7 +423,7 @@ export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } =
   document.getElementById('nb_size2').value = size
   create_newboard()
   if (names) UserSettings.tab_settings = names
-  if (rules) document.getElementById('saveinforules').value = rules
+  if (rules) pu.share_info.rules = rules
   if (drawEdges) UserSettings.draw_edges = true
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))

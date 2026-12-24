@@ -21,9 +21,9 @@ function linksInPage ({ title, author, rules }) {
   document.getElementById('nb_size1').value = 6
   document.getElementById('nb_size2').value = 6
   create_newboard()
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
+  pu.share_info.title = title
+  pu.share_info.author = author
+  pu.share_info.rules = rules
   const hash = (url) => url.slice(url.indexOf('#'))
   return { edit: hash(pu.maketext()), solve: hash(pu.maketext_solve()) }
 }

@@ -18,12 +18,12 @@ const OTHER_CELL = 2
 const SHADED_CELL = 3
 const TYPED_DIGIT = '3'
 // The header escapes comma, &, = and a line break in a link; no HTML, since only the fork reads it back as typed and upstream's reader would turn it into elements.
-const HEADER = { saveinfotitle: 'Title, 1 = 2', saveinfoauthor: 'Setter, A=B 5%', saveinfosource: 'https://example.test/?a=1&b=2', saveinforules: 'Rule 1\nline2, x=y' }
+const HEADER = { title: 'Title, 1 = 2', author: 'Setter, A=B 5%', source: 'https://example.test/?a=1&b=2', rules: 'Rule 1\nline2, x=y' }
 const FORK_ONLY_GLOBAL = 'header_text_to_html'
 
 function decorateBoardInPage ({ cells, header }) {
   pu.pu_q.surface[pu.centerlist[cells.shaded]] = 1
-  for (const [id, value] of Object.entries(header)) document.getElementById(id).value = value
+  Object.assign(pu.share_info, header)
   return { centers: pu.centerlist.slice(0, cells.shaded + 1), given: pu.pu_q.number, answer: pu.pu_a.number }
 }
 
@@ -34,14 +34,15 @@ async function storedProgressInPage () {
   return stored.slice(stored.indexOf('#'))
 }
 
-function readBoardInPage ({ headerIds, forkOnlyGlobal }) {
+// Upstream keeps the header in the Share form's boxes, the fork on Puzzle.
+function readBoardInPage ({ headerKeys, forkOnlyGlobal }) {
   return {
     given: pu.pu_q.number,
     shaded: pu.pu_q.surface,
     solution: pu.solution,
     mode: pu.mmode,
     comp: pu.comp,
-    header: Object.fromEntries(headerIds.map((id) => [id, document.getElementById(id).value])),
+    header: Object.fromEntries(headerKeys.map((key) => [key, pu.share_info ? pu.share_info[key] : document.getElementById(`saveinfo${key}`).value])),
     forkOnlyGlobalDefined: typeof globalThis[forkOnlyGlobal] !== 'undefined'
   }
 }
@@ -52,7 +53,7 @@ async function openAndRead (pageUrl, hash) {
     if (pageUrl) await opened.page.addScriptTag({ path: RECORDER })
     const givens = await settle(() => opened.page.evaluate(() => Object.keys(pu.pu_q.number).length), 1)
     assert.equal(givens, 1, 'the given has loaded')
-    const board = await opened.page.evaluate(readBoardInPage, { headerIds: Object.keys(HEADER), forkOnlyGlobal: FORK_ONLY_GLOBAL })
+    const board = await opened.page.evaluate(readBoardInPage, { headerKeys: Object.keys(HEADER), forkOnlyGlobal: FORK_ONLY_GLOBAL })
     const state = canonicalState(await opened.page.evaluate(readEngineState))
     return { board, state }
   } finally {
