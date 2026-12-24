@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { BAR_PADDING_PX, BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
-import { barButton, cellSize, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
+import { barButton, cellSize, hoverUntilTooltip, NO_TOOLTIP_MS, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { itKeepsControlsClearOfHeading, linkFor, LONG_HEADING, overlapping, readBarInPage, TYPICAL_WINDOW } from './sweep-cases.mjs'
 
@@ -23,8 +23,6 @@ const TRIAL_ROOMY = { width: 1220, height: 720 }
 const HEADING_GAP_PX = 12
 // desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
 const MIN_AUTHOR_PX = 60
-// Longer than a tooltip takes to show.
-const NO_TOOLTIP_MS = 600
 const HEAD_MAX_PX = 30
 
 const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n') }
@@ -254,7 +252,7 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(near(read.heading.x, read.bar.x + BAR_PADDING_PX), true, `at the left end: ${JSON.stringify(read.heading)}`)
     assertClear(read)
     assert.deepEqual(read.controls.filter((c) => c.x + c.w > read.bar.x + read.bar.w + SLACK_PX).map((c) => c.name), [], 'and every control is on screen')
-    await page.locator('.ui-heading').hover()
+    await hoverUntilTooltip(page, () => page.locator('.ui-heading').hover())
     await settleTo(() => shownTooltips(page), [`${LONG_HEADING.title} by ${LONG_HEADING.author}`], 'the whole heading on hover')
     await barButton(page, 'Discard all').click()
     await settleTo(async () => (await barState(page)).read.titleCut, false, 'whole again')
@@ -273,7 +271,7 @@ describe('the top bar on a laptop screen', () => {
   it('shows each top-bar button\'s label on hover, with its shortcut, and the current one after it changes', async () => {
     const page = await open(LONG_RULES_PUZZLE, LAPTOPS[1])
     const hoverLabel = async (name, label) => {
-      await barButton(page, name).hover()
+      await hoverUntilTooltip(page, () => barButton(page, name).hover())
       return settle(() => shownTooltips(page), [label])
     }
     const want = {
@@ -333,7 +331,7 @@ describe('the top bar on a laptop screen', () => {
       assert.equal(await page.locator('.ui-title').evaluate((node) => getComputedStyle(node).textOverflow), 'ellipsis')
       assert.equal(await page.getByRole('heading', { level: 1 }).textContent(), TOO_LONG.title, 'the h1 keeps its whole text')
       assert.equal(await page.locator('.ui-author').textContent(), `by ${TOO_LONG.author}`)
-      await hoverHeading(page)
+      await hoverUntilTooltip(page, () => hoverHeading(page))
       await settleTo(() => shownTooltips(page), [WHOLE_HOVER], 'the hover shows both in full')
     })
   }
@@ -347,7 +345,7 @@ describe('the top bar on a laptop screen', () => {
     assert.equal(read.titleCut, false, 'the title is whole')
     assert.equal(read.authorCut, true, 'the author is cut')
     assert.equal(read.authorWidth > 0, true, 'and some of it shows')
-    await hoverHeading(page)
+    await hoverUntilTooltip(page, () => hoverHeading(page))
     await settleTo(() => shownTooltips(page), [`Long rules by ${author}`], 'the hover shows both in full')
   })
 
@@ -386,7 +384,7 @@ describe('the top bar on a laptop screen', () => {
     assertClear(closed)
     assert.equal(closed.heading.w > narrow.heading.w, true, `${closed.heading.w}px with the trial closed, ${narrow.heading.w}px with it open`)
     await barAt(page, TRIAL_NARROW)
-    await hoverHeading(page)
+    await hoverUntilTooltip(page, () => hoverHeading(page))
     await settleTo(async () => (await shownTooltips(page)).length, 1, 'a cut heading has a tooltip')
     const wide = await barAt(page, HUGE)
     await settleTo(() => shownTooltips(page), [], 'which goes when the heading is whole under a still pointer')
@@ -412,6 +410,8 @@ describe('the top bar on a laptop screen', () => {
     await twoDeep(page)
     await barAt(page, WIDE)
     assert.equal(await page.locator('.ui-heading').evaluate((node) => getComputedStyle(node).pointerEvents), 'none')
+    // A tooltip that does show proves the page is past the welcome's quiet window.
+    await hoverUntilTooltip(page, () => barButton(page, 'Settings').hover())
     await hoverHeading(page)
     // A "nothing happened" check.
     await sleep(NO_TOOLTIP_MS)
@@ -507,7 +507,7 @@ describe('the desk on a laptop screen', () => {
     const want = { Board: { 'Zoom out': 'Zoom out', 'Zoom in': 'Zoom in', Fit: 'Fit board' }, Rules: { 'Smaller rules text': 'Smaller rules text', 'Bigger rules text': 'Bigger rules text' } }
     for (const [card, labels] of Object.entries(want)) {
       for (const [name, label] of Object.entries(labels)) {
-        await page.getByRole('region', { name: card }).getByRole('button', { name, exact: true }).hover()
+        await hoverUntilTooltip(page, () => page.getByRole('region', { name: card }).getByRole('button', { name, exact: true }).hover())
         await settleTo(() => shownTooltips(page), [label], `hovering ${card}'s ${name}`)
       }
     }

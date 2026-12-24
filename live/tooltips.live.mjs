@@ -2,7 +2,7 @@
 // as the keys' names joined by "+" (#629).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, computedColour, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -30,7 +30,7 @@ async function open (t, options) {
 async function hoverTooltip (page, target) {
   await page.mouse.move(0, 0)
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
-  await target.hover({ force: true })
+  await hoverUntilTooltip(page, () => target.hover({ force: true }))
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   await animationsDone(page)
   return page.locator('wa-tooltip[open]')
@@ -124,6 +124,43 @@ describe('the solve page\'s tooltips', () => {
       const names = await spokenNames(page)
       assert.ok(names.includes(spoken), `${spoken} is in ${names.filter(Boolean).join(' | ')}`)
     }
+  })
+
+  // Both close with the focus handed back to what opened them and the pointer still on it.
+  const CLOSED = {
+    'the Settings dialog': async (page) => {
+      await openSettings(page)
+      await closeSettings(page)
+    },
+    'the Cards menu': async (page) => {
+      await openCardsMenu(page)
+      // An Escape before the menu has taken the focus leaves no hand-back to check.
+      await settleTo(() => page.evaluate(() => document.activeElement.localName), 'wa-dropdown-item')
+      await page.keyboard.press('Escape')
+      await page.locator('wa-dropdown-item').first().waitFor({ state: 'hidden' })
+    }
+  }
+  for (const [name, openAndClose] of Object.entries(CLOSED)) {
+    it(`shows no tooltip once ${name} has closed`, async (t) => {
+      const page = await open(t)
+      // A tooltip that does show proves the page is past the welcome's quiet window.
+      await hoverTooltip(page, barButton(page, 'Try'))
+      await openAndClose(page)
+      // A "nothing happened" check.
+      await new Promise((resolve) => setTimeout(resolve, NO_TOOLTIP_MS))
+      assert.equal(await page.locator('wa-tooltip[open]').count(), 0)
+    })
+  }
+
+  it('shows a tooltip again on a hover after the dialog has closed', async (t) => {
+    const page = await open(t)
+    await openSettings(page)
+    await closeSettings(page)
+    await page.mouse.move(0, 0)
+    // The quiet window is the rule under test, so it is waited out and then hovered once. Load only makes the wait longer.
+    await new Promise((resolve) => setTimeout(resolve, NO_TOOLTIP_MS))
+    await barButton(page, 'Try').hover()
+    await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   })
 
   it('says what Try does', async (t) => {

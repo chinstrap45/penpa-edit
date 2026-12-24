@@ -18,8 +18,8 @@ export function memoryStorage (stored = {}) {
 // Runs `scripts` (paths under `docs/`) in a fresh global holding `globals`, and returns it with the console's warnings.
 export function loadScripts (scripts, globals = {}) {
   const warnings = []
-  // `ui-kit.js` makes a canvas as it loads, and `settings_store.js` reads the cookies (#914).
-  const document = { cookie: '', createElement: () => ({ getContext: () => null }) }
+  // `ui-kit.js` makes a canvas and listens for closing dialogs as it loads, and `settings_store.js` reads the cookies (#914).
+  const document = { cookie: '', createElement: () => ({ getContext: () => null }), addEventListener: () => {} }
   // `ui-kit.js` reads what a reload left for the next page (#724) as it loads.
   const sandbox = { console: { warn: (message) => warnings.push(message) }, document, sessionStorage: memoryStorage(), ...globals }
   sandbox.window = sandbox

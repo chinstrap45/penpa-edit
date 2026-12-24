@@ -103,6 +103,7 @@ describe('the contrast check', () => {
     const { context, page } = await openIn(browser(), 'light')
     t.after(() => context.close())
     await openSettings(page)
+    await showSection(page, 'Board')
     await animationsDone(page)
     await page.addStyleTag({ content: 'wa-dialog[open] .ui-help { color: #ddd !important; }' })
     const found = await contrastViolations(page)
