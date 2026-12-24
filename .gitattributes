@@ -37,6 +37,7 @@ docs/ui/** merge=ours
 test/ui-boundary.test.mjs merge=ours
 test/recordings.test.mjs merge=ours
 test/use-browser.test.mjs merge=ours
+test/live-harness.test.mjs merge=ours
 test/snapshots.test.mjs merge=ours
 test/settings-store.test.mjs merge=ours
 test/constraints.test.mjs merge=ours
