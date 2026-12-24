@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { BAR_PADDING_PX, BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
 import { barButton, cellSize, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { itKeepsControlsClearOfHeading, linkFor, LONG_HEADING, overlapping, readBarInPage, TYPICAL_LAPTOP } from './sweep-cases.mjs'
+import { itKeepsControlsClearOfHeading, linkFor, LONG_HEADING, overlapping, readBarInPage, TYPICAL_WINDOW } from './sweep-cases.mjs'
 
 const browser = useBrowser()
 
@@ -127,7 +127,7 @@ describe('the top bar on a laptop screen', () => {
 
   for (const viewport of LAPTOPS) {
     // The typical file's case.
-    if (viewport.width === TYPICAL_LAPTOP.width) continue
+    if (viewport.width === TYPICAL_WINDOW.width) continue
     itKeepsControlsClearOfHeading(open, viewport)
   }
 
