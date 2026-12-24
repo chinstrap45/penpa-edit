@@ -112,3 +112,19 @@ under the budget.
 - A finer selection rule: #856 is `wontfix`, and outside practice (Meta, Google TAP, Microsoft TIA in
   `research/e2e-test-cost-practices-2026-12.md`) agrees selection is near its limit for a UI change.
 - A move to `@playwright/test`: its context reuse does what `openReloader` already does (the research note, § 4).
+
+## Watching phase 1 (#969, #970)
+
+#970 (strict off) merged as 3afa3775 and #969 (local seam narrowed) as 99ceef6a, on 2026-12-23 at 21:06 local. The
+baseline below is read from the same sources, over the 7 days before that time:
+
+| Measure | Baseline | Source |
+| --- | --- | --- |
+| Local seam runs (not `--list`) | 147 runs, 8,456 CPU-minutes, mean 57.5 | `journalctl --user`, `seam-penpa-*` scopes |
+| Local runs over 30 CPU-minutes | 63, max 237 CPU-minutes, peak 5.0 GB | same |
+| CI runs per PR branch | 1.39 (and 3-4 on the PRs strict made BEHIND, e.g. #929-#932) | `gh run list --workflow ci.yml --event pull_request` |
+
+What to expect: local runs over 30 CPU-minutes fall toward zero (#969's live check), since only a change to the engine
+side still made the local seam run the full set, and #969 removes that; CI runs per PR fall to about 1 (#970).
+CI's per-PR live set does not change in phase 1: the first two PRs after it (#977, #981) still ran the full set (157
+and 158 files), as the engine-side rule says; phases 2-3 of spec #968 cut that.
