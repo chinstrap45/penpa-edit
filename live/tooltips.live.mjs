@@ -134,6 +134,8 @@ describe('the solve page\'s tooltips', () => {
     },
     'the Cards menu': async (page) => {
       await openCardsMenu(page)
+      // An Escape before the menu has taken the focus leaves no hand-back to check.
+      await settleTo(() => page.evaluate(() => document.activeElement.localName), 'wa-dropdown-item')
       await page.keyboard.press('Escape')
       await page.locator('wa-dropdown-item').first().waitFor({ state: 'hidden' })
     }
