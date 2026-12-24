@@ -304,20 +304,23 @@
     picker.addEventListener('change', async () => {
       const [file] = picker.files
       picker.value = ''
+      fileProblem.hidden = true
       if (!file) {
         return
       }
       try {
         settingsStore.write(readSettingsFile(await file.text()))
       } catch (e) {
-        fileNote.textContent = e.message
+        fileProblem.textContent = e.message
+        fileProblem.hidden = false
         return
       }
       location.reload()
     })
     const importButton = el('wa-button', { size: 's' }, ['Import settings'])
     importButton.addEventListener('click', () => picker.click())
-    const fileRow = el('div', { class: 'ui-setting ui-setting-buttons' }, [exportButton, importButton, picker, fileNote])
+    const fileProblem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
+    const fileRow = el('div', { class: 'ui-setting' }, [el('div', { class: 'ui-setting-buttons' }, [exportButton, importButton, picker, fileNote]), fileProblem])
 
     const keyboardRows = [control(SHORTCUTS_ROW),
       el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton])]
@@ -375,6 +378,7 @@
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       fileNote.textContent = ''
+      fileProblem.hidden = true
       setter?.reset()
       theme.value = engine.getThemeChoice()
       brightness.value = String(getBrightness())

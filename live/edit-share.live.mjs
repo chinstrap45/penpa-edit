@@ -281,12 +281,18 @@ describe('the Setter page\'s Share dialog', () => {
   it('says so when the clipboard is not allowed for the Discord link', async () => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await discordButton().click()
-    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not copy the Discord link: blocked')
+    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'This browser did not let the page copy the Discord link. Copy it from here:')
+    assert.equal(await shareDialog(page).getByRole('alert').getAttribute('class'), 'ui-form-problem ui-share-problem', 'the problem line\'s look')
+    assert.match(await shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).inputValue(), /^\[.*\]\(<.*>\)$/)
   })
 
   it('says so when the clipboard is not allowed', async () => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await copyButton(page, 'edit').click()
-    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not copy the edit link: blocked')
+    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'This browser did not let the page copy the edit link. Copy it from here:')
+    assert.equal(await shareDialog(page).getByRole('alert').getAttribute('class'), 'ui-form-problem ui-share-problem', 'the problem line\'s look')
+    assert.match(await shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).inputValue(), /penpa|github/)
+    await settleTo(() => shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).evaluate((node) =>
+      node.getRootNode().activeElement === node && node.selectionStart === 0 && node.selectionEnd === node.value.length), true, 'the link is selected')
   })
 })

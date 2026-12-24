@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady } = window.uiKit
+  const { dialogAsked, el, onDeskReady } = window.uiKit
 
   const BLUE = 'var(--ui-accent)'
   const LIGHT_BLUE = 'oklch(0.6 0.13 255)'
@@ -86,7 +86,8 @@
     }
 
     window.solveWelcome = { start }
-    if (settingsStore.get('welcomeSeen') !== true) {
+    // A dialog asked for across a reload is not covered; the welcome waits for the next visit.
+    if (settingsStore.get('welcomeSeen') !== true && dialogAsked === null) {
       settingsStore.set('welcomeSeen', true)
       start(engine.holdClock())
     }

@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { DIALOG, dialogAsked, el, floatingNotice, onDeskReady, textButton } = window.uiKit
 
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -19,11 +19,7 @@
       dialog.open = true
     })
 
-    const notice = el('div', { class: 'ui-saved-notice', role: 'alert', hidden: '' })
-    const noticeText = el('span')
-    const dismiss = el('wa-button', { appearance: 'plain', size: 's' }, ['Dismiss'])
-    dismiss.addEventListener('click', () => { notice.hidden = true })
-    notice.append(noticeText, dismiss)
+    const notice = floatingNotice()
 
     function thumbnail (id) {
       const box = el('span', { class: 'ui-saved-thumb' })
@@ -57,11 +53,12 @@
 
     // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.
     saved.onChange(() => { if (dialog.open) render() })
-    saved.onNotice((text) => {
-      noticeText.textContent = text
-      notice.hidden = false
-    })
+    saved.onNotice(notice.show)
     bar.append(openButton.node)
-    bar.after(dialog, notice)
+    bar.after(dialog, notice.node)
+    if (dialogAsked === DIALOG.savedPuzzles) {
+      render()
+      dialog.open = true
+    }
   })
 })()

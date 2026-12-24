@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, closeSettings, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
 
 // The `file` field of a Settings file (#845).
 const TAG = 'Penpa (chinstrap45 fork) settings'
@@ -146,7 +146,7 @@ describe('the Settings file (#845)', () => {
       const before = await entries(page)
       const cookies = await page.evaluate(() => document.cookie)
       await importFile(page, text, { reloads: false })
-      await page.locator('wa-dialog[open] .ui-settings-note[role=status]', { hasText: message }).waitFor()
+      await page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: message }).waitFor()
       assert.deepEqual(await entries(page), before)
       assert.equal(await page.evaluate(() => document.cookie), cookies)
       assert.equal(await isDark(page), true)
@@ -154,4 +154,16 @@ describe('the Settings file (#845)', () => {
       await context.close()
     })
   }
+
+  it('drops a refused file\'s message when Settings is opened again', async () => {
+    const { context, page } = await open()
+    await importFile(page, '{', { reloads: false })
+    const problem = page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: 'not JSON' })
+    await problem.waitFor()
+    await closeSettings(page)
+    await openSettings(page)
+    await showSection(page, 'Page')
+    assert.equal(await problem.isVisible(), false)
+    await context.close()
+  })
 })

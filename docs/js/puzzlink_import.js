@@ -1,6 +1,6 @@
 // Ours: wraps puzzlink.js's decode_puzzlink so a failed import keeps the current board (#18).
 
-/* global pu:writable, panel_pu, UserSettings, PenpaText, DOMPurify, errorMsg, decode_puzzlink */
+/* global pu:writable, panel_pu, UserSettings, PenpaText, errorMsg, decode_puzzlink */
 // The snake_case names are the ones upstream's scripts call and define, so they stay.
 /* eslint-disable camelcase */
 
@@ -26,7 +26,8 @@ function import_puzzlink (url) {
     pu.reset_frame()
     panel_pu.draw_panel()
     pu.mode_qa(pu.mode.qa)
-    errorMsg(PenpaText.get('puzzlink_import_failed') + '<br>' + DOMPurify.sanitize(String(e)))
+    console.warn('puzz.link import failed:', e)
+    errorMsg(PenpaText.get('puzzlink_import_failed'))
     return false
   }
 }

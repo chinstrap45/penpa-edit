@@ -1,6 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. The UI files (docs/ui/) never name `pu`,
 // `UserSettings` or a legacy element id; this file does, once, and each call that has to read Penpa+'s internals
 // says why (MVP gap). It must load after general.js and before main.js's onload runs boot().
+/* global PROGRESS_SAVE_FAILED -- progress_autosave.js defines it */
 (function () {
   'use strict'
 
@@ -635,7 +636,8 @@
         const caught = keyHandler !== null && keyHandler(e)
         if (endsHold(e)) {
           endHolds()
-        } else if (!caught) {
+        } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
+          // With no puzzle there is no board for a key to act on, so the browser's own keys apply.
           return passToPenpa(penpaListener, this, e)
         }
       }
@@ -879,7 +881,7 @@
     return tool
   }
 
-  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme']
+  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme', 'saveFailed']
   const systemThemeHandlers = new Set()
   systemDark.addEventListener('change', () => {
     if (themeChoice() !== 'system') {
@@ -1127,15 +1129,14 @@
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
   // The cell size an imported puzzle is built at, Penpa+'s default; the page refits it on opening.
   const PUZZLINK_CELL_SIZE = 38
-  const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.'
+  const NOT_A_LINK = 'That is not a puzzle link. Paste the whole link, from https:// to the end.'
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
-  // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place. A line break
-  // (`<br>`, which puzzlink_import.js puts before the detail) stays a line break.
+  // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place.
   function takePenpaError () {
     const container = Swal.getHtmlContainer()
-    const text = container && [...container.childNodes].map((node) => node.nodeName === 'BR' ? '\n' : node.textContent).join('')
+    const text = container?.textContent
     const popup = Swal.getPopup()
     if (popup) {
       // With no closing animation the popup, raised in this same task, is gone before it is ever painted.
@@ -1175,6 +1176,9 @@
     const [genre, columns, rows] = fields
     return `${genre.charAt(0).toUpperCase()}${genre.slice(1)} ${columns}×${rows}`
   }
+
+  // A failed import's message, for a page with no board to keep.
+  const withoutBoardNote = (message) => message.replace(/\s*The board is unchanged\./, '')
 
   // Imports a puzz.link-style link into the open board: null when it did, else the message of Penpa+'s popup.
   function puzzlinkImportFailure (link) {
@@ -1454,7 +1458,11 @@
       boardCanvas()
       requireSetterPage('loadLink')
       const refusal = await loadLinkOf(text.trim())
-      return refusal === null ? { loaded: true } : { loaded: false, message: refusal }
+      if (refusal === null) {
+        return { loaded: true }
+      }
+      // The Paste page has no board to keep.
+      return { loaded: false, message: document.body.classList.contains('engine-no-puzzle') ? withoutBoardNote(refusal) : refusal }
     },
 
     notALinkMessage: NOT_A_LINK,
@@ -1471,7 +1479,7 @@
       const failure = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => puzzlinkImportFailure(link))
       if (failure !== null) {
         // The Paste page has no board to keep.
-        return { message: failure.replace(/\s*The board is unchanged\./, '') }
+        return { message: withoutBoardNote(failure) }
       }
       pu.share_info.title = puzzlinkTitle(link)
       const solve = pu.maketext_solve()
@@ -1763,7 +1771,8 @@
     // the clock and whenever it starts, pauses, resets or becomes solved. Read `getTimer()` then; `solved` runs
     // `handler({ title, message })` (the setter's words, as text) when the puzzle is solved and was not solved since it
     // was last restarted or its progress cleared: not for a puzzle that opened solved, nor a redo back into the solved state;
-    // `systemTheme` runs `handler()` when the system changes `getShownTheme()`, with or without a puzzle open.
+    // `systemTheme` runs `handler()` when the system changes `getShownTheme()`, with or without a puzzle open; `saveFailed`
+    // runs `handler(error)` for each save of a solve's progress that did not happen.
     on (event, handler) {
       if (!ENGINE_EVENTS.includes(event)) {
         throw new RangeError(`engine.on: no event "${String(event)}"; the events are ${ENGINE_EVENTS.join(', ')}`)
@@ -1771,7 +1780,10 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.on: handler must be a function')
       }
-      if (event === 'systemTheme') {
+      if (event === 'saveFailed') {
+        // progress_autosave.js raises it with the error of a save that did not happen.
+        window.addEventListener(PROGRESS_SAVE_FAILED, ({ detail }) => handler(detail))
+      } else if (event === 'systemTheme') {
         systemThemeHandlers.add(handler)
       } else if (event === 'solved') {
         solvedHandlers.add(handler)

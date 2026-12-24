@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPastePage, openPenpa, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection, waitForDesk, DESK_SIZE, SITE_NAME } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, makeNumberSolveLink, openPenpa, openSolvePage, useBrowser, openSettings, THEME_KEY, WCAG_AA_TEXT, setTheme, showSection, waitForDesk, DESK_SIZE, SITE_NAME } from './page.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -184,12 +184,16 @@ describe('the contrast check', () => {
 // A link that does not load ends on the paste page, where no desk is built; the popup is raised on that page too.
 for (const theme of ['light', 'dark']) {
   describe(`WCAG AA contrast without a desk, ${theme} theme`, () => {
-    async function openBrokenIn (t) {
-      const { context, page } = await openPastePage(browser(), '#m=solve&p=!!!notbase64', {
+    async function openBrokenIn (t, { edit = false } = {}) {
+      const { context, page } = await openPenpa(browser(), `#m=${edit ? 'edit' : 'solve'}&p=!!!notbase64`, {
+        edit,
+        solve: !edit,
+        welcome: true,
+        ready: () => document.querySelector('.ui-paste') !== null,
         setup: (context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, theme])
       })
       t.after(() => context.close())
-      await page.getByRole('heading', { name: 'This link didn’t open' }).waitFor()
+      await page.getByRole('heading', { name: edit ? 'This edit link didn’t open' : 'This link didn’t open' }).waitFor()
       await page.addScriptTag({ path: AXE_SOURCE })
       await addContrastHelpers(page)
       await page.addStyleTag({ content: 'body.engine-no-puzzle { height: 100vh; }' })
@@ -199,6 +203,11 @@ for (const theme of ['light', 'dark']) {
 
     it('holds on the paste page of a broken link', async (t) => {
       const page = await openBrokenIn(t)
+      assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
+    })
+
+    it('holds on the Setter\'s Paste page of a broken link', async (t) => {
+      const page = await openBrokenIn(t, { edit: true })
       assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
     })
 

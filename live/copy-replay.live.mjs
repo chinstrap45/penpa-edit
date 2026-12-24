@@ -87,13 +87,26 @@ describe('Copy replay link', () => {
     assert.deepEqual(await playback(t, link), expected)
   })
 
-  it('says so when the clipboard is not allowed', async (t) => {
+  it('shows a plain message and the selected link, kept until closed, when the clipboard is not allowed', async (t) => {
     const page = await openSolver(t)
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
+    await page.clock.install()
 
     await button(page).click()
 
-    await settleTo(() => page.getByRole('alert').filter({ hasText: 'Could not copy the replay link: blocked' }).count(), 1, 'the page says it failed')
+    const notice = page.getByRole('alert').filter({ hasText: 'This browser did not let the page copy the replay link. Copy it from here:' })
+    await notice.waitFor()
+    assert.doesNotMatch(await notice.textContent(), /blocked/)
+    // Past any time a notice would go by itself.
+    await page.clock.fastForward(60000)
+    const field = notice.getByRole('textbox', { name: 'Link to copy' })
+    const value = await field.inputValue()
+    assert.match(value, UPSTREAM_PAGE)
+    assert.equal(value.includes(`&${PENPA_MARK}`), true)
+    await settleTo(() => field.evaluate((node) => [node.value.slice(node.selectionStart, node.selectionEnd), document.activeElement === node]), [value, true])
+    assert.equal(await notice.isVisible(), true, 'it stays')
+    await notice.getByRole('button', { name: 'Close' }).click()
+    assert.equal(await notice.isVisible(), false)
   })
 
   it('says so when Penpa+ cannot encode the replay', async (t) => {
@@ -103,7 +116,7 @@ describe('Copy replay link', () => {
 
     await button(page).click()
 
-    await settleTo(() => page.getByRole('alert').filter({ hasText: 'Penpa+ could not encode the replay' }).count(), 1, 'the page says it failed')
+    await settleTo(() => page.getByRole('alert').filter({ hasText: 'Could not make the replay link.' }).count(), 1, 'the page says it failed')
   })
 
   it('is not on the Setter page', async (t) => {
