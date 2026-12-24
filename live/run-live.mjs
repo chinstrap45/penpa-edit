@@ -14,10 +14,12 @@
 // import or name a changed `live/` or `test/` path (`chooseLocalFiles`); an engine-side input or a `docs/ui/` path adds
 // nothing, since CI's `live` job, which keeps the selection above, is the gate for them. A change with no such file runs
 // no live file; a detection that fails still runs the full set.
-// In both selections a changed file whose every changed line is a comment, in its old and new version alike, counts as
-// unchanged (`isCommentOnly`, #984): it adds no live file, no importer and no full set. A line is a comment only when,
+// In both selections a changed file whose every changed line is a comment, in its old and new version alike, is
+// dropped from the change (`isCommentOnly`, #984): it adds no live file, no importer and no full set, and a change left
+// with nothing runs no live file. A line is a comment only when,
 // trimmed, it is empty or starts with its file type's comment marker; a line of code with a trailing comment is code, and a
-// file type with no marker listed is never comment-only. `--local` also leaves a changed helper to CI when more than
+// file type with no marker listed is never comment-only. A `/*` line must close on its own line, an HTML comment must end the
+// line at its first `-->`, and `#!` is code. `--local` also leaves a changed helper to CI when more than
 // `LOCAL_HELPER_MAX` live files import it: it adds none of them. `live files:` names each such file and helper.
 // Usage: node live/run-live.mjs [--base <ref>] [--local] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
@@ -34,7 +36,6 @@ import { parseArgs } from 'node:util'
 // CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY (#879).
 const LOCAL_CONCURRENCY = 5
 const CI_CONCURRENCY = 4
-// `--local` adds the importers of a changed helper only when at most this many live files import it (#984).
 export const LOCAL_HELPER_MAX = 10
 export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
 export const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
@@ -124,34 +125,44 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
   return importersOf(changed, allFiles, reach)
 }
 
-export function chooseLocalFiles (changed, allFiles, reach) {
+function chooseLocalFiles (changed, allFiles, reach) {
   const helpers = changed.filter(inHelperTree)
-  const importers = (path) => allFiles.filter((file) => file !== path && isInput(path, reach.get(file) ?? new Set())).length
-  const wide = helpers.filter((path) => !isLiveTest(path) && importers(path) > LOCAL_HELPER_MAX)
-  const { files } = importersOf(helpers.filter((path) => !wide.includes(path)), allFiles, reach)
-  const left = wide.length ? `; left to CI, imported by too many live files: ${wide.map((path) => `${path} (${importers(path)} importers)`).join(', ')}` : ''
+  const importerCount = (path) => allFiles.filter((file) => {
+    const reached = reach.get(file)
+    if (reached === undefined) throw new Error(`no import list for the live file ${file}`)
+    return file !== path && isInput(path, reached)
+  }).length
+  const counts = new Map(helpers.filter((path) => !isLiveTest(path)).map((path) => [path, importerCount(path)]))
+  const wide = [...counts].filter(([, count]) => count > LOCAL_HELPER_MAX)
+  const { files } = importersOf(helpers.filter((path) => !wide.some(([left]) => left === path)), allFiles, reach)
+  const left = wide.length ? `; left to CI, imported by too many live files: ${wide.map(([path, count]) => `${path} (${count} importers)`).join(', ')}` : ''
   return {
     files,
     reason: `local run, ${changed.length} changed files: ${files.length} changed live test files or importers of a changed live/ or test/ file; CI's live job runs the rest${left}`
   }
 }
 
-const SLASH_MARKERS = ['//', '/*', '*']
-const HASH_MARKERS = ['#']
-const markersOf = (path) => /\.m?js$/.test(path) ? SLASH_MARKERS : /\.(sh|ya?ml)$/.test(path) ? HASH_MARKERS : undefined
+// The line is blank or, by its file type, a comment on its own. Approximate, and meant to fail safe: a wrapped block-comment
+// line that is really code, or a line inside a template string or YAML block text, still counts as a comment.
+const LINE_IS_COMMENT = {
+  js: (t) => /^(\/\/|\*)/.test(t) || (t.startsWith('/*') && (!t.includes('*/') || t.endsWith('*/'))),
+  html: (t) => t.startsWith('<!--') && t.indexOf('-->') === t.length - 3,
+  hash: (t) => t.startsWith('#') && !t.startsWith('#!')
+}
+const commentTest = (path) => /\.m?js$/.test(path) ? LINE_IS_COMMENT.js : path.endsWith('.html') ? LINE_IS_COMMENT.html : /\.(sh|ya?ml)$/.test(path) ? LINE_IS_COMMENT.hash : undefined
 
-// True when `path` has at least one changed line and every one, trimmed, is empty or a comment (see the header).
 export function isCommentOnly (path, lines) {
-  if (lines.length === 0) return false
-  if (path.endsWith('.html')) return lines.every((line) => { const t = line.trim(); return t === '' || (t.startsWith('<!--') && t.endsWith('-->')) })
-  const markers = markersOf(path)
-  return markers !== undefined && lines.every((line) => { const t = line.trim(); return t === '' || markers.some((m) => t.startsWith(m)) })
+  const isComment = commentTest(path)
+  return isComment !== undefined && lines.length > 0 && lines.every((line) => line.trim() === '' || isComment(line.trim()))
 }
 
 // The lines `path` adds and removes against `base`; an untracked file is all added.
 function changedLines (base, path) {
   const tracked = git('ls-files', '--', path).length > 0
-  if (!tracked && statSync(path, { throwIfNoEntry: false })?.isFile()) return readFileSync(path, 'utf8').split('\n').slice(0, -1)
+  if (!tracked && statSync(path, { throwIfNoEntry: false })?.isFile()) {
+    const lines = readFileSync(path, 'utf8').split('\n')
+    return lines.at(-1) === '' ? lines.slice(0, -1) : lines
+  }
   return execFileSync('git', ['diff', '-U0', '--no-renames', base, '--', path], { encoding: 'utf8', maxBuffer: 1 << 28 })
     .split('\n').filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line)).map((line) => line.slice(1))
 }
@@ -283,8 +294,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('
 
 // `--no-renames` lists a moved file's old path too, so a file moved out of `docs/js/` is a change there. A workspace's
 // `node_modules` is a symlink, which `.gitignore`'s `node_modules/` does not match, so git lists it as untracked.
-function changedSince (ref) {
-  const [base] = git('merge-base', ref, 'HEAD')
+function changedSince (base) {
   const untracked = git('ls-files', '--others', '--exclude-standard').filter((path) => path !== 'node_modules')
   return [...new Set([...git('diff', '--name-only', '--no-renames', base), ...untracked])].sort()
 }
@@ -294,10 +304,10 @@ function changedSince (ref) {
 function detect (ref, all, local) {
   try {
     const [base] = git('merge-base', ref, 'HEAD')
-    const paths = changedSince(ref)
+    const paths = changedSince(base)
     const skipped = paths.filter((path) => isCommentOnly(path, changedLines(base, path)))
     const changed = paths.filter((path) => !skipped.includes(path))
-    const note = skipped.length ? `; comment-only, counted as unchanged: ${skipped.join(', ')}` : ''
+    const note = skipped.length ? `; comment-only, dropped from the change: ${skipped.join(', ')}` : ''
     if (changed.length === 0 && skipped.length) return { files: [], reason: `every changed file is comment-only: no live file runs${note}` }
     const chosen = local
       ? chooseLocalFiles(changed, all, liveReach('.', all))

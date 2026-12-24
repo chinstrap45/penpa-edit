@@ -442,7 +442,7 @@ describe('node live/run-live.mjs and comment-only changes (#984)', () => {
         commentChange(dir, path)
         const { lines, said } = list(dir, '--base', 'HEAD', ...flags)
         assert.deepEqual(lines, [])
-        assert.match(said, new RegExp(`comment-only, counted as unchanged: ${path.replace('.', '\\.')}`))
+        assert.match(said, new RegExp(`comment-only, dropped from the change: ${path.replace('.', '\\.')}`))
       })
     }
   }
@@ -462,7 +462,7 @@ describe('node live/run-live.mjs and comment-only changes (#984)', () => {
     writeFileSync(join(dir, 'docs/ui/pins.js'), 'void 9\n')
     const { lines, said } = list(dir, '--base', 'HEAD')
     assert.deepEqual(lines, [PINS])
-    assert.match(said, /comment-only, counted as unchanged: docs\/js\/class_p\.js/)
+    assert.match(said, /comment-only, dropped from the change: docs\/js\/class_p\.js/)
   })
 })
 
