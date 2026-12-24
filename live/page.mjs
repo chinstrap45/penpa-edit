@@ -622,13 +622,13 @@ const TOOLTIP_SHOWN_MS = 400
 // Runs `hover` with the pointer first moved off, until a tooltip opens. The page drops a tooltip asked for just after a dialog
 // closed, the welcome's included, and only a new hover asks again. The caller asserts what opened.
 export async function hoverUntilTooltip (page, hover) {
-  await settle(async () => {
+  await settleTo(async () => {
     await page.mouse.move(0, 0)
     await hover()
-    // A tooltip that never comes is left to the caller's assert.
+    // The read is retried, so a hover that raised nothing is not a failure by itself.
     await page.locator('wa-tooltip[open]').first().waitFor({ timeout: TOOLTIP_SHOWN_MS }).catch(() => {})
     return await page.locator('wa-tooltip[open]').count() > 0
-  }, true, { patient: true })
+  }, true, 'a tooltip opens on hover', { patient: true })
 }
 
 export async function closeSettings (page) {
