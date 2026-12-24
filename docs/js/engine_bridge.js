@@ -635,7 +635,8 @@
         const caught = keyHandler !== null && keyHandler(e)
         if (endsHold(e)) {
           endHolds()
-        } else if (!caught) {
+        } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
+          // With no puzzle there is no board for a key to act on, so the browser's own keys apply.
           return passToPenpa(penpaListener, this, e)
         }
       }
@@ -879,7 +880,7 @@
     return tool
   }
 
-  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme']
+  const ENGINE_EVENTS = ['change', 'timer', 'solved', 'systemTheme', 'saveFailed']
   const systemThemeHandlers = new Set()
   systemDark.addEventListener('change', () => {
     if (themeChoice() !== 'system') {
@@ -1127,12 +1128,12 @@
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
   // The cell size an imported puzzle is built at, Penpa+'s default; the page refits it on opening.
   const PUZZLINK_CELL_SIZE = 38
-  const NOT_A_LINK = 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.'
+  const NOT_A_LINK = 'That is not a puzzle link. Paste the whole link, from https:// to the end.'
   const DAMAGED_LINK = 'Part of this link is missing or damaged, so Penpa+ cannot read the puzzle in it.'
   const SOLVE_LINK = 'This is a solve link, which holds the puzzle for solving, not for editing. Paste an edit link, or a puzz.link link.'
 
   // The message of the error popup Penpa+ has just raised, the popup closed: the Load dialog shows the message in its place. A line break
-  // (`<br>`, which puzzlink_import.js puts before the detail) stays a line break.
+  // (`<br>`) stays a line break.
   function takePenpaError () {
     const container = Swal.getHtmlContainer()
     const text = container && [...container.childNodes].map((node) => node.nodeName === 'BR' ? '\n' : node.textContent).join('')
@@ -1771,7 +1772,10 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.on: handler must be a function')
       }
-      if (event === 'systemTheme') {
+      if (event === 'saveFailed') {
+        // progress_autosave.js raises it with the error of a write that failed.
+        window.addEventListener('progress-save-failed', ({ detail }) => handler(detail))
+      } else if (event === 'systemTheme') {
         systemThemeHandlers.add(handler)
       } else if (event === 'solved') {
         solvedHandlers.add(handler)

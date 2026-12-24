@@ -235,7 +235,8 @@ async function saveProgressAndReport () {
   try {
     await saveProgressNow()
   } catch (err) {
-    console.error('progress autosave: could not save to local storage:', err)
+    console.warn('progress autosave: could not save to local storage:', err)
+    window.dispatchEvent(new CustomEvent('progress-save-failed', { detail: err }))
   }
 }
 

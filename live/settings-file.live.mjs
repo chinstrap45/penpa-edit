@@ -146,7 +146,7 @@ describe('the Settings file (#845)', () => {
       const before = await entries(page)
       const cookies = await page.evaluate(() => document.cookie)
       await importFile(page, text, { reloads: false })
-      await page.locator('wa-dialog[open] .ui-settings-note[role=status]', { hasText: message }).waitFor()
+      await page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: message }).waitFor()
       assert.deepEqual(await entries(page), before)
       assert.equal(await page.evaluate(() => document.cookie), cookies)
       assert.equal(await isDark(page), true)

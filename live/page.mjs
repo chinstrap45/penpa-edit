@@ -513,7 +513,7 @@ export async function openPastePage (browser, query, { setup, contextOptions } =
       await setup?.(context)
     }
   })
-  const box = opened.page.getByRole('textbox', { name: 'Penpa+ link' })
+  const box = opened.page.getByRole('textbox', { name: 'Puzzle link' })
   await box.waitFor()
   return { ...opened, box }
 }

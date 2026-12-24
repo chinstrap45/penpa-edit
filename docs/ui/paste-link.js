@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, el, setDark } = window.uiKit
+  const { NOTICE_VISIBLE_MS, el, openAfterReload, setDark } = window.uiKit
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
   // Opens a puzzle as pasting its link does: the address data it was opened on, then a reload.
@@ -17,7 +17,7 @@
     const section = el('section', { class: 'ui-unsolved', 'aria-labelledby': 'unsolved-heading', hidden: '' })
     const rows = el('ul', { class: 'ui-saved-list' })
     const undoRow = el('div', { class: 'ui-unsolved-undo', role: 'status' })
-    const problem = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' })
+    const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
     let undoTimer = null
     section.append(el('h2', { id: 'unsolved-heading' }, ['Unsolved puzzles']), problem, rows, undoRow)
     column.append(section)
@@ -44,7 +44,8 @@
         el('span', { class: 'ui-saved-time' }, [timeText(puzzle.changed)])
       ])
       open.addEventListener('click', () => openData(puzzle.data))
-      const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's', 'aria-label': `Delete ${name}` }, ['Delete'])
+      // The name is in the button's content: a label on the host does not reach the button inside it.
+      const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's' }, ['Delete', el('span', { class: 'ui-sr-only' }, [` ${name}`])])
       remove.addEventListener('click', async () => {
         // A second click would remove what the first already took, and its Undo would put nothing back.
         remove.disabled = true
@@ -111,15 +112,19 @@
   }
 
   const EXAMPLE_LINK = 'https://chinstrap45.github.io/penpa-edit/solve.html?m=solve&p=…'
+  const EXAMPLE_EDIT_LINK = 'https://chinstrap45.github.io/penpa-edit/edit.html?m=edit&p=…'
   function show (linkFailed) {
-    const input = el('wa-input', { id: 'paste-link-input', label: 'Penpa+ link', placeholder: EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
-    const error = el('p', { class: 'ui-paste-error', role: 'alert', hidden: '' }, [engine.notALinkMessage])
+    // Only a broken link brings the Setter page here: with no link it opens a board.
+    const setter = engine.isSetterPage
+    const input = el('wa-input', { id: 'paste-link-input', label: setter ? 'Edit link' : 'Puzzle link', placeholder: setter ? EXAMPLE_EDIT_LINK : EXAMPLE_LINK, autocomplete: 'off', spellcheck: 'false' })
+    const error = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' }, [engine.notALinkMessage])
     function showUnreadable (message, link) {
-      const parts = [message.replace(/\s*\n\s*/g, ' ')]
+      const line = (content) => el('span', { class: 'ui-paste-error-text' }, content)
+      const parts = [line([message.replace(/\s*\n\s*/g, ' ')])]
       try {
         const own = new URL(link)
         if (/^https?:$/.test(own.protocol)) {
-          parts.push(' ', el('a', { href: link, target: '_blank', rel: 'noopener' }, [`Open it on ${own.host}`]))
+          parts.push(line([`It may still open on ${own.host}: `, el('a', { href: link, target: '_blank', rel: 'noopener' }, [`open it on ${own.host}`]), '.']))
         }
       } catch (err) {
         // Text around a link, such as <https://…>, is no address: the reason stands alone.
@@ -127,18 +132,75 @@
       error.replaceChildren(...parts)
       error.hidden = false
     }
+    const openButton = el('wa-button', { type: 'submit', variant: 'brand', class: 'ui-paste-open', disabled: '' }, ['Open'])
+    // Web Awesome gives no value until the box is typed in.
+    const typed = () => (input.value ?? '').trim()
+    input.addEventListener('input', () => openButton.toggleAttribute('disabled', typed() === ''))
+
+    // A fresh Setter page reopens the newest saved puzzle, so New grid asks for its dialog over it.
+    function startOver (label, dialog) {
+      const button = el('wa-button', { appearance: 'filled', variant: 'neutral' }, [label])
+      button.addEventListener('click', () => {
+        openAfterReload(dialog)
+        location.assign(location.pathname)
+      })
+      return button
+    }
+    const otherWays = setter
+      ? [el('div', { class: 'ui-paste-others' }, [
+          el('span', { class: 'ui-paste-or' }, ['or']), startOver('New grid', 'new-grid'), startOver('Saved puzzles', 'saved-puzzles')])]
+      : []
+    const note = () => {
+      if (!linkFailed) {
+        return 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.'
+      }
+      return setter
+        ? 'Part of it is missing or damaged. Copy the whole edit link again and paste it here, or start from a new grid or a saved puzzle.'
+        : 'Part of it is missing or damaged. Copy the whole link again and paste it here.'
+    }
+    let heading = `${Identity.appOwner} solve page`
+    if (linkFailed) {
+      heading = setter ? 'This edit link didn’t open' : 'This link didn’t open'
+    }
     const form = el('form', { class: 'ui-paste' }, [
-      el('h1', {}, [linkFailed ? 'This link didn’t open' : `${Identity.appOwner} solve page`]),
-      el('p', { class: 'ui-paste-note' }, [linkFailed
-        ? 'Part of it is missing or damaged. Copy the whole link again and paste it here.'
-        : 'Paste a Penpa+, puzz.link, pzv.jp or pzprxs link to solve its puzzle here.']),
+      el('h1', {}, [heading]),
+      el('p', { class: 'ui-paste-note' }, [note()]),
       input,
-      el('wa-button', { type: 'submit', variant: 'brand', class: 'ui-paste-open' }, ['Open']),
+      el('div', { class: 'ui-paste-actions' }, [openButton, ...otherWays]),
       error
     ])
+    function showRefusal (message) {
+      error.textContent = message
+      error.hidden = false
+    }
+    // The Setter page takes what its Load dialog takes: an edit link or a puzz.link link.
+    async function openAsEdit (text) {
+      error.hidden = true
+      try {
+        const result = await engine.loadLink(text)
+        if (result.loaded) {
+          return
+        }
+        if (engine.isPuzzlink(text)) {
+          showUnreadable(result.message.replace(/\s*The board is unchanged\./, ''), text)
+        } else {
+          showRefusal(result.message)
+        }
+      } catch (err) {
+        console.warn('paste page: the link could not be opened:', err)
+        showRefusal('This link could not be opened.')
+      }
+    }
     form.addEventListener('submit', (event) => {
       event.preventDefault()
-      const text = input.value.trim()
+      const text = typed()
+      if (text === '') {
+        return
+      }
+      if (setter) {
+        openAsEdit(text)
+        return
+      }
       let data
       if (engine.isPuzzlink(text)) {
         // An import the page cannot read keeps the box, with the reason and the link to open on its own site.

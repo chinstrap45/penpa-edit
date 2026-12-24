@@ -183,7 +183,7 @@ describe('solve.html while it loads', () => {
       assert.deepEqual(look, { ground: COLOURS[theme].ground, bar: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
-      await page.getByRole('textbox', { name: 'Penpa+ link' }).waitFor()
+      await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
       assert.equal(await page.locator('.boot').isVisible(), false)
       assert.equal(await page.locator('.ui-paste-page').evaluate((n) => getComputedStyle(n).backgroundColor), COLOURS[theme].ground)
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)

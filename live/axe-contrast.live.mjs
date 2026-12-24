@@ -202,6 +202,22 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
     })
 
+    it('holds on the Setter page\'s recovery page', async (t) => {
+      const { context, page } = await openPenpa(browser(), '#m=edit&p=!!!notbase64', {
+        edit: true,
+        welcome: true,
+        ready: () => document.querySelector('.ui-paste') !== null,
+        setup: (context) => context.addInitScript(([key, value]) => localStorage.setItem(key, value), [THEME_KEY, theme])
+      })
+      t.after(() => context.close())
+      await page.getByRole('heading', { name: 'This edit link didn’t open' }).waitFor()
+      await page.addScriptTag({ path: AXE_SOURCE })
+      await addContrastHelpers(page)
+      await page.addStyleTag({ content: 'body.engine-no-puzzle { height: 100vh; }' })
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page, '.ui-paste'), [])
+    })
+
     it('holds in a Penpa+ popup', async (t) => {
       const page = await openBrokenIn(t)
       await page.evaluate(() => window.infoMsg('<h2 class="info">A message</h2>'))

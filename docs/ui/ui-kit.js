@@ -115,13 +115,44 @@
 
   // Copies what `read` returns, the `name` link, and resolves what the page says of it: `{ text, message, failed }`.
   async function copyLink (name, read) {
+    let text
     try {
-      const text = read()
+      text = read()
+    } catch (err) {
+      console.warn(`making the ${name} link:`, err)
+      return { text: '', message: `Could not make the ${name} link.`, failed: true }
+    }
+    try {
       await navigator.clipboard.writeText(text)
       return { text, message: `Copied the ${name} link.`, failed: false }
     } catch (err) {
-      return { text: '', message: `Could not copy the ${name} link: ${err.message}`, failed: true }
+      console.warn(`copying the ${name} link:`, err)
+      return { text, message: `This browser did not let the page copy the ${name} link. Copy it from here:`, failed: true }
     }
+  }
+
+  // A link the browser would not copy, in a field to copy it from by hand. `selectIn` focuses and selects it once it is on the page.
+  function linkField (link) {
+    return el('input', { type: 'text', readonly: '', class: 'ui-copy-field', 'aria-label': 'Link to copy', value: link })
+  }
+  function selectIn (field) {
+    // A mouse click on a bar button hands the keyboard back to the board in a timeout, asked for after a refused copy can
+    // already have answered, so this waits two.
+    setTimeout(() => setTimeout(() => {
+      field.focus()
+      field.select()
+    }))
+  }
+
+  // A button on the page a broken link opens reloads the page and asks here for a dialog to open on it.
+  const OPEN_AFTER_RELOAD_KEY = 'chinstrap-open-after-reload'
+  const openAfterReload = (name) => sessionStorage.setItem(OPEN_AFTER_RELOAD_KEY, name)
+  function takeOpenAfterReload (name) {
+    const wanted = sessionStorage.getItem(OPEN_AFTER_RELOAD_KEY) === name
+    if (wanted) {
+      sessionStorage.removeItem(OPEN_AFTER_RELOAD_KEY)
+    }
+    return wanted
   }
 
   function textButton (text, tooltip, onClick) {
@@ -206,5 +237,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, linkField, selectIn, openAfterReload, takeOpenAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

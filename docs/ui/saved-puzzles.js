@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { el, onDeskReady, takeOpenAfterReload, textButton } = window.uiKit
 
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -19,7 +19,7 @@
       dialog.open = true
     })
 
-    const notice = el('div', { class: 'ui-saved-notice', role: 'alert', hidden: '' })
+    const notice = el('div', { class: 'ui-form-problem ui-saved-notice', role: 'alert', hidden: '' })
     const noticeText = el('span')
     const dismiss = el('wa-button', { appearance: 'plain', size: 's' }, ['Dismiss'])
     dismiss.addEventListener('click', () => { notice.hidden = true })
@@ -63,5 +63,9 @@
     })
     bar.append(openButton.node)
     bar.after(dialog, notice)
+    if (takeOpenAfterReload('saved-puzzles')) {
+      render()
+      dialog.open = true
+    }
   })
 })()

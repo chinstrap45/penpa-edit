@@ -94,15 +94,13 @@ describe('the Setter page\'s Load dialog', () => {
 
   it('asks for the whole link when the text is no link', async () => {
     await submitLink(page, 'not a link at all')
-    await settleTo(async () => (await problem(page).textContent()).trim(), 'That is not a Penpa+ or puzz.link link. Paste the whole link, from https:// to the end.')
+    await settleTo(async () => (await problem(page).textContent()).trim(), 'That is not a puzzle link. Paste the whole link, from https:// to the end.')
   })
 
-  it('puts the detail of a puzz.link import error on its own line under the sentence', async () => {
+  it('shows a failed puzz.link import as the sentence alone, with no exception text', async () => {
     await submitLink(page, 'https://puzz.link/p?nonsense/zzz')
     await settleTo(() => problem(page).isVisible(), true, 'the message shows')
-    const lines = (await problem(page).innerText()).split('\n')
-    assert.deepEqual(lines.map((line) => line.slice(0, 5)), ['This ', 'Error'])
-    assert.match(lines[0], /The board is unchanged\.$/)
+    assert.equal(await problem(page).innerText(), 'This puzz.link link could not be imported. It may be incomplete or damaged. The board is unchanged.')
   })
 
   // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`).
