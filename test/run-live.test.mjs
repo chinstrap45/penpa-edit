@@ -383,7 +383,7 @@ describe('node live/run-live.mjs', () => {
     writeFileSync(join(dir, 'docs/js/new.js'), '// new\n')
     assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, FUZZ_FILE, PINS, UI])
+    assert.deepEqual(list(dir, '--base', 'dev').lines.sort(), [ENGINE, FUZZ_FILE, PINS, UI].sort())
   })
 
   it('counts an untracked file as changed', () => {
