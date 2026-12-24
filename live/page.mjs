@@ -283,6 +283,49 @@ export function linkTextInPage (url) {
   return text
 }
 
+// In a page: the solve link of a new board carrying the genre `tags`.
+export function taggedSolveLinkInPage ({ tags }) {
+  create_newboard()
+  pu.user_tags = tags
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
+// In a page: the competitive solve link of a new board.
+export function competitiveLinkInPage () {
+  create_newboard()
+  const url = pu.maketext_compsolve()
+  return url.slice(url.indexOf('#'))
+}
+
+// In a page: the replay link of a new board with one cell shaded, without the mark that sends it to upstream's site.
+export function unmarkedReplayLinkInPage () {
+  create_newboard()
+  pu.mode_qa('pu_a')
+  pu.set_surface(pu.centerlist[0], 1)
+  const url = pu.maketext_replay()
+  return url.slice(url.indexOf('#')).replace(/&ui=penpa/, '')
+}
+
+// In a page: shades the first cell as a move of the solver's own, one Undo step.
+export function shadeFirstCellInPage () {
+  pu.undoredo_counter++
+  pu.set_surface(pu.centerlist[0], 1)
+  pu.redraw()
+}
+
+export const shadedCellsInPage = () => Object.keys(pu.pu_a.surface).length
+export const userTagsInPage = () => pu.user_tags
+export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
+// In a page: whether it opened its link as a replay.
+export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
+
+// In a page: makes the Composite tool `submode` the tool, by Penpa+'s own calls (index.html has no Engine API).
+export function useCompositeInPage (submode) {
+  pu.mode_set('combi')
+  pu.subcombimode(submode)
+}
+
 export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
   document.getElementById('nb_size1').value = size
   document.getElementById('nb_size2').value = rows

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { penpaBoardLinksInPage, penpaGridTypeInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
-import { linkFromNewBoard, openPenpa, useBrowser, withPage } from './page.mjs'
+import { linkFromNewBoard, openPenpa, useBrowser, useCompositeInPage, withPage } from './page.mjs'
 import { plantSetup, TABLE_PLANTS } from './plants.mjs'
 
 const browser = useBrowser()
@@ -76,8 +76,7 @@ async function listsWhatTheMenusOffer (grid, setup) {
 // Each Composite tool's styles as listed, against the style box Penpa+ shows once it is the tool.
 function compositeStylesInPage (tools) {
   return tools.map((tool) => {
-    pu.mode_set('combi')
-    pu.subcombimode(tool.submode)
+    window.useCompositeInPage(tool.submode)
     const box = ['line', 'lineE'].find((name) => document.getElementById(`style_${name}`).style.display !== 'none')
     const shown = box ? [...document.querySelectorAll(`#style_${box} input[type=radio]`)].map((radio) => Number(radio.value)) : []
     return { submode: tool.submode, listed: tool.listed, shown }
@@ -88,7 +87,10 @@ async function listsTheStylesPenpaShows (setup) {
   const { solve } = await newGridLinks('square')
   const listed = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(() => engine.listTools()
     .filter((tool) => tool.mode === 'combi').map((tool) => ({ submode: tool.submode, listed: tool.styles.map((s) => s.style) }))))
-  const tools = await onPage(solve, {}, (page) => page.evaluate(compositeStylesInPage, listed))
+  const tools = await onPage(solve, {}, async (page) => {
+    await page.addScriptTag({ content: `window.useCompositeInPage = ${useCompositeInPage}` })
+    return page.evaluate(compositeStylesInPage, listed)
+  })
   assert.ok(tools.some((tool) => tool.shown.length > 0), 'some Composite tool has styles')
   assert.deepEqual(tools.map(({ submode, listed }) => [submode, listed]), tools.map(({ submode, shown }) => [submode, shown]))
 }

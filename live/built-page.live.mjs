@@ -3,7 +3,10 @@
 // (`live/plants.mjs`) turns one of the checks red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, takePageErrors, useBrowser } from './page.mjs'
+import {
+  boardSizeInPage, competitiveLinkInPage, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, replayingInPage, setTool,
+  shadeFirstCellInPage, shadedCellsInPage, takePageErrors, taggedSolveLinkInPage, unmarkedReplayLinkInPage, useBrowser, userTagsInPage
+} from './page.mjs'
 import { BUILT_PAGE_PLANTS, plantSetup } from './plants.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -25,12 +28,7 @@ async function onPage (link, plant, act, options = {}) {
 
 const tool = (page) => page.evaluate(() => engine.getTool())
 
-const tagged = (tags) => linkFromNewBoard(browser(), ({ tags }) => {
-  create_newboard()
-  pu.user_tags = tags
-  const url = pu.maketext_solve()
-  return url.slice(url.indexOf('#'))
-}, { tags })
+const tagged = (tags) => linkFromNewBoard(browser(), taggedSolveLinkInPage, { tags })
 
 const SCENARIOS = {
   digit: async (plant) => onPage(await boardLink(), plant, async (page) => {
@@ -48,7 +46,7 @@ const SCENARIOS = {
 
   tags: async (plant) => onPage(await tagged(['thermo', 'no such tag', 'classic']), plant, async (page) => {
     const listed = await page.evaluate(() => penpa_tags.options_groups.flatMap((group) => penpa_tags.options[group]))
-    assert.deepEqual(await page.evaluate(() => pu.user_tags), listed.filter((tag) => ['thermo', 'classic'].includes(tag)))
+    assert.deepEqual(await page.evaluate(userTagsInPage), listed.filter((tag) => ['thermo', 'classic'].includes(tag)))
   }),
 
   alphabet: async (plant) => onPage(await tagged(['alphabet']), plant, async (page) => {
@@ -56,31 +54,21 @@ const SCENARIOS = {
   }),
 
   contest: async (plant) => {
-    const link = await linkFromNewBoard(browser(), () => {
-      create_newboard()
-      const url = pu.maketext_compsolve()
-      return url.slice(url.indexOf('#'))
-    })
+    const link = await linkFromNewBoard(browser(), competitiveLinkInPage)
     await onPage(link, plant, async (page) => {
       await setTool(page, { mode: 'surface', style: 1 })
-      await page.evaluate(() => { pu.undoredo_counter++; pu.set_surface(pu.centerlist[0], 1); pu.redraw() })
+      await page.evaluate(shadeFirstCellInPage)
       await page.keyboard.press('Control+z')
-      assert.equal(await page.evaluate(() => Object.keys(pu.pu_a.surface).length), 1)
+      assert.equal(await page.evaluate(shadedCellsInPage), 1)
     })
   },
 
   replay: async (plant) => {
-    const link = await linkFromNewBoard(browser(), () => {
-      create_newboard()
-      pu.mode_qa('pu_a')
-      pu.set_surface(pu.centerlist[0], 1)
-      const url = pu.maketext_replay()
-      return url.slice(url.indexOf('#')).replace(/&ui=penpa/, '')
-    })
+    const link = await linkFromNewBoard(browser(), unmarkedReplayLinkInPage)
     // `openPenpa` waits for no desk, which a link that does not open never shows.
     await onPage(link, plant, async (page) => {
       await assert.doesNotReject(page.evaluate(() => engine.ready))
-      assert.equal(await page.evaluate(() => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')), true)
+      assert.equal(await page.evaluate(replayingInPage), true)
     }, { bare: true, solve: true })
   },
 
@@ -89,11 +77,11 @@ const SCENARIOS = {
     await Promise.all([page.waitForEvent('load'), page.evaluate(() => { engine.newGrid('square', {}) })])
     await page.waitForFunction(() => window.engine)
     await page.evaluate(() => engine.ready)
-    assert.deepEqual(await page.evaluate(() => pu.user_tags), ['starbattle'])
+    assert.deepEqual(await page.evaluate(userTagsInPage), ['starbattle'])
   }, { edit: true }),
 
   blank: async (plant) => onPage('', plant, async (page) => {
-    assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx, pu.ny]), ['square', 10, 10])
+    assert.deepEqual(await page.evaluate(boardSizeInPage), ['square', 10, 10])
   }, { edit: true })
 }
 
