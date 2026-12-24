@@ -291,7 +291,8 @@
     </script>
     <script>forwardPhone();</script>
     <script>
-        // Every fork setting, in one localStorage key as `{ version, settings }`; a setting at its default is left out.
+        // Every setting, in one localStorage key as `{ version, settings }`: the fork's own, a setting at its default left out, and
+        // Penpa+'s, under Penpa+'s names, as docs/js/settings.js saves them.
         // Runs inline in the page head, so a setting is read before the first paint.
         (function () {
           'use strict'
@@ -461,39 +462,37 @@
 
           // --- Penpa+'s settings, which were cookies ---
 
-          const asNumber = (text) => {
-            const number = Number(text)
-            return Number.isNaN(number) ? undefined : number
-          }
           const asBoolean = (text) => !['false', '0', ''].includes(text)
           const asText = (text) => text
-          // Each cookie: the setting it holds, and how its text reads. Penpa+'s `color_theme` and `outline_text` cookies were never
-          // this fork's: its theme and outline are its own.
+          // How each cookie's text reads; JSON.parse throws on a number or list that is neither. Penpa+'s `color_theme` and
+          // `outline_text` cookies were never this fork's: its theme and outline are its own.
           const COOKIES = {
-            auto_save_history: ['auto_save_history', asBoolean],
-            check_pencil_marks: ['check_pencil_marks', asBoolean],
-            app_language: ['app_language', asText],
-            conflict_detection: ['conflict_detection', asNumber],
-            custom_colors_on: ['custom_colors_on', asBoolean],
-            ignore_line_style: ['ignore_line_style', asBoolean],
-            local_storage: ['local_storage', asBoolean],
-            mousemiddle_button: ['mousemiddle_button', asNumber],
-            quick_panel_button: ['quick_panel_button', asBoolean],
-            reload_button: ['reload_button', asBoolean],
-            responsive_mode: ['responsive_mode', asNumber],
-            secondcolor: ['secondcolor', asNumber],
-            shorten_links: ['shorten_links', asBoolean],
-            starbattle_dots: ['starbattle_dots', asNumber],
-            sudoku_centre_size: ['sudoku_centre_size', asNumber],
-            sudoku_normal_size: ['sudoku_normal_size', asNumber],
-            timerbar_status: ['timerbar_status', asNumber],
-            warn_long_links: ['warn_long_links', asBoolean],
-            gridtype: ['gridtype', asText],
-            displaysize: ['displaysize', asNumber],
-            tab_settings: ['tab_settings', JSON.parse],
-            shortcuts_enabled: ['shortcuts_enabled', asBoolean],
-            chinstrap_outline_text: ['outline_text', asBoolean]
+            auto_save_history: asBoolean,
+            check_pencil_marks: asBoolean,
+            app_language: asText,
+            conflict_detection: JSON.parse,
+            custom_colors_on: asBoolean,
+            ignore_line_style: asBoolean,
+            local_storage: asBoolean,
+            mousemiddle_button: JSON.parse,
+            quick_panel_button: asBoolean,
+            reload_button: asBoolean,
+            responsive_mode: JSON.parse,
+            secondcolor: JSON.parse,
+            shorten_links: asBoolean,
+            starbattle_dots: JSON.parse,
+            sudoku_centre_size: JSON.parse,
+            sudoku_normal_size: JSON.parse,
+            timerbar_status: JSON.parse,
+            warn_long_links: asBoolean,
+            gridtype: asText,
+            displaysize: JSON.parse,
+            tab_settings: JSON.parse,
+            shortcuts_enabled: asBoolean,
+            chinstrap_outline_text: asBoolean
           }
+          // The one cookie whose setting is not named as it is.
+          const SETTING_OF_COOKIE = { chinstrap_outline_text: 'outline_text' }
 
           // The store's own value wins. The store is written before the cookies expire, so a write that fails loses nothing.
           function readCookiesIn () {
@@ -505,9 +504,9 @@
             }
             const store = read()
             for (const [cookie, text] of held) {
-              const [name, parse] = COOKIES[cookie]
+              const name = SETTING_OF_COOKIE[cookie] ?? cookie
               try {
-                store.settings[name] ??= parse(text)
+                store.settings[name] ??= COOKIES[cookie](text)
               } catch (e) {
                 if (!(e instanceof SyntaxError)) {
                   throw e

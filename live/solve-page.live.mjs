@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import {
   AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
-  openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
+  openSolvePage, savedSetting, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
 } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -277,7 +277,7 @@ describe('Multicolor', () => {
   })
 })
 
-// Penpa+'s own page keeps its theme in the `color_theme` cookie; solve.html keeps the UI's own choice, the system's by default.
+// Penpa+'s `color_theme` cookie is left alone; solve.html keeps the UI's own choice, the system's by default.
 describe('the theme', () => {
   const PENPA_DARK = { name: 'color_theme', value: '2', url: 'https://penpa.test/' }
   const themeCookie = async (context) => (await context.cookies()).find((c) => c.name === 'color_theme')?.value ?? null
@@ -298,7 +298,7 @@ describe('the theme', () => {
       // Any setting makes Penpa+ save every setting.
       engine.setSetting('outline_text', !engine.getSettings().outline_text)
     }))
-    assert.equal(await themeCookie(context), null, 'no theme cookie is written')
+    assert.equal(await savedSetting(page, 'color_theme'), null, 'Penpa+\'s theme setting is not saved')
     await page.reload()
     assert.equal(await theme(page), 'dark')
   })

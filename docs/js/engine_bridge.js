@@ -69,7 +69,7 @@
   // with (`link_size`, #883), never the size the board is fitted to; the setting at the fitted size, at most PENPA_CELL_SIZE_MAX,
   // since index.html clamps a larger size with its max-size message. It sizes the board's canvas from `canvasx / size`.
   // MVP gap: this assumes every link and the stored progress text come out of Puzzle.__export_text_shared and the setting out of
-  // UserSettings.attemptSave; a new way out of the page would carry the fitted size.
+  // UserSettings.save; a new way out of the page would carry the fitted size.
   function exportAtPenpaSize () {
     const original = Puzzle.prototype.__export_text_shared
     Puzzle.prototype.__export_text_shared = function (...args) {
@@ -81,8 +81,8 @@
       return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
         () => original.apply(this, args))
     }
-    const originalSave = UserSettings.attemptSave
-    UserSettings.attemptSave = function (...args) {
+    const originalSave = UserSettings.save
+    UserSettings.save = function (...args) {
       return withFields(this, { _displaysize: Math.min(this._displaysize, PENPA_CELL_SIZE_MAX) },
         () => originalSave.apply(this, args))
     }
@@ -411,8 +411,12 @@
     if (!setterPage) {
       holdClockWhenSolved()
     }
-    // The page's default; a saved "off" comes back as Penpa+ loads the settings.
-    UserSettings.outline_text = true
+    // Before the link loads, so its own override wins; a link in Penpa+'s first format loads no saved settings.
+    UserSettings.outline_text = settingsStore.get('outline_text') ?? true
+    const shortcuts = settingsStore.get('shortcuts_enabled')
+    if (shortcuts !== undefined) {
+      UserSettings.shortcuts_enabled = shortcuts
+    }
     // Before the link loads, so a dark page does not open light; after, since a link's own view setting can set dark.
     applyTheme(shownTheme())
     const booting = penpaBoot.apply(this, arguments)
@@ -2162,7 +2166,7 @@
         throw new RangeError(`engine.setSetting: ${name} takes one of ${allowed.join(', ')}, got ${JSON.stringify(value)}`)
       }
       UserSettings[name] = value
-      UserSettings.attemptSave(name)
+      UserSettings.save(name)
       if (name === 'conflict_detection') {
         if (value === CONFLICT_OFF_THIS_PUZZLE) {
           localStorage.setItem(conflictOffKey(), CONFLICT_OFF_FLAG)

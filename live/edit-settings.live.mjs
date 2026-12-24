@@ -2,7 +2,7 @@
 // button's action on the board, and Penpa+'s "clear saved settings". Driven by clicks; the solve link is opened on `solve.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -111,6 +111,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
   })
 
   it('keeps the setter\'s settings across a reload until the saved settings are cleared', async () => {
+    await saveSetting(page, 'rulesText', 18)
     await chooseMiddleClick(page, SWITCHES_LAYER)
     await flipSettingsSwitch(page, 'Z, X, C, V, B and N shortcuts')
     await flipSettingsSwitch(page, 'Outline on text')
@@ -128,6 +129,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     await closeSettings(page)
     await reload(page)
     assert.deepEqual(await kept(), { middle: 1, shortcuts: true, outline: true })
+    assert.equal(await savedSetting(page, 'rulesText'), 18, 'a setting that is not Penpa+\'s stays')
   })
 
   it('lists the eight sections with Setter and Keyboard in place, and keeps About reachable in a short window', async () => {

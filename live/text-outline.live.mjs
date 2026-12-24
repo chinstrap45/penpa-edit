@@ -1,7 +1,7 @@
 // The outline is read as white pixels around a black digit on a black cell, where nothing else on the board is white.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { BLACK_SURFACE, GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch } from './page.mjs'
+import { BLACK_SURFACE, GIVEN_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk, flipSettingsSwitch, PENPA_ORIGIN } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -154,7 +154,7 @@ describe('the outline on board text of solve.html', () => {
   })
 
   it('is not turned off by the outline_text cookie of Penpa+\'s own page', async (t) => {
-    const cookies = [{ name: 'outline_text', value: 'false', url: 'https://penpa.test/' }]
+    const cookies = [{ name: 'outline_text', value: 'false', url: `${PENPA_ORIGIN}/` }]
     const { context, page } = await openSolvePage(browser(), link, { served: true, cookies })
     t.after(() => context.close())
     assert.equal(await outlineSetting(page), true)

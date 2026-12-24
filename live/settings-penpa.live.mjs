@@ -1,6 +1,7 @@
 // Penpa+'s own settings are kept in the settings store (#914), not in cookies: the cookies a browser already had are read in once.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { NO_M_LINK } from './setter-page.mjs'
 import { AKARI_SOLVE, DESK_SIZE, openPenpa, openSolvePage, SETTINGS_KEY, settingsEntry, PENPA_ORIGIN, useBrowser, waitForDesk, waitForSettingsLoaded } from './page.mjs'
 
 const browser = useBrowser()
@@ -77,6 +78,28 @@ describe('a browser with Penpa+ settings in cookies', () => {
   })
 })
 
+describe('a new board', () => {
+  it('has the saved grid type, cell size and Tab set', async () => {
+    const storage = Object.fromEntries([settingsEntry({ gridtype: 'hex', displaysize: 50, tab_settings: ['Surface'] })])
+    const storageState = { cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(storage).map(([name, value]) => ({ name, value })) }] }
+    const { context, page } = await openPenpa(browser(), '', { served: true, contextOptions: { ...DESK_SIZE, storageState } })
+    await waitForSettingsLoaded(page)
+    assert.deepEqual(await page.evaluate(() => [UserSettings.gridtype, UserSettings.displaysize, UserSettings.tab_settings]), ['hex', 50, ['Surface']])
+    await context.close()
+  })
+})
+
+describe('a link in Penpa+\'s first format', () => {
+  it('has the saved outline and shortcuts choices, and keeps a new choice', async () => {
+    const storage = Object.fromEntries([settingsEntry({ outline_text: false, shortcuts_enabled: false })])
+    const { context, page } = await openSolvePage(browser(), NO_M_LINK, { served: true, look: 'new', storage, edit: true, solve: false })
+    assert.deepEqual(picked(await settingsOf(page), ['outline_text', 'shortcuts_enabled']), { outline_text: false, shortcuts_enabled: false })
+    await page.evaluate(() => engine.setSetting('secondcolor', 3))
+    assert.equal((await stored(page)).secondcolor, 3)
+    await context.close()
+  })
+})
+
 describe('engine.setSetting', () => {
   const CHANGED = {
     sudoku_centre_size: 2,
@@ -118,6 +141,20 @@ describe('engine.setSetting', () => {
     await context.close()
   })
 
+  it('leaves the choices another open tab made', async () => {
+    const { context, page } = await open()
+    const other = await context.newPage()
+    await other.goto(page.url())
+    await waitForDesk(other)
+    await other.evaluate(() => {
+      engine.setSetting('conflict_detection', 3)
+      engine.setSetting('outline_text', false)
+    })
+    await page.evaluate(() => engine.setSetting('secondcolor', 3))
+    assert.deepEqual(picked(await stored(page), ['conflict_detection', 'outline_text', 'secondcolor']), { conflict_detection: 3, outline_text: false, secondcolor: 3 })
+    await context.close()
+  })
+
   it('keeps no "off for this puzzle" conflict detection among the settings', async () => {
     const { context, page } = await open()
     await page.evaluate(() => {
@@ -130,6 +167,13 @@ describe('engine.setSetting', () => {
   })
 })
 
+// The context's storage, in a browser started again.
+const restarted = async (context, query) => {
+  const storageState = await context.storageState()
+  await context.close()
+  return openPenpa(browser(), query, { served: true, contextOptions: { ...DESK_SIZE, storageState } })
+}
+
 // Penpa+'s own page, which only the tests open: the store is its storage too.
 describe('a setting Penpa+\'s own controls change', () => {
   it('reads back after the browser restarts', async () => {
@@ -139,9 +183,7 @@ describe('a setting Penpa+\'s own controls change', () => {
       UserSettings.responsive_mode = 2
       UserSettings.warn_long_links = false
     })
-    const storageState = await first.context.storageState()
-    await first.context.close()
-    const second = await openPenpa(browser(), '', { served: true, contextOptions: { ...DESK_SIZE, storageState } })
+    const second = await restarted(first.context, '')
     await waitForSettingsLoaded(second.page)
     assert.deepEqual(await second.page.evaluate(() => [UserSettings.responsive_mode, UserSettings.warn_long_links]), [2, false])
     await second.context.close()
@@ -162,12 +204,6 @@ describe('conflict detection', () => {
     UserSettings.conflict_detection = v
     UserSettings.warn_long_links = false
   }, value)
-  const restarted = async (context, query) => {
-    const storageState = await context.storageState()
-    await context.close()
-    return openPenpa(browser(), query, { served: true, contextOptions: { ...DESK_SIZE, storageState } })
-  }
-
   it('"off for this puzzle" is on in another puzzle after the browser restarts', async () => {
     const first = await openPenpa(browser(), '', { served: true })
     await setThenSaveOthers(first.page, OFF_THIS_PUZZLE)

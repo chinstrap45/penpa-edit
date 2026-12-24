@@ -1,7 +1,6 @@
-/* Penpa+'s settings, which general.js and main.js read by these names. */
+/* Penpa+'s settings. */
 /* global advancecontrol_onoff, getValues, infoMsg, panel_onoff, style_tag_cache, trans */
 
-// Penpa+'s other scripts read these.
 /* eslint-disable no-unused-vars */
 const THEME_LIGHT = 1
 const THEME_DARK = 2
@@ -48,7 +47,7 @@ const UserSettings = {
     document.getElementById('app-container').classList[streamVerb]('streaming-mode')
     document.getElementById('responsive_settings_opt').value = modeInt
 
-    this.attemptSave()
+    this.attemptSave('responsive_mode')
   },
   get responsive_mode () {
     return this._responsive_mode
@@ -62,7 +61,7 @@ const UserSettings = {
 
     document.getElementById('timer_bar_opt').value = valueInt
     document.getElementById('stop_watch').style.display = (valueInt === 2) ? 'none' : 'block'
-    this.attemptSave()
+    this.attemptSave('timerbar_status')
   },
   get timerbar_status () {
     return this._timerbar_status
@@ -72,7 +71,7 @@ const UserSettings = {
   set auto_save_history (newValue) {
     this._auto_save_history = newValue === '1' || newValue === 'true' || newValue === true
     document.getElementById('auto_save_history_opt').value = this._auto_save_history ? '1' : '0'
-    this.attemptSave()
+    this.attemptSave('auto_save_history')
   },
   get auto_save_history () {
     return this._auto_save_history
@@ -85,7 +84,7 @@ const UserSettings = {
     this._mousemiddle_button = valueInt
 
     document.getElementById('mousemiddle_settings_opt').value = valueInt
-    this.attemptSave()
+    this.attemptSave('mousemiddle_button')
   },
   get mousemiddle_button () {
     return this._mousemiddle_button
@@ -98,7 +97,7 @@ const UserSettings = {
 
     document.getElementById('language_opt').value = newValue
     trans()
-    this.attemptSave()
+    this.attemptSave('app_language')
   },
   get app_language () {
     return this._language
@@ -112,7 +111,7 @@ const UserSettings = {
 
     document.getElementById('conflict_detection_opt').value = valueInt
 
-    this.attemptSave()
+    this.attemptSave('conflict_detection')
 
     pu.redraw()
   },
@@ -129,7 +128,7 @@ const UserSettings = {
     this._check_pencil_marks = parseBooleanish(newValue)
     document.getElementById('check_pencil_marks_opt').value = this._check_pencil_marks ? '1' : '0'
     if (window.pu) { pu.redraw() }
-    this.attemptSave()
+    this.attemptSave('check_pencil_marks')
   },
   get check_pencil_marks () {
     return this._check_pencil_marks
@@ -142,7 +141,7 @@ const UserSettings = {
     this._starbattle_dots = valueInt
 
     document.getElementById('starbattle_settings_opt').value = valueInt
-    this.attemptSave()
+    this.attemptSave('starbattle_dots')
   },
   get starbattle_dots () {
     return this._starbattle_dots
@@ -155,7 +154,7 @@ const UserSettings = {
     this._secondcolor = valueInt
 
     document.getElementById('secondcolor_settings_opt').value = valueInt
-    this.attemptSave()
+    this.attemptSave('secondcolor')
   },
   get secondcolor () {
     return this._secondcolor
@@ -168,7 +167,7 @@ const UserSettings = {
     this._sudoku_normal_size = valueInt
 
     document.getElementById('sudoku_settings_normal_opt').value = valueInt
-    this.attemptSave()
+    this.attemptSave('sudoku_normal_size')
   },
   get sudoku_normal_size () {
     return this._sudoku_normal_size
@@ -183,7 +182,7 @@ const UserSettings = {
     this._sudoku_centre_size = valueInt
 
     document.getElementById('sudoku_settings_opt').value = valueInt
-    this.attemptSave()
+    this.attemptSave('sudoku_centre_size')
   },
   get sudoku_centre_size () {
     return this._sudoku_centre_size
@@ -194,7 +193,7 @@ const UserSettings = {
     this._outline_text = parseBooleanish(newValue)
     document.getElementById('outline_text_opt').value = this._outline_text ? '1' : '0'
     if (window.pu) { pu.redraw() }
-    this.attemptSave()
+    this.attemptSave('outline_text')
   },
   get outline_text () {
     return this._outline_text
@@ -228,7 +227,7 @@ const UserSettings = {
   set ignore_line_style (newValue) {
     this._ignore_line_style = parseBooleanish(newValue)
     document.getElementById('ignore_line_style_opt').value = this._ignore_line_style ? '1' : '0'
-    this.attemptSave()
+    this.attemptSave('ignore_line_style')
   },
   get ignore_line_style () {
     return this._ignore_line_style
@@ -243,7 +242,7 @@ const UserSettings = {
     this._local_storage = (valueInt === 1)
 
     document.getElementById('allow_local_storage').value = valueInt
-    this.attemptSave()
+    this.attemptSave('local_storage')
   },
   get local_storage () {
     return this._local_storage
@@ -274,7 +273,7 @@ const UserSettings = {
     this._reload_button = valueInt
 
     document.getElementById('reload_button').value = valueInt
-    this.attemptSave()
+    this.attemptSave('reload_button')
   },
   get reload_button () {
     return this._reload_button === 1
@@ -325,8 +324,8 @@ const UserSettings = {
     if (!themeStylesheet) { themeStylesheet = this._theme_urls[THEME_LIGHT] }
 
     document.getElementById('theme_mode_opt').value = valueInt
-    if (style_tag_cache.color_theme) { // eslint-disable-line camelcase
-      style_tag_cache.color_theme.href = themeStylesheet // eslint-disable-line camelcase
+    if (style_tag_cache.color_theme) {
+      style_tag_cache.color_theme.href = themeStylesheet
     } else {
       console.error('Could not find color theme stylesheet to change.')
     }
@@ -400,7 +399,7 @@ const UserSettings = {
     this._shorten_links = parseBooleanish(newValue) // caneff: upstream PR 229 parsed the value but never stored it
     document.getElementById('shorten_links_dropdown').value = this._shorten_links ? 1 : 0
     document.getElementById('auto_shorten_chk').checked = this._shorten_links ? 'checked' : null
-    this.attemptSave()
+    this.attemptSave('shorten_links')
   },
   get shorten_links () {
     return this._shorten_links
@@ -419,7 +418,7 @@ const UserSettings = {
     this._warn_long_links = parseBooleanish(newValue)
     document.getElementById('warn_long_links_dropdown').value = this._warn_long_links ? 1 : 0
     document.getElementById('warn_long_links_chk').checked = this._warn_long_links ? 'checked' : null
-    this.attemptSave() // caneff: upstream PR 229 never saved this setting, so OFF was lost on reload
+    this.attemptSave('warn_long_links') // caneff: upstream PR 229 never saved this setting, so OFF was lost on reload
   },
   get warn_long_links () {
     return this._warn_long_links
@@ -456,7 +455,7 @@ const UserSettings = {
     button.classList[newValue ? 'remove' : 'add']('is_hidden')
     label.classList[newValue ? 'remove' : 'add']('is_hidden')
 
-    this.attemptSave()
+    this.attemptSave('quick_panel_button')
   },
   get quick_panel_button () {
     return this._quick_panel_btn
@@ -509,31 +508,32 @@ const UserSettings = {
 
   _settingsLoaded: false,
 
-  // caneff: the one save path, into the fork's settings store (#914). `chosen` names a setting the solver just set.
-  attemptSave: function (chosen) {
-    if (!this._settingsLoaded) {
-      return
+  // caneff: a setter's save, held back until the saved settings are in, so a page's defaults cannot replace them.
+  attemptSave: function (name) {
+    if (this._settingsLoaded) {
+      this.save(name)
     }
+  },
 
-    const names = [...this.can_save, ...this.gridtype_size]
-    // caneff: a link turns shortcuts off for its own puzzle, so only the solver's own choice is saved.
-    if (chosen === 'shortcuts_enabled') {
-      names.push(chosen)
-    }
+  // caneff: the one save path, into the fork's settings store (#914). One setting at a time, so another tab's choices stay.
+  save: function (name) {
     const store = settingsStore.read()
-    names.forEach((setting) => {
-      store.settings[setting] = this[setting]
-    })
-    // caneff: "off for this puzzle" lasts no longer than the puzzle.
-    if (this.conflict_detection !== CONFLICT_OFF_ALL) {
-      delete store.settings.conflict_detection
+    if ([...this.can_save, 'shortcuts_enabled'].includes(name)) {
+      // "Off for this puzzle" lasts no longer than the puzzle, so only "off for all" is kept.
+      store.settings[name] = name === 'conflict_detection' && this[name] !== CONFLICT_OFF_ALL ? undefined : this[name]
     }
-    store.settings.tab_settings = getValues('mode_choices')
+    // As Penpa+ does, the open puzzle's grid type, cell size and Tab set go with every save.
+    if (this._settingsLoaded) {
+      this.gridtype_size.forEach((setting) => {
+        store.settings[setting] = this[setting]
+      })
+      store.settings.tab_settings = getValues('mode_choices')
+    }
     settingsStore.write(store)
   },
 
   loadFromCookies: function (load = 'others') {
-    // caneff: the name is upstream's, which general.js calls; the values are the settings store's (#914).
+    // caneff: upstream's name; the values come from the settings store (#914).
     const saved = settingsStore.read().settings
     const restore = function (setting) {
       if (saved[setting] !== undefined) {
@@ -541,7 +541,7 @@ const UserSettings = {
       }
     }
     if (load === 'others') {
-      [...this.can_save, 'shortcuts_enabled'].forEach(restore)
+      this.can_save.forEach(restore)
 
       if (saved.tab_settings !== undefined) {
         UserSettings.tab_settings = saved.tab_settings

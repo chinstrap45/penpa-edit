@@ -56,7 +56,7 @@ describe('solve.html with a big Board card', () => {
     await settleTo(async () => (await cellSize(page)) > PENPA_MAX, true, 'the fit is past 90')
     const cells = await boardWidthInCells(page)
     const saved = await page.evaluate(() => {
-      UserSettings.attemptSave()
+      UserSettings.save()
       return { size: pu.size, stored: settingsStore.get('displaysize') ?? null }
     })
     assert.notEqual(saved.stored, null, 'solve.html saves the size, so the check below reads something')
