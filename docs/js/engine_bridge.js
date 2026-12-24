@@ -713,9 +713,11 @@
   }
 
   // MVP gap: Penpa+'s first landing on Shape mode switches `UserSettings.panel_shown` on, and the solve page has no control
-  // for it, so picking a tool restores the setting as it was.
+  // for it, so that landing is marked as made: switching the setting on draws the board (#52). A touch press's tool switch
+  // changes the setting too, so picking a tool restores it as it was.
   const penpaModeSet = Puzzle.prototype.mode_set
   Puzzle.prototype.mode_set = function () {
+    this.panelflag = true
     const panelShown = UserSettings.panel_shown
     try {
       return penpaModeSet.apply(this, arguments)
@@ -1073,6 +1075,7 @@
   }
 
   let isCropWanted = true
+  let lastFit = null
 
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
   // square or has no thick frame.
@@ -2240,20 +2243,25 @@
         pu.drawing = false
         pu.last = -1
       }
-      if (pu.mode[pu.mode.qa].edit_mode !== mode) {
-        pu.mode_set(mode)
+      // Every call below skips its redraw, so a switch draws the board once, at the end (#52).
+      const switched = pu.mode[pu.mode.qa].edit_mode !== mode
+      if (switched) {
+        pu.mode_set(mode, 'new', true)
       }
       if (submode !== null) {
         if (mode === 'symbol') {
-          pu.subsymbolmode(submode)
+          pu.subsymbolmode(submode, true)
         } else if (mode === 'combi') {
-          pu.subcombimode(submode)
+          pu.subcombimode(submode, true)
         } else {
-          pu.submode_check(mode, submode)
+          pu.submode_check(mode, submode, true)
         }
       }
       if (typeof style === 'number') {
         pu.stylemode_check(styleBoxOf(mode, submode), style)
+      }
+      if (switched || submode !== null) {
+        pu.redraw()
       }
     },
 
@@ -2483,6 +2491,12 @@
       if (!drawn.width || !drawn.height) {
         throw new Error('engine.fitBoard: the board is not drawn')
       }
+      // Every size tried below is a draw of the board, so a fit of the same board into the same box as the last one tries none
+      // (#52).
+      const fitOf = (size) => [w, h, UserSettings.displaysize, size.width, size.height, pu.gridtype, pu.nx, pu.ny].join()
+      if (fitOf(drawn) === lastFit) {
+        return UserSettings.displaysize
+      }
       // The canvas holds fixed margins besides the cells, so this estimate runs a little small; the loops settle it.
       const perCell = UserSettings.displaysize
       let px = Math.floor(Math.min(w / (drawn.width / perCell), h / (drawn.height / perCell)))
@@ -2499,6 +2513,7 @@
         }
         px++
       }
+      lastFit = fitOf(visibleBoardSize(canvas))
       return px
     },
 
