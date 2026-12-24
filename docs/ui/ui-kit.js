@@ -51,11 +51,27 @@
   }
 
   let tooltipCount = 0
+  // A closing dialog or menu hands the focus back to what opened it, and may leave the pointer on it: no tooltip for either.
+  const AFTER_CLOSE_QUIET_MS = 600
+  let closedAt = -Infinity
+  const noteClose = (e) => {
+    if (e.target.matches('wa-dialog, wa-dropdown')) {
+      closedAt = performance.now()
+    }
+  }
+  // Both events: a dialog announces its close before its animation and hands the focus back after it.
+  document.addEventListener('wa-hide', noteClose)
+  document.addEventListener('wa-after-hide', noteClose)
 
   // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
   function addTooltip (node, text) {
     node.id ||= `ui-tooltip-target-${++tooltipCount}`
     const tooltip = el('wa-tooltip', { for: node.id, 'without-arrow': '' }, [text])
+    tooltip.addEventListener('wa-show', (e) => {
+      if (performance.now() - closedAt < AFTER_CLOSE_QUIET_MS) {
+        e.preventDefault()
+      }
+    })
     engine.ignoreChangesIn(tooltip)
     document.body.append(tooltip)
     return tooltip

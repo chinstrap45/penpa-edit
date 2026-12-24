@@ -2,7 +2,7 @@
 // as the keys' names joined by "+" (#629).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, computedColour, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -30,7 +30,7 @@ async function open (t, options) {
 async function hoverTooltip (page, target) {
   await page.mouse.move(0, 0)
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
-  await target.hover({ force: true })
+  await hoverUntilTooltip(page, () => target.hover({ force: true }))
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   await animationsDone(page)
   return page.locator('wa-tooltip[open]')
@@ -124,6 +124,22 @@ describe('the solve page\'s tooltips', () => {
       const names = await spokenNames(page)
       assert.ok(names.includes(spoken), `${spoken} is in ${names.filter(Boolean).join(' | ')}`)
     }
+  })
+
+  it('shows no tooltip on the focus a closed Settings dialog hands back to the gear', async (t) => {
+    const page = await open(t)
+    await openSettings(page)
+    await closeSettings(page)
+    // The pointer is still on the gear, so a tooltip would open after its hover delay: a sleep for a "nothing happened" check.
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    assert.equal(await page.locator('wa-tooltip[open]').count(), 0)
+  })
+
+  it('shows a tooltip again on a hover after the dialog has closed', async (t) => {
+    const page = await open(t)
+    await openSettings(page)
+    await closeSettings(page)
+    await hoverTooltip(page, barButton(page, 'Try'))
   })
 
   it('says what Try does', async (t) => {

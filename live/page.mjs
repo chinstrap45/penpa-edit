@@ -614,6 +614,18 @@ export async function flipSwitch (page, name) {
   await toggle.click()
 }
 
+// Runs `hover` with the pointer first moved off, until a tooltip opens. The page drops a tooltip asked for just after a dialog
+// closed, the welcome's included, and only a new hover asks again. The caller asserts what opened.
+export async function hoverUntilTooltip (page, hover) {
+  await settle(async () => {
+    await page.mouse.move(0, 0)
+    await hover()
+    // Longer than the hover delay. A tooltip that never comes is left to the caller's assert.
+    await page.locator('wa-tooltip[open]').first().waitFor({ timeout: 400 }).catch(() => {})
+    return await page.locator('wa-tooltip[open]').count() > 0
+  }, true, { patient: true })
+}
+
 export async function closeSettings (page) {
   await page.keyboard.press('Escape')
   await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
