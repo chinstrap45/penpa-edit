@@ -75,17 +75,21 @@ const SavedPuzzles = (function () {
 
   const removeThumbnail = (id) => removeThumbnailAt(SAVED_THUMB_KEY(id))
 
-  // Keeps the open puzzle: its link and history under its own key, in one write so they never differ, then its thumbnail, then the index with it first. Over the limit, the oldest are dropped and named.
+  // Keeps the open puzzle: its link and history under its own key, in one write so they never differ, then its thumbnail, then the index with it first.
   async function saveNow () {
     const link = hashOfLink(pu.maketext())
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
     await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), { link, history: PuzzleHistory.of(SAVED_HISTORY_STACKS) })
     await keepThumbnailAt(SAVED_THUMB_KEY(entry.id))
-    const next = [entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)]
+    await storeIndex([entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)])
+    currentSaved = true
+  }
+
+  // Writes `next`, the list newest first, as the index. Over the limit, the oldest are dropped and named.
+  async function storeIndex (next) {
     const dropped = next.splice(SAVED_LIMIT)
     await localforage.setItem(SAVED_INDEX_KEY, next)
     index = next
-    currentSaved = true
     notify(changeListeners)
     for (const old of dropped) {
       try {
@@ -118,6 +122,25 @@ const SavedPuzzles = (function () {
       })
     }
   })
+
+  // Puts a removed puzzle back where its change time places it. `freshId` is the id the open puzzle took when it was the one removed.
+  function restore (entry, data, thumbnail, freshId) {
+    writing = writing.then(async () => {
+      for (const [key, value] of [[SAVED_PUZZLE_KEY(entry.id), data], [SAVED_THUMB_KEY(entry.id), thumbnail]]) {
+        if (value !== null) {
+          await localforage.setItem(key, value)
+        }
+      }
+      if (currentId === freshId && !currentSaved) {
+        currentId = entry.id
+        currentSaved = true
+        await hold(currentId)
+      }
+      const others = (await readIndex()).filter((kept) => kept.id !== entry.id)
+      await storeIndex([entry, ...others].sort((a, b) => b.changed - a.changed))
+    }).catch((err) => noticeFailure('put the puzzle back', err))
+    return writing
+  }
 
   // Resolves once every write begun or asked for so far has finished.
   const whenWritten = () => queuedSave ?? writing
@@ -185,13 +208,7 @@ const SavedPuzzles = (function () {
     whenWritten,
 
     // The puzzle's thumbnail, or null when it has none. Rejects when it cannot be read or what is stored is not an image.
-    async thumbnail (id) {
-      const stored = await localforage.getItem(SAVED_THUMB_KEY(id))
-      if (stored !== null && !String(stored).startsWith('data:image/')) {
-        throw new Error('what is stored is not an image')
-      }
-      return stored
-    },
+    thumbnail: (id) => readThumbnailAt(SAVED_THUMB_KEY(id)),
 
     // The open puzzle's id: a puzzle opened again from the list keeps it.
     currentId: () => currentId,
@@ -215,21 +232,30 @@ const SavedPuzzles = (function () {
       location.assign(location.pathname)
     },
 
-    // The open puzzle, deleted, is saved again as a new one by its next change.
+    // Removes the puzzle and resolves to the function that puts it back, or to null when nothing was removed. The open puzzle, deleted, is
+    // saved again as a new one by its next change; put back before that, it is the open one again.
     remove (id) {
+      let putBack = null
       writing = writing.then(async () => {
+        const entry = (await readIndex()).find((kept) => kept.id === id)
+        const data = await localforage.getItem(SAVED_PUZZLE_KEY(id))
+        const thumbnail = await localforage.getItem(SAVED_THUMB_KEY(id))
         await localforage.removeItem(SAVED_PUZZLE_KEY(id))
         await removeThumbnail(id)
-        index = (await readIndex()).filter((entry) => entry.id !== id)
+        index = (await readIndex()).filter((kept) => kept.id !== id)
         await localforage.setItem(SAVED_INDEX_KEY, index)
-        if (id === currentId) {
-          currentId = newId()
+        const freshId = id === currentId ? newId() : null
+        if (freshId !== null) {
+          currentId = freshId
           currentSaved = false
           await hold(currentId)
         }
         notify(changeListeners)
+        if (entry) {
+          putBack = () => restore(entry, data, thumbnail, freshId)
+        }
       }).catch((err) => noticeFailure('delete this puzzle', err))
-      return writing
+      return writing.then(() => putBack)
     },
 
     onChange (listener) { changeListeners.add(listener) },

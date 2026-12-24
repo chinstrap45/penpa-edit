@@ -82,6 +82,7 @@
       "UnsolvedPuzzles",
       "boardThumbnail",
       "keepThumbnailAt",
+      "readThumbnailAt",
       "removeThumbnailAt",
       "solvedMarkKey",
       "savetext_clone",

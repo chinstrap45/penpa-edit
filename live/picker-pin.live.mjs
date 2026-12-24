@@ -72,7 +72,7 @@ describe('the picker pin toggles', () => {
   })
 
   it('offers an Undo for a Shift+Enter unpin, which puts the pin back in its slot', async () => {
-    const undoLine = pinnedCard(page()).locator('.ui-preset-undo')
+    const undoLine = pinnedCard(page()).locator('.ui-undo-bar')
     await undoLine.getByText('Unpinned Wall.').waitFor()
     await undoLine.getByRole('button', { name: /^Undo/ }).click()
     await settleTo(pinned, ['Wall', 'Line Normal'])

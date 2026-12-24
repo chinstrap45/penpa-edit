@@ -84,6 +84,6 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
     await reopen(page, docs + 'edit.html')
     assert.equal(await page.evaluate(() => engine.getInfo().title), TITLE)
     await chooseSetterItem(page, 'Saved puzzles')
-    await settleTo(() => page.locator('.ui-saved-row').first().textContent().then((text) => text.includes(TITLE)), true)
+    await settleTo(() => page.locator('.ui-puzzle-row').first().textContent().then((text) => text.includes(TITLE)), true)
   })
 })

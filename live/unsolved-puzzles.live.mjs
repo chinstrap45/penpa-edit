@@ -39,9 +39,9 @@ async function toPastePage (page) {
   await listRead(page)
 }
 
-const rows = (page) => page.locator('.ui-unsolved-row')
+const rows = (page) => page.locator('.ui-unsolved .ui-puzzle-row')
 const unsolvedHeading = (page) => page.getByRole('heading', { name: 'Unsolved puzzles' })
-const rowNames = (page) => rows(page).locator('.ui-saved-title').allTextContents()
+const rowNames = (page) => rows(page).locator('.ui-puzzle-title').allTextContents()
 const index = (page) => page.evaluate(() => localforage.getItem(UNSOLVED_INDEX_KEY))
 const progressKeys = (page) => page.evaluate(() => localforage.keys().then((keys) => keys.filter((key) => key.startsWith(SolveProgress.key('')))))
 const deleteFirst = (page) => rows(page).first().getByRole('button', { name: /^Delete/ }).click()
@@ -54,8 +54,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await toPastePage(page)
     await rows(page).first().waitFor()
     assert.deepEqual(await rowNames(page), [TITLE])
-    assert.match(await rows(page).first().locator('.ui-unsolved-author').textContent(), new RegExp(AUTHOR))
-    assert.notEqual((await rows(page).first().locator('.ui-saved-time').textContent()).trim(), '', 'a last change is shown')
+    assert.match(await rows(page).first().locator('.ui-puzzle-author').textContent(), new RegExp(AUTHOR))
+    assert.notEqual((await rows(page).first().locator('.ui-puzzle-time').textContent()).trim(), '', 'a last change is shown')
     assert.match(await rows(page).first().locator('img').getAttribute('src'), /^data:image\//)
   })
 

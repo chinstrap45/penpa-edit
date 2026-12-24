@@ -71,7 +71,7 @@ export const cutPins = async (page) => (await page.evaluate(readPinNamesInPage))
 
 export const modeCard = (page) => page.getByRole('region', { name: 'Mode' })
 export const chipColours = (page) => pinChips(page).evaluateAll((nodes) => nodes.map((n) => n.style.getPropertyValue('--ui-pin-colour')))
-export const undoLine = (page) => pinnedCard(page).locator('.ui-preset-undo')
+export const undoLine = (page) => pinnedCard(page).locator('.ui-undo-bar')
 export const toolNamed = (page, name) => page.evaluate((n) => {
   const tool = engine.listTools().find((t) => window.toolGuide.chipLabel(t) === n)
   return { mode: tool.mode, submode: tool.submode }
