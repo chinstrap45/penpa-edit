@@ -3,7 +3,7 @@
 // Driven by clicks; the board is read from the canvas's own pixels, and the edit link is reopened on `index.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -68,10 +68,10 @@ const CORNER = { x: 5, y: 5 }
 const dialog = (page) => page.locator('wa-dialog.ui-background')
 const field = (page, name) => dialog(page).getByLabel(name, { exact: true })
 const toggle = (page, name) => dialog(page).locator('wa-switch', { hasText: name })
-// The dialog stays open once opened, so a test that opened it already does not click the button behind it.
+// The dialog stays open once opened, so a test that opened it already does not open the menu behind it.
 const openDialog = async (page) => {
   if (!await dialog(page).evaluate((node) => node.open)) {
-    await barButton(page, 'Background').click()
+    await chooseSetterItem(page, 'Background')
   }
 }
 const backgroundData = (page) => page.evaluate(() => ({ ...pu.bg_image_data }))

@@ -170,6 +170,33 @@ describe('the Setter page\'s Share dialog', () => {
     assert.equal((await solve.evaluate(puzzleInPage)).solveMode, true)
   })
 
+  it('opens the same test-solve tab with the bar\'s Test solve, without the Share dialog', async () => {
+    await page.keyboard.press('Escape')
+    await shareDialog(page).waitFor({ state: 'hidden' })
+    const tab = opened.context.waitForEvent('page')
+    await barButton(page, 'Test solve').click()
+    const solve = await tab
+    await waitForDesk(solve)
+    assert.deepEqual(await solve.evaluate(() => ({ check: engine.hasAnswerCheck(), title: engine.getInfo().title })),
+      { check: true, title: TITLE })
+    assert.equal(await shareDialog(page).isVisible(), false)
+    await barButton(page, 'Share').click()
+    await waInput(shareDialog(page), 'Title').fill('From the dialog')
+    const loaded = solve.waitForEvent('load')
+    await testSolve(page)
+    await loaded
+    assert.equal(testSolveTabs().length, 1)
+  })
+
+  it('says so in the Share dialog when the bar\'s Test solve cannot make the link', async () => {
+    await page.keyboard.press('Escape')
+    await shareDialog(page).waitFor({ state: 'hidden' })
+    await page.evaluate(() => { engine.getLinks = () => { throw new Error('planted') } })
+    await barButton(page, 'Test solve').click()
+    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not open the solve link: planted')
+    assert.equal(testSolveTabs().length, 0)
+  })
+
   it('loads each later Test solve into the same tab', async () => {
     const solve = await testSolveInNewTab()
     for (const title of ['Second', 'Third']) {

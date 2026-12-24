@@ -1,9 +1,9 @@
-// The Setter page's Saved puzzles (#727): a top-bar button opening the list of kept puzzles, newest first, each opened or deleted, and the
+// The Setter page's Saved puzzles (#727): a Puzzle menu item opening the list of kept puzzles, newest first, each opened or deleted, and the
 // message shown when keeping one failed or the oldest was dropped. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
-  const { DIALOG, dialogAsked, el, floatingNotice, onDeskReady, textButton } = window.uiKit
+  const { DIALOG, dialogAsked, el, floatingNotice, onDeskReady } = window.uiKit
 
   const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -14,7 +14,7 @@
     const empty = el('p', { class: 'ui-saved-empty' }, ['Nothing is saved yet. A puzzle is kept here as you change it.'])
     const dialog = el('wa-dialog', { label: 'Saved puzzles' }, [empty, rows,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
-    const openButton = textButton('Saved puzzles', 'Go back to a puzzle kept in this browser', () => {
+    window.setterBar.onChoose('Saved puzzles', () => {
       render()
       dialog.open = true
     })
@@ -54,7 +54,6 @@
     // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.
     saved.onChange(() => { if (dialog.open) render() })
     saved.onNotice(notice.show)
-    bar.append(openButton.node)
     bar.after(dialog, notice.node)
     if (dialogAsked === DIALOG.savedPuzzles) {
       render()

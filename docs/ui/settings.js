@@ -47,22 +47,6 @@
   // The Setter page's own section.
   const SETTER_ROWS = [['mousemiddle_button', 'Middle mouse button', [[1, 'Does nothing'], [2, 'Switches Problem / Solution']]]]
 
-  // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
-  const SHARED_TIPS = [
-    'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
-    'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
-    'Mode lists every tool this grid has.'
-  ]
-  const SOLVE_TIPS = [
-    'Try starts a trial. Keep or Discard it later.',
-    'Penpa+ opens this puzzle in Penpa+, which keeps its own progress.'
-  ]
-  const SETTER_TIPS = [
-    'Problem and Solution pick the layer you draw on; Show solution lays the answer over the puzzle.',
-    'Share names the puzzle and copies its links; Test solve opens it on the solve page.',
-    'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
-  ]
-
   const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
   const PENPA_LICENCE_URL = `${PENPA_URL}/blob/master/LICENSE`
   const CREDITS_URL = `${PENPA_URL}/blob/master/CREDITS.md`
@@ -218,12 +202,6 @@
       dialog.open = false
       window.shortcutSheet.open()
     })
-    const welcomeButton = el('wa-button', { size: 's' }, ['Show the welcome'])
-    welcomeButton.addEventListener('click', () => {
-      dialog.addEventListener('wa-after-hide', () => window.solveWelcome.start(), { once: true })
-      dialog.open = false
-    })
-
     const theme = el('wa-select', { label: 'Theme', size: 's', class: 'ui-theme-select' },
       THEMES.map(([value, text]) => el('wa-option', { value }, [text])))
     theme.addEventListener('change', () => {
@@ -333,9 +311,6 @@
     const keyboardRows = [control(SHORTCUTS_ROW),
       el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton])]
 
-    const helpRows = [el('div', { class: 'ui-setting ui-setting-buttons' }, [welcomeButton]),
-      el('ul', { class: 'ui-set-tips' }, [...SHARED_TIPS, ...(engine.isSetterPage ? SETTER_TIPS : SOLVE_TIPS)].map((tip) => el('li', {}, [tip])))]
-
     const pageRows = [el('div', { class: 'ui-setting' }, [theme]),
       el('div', { class: 'ui-setting' }, [brightness]),
       ...optionRows,
@@ -366,7 +341,6 @@
       ['Progress', progressRows],
       ...(setter ? [['Setter', setter.rows]] : []),
       ['Keyboard', keyboardRows],
-      ['Help', helpRows],
       ['About', [about, contact]]])
     const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings', 'data-dialog': 'settings' }, [sections.node])
     // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
@@ -410,7 +384,7 @@
 
     const gear = iconButton(GEAR_ICON, 'Settings', () => openDialog()).node
     gear.setAttribute('data-button', 'settings')
-    bar.append(gear)
+    bar.append(window.shortcutSheet.button, gear)
     document.querySelector('.ui-root').append(dialog, clearDialog, ...(setter ? [setter.confirm] : []))
   })
 })()

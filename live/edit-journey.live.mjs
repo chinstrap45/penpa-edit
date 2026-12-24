@@ -6,7 +6,7 @@
 // links opening on upstream's site. The spec's other stories are each held by their slice's own edit-*.live.mjs file.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { barButton, openPenpa, setTool, useBrowser, waitForDesk, waInput, DESK_SIZE } from './page.mjs'
+import { barButton, openPenpa, setTool, useBrowser, waitForDesk, waInput, DESK_SIZE, chooseSetterItem } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, shadingInPage } from './setter-page.mjs'
@@ -83,7 +83,7 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
   it('brings the puzzle back on edit.html with no link, listed by its title in Saved puzzles', async () => {
     await reopen(page, docs + 'edit.html')
     assert.equal(await page.evaluate(() => engine.getInfo().title), TITLE)
-    await barButton(page, 'Saved puzzles').click()
+    await chooseSetterItem(page, 'Saved puzzles')
     await settleTo(() => page.locator('.ui-saved-row').first().textContent().then((text) => text.includes(TITLE)), true)
   })
 })

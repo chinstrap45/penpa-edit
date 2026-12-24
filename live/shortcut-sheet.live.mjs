@@ -1,15 +1,16 @@
-// The keyboard shortcut sheet of `solve.html`: `?` or Settings → Keyboard opens it, Escape closes it and hands the keyboard back,
+// The Help sheet of `solve.html`, with every keyboard shortcut: `?`, the bar's ? button or Settings → Keyboard opens it, Escape closes it and hands the keyboard back,
 // its Z X C V B N row says whether the setting is on, and each group's keys do what the sheet says. Real key presses; the sheet is
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings, SITE_NAME, barButton } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const SHEET = 'Keyboard shortcuts'
+const SHEET = 'Help'
+const SHORTCUTS_BUTTON = 'Keyboard shortcuts'
 const GROUPS = ['Board', 'Tools', 'Page']
 const CELL = 12
 const PINS = ['Line Normal', 'Sudoku Corner']
@@ -28,7 +29,7 @@ const openWithQuestionMark = async (page) => {
   await sheetOf(page).waitFor({ state: 'attached' })
 }
 
-describe('the keyboard shortcut sheet', () => {
+describe('the Help sheet and its keyboard shortcuts', () => {
   it('? on the board opens it, with the Board, Tools and Page groups, and Penpa+ opens no sheet of its own', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
@@ -38,6 +39,45 @@ describe('the keyboard shortcut sheet', () => {
       assert.equal(await sheetOf(page).getByRole('group', { name: group }).count(), 1, `${group} group`)
     }
     assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false)
+  })
+
+  it('the ? button beside the gear opens it, with the tips and the welcome', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    const help = barButton(page, 'Help')
+    assert.equal(await help.evaluate((node) => node.nextElementSibling?.getAttribute('data-button')), 'settings')
+    await help.click()
+    await sheetOf(page).waitFor({ state: 'attached' })
+    assert.deepEqual(await sheetOf(page).locator('.ui-help-tips li').allTextContents(), [
+      'Recent keeps your last tools.',
+      'Mode lists every tool this grid has.',
+      'Penpa+ opens this puzzle in Penpa+, which keeps its own progress.'
+    ])
+    await sheetOf(page).getByRole('button', { name: 'Show the welcome' }).click()
+    await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor()
+    await sheetOf(page).waitFor({ state: 'detached' })
+  })
+
+  it('lists every row the key owners describe, one key column and the action beside it, the state inline', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openWithQuestionMark(page)
+    const described = await page.evaluate(() => window.uiKeys.groups.flatMap((group) => window.uiKeys.rowsOf(group))
+      .map(({ keys, text, state }) => ({ keys: keys.split(', '), text: state ? `${text} ${state}` : text })))
+    const shown = await sheetOf(page).locator('.ui-shortcut').evaluateAll((rows) => rows.map((row) => ({
+      keys: [...row.querySelectorAll('kbd')].map((key) => key.textContent),
+      text: row.querySelector('.ui-shortcut-text').textContent
+    })))
+    assert.deepEqual(shown, described)
+    // A row of the pins' own table and one of keys.js's, so an empty registry cannot pass.
+    assert.equal(shown.some(({ keys }) => keys.join() === 'Z X C V B N'), true)
+    assert.equal(shown.some(({ keys }) => keys.join() === 'Digits,letters'), true)
+    const columns = await sheetOf(page).locator('.ui-shortcut').evaluateAll((rows) => ({
+      keys: [...new Set(rows.map((row) => Math.round(row.children[0].getBoundingClientRect().left)))].length,
+      text: [...new Set(rows.map((row) => Math.round(row.children[1].getBoundingClientRect().left)))].length,
+      beside: rows.every((row) => row.children[0].getBoundingClientRect().right < row.children[1].getBoundingClientRect().left)
+    }))
+    assert.deepEqual(columns, { keys: 1, text: 1, beside: true })
   })
 
   it('? in a text field types a ?', async (t) => {
@@ -66,7 +106,7 @@ describe('the keyboard shortcut sheet', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await openSettings(page)
-    await (await showSection(page, 'Keyboard')).getByRole('button', { name: SHEET }).click()
+    await (await showSection(page, 'Keyboard')).getByRole('button', { name: SHORTCUTS_BUTTON }).click()
     await sheetOf(page).waitFor({ state: 'attached' })
   })
 

@@ -578,7 +578,7 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Settings']
+const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Help', 'Settings']
 
 // A bar button's drawn parts, each colour as the RGBA bytes it paints.
 function barButtonLookInPage (node) {
@@ -597,7 +597,7 @@ describe('the grouped bar (#624)', () => {
   it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Settings'])
+    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Help', 'Settings'])
 
     await page.getByRole('button', { name: 'Keep', exact: true }).focus()
     const visited = []

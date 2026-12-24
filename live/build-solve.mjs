@@ -248,7 +248,6 @@ export const EDIT_EDITS = [
             "./ui/new-grid.js",
             "./ui/transform.js",
             "./ui/background.js",
-            "./ui/layer-visibility.js",
             "./ui/tab-set.js",
 `
   },

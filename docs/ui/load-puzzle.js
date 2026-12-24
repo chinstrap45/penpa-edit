@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, formDialog, onDeskReady, textButton } = window.uiKit
+  const { el, formDialog, onDeskReady } = window.uiKit
 
   onDeskReady(({ bar }) => {
     const input = el('wa-input', { label: 'Link', placeholder: 'An edit link or a puzz.link link', autocomplete: 'off', spellcheck: 'false' })
@@ -26,12 +26,11 @@
     }
     submit.addEventListener('click', load)
 
-    const openButton = textButton('Load', 'Open a puzzle from a Penpa+ edit link or a puzz.link link, as a new saved puzzle', () => {
+    window.setterBar.onChoose('Load', () => {
       input.value = ''
       say(null)
       dialog.open = true
     })
-    bar.append(openButton.node)
     bar.after(dialog)
   })
 })()

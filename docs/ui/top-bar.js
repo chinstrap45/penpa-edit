@@ -32,7 +32,45 @@
 
   const LAYERS = [['problem', 'Problem'], ['solution', 'Solution']]
 
-  // The Setter page's bar: Undo and Redo, which follow the layer shown, and the switch between the layers.
+  // The Setter bar's menus and their items, in order.
+  const SETTER_MENUS = [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set']], ['Grid', ['Transform', 'Background']]]
+
+  // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
+  function setterMenus () {
+    const chosen = new Map()
+    window.setterBar = {
+      onChoose: (item, open) => {
+        if (!SETTER_MENUS.some(([, items]) => items.includes(item))) {
+          throw new RangeError(`setterBar.onChoose: no menu item "${item}"`)
+        }
+        chosen.set(item, open)
+      }
+    }
+    return SETTER_MENUS.map(([title, items]) => {
+      const trigger = el('wa-button', { slot: 'trigger', appearance: 'filled', variant: 'neutral', size: 's', 'with-caret': '' }, [title])
+      const menu = el('wa-dropdown', {}, [trigger, ...items.map((item) => el('wa-dropdown-item', { value: item }, [item]))])
+      menu.addEventListener('wa-select', (e) => chosen.get(e.detail.item.value)())
+      return menu
+    })
+  }
+
+  // The "Show solution" box: Penpa+'s Visibility, which hides the Solution layer while the Problem is drawn. On the Solution layer the
+  // answer always shows, so the box is off limits there.
+  function showSolutionBox () {
+    const box = el('input', { type: 'checkbox' })
+    const label = el('label', { class: 'ui-show-solution' }, [box, 'Show solution'])
+    box.addEventListener('change', () => engine.setSolutionShown(box.checked))
+    engine.ignoreChangesIn(label)
+    const render = () => {
+      const onSolution = engine.getLayer() === 'solution'
+      box.checked = engine.getSolutionShown()
+      box.disabled = onSolution
+      label.title = onSolution ? 'The solution always shows while you draw it' : 'Hide the solution while you draw the problem'
+    }
+    return { node: label, render }
+  }
+
+  // Undo and Redo follow the layer shown.
   function fillSetterBar (bar, undo, redo) {
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
@@ -56,7 +94,9 @@
         event.preventDefault()
       }
     })
+    const solutionBox = showSolutionBox()
     const render = () => {
+      solutionBox.render()
       const { canUndo, canRedo } = engine.getState()
       undo.node.toggleAttribute('disabled', !canUndo)
       redo.node.toggleAttribute('disabled', !canRedo)
@@ -68,7 +108,7 @@
         node.tabIndex = layer === shown ? 0 : -1
       })
     }
-    bar.append(undo.node, redo.node, el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' }), group)
+    bar.append(undo.node, redo.node, el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' }), group, solutionBox.node, ...setterMenus())
     engine.on('change', render)
     render()
   }

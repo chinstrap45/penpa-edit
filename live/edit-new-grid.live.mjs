@@ -3,7 +3,7 @@
 // the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput } from './page.mjs'
+import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
 import { puzzleInPage } from './edit-load.mjs'
 import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
 import { gridInPage, penpaBoxValuesInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
@@ -23,7 +23,7 @@ async function choose (page, label, value) {
 }
 const fillNumber = (page, label, value) => waInput(dialog(page), label).fill(String(value))
 const press = async (page) => {
-  await page.getByRole('button', { name: 'New grid' }).first().click()
+  await chooseSetterItem(page, 'New grid')
   return dialog(page)
 }
 // The click that makes the grid, with the reload it ends in: listened for first, since the reload can come before the click returns.

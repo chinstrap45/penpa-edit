@@ -73,7 +73,7 @@
     function start (onClosed = () => {}) {
       const dialog = el('wa-dialog', { class: 'ui-welcome', label: `Welcome to ${Identity.appOwner}` }, [
         el('div', { class: 'ui-welcome-columns' }, COLUMNS.map(column)),
-        el('p', { class: 'ui-welcome-more' }, ['More tips are in Settings, under Help.']),
+        el('p', { class: 'ui-welcome-more' }, ['More tips and every shortcut: press ? or the ? button.']),
         el('wa-button', { slot: 'footer', variant: 'brand', 'data-dialog': 'close' }, [close])])
       dialog.addEventListener('wa-after-hide', (e) => {
         if (e.target === dialog) {

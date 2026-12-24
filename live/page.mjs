@@ -219,6 +219,16 @@ export const barButton = (page, name) => {
   return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
 }
 
+const itemText = (item) => ({ hasText: new RegExp(`^\\s*${item}\\s*$`) })
+
+export const setterMenuItem = (page, item) => page.locator('.ui-bar wa-dropdown-item', itemText(item))
+
+export async function chooseSetterItem (page, item) {
+  // A `has` locator is matched from inside the menu, so it names the item alone.
+  await page.locator('.ui-bar wa-dropdown').filter({ has: page.locator('wa-dropdown-item', itemText(item)) }).locator('wa-button[slot="trigger"]').click()
+  await setterMenuItem(page, item).click()
+}
+
 // The keys the theme and the seen welcome had before the settings store (docs/js/settings_store.js), which a first load
 // still reads: seeding one before a page's first load sets it.
 export const THEME_KEY = 'chinstrap-solve-theme-v1'

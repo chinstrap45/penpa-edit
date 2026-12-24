@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, dialogAsked, el, formDialog, onDeskReady, textButton } = window.uiKit
+  const { DIALOG, dialogAsked, el, formDialog, onDeskReady } = window.uiKit
 
   onDeskReady(({ bar }) => {
     const types = engine.listGridTypes()
@@ -61,11 +61,10 @@
     }
     submit.addEventListener('click', create)
 
-    const openButton = textButton('New grid', 'Start a new puzzle on a grid of your choice, as a new saved puzzle', () => {
+    window.setterBar.onChoose('New grid', () => {
       showFields()
       dialog.open = true
     })
-    bar.append(openButton.node)
     bar.after(dialog)
     if (dialogAsked === DIALOG.newGrid) {
       dialog.open = true

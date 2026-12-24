@@ -2,7 +2,7 @@
 // puzzle Penpa+'s own page loads from them; a link that cannot be read shows a message and leaves the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton } from './page.mjs'
+import { NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
 import { modeInPage, puzzleInPage, solveHashInPage } from './edit-load.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, NO_M_LINK, savedIndexOf as indexOf, shadingInPage } from './setter-page.mjs'
@@ -18,12 +18,11 @@ const penpaPuzzleOf = (link) => withPage(browser(), '', async (page) => {
   return page.evaluate(puzzleInPage)
 })
 
-const loadButton = (page) => barButton(page, 'Load')
 const dialog = (page) => page.locator('wa-dialog.ui-load')
 const problem = (page) => dialog(page).getByRole('alert')
 
 async function submitLink (page, text) {
-  await loadButton(page).click()
+  await chooseSetterItem(page, 'Load')
   await waInput(dialog(page), 'Link').fill(text)
   await footerButton(dialog(page), 'Load').click()
 }
@@ -42,7 +41,7 @@ describe('the Setter page\'s Load dialog', () => {
   afterEach(async () => { await opened?.context.close() })
 
   it('asks for an edit link or a puzz.link link in the box', async () => {
-    await loadButton(page).click()
+    await chooseSetterItem(page, 'Load')
     assert.equal(await dialog(page).locator('wa-input').getAttribute('placeholder'), 'An edit link or a puzz.link link')
   })
 

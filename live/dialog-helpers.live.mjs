@@ -1,7 +1,7 @@
 // The two locators page.mjs gives a screenshot script for a Web Awesome dialog's text fields and footer buttons.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, footerButton, openPenpa, openSettings, showSection, useBrowser, waInput, waitForDesk, DESK_SIZE } from './page.mjs'
+import { footerButton, openPenpa, openSettings, showSection, useBrowser, waInput, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -13,7 +13,7 @@ async function openDesk () {
 
 async function openNewGrid () {
   const page = await openDesk()
-  await barButton(page, 'New grid').click()
+  await chooseSetterItem(page, 'New grid')
   return { page, dialog: page.locator('wa-dialog.ui-new-grid') }
 }
 

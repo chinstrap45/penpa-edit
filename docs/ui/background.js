@@ -5,7 +5,7 @@
 (function () {
   'use strict'
 
-  const { el, formDialog, onDeskReady, textButton } = window.uiKit
+  const { el, formDialog, onDeskReady } = window.uiKit
 
   // The keys of `engine.getBackground()`'s numbers. A blank field is null, which the engine takes for the image's own width or height.
   const NUMBERS = [
@@ -71,11 +71,11 @@
     ;[url, ...numbers.map(({ node }) => node), ...switches.map(({ node }) => node)].forEach((node) => node.addEventListener('change', () => set(typed())))
     remove.addEventListener('click', () => set({ url: '' }))
 
-    bar.append(textButton('Background', 'Put an image behind the grid to trace from', () => {
+    window.setterBar.onChoose('Background', () => {
       latest++
       show()
       dialog.open = true
-    }).node)
+    })
     bar.after(dialog)
   })
 })()

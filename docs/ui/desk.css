@@ -77,7 +77,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
-.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
+.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .5em; }
 .ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
 /* Out of the flow, not hidden: a focused trial button keeps its focus. Shown, so its two-deep width can be read. */
@@ -94,6 +94,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-solution-layer .ui-layer[aria-checked="true"] { background: oklch(0.55 0.14 60); }
 .ui-layer:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: -2px; }
+/* Share is the Setter bar's one filled button. */
+.ui-bar wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
+.ui-bar wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
@@ -550,7 +553,6 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-sub-setting { margin: 10px 0 0 20px; }
 .ui-colour-field { display: flex; align-items: center; gap: 12px; font-size: var(--ui-text-m); }
 .ui-colour-field .ui-colour-label { flex: 1; }
-.ui-set-tips { display: grid; gap: 8px; margin: 12px 0 0; padding-left: 1.2em; }
 .ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base) { background: oklch(0.955 0.01 90); border-color: oklch(0.87 0.015 90); color: oklch(0.3 0.015 90); }
 .ui-root:not(.ui-dark) .ui-set wa-button:is(:not([variant]), [variant="neutral"])::part(base):hover { background: oklch(0.93 0.012 90); }
 .ui-tag { padding: 2px 8px; border-radius: 999px; background: var(--ui-accent-tint); color: var(--ui-accent-deep); font-size: var(--ui-text-xs); font-weight: 700; white-space: nowrap; }
@@ -623,9 +625,15 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
 .wa-dark .ui-size-board { border-color: #a9b0bd; background: #23262d; color: #e6e8ec; }
 .wa-dark .ui-size-note { color: #a9b0bd; }
-.ui-shortcuts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ui-shortcut kbd { display: inline-block; min-width: 2.2em; padding: 1px 6px; margin-right: 4px; border: 1px solid oklch(0.8798 0.0213 88.73); border-radius: var(--ui-radius-s); font: var(--ui-text-s) ui-monospace, monospace; text-align: center; }
-.ui-dark .ui-shortcut kbd { border-color: #3a3f4b; }
+.ui-help-sheet { --width: 44rem; }
+.ui-help-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+.ui-help-tips { flex: 1; display: grid; gap: 8px; margin: 0; padding-left: 1.2em; }
+.ui-shortcuts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 13rem 1fr; gap: 6px 16px; }
+.ui-shortcut { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
+.ui-shortcut-keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.ui-shortcut kbd { display: inline-block; min-width: 2.2em; padding: 1px 6px; border: 1px solid oklch(0.8798 0.0213 88.73); border-radius: var(--ui-radius-s); font: var(--ui-text-s) ui-monospace, monospace; }
+.ui-shortcut-text .ui-tag { margin-left: 4px; }
+.ui-dark .ui-shortcut kbd { border-color: oklch(0.3565 0.0232 266.10); }
 
 /* Penpa's SweetAlert popups (the answer check's among them) take the page dialog's look. solve.html alone loads this
    sheet, so index.html's popups keep SweetAlert's own. */

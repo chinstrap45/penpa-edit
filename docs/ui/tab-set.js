@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, textButton } = window.uiKit
+  const { el, onDeskReady } = window.uiKit
 
   onDeskReady(({ bar }) => {
     const list = el('div', { class: 'ui-tab-set-list' })
@@ -32,10 +32,10 @@
       write()
     })
 
-    bar.append(textButton('Tab set', 'Choose the tools solvers get with the puzzle', () => {
+    window.setterBar.onChoose('Tab set', () => {
       show()
       dialog.open = true
-    }).node)
+    })
     bar.after(dialog)
   })
 })()
