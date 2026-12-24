@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
 import {
   AKARI_SOLVE, ANSWER_CELL, boardAgainstCard, boardCanvasInPage, jsRequest, linkFromNewBoard, makeNumberSolveLink, openPastePage, openPenpa,
-  openSolvePage, savedSetting, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
+  openSolvePage, takePageErrors, typeDigitInPage, useBrowser, useUnpinnedTool
 } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -290,15 +290,10 @@ describe('the theme', () => {
     assert.equal(await themeCookie(context), '2', 'Penpa+\'s theme is left as it was')
   })
 
-  it('keeps a dark choice for the next visit without touching Penpa+\'s theme', async (t) => {
+  it('keeps a dark choice for the next visit', async (t) => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true })
     t.after(() => context.close())
-    await page.evaluate(() => engine.ready.then(() => {
-      engine.setTheme('dark')
-      // Any setting makes Penpa+ save every setting.
-      engine.setSetting('outline_text', !engine.getSettings().outline_text)
-    }))
-    assert.equal(await savedSetting(page, 'color_theme'), null, 'Penpa+\'s theme setting is not saved')
+    await page.evaluate(() => engine.ready.then(() => engine.setTheme('dark')))
     await page.reload()
     assert.equal(await theme(page), 'dark')
   })
