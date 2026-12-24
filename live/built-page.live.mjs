@@ -2,7 +2,7 @@
 // now come from the tool table and the puzzle. Driven on `solve.html` with real keys.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTool, useBrowser } from './page.mjs'
+import { linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -84,5 +84,16 @@ describe('a competitive link on a page with no Undo button', () => {
       await page.keyboard.press('Control+z')
       assert.equal(await page.evaluate(() => Object.keys(pu.pu_a.surface).length), 1)
     })
+  })
+})
+
+describe('a Setter page opened with no link', () => {
+  it('starts on a 10 by 10 square grid, as index.html\'s New grid boxes read', async () => {
+    const { context, page } = await openPenpa(browser(), '', { edit: true })
+    try {
+      assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx0, pu.ny0]), ['square', 10, 10])
+    } finally {
+      await context.close()
+    }
   })
 })
