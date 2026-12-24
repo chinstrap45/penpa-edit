@@ -6,15 +6,34 @@ let isShiftKeyPressed = key => key === "Shift";
 let isAltKeyHeld = e => e.altKey;
 let isAltKeyPressed = key => key === "Alt";
 
+// caneff: set by onload, which holds the key handlers' state
+let releaseSudokuHold = null;
+
 const MULTICOLOR_REMAP = [10, 1, 8, 3, 4, 2, 5, 6, 7, 9, 0, 11, 12];
 
-// Calls `check` with what the mode panel's radio button `id` chooses (radio groups are named `mode_<mode>` or
-// `style_<set>`); an id with no button, as a label's gives, does nothing.
+// Calls `check` with what the mode panel's radio button `id` chooses (`sub_<mode><sub-mode>` or `st_<set><style>`); an id
+// that names no choice of the tool table's does nothing.
 function pressButton(id, check) {
-    const button = document.getElementById(id);
-    if (button) {
-        pu[check](button.name.slice(button.name.indexOf("_") + 1), button.value);
+    const [prefix, choices] = check === "submode_check" ? ["sub_", TOOL_TABLE.modes] : ["st_", TOOL_TABLE.styles];
+    for (const set of Object.keys(choices)) {
+        const rows = check === "submode_check" ? choices[set].subs ?? [] : choices[set];
+        const row = rows.find(([value]) => id === prefix + set + value);
+        if (row) {
+            pu[check](set, String(row[0]));
+            return;
+        }
     }
+}
+
+// The Pause and Start buttons' actions.
+function pauseSolveTimer() {
+    pu.show_pause_layer();
+    sw_timer.pause();
+}
+
+function startSolveTimer() {
+    pu.hide_pause_layer();
+    sw_timer.start({ precision: 'secondTenths' });
 }
 
 onload = function() {
@@ -38,6 +57,8 @@ onload = function() {
     this.ondown_key = ondown_key;
 
     // Update genre tags
+    // caneff: the genre picker and the colour picker are controls of index.html's (#923)
+    if (hasPenpaControls()) {
     $('#genre_tags_opt').on('change', function(event, callid) {
         pu.update_genre_tags(callid);
     });
@@ -74,6 +95,7 @@ onload = function() {
     $(colorpicker_special).on('change', function(e, color) {
         pu.update_customcolor(color ? color.toRgbString() : color);
     });
+    }
 
     boot().catch(bootFailed); // caneff: a failed load shows an error dialog, not a dead page
 
@@ -230,6 +252,7 @@ onload = function() {
             } else if (pu.point[num].use === 1) {
                 // Handle alt+drag for rectangular selection
                 if (event.buttons > 0 && pu.rect_select_base !== null) {
+                    const selected = new Set(pu.selection);
                     pu.selection = pu.old_selection.slice();
                     let [nx, ny, _] = obj.index;
                     let [ox, oy, __] = pu.rect_select_base;
@@ -248,7 +271,10 @@ onload = function() {
                             }
                         }
                     }
-                    pu.redraw();
+                    // No redraw for a move that selects the same cells (#52).
+                    if (pu.selection.length !== selected.size || !pu.selection.every((n) => selected.has(n))) {
+                        pu.redraw();
+                    }
                 } else {
                     pu.mouse_mode = "move";
                     pu.mouseevent(x, y, num);
@@ -331,7 +357,7 @@ onload = function() {
 
         if ((Date.now() - shift_release_time) < shift_time_limit) {
             shift_counter = 1;
-            pu.submode_check("sudoku", "2");
+            pu.submode_hold("sudoku", "2");
             shift_release_time = -1e5;
         }
 
@@ -420,7 +446,7 @@ onload = function() {
                 if (shift_counter === 1 && !isCtrlKeyHeld(e) && !isAltKeyHeld(e)) {
                     present_submode = pu.mode[pu.mode.qa]["sudoku"][0];
                     if (present_submode !== 2) {
-                        pu.submode_check("sudoku", "2");
+                        pu.submode_hold("sudoku", "2");
                     }
                     e.returnValue = false;
                 }
@@ -432,7 +458,7 @@ onload = function() {
                 if (ctrl_counter === 1 && !isShiftKeyHeld(e) && !isAltKeyHeld(e)) {
                     present_submode = pu.mode[pu.mode.qa]["sudoku"][0];
                     if (present_submode !== 3) {
-                        pu.submode_check("sudoku", "3");
+                        pu.submode_hold("sudoku", "3");
                     }
                     e.returnValue = false;
                 }
@@ -613,7 +639,7 @@ onload = function() {
                         break;
                     case "i": //Ctrl+i
                     case "I":
-                        if ((document.getElementById('panel_button').value === "1") &&
+                        if (UserSettings.panel_shown && // caneff: #923
                             (typeof panel_select !== "undefined") &&
                             (panel_select < panel_pu.cont.length) &&
                             pu.mode[pu.mode.qa].edit_mode !== "symbol") {
@@ -694,7 +720,7 @@ onload = function() {
             const surfaceCode = surfaceKeys[key];
 
             if (surfaceCode) {
-                present_style = document.getElementById(surfaceCode).checked;
+                present_style = pu.mode[pu.mode.qa].surface[1] === Number(surfaceCode.slice("st_surface".length)); // caneff: #923
                 if (!present_style) {
                     pressButton(surfaceCode, "stylemode_check");
                     e.preventDefault();
@@ -705,7 +731,7 @@ onload = function() {
         }
 
         if (key === "Tab" || key === "Enter") {
-            let user_choices = UserSettings.tab_settings;
+            let user_choices = pu.tab_set;
             if (user_choices.length !== 0) {
                 if (previous_length != user_choices.length) {
                     previous_length = user_choices.length;
@@ -778,7 +804,7 @@ onload = function() {
             if (mappedCode) {
                 // Change to the main mode for this shortcut
                 let m = mappedCode[0];
-                let present_mode = document.getElementById("mo_" + m).checked;
+                let present_mode = pu.mode[pu.mode.qa].edit_mode === m; // caneff: the model, not index.html's button (#923)
                 if (!present_mode) {
                     pu.mode_set(m);
                     detected = true;
@@ -787,7 +813,7 @@ onload = function() {
                 // Change to the submode if needed
                 if (mappedCode.length > 1) {
                     let sm = mappedCode[1];
-                    let present_submode = document.getElementById(sm).checked;
+                    let present_submode = String(pu.mode[pu.mode.qa][m][0]) === sm.slice("sub_".length + m.length); // caneff: #923
                     if (!present_submode) {
                         pressButton(sm, "submode_check");
                         detected = true;
@@ -820,8 +846,7 @@ onload = function() {
                         if (result.isConfirmed) {
                             pu.mode_qa("pu_q");
                             document.getElementById('dvique').style.borderColor = Color.BLACK_LIGHT;
-                            var title = document.getElementById("title");
-                            title.textContent = PenpaText.get('setter_mode_while_solving');
+                            setControl("title", "textContent", PenpaText.get('setter_mode_while_solving')); // caneff: #923
                         }
                     })
                 } else {
@@ -847,12 +872,7 @@ onload = function() {
                         if (result.isConfirmed) {
                             pu.mode_qa("pu_a");
                             document.getElementById('dvique').style.borderColor = Color.GREEN_LIGHT;
-                            var title = document.getElementById("title");
-                            if (pu.solution) {
-                                title.innerHTML = PenpaText.get('solver_mode_answer');
-                            } else {
-                                title.innerHTML = PenpaText.get('solver_mode');
-                            }
+                            setControl("title", "innerHTML", PenpaText.get(pu.solution ? 'solver_mode_answer' : 'solver_mode')); // caneff: #923
                         }
                     })
                 } else {
@@ -866,9 +886,9 @@ onload = function() {
 
         if (key === "F4") { //function_key
             if (sw_timer.isPaused()) {
-                startTimer();
+                startSolveTimer(); // caneff: #923
             } else {
-                pauseTimer();
+                pauseSolveTimer();
             }
             e.returnValue = false;
             return true;
@@ -880,6 +900,21 @@ onload = function() {
 
         return false;
     }
+
+    // caneff: ends the hold `key` lent, as its key-up would, but leaves no release stamp: a key-down right after is no
+    // quick release-and-type (#923)
+    releaseSudokuHold = function(key) {
+        if (pu.mode[pu.mode.qa].edit_mode !== "sudoku") return;
+        if (present_submode) {
+            pu.submode_hold("sudoku", present_submode);
+        }
+        if (isShiftKeyPressed(key)) {
+            shift_counter = 0;
+            shift_release_time = -1e5;
+        } else {
+            ctrl_counter = 0;
+        }
+    };
 
     function onKeyUp(e) {
         // Allow normal typing in these cases and bail on special handling.
@@ -895,14 +930,14 @@ onload = function() {
         if (keylocation !== 3 && pu.mode[pu.mode.qa].edit_mode === "sudoku") {
             if (isShiftKeyPressed(key)) {
                 if (present_submode) {
-                    pu.submode_check("sudoku", present_submode);
+                    pu.submode_hold("sudoku", present_submode);
                 }
                 shift_counter = 0;
                 shift_release_time = Date.now();
                 e.returnValue = false;
             } else if (isCtrlKeyPressed(key)) {
                 if (present_submode) {
-                    pu.submode_check("sudoku", present_submode);
+                    pu.submode_hold("sudoku", present_submode);
                 }
                 ctrl_counter = 0;
                 e.returnValue = false;
@@ -971,6 +1006,8 @@ onload = function() {
     var undo_button = document.getElementById("tb_undo");
     var redo_button = document.getElementById("tb_redo");
 
+    // caneff: Undo and Redo are buttons of index.html's (#923)
+    if (undo_button) {
     undo_button.addEventListener("touchstart", undoDown, {passive: false});
     undo_button.addEventListener("mousedown", undoDown, {passive: false});
     undo_button.addEventListener("touchend", undoUp, {passive: false});
@@ -986,6 +1023,7 @@ onload = function() {
     redo_button.addEventListener("touchend", redoLeave, {passive: false});
     redo_button.addEventListener("mouseleave", redoLeave, {passive: false});
     redo_button.addEventListener("contextmenu", offcontext, {passive: false});
+    }
 
     function offcontext(e) {
         e.preventDefault();
@@ -1079,7 +1117,7 @@ onload = function() {
 
         // Middle click for switching problem and solution
         // Applicable only in setter mode
-        if (document.getElementById("title").textContent.toLowerCase().includes("setter")) {
+        if (pu.mmode !== "solve") { // caneff: not the title of index.html's header (#923)
             if (UserSettings.mousemiddle_button === 2) { // If user setting is yes
                 if (ondown_key === "mousedown" && e.button === 1) {
                     if (pu.mode.qa === "pu_a") {
@@ -1098,7 +1136,7 @@ onload = function() {
         switch (eventTarget.id) {
             //canvas
             case "canvas":
-                document.getElementById("inputtext").blur(); // Remove focus from text box
+                document.getElementById("inputtext")?.blur(); // Remove focus from text box
                 onDown(e);
                 if (checkms === 0) {
                     e.preventDefault();
@@ -1653,7 +1691,12 @@ onload = function() {
             case "nb_lat2_lb":
             case "nb_out1_lb":
             case "nb_out2_lb":
-                pu.mode_grid(e.target.id.slice(0, -3));
+                {
+                    // e.g. `nb_grid2_lb`: the radio `nb_grid2`, the part `grid`, the value `2`
+                    const radio = e.target.id.slice(0, -3);
+                    document.getElementById(radio).checked = true;
+                    pu.mode_grid(radio.slice("nb_".length, -1), radio.slice(-1));
+                }
                 e.preventDefault();
                 break;
             case "closeBtn_nb1":
@@ -1911,7 +1954,7 @@ onload = function() {
 
     function window_dblclick(e) {
         if (e.target.id === "canvas") {
-            document.getElementById("inputtext").blur(); // Remove focus from text box
+            document.getElementById("inputtext")?.blur(); // Remove focus from text box
             onDown(e);
             if (checkms === 0) {
                 e.preventDefault();
@@ -2053,13 +2096,19 @@ onload = function() {
     }
 
     // Background image handling
+    // caneff: the dialog is index.html's (#923)
+    if (hasPenpaControls()) {
     document.getElementById("edit_bg_image").addEventListener('click', () => {
         document.getElementById('modal-bg-image').style.display = 'block';
     });
 
-    document.getElementById("bg_image_url").addEventListener('change', () => pu.update_bg_image_url());
-    for (let v of ['x', 'y', 'width', 'height', 'opacity', 'foreground', 'mask_white', 'threshold'])
-        document.getElementById("bg_image_" + v).addEventListener('change', () => pu.update_bg_image_attrs());
+    const bg_image_box = (v) => document.getElementById("bg_image_" + v);
+    bg_image_box("url").addEventListener('change', () => pu.update_bg_image_url(bg_image_box("url").value));
+    const bg_image_fields = ['x', 'y', 'width', 'height', 'opacity', 'foreground', 'mask_white', 'threshold'];
+    const bg_image_values = () => Object.fromEntries(bg_image_fields.map(v => [v, bg_image_box(v).type === 'checkbox' ? bg_image_box(v).checked : bg_image_box(v).value]));
+    for (let v of bg_image_fields)
+        bg_image_box(v).addEventListener('change', () => pu.update_bg_image_attrs(bg_image_values()));
+    }
 
     PenpaUI.initPenpaLite();
 
@@ -2081,6 +2130,8 @@ onload = function() {
 
 
     // Adding on change events for general settings
+    // caneff: every control from here to the timer buttons is index.html's (#923)
+    if (hasPenpaControls()) {
     // Theme Setting
     document.getElementById("theme_mode_opt").onchange = function() {
         UserSettings.color_theme = this.value;
@@ -2223,7 +2274,8 @@ onload = function() {
     }
 
     document.getElementById("mode_choices").onchange = function() {
-        UserSettings.tab_settings = getValues('mode_choices');
+        pu.tab_set = getValues('mode_choices');
+        UserSettings.chosen_tab_set = pu.tab_set;
 
         if (can_use_lite()) {
             PenpaUI.liteModeButton.disabled = false;
@@ -2233,7 +2285,7 @@ onload = function() {
 
             if (currentState === "disable") {
                 advancecontrol_on(); // First display back everything
-                advancecontrol_off("new"); // apply new choices for penpa lite
+                advancecontrol_off(); // apply new choices for penpa lite
             }
         } else {
             // Dynamically updating the display of modes based on tab setting changes
@@ -2295,17 +2347,8 @@ onload = function() {
     }
 
     // Timer pause and unpause
-    document.getElementById("sw_pause").addEventListener("click", pauseTimer);
-    document.getElementById("sw_start").addEventListener("click", startTimer);
-
-    function pauseTimer() {
-        pu.show_pause_layer();
-        sw_timer.pause();
-    }
-
-    function startTimer() {
-        pu.hide_pause_layer();
-        sw_timer.start({precision: 'secondTenths'});
+    document.getElementById("sw_pause").addEventListener("click", pauseSolveTimer); // caneff: #923
+    document.getElementById("sw_start").addEventListener("click", startSolveTimer);
     }
 
     // Pause/unpause when tab loses focus
@@ -2353,4 +2396,4 @@ function clear_storage_all() {
         html: '<h2 class="info">' + PenpaText.get('local_storage_cleared') + '</h2>',
         icon: 'info'
     });
-}
+}

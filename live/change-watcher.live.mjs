@@ -54,7 +54,7 @@ describe('the engine while the solve UI redraws itself', () => {
     const woke = await page.evaluate(() => new Promise((resolve) => {
       engine.on('change', () => resolve(engine.getState().penpaDialogOpen))
       setTimeout(() => resolve('no change'), 1000)
-      document.querySelector('.modal').style.display = 'block'
+      window.infoMsg('a popup')
     }))
     assert.equal(woke, true, 'a change comes with the popup open')
   })

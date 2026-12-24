@@ -1,7 +1,7 @@
 // The recorder: with `?record=1` in the page's query, writes the solver's inputs as the steps of a recording
 // (GLOSSARY.md) and offers them as a download, with the engine state they reached as its final board. Without the
 // flag it does nothing. The format is `live/replay.mjs`'s, and so is the check that a replay reaches that board: a
-// recording whose board did not start from its link (saved progress, settings cookies, a second board) or that holds an
+// recording whose board did not start from its link (saved progress, saved settings, a second board) or that holds an
 // input the recorder does not see (a script's write to `pu`) fails it.
 // The engine fields canonical state (`live/canonical-state.mjs`) is written from, as plain JSON data, so a state read
 // from a live page and one read back from a recording file are the same. The timer and the progress kept in storage

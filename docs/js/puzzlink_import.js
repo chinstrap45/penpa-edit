@@ -1,6 +1,6 @@
 // Ours: wraps puzzlink.js's decode_puzzlink so a failed import keeps the current board (#18).
 
-/* global pu:writable, panel_pu, UserSettings, PenpaText, DOMPurify, errorMsg, decode_puzzlink */
+/* global pu:writable, panel_pu, UserSettings, PenpaText, errorMsg, decode_puzzlink */
 // The snake_case names are the ones upstream's scripts call and define, so they stay.
 /* eslint-disable camelcase */
 
@@ -8,32 +8,26 @@
 // eslint-disable-next-line no-unused-vars -- called from other scripts
 function import_puzzlink (url) {
   const previous = pu
-  const space_ids = ['nb_space1', 'nb_space2', 'nb_space3', 'nb_space4']
-  const space = space_ids.map(id => document.getElementById(id).value)
   const tab_settings = UserSettings.tab_settings
-  const source = document.getElementById('saveinfosource').value
-  const restoreInputs = () => {
-    space_ids.forEach((id, i) => { document.getElementById(id).value = space[i] })
-    document.getElementById('saveinfosource').value = source
-  }
+  const source = previous.share_info.source
   try {
     puzzlink_check_size(url)
     decode_puzzlink(url)
     if (pu !== previous) {
       return true
     }
-    // decode_puzzlink shows its own error and keeps the board for a grid that is too big and a genre it lacks, but still zeroes the inputs and sets Source
-    restoreInputs()
+    // decode_puzzlink shows its own error and keeps the board for a grid that is too big and a genre it lacks, but still sets Source
+    previous.share_info.source = source
     return false
   } catch (e) {
-    // decode_puzzlink has already swapped in the new board, zeroed the grid-size inputs and resized the canvas
+    // decode_puzzlink has already swapped in the new board and resized the canvas
     pu = previous
-    restoreInputs()
     UserSettings.tab_settings = tab_settings
     pu.reset_frame()
     panel_pu.draw_panel()
     pu.mode_qa(pu.mode.qa)
-    errorMsg(PenpaText.get('puzzlink_import_failed') + '<br>' + DOMPurify.sanitize(String(e)))
+    console.warn('puzz.link import failed:', e)
+    errorMsg(PenpaText.get('puzzlink_import_failed'))
     return false
   }
 }

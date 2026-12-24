@@ -35,7 +35,7 @@ const listRead = (page) => page.locator('.ui-unsolved[data-listed]').waitFor({ s
 // The same page with no puzzle in its link: the Paste page.
 async function toPastePage (page) {
   await page.goto(page.url().split('#')[0])
-  await page.getByRole('textbox', { name: 'Penpa+ link' }).waitFor()
+  await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
   await listRead(page)
 }
 

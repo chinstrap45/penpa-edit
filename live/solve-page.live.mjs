@@ -1,7 +1,7 @@
 // `solve.html` opens a Penpa+ link on the desk: the board fits its card, and the title, author and rules show in the UI.
 // The engine API holds what it promises: its state, its theme kept apart from Penpa+'s, its key gate and its boot.
 // The UI is read by role and accessible name and the state through `engine`; Penpa+'s own state and DOM are read only
-// where the check is about Penpa+ (the mode a link opened in, its hidden toolbar, its theme cookie).
+// where the check is about Penpa+ (the mode a link opened in, its theme cookie).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
@@ -21,9 +21,9 @@ function linksInPage ({ title, author, rules }) {
   document.getElementById('nb_size1').value = 6
   document.getElementById('nb_size2').value = 6
   create_newboard()
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
+  pu.share_info.title = title
+  pu.share_info.author = author
+  pu.share_info.rules = rules
   const hash = (url) => url.slice(url.indexOf('#'))
   return { edit: hash(pu.maketext()), solve: hash(pu.maketext_solve()) }
 }
@@ -43,7 +43,7 @@ describe('solve.html on a solve link', () => {
     await settleTo(read, true)
     const { w, h, cardW, cardH } = await boardAgainstCard(page)
     assert.ok(w > cardW / 2 || h > cardH / 2, `the board fills its card (canvas ${w}x${h} in ${cardW}x${cardH})`)
-    assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s toolbar is hidden')
+    assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s New grid dialog is not there')
     assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 1, 'only the UI\'s Undo is on the page')
   })
 
@@ -277,7 +277,7 @@ describe('Multicolor', () => {
   })
 })
 
-// Penpa+'s own page keeps its theme in the `color_theme` cookie; solve.html keeps the UI's own choice, the system's by default.
+// Penpa+'s `color_theme` cookie is left alone; solve.html keeps the UI's own choice, the system's by default.
 describe('the theme', () => {
   const PENPA_DARK = { name: 'color_theme', value: '2', url: 'https://penpa.test/' }
   const themeCookie = async (context) => (await context.cookies()).find((c) => c.name === 'color_theme')?.value ?? null
@@ -290,15 +290,10 @@ describe('the theme', () => {
     assert.equal(await themeCookie(context), '2', 'Penpa+\'s theme is left as it was')
   })
 
-  it('keeps a dark choice for the next visit without touching Penpa+\'s theme', async (t) => {
+  it('keeps a dark choice for the next visit', async (t) => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true })
     t.after(() => context.close())
-    await page.evaluate(() => engine.ready.then(() => {
-      engine.setTheme('dark')
-      // Any setting makes Penpa+ save every setting on its cookie list.
-      engine.setSetting('outline_text', !engine.getSettings().outline_text)
-    }))
-    assert.equal(await themeCookie(context), null, 'no theme cookie is written')
+    await page.evaluate(() => engine.ready.then(() => engine.setTheme('dark')))
     await page.reload()
     assert.equal(await theme(page), 'dark')
   })

@@ -66,11 +66,11 @@
 
   const newTabLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, [text])
 
-  // The Settings file (#845): the store's `{ version, settings }`, a field naming it, and the one fork setting kept outside the store.
+  // The Settings file (#845): the store's `{ version, settings }` and a field naming it.
   const FILE_TAG = 'Penpa (chinstrap45 fork) settings'
 
   // Fixed, never `Identity.appOwner`: a file already saved must still import if the page's name changes.
-  // The store and the outline setting a Settings file holds, brought up to this version's; an Error whose message says why when it is not one.
+  // The store a Settings file holds, brought up to this version's; an Error whose message says why when it is not one.
   function readSettingsFile (text) {
     let file
     try {
@@ -91,7 +91,11 @@
     if (file.outlineText !== undefined && typeof file.outlineText !== 'boolean') {
       throw new Error('That settings file\'s outline setting is not true or false.')
     }
-    return { store, outlineText: file.outlineText ?? true }
+    // A file saved before the outline setting was the store's holds it beside `settings`.
+    if (file.outlineText !== undefined) {
+      store.settings.outline_text = file.outlineText
+    }
+    return store
   }
 
   const THEMES = [['system', 'Same as my system'], ['light', 'Light'], ['dark', 'Dark']]
@@ -290,7 +294,7 @@
     const exportButton = el('wa-button', { size: 's' }, ['Export settings'])
     exportButton.addEventListener('click', () => {
       const { version, settings } = settingsStore.read()
-      const body = JSON.stringify({ file: FILE_TAG, version, settings, outlineText: engine.getSettings().outline_text }, null, 2)
+      const body = JSON.stringify({ file: FILE_TAG, version, settings }, null, 2)
       const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: `penpa-settings-${new Date().toLocaleDateString('en-CA')}.json` })
       link.click()
       URL.revokeObjectURL(link.href)
@@ -300,22 +304,23 @@
     picker.addEventListener('change', async () => {
       const [file] = picker.files
       picker.value = ''
+      fileProblem.hidden = true
       if (!file) {
         return
       }
       try {
-        const { store, outlineText } = readSettingsFile(await file.text())
-        settingsStore.write(store)
-        engine.setSetting('outline_text', outlineText)
+        settingsStore.write(readSettingsFile(await file.text()))
       } catch (e) {
-        fileNote.textContent = e.message
+        fileProblem.textContent = e.message
+        fileProblem.hidden = false
         return
       }
       location.reload()
     })
     const importButton = el('wa-button', { size: 's' }, ['Import settings'])
     importButton.addEventListener('click', () => picker.click())
-    const fileRow = el('div', { class: 'ui-setting ui-setting-buttons' }, [exportButton, importButton, picker, fileNote])
+    const fileProblem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
+    const fileRow = el('div', { class: 'ui-setting' }, [el('div', { class: 'ui-setting-buttons' }, [exportButton, importButton, picker, fileNote]), fileProblem])
 
     const keyboardRows = [control(SHORTCUTS_ROW),
       el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton])]
@@ -373,6 +378,7 @@
       tag.hidden = current[CONFLICT_SETTING] !== CONFLICT_OFF_THIS_PUZZLE
       cleared.textContent = ''
       fileNote.textContent = ''
+      fileProblem.hidden = true
       setter?.reset()
       theme.value = engine.getThemeChoice()
       brightness.value = String(getBrightness())

@@ -1,4 +1,4 @@
-// `solve.html` never shows Penpa+'s page (#627): while its scripts load, and when the link's puzzle cannot be loaded.
+// `solve.html` never shows the engine's bare elements (#627): while its scripts load, and when the link's puzzle cannot be loaded.
 // Frames are watched by an init script that hit-tests the viewport on every animation frame.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -15,7 +15,7 @@ const GARBAGE_LINK = '#m=solve&p=!!!notbase64'
 // mode, past boot()'s own failure.
 const BAD_IMPORT_LINK = '#m=solve&p=https://puzz.link/p?starbattle/10/10/'
 
-// Runs in the page before its scripts: on every frame, records each grid point where Penpa+'s header or tools can be hit.
+// Runs in the page before its scripts: on every frame, records each grid point where an engine element outside our UI can be hit.
 function watchFramesInPage () {
   window.penpaSeen = []
   window.framesLooked = 0
@@ -26,8 +26,8 @@ function watchFramesInPage () {
       if (document.querySelector('.swal2-popup')) window.popupFrames++
       for (let x = 5; x < window.innerWidth; x += 60) {
         for (let y = 5; y < window.innerHeight; y += 40) {
-          const hit = document.elementFromPoint(x, y)?.closest('#header, #app-container, #float-key')
-          if (hit) window.penpaSeen.push(`${hit.id} at ${x},${y}`)
+          const hit = document.elementFromPoint(x, y)?.closest('#puzzle-container, #dvique, #stop_watch, #saveinfotitle, #saveinforules, #ruletext')
+          if (hit && !hit.closest('.ui-root')) window.penpaSeen.push(`${hit.id} at ${x},${y}`)
         }
       }
     }
@@ -149,12 +149,12 @@ describe('solve.html while it loads', () => {
     [theme, 'saved', { saved: theme, colorScheme: otherTheme(theme) }],
     [theme, 'system\'s', { colorScheme: theme }]
   ])) {
-    it(`shows our ground, bar and card outlines in the ${from} ${theme} theme, never Penpa+'s page, until the desk is shown`, async (t) => {
+    it(`shows our ground, bar and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async (t) => {
       const { page, errors, release } = await openHeld(t, AKARI_SOLVE, how)
       const { ground, card, head } = COLOURS[theme]
       const band = `linear-gradient(${head} 28px, ${card} 28px)`
       const boardBand = theme === 'light' ? `linear-gradient(${head} 28px, oklch(1 0 0) 28px)` : band
-      assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'Penpa+\'s page under it gives no scrollbar')
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'the page under it gives no scrollbar')
       const look = await page.evaluate(loadingLookInPage)
       assert.equal(look.ground, ground)
       assert.deepEqual(look.bar, [[[0, 0, 1400, 60], 'rgb(43, 47, 56)']])
@@ -183,7 +183,7 @@ describe('solve.html while it loads', () => {
       assert.deepEqual(look, { ground: COLOURS[theme].ground, bar: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
-      await page.getByRole('textbox', { name: 'Penpa+ link' }).waitFor()
+      await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
       assert.equal(await page.locator('.boot').isVisible(), false)
       assert.equal(await page.locator('.ui-paste-page').evaluate((n) => getComputedStyle(n).backgroundColor), COLOURS[theme].ground)
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
@@ -236,7 +236,7 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
       assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
       await settleTo(() => page.locator('.swal2-popup').count(), 0, 'no popup is left over the paste page')
       await settleTo(() => page.evaluate(() => document.activeElement.id), 'paste-link-input', 'the field is focused')
-      assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s page is hidden')
+      assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s New grid dialog is not there')
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       assert.equal(await page.evaluate(() => window.popupFrames), 0, 'no popup, and so no raw error text, was ever painted')
       assert.match(await page.evaluate(rejectionInPage), failure)

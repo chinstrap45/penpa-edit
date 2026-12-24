@@ -111,6 +111,7 @@ function trans_text(button_text, label_text, placeholder) {
 }
 
 function trans() {
+    if (!hasPenpaControls()) return; // caneff: it words index.html's page (#923)
 
     var button_text = {
         "newboard": {JP: "新規 / 更新", EN: "New Grid / Update", ZH: "新建 / 更新"},

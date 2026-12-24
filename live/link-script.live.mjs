@@ -61,7 +61,7 @@ const QUOTE_BREAKOUT = 'x" onmouseover="alert(\'link-script\')'
 
 function sourceLink (kind, source) {
   return makeLink(({ kind, source }) => {
-    document.getElementById('saveinfosource').value = source
+    pu.share_info.source = source
     return kind === 'contest' ? pu.maketext_compsolve() : pu.maketext_solve()
   }, { kind, source })
 }

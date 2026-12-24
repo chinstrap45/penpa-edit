@@ -63,8 +63,8 @@ function surfaceSolveLinkInPage (answerCells) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
   create_newboard()
-  for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
-  document.getElementById('sol_surface').checked = true
+  pu.answer_check.clear()
+  pu.answer_check.add('sol_surface')
   for (const index of answerCells) pu.pu_a.surface[pu.centerlist[index]] = 1
   return pu.maketext_solve_solution()
 }
@@ -286,7 +286,7 @@ function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
 // `UserSettings.panel_shown` stays as the engine set it.
 function clearPanelInPage (pixel) {
   const panel = document.getElementById('float-key')
-  if (panel.contains(document.elementFromPoint(pixel.x, pixel.y))) panel.style.left = '-10000px'
+  if (panel?.contains(document.elementFromPoint(pixel.x, pixel.y))) panel.style.left = '-10000px'
 }
 
 // Runs in the page: the whole viewport pixel of a point not in use nearest viewport pixel `near`, where a

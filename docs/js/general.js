@@ -67,19 +67,19 @@ async function boot() {
 // caneff: shown in place of a dead page when boot() throws
 function bootFailed(e) {
     errorMsg(PenpaText.get('link_load_failed') + "<br>" + DOMPurify.sanitize(String(e)));
-    boot_parameters(); // caneff: the failed link left its own size in the inputs, which would fail make_class again
+    boot_parameters(); // caneff: the failed link left its own grid type's defaults in the inputs, which create would read
     create();
 }
 
 function boot_parameters() {
     UserSettings.gridtype = "square";
-    document.getElementById("nb_size1").value = 10;
-    document.getElementById("nb_size2").value = 10;
+    setControl("nb_size1", "value", 10);
+    setControl("nb_size2", "value", 10);
     UserSettings.displaysize = 38;
-    document.getElementById("nb_space1").value = 0;
-    document.getElementById("nb_space2").value = 0;
-    document.getElementById("nb_space3").value = 0;
-    document.getElementById("nb_space4").value = 0;
+    setControl("nb_space1", "value", 0);
+    setControl("nb_space2", "value", 0);
+    setControl("nb_space3", "value", 0);
+    setControl("nb_space4", "value", 0);
 }
 
 function create() {
@@ -87,7 +87,7 @@ function create() {
 
     gridtype = UserSettings.gridtype;
 
-    pu = make_class(gridtype);
+    pu = make_class(gridtype, newgrid_form());
     pu.reset_frame();
 
     // Drawing Panel
@@ -102,8 +102,8 @@ function create() {
         add_constraints();
     } else {
         // Constraints
-        document.getElementById('constraints').style.display = 'none';
-        document.getElementById('constraints_settings_opt').style.display = 'none';
+        setControlDisplay('constraints', 'none');
+        setControlDisplay('constraints_settings_opt', 'none');
     }
 
     // Populate genre list
@@ -113,6 +113,7 @@ function create() {
 }
 
 function add_constraints() {
+    if (!hasPenpaControls()) return; // caneff: the list is a control of index.html's (#923)
     let constraints = document.getElementById('constraints_settings_opt');
     penpa_constraints['options_groups'].forEach(function(element, index) {
         let optgroup = document.createElement("optgroup");
@@ -133,6 +134,7 @@ function add_constraints() {
 }
 
 function init_genre_tags() {
+    if (!hasPenpaControls()) return; // caneff: the picker is a control of index.html's (#923)
     let genre_tags = document.getElementById('genre_tags_opt');
     for (let child of genre_tags.childNodes) {
         genre_tags.removeChild(child);
@@ -162,11 +164,19 @@ function init_genre_tags() {
 }
 
 function set_genre_tags(user_tags, callid = 'none') {
+    // caneff: with no picker the tags go to the puzzle as the picker would give them back: only listed ones, in the list's order (#923)
+    if (!hasPenpaControls()) {
+        const listed = penpa_tags.options_groups.flatMap(group => penpa_tags.options[group]);
+        pu.user_tags = listed.filter(tag => user_tags.includes(tag));
+        if (callid === 'none') pu.redraw();
+        return;
+    }
     $('#genre_tags_opt').val(user_tags);
     $('#genre_tags_opt').trigger("change", [callid]); // Update selection
 }
 
 function set_answer_setting_table_to(and_or) {
+    if (!hasPenpaControls()) return; // caneff: the table is a control of index.html's (#923)
     const table = document.getElementById("answersetting");
 
     let display;
@@ -195,14 +205,35 @@ function set_answer_setting_table_to(and_or) {
     [...ors].forEach((elem) => elem.setAttribute("style", `display: ${display[1]};`));
 }
 
-function create_newboard() {
+// caneff: what Penpa+'s New grid dialog holds, as `make_class` takes it (#917)
+function newgrid_form() {
+    // caneff: with no dialog, what its boxes start out holding (#923)
+    if (!hasPenpaControls()) {
+        return { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9, rotational: 0, variation: 0.1 };
+    }
+    const box = id => document.getElementById(id);
+    const int = id => parseInt(box(id).value, 10);
+    return {
+        size1: int("nb_size1"),
+        size2: int("nb_size2"),
+        space: [1, 2, 3, 4].map(i => int("nb_space" + i)),
+        // the diagonal down, outside clues, top and left clues and diagonal up boxes, in `pu.sudoku`'s order
+        sudoku: [1, 2, 3, 4].map(i => Number(box("nb_sudoku" + i).checked)),
+        sudoku_size: box("nb_sudoku6").checked ? 8 : box("nb_sudoku5").checked ? 6 : box("nb_sudoku8").checked ? 4 : 9,
+        rotational: int("nb_penrose1"),
+        variation: parseFloat(box("nb_penrose2").value)
+    };
+}
+
+function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()) {
 
     var size = UserSettings.displaysize;
     if (12 <= size && size <= 90) {
         var mode = pu.mode;
-        var gridtype = UserSettings.gridtype;
-        pu = make_class(gridtype);
+        const tags = pu.user_tags; // caneff: New grid keeps the genre tags, as index.html's picker does (#923)
+        pu = make_class(gridtype, form);
         pu.mode = mode;
+        pu.user_tags = tags;
 
         // reset the penpa lite states
         advancecontrol_toggle("off");
@@ -232,11 +263,13 @@ function create_newboard() {
 
         pu.reset_frame(); // Draw the board
         panel_pu.draw_panel();
-        document.getElementById('modal').style.display = 'none';
+        setControlDisplay('modal', 'none');
         pu.mode_set(pu.mode[pu.mode.qa].edit_mode); //include redraw
 
         // constraints
-        if (gridtype === "square" || gridtype === "sudoku" || gridtype === "kakuro" || gridtype === "hex") {
+        if (!hasPenpaControls()) {
+            // caneff: nothing to show or hide (#923)
+        } else if (gridtype === "square" || gridtype === "sudoku" || gridtype === "kakuro" || gridtype === "hex") {
             document.getElementById('constraints').style.display = 'inline';
             $('select').toggleSelect2(true);
         } else {
@@ -249,6 +282,7 @@ function create_newboard() {
 }
 
 function set_display_labels(gridtype) {
+    if (!hasPenpaControls()) return; // caneff: the New grid dialog is index.html's (#923)
     var type = ["name_size2", "nb_size2", "name_space2", "name_space3", "name_space4", "nb_space2", "nb_space3", "nb_space4"];
     var type2 = ["name_space1", "nb_space1"];
     var type3 = ["nb_size_lb", "nb_space_lb", "name_size1", "nb_size1"]; // off - for sudoku
@@ -420,7 +454,7 @@ function set_display_labels(gridtype) {
     }
 }
 
-function make_class(gridtype, loadtype = 'new') {
+function make_class(gridtype, form, loadtype = 'new') {
     // caneff: "conflict detection off for this puzzle" ends with the puzzle; back to on for the next.
     if (UserSettings.conflict_detection === 2) {
         UserSettings.conflict_detection = 1;
@@ -444,57 +478,58 @@ function make_class(gridtype, loadtype = 'new') {
     set_display_labels(gridtype)
     switch (gridtype) {
         case "square":
-            var nx = parseInt(document.getElementById("nb_size1").value, 10);
-            var ny = parseInt(document.getElementById("nb_size2").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
-            var space2 = parseInt(document.getElementById("nb_space2").value, 10);
-            var space3 = parseInt(document.getElementById("nb_space3").value, 10);
-            var space4 = parseInt(document.getElementById("nb_space4").value, 10);
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku_lb_square');
+            var nx = form.size1;
+            var ny = form.size2;
+            var [space1, space2, space3, space4] = form.space;
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku_lb_square'));
             // caneff: the Firefly padding of a one-row board fills its rows exactly, which a new board may not
             var spacesFit = (loadtype === 'url') ? (space1 + space2 <= ny && space3 + space4 <= nx) : (space1 + space2 < ny && space3 + space4 < nx);
             if (nx <= gridmax['square'] && nx > 0 && ny <= gridmax['square'] && ny > 0 && spacesFit) {
                 pu = new Puzzle_square(nx, ny, size);
+                pu.space = [space1, space2, space3, space4];
             } else {
                 errorMsg(PenpaText.get('size_warning_square', gridmax['square']));
             }
             break;
         case "hex":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_hex');
+            var n0 = form.size1;
+            var [space1] = form.space;
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku3_lb_hex'));
             if (n0 <= gridmax['hex'] && n0 > 0 && space1 < n0) {
                 pu = new Puzzle_hex(n0, n0, size);
+                pu.space = [space1];
             } else {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['hex']));
             }
             break;
         case "tri":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_tri');
+            var n0 = form.size1;
+            var [space1, space2] = form.space;
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku3_lb_tri'));
             if (n0 <= gridmax['tri'] && n0 > 0 && space1 < n0 / 3) {
                 pu = new Puzzle_tri(n0, n0, size);
+                pu.space = [space1, space2];
             } else {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['tri']));
             }
             break;
         case "pyramid":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_pyramid');
+            var n0 = form.size1;
+            var [space1] = form.space;
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku3_lb_pyramid'));
             if (n0 <= gridmax['pyramid'] && n0 > 0 && space1 < n0 / 3) {
                 pu = new Puzzle_pyramid(n0, n0, size);
+                pu.space = [space1];
             } else {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['pyramid']));
             }
             break;
         case "iso":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['cube'] && n0 > 0) {
                 pu = new Puzzle_iso(n0, n0, size);
             } else {
@@ -503,79 +538,73 @@ function make_class(gridtype, loadtype = 'new') {
             break;
         case "sudoku":
             if (loadtype === 'new') {
-                if (document.getElementById("nb_sudoku2").checked === true) { // Outside, little killer
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                if (form.sudoku[1]) { // Outside, little killer
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         var nx = 10;
                         var ny = 10;
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         var nx = 8;
                         var ny = 8;
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         var nx = 6;
                         var ny = 6;
                     } else { // Default 9x9 grid
                         var nx = 11;
                         var ny = 11;
                     }
-                    document.getElementById("nb_space1").value = 1;
-                    document.getElementById("nb_space2").value = 1;
-                    document.getElementById("nb_space3").value = 1;
-                    document.getElementById("nb_space4").value = 1;
-                } else if (document.getElementById("nb_sudoku3").checked === true) { // sandwich
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                    var space = [1, 1, 1, 1];
+                } else if (form.sudoku[2]) { // sandwich
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         var nx = 9;
                         var ny = 9;
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         var nx = 7;
                         var ny = 7;
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         var nx = 5;
                         var ny = 5;
                     } else { // Default 9x9 grid
                         var nx = 10;
                         var ny = 10;
                     }
-                    document.getElementById("nb_space1").value = 1;
-                    document.getElementById("nb_space2").value = 0;
-                    document.getElementById("nb_space3").value = 1;
-                    document.getElementById("nb_space4").value = 0;
+                    var space = [1, 0, 1, 0];
                 } else {
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         var nx = 8;
                         var ny = 8;
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         var nx = 6;
                         var ny = 6;
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         var nx = 4;
                         var ny = 4;
                     } else { // Default 9x9 grid
                         var nx = 9;
                         var ny = 9;
                     }
-                    document.getElementById("nb_space1").value = 0;
-                    document.getElementById("nb_space2").value = 0;
-                    document.getElementById("nb_space3").value = 0;
-                    document.getElementById("nb_space4").value = 0;
+                    var space = [0, 0, 0, 0];
                 }
             } else if (loadtype === 'url') {
-                var nx = parseInt(document.getElementById("nb_size1").value, 10);
-                var ny = parseInt(document.getElementById("nb_size2").value, 10);
+                var nx = form.size1;
+                var ny = form.size2;
+                var space = form.space;
             }
 
             // Create Sudoku object
             pu = new Puzzle_sudoku(nx, ny, size);
+            pu.space = [...space];
+            pu.sudoku = [...form.sudoku];
 
             if (loadtype === 'new') {
                 let rows, cols;
-                if (document.getElementById("nb_sudoku2").checked === true) { // Outside, little killer
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                if (form.sudoku[1]) { // Outside, little killer
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         rows = [4, 6, 8];
                         cols = [6];
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         rows = [4, 6];
                         cols = [5];
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         rows = [4];
                         cols = [4];
                     } else { // Default 9x9 grid
@@ -588,23 +617,23 @@ function make_class(gridtype, loadtype = 'new') {
 
                     pu.draw_sudokugrid(rows, cols, start, end, linestyle);
 
-                    if (document.getElementById("nb_sudoku1").checked === true) { // Top left to bottom right diagonal
+                    if (form.sudoku[0]) { // Top left to bottom right diagonal
                         linestyle = 12;
                         pu.draw_N(start, end, linestyle);
                     }
 
-                    if (document.getElementById("nb_sudoku4").checked === true) { // Top Right to bottom left diagonal
+                    if (form.sudoku[3]) { // Top Right to bottom left diagonal
                         linestyle = 12;
                         pu.draw_Z(start, end, end + 1, linestyle);
                     }
-                } else if (document.getElementById("nb_sudoku3").checked === true) { // sandwich
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                } else if (form.sudoku[2]) { // sandwich
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         rows = [4, 6, 8];
                         cols = [6];
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         rows = [4, 6];
                         cols = [5];
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         rows = [4];
                         cols = [4];
                     } else { // Default 9x9 grid
@@ -617,23 +646,23 @@ function make_class(gridtype, loadtype = 'new') {
 
                     pu.draw_sudokugrid(rows, cols, start, end, linestyle);
 
-                    if (document.getElementById("nb_sudoku1").checked === true) { // Top left to bottom right diagonal
+                    if (form.sudoku[0]) { // Top left to bottom right diagonal
                         linestyle = 12;
                         pu.draw_N(start, end, linestyle);
                     }
 
-                    if (document.getElementById("nb_sudoku4").checked === true) { // Top Right to bottom left diagonal
+                    if (form.sudoku[3]) { // Top Right to bottom left diagonal
                         linestyle = 12;
                         pu.draw_Z(start, end, end + 1, linestyle);
                     }
                 } else {
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         rows = [3, 5, 7];
                         cols = [5];
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         rows = [3, 5];
                         cols = [4];
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         rows = [3];
                         cols = [3];
                     } else { // Default 9x9 grid
@@ -646,12 +675,12 @@ function make_class(gridtype, loadtype = 'new') {
 
                     pu.draw_sudokugrid(rows, cols, start, end, linestyle);
 
-                    if (document.getElementById("nb_sudoku1").checked === true) { // Top left to bottom right diagonal
+                    if (form.sudoku[0]) { // Top left to bottom right diagonal
                         linestyle = 12;
                         pu.draw_N(start, end, linestyle);
                     }
 
-                    if (document.getElementById("nb_sudoku4").checked === true) { // Top Right to bottom left diagonal
+                    if (form.sudoku[3]) { // Top Right to bottom left diagonal
                         linestyle = 12;
                         pu.draw_Z(start, end, end, linestyle);
                     }
@@ -659,12 +688,13 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "kakuro":
-            var nx = parseInt(document.getElementById("nb_size1").value, 10);
-            var ny = parseInt(document.getElementById("nb_size2").value, 10);
+            var nx = form.size1;
+            var ny = form.size2;
 
             if (nx <= gridmax['kakuro'] && nx > 0 && ny <= gridmax['kakuro'] && ny > 0) {
                 // Create Kakuro object
                 pu = new Puzzle_kakuro(nx, ny, size);
+                pu.space = [...form.space];
 
                 if (loadtype === "new") {
                     pu.draw_kakurogrid();
@@ -674,7 +704,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "truncated_square":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['truncated'] && n0 > 0) {
                 pu = new Puzzle_truncated_square(n0, n0, size);
             } else {
@@ -682,7 +712,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "tetrakis_square":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['tetrakis'] && n0 > 0) {
                 pu = new Puzzle_tetrakis_square(n0, n0, size);
             } else {
@@ -690,7 +720,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "snub_square":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['snub'] && n0 > 0) {
                 pu = new Puzzle_snub_square(n0, n0, size);
             } else {
@@ -698,7 +728,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "cairo_pentagonal":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['cairo'] && n0 > 0) {
                 pu = new Puzzle_cairo_pentagonal(n0, n0, size);
             } else {
@@ -706,7 +736,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "rhombitrihexagonal":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['rhombitrihex'] && n0 > 0) {
                 pu = new Puzzle_rhombitrihexagonal(n0, n0, size);
             } else {
@@ -714,7 +744,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "deltoidal_trihexagonal":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['deltoidal'] && n0 > 0) {
                 pu = new Puzzle_deltoidal_trihexagonal(n0, n0, size);
             } else {
@@ -722,10 +752,10 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "penrose_P3":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var order = parseInt(document.getElementById("nb_size2").value, 10);
-            var rotational = parseInt(document.getElementById("nb_penrose1").value, 10);
-            var variation = parseFloat(document.getElementById("nb_penrose2").value, 10);
+            var n0 = form.size1;
+            var order = form.size2;
+            var rotational = form.rotational;
+            var variation = form.variation;
             if (!(n0 <= gridmax['penrose'] && n0 > 0)) {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['penrose']));
                 break;
@@ -738,13 +768,14 @@ function make_class(gridtype, loadtype = 'new') {
                 errorMsg(PenpaText.get('rotational_asymmetry_warning_generic', order - 1));
                 break;
             }
-            pu = new Puzzle_penrose_P3(n0, order, size);
+            pu = new Puzzle_penrose_P3(n0, order, size, rotational, variation);
             break;
     }
     return pu;
 }
 
 function changetype() {
+    if (!hasPenpaControls()) return; // caneff: it reads and fills the New grid dialog, which is index.html's (#923)
     UserSettings.gridtype = document.getElementById("gridtype").value;
     set_display_labels(UserSettings.gridtype)
     switch (UserSettings.gridtype) {
@@ -904,7 +935,7 @@ function CreateCheck() {
             if (document.getElementById("nb_size3").value != UserSettings.displaysize) {
                 UserSettings.displaysize = document.getElementById("nb_size3").value;
             }
-            create_newboard();
+            create_newboard(UserSettings.gridtype, newgrid_form());
             pu.redraw();
             if (sw_timer.isPaused()) {
                 pu.show_pause_layer();
@@ -1196,6 +1227,10 @@ function panel_toggle() {
 }
 
 function panel_onoff() {
+    if (!hasPenpaControls()) {
+        pu.redraw(); // caneff: no panel to move (#923)
+        return;
+    }
     if (UserSettings.panel_shown) {
         document.getElementById('float-key').style.display = "block";
         if (window.panel_toplast && window.panel_leftlast) {
@@ -1216,11 +1251,11 @@ function panel_onoff() {
 }
 
 function can_use_lite() {
-    let user_choices = getValues('mode_choices');
-    return (user_choices.length > 0 || UserSettings.tab_settings.length > 0);
+    return pu.tab_set.length > 0;
 }
 
 function advancecontrol_toggle() {
+    if (!hasPenpaControls()) return; // caneff: Penpa Lite hides index.html's mode buttons (#923)
     let currentState = PenpaUI.liteModeButton.getAttribute('data-mode');
     if (currentState === "disable") {
         advancecontrol_onoff("off");
@@ -1230,6 +1265,7 @@ function advancecontrol_toggle() {
 }
 
 function advancecontrol_onoff(loadtype = "new") {
+    if (!hasPenpaControls()) return; // caneff: as advancecontrol_toggle (#923)
     if (!can_use_lite() || loadtype === "off") {
         // Lite Version OFF, Display all the modes
         // Display the mode break line again
@@ -1241,13 +1277,12 @@ function advancecontrol_onoff(loadtype = "new") {
         // Remove the mode break line again
         document.getElementById("mode_break").classList.add('is_hidden');
         document.getElementById("mode_txt_space").classList.add('is_hidden');
-        advancecontrol_off(loadtype);
+        advancecontrol_off();
     }
 }
 
-function advancecontrol_off(loadtype) {
-    // Check for this only for first time when loading url
-    var user_choices = (loadtype === "url") ? UserSettings.tab_settings : getValues('mode_choices');
+function advancecontrol_off() {
+    var user_choices = pu.tab_set;
 
     if (PenpaUI.liteModeButton) {
         PenpaUI.liteModeButton.innerText = PenpaText.get('disable_penpa_lite');
@@ -1427,6 +1462,7 @@ var filename_input_pattern = /[^\\\/:\*\?"\<\>\|]+/v;
  * explanatory text to them. Called once from boot() and again in trans_text().
  */
 function set_input_patterns() {
+    if (!hasPenpaControls()) return; // caneff: the file name boxes are index.html's (#923)
     [
         'saveimagename',
         'savetextname'
@@ -1444,8 +1480,7 @@ function set_input_patterns() {
  * @returns {string} Filename composed from title and author.
  */
 function get_filename_base() {
-    let title = document.getElementById("saveinfotitle").value;
-    let author = document.getElementById("saveinfoauthor").value;
+    let { title, author } = pu.share_info;
     let name = 'penpa-' + author + '-' + title;
     // Clean the filename by removing spaces and disallowed characters
     return name.replace(filename_bad_chars, '-').replace(/\s+/g, '-').replace(/-{2,}/gu, '-');
@@ -1745,7 +1780,7 @@ function savetext_download() {
         fileExt = "url";
         mimeType = "application/internet-shortcut";
     } else if (isDesktop) {
-        var puzTitle = document.getElementById("saveinfotitle").value;
+        var puzTitle = pu.share_info.title;
         // NB: There's a Link type in the spec for .desktop files but I guess most Linux distros don't support it, so I have this file
         // writing those options as comments that can be changed by the user if they want.
         fileContents = "#!/usr/bin/env xdg-open\n# To make this shortcut work, you may need to set the file as executable and then right-click and \"Allow Launching\"\n[Desktop Entry]\nVersion=1.0\nTerminal=false\nName=" + puzTitle + "\nIcon=text-html\n# If your distribution supports Link type, use these:\n#Type=Link\n#URL=" + urlText + "\nType=Application\nExec=xdg-open " + urlText;
@@ -1962,14 +1997,11 @@ async function import_url(urlstring) {
             );
         }
 
-        document.getElementById("modal-load").style.display = 'none';
-        if (UserSettings.tab_settings > 0) {
-            selectBox.setValue(UserSettings.tab_settings);
-        }
+        setControlDisplay("modal-load", "none"); // caneff: #923
     } else if (urlstring.match(/\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/)) {
         // caneff: a failed import keeps the dialog open (#18)
         if (import_puzzlink(urlstring)) {
-            document.getElementById("modal-load").style.display = 'none';
+            setControlDisplay("modal-load", "none"); // caneff: #923
         }
     } else {
         Swal.fire({
@@ -1989,6 +2021,7 @@ function load_feedback() {
 }
 
 function show_shortcuts() {
+    if (!hasPenpaControls()) return; // caneff: the list is index.html's; the solve UI has its own (#923)
     document.getElementById("modal-keys").style.display = 'block';
 }
 
@@ -2026,59 +2059,51 @@ async function load(urlParam, type = 'url', origurl = null) {
     var rtext_para = rtext[0].split(',');
     UserSettings.gridtype = rtext_para[0];
     changetype();
-    document.getElementById("nb_size1").value = rtext_para[1];
-    document.getElementById("nb_size2").value = rtext_para[2];
     UserSettings.displaysize = rtext_para[3];
 
     var parsedSpaces = JSON.parse(rtext[1]);
-    document.getElementById("nb_space1").value = parsedSpaces[0];
-    document.getElementById("nb_space2").value = parsedSpaces[1];
-    document.getElementById("nb_space3").value = parsedSpaces[2];
-    document.getElementById("nb_space4").value = parsedSpaces[3];
-    if (rtext_para[11] && rtext_para[11] == "1") {
-        document.getElementById("nb_sudoku1").checked = true;
-    }
-    if (rtext_para[12] && rtext_para[12] == "1") {
-        document.getElementById("nb_sudoku2").checked = true;
-    }
-    if (rtext_para[13] && rtext_para[13] == "1") {
-        document.getElementById("nb_sudoku3").checked = true;
-    }
-    if (rtext_para[14] && rtext_para[14] == "1") {
-        document.getElementById("nb_sudoku4").checked = true;
-    }
+    // caneff: the link's New grid values go to make_class, not into the dialog's boxes (#917)
+    const form = {
+        size1: parseInt(rtext_para[1], 10),
+        size2: parseInt(rtext_para[2], 10),
+        space: [0, 1, 2, 3].map(i => parseInt(parsedSpaces[i], 10)),
+        sudoku: [11, 12, 13, 14].map(i => Number(rtext_para[i] === "1")),
+        // Penpa+'s defaults, for a Penrose link with no such field
+        rotational: 0,
+        variation: 0.1
+    };
     if (UserSettings.gridtype == "penrose_P3") {
         if (rtext_para[11]) {
-            document.getElementById("nb_penrose1").value = rtext_para[11];
+            form.rotational = parseInt(rtext_para[11], 10);
         }
         if (rtext_para[12]) {
-            document.getElementById("nb_penrose2").value = rtext_para[12];
-            document.getElementById("nb_penrose2_sl").value = rtext_para[12];
+            form.variation = parseFloat(rtext_para[12]);
         }
     }
+    make_class(rtext_para[0], form, 'url');
+
     if (rtext_para[15]) {
         let ptitle = rtext_para[15].replace(/^Title\:\s/, '');
         if (ptitle !== "Title: ") {
             // caneff: the field holds the text as typed; the page shows it with textContent (#21)
-            document.getElementById("saveinfotitle").value = HEADER_TEXT.line.decode(ptitle);
+            pu.share_info.title = HEADER_TEXT.line.decode(ptitle);
         }
     }
     if (rtext_para[16]) {
         let pauthor = rtext_para[16].replace(/^Author\:\s/, '');
         if (pauthor != "") {
-            document.getElementById("saveinfoauthor").value = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
+            pu.share_info.author = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
         }
     }
     if (rtext_para[17] && rtext_para[17] !== "") {
         psource = HEADER_TEXT.line.decode(rtext_para[17]); // caneff: it reaches only a field value and an href attribute, never HTML (#21)
         set_source_href(document.getElementById("puzzlesourcelink"), psource); // caneff: no javascript: link (#11)
         document.getElementById("puzzlesource").innerHTML = "Source";
-        document.getElementById("saveinfosource").value = psource;
+        pu.share_info.source = psource;
     }
 
     update_title();
 
-    make_class(rtext_para[0], 'url');
     panel_pu = new Panel();
 
     // Check if Replay exist
@@ -2090,12 +2115,12 @@ async function load(urlParam, type = 'url', origurl = null) {
     UserSettings.loadFromCookies("others");
 
     if (rtext_para[18] && rtext_para[18] !== "") {
-        document.getElementById("puzzlerules").classList.add("rules-present");
+        document.getElementById("puzzlerules")?.classList.add("rules-present"); // caneff: a control of index.html's (#923)
         // caneff: the field holds the text as typed; pu.rules is its HTML form for display (#21)
         let rules_text = HEADER_TEXT.rules.decode(rtext_para[18]);
         pu.rules = header_text_to_html(rules_text);
         document.getElementById("ruletext").innerHTML = pu.rules;
-        document.getElementById("saveinforules").value = rules_text;
+        pu.share_info.rules = rules_text;
     }
 
     // Border button status
@@ -2119,7 +2144,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     if (rtext_para[21]) {
         let data = decrypt_data(rtext_para[21])
         pu.bg_image_data = JSON.parse(data);
-        pu.load_bg_image_attrs();
+        pu.update_bg_image_url(pu.bg_image_data.url ?? '');
     }
 
     // version save
@@ -2133,7 +2158,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     if (rtext[18] && rtext[18] !== "") {
         let custom_message = rtext[18].replace(/%2C/g, ',').replace(/%2D/g, '<br>').replace(/%2E/g, '&').replace(/%2F/g, '=');
         if (custom_message != "false") {
-            document.getElementById("custom_message").value = custom_message;
+            pu.share_info.message = custom_message;
         }
     }
 
@@ -2161,38 +2186,14 @@ async function load(urlParam, type = 'url', origurl = null) {
 
     // Tab settings
     if (rtext[6]) {
-        UserSettings.tab_settings = JSON.parse(rtext[6]);
+        pu.tab_set = JSON.parse(rtext[6]);
 
         // Advance Control Setting
         // Do this only for latest version 2.25.17 and above
         // if (pu.version[0] >= 2 && pu.version[1] >= 25 && pu.version[2] >= 17) {
-        if (UserSettings.tab_settings.length > 0) {
+        if (pu.tab_set.length > 0) {
             // document.getElementById('advance_button').value = "1";
             advancecontrol_onoff("url");
-
-            if (type.includes('local')) {
-                var tabSelect = document.querySelector('ul.multi');
-                var tabOptions = UserSettings.tab_settings;
-                if (tabSelect) {
-                    for (var child of tabSelect.children) {
-                        if (!child.dataset.value) {
-                            continue;
-                        }
-
-                        if (tabOptions.includes(child.dataset.value)) {
-                            if (!child.classList.contains('active')) {
-                                child.click();
-                            }
-                        } else {
-                            if (child.classList.contains('active')) {
-                                child.click();
-                            }
-                        }
-                    }
-                    // caneff: each click above reset the Tab set to the list's order; the link's order is the one the pins seed from (#281)
-                    UserSettings.tab_settings = tabOptions;
-                }
-            }
         }
     }
 
@@ -2205,7 +2206,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     // This is to add tags for the previously created URLs
     if (pu.user_tags.length === 0) {
         let wordsRegex = /([^\x00-\x7F]|\w)+/g;
-        let title = document.getElementById("saveinfotitle").value;
+        let title = pu.share_info.title;
         let title_words = title.match(wordsRegex);
         let allow_genres = ["arrow", "thermo", "even", "consecutive", "killer", "nonconsecutive"];
 
@@ -2255,7 +2256,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     set_genre_tags(pu.user_tags, callid = 'load');
 
     // Set some genre specific settings
-    if ($('#genre_tags_opt').select2("val").includes("alphabet")) {
+    if (pu.user_tags.includes("alphabet")) { // caneff: the puzzle's tags, which a page with no picker holds too (#923)
         UserSettings.shortcuts_enabled = false;
     }
 
@@ -2358,12 +2359,7 @@ async function load(urlParam, type = 'url', origurl = null) {
             }
 
             if (rtext[8]) {
-                // set the answer check settings
-                var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck");
-                var answersetting = JSON.parse(rtext[8]);
-                for (var i = 0; i < settingstatus.length; i++) {
-                    settingstatus[i].checked = answersetting[settingstatus[i].id];
-                }
+                pu.load_answer_check(false, JSON.parse(rtext[8])); // set the answer check settings
             }
 
             if (rtext[9] && rtext[9].indexOf("comp") !== -1) { // Competitive mode
@@ -2371,23 +2367,18 @@ async function load(urlParam, type = 'url', origurl = null) {
             }
         } else {
             if (rtext[7]) {
-                // set the answer check settings
-                var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck");
-                var answersetting = JSON.parse(rtext[7]);
-                for (var i = 0; i < settingstatus.length; i++) {
-                    settingstatus[i].checked = answersetting[settingstatus[i].id];
-                }
+                pu.load_answer_check(false, JSON.parse(rtext[7])); // set the answer check settings
             }
             // Populate Constraints list
             if (pu.gridtype === "square" || pu.gridtype === "sudoku" || pu.gridtype === "kakuro") {
                 add_constraints();
             } else {
                 // Constraints
-                document.getElementById('constraints').style.display = 'none';
+                setControlDisplay('constraints', 'none');
                 if (type === "local") {
-                    $('select').toggleSelect2(false);
+                    hasPenpaControls() && $('select').toggleSelect2(false);
                 } else {
-                    document.getElementById('constraints_settings_opt').style.display = 'none';
+                    setControlDisplay('constraints_settings_opt', 'none');
                 }
             }
         }
@@ -2440,12 +2431,7 @@ async function load(urlParam, type = 'url', origurl = null) {
             set_solvemodetitle();
         }
         if (rtext[7]) {
-            // set the answer check settings
-            var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck");
-            var answersetting = JSON.parse(rtext[7]);
-            for (var i = 0; i < settingstatus.length; i++) {
-                settingstatus[i].checked = answersetting[settingstatus[i].id];
-            }
+            pu.load_answer_check(false, JSON.parse(rtext[7])); // set the answer check settings
         }
         if (rtext[9] && rtext[9].indexOf("comp") !== -1) { // Competitive mode
             set_contestmode();
@@ -2458,20 +2444,8 @@ async function load(urlParam, type = 'url', origurl = null) {
     // answerchecking settings for "OR"
     if (rtext[16] && rtext[16] !== "") { // for some reason old links had 16th entry as empty
         // set the answer check settings
-        var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck_or");
-        var answersetting = JSON.parse(rtext[16]);
-        for (var i = 0; i < settingstatus.length; i++) {
-            settingstatus[i].checked = answersetting[settingstatus[i].id];
-        }
-        if (pu.multisolution) {
-            set_answer_setting_table_to('or');
-            document.getElementById('or_tmp').checked = true;
-        }
+        pu.load_answer_check(true, JSON.parse(rtext[16]));
     }
-
-    document.getElementById("nb_grid" + pu.mode.grid[0]).checked = true;
-    document.getElementById("nb_lat" + pu.mode.grid[1]).checked = true;
-    document.getElementById("nb_out" + pu.mode.grid[2]).checked = true;
 
     // Drawing
     pu.create_point();
@@ -2601,99 +2575,10 @@ async function load(urlParam, type = 'url', origurl = null) {
         // Turn Panel Off if its ON
         panel_off();
 
-        // hide everything except grid
-        document.getElementById("top_button").style.display = "none";
-        document.getElementById("buttons").style.display = "none";
-
-        let contestinfo = document.getElementById("contestinfo");
-        let contents_choice = `<select name ="replay_choice" id ="replay_choice" class="replay">` +
-            `<option value=1 selected="selected">${PenpaText.get('solve_path')}</option>` +
-            `<option value=2>${PenpaText.get('live_replay')}</option>` +
-            `</select>`;
-        let contents_download = `<button id="replay_download_btn" class="replay"><i id="replay_download" class="fa fa-download replay""></i></button>`;
-        let contents_play = `<div><button id="replay_play_btn" class="replay"><i id="replay_play" class="fa fa-play replay""></i></button>`;
-        let contents_pause = `<button id="replay_pause_btn" class="replay"><i id="replay_pause" class="fa fa-pause replay""></i></button>`;
-        let contents_reset = `<button id="replay_reset_btn" class="replay"><i id="replay_reset" class="fa fa-refresh replay""></i></button>`;
-        let contents_forward = `<button id="replay_forward_btn" class="replay"><i id="replay_forward" class="fa fa-forward replay""></i></button>`;
-        let contents_backward = `<button id="replay_backward_btn" class="replay"><i id="replay_backward" class="fa fa-backward replay""></i></button>`;
-        let contents_speed = `<select name ="replay_speed" id ="replay_speed" class="replay">` +
-            `<option value=0.5>0.5x</option>` +
-            `<option value=1 selected="selected">1x</option>` +
-            `<option value=1.5>1.5x</option>` +
-            `<option value=2>2x</option>` +
-            `<option value=2.5>2.5x</option>` +
-            `<option value=3>3x</option>` +
-            `<option value=5>5x</option>` +
-            `<option value=10>10x</option>` +
-            `</select>`;
-        let contents_message = `<label id="replay_message" class="replay" style="display: none;"></label></div>`;
-
-        // still need to define speed option
-        contestinfo.innerHTML = contents_choice + contents_download + contents_play + contents_pause + contents_backward + contents_forward + contents_reset + contents_speed + contents_message;
-        contestinfo.style.display = "block";
-
-        document.getElementById("replay_speed").onchange = function() {
-            replay_play();
-        }
-
-        document.getElementById("replay_choice").onchange = function() {
-            replay_choice();
-        }
-
-        // Hide pause button
-        document.getElementById("replay_pause").style.display = "none";
-        document.getElementById("replay_pause_btn").style.display = "none";
-
-        // Disable timer buttons
         sw_timer.reset();
-        document.getElementById("timer").style.display = "none";
-        document.getElementById("stop_watch").style.display = "none";
-        document.getElementById("sw_start").style.display = "none";
-        document.getElementById("sw_pause").style.display = "none";
-        document.getElementById("sw_reset").style.display = "none";
-        document.getElementById("sw_stop").style.display = "none";
-        document.getElementById("sw_hide").style.display = "none";
-
-        // Disable undo redo.
         pu.undoredo_disable = true;
-        document.getElementById("bottom_button").style.display = "none";
-        document.getElementById("tb_undo").style.display = "none";
-        document.getElementById("tb_redo").style.display = "none";
-        document.getElementById("tb_reset").style.display = "none";
-
-        // Hide title, author, rules
-        document.getElementById("puzzletitle").style.display = 'none';
-        document.getElementById("puzzleauthor").style.display = 'none';
-        document.getElementById("puzzlerules").classList.remove("rules-present");
-
-        // Update title
-        document.getElementById("title").innerHTML = "Replay Mode"
-
-        // Show Solver Name and his time
-        if (paramArray.q) {
-            var qstr = JSON.parse(decrypt_data(paramArray.q));
-            pu.puzzleinfo = qstr;
-            let disptext = '';
-            if (document.getElementById("saveinfotitle").value) {
-                disptext += document.getElementById("saveinfotitle").value + ' | ';
-            }
-            if (document.getElementById("saveinfoauthor").value) {
-                disptext += 'Author: ' + document.getElementById("saveinfoauthor").value + ' | ';
-            }
-            if (qstr.sname) {
-                disptext += 'Solver: ' + qstr.sname + ' | ';
-            }
-            if (qstr.stime) {
-                disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
-            }
-            document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
-            document.getElementById("puzzletitle").style.display = '';
-
-            // Calculate Total MS for later use
-            let solvetime = qstr.stime.split(':');
-            // Days, Hours, Min, Seconds, 10th Seconds
-            pu.puzzleinfo.totalMS = ((+solvetime[0]) * 24 * 60 * 60 + (+solvetime[1]) * 60 * 60 + (+solvetime[2]) * 60 + (+solvetime[3]) + (+solvetime[4]) * 0.1) * 1000;
-        }
+        // caneff: the replay's controls are index.html's; a page without them shows the link's board alone (#923)
+        if (hasPenpaControls()) show_replay_controls(paramArray);
     }
 
     // Make sure we start a new group
@@ -2702,6 +2587,101 @@ async function load(urlParam, type = 'url', origurl = null) {
 
     // Make any backwards compatibility updates to the data we need for format changes
     pu.load_compat_fixes();
+}
+
+// caneff: the part of `load` that sets up index.html's replay controls, for a replay link (#923)
+function show_replay_controls(paramArray) {
+    // hide everything except grid
+    document.getElementById("top_button").style.display = "none";
+    document.getElementById("buttons").style.display = "none";
+
+    let contestinfo = document.getElementById("contestinfo");
+    let contents_choice = `<select name ="replay_choice" id ="replay_choice" class="replay">` +
+        `<option value=1 selected="selected">${PenpaText.get('solve_path')}</option>` +
+        `<option value=2>${PenpaText.get('live_replay')}</option>` +
+        `</select>`;
+    let contents_download = `<button id="replay_download_btn" class="replay"><i id="replay_download" class="fa fa-download replay""></i></button>`;
+    let contents_play = `<div><button id="replay_play_btn" class="replay"><i id="replay_play" class="fa fa-play replay""></i></button>`;
+    let contents_pause = `<button id="replay_pause_btn" class="replay"><i id="replay_pause" class="fa fa-pause replay""></i></button>`;
+    let contents_reset = `<button id="replay_reset_btn" class="replay"><i id="replay_reset" class="fa fa-refresh replay""></i></button>`;
+    let contents_forward = `<button id="replay_forward_btn" class="replay"><i id="replay_forward" class="fa fa-forward replay""></i></button>`;
+    let contents_backward = `<button id="replay_backward_btn" class="replay"><i id="replay_backward" class="fa fa-backward replay""></i></button>`;
+    let contents_speed = `<select name ="replay_speed" id ="replay_speed" class="replay">` +
+        `<option value=0.5>0.5x</option>` +
+        `<option value=1 selected="selected">1x</option>` +
+        `<option value=1.5>1.5x</option>` +
+        `<option value=2>2x</option>` +
+        `<option value=2.5>2.5x</option>` +
+        `<option value=3>3x</option>` +
+        `<option value=5>5x</option>` +
+        `<option value=10>10x</option>` +
+        `</select>`;
+    let contents_message = `<label id="replay_message" class="replay" style="display: none;"></label></div>`;
+
+    // still need to define speed option
+    contestinfo.innerHTML = contents_choice + contents_download + contents_play + contents_pause + contents_backward + contents_forward + contents_reset + contents_speed + contents_message;
+    contestinfo.style.display = "block";
+
+    document.getElementById("replay_speed").onchange = function() {
+        replay_play();
+    }
+
+    document.getElementById("replay_choice").onchange = function() {
+        replay_choice();
+    }
+
+    // Hide pause button
+    document.getElementById("replay_pause").style.display = "none";
+    document.getElementById("replay_pause_btn").style.display = "none";
+
+    // Hide the timer and its buttons
+    document.getElementById("timer").style.display = "none";
+    document.getElementById("stop_watch").style.display = "none";
+    document.getElementById("sw_start").style.display = "none";
+    document.getElementById("sw_pause").style.display = "none";
+    document.getElementById("sw_reset").style.display = "none";
+    document.getElementById("sw_stop").style.display = "none";
+    document.getElementById("sw_hide").style.display = "none";
+
+    // Hide the undo and redo buttons
+    document.getElementById("bottom_button").style.display = "none";
+    document.getElementById("tb_undo").style.display = "none";
+    document.getElementById("tb_redo").style.display = "none";
+    document.getElementById("tb_reset").style.display = "none";
+
+    // Hide title, author, rules
+    document.getElementById("puzzletitle").style.display = 'none';
+    document.getElementById("puzzleauthor").style.display = 'none';
+    document.getElementById("puzzlerules").classList.remove("rules-present");
+
+    // Update title
+    document.getElementById("title").innerHTML = "Replay Mode"
+
+    // Show Solver Name and his time
+    if (paramArray.q) {
+        var qstr = JSON.parse(decrypt_data(paramArray.q));
+        pu.puzzleinfo = qstr;
+        let disptext = '';
+        if (pu.share_info.title) {
+            disptext += pu.share_info.title + ' | ';
+        }
+        if (pu.share_info.author) {
+            disptext += 'Author: ' + pu.share_info.author + ' | ';
+        }
+        if (qstr.sname) {
+            disptext += 'Solver: ' + qstr.sname + ' | ';
+        }
+        if (qstr.stime) {
+            disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
+        }
+        document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
+        document.getElementById("puzzletitle").style.display = '';
+
+        // Calculate Total MS for later use
+        let solvetime = qstr.stime.split(':');
+        // Days, Hours, Min, Seconds, 10th Seconds
+        pu.puzzleinfo.totalMS = ((+solvetime[0]) * 24 * 60 * 60 + (+solvetime[1]) * 60 * 60 + (+solvetime[2]) * 60 + (+solvetime[3]) + (+solvetime[4]) * 0.1) * 1000;
+    }
 }
 
 // caneff: the largest group id in any loaded undo, redo or replay entry (the id is entry[4])
@@ -2725,15 +2705,12 @@ function loadver1(paramArray, rtext) {
 
     UserSettings.gridtype = "square";
     changetype();
-    document.getElementById("nb_size1").value = parseInt(rtext_para[0]);
-    document.getElementById("nb_size2").value = parseInt(rtext_para[1]);
     UserSettings.displaysize = parseInt(rtext_para[2]);
-    document.getElementById("nb_space1").value = parseInt(rtext_para[3]);
-    document.getElementById("nb_space2").value = parseInt(rtext_para[4]);
-    document.getElementById("nb_space3").value = parseInt(rtext_para[5]);
-    document.getElementById("nb_space4").value = parseInt(rtext_para[6]);
-
-    make_class("square");
+    make_class("square", {
+        size1: parseInt(rtext_para[0], 10),
+        size2: parseInt(rtext_para[1], 10),
+        space: [3, 4, 5, 6].map(i => parseInt(rtext_para[i], 10))
+    });
 
     pu.theta = 0;
     pu.reflect[0] = 1;
@@ -2791,12 +2768,8 @@ function loadver1(paramArray, rtext) {
         set_solvemode();
     }
 
-    document.getElementById(rtext_para[7]).checked = true;
-    pu.mode.grid[0] = rtext_para[7].slice(-1);
-    document.getElementById(rtext_para[8]).checked = true;
-    pu.mode.grid[1] = rtext_para[8].slice(-1);
-    document.getElementById(rtext_para[9]).checked = true;
-    pu.mode.grid[2] = rtext_para[9].slice(-1);
+    // caneff: the old format names the grid choices by their radios' ids (#917)
+    pu.mode.grid = [7, 8, 9].map(i => rtext_para[i].slice(-1));
 
     // Drawing
     pu.create_point();
@@ -3155,6 +3128,7 @@ function loadqa_arrayver1(qa, rtext_qa) {
 function set_solvemode(type = "url") {
     pu.mmode = "solve";
     pu.mode.qa = "pu_a";
+    if (!hasPenpaControls()) return; // caneff: the rest dresses index.html's controls for solving (#923)
     document.getElementById("title").innerHTML = PenpaText.get('solver_mode');
     document.getElementById("nb_size3_r").value = UserSettings.displaysize;
     document.getElementById("newsize").style.display = "inline";
@@ -3213,6 +3187,9 @@ function set_solvemode(type = "url") {
 }
 
 function set_contestmode() {
+    pu.undoredo_disable = true;
+    pu.comp = true;
+    if (!hasPenpaControls()) return; // caneff: the rest hides index.html's controls (#923)
     // Disable Share, Undo/Redo buttons, IO sudoku
     document.getElementById("title").innerHTML = PenpaText.get('contest_mode');
     document.getElementById("savetext").style.display = "none";
@@ -3224,12 +3201,10 @@ function set_contestmode() {
     document.getElementById("tb_delete").style.display = "none";
     document.getElementById("mo_move_lb").classList.add('is_hidden');
     document.getElementById("puzzlesourcelink").style.display = "none";
-    let sourceUrl = document.getElementById("saveinfosource").value;
+    let sourceUrl = pu.share_info.source;
     // caneff: the Source never enters the HTML, where a quote in it could add an attribute (#11).
     document.getElementById("answer_key").innerHTML = PenpaText.get('contest_answer', '#');
     set_source_href(document.querySelector("#answer_key a"), sourceUrl);
-    pu.undoredo_disable = true;
-    pu.comp = true;
 }
 
 // caneff: a Source comes from the link, so a scheme such as javascript: must never become a link (#11).
@@ -3243,6 +3218,7 @@ function set_source_href(anchor, source) {
 }
 
 function set_solvemodetitle() {
+    if (!hasPenpaControls()) return; // caneff: the header is index.html's (#923)
     var title = document.getElementById("title");
     title.innerHTML = PenpaText.get('solver_mode_answer');
     title.addEventListener("click", display_answercheck);
@@ -3302,9 +3278,21 @@ function hide_element_by_id(s) {
     element.parentElement.style.contentVisibility = 'hidden';
 }
 
+// caneff: outside scripts read the puzzle's text off these boxes (GLOSSARY.md, Public names); nothing reads it back (#923)
+function publish_share_text() {
+    for (const [key, id] of Object.entries({ title: "saveinfotitle", author: "saveinfoauthor", rules: "saveinforules" })) {
+        document.getElementById(id).value = pu.share_info[key];
+    }
+}
+
+// caneff: gives each part `data-part` with its id as the name, so an outside reader keeps it when the id changes (#923)
+function name_public_parts(ids) {
+    ids.forEach(id => document.getElementById(id)?.setAttribute("data-part", id));
+    publish_share_text();
+}
+
 function update_title() {
-    let title = document.getElementById("saveinfotitle").value;
-    let author = document.getElementById("saveinfoauthor").value;
+    let { title, author } = pu.share_info;
 
     document.getElementById("puzzletitle").textContent = title; // caneff: title and author are text (#21)
     document.getElementById("puzzleauthor").textContent = author; // caneff: see above (#21)
@@ -3322,4 +3310,4 @@ if (!String.prototype.startsWith) {
             return this.substring(pos, pos + search.length) === search;
         }
     });
-}
+}

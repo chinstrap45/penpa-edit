@@ -8,14 +8,14 @@ const browser = useBrowser()
 async function linkWithSource (source) {
   const { context, page } = await openPenpa(browser(), '')
   const hash = await page.evaluate((s) => {
-    document.getElementById('saveinfosource').value = s
+    pu.share_info.source = s
     return pu.maketext().split('#')[1]
   }, source)
   await context.close()
   return `#${hash}`
 }
 
-const sourceOf = (page) => page.evaluate(() => document.getElementById('saveinfosource').value)
+const sourceOf = (page) => page.evaluate(() => pu.share_info.source)
 
 describe('a bad link', () => {
   it('loads the puzzle when a tracking parameter precedes the hash', async () => {

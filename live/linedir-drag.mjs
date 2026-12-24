@@ -22,8 +22,8 @@ function squareAnswerLinkInPage ({ size, square }) {
   document.getElementById('nb_size1').value = size
   document.getElementById('nb_size2').value = size
   create_newboard()
-  for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
-  document.getElementById('sol_loopline').checked = true
+  pu.answer_check.clear()
+  pu.answer_check.add('sol_loopline')
   for (let i = 1; i < square.length; i++) pu.pu_a.line[pu.line_key(pu.centerlist[square[i - 1]], pu.centerlist[square[i]])] = 3
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))

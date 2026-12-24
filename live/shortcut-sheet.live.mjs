@@ -56,7 +56,7 @@ describe('the keyboard shortcut sheet', () => {
   it('? in the paste-a-link box types a ?', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { solve: true })
     t.after(() => context.close())
-    const box = page.getByRole('textbox', { name: 'Penpa+ link' })
+    const box = page.getByRole('textbox', { name: 'Puzzle link' })
     await box.click()
     await page.keyboard.press('?')
     assert.equal(await box.inputValue(), '?')

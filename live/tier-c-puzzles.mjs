@@ -314,8 +314,8 @@ async function slitherlinkBoard (page) {
 }
 
 function answerLinkInPage ({ writes, boxes }) {
-  for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
-  for (const id of boxes) document.getElementById(id).checked = true
+  pu.answer_check.clear()
+  for (const id of boxes) pu.answer_check.add(id)
   for (const [prop, key, value] of writes) pu.pu_a[prop][key] = value
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))

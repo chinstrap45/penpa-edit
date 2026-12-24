@@ -1,12 +1,19 @@
 // The public names (GLOSSARY.md, Public names): each `data-*` name an outside script reads the solve page by resolves to exactly one element.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openSettings, openSolvePage, useBrowser } from './page.mjs'
+import { AKARI_SOLVE, linkFromNewBoard, openPenpa, openSettings, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
 const TAB_NAMES = ['board', 'checking', 'progress', 'page', 'keyboard', 'help', 'about']
-const PART_NAMES = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
+const PART_NAMES = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
+
+const TEXT = { title: 'Lamps', author: 'Chris', rules: 'Place lamps.\nSecond line' }
+
+// What the boxes an outside script reads hold.
+const boxesInPage = () => Object.fromEntries(Object.entries({
+  title: '[data-part="saveinfotitle"]', author: '#saveinfoauthor', rules: '[data-part="saveinforules"]'
+}).map(([key, selector]) => [key, document.querySelector(selector).value]))
 
 const NAMES = [
   ['dialog', 'settings'],
@@ -36,5 +43,17 @@ describe('the solve page public names', () => {
       misplacedParts: PARTS.filter((name) => document.querySelector(`[data-part="${name}"]`) !== document.getElementById(name))
     }), PART_NAMES)
     assert.deepEqual(found, { dialog: true, bar: true, gear: true, gearLabel: 'Settings', pageTab: true, misplacedParts: [] })
+  })
+
+  it('the text boxes hold the puzzle\'s title, author and rules', async () => {
+    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...TEXT, tabs: ['Surface'], size: 4 })
+    const { page } = await openSolvePage(browser(), link, { served: true })
+    assert.deepEqual(await page.evaluate(boxesInPage), TEXT)
+  })
+
+  it('the text boxes follow what the Setter page writes', async () => {
+    const { page } = await openPenpa(browser(), '', { edit: true, served: true })
+    await page.evaluate(async (text) => { await window.deskReady; await engine.setShareInfo(text) }, TEXT)
+    assert.deepEqual(await page.evaluate(boxesInPage), TEXT)
   })
 })

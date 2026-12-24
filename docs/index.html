@@ -31,6 +31,8 @@
     <!-- caneff: index.html is no page of ours: a phone leaves for upstream, a desktop link for solve.html or edit.html, before anything else loads (#376, #907) -->
     <script src="./js/solve_forward.js"></script>
     <script>forwardSolveLink();</script>
+    <!-- caneff: Penpa+'s settings are kept in the fork's settings store (#914), so it is there before settings.js -->
+    <script src="./js/settings_store.js"></script>
     <!-- STYLES -->
     <!-- Local styles -->
     <script>

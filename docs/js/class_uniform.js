@@ -4765,7 +4765,7 @@ class Puzzle_iso extends Puzzle_truncated_square {
         };
         this.reset();
         PenpaUI.set_visible_modes_by_gridtype(this.gridtype);
-        document.getElementById("sub_lineE2_lb").style.display = "inline-block";
+        setControlDisplay("sub_lineE2_lb", "inline-block"); // caneff: #923
     }
 
     create_point() {
@@ -7398,7 +7398,7 @@ class Puzzle_deltoidal_trihexagonal extends Puzzle_truncated_square {
 }
 
 class Puzzle_penrose_P3 extends Puzzle {
-    constructor(side, order, size) {
+    constructor(side, order, size, rotational, variation) { // caneff: the New grid values come in (#917)
         //盤面情報
         super('penrose_P3');
         this.nx = side;
@@ -7407,9 +7407,7 @@ class Puzzle_penrose_P3 extends Puzzle {
         this.ny0 = this.ny + 2;
         this.margin = -1; //for arrow of number pointing outside of the grid
         // Extra grid settings
-        this.sudoku = [parseInt(document.getElementById("nb_penrose1").value, 10),
-            parseFloat(document.getElementById("nb_penrose2").value, 10), 0, 0
-        ];
+        this.sudoku = [rotational, variation, 0, 0]; // caneff: (#917)
         this.ngrids = order;
         // The grid_offset coefficients determine which part of the infinite
         // Penrose tiling you get. Ideally we would make them fully configurable,

@@ -1,9 +1,9 @@
 // The Engine's table of tools: every mode, sub-mode and style Penpa+'s menus offer, with their labels, as data, so the
-// Bridge lists tools without reading the page. `docs/index.html`'s menus are the source of truth for what Penpa+ offers,
+// Bridge lists tools, and the engine knows which choices exist, without reading the page. `docs/index.html`'s menus are the source of truth for what Penpa+ offers,
 // and `test/tool-table.test.mjs` fails when the table and they differ, so a row is added or moved here with its menu entry.
 // Which rows a grid type offers is `penpa_modes`' (modes.js); the Bridge applies it.
 
-// eslint-disable-next-line no-unused-vars -- a global the Bridge reads
+// eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const TOOL_TABLE = (() => {
   // Each style list as `[style, name]`, in the order of Penpa+'s radios. The name is ours: Penpa+'s labels are letters.
   const PATH_NAMES = { 3: 'green', 2: 'black', 5: 'grey', 8: 'red', 9: 'blue', 80: 'thin', 1: 'thin', 12: 'dotted', 13: 'fat dots', 17: 'fat dots', 40: 'short', 30: 'double', 21: 'thicker', 14: 'grey dot' }

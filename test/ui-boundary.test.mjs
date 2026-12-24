@@ -165,6 +165,7 @@ const SOLVE_LIVE_FILES_READING_PU = [
   'live/keys.live.mjs',
   'live/line-width.live.mjs',
   'live/mouse-card.live.mjs',
+  'live/redraw.live.mjs',
   'live/redirect.live.mjs',
   'live/reset-layout.live.mjs',
   'live/settings-dialog.live.mjs',

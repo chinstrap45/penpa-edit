@@ -3,7 +3,7 @@
 // Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
+import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
 import { answerCellInPage, answerKeysInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -115,7 +115,7 @@ describe('the Setter page\'s Share dialog', () => {
     const solve = await openSolvePage(browser(), hashOf(link))
     try {
       assert.deepEqual(await solve.page.evaluate(() => engine.getInfo()), { title: TITLE, author: AUTHOR, rules: RULES })
-      assert.equal(await solve.page.evaluate(() => document.getElementById('saveinfosource').value), SOURCE)
+      assert.equal(await solve.page.evaluate(sourceInPage), SOURCE)
     } finally {
       await solve.context.close()
     }
@@ -227,8 +227,8 @@ describe('the Setter page\'s Share dialog', () => {
     }
     assert.deepEqual(await page.evaluate(() => ({
       penpaDialog: engine.getState().penpaDialogOpen,
-      modals: [...document.querySelectorAll('.modal, .swal2-container')].filter((node) => node.checkVisibility()).length
-    })), { penpaDialog: false, modals: 0 })
+      popups: [...document.querySelectorAll('.swal2-container')].filter((node) => node.checkVisibility()).length
+    })), { penpaDialog: false, popups: 0 })
   })
 
   const discordButton = () => shareDialog(page).getByRole('button', { name: 'Copy for Discord' })
@@ -281,12 +281,18 @@ describe('the Setter page\'s Share dialog', () => {
   it('says so when the clipboard is not allowed for the Discord link', async () => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await discordButton().click()
-    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not copy the Discord link: blocked')
+    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'This browser did not let the page copy the Discord link. Copy it from here:')
+    assert.equal(await shareDialog(page).getByRole('alert').getAttribute('class'), 'ui-form-problem ui-share-problem', 'the problem line\'s look')
+    assert.match(await shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).inputValue(), /^\[.*\]\(<.*>\)$/)
   })
 
   it('says so when the clipboard is not allowed', async () => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await copyButton(page, 'edit').click()
-    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'Could not copy the edit link: blocked')
+    await settleTo(() => shareDialog(page).getByRole('alert').textContent(), 'This browser did not let the page copy the edit link. Copy it from here:')
+    assert.equal(await shareDialog(page).getByRole('alert').getAttribute('class'), 'ui-form-problem ui-share-problem', 'the problem line\'s look')
+    assert.match(await shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).inputValue(), /penpa|github/)
+    await settleTo(() => shareDialog(page).getByRole('textbox', { name: 'Link to copy' }).evaluate((node) =>
+      node.getRootNode().activeElement === node && node.selectionStart === 0 && node.selectionEnd === node.value.length), true, 'the link is selected')
   })
 })

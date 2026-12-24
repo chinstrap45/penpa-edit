@@ -14,7 +14,7 @@ export function setPuzzleInPage ({ given, answer }) {
   type(answer, '2')
   pu.mode_qa('pu_q')
   pu.redraw()
-  document.getElementById('sol_number').checked = true
+  pu.answer_check.add('sol_number')
 }
 
 // What a page holds of the puzzle, to compare across pages.
@@ -23,8 +23,8 @@ export const puzzleInPage = () => ({
   answers: Object.keys(pu.pu_a.number).length,
   gridtype: pu.gridtype,
   solveMode: pu.mmode === 'solve',
-  // The answer check: the ticked boxes of Penpa+'s table, and whether the page holds an answer to check against.
-  checks: [...document.querySelectorAll('#answersetting .solcheck:checked, #answersetting .solcheck_or:checked')].map((box) => box.id),
+  // The answer check: the ticked boxes, and whether the page holds an answer to check against.
+  checks: [...pu.answer_check],
   hasSolution: Boolean(pu.solution)
 })
 

@@ -8,7 +8,7 @@ const browser = useBrowser()
 // [dx, dy, t, value], `t` a triangle grid's up or down orientation, 0 elsewhere.
 function copyPasteInPage ({ gridtype, base, source, selectionOrder, target }) {
   UserSettings.gridtype = gridtype
-  pu = make_class(gridtype)
+  pu = make_class(gridtype, newgrid_form())
   pu.reset_frame()
   pu.mode_set('number')
   const isTri = gridtype === 'tri'

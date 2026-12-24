@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']
@@ -41,6 +42,38 @@ const scripts = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).f
   const path = `${dir}/${entry.name}`
   if (entry.isDirectory()) return ['libs', 'vendor'].includes(entry.name) ? [] : scripts(path)
   return entry.name.endsWith('.js') ? [path] : []
+})
+
+describe('the cookies Penpa+ kept its settings in', () => {
+  // The store script, run over a cookie jar and a localStorage that may refuse a write.
+  function run (setItem) {
+    const expired = []
+    const sandbox = {
+      window: {},
+      console,
+      localStorage: { getItem: () => null, removeItem: () => {}, setItem },
+      document: {
+        get cookie () { return 'secondcolor=3' },
+        set cookie (text) { expired.push(text.split('=')[0]) }
+      }
+    }
+    const script = () => runInNewContext(readFileSync(join(ROOT, STORE), 'utf8'), sandbox)
+    return { expired, script }
+  }
+
+  it('are expired once the store holds them', () => {
+    const { expired, script } = run(() => {})
+    script()
+    assert.deepEqual(expired, ['secondcolor'])
+  })
+
+  it('stay when the store cannot be written', () => {
+    let writes = 0
+    // The first write is the store's own, of the old fork keys.
+    const { expired, script } = run(() => { if (++writes > 1) throw new Error('quota') })
+    assert.throws(script, /quota/)
+    assert.deepEqual(expired, [])
+  })
 })
 
 describe('a write to localStorage', () => {

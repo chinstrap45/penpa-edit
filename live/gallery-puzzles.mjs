@@ -13,10 +13,10 @@ export function shadedHexBoardInPage ({ side, title, author, rules }) {
     if (i % 10 === 4) pu.pu_q.number[cell] = [String(1 + Math.floor(i / 10) % 9), 1, '1']
     if (i % 3 === 0) pu.pu_a.surface[cell] = 1
   })
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
-  document.getElementById('sol_surface').checked = true
+  pu.share_info.title = title
+  pu.share_info.author = author
+  pu.share_info.rules = rules
+  pu.answer_check.add('sol_surface')
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))
 }

@@ -249,3 +249,28 @@ describe('a paused board', () => {
     assert.equal(await cardIsInert(page, 'Mode'), false, 'and so does Mode')
   })
 })
+
+describe('the solved dialog\'s Copy replay link when the clipboard is not allowed', () => {
+  it('shows the message and the selected link inside the dialog', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
+    await enterAnswer(page)
+    await solvedDialog(page).waitFor()
+    await dialogButton(page, 'Copy replay link').click()
+    const field = page.getByRole('textbox', { name: 'Link to copy' })
+    await field.waitFor()
+    assert.match(await page.locator('.ui-solved-copy').textContent(), /^This browser did not let the page copy the replay link\. Copy it from here:/)
+    await settleTo(() => field.evaluate((node) => document.activeElement === node && node.selectionEnd === node.value.length && node.value !== ''), true)
+
+    await button(page, 'Close').first().click()
+    await button(page, 'Restart').click()
+    await button(page, 'Restart puzzle').click()
+    await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
+    await page.getByRole('dialog', { name: 'Restart the puzzle?' }).waitFor({ state: 'hidden' })
+    await setTool(page, { mode: 'number', submode: '1' })
+    await enterAnswer(page)
+    await solvedDialog(page).waitFor()
+    assert.equal(await page.locator('.ui-solved-copy').isVisible(), false, 'the old failure is gone on the next solve')
+  })
+})

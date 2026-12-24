@@ -1,5 +1,15 @@
 const MAX_EXPORT_LENGTH = 7360;
 
+// caneff: the colour a new shape takes, which Penpa+ keeps in its picker; a page with no picker keeps it here (#923)
+let colourPicked = null;
+function pickColour(colour) {
+    if (hasPenpaControls()) {
+        $("#colorpicker_special").spectrum("set", colour);
+    } else {
+        colourPicked = tinycolor(colour);
+    }
+}
+
 class Point {
     constructor(x, y, type, adjacent, surround, use, neighbor = [], adjacent_dia = [], type2 = 0, index = null, edge_to_vertex = []) {
         this.x = x;
@@ -95,6 +105,34 @@ COMPRESS_SUB = [
 const LINEDIR_EDGE_PRESSED = 57; // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet (#768)
 
 class Puzzle {
+    // caneff: the boxes of the answer check, `sol_*` for One answer and `sol_or_*` for Several answers, in the order of Penpa+'s table,
+    // which a link's JSON and a Several answers solution follow (#916)
+    static ANSWER_CHECK_BOXES = [
+        'sol_surface_exact', 'sol_or_surface_exact', 'sol_surface', 'sol_or_surface', 'sol_number', 'sol_or_number',
+        'sol_loopline_exact', 'sol_loopline', 'sol_ignoreloopline', 'sol_or_loopline_exact', 'sol_or_loopline',
+        'sol_loopedge_exact', 'sol_loopedge', 'sol_ignoreborder', 'sol_or_loopedge_exact', 'sol_or_loopedge',
+        'sol_wall', 'sol_or_wall', 'sol_square', 'sol_or_square', 'sol_circle', 'sol_or_circle', 'sol_tri',
+        'sol_or_tri', 'sol_arrow', 'sol_or_arrow', 'sol_math', 'sol_or_math', 'sol_battleship', 'sol_or_battleship',
+        'sol_tent', 'sol_or_tent', 'sol_star', 'sol_or_star', 'sol_akari', 'sol_or_akari', 'sol_mine', 'sol_or_mine'
+    ];
+
+    static HISTORY = ["command_redo", "command_undo"]; // caneff: a layer's undo history (#922)
+
+    // caneff: the symbols an answer reads: its box, Penpa+'s name, the values that count and the letter One answer tags it with (#921)
+    static ANSWER_SYMBOLS = [
+        ["circle", "circle_M", v => v >= 1 && v <= 2, "A"],
+        ["tri", "tri", v => v >= 1 && v <= 4, "B"],
+        ["arrow", "arrow_S", v => v >= 1 && v <= 8, "C"],
+        ["battleship", "battleship_B", v => v >= 1 && v <= 6, "D"],
+        ["battleship", "battleship_B+", v => v >= 1 && v <= 4, "D+"],
+        ["star", "star", v => v >= 1 && v <= 3, "E"],
+        ["tent", "tents", v => v === 2, "F"],
+        ["math", "math", v => v === 2 || v === 3, "G"],
+        ["math", "math_G", v => v === 2 || v === 3, "G"],
+        ["akari", "sun_moon", v => v === 3, "H"],
+        ["mine", "sun_moon", v => v === 4 || v === 5, "I"]
+    ];
+
     constructor(gridtype) {
         this.gridtype = gridtype;
         this.resol = 2.5; //window.devicePixelRatio || 1;
@@ -194,6 +232,12 @@ class Puzzle {
         this.undoredo_counter = 0;
         this.loop_counter = false;
         this.rules = "";
+        // caneff: the Share fields' text (#915); a new puzzle keeps the last one's, since a new board is the same document
+        this.share_info = { title: "", author: "", source: "", rules: "", message: "", solver: "", ...globalThis.pu?.share_info };
+        // caneff: the ticked boxes of the answer check (#916), which a new board keeps as it does the Share fields
+        this.answer_check = new Set(globalThis.pu?.answer_check);
+        // caneff: the Tab set the links carry, by Penpa+'s English mode names (#920), which a new board keeps too
+        this.tab_set = globalThis.pu?.tab_set ?? [];
         this.gridmax = {
             'square': 100,
             'hex': 20,
@@ -441,6 +485,10 @@ class Puzzle {
             pause_ctx.fillText(lines[j], (pause_canvas.width) / 2 - (textwidth / 2), (j + 1) * (pause_canvas.height / (lines.length + 1)));
         }
         pause_canvas.style.display = "inline-block";
+    }
+
+    is_covered() { // caneff: #923
+        return document.getElementById("pause_canvas").style.display !== "none";
     }
 
     hide_pause_layer() {
@@ -1243,8 +1291,6 @@ class Puzzle {
                 parts[0] = translate_fn(parts[0]);
                 return parts.join(",");
             };
-            let settingstatus_or = document.getElementById("answersetting").getElementsByClassName("solcheck_or");
-
             if (!this.multisolution) {
                 let sol = JSON.parse(this.solution);
                 for (let sol_count in sol) {
@@ -1287,51 +1333,48 @@ class Puzzle {
                 let sol_count = -1; // as list indexing starts at 0
 
                 // loop through and check which "OR" settings are selected
-                for (let m = 0; m < settingstatus_or.length; m++) {
-                    if (settingstatus_or[m].checked) {
+                for (const id of this.answer_check_ticked(true)) {
+                    // incrementing solution count by 1
+                    sol_count++;
 
-                        // incrementing solution count by 1
-                        sol_count++;
-
-                        // Extracting the checkbox id. First 7 chracters "sol_or_" are sliced.
-                        let sol_id = settingstatus_or[m].id.slice(7);
-                        switch (sol_id) {
-                            case "surface":
-                            case "surface_exact": // caneff: entries are [cell, color...]
-                            case "number":
-                            case "math": // caneff: "cell,value" like number
-                                for (let i in sol[sol_count]) {
-                                    sol[sol_count][i] = translate_solution_cell(sol[sol_count][i]);
-                                }
-                                break;
-                            case "loopline":
-                            case "loopline_exact": // caneff: exact answers hold "a,b,style" like loopline
-                            case "loopedge":
-                            case "loopedge_exact": // caneff: exact answers hold "a,b,style" like loopedge
-                            case "wall":
-                                for (let i in sol[sol_count]) {
-                                    let parts = sol[sol_count][i].split(",");
-                                    parts[0] = translate_fn(parts[0]);
-                                    parts[1] = translate_fn(parts[1]);
-                                    sol[sol_count][i] = parts.join(",");
-                                }
-                                break;
-                            case "square":
-                            case "circle":
-                            case "tri":
-                            case "arrow":
-                            case "battleship":
-                            case "tent":
-                            case "star":
-                            case "akari":
-                            case "mine":
-                                for (let i in sol[sol_count]) {
-                                    sol[sol_count][i] = translate_fn(sol[sol_count][i]).toString();
-                                }
-                                break;
-                        }
-                        sol[sol_count].sort();
+                    // Extracting the checkbox id. First 7 chracters "sol_or_" are sliced.
+                    let sol_id = id.slice(7);
+                    switch (sol_id) {
+                        case "surface":
+                        case "surface_exact": // caneff: entries are [cell, color...]
+                        case "number":
+                        case "math": // caneff: "cell,value" like number
+                            for (let i in sol[sol_count]) {
+                                sol[sol_count][i] = translate_solution_cell(sol[sol_count][i]);
+                            }
+                            break;
+                        case "loopline":
+                        case "loopline_exact": // caneff: exact answers hold "a,b,style" like loopline
+                        case "loopedge":
+                        case "loopedge_exact": // caneff: exact answers hold "a,b,style" like loopedge
+                        case "wall":
+                            for (let i in sol[sol_count]) {
+                                let parts = sol[sol_count][i].split(",");
+                                parts[0] = translate_fn(parts[0]);
+                                parts[1] = translate_fn(parts[1]);
+                                sol[sol_count][i] = parts.join(",");
+                            }
+                            break;
+                        case "square":
+                        case "circle":
+                        case "tri":
+                        case "arrow":
+                        case "battleship":
+                        case "tent":
+                        case "star":
+                        case "akari":
+                        case "mine":
+                            for (let i in sol[sol_count]) {
+                                sol[sol_count][i] = translate_fn(sol[sol_count][i]).toString();
+                            }
+                            break;
                     }
+                    sol[sol_count].sort();
                 }
             }
         }
@@ -1493,11 +1536,11 @@ class Puzzle {
         let fontSize = 16;
         let fontLineSize = fontSize * 1.2;
         gif_ctx.font = "bold " + fontSize + "px sans-serif";
-        let puzzleTitle = 'Title: ' + document.getElementById("saveinfotitle").value;
-        let puzzleRules = document.getElementById("saveinforules").value;
+        let puzzleTitle = 'Title: ' + this.share_info.title;
+        let puzzleRules = this.share_info.rules;
         let puzzleTitleLines = this.splitTextLines(gif_ctx, puzzleTitle, main_c.offsetWidth);
         let puzzleRulesLines = this.splitTextLines(gif_ctx, puzzleRules, main_c.offsetWidth);
-        let puzzleAuthor = ('Author: ' + document.getElementById("saveinfoauthor").value).split(",");
+        let puzzleAuthor = ('Author: ' + this.share_info.author).split(",");
         var puzzletext;
         if (document.getElementById("nb_title1").checked && document.getElementById("nb_rules1").checked) {
             puzzletext = puzzleTitleLines.concat(puzzleAuthor.concat(puzzleRulesLines));
@@ -1631,8 +1674,8 @@ class Puzzle {
         if (document.getElementById('style_' + m)) {
             document.getElementById('style_' + m).style.display = 'inline-block';
         }
-        document.getElementById('mo_' + mode).checked = true;
-        this.submode_check(mode, this.mode[this.mode.qa][mode][0], skipredraw);
+        setControl('mo_' + mode, 'checked', true); // caneff: a button of index.html's (#923)
+        this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // one redraw, at the end (#52)
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
             UserSettings.panel_shown = true;
@@ -1649,9 +1692,9 @@ class Puzzle {
         const style = this.mode[this.mode.qa][mode][1];
         this.stylemode_check(mode, style);
         if (mode === "symbol") {
-            this.subsymbolmode(submode, skipredraw);
+            this.subsymbolmode(submode, true);
         } else if (mode === "combi") {
-            this.subcombimode(submode, skipredraw);
+            this.subcombimode(submode, true);
         } else if (mode === "number") {
             const dir = this.mode[this.mode.qa][mode][2] || 'R';
             this.set_orientation(dir);
@@ -1663,23 +1706,23 @@ class Puzzle {
                 this.custom_colors[this.tool_colour_key()] = this.mode[this.mode.qa][mode][2];
             let cc = this.tool_colour() || this.mode[this.mode.qa][mode][2];
             if (cc) {
-                $("#colorpicker_special").spectrum("set", cc);
+                pickColour(cc); // caneff: #923
             }
-            document.getElementById('style_special').style.display = 'inline';
+            setControlDisplay('style_special', 'inline'); // caneff: #923
         } else {
-            document.getElementById('style_special').style.display = 'none';
+            setControlDisplay('style_special', 'none'); // caneff: #923
         }
 
         // If panel is ON, show Mode info on header
-        document.getElementById('float-key-header-lb').innerHTML = "Mode: " + mode_names[mode];
+        setControl('float-key-header-lb', 'innerHTML', "Mode: " + mode_names[mode]); // caneff: #923
 
         if (mode === "number") {
             // Update cursolS after mode switch, because it is not set in all modes.
             pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0);
             let isNumberS = ["3", "9", "11"].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
             let enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS]);
-            document.getElementById("closeBtn_input3").disabled = !enableLoadButton;
-            document.getElementById('orientation_button').style.display = 'block';
+            setControl("closeBtn_input3", "disabled", !enableLoadButton); // caneff: #923
+            setControlDisplay('orientation_button', 'block'); // caneff: #923
         }
 
         if (!skipredraw)
@@ -1699,7 +1742,7 @@ class Puzzle {
             if (cc === undefined)
                 cc = CustomColor.default_stylemode_color(name) || CustomColor.default_specialmode_color(name); // caneff: a Special tool starts at its own default (#866)
             if (cc) {
-                $("#colorpicker_special").spectrum("set", cc);
+                pickColour(cc); // caneff: #923
             }
         }
     }
@@ -1709,22 +1752,33 @@ class Puzzle {
     submode_check(mode, submode, skipredraw = false) {
         this.drop_stale_selection();
         const name = 'sub_' + mode + submode; // the choice's button, and the key of its custom colour
-        const button = document.getElementById(name);
-        if (button) {
-            button.checked = true;
+        // caneff: whether there is such a choice comes from the tool table, as a page with no buttons has it too (#923)
+        if (TOOL_TABLE.modes[mode]?.subs?.some(([value]) => value === String(submode))) {
+            setControl(name, 'checked', true);
             this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode);
             this.cursolcheck(); // override
 
             if (pu.mode[pu.mode.qa].edit_mode === "number") {
                 let isNumberS = ["3", "9", "11"].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
                 let enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS]);
-                document.getElementById("closeBtn_input3").disabled = !enableLoadButton;
+                setControl("closeBtn_input3", "disabled", !enableLoadButton); // caneff: #923
             }
             if (!skipredraw)
                 this.redraw(); // Board cursor update
         }
         this.type = this.type_set(); // Coordinate type to select
         this.set_custom_color(name);
+    }
+
+    // The sub-mode a held Shift or Ctrl lends, or gives back: the board is redrawn only if the switch moved the cursor or
+    // dropped a selection (#989).
+    submode_hold(mode, submode) {
+        const shown = () => [this.cursol, this.cursolS, this.selection.length].join();
+        const before = shown();
+        this.submode_check(mode, submode, true);
+        if (shown() !== before) {
+            this.redraw();
+        }
     }
 
     // override
@@ -1735,19 +1789,20 @@ class Puzzle {
     // The same for the style. Multicolor takes Surface's set and Composite takes Line's or Edge's (`lineE`).
     stylemode_check(styleSet, style) {
         const name = 'st_' + styleSet + style;
-        const button = document.getElementById(name);
-        if (button) {
-            button.checked = true;
+        // caneff: as submode_check (#923)
+        if (TOOL_TABLE.styles[styleSet]?.some(([value]) => value === Number(style))) {
+            setControl(name, 'checked', true);
             this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10);
             panel_pu.draw_panel(); // Panel update
         }
         this.set_custom_color(name);
     }
 
+    // caneff: the directions Number mode can write in, in the order of Penpa+'s Orientation buttons (#919)
+    static ORIENTATIONS = ['R', 'UR', 'U', 'UL', 'L', 'DL', 'D', 'DR'];
+
     set_orientation(direction) {
-        let input_name = "rot_" + direction;
-        if (document.getElementById(input_name)) {
-            document.getElementById(input_name).checked = true;
+        if (Puzzle.ORIENTATIONS.includes(direction)) {
             this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][2] = direction;
         }
     }
@@ -1755,11 +1810,11 @@ class Puzzle {
     subsymbolmode(mode, skipredraw = false) {
         this.mode[this.mode.qa].symbol[0] = mode;
         // caneff: textContent, since a link's saved mode name is untrusted (#11).
-        document.getElementById("symmode_content").textContent = mode;
+        setControl("symmode_content", "textContent", mode); // caneff: #923
         if (UserSettings.custom_colors_on) {
             // set the custom color to the shape's own pick, else its default (#866)
             let cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode); // caneff: #866
-            $("#colorpicker_special").spectrum("set", cc);
+            pickColour(cc); // caneff: #923
         }
         panel_pu.draw_panel();
         if (!skipredraw)
@@ -1769,7 +1824,7 @@ class Puzzle {
     subcombimode(mode, skipredraw = false) {
         this.mode[this.mode.qa].combi[0] = mode;
         // caneff: textContent, since a link's saved mode name is untrusted (#11).
-        document.getElementById("combimode_content").textContent = mode;
+        setControl("combimode_content", "textContent", mode); // caneff: #923
 
         // Display line/edge style selector for appropriate modes
         let line_style = 'none',
@@ -1779,8 +1834,8 @@ class Puzzle {
             line_style = 'inline-block';
         else if (mode === "edgex" || mode === "edgexoi")
             edge_style = 'inline-block';
-        document.getElementById('style_line').style.display = line_style;
-        document.getElementById('style_lineE').style.display = edge_style;
+        setControlDisplay('style_line', line_style); // caneff: #923
+        setControlDisplay('style_lineE', edge_style); // caneff: #923
 
         // Set default style for line/edge for older puzzle data
         if (this.mode[this.mode.qa].combi[1] === "") {
@@ -1796,7 +1851,7 @@ class Puzzle {
         if (UserSettings.custom_colors_on) {
             // set the custom color to default
             let cc = CustomColor.default_combimode_color(mode);
-            $("#colorpicker_special").spectrum("set", cc);
+            pickColour(cc); // caneff: #923
         }
         this.type = this.type_set();
         if (!skipredraw)
@@ -1804,24 +1859,22 @@ class Puzzle {
     }
 
     mode_qa(mode) {
-        document.getElementById(mode).checked = true;
+        setControl(mode, 'checked', true); // caneff: #923
         this.mode.qa = mode;
         this.mode_set(this.mode[this.mode.qa].edit_mode); // includes redraw
         this.redraw(); //cursol
     }
 
-    mode_grid(mode) {
-        document.getElementById(mode).checked = true;
-        if (mode.slice(0, -1) === "nb_grid") {
-            this.mode.grid[0] = mode.slice(-1);
-        } else if (mode.slice(0, -1) === "nb_lat") {
-            this.mode.grid[1] = mode.slice(-1);
-        } else if (mode.slice(0, -1) === "nb_out") {
-            this.mode.grid[2] = mode.slice(-1);
+    // caneff: `part` is the grid line style, the grid points or the outside frame, `value` the number Penpa+ gives each choice (#917)
+    mode_grid(part, value) {
+        const at = ["grid", "lat", "out"].indexOf(part);
+        if (at !== -1) {
+            this.mode.grid[at] = value;
         }
     }
 
     submode_reset() {
+        if (!hasPenpaControls()) return; // caneff: the sub-mode and style rows are index.html's (#923)
         document.getElementById('mode_line').style.display = 'none';
         document.getElementById('mode_lineE').style.display = 'none';
         document.getElementById('mode_number').style.display = 'none';
@@ -1970,18 +2023,18 @@ class Puzzle {
             this.sudoku[0].toString() + "," + this.sudoku[1].toString() + "," + this.sudoku[2].toString() + "," + this.sudoku[3].toString();
 
         // Puzzle title
-        let titleinfo = document.getElementById("saveinfotitle").value;
+        let titleinfo = this.share_info.title;
         text += "," + "Title: " + HEADER_TEXT.line.encode(titleinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Puzzle author
-        let authorinfo = document.getElementById("saveinfoauthor").value;
+        let authorinfo = this.share_info.author;
         text += "," + "Author: " + HEADER_TEXT.line.encode(authorinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Puzzle Source
-        text += "," + HEADER_TEXT.line.encode(document.getElementById("saveinfosource").value); // caneff: a comma shifts the header, so Source is escaped too (#21)
+        text += "," + HEADER_TEXT.line.encode(this.share_info.source); // caneff: a comma shifts the header, so Source is escaped too (#21)
 
         // Puzzle Rules
-        let ruleinfo = document.getElementById("saveinforules").value;
+        let ruleinfo = this.share_info.rules;
         text += "," + HEADER_TEXT.rules.encode(ruleinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Border button status
@@ -2008,8 +2061,7 @@ class Puzzle {
         var text = JSON.stringify(list) + "\n";
 
         // Copy the tab selector modes
-        let user_choices = UserSettings.tab_settings;
-        text += JSON.stringify(user_choices) + "\n";
+        text += JSON.stringify(this.tab_set) + "\n";
 
         return text;
     }
@@ -2042,12 +2094,7 @@ class Puzzle {
         type = type || ""; // blank or "_or"
 
         // save answer check settings
-        var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck" + type);
-        var answersetting = {};
-        for (var i = 0; i < settingstatus.length; i++) {
-            answersetting[settingstatus[i].id] = !!(settingstatus[i].checked);
-        }
-        return answersetting;
+        return Object.fromEntries(this.answer_check_boxes(type === "_or").map(id => [id, this.answer_check.has(id)]));
     }
 
     __export_solcheck_shared() {
@@ -2058,7 +2105,7 @@ class Puzzle {
         var text = JSON.stringify(this.__get_answer_settings("_or")) + "\n";
 
         // Save genre tags
-        text += JSON.stringify($('#genre_tags_opt').select2("val"));
+        text += JSON.stringify(this.user_tags); // caneff: the puzzle's tags, which a picker keeps in step (#923)
 
         return text;
     }
@@ -2081,67 +2128,34 @@ class Puzzle {
             return location.href.split('?')[0];
     }
 
+    // caneff: a layer's line of a link, written with the named history stacks empty; the open puzzle keeps them (#922)
+    __layer_without(layer, stacks) {
+        const kept = stacks.map(name => this[layer][name].__a);
+        stacks.forEach(name => this[layer][name].__a = []);
+        const line = JSON.stringify(this[layer]);
+        stacks.forEach((name, i) => this[layer][name].__a = kept[i]);
+        return line;
+    }
+
     maketext() {
         var text = this.__export_text_shared(false);
 
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode) + "\n";
 
-        if (document.getElementById("save_undo").checked === false) {
-            var qr = this.pu_q.command_redo.__a;
-            var qu = this.pu_q.command_undo.__a;
-            var ar = this.pu_a.command_redo.__a;
-            var au = this.pu_a.command_undo.__a;
-            this.pu_q.command_redo.__a = [];
-            this.pu_q.command_undo.__a = [];
-            this.pu_a.command_redo.__a = [];
-            this.pu_a.command_undo.__a = [];
-        }
-
         // No need to save replay information in edit link
         // caneff: the old code left the live replay emptied after making the link (#22)
-        var are = this.pu_a.command_replay.__a;
-        this.pu_a.command_replay.__a = [];
-
-        text += JSON.stringify(this.pu_q) + "\n";
-        text += JSON.stringify(this.pu_a) + "\n";
-        this.pu_a.command_replay.__a = are;
-
-        if (document.getElementById("save_undo").checked === false) {
-            this.pu_q.command_redo.__a = qr;
-            this.pu_q.command_undo.__a = qu;
-            this.pu_a.command_redo.__a = ar;
-            this.pu_a.command_undo.__a = au;
-        }
+        const history = document.getElementById("save_undo")?.checked ? [] : Puzzle.HISTORY; // caneff: a page with no box leaves it out, as the box starts (#923)
+        text += this.__layer_without("pu_q", history) + "\n";
+        text += this.__layer_without("pu_a", [...history, "command_replay"]) + "\n";
 
         text += this.__export_list_tab_shared();
         text += this.__export_solcheck_shared();
         text += this.__export_version_shared();
 
-        if (document.getElementById("save_undo").checked === false) {
-            qr = this.pu_q_col.command_redo.__a;
-            qu = this.pu_q_col.command_undo.__a;
-            ar = this.pu_a_col.command_redo.__a;
-            au = this.pu_a_col.command_undo.__a;
-            this.pu_q_col.command_redo.__a = [];
-            this.pu_q_col.command_undo.__a = [];
-            this.pu_a_col.command_redo.__a = [];
-            this.pu_a_col.command_undo.__a = [];
-        }
-
         // caneff: the colour replay went into the link and was never emptied (#22)
-        var are_col = this.pu_a_col.command_replay.__a;
-        this.pu_a_col.command_replay.__a = [];
-        text += JSON.stringify(this.pu_q_col) + "\n";
-        text += JSON.stringify(this.pu_a_col) + "\n";
-        this.pu_a_col.command_replay.__a = are_col;
-
-        if (document.getElementById("save_undo").checked === false) {
-            this.pu_q_col.command_redo.__a = qr;
-            this.pu_q_col.command_undo.__a = qu;
-            this.pu_a_col.command_redo.__a = ar;
-            this.pu_a_col.command_undo.__a = au;
-        }
+        text += this.__layer_without("pu_q_col", history) + "\n";
+        text += this.__layer_without("pu_a_col", [...history, "command_replay"]) + "\n";
 
         text += this.__export_checker_shared();
 
@@ -2149,7 +2163,7 @@ class Puzzle {
         if (this.mmode === "solve") {
             text += "\n" + false;
         } else {
-            let custom_message = document.getElementById("custom_message").value;
+            let custom_message = this.share_info.message;
             text += "\n" + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F');
         }
 
@@ -2172,27 +2186,10 @@ class Puzzle {
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode) + "\n";
 
-        var qr = this.pu_q.command_redo.__a;
-        var qu = this.pu_q.command_undo.__a;
-        var ar = this.pu_a.command_redo.__a;
-        var au = this.pu_a.command_undo.__a;
-        var are = this.pu_a.command_replay.__a;
-        this.pu_q.command_redo.__a = [];
-        this.pu_q.command_undo.__a = [];
-        this.pu_a.command_redo.__a = [];
-        if (this.mmode === "solve") {
-            // Retain undo in solve mode
-        } else {
-            this.pu_a.command_undo.__a = [];
-            this.pu_a.command_replay.__a = [];
-        }
-        text += JSON.stringify(this.pu_q) + "\n";
-        text += JSON.stringify(this.pu_a) + "\n";
-        this.pu_q.command_redo.__a = qr;
-        this.pu_q.command_undo.__a = qu;
-        this.pu_a.command_redo.__a = ar;
-        this.pu_a.command_undo.__a = au;
-        this.pu_a.command_replay.__a = are;
+        // Retain undo in solve mode
+        const answer = this.mmode === "solve" ? ["command_redo"] : [...Puzzle.HISTORY, "command_replay"];
+        text += this.__layer_without("pu_q", Puzzle.HISTORY) + "\n";
+        text += this.__layer_without("pu_a", answer) + "\n";
 
         text += this.__export_list_tab_shared();
 
@@ -2212,33 +2209,13 @@ class Puzzle {
             comp: this.comp
         });
 
-        qr = this.pu_q_col.command_redo.__a;
-        qu = this.pu_q_col.command_undo.__a;
-        ar = this.pu_a_col.command_redo.__a;
-        au = this.pu_a_col.command_undo.__a;
-        are = this.pu_a_col.command_replay.__a;
-        this.pu_q_col.command_redo.__a = [];
-        this.pu_q_col.command_undo.__a = [];
-        this.pu_a_col.command_redo.__a = [];
-
-        if (this.mmode === "solve") {
-            // Retain undo in solve mode
-        } else {
-            this.pu_a_col.command_undo.__a = [];
-            this.pu_a_col.command_replay.__a = [];
-        }
-        text += JSON.stringify(this.pu_q_col) + "\n";
-        text += JSON.stringify(this.pu_a_col) + "\n";
-        this.pu_q_col.command_redo.__a = qr;
-        this.pu_q_col.command_undo.__a = qu;
-        this.pu_a_col.command_redo.__a = ar;
-        this.pu_a_col.command_undo.__a = au;
-        this.pu_a_col.command_replay.__a = are;
+        text += this.__layer_without("pu_q_col", Puzzle.HISTORY) + "\n";
+        text += this.__layer_without("pu_a_col", answer) + "\n";
 
         text += this.__export_checker_shared();
 
         // Custom Answer Message
-        let custom_message = document.getElementById("custom_message").value;
+        let custom_message = this.share_info.message;
         text += "\n" + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F');
 
         for (var i = 0; i < COMPRESS_SUB.length; i++) {
@@ -2276,31 +2253,19 @@ class Puzzle {
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode.grid) + "~" + JSON.stringify(this.mode["pu_a"]["edit_mode"]) + "~" + JSON.stringify(this.mode["pu_a"][this.mode["pu_a"]["edit_mode"]]) + "\n";
 
-        var qr = this.pu_q.command_redo.__a;
-        var qu = this.pu_q.command_undo.__a;
-        this.pu_q.command_redo.__a = [];
-        this.pu_q.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q) + "\n" + "\n";
-        this.pu_q.command_redo.__a = qr;
-        this.pu_q.command_undo.__a = qu;
+        text += this.__layer_without("pu_q", Puzzle.HISTORY) + "\n" + "\n";
 
         text += this.__export_list_tab_shared();
         text += this.__export_solcheck_shared();
         text += this.__export_version_shared();
 
-        qr = this.pu_q_col.command_redo.__a;
-        qu = this.pu_q_col.command_undo.__a;
-        this.pu_q_col.command_redo.__a = [];
-        this.pu_q_col.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q_col) + "\n" + "x" + "\n";
-        this.pu_q_col.command_redo.__a = qr;
-        this.pu_q_col.command_undo.__a = qu;
+        text += this.__layer_without("pu_q_col", Puzzle.HISTORY) + "\n" + "x" + "\n";
 
         text += this.__export_checker_shared();
 
         // Custom Answer Message
         if (type === "answercheck") {
-            let custom_message = document.getElementById("custom_message").value;
+            let custom_message = this.share_info.message;
             text += "\n" + custom_message.replace(/\n/g, '%2D').replace(/,/g, '%2C').replace(/&/g, '%2E').replace(/=/g, '%2F');
         } else {
             text += "\n" + false;
@@ -2322,13 +2287,7 @@ class Puzzle {
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode.grid) + "~" + JSON.stringify(this.mode["pu_a"]["edit_mode"]) + "~" + JSON.stringify(this.mode["pu_a"][this.mode["pu_a"]["edit_mode"]]) + "\n";
 
-        var qr = this.pu_q.command_redo.__a;
-        var qu = this.pu_q.command_undo.__a;
-        this.pu_q.command_redo.__a = [];
-        this.pu_q.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q) + "\n" + "\n";
-        this.pu_q.command_redo.__a = qr;
-        this.pu_q.command_undo.__a = qu;
+        text += this.__layer_without("pu_q", Puzzle.HISTORY) + "\n" + "\n";
 
         text += this.__export_list_tab_shared();
         text += this.__export_solcheck_shared();
@@ -2336,13 +2295,7 @@ class Puzzle {
             comp: true
         });
 
-        qr = this.pu_q_col.command_redo.__a;
-        qu = this.pu_q_col.command_undo.__a;
-        this.pu_q_col.command_redo.__a = [];
-        this.pu_q_col.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q_col) + "\n" + "x" + "\n";
-        this.pu_q_col.command_redo.__a = qr;
-        this.pu_q_col.command_undo.__a = qu;
+        text += this.__layer_without("pu_q_col", Puzzle.HISTORY) + "\n" + "x" + "\n";
 
         text += this.__export_checker_shared();
 
@@ -2385,63 +2338,48 @@ class Puzzle {
 
         // puzzle info
         var puzzle_info = encrypt_data(JSON.stringify({
-            'sname': document.getElementById('saveinfosolver').value,
+            'sname': this.share_info.solver,
             'stime': sw_timer.getTimeValues().toString(['days', 'hours', 'minutes', 'seconds', 'secondTenths'])
         }));
 
         return text_head + "&q=" + puzzle_info + "&r=" + replay;
     }
 
+    // caneff: the boxes of one column of the answer check, `or` the Several answers one (#916)
+    answer_check_boxes(or) {
+        return Puzzle.ANSWER_CHECK_BOXES.filter(id => id.startsWith('sol_or_') === or);
+    }
+
+    answer_check_ticked(or) {
+        return this.answer_check_boxes(or).filter(id => this.answer_check.has(id));
+    }
+
+    // caneff: sets one column as a link's JSON says it, a box it does not name being unticked (#916)
+    load_answer_check(or, ticked) {
+        this.answer_check_boxes(or).forEach(id => ticked[id] ? this.answer_check.add(id) : this.answer_check.delete(id));
+    }
+
     checkall_status() {
-        // See if user selected any particular setting
-        let answersetting = document.getElementById("answersetting");
-        let settingstatus_and = answersetting.getElementsByClassName("solcheck");
-        let settingstatus_or = answersetting.getElementsByClassName("solcheck_or");
-        let checkall = true;
-        this.multisolution = false;
-
-        // loop through and check if any "AND" settings are selected
-        for (var i = 0; i < settingstatus_and.length; i++) {
-            if (settingstatus_and[i].checked) {
-                checkall = false;
-                break;
-            }
-        }
-
-        // If checkall is still true, it means, no "AND" option was selected
-        if (checkall) {
-            // loop through and check if any "OR" settings are selected
-            for (var i = 0; i < settingstatus_or.length; i++) {
-                if (settingstatus_or[i].checked) {
-                    checkall = false;
-                    this.multisolution = true;
-                    break;
-                }
-            }
-        }
-
-        return checkall;
+        // See if user selected any particular setting; a "OR" one counts for multisolution only while no "AND" one is ticked
+        const none_and = this.answer_check_ticked(false).length === 0;
+        this.multisolution = none_and && this.answer_check_ticked(true).length > 0;
+        return none_and && !this.multisolution;
     }
 
     get_answercheck_settings() {
-        let answersetting = document.getElementById("answersetting");
-        let settingstatus_and = answersetting.getElementsByClassName("solcheck");
-        let settingstatus_or = answersetting.getElementsByClassName("solcheck_or");
         var answercheck_opt = [],
             message = "<b style=\"color:blue\">" + PenpaText.get('solution_checker_all') + "</b><ul>";
 
         // loop through and check if any "AND" settings are selected
         let prev_opt = "";
-        for (var i = 0; i < settingstatus_and.length; i++) {
-            if (settingstatus_and[i].checked) {
-                // ignore initial characters "sol_"
-                var opt = answercheck_opt_conversion[settingstatus_and[i].id.substring(4)];
-                if (opt.length !== 0 && opt != prev_opt) {
-                    answercheck_opt.push(opt);
-                    message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
-                }
-                prev_opt = opt;
+        for (const id of this.answer_check_ticked(false)) {
+            // ignore initial characters "sol_"
+            var opt = answercheck_opt_conversion[id.substring(4)];
+            if (opt.length !== 0 && opt != prev_opt) {
+                answercheck_opt.push(opt);
+                message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
             }
+            prev_opt = opt;
         }
         message += "</ul>";
 
@@ -2449,16 +2387,14 @@ class Puzzle {
         if (answercheck_opt.length === 0) {
             message = "<b style=\"color:blue\">" + PenpaText.get('solution_checker_one') + "</b><ul>";
             // loop through and check if any "OR" settings are selected
-            for (var i = 0; i < settingstatus_or.length; i++) {
-                if (settingstatus_or[i].checked) {
-                    // ignore initial characters "sol_or_"
-                    let opt = answercheck_opt_conversion[settingstatus_or[i].id.substring(7)];
-                    if (opt.length !== 0 && opt != prev_opt) {
-                        answercheck_opt.push(opt);
-                        message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
-                    }
-                    prev_opt = opt;
+            for (const id of this.answer_check_ticked(true)) {
+                // ignore initial characters "sol_or_"
+                let opt = answercheck_opt_conversion[id.substring(7)];
+                if (opt.length !== 0 && opt != prev_opt) {
+                    answercheck_opt.push(opt);
+                    message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
                 }
+                prev_opt = opt;
             }
             message += "</ul>";
         }
@@ -2575,7 +2511,7 @@ class Puzzle {
         for (var i in pu.lineE)
             check_edge(i, 'lineE');
 
-        let found = $('#genre_tags_opt').select2("val").some(r => this.surface_2_edge_types.includes(r));
+        let found = this.user_tags.some(r => this.surface_2_edge_types.includes(r)); // caneff: #923
         if (found && this.gridtype === 'square') {
             // find out the grid position using the frame data
             // Note this section of code will work only if thick border frame exists
@@ -2644,412 +2580,131 @@ class Puzzle {
         return [...new Set(solution)];
     }
 
-    make_solution() {
-        let checkall = this.checkall_status();
-
-        if (!this.multisolution) {
-            let surface_exact = document.getElementById("sol_surface_exact").checked;
-            let line_exact = document.getElementById("sol_loopline_exact").checked;
-            let edge_exact = document.getElementById("sol_loopedge_exact").checked;
-
-            let line_ignore = document.getElementById("sol_ignoreloopline").checked;
-            let edge_ignore = document.getElementById("sol_ignoreborder").checked;
-
-            // 0 - shading
-            // 1 - Line / FreeLine
-            // 2 - Edge / FreeEdge
-            // 3 - Wall
-            // 4 - Number
-            // 5 - Symbol
-            var sol = [
-                [],
-                [],
-                [],
-                [],
-                [],
-                []
-            ];
-
-            var pu = "pu_a";
-
-            if (document.getElementById("sol_surface").checked === true || surface_exact || checkall) {
-                sol[0] = this.get_surface_solution(surface_exact);
-            }
-
-            // Why on earth is this put in the same list as the surface information?
-            if (document.getElementById("sol_square").checked === true || checkall) {
-                for (var i in this[pu].symbol) {
-                    if (this[pu].symbol[i][0] === 2 && this[pu].symbol[i][1] === "square_LL") {
-                        if (sol[0].indexOf(i) === -1) {
-                            sol[0].push(i);
-                        }
+    // caneff: the numbers an answer reads, for both answer kinds (#921)
+    get_number_solution() {
+        const output = [];
+        const entered = (number) => number[1] === 2 || number[1] === 8 || number[1] === 9 || number[1] === 10; // Green, light blue, dark blue or red
+        const normal = (number) => number[2] === "1" || number[2] === "5" || number[2] === "6" || number[2] === "10"; // Normal, M, S or L
+        const tags = this.user_tags; // caneff: the puzzle's tags, which the picker keeps in step (#923)
+        for (const i in this.pu_a.number) {
+            const given = this.pu_q.number[i];
+            // (Black) and (Normal or L) in Problem mode are ignored
+            if (given && given[1] === 1 && (given[2] === "1" || given[2] === "10")) continue;
+            const number = this.pu_a.number[i];
+            // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
+            if (number[2] === "7") {
+                if (entered(number)) {
+                    const digits = [];
+                    for (let j = 0; j < 10; j++) {
+                        if (number[0][j] === 1) digits.push(j + 1);
+                    }
+                    if (digits.length === 1) output.push(i + "," + digits[0]);
+                }
+            } else if (!isNaN(number[0]) || !number[0].match(/[^A-Za-z]+/)) {
+                if (entered(number) && normal(number)) {
+                    if (!tags.includes("alphabet")) {
+                        output.push(i + "," + number[0]);
+                    } else if (number[0].match(/[a-zA-Z]/g)) {
+                        output.push(i + "," + number[0].toLowerCase());
                     }
                 }
-            }
-
-            if (document.getElementById("sol_loopline").checked === true ||
-                line_exact || line_ignore || checkall) {
-                sol[1] = this.get_line_solution(line_ignore, line_exact);
-            }
-
-            if (document.getElementById("sol_loopedge").checked === true ||
-                edge_exact || edge_ignore || checkall) {
-                // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
-                if (this.version_gt(2, 26, 20)) {
-                    if (!edge_ignore && !checkall) {
-                        edge_ignore = true;
-                    }
-                }
-
-                sol[2] = this.get_edge_solution(edge_ignore, edge_exact);
-            }
-
-            if (document.getElementById("sol_wall").checked === true || checkall) {
-                for (var i in this[pu].wall) {
-                    if (this[pu].wall[i] === 3) {
-                        sol[3].push(i);
-                    }
-                }
-            }
-
-            if (document.getElementById("sol_number").checked === true || checkall) {
-                for (var i in this[pu].number) {
-                    if (this["pu_q"].number[i] && this["pu_q"].number[i][1] === 1 && (this["pu_q"].number[i][2] === "1" || this["pu_q"].number[i][2] === "10")) {
-                        // (Black) and (Normal or L) in Problem mode then ignore
-                    } else {
-                        // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
-                        if (this[pu].number[i][2] === "7") {
-                            // (Green or light blue or dark blue or red)
-                            if (this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) {
-                                var sum = 0,
-                                    a;
-                                for (var j = 0; j < 10; j++) {
-                                    if (this[pu].number[i][0][j] === 1) {
-                                        sum += 1;
-                                        a = j + 1;
-                                    }
-                                }
-                                if (sum === 1) {
-                                    sol[4].push(i + "," + a);
-                                }
-                            }
-                        } else if (!isNaN(this[pu].number[i][0]) || !this[pu].number[i][0].match(/[^A-Za-z]+/)) {
-                            // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                            if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                if ($('#genre_tags_opt').select2("val").includes("alphabet")) {
-                                    let alphabet = this[pu].number[i][0];
-                                    if (alphabet.match(/[a-zA-Z]/g)) {
-                                        sol[4].push(i + "," + alphabet.toLowerCase());
-                                    }
-                                } else {
-                                    sol[4].push(i + "," + this[pu].number[i][0]);
-                                }
-                            }
-                        } else if ($('#genre_tags_opt').select2("val").includes("non-alphanumeric")) {
-                            // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                            if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                sol[4].push(i + "," + this[pu].number[i][0]);
-                            }
-                        }
-                    }
-                }
-
-                // Tight Fit Sudoku
-                if ($('#genre_tags_opt').select2("val").includes("tightfit")) {
-                    for (var i in this[pu].numberS) {
-                        if (!isNaN(this[pu].numberS[i][0]) || !this[pu].numberS[i][0].match(/[^A-Za-z]+/)) {
-                            // (Green or light blue or dark blue or red)
-                            if ((this[pu].numberS[i][1] === 2 || this[pu].numberS[i][1] === 8 || this[pu].numberS[i][1] === 9 || this[pu].numberS[i][1] === 10)) {
-                                sol[4].push(i + "," + this[pu].numberS[i][0]);
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (var i in this[pu].symbol) {
-                switch (this[pu].symbol[i][1]) {
-                    case "circle_M":
-                        if (document.getElementById("sol_circle").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 2) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "A");
-                            }
-                        }
-                        break;
-                    case "tri":
-                        if (document.getElementById("sol_tri").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "B");
-                            }
-                        }
-                        break;
-                    case "arrow_S":
-                        if (document.getElementById("sol_arrow").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 8) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "C");
-                            }
-                        }
-                        break;
-                    case "battleship_B":
-                        if (document.getElementById("sol_battleship").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 6) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "D");
-                            }
-                        }
-                        break;
-                    case "battleship_B+":
-                        if (document.getElementById("sol_battleship").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "D+");
-                            }
-                        }
-                        break;
-                    case "star": //any star
-                        if (document.getElementById("sol_star").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 3) {
-                                sol[5].push(i + "," + 1 + "E");
-                            }
-                        }
-                        break;
-                    case "tents":
-                        if (document.getElementById("sol_tent").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] === 2) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "F");
-                            }
-                        }
-                        break;
-                    case "math":
-                    case "math_G":
-                        if (document.getElementById("sol_math").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] === 2 || this[pu].symbol[i][0] === 3) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "G");
-                            }
-                        }
-                        break;
-                    case "sun_moon":
-                        if (document.getElementById("sol_akari").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] === 3) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "H");
-                            }
-                        }
-                        if (document.getElementById("sol_mine").checked === true || checkall) {
-                            if (this[pu].symbol[i][0] === 4 || this[pu].symbol[i][0] === 5) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "I");
-                            }
-                        }
-                        break;
-                }
-            }
-
-            for (var i = 0; i < 6; i++) {
-                sol[i] = sol[i].sort();
-            }
-        } else {
-            // store multiple solutions
-
-            var sol = [];
-            var pu = "pu_a";
-            var sol_count = -1; // as list indexing starts at 0
-
-            // Find all checkboxes in the OR mode that are checked, and get the modes for each
-            // by slicing out the first 7 characters ("sol_or_")
-            let settingstatus_or = [...document.getElementById("answersetting").getElementsByClassName("solcheck_or")];
-            settingstatus_or = settingstatus_or.filter(c => c.checked).map(c => c.id.slice(7));
-
-            // loop through and check which "OR" settings are selected
-            for (let sol_id of settingstatus_or) {
-                // incrementing solution count by 1
-                sol_count++;
-
-                let temp_sol = [];
-
-                switch (sol_id) {
-                    case "surface":
-                        temp_sol = this.get_surface_solution(false);
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "surface_exact":
-                        temp_sol = this.get_surface_solution(true);
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "number":
-                        for (var i in this[pu].number) {
-                            if (this["pu_q"].number[i] && this["pu_q"].number[i][1] === 1 && (this["pu_q"].number[i][2] === "1" || this["pu_q"].number[i][2] === "10")) {
-                                // (Black) and (Normal or L) in Problem mode then ignore
-                            } else {
-                                // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
-                                if (this[pu].number[i][2] === "7") {
-                                    // (Green or light blue or dark blue or red)
-                                    if (this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) {
-                                        var sum = 0,
-                                            a;
-                                        for (var j = 0; j < 10; j++) {
-                                            if (this[pu].number[i][0][j] === 1) {
-                                                sum += 1;
-                                                a = j + 1;
-                                            }
-                                        }
-                                        if (sum === 1) {
-                                            temp_sol.push(i + "," + a);
-                                        }
-                                    }
-                                } else if (!isNaN(this[pu].number[i][0]) || !this[pu].number[i][0].match(/[^A-Za-z]+/)) {
-                                    // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                                    if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                        (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                        if ($('#genre_tags_opt').select2("val").includes("alphabet")) {
-                                            let alphabet = this[pu].number[i][0];
-                                            if (alphabet.match(/[a-zA-Z]/g)) {
-                                                temp_sol.push(i + "," + alphabet.toLowerCase());
-                                            }
-                                        } else {
-                                            temp_sol.push(i + "," + this[pu].number[i][0]);
-                                        }
-                                    }
-                                } else if ($('#genre_tags_opt').select2("val").includes("non-alphanumeric")) {
-                                    // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                                    if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                        (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                        temp_sol.push(i + "," + this[pu].number[i][0]);
-                                    }
-                                }
-                            }
-                        }
-
-                        // Tight Fit Sudoku
-                        if ($('#genre_tags_opt').select2("val").includes("tightfit")) {
-                            for (var i in this[pu].numberS) {
-                                if (!isNaN(this[pu].numberS[i][0]) || !this[pu].numberS[i][0].match(/[^A-Za-z]+/)) {
-                                    // (Green or light blue or dark blue or red)
-                                    if ((this[pu].numberS[i][1] === 2 || this[pu].numberS[i][1] === 8 || this[pu].numberS[i][1] === 9 || this[pu].numberS[i][1] === 10)) {
-                                        temp_sol.push(i + "," + this[pu].numberS[i][0]);
-                                    }
-                                }
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "loopline_exact":
-                        sol[sol_count] = this.get_line_solution(true, true);
-                        break;
-                    case "loopline":
-                        sol[sol_count] = this.get_line_solution(true, false);
-                        break;
-                    case "loopedge_exact":
-                        sol[sol_count] = this.get_edge_solution(true, true);
-                        break;
-                    case "loopedge":
-                        sol[sol_count] = this.get_edge_solution(true, false);
-                        break;
-                    case "wall":
-                        for (var i in this[pu].wall) {
-                            if (this[pu].wall[i] === 3) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "square":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "square_LL" && this[pu].symbol[i][0] === 2) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "circle":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "circle_M" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 2) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "tri":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "tri" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "arrow":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "arrow_S" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 8) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "math":
-                        for (var i in this[pu].symbol) {
-                            if ((this[pu].symbol[i][1] === "math" || this[pu].symbol[i][1] === "math_G") &&
-                                (this[pu].symbol[i][0] === 2 || this[pu].symbol[i][0] === 3)) {
-                                temp_sol.push(i + "," + this[pu].symbol[i][0]);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "battleship":
-                        for (var i in this[pu].symbol) {
-                            if ((this[pu].symbol[i][1] === "battleship_B" &&
-                                    this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 6) ||
-                                (this[pu].symbol[i][1] === "battleship_B+" &&
-                                    this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4)) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "tent":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "tents" &&
-                                this[pu].symbol[i][0] === 2) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "star":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "star" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 3) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "akari":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "sun_moon" &&
-                                this[pu].symbol[i][0] === 3) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "mine":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "sun_moon" &&
-                                (this[pu].symbol[i][0] === 4 || this[pu].symbol[i][0] === 5)) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                }
-            }
-
-            for (var i = 0; i < sol.length; i++) {
-                sol[i] = sol[i].sort();
+            } else if (tags.includes("non-alphanumeric") && entered(number) && normal(number)) {
+                output.push(i + "," + number[0]);
             }
         }
-        return sol;
+
+        // Tight Fit Sudoku
+        if (tags.includes("tightfit")) {
+            for (const i in this.pu_a.numberS) {
+                const number = this.pu_a.numberS[i];
+                if ((!isNaN(number[0]) || !number[0].match(/[^A-Za-z]+/)) && entered(number)) {
+                    output.push(i + "," + number[0]);
+                }
+            }
+        }
+        return output;
+    }
+
+    get_wall_solution() {
+        return Object.keys(this.pu_a.wall).filter(i => this.pu_a.wall[i] === 3);
+    }
+
+    get_square_solution() {
+        return Object.keys(this.pu_a.symbol).filter(i => this.pu_a.symbol[i][0] === 2 && this.pu_a.symbol[i][1] === "square_LL");
+    }
+
+    // caneff: the symbols of the boxes `asks` answers true for, each written by `entry` (#921)
+    get_symbol_solution(asks, entry) {
+        const output = [];
+        for (const i in this.pu_a.symbol) {
+            const [value, name] = this.pu_a.symbol[i];
+            for (const [box, symbol, counts, letter] of Puzzle.ANSWER_SYMBOLS) {
+                if (name === symbol && asks(box) && counts(value)) output.push(entry(i, value, box, letter));
+            }
+        }
+        return output;
+    }
+
+    // caneff: One answer collects six lists (shading, line, edge, wall, number, symbol) from the ticked boxes, or from every layer when
+    // none is ticked; Several answers collects one list per ticked box. The two count symbols, lines and shading differently (#722).
+    make_solution() {
+        const checkall = this.checkall_status();
+        const has = (box) => this.answer_check.has("sol_" + box);
+        const collect = (box, ignore) => {
+            switch (box) {
+                case "surface":
+                    return this.get_surface_solution(false);
+                case "surface_exact":
+                    return this.get_surface_solution(true);
+                case "number":
+                    return this.get_number_solution();
+                case "loopline":
+                    return this.get_line_solution(ignore, false);
+                case "loopline_exact":
+                    return this.get_line_solution(ignore, true);
+                case "loopedge":
+                    return this.get_edge_solution(ignore, false);
+                case "loopedge_exact":
+                    return this.get_edge_solution(ignore, true);
+                case "wall":
+                    return this.get_wall_solution();
+                case "square":
+                    return this.get_square_solution();
+                default:
+                    return this.get_symbol_solution(other => other === box, (i, value) => box === "math" ? i + "," + value : i);
+            }
+        };
+
+        if (this.multisolution) {
+            // A Several answers box is its One answer box's id with "or_" in it, and always ignores the given lines and edges
+            return this.answer_check_ticked(true).map(id => collect(id.slice("sol_or_".length), true).sort());
+        }
+
+        const asks = (...boxes) => checkall || boxes.some(has);
+        const sol = [[], [], [], [], [], []];
+        if (asks("surface", "surface_exact")) {
+            sol[0] = collect(has("surface_exact") ? "surface_exact" : "surface");
+        }
+        // Why on earth is this put in the same list as the surface information?
+        if (asks("square")) {
+            sol[0] = sol[0].concat(collect("square").filter(i => !sol[0].includes(i)));
+        }
+        if (asks("loopline", "loopline_exact", "ignoreloopline")) {
+            sol[1] = collect(has("loopline_exact") ? "loopline_exact" : "loopline", has("ignoreloopline"));
+        }
+        if (asks("loopedge", "loopedge_exact", "ignoreborder")) {
+            // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
+            const ignore = has("ignoreborder") || (!checkall && this.version_gt(2, 26, 20));
+            sol[2] = collect(has("loopedge_exact") ? "loopedge_exact" : "loopedge", ignore);
+        }
+        if (asks("wall")) {
+            sol[3] = collect("wall");
+        }
+        if (asks("number")) {
+            sol[4] = collect("number");
+        }
+        sol[5] = this.get_symbol_solution(asks, (i, value, box, letter) => i + "," + (box === "star" ? 1 : value) + letter);
+        return sol.map(list => list.sort());
     }
 
     maketext_ppfile() {
@@ -4502,6 +4157,9 @@ class Puzzle {
     maketext_gmpfile() {
         var text = "";
         var header = document.getElementById("savetextarea_pp").value;
+        // caneff: the board's size is on Puzzle, not in Penpa+'s New grid boxes (#917)
+        const row_size = this.ny;
+        const col_size = this.nx;
 
         // Puzzle Choice
         if (header != "") {
@@ -4572,12 +4230,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -4651,12 +4305,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -4728,12 +4378,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -4805,12 +4451,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -4885,12 +4527,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Black and White Circles
@@ -4935,12 +4573,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -4991,12 +4625,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Tapa clues
@@ -5079,12 +4709,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Slitherlink clues
@@ -5130,12 +4756,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Yajilin Clues
@@ -5220,12 +4842,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Nurikabe clues
@@ -5267,13 +4885,9 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
                 var allowed_styles = [1, 8, 3, 4]; // Dark Grey, Grey, Light Grey, Black
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Cave clues
@@ -5325,12 +4939,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -5388,12 +4998,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Given Digits
@@ -5445,12 +5051,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Given Digits
@@ -5506,12 +5108,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Black and White Circles
@@ -5564,12 +5162,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -5612,12 +5206,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -5721,12 +5311,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + ' 0' + '\n';
 
                 // Regions
@@ -5797,12 +5383,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 if (header === "lits") {
                     text += col_size + ' ' + row_size + '\n';
@@ -5846,12 +5428,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 text += col_size + ' ' + row_size + '\n';
 
@@ -5903,12 +5481,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 text += col_size + '\n';
 
@@ -5996,12 +5570,8 @@ class Puzzle {
                     'Solving Times:\n' +
                     'Status:\n';
 
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 text += (parseInt(col_size) - 2) + '\n';
 
@@ -6073,12 +5643,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given clues
@@ -6193,12 +5759,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 // Regions
@@ -6289,12 +5851,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += (parseInt(col_size) - 1) + ' ' + (parseInt(row_size) - 1) + ' 4' + '\n';
 
                 // Given clues
@@ -6386,16 +5944,12 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
                 var aboveclues;
                 var leftclues;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
-                aboveclues = document.getElementById("nb_space1").value; // over space
-                leftclues = document.getElementById("nb_space3").value; // left space
+                aboveclues = this.space[0]; // over space
+                leftclues = this.space[2]; // left space
                 text += (parseInt(col_size - leftclues)) + ' ' + (parseInt(row_size - aboveclues)) + '\n';
 
                 // Row clues
@@ -6470,12 +6024,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += (parseInt(col_size) - 1) + ' ' + (parseInt(row_size) - 1) + '\n';
 
                 // Given Digits
@@ -6535,12 +6085,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += (parseInt(col_size) - 1) + ' ' + (parseInt(row_size) - 1) + '\n';
 
                 // Given Digits
@@ -6637,9 +6183,6 @@ class Puzzle {
                 text = JSON.stringify(sol);
             } else if (header === "killersudoku" || header === "ks") {
 
-                // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
 
                 text += 'Author:\n' +
                     'Genre: Killer Sudoku\n' +
@@ -8514,7 +8057,7 @@ class Puzzle {
                     if (pu.mouse_mode === "down_left") {
                         let isNumberS = ["3", "9", "11"].includes(submode)
                         let enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS]);
-                        document.getElementById("closeBtn_input3").disabled = !enableLoadButton;
+                        setControl("closeBtn_input3", "disabled", !enableLoadButton); // caneff: #923
                     }
                     break;
                 case "symbol":
@@ -9290,6 +8833,7 @@ class Puzzle {
             }
             this.redraw();
         } else if (this.mouse_mode === "move") {
+            const selected = this.selection.length; // this branch only adds or only takes off (#988)
             // if the first selected position is edge then do not consider move
             if (this.cursol && this.cursol >= this.nx0 * this.ny0 &&
                 this.gridtype !== "iso" && this.gridtype !== "tetrakis_square" && this.gridtype !== "truncated_square" &&
@@ -9306,7 +8850,9 @@ class Puzzle {
                 if (this.types[0].indexOf(this.point[num].type) !== -1)
                     this.selection.push(num);
             }
-            this.redraw();
+            if (this.selection.length !== selected) {
+                this.redraw();
+            }
         } else if (this.mouse_mode === "up") {
             this.drawing = false;
         } else if (this.mouse_mode === "out") {
@@ -10094,9 +9640,8 @@ class Puzzle {
             this.re_movedown(num);
         } else if (this.mouse_mode === "move") {
             if (this.drawing) {
-                this.re_movemove(num);
+                this.re_movemove(num); // redraws if the item moved (#988)
             }
-            this.redraw();
         } else if (this.mouse_mode === "up") {
             if (this.last != -1) {
                 this.record("move", [this.start_point, num]);
@@ -10104,6 +9649,7 @@ class Puzzle {
                 this.start_point = {};
                 this.last = -1;
                 this.record_replay("move", [this.start_point, num]);
+                this.redraw(); // the record changes what Undo and Redo offer
             }
         } else if (this.mouse_mode === "out") {
             if (this.drawing) {
@@ -10112,6 +9658,7 @@ class Puzzle {
                 this.start_point = {};
                 this.last = -1;
                 this.record_replay("move", [this.start_point, num]);
+                this.redraw();
             }
         }
     }
@@ -10168,8 +9715,8 @@ class Puzzle {
                 }
             }
             this.last = this.cursol;
+            this.redraw();
         }
-        this.redraw();
     }
 
     //////////////////////////
@@ -12484,8 +12031,8 @@ class Puzzle {
     //   draw
     /////////////////////////////////
 
-    update_bg_image_url() {
-        this.bg_image_data.url = document.getElementById("bg_image_url").value;
+    update_bg_image_url(url) {
+        this.bg_image_data.url = url;
 
         this.bg_image_canvas = null;
 
@@ -12537,31 +12084,19 @@ class Puzzle {
         }
     }
 
-    update_bg_image_attrs() {
+    // caneff: `values` are the Background form's, as its boxes hold them: a number that does not parse is left out of the data (#918)
+    update_bg_image_attrs(values) {
         for (let v of ['x', 'y', 'width', 'height', 'opacity', 'threshold']) {
-            let value = parseInt(document.getElementById("bg_image_" + v).value);
+            let value = parseInt(values[v]);
 
             if (!Number.isNaN(value))
                 this.bg_image_data[v] = value;
             else
                 delete this.bg_image_data[v];
         }
-        this.bg_image_data.foreground = document.getElementById("bg_image_foreground").checked;
-        this.bg_image_data.mask_white = document.getElementById("bg_image_mask_white").checked;
+        this.bg_image_data.foreground = Boolean(values.foreground);
+        this.bg_image_data.mask_white = Boolean(values.mask_white);
         this.extract_bg_image_pixels();
-    }
-
-    load_bg_image_attrs() {
-        for (let v of ['url', 'x', 'y', 'width', 'height', 'opacity', 'threshold']) {
-            if (this.bg_image_data[v] !== undefined)
-                document.getElementById("bg_image_" + v).value = this.bg_image_data[v];
-        }
-        if (this.bg_image_data.foreground !== undefined)
-            document.getElementById("bg_image_foreground").value = this.bg_image_data.foreground;
-        if (this.bg_image_data.mask_white !== undefined)
-            document.getElementById("bg_image_mask_white").value = this.bg_image_data.mask_white;
-        // Trigger a reload of the image
-        this.update_bg_image_url();
     }
 
     // caneff: how many times the image's numbers are drawn larger than they are written, as the cell size has changed since (#874, #883)
@@ -12635,8 +12170,8 @@ class Puzzle {
     }
 
     set_redoundocolor() {
-        document.getElementById('tb_redo').disabled = (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : '';
-        document.getElementById('tb_undo').disabled = (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : '';
+        setControl('tb_redo', 'disabled', (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : ''); // caneff: #923
+        setControl('tb_undo', 'disabled', (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : ''); // caneff: #923
     }
 
     flushcanvas(svgcall) {
@@ -13461,7 +12996,7 @@ class Puzzle {
         }
         let message = "";
         if (newly_solved) {
-            message = DOMPurify.sanitize(document.getElementById("custom_message").value);
+            message = DOMPurify.sanitize(this.share_info.message);
             if (message == "" || message.includes("http-equiv=")) {
                 message = Identity.solveDefaultMessage;
             }
@@ -13520,8 +13055,8 @@ class Puzzle {
         }
 
         // Data check passed, proceed
-        let r_start = parseInt(document.getElementById("nb_space1").value, 10); // over white space
-        let c_start = parseInt(document.getElementById("nb_space3").value, 10); // left white space
+        let r_start = this.space[0]; // over white space
+        let c_start = this.space[2]; // left white space
 
         // if user has defined the starting cell then use that
         if (document.getElementById("firstcell_row").value !== "") {
@@ -13584,8 +13119,8 @@ class Puzzle {
 
     export_clues(size) {
         let outputstring = "";
-        let r_start = parseInt(document.getElementById("nb_space1").value, 10); // over white space
-        let c_start = parseInt(document.getElementById("nb_space3").value, 10); // left white space
+        let r_start = this.space[0]; // over white space
+        let c_start = this.space[2]; // left white space
 
         // if user has defined the starting cell then use that
         if (document.getElementById("firstcell_row").value !== "") {
@@ -13724,7 +13259,7 @@ class Puzzle {
     }
 
     get_customcolor() {
-        let customcolor = $("#colorpicker_special").spectrum("get");
+        let customcolor = hasPenpaControls() ? $("#colorpicker_special").spectrum("get") : colourPicked; // caneff: #923
         if (!customcolor) return customcolor;
         return "rgba(" + Math.round(customcolor._r) + "," + Math.round(customcolor._g) + "," + Math.round(customcolor._b) + "," + customcolor._a + ")";
     }
@@ -13821,7 +13356,7 @@ class Puzzle {
             this.custom_colors[name] = color;
 
         if (mode === 'surface')
-            document.getElementById('st_surface' + style + '_lb').style = 'background-color: ' + color;
+            setControl('st_surface' + style + '_lb', 'style', 'background-color: ' + color); // caneff: #923
 
         panel_pu.draw_panel();
     }

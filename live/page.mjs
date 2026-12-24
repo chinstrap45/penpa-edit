@@ -271,15 +271,70 @@ export const LONG_RULES_PUZZLE = {
   tabs: ['Surface', 'Line Normal', 'Composite']
 }
 
+// The `pu.maketext*` method that writes each link kind, and every kind a round trip reopens: a solve clone is the clone a
+// solve page writes, marked `solvedup`.
+export const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
+export const ROUND_TRIP_KINDS = [...Object.keys(LINK_KINDS), 'solve clone']
+
+// In a page: the text a Penpa+ link's `p` holds, decompressed.
+export function linkTextInPage (url) {
+  let text = decrypt_data(url.slice(url.indexOf('p=') + 2).split('&')[0])
+  for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+  return text
+}
+
+// In a page: the solve link of a new board carrying the genre `tags`.
+export function taggedSolveLinkInPage ({ tags }) {
+  create_newboard()
+  pu.user_tags = tags
+  const url = pu.maketext_solve()
+  return url.slice(url.indexOf('#'))
+}
+
+// In a page: the competitive solve link of a new board.
+export function competitiveLinkInPage () {
+  create_newboard()
+  const url = pu.maketext_compsolve()
+  return url.slice(url.indexOf('#'))
+}
+
+// In a page: the replay link of a new board with one cell shaded, without the mark that sends it to upstream's site.
+export function unmarkedReplayLinkInPage () {
+  create_newboard()
+  pu.mode_qa('pu_a')
+  pu.set_surface(pu.centerlist[0], 1)
+  const url = pu.maketext_replay()
+  return url.slice(url.indexOf('#')).replace(/&ui=penpa/, '')
+}
+
+// In a page: shades the first cell as a move of the solver's own, one Undo step.
+export function shadeFirstCellInPage () {
+  pu.undoredo_counter++
+  pu.set_surface(pu.centerlist[0], 1)
+  pu.redraw()
+}
+
+export const shadedCellsInPage = () => Object.keys(pu.pu_a.surface).length
+export const userTagsInPage = () => pu.user_tags
+export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
+// In a page: whether it opened its link as a replay.
+export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
+
+// In a page: makes the Composite tool `submode` the tool, by Penpa+'s own calls (index.html has no Engine API).
+export function useCompositeInPage (submode) {
+  pu.mode_set('combi')
+  pu.subcombimode(submode)
+}
+
 export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
   document.getElementById('nb_size1').value = size
   document.getElementById('nb_size2').value = rows
   for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = outsideClues.length ? 1 : 0
   create_newboard()
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
-  document.getElementById('saveinforules').value = rules
+  pu.share_info.title = title
+  pu.share_info.author = author
+  pu.share_info.rules = rules
   UserSettings.tab_settings = tabs
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))
@@ -287,12 +342,8 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
 
 // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row; `clues` is a list of `[row, column, digit]` givens in any cells.
 export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
-  document.getElementById('gridtype').value = 'square'
   UserSettings.gridtype = 'square'
-  document.getElementById('nb_size1').value = columns
-  document.getElementById('nb_size2').value = rows
-  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
-  create_newboard()
+  create_newboard('square', { size1: columns, size2: rows, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 })
   // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
   const margin = 2
   const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
@@ -334,8 +385,8 @@ export const titledNumberLink = (browser, title, author) => withPage(browser, ''
   create_newboard()
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
-  document.getElementById('saveinfotitle').value = title
-  document.getElementById('saveinfoauthor').value = author
+  pu.share_info.title = title
+  pu.share_info.author = author
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))
 }, { given: GIVEN_CELL, answer: ANSWER_CELL, title, author }))
@@ -351,6 +402,14 @@ export function typeDigitInPage ({ index, digit }) {
   pu.selection = [pu.cursol]
   pu.key_number(digit)
   pu.redraw()
+}
+
+// Run in the page: what a live file on the solve page reads or writes of the Share fields, which `engine` has no call for.
+export const sourceInPage = () => pu.share_info.source
+export function retitleInPage (title) {
+  pu.share_info.title = title
+  update_title()
+  return document.title
 }
 
 export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
@@ -423,7 +482,7 @@ export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } =
   document.getElementById('nb_size2').value = size
   create_newboard()
   if (names) UserSettings.tab_settings = names
-  if (rules) document.getElementById('saveinforules').value = rules
+  if (rules) pu.share_info.rules = rules
   if (drawEdges) UserSettings.draw_edges = true
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))
@@ -454,7 +513,7 @@ export async function openPastePage (browser, query, { setup, contextOptions } =
       await setup?.(context)
     }
   })
-  const box = opened.page.getByRole('textbox', { name: 'Penpa+ link' })
+  const box = opened.page.getByRole('textbox', { name: 'Puzzle link' })
   await box.waitFor()
   return { ...opened, box }
 }
