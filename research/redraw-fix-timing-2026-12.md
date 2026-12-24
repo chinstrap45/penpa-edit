@@ -43,6 +43,12 @@ Second pair: `41f6b808` (the commit that wrote the baseline, 11-30) and `dev`, a
 | `tab_step` | 0.034 | 0.052 | 0.034 | 0.053 |
 | `mode_card_pick` | 0.089 | 0.118 | 0.076 | 0.112 |
 
-Under the same load, `dev` is slower than 11-30 at loading the page (about 0.1 s, +20%) and at the mode-card pick (about
-0.03 s, +35%). Load rose during the run and `dev` ran second in each round, which biases against `dev`, so the size is not
-settled; the direction held in both rounds. Not yet found: which change between 11-30 and 12-23 costs it.
+Not a finding: load rose through this run (5.6 to 7.4) and `dev` ran second in each round, so these rows cannot tell a
+slowdown from load.
+
+## A scan from 11-30 to `dev`, and why it settles nothing
+
+Eleven commits from `41f6b808` to `e6059ac9` (every tenth merge that changed `docs/`), timed forward then backward, while
+other sessions' jobs drove the load average from 6 to 13. The 11-30 commit itself read `mode_card_pick` 0.049 s at load 6
+(first) and 0.097 s at load 13 (last), the same doubling the forward pass showed between `ca38c9fc` (#634) and `30711080`
+(#659). Load alone moves these steps by 2x, so whether `dev` is slower than 11-30 is open until a run on a quiet machine.
