@@ -67,7 +67,7 @@ async function boot() {
 // caneff: shown in place of a dead page when boot() throws
 function bootFailed(e) {
     errorMsg(PenpaText.get('link_load_failed') + "<br>" + DOMPurify.sanitize(String(e)));
-    boot_parameters(); // caneff: the failed link left its own size in the inputs, which would fail make_class again
+    boot_parameters(); // caneff: the failed link left its own grid type's defaults in the inputs, which create would read
     create();
 }
 
@@ -87,7 +87,7 @@ function create() {
 
     gridtype = UserSettings.gridtype;
 
-    pu = make_class(gridtype);
+    pu = make_class(gridtype, newgrid_form());
     pu.reset_frame();
 
     // Drawing Panel
@@ -195,13 +195,28 @@ function set_answer_setting_table_to(and_or) {
     [...ors].forEach((elem) => elem.setAttribute("style", `display: ${display[1]};`));
 }
 
-function create_newboard() {
+// caneff: what Penpa+'s New grid dialog holds, as `make_class` takes it (#917)
+function newgrid_form() {
+    const box = id => document.getElementById(id);
+    const int = id => parseInt(box(id).value, 10);
+    return {
+        size1: int("nb_size1"),
+        size2: int("nb_size2"),
+        space: [1, 2, 3, 4].map(i => int("nb_space" + i)),
+        // the diagonal down, outside clues, top and left clues and diagonal up boxes, in `pu.sudoku`'s order
+        sudoku: [1, 2, 3, 4].map(i => Number(box("nb_sudoku" + i).checked)),
+        sudoku_size: box("nb_sudoku6").checked ? 8 : box("nb_sudoku5").checked ? 6 : box("nb_sudoku8").checked ? 4 : 9,
+        rotational: int("nb_penrose1"),
+        variation: parseFloat(box("nb_penrose2").value)
+    };
+}
+
+function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()) {
 
     var size = UserSettings.displaysize;
     if (12 <= size && size <= 90) {
         var mode = pu.mode;
-        var gridtype = UserSettings.gridtype;
-        pu = make_class(gridtype);
+        pu = make_class(gridtype, form);
         pu.mode = mode;
 
         // reset the penpa lite states
@@ -420,7 +435,7 @@ function set_display_labels(gridtype) {
     }
 }
 
-function make_class(gridtype, loadtype = 'new') {
+function make_class(gridtype, form, loadtype = 'new') {
     // caneff: "conflict detection off for this puzzle" ends with the puzzle; back to on for the next.
     if (UserSettings.conflict_detection === 2) {
         UserSettings.conflict_detection = 1;
@@ -444,57 +459,58 @@ function make_class(gridtype, loadtype = 'new') {
     set_display_labels(gridtype)
     switch (gridtype) {
         case "square":
-            var nx = parseInt(document.getElementById("nb_size1").value, 10);
-            var ny = parseInt(document.getElementById("nb_size2").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
-            var space2 = parseInt(document.getElementById("nb_space2").value, 10);
-            var space3 = parseInt(document.getElementById("nb_space3").value, 10);
-            var space4 = parseInt(document.getElementById("nb_space4").value, 10);
+            var nx = form.size1;
+            var ny = form.size2;
+            var [space1, space2, space3, space4] = form.space;
             document.getElementById("nb_sudoku3_lb").style.display = "inline";
             document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku_lb_square');
             // caneff: the Firefly padding of a one-row board fills its rows exactly, which a new board may not
             var spacesFit = (loadtype === 'url') ? (space1 + space2 <= ny && space3 + space4 <= nx) : (space1 + space2 < ny && space3 + space4 < nx);
             if (nx <= gridmax['square'] && nx > 0 && ny <= gridmax['square'] && ny > 0 && spacesFit) {
                 pu = new Puzzle_square(nx, ny, size);
+                pu.space = [space1, space2, space3, space4];
             } else {
                 errorMsg(PenpaText.get('size_warning_square', gridmax['square']));
             }
             break;
         case "hex":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
+            var n0 = form.size1;
+            var [space1, space2] = form.space;
             document.getElementById("nb_sudoku3_lb").style.display = "inline";
             document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_hex');
             if (n0 <= gridmax['hex'] && n0 > 0 && space1 < n0) {
                 pu = new Puzzle_hex(n0, n0, size);
+                pu.space = [space1];
             } else {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['hex']));
             }
             break;
         case "tri":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
+            var n0 = form.size1;
+            var [space1, space2] = form.space;
             document.getElementById("nb_sudoku3_lb").style.display = "inline";
             document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_tri');
             if (n0 <= gridmax['tri'] && n0 > 0 && space1 < n0 / 3) {
                 pu = new Puzzle_tri(n0, n0, size);
+                pu.space = [space1, space2];
             } else {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['tri']));
             }
             break;
         case "pyramid":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var space1 = parseInt(document.getElementById("nb_space1").value, 10);
+            var n0 = form.size1;
+            var [space1, space2] = form.space;
             document.getElementById("nb_sudoku3_lb").style.display = "inline";
             document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_pyramid');
             if (n0 <= gridmax['pyramid'] && n0 > 0 && space1 < n0 / 3) {
                 pu = new Puzzle_pyramid(n0, n0, size);
+                pu.space = [space1];
             } else {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['pyramid']));
             }
             break;
         case "iso":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['cube'] && n0 > 0) {
                 pu = new Puzzle_iso(n0, n0, size);
             } else {
@@ -503,79 +519,73 @@ function make_class(gridtype, loadtype = 'new') {
             break;
         case "sudoku":
             if (loadtype === 'new') {
-                if (document.getElementById("nb_sudoku2").checked === true) { // Outside, little killer
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                if (form.sudoku[1]) { // Outside, little killer
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         var nx = 10;
                         var ny = 10;
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         var nx = 8;
                         var ny = 8;
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         var nx = 6;
                         var ny = 6;
                     } else { // Default 9x9 grid
                         var nx = 11;
                         var ny = 11;
                     }
-                    document.getElementById("nb_space1").value = 1;
-                    document.getElementById("nb_space2").value = 1;
-                    document.getElementById("nb_space3").value = 1;
-                    document.getElementById("nb_space4").value = 1;
-                } else if (document.getElementById("nb_sudoku3").checked === true) { // sandwich
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                    var space = [1, 1, 1, 1];
+                } else if (form.sudoku[2]) { // sandwich
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         var nx = 9;
                         var ny = 9;
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         var nx = 7;
                         var ny = 7;
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         var nx = 5;
                         var ny = 5;
                     } else { // Default 9x9 grid
                         var nx = 10;
                         var ny = 10;
                     }
-                    document.getElementById("nb_space1").value = 1;
-                    document.getElementById("nb_space2").value = 0;
-                    document.getElementById("nb_space3").value = 1;
-                    document.getElementById("nb_space4").value = 0;
+                    var space = [1, 0, 1, 0];
                 } else {
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         var nx = 8;
                         var ny = 8;
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         var nx = 6;
                         var ny = 6;
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         var nx = 4;
                         var ny = 4;
                     } else { // Default 9x9 grid
                         var nx = 9;
                         var ny = 9;
                     }
-                    document.getElementById("nb_space1").value = 0;
-                    document.getElementById("nb_space2").value = 0;
-                    document.getElementById("nb_space3").value = 0;
-                    document.getElementById("nb_space4").value = 0;
+                    var space = [0, 0, 0, 0];
                 }
             } else if (loadtype === 'url') {
-                var nx = parseInt(document.getElementById("nb_size1").value, 10);
-                var ny = parseInt(document.getElementById("nb_size2").value, 10);
+                var nx = form.size1;
+                var ny = form.size2;
+                var space = form.space;
             }
 
             // Create Sudoku object
             pu = new Puzzle_sudoku(nx, ny, size);
+            pu.space = [...space];
+            pu.sudoku = [...form.sudoku];
 
             if (loadtype === 'new') {
                 let rows, cols;
-                if (document.getElementById("nb_sudoku2").checked === true) { // Outside, little killer
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                if (form.sudoku[1]) { // Outside, little killer
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         rows = [4, 6, 8];
                         cols = [6];
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         rows = [4, 6];
                         cols = [5];
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         rows = [4];
                         cols = [4];
                     } else { // Default 9x9 grid
@@ -588,23 +598,23 @@ function make_class(gridtype, loadtype = 'new') {
 
                     pu.draw_sudokugrid(rows, cols, start, end, linestyle);
 
-                    if (document.getElementById("nb_sudoku1").checked === true) { // Top left to bottom right diagonal
+                    if (form.sudoku[0]) { // Top left to bottom right diagonal
                         linestyle = 12;
                         pu.draw_N(start, end, linestyle);
                     }
 
-                    if (document.getElementById("nb_sudoku4").checked === true) { // Top Right to bottom left diagonal
+                    if (form.sudoku[3]) { // Top Right to bottom left diagonal
                         linestyle = 12;
                         pu.draw_Z(start, end, end + 1, linestyle);
                     }
-                } else if (document.getElementById("nb_sudoku3").checked === true) { // sandwich
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                } else if (form.sudoku[2]) { // sandwich
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         rows = [4, 6, 8];
                         cols = [6];
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         rows = [4, 6];
                         cols = [5];
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         rows = [4];
                         cols = [4];
                     } else { // Default 9x9 grid
@@ -617,23 +627,23 @@ function make_class(gridtype, loadtype = 'new') {
 
                     pu.draw_sudokugrid(rows, cols, start, end, linestyle);
 
-                    if (document.getElementById("nb_sudoku1").checked === true) { // Top left to bottom right diagonal
+                    if (form.sudoku[0]) { // Top left to bottom right diagonal
                         linestyle = 12;
                         pu.draw_N(start, end, linestyle);
                     }
 
-                    if (document.getElementById("nb_sudoku4").checked === true) { // Top Right to bottom left diagonal
+                    if (form.sudoku[3]) { // Top Right to bottom left diagonal
                         linestyle = 12;
                         pu.draw_Z(start, end, end + 1, linestyle);
                     }
                 } else {
-                    if (document.getElementById("nb_sudoku6").checked === true) { // 8x8 grid
+                    if (form.sudoku_size === 8) { // 8x8 grid
                         rows = [3, 5, 7];
                         cols = [5];
-                    } else if (document.getElementById("nb_sudoku5").checked === true) { // 6x6 grid
+                    } else if (form.sudoku_size === 6) { // 6x6 grid
                         rows = [3, 5];
                         cols = [4];
-                    } else if (document.getElementById("nb_sudoku8").checked === true) { // 4x4 grid
+                    } else if (form.sudoku_size === 4) { // 4x4 grid
                         rows = [3];
                         cols = [3];
                     } else { // Default 9x9 grid
@@ -646,12 +656,12 @@ function make_class(gridtype, loadtype = 'new') {
 
                     pu.draw_sudokugrid(rows, cols, start, end, linestyle);
 
-                    if (document.getElementById("nb_sudoku1").checked === true) { // Top left to bottom right diagonal
+                    if (form.sudoku[0]) { // Top left to bottom right diagonal
                         linestyle = 12;
                         pu.draw_N(start, end, linestyle);
                     }
 
-                    if (document.getElementById("nb_sudoku4").checked === true) { // Top Right to bottom left diagonal
+                    if (form.sudoku[3]) { // Top Right to bottom left diagonal
                         linestyle = 12;
                         pu.draw_Z(start, end, end, linestyle);
                     }
@@ -659,12 +669,13 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "kakuro":
-            var nx = parseInt(document.getElementById("nb_size1").value, 10);
-            var ny = parseInt(document.getElementById("nb_size2").value, 10);
+            var nx = form.size1;
+            var ny = form.size2;
 
             if (nx <= gridmax['kakuro'] && nx > 0 && ny <= gridmax['kakuro'] && ny > 0) {
                 // Create Kakuro object
                 pu = new Puzzle_kakuro(nx, ny, size);
+                pu.space = [...form.space];
 
                 if (loadtype === "new") {
                     pu.draw_kakurogrid();
@@ -674,7 +685,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "truncated_square":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['truncated'] && n0 > 0) {
                 pu = new Puzzle_truncated_square(n0, n0, size);
             } else {
@@ -682,7 +693,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "tetrakis_square":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['tetrakis'] && n0 > 0) {
                 pu = new Puzzle_tetrakis_square(n0, n0, size);
             } else {
@@ -690,7 +701,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "snub_square":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['snub'] && n0 > 0) {
                 pu = new Puzzle_snub_square(n0, n0, size);
             } else {
@@ -698,7 +709,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "cairo_pentagonal":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['cairo'] && n0 > 0) {
                 pu = new Puzzle_cairo_pentagonal(n0, n0, size);
             } else {
@@ -706,7 +717,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "rhombitrihexagonal":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['rhombitrihex'] && n0 > 0) {
                 pu = new Puzzle_rhombitrihexagonal(n0, n0, size);
             } else {
@@ -714,7 +725,7 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "deltoidal_trihexagonal":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
+            var n0 = form.size1;
             if (n0 <= gridmax['deltoidal'] && n0 > 0) {
                 pu = new Puzzle_deltoidal_trihexagonal(n0, n0, size);
             } else {
@@ -722,10 +733,10 @@ function make_class(gridtype, loadtype = 'new') {
             }
             break;
         case "penrose_P3":
-            var n0 = parseInt(document.getElementById("nb_size1").value, 10);
-            var order = parseInt(document.getElementById("nb_size2").value, 10);
-            var rotational = parseInt(document.getElementById("nb_penrose1").value, 10);
-            var variation = parseFloat(document.getElementById("nb_penrose2").value, 10);
+            var n0 = form.size1;
+            var order = form.size2;
+            var rotational = form.rotational;
+            var variation = form.variation;
             if (!(n0 <= gridmax['penrose'] && n0 > 0)) {
                 errorMsg(PenpaText.get('size_warning_generic', gridmax['penrose']));
                 break;
@@ -738,7 +749,7 @@ function make_class(gridtype, loadtype = 'new') {
                 errorMsg(PenpaText.get('rotational_asymmetry_warning_generic', order - 1));
                 break;
             }
-            pu = new Puzzle_penrose_P3(n0, order, size);
+            pu = new Puzzle_penrose_P3(n0, order, size, rotational, variation);
             break;
     }
     return pu;
@@ -2020,37 +2031,26 @@ async function load(urlParam, type = 'url', origurl = null) {
     var rtext_para = rtext[0].split(',');
     UserSettings.gridtype = rtext_para[0];
     changetype();
-    document.getElementById("nb_size1").value = rtext_para[1];
-    document.getElementById("nb_size2").value = rtext_para[2];
     UserSettings.displaysize = rtext_para[3];
 
     var parsedSpaces = JSON.parse(rtext[1]);
-    document.getElementById("nb_space1").value = parsedSpaces[0];
-    document.getElementById("nb_space2").value = parsedSpaces[1];
-    document.getElementById("nb_space3").value = parsedSpaces[2];
-    document.getElementById("nb_space4").value = parsedSpaces[3];
-    if (rtext_para[11] && rtext_para[11] == "1") {
-        document.getElementById("nb_sudoku1").checked = true;
-    }
-    if (rtext_para[12] && rtext_para[12] == "1") {
-        document.getElementById("nb_sudoku2").checked = true;
-    }
-    if (rtext_para[13] && rtext_para[13] == "1") {
-        document.getElementById("nb_sudoku3").checked = true;
-    }
-    if (rtext_para[14] && rtext_para[14] == "1") {
-        document.getElementById("nb_sudoku4").checked = true;
-    }
+    // caneff: the link's New grid values go to make_class, not into the dialog's boxes (#917)
+    const form = {
+        ...newgrid_form(),
+        size1: parseInt(rtext_para[1], 10),
+        size2: parseInt(rtext_para[2], 10),
+        space: [0, 1, 2, 3].map(i => parseInt(parsedSpaces[i], 10)),
+        sudoku: [11, 12, 13, 14].map(i => Number(rtext_para[i] === "1"))
+    };
     if (UserSettings.gridtype == "penrose_P3") {
         if (rtext_para[11]) {
-            document.getElementById("nb_penrose1").value = rtext_para[11];
+            form.rotational = parseInt(rtext_para[11], 10);
         }
         if (rtext_para[12]) {
-            document.getElementById("nb_penrose2").value = rtext_para[12];
-            document.getElementById("nb_penrose2_sl").value = rtext_para[12];
+            form.variation = parseFloat(rtext_para[12]);
         }
     }
-    make_class(rtext_para[0], 'url');
+    make_class(rtext_para[0], form, 'url');
 
     if (rtext_para[15]) {
         let ptitle = rtext_para[15].replace(/^Title\:\s/, '');
@@ -2417,10 +2417,6 @@ async function load(urlParam, type = 'url', origurl = null) {
         pu.load_answer_check(true, JSON.parse(rtext[16]));
     }
 
-    document.getElementById("nb_grid" + pu.mode.grid[0]).checked = true;
-    document.getElementById("nb_lat" + pu.mode.grid[1]).checked = true;
-    document.getElementById("nb_out" + pu.mode.grid[2]).checked = true;
-
     // Drawing
     pu.create_point();
     pu.point_move((pu.canvasx * 0.5 - pu.point[pu.center_n].x + 0.5), (pu.canvasy * 0.5 - pu.point[pu.center_n].y + 0.5), pu.theta);
@@ -2673,15 +2669,13 @@ function loadver1(paramArray, rtext) {
 
     UserSettings.gridtype = "square";
     changetype();
-    document.getElementById("nb_size1").value = parseInt(rtext_para[0]);
-    document.getElementById("nb_size2").value = parseInt(rtext_para[1]);
     UserSettings.displaysize = parseInt(rtext_para[2]);
-    document.getElementById("nb_space1").value = parseInt(rtext_para[3]);
-    document.getElementById("nb_space2").value = parseInt(rtext_para[4]);
-    document.getElementById("nb_space3").value = parseInt(rtext_para[5]);
-    document.getElementById("nb_space4").value = parseInt(rtext_para[6]);
-
-    make_class("square");
+    make_class("square", {
+        ...newgrid_form(),
+        size1: parseInt(rtext_para[0], 10),
+        size2: parseInt(rtext_para[1], 10),
+        space: [3, 4, 5, 6].map(i => parseInt(rtext_para[i], 10))
+    });
 
     pu.theta = 0;
     pu.reflect[0] = 1;
@@ -2739,12 +2733,8 @@ function loadver1(paramArray, rtext) {
         set_solvemode();
     }
 
-    document.getElementById(rtext_para[7]).checked = true;
-    pu.mode.grid[0] = rtext_para[7].slice(-1);
-    document.getElementById(rtext_para[8]).checked = true;
-    pu.mode.grid[1] = rtext_para[8].slice(-1);
-    document.getElementById(rtext_para[9]).checked = true;
-    pu.mode.grid[2] = rtext_para[9].slice(-1);
+    // caneff: the old format names the grid choices by their radios' ids (#917)
+    pu.mode.grid = [7, 8, 9].map(i => rtext_para[i].slice(-1));
 
     // Drawing
     pu.create_point();

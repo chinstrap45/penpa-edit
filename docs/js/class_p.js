@@ -1851,14 +1851,11 @@ class Puzzle {
         this.redraw(); //cursol
     }
 
-    mode_grid(mode) {
-        document.getElementById(mode).checked = true;
-        if (mode.slice(0, -1) === "nb_grid") {
-            this.mode.grid[0] = mode.slice(-1);
-        } else if (mode.slice(0, -1) === "nb_lat") {
-            this.mode.grid[1] = mode.slice(-1);
-        } else if (mode.slice(0, -1) === "nb_out") {
-            this.mode.grid[2] = mode.slice(-1);
+    // caneff: `part` is the grid line style, the grid points or the outside frame, `value` the number Penpa+ gives each choice (#917)
+    mode_grid(part, value) {
+        const at = ["grid", "lat", "out"].indexOf(part);
+        if (at !== -1) {
+            this.mode.grid[at] = value;
         }
     }
 
@@ -4145,6 +4142,9 @@ class Puzzle {
     maketext_gmpfile() {
         var text = "";
         var header = document.getElementById("savetextarea_pp").value;
+        // caneff: the board's size is on Puzzle, not in Penpa+'s New grid boxes (#917)
+        const row_size = this.ny;
+        const col_size = this.nx;
 
         // Puzzle Choice
         if (header != "") {
@@ -4215,12 +4215,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -4294,12 +4290,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -4371,12 +4363,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -4448,12 +4436,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -4528,12 +4512,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Black and White Circles
@@ -4578,12 +4558,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -4634,12 +4610,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Tapa clues
@@ -4722,12 +4694,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Slitherlink clues
@@ -4773,12 +4741,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Yajilin Clues
@@ -4863,12 +4827,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Nurikabe clues
@@ -4910,13 +4870,9 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
                 var allowed_styles = [1, 8, 3, 4]; // Dark Grey, Grey, Light Grey, Black
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Cave clues
@@ -4968,12 +4924,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -5031,12 +4983,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Given Digits
@@ -5088,12 +5036,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 //Given Digits
@@ -5149,12 +5093,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Black and White Circles
@@ -5207,12 +5147,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given Digits
@@ -5255,12 +5191,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 text += 'aaabbbccc\n' +
@@ -5364,12 +5296,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + ' 0' + '\n';
 
                 // Regions
@@ -5440,12 +5368,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 if (header === "lits") {
                     text += col_size + ' ' + row_size + '\n';
@@ -5489,12 +5413,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 text += col_size + ' ' + row_size + '\n';
 
@@ -5546,12 +5466,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 text += col_size + '\n';
 
@@ -5639,12 +5555,8 @@ class Puzzle {
                     'Solving Times:\n' +
                     'Status:\n';
 
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
 
                 text += (parseInt(col_size) - 2) + '\n';
 
@@ -5716,12 +5628,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += col_size + ' ' + row_size + '\n';
 
                 // Given clues
@@ -5836,12 +5744,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
                 text += col_size + ' ' + row_size + ' 1' + '\n';
 
                 // Regions
@@ -5932,12 +5836,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += (parseInt(col_size) - 1) + ' ' + (parseInt(row_size) - 1) + ' 4' + '\n';
 
                 // Given clues
@@ -6029,16 +5929,12 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
                 var aboveclues;
                 var leftclues;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
-                aboveclues = document.getElementById("nb_space1").value; // over space
-                leftclues = document.getElementById("nb_space3").value; // left space
+                aboveclues = this.space[0]; // over space
+                leftclues = this.space[2]; // left space
                 text += (parseInt(col_size - leftclues)) + ' ' + (parseInt(row_size - aboveclues)) + '\n';
 
                 // Row clues
@@ -6113,12 +6009,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += (parseInt(col_size) - 1) + ' ' + (parseInt(row_size) - 1) + '\n';
 
                 // Given Digits
@@ -6178,12 +6070,8 @@ class Puzzle {
                     'Solution:\n' +
                     'Solving Times:\n' +
                     'Status:\n';
-                var row_size;
-                var col_size;
 
                 // Grid Size
-                row_size = document.getElementById("nb_size2").value;
-                col_size = document.getElementById("nb_size1").value;
                 text += (parseInt(col_size) - 1) + ' ' + (parseInt(row_size) - 1) + '\n';
 
                 // Given Digits
@@ -6281,8 +6169,6 @@ class Puzzle {
             } else if (header === "killersudoku" || header === "ks") {
 
                 // Grid Size
-                row_size = this.ny;
-                col_size = this.nx;
 
                 text += 'Author:\n' +
                     'Genre: Killer Sudoku\n' +
@@ -13155,8 +13041,8 @@ class Puzzle {
         }
 
         // Data check passed, proceed
-        let r_start = parseInt(document.getElementById("nb_space1").value, 10); // over white space
-        let c_start = parseInt(document.getElementById("nb_space3").value, 10); // left white space
+        let r_start = this.space[0]; // over white space
+        let c_start = this.space[2]; // left white space
 
         // if user has defined the starting cell then use that
         if (document.getElementById("firstcell_row").value !== "") {
@@ -13219,8 +13105,8 @@ class Puzzle {
 
     export_clues(size) {
         let outputstring = "";
-        let r_start = parseInt(document.getElementById("nb_space1").value, 10); // over white space
-        let c_start = parseInt(document.getElementById("nb_space3").value, 10); // left white space
+        let r_start = this.space[0]; // over white space
+        let c_start = this.space[2]; // left white space
 
         // if user has defined the starting cell then use that
         if (document.getElementById("firstcell_row").value !== "") {

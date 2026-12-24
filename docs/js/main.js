@@ -1657,7 +1657,12 @@ onload = function() {
             case "nb_lat2_lb":
             case "nb_out1_lb":
             case "nb_out2_lb":
-                pu.mode_grid(e.target.id.slice(0, -3));
+                {
+                    // e.g. `nb_grid2_lb`: the radio `nb_grid2`, the part `grid`, the value `2`
+                    const radio = e.target.id.slice(0, -3);
+                    document.getElementById(radio).checked = true;
+                    pu.mode_grid(radio.slice("nb_".length, -1), radio.slice(-1));
+                }
                 e.preventDefault();
                 break;
             case "closeBtn_nb1":

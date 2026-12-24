@@ -14,6 +14,8 @@
 //
 // `STACK_PLANTS`, for the history stacks a link holds, are caught by `live/link-stacks.live.mjs`.
 //
+// `NEW_GRID_PLANTS`, for the readers of the New grid state on Puzzle, are caught by `live/new-grid-state.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -1359,5 +1361,146 @@ export const STACK_PLANTS = [
     find: 'this.mmode === "solve" ? ["command_redo"] :',
     replace: 'false ? ["command_redo"] :',
     case: 'a clone link on a solve page'
+  }
+]
+
+// Planted bugs in the readers of the New grid state on Puzzle, each caught by the `scenario` of `live/new-grid-state.live.mjs` it names.
+export const NEW_GRID_PLANTS = [
+  {
+    id: 'a-link-loses-the-white-space',
+    bug: 'a reopened grid has no white space',
+    file: 'general.js',
+    find: 'space: [0, 1, 2, 3].map(i => parseInt(parsedSpaces[i], 10)),',
+    replace: 'space: [0, 0, 0, 0],',
+    scenario: 'a Square grid with white space and dashed lines round trip'
+  },
+  {
+    id: 'a-square-grid-drops-its-white-space',
+    bug: 'a new Square grid is made without its white space',
+    file: 'general.js',
+    find: 'pu.space = [space1, space2, space3, space4];',
+    replace: '',
+    scenario: 'a Square grid with white space and dashed lines round trip'
+  },
+  {
+    id: 'a-link-loses-the-sudoku-options',
+    bug: 'a reopened Sudoku forgets its options',
+    file: 'general.js',
+    find: 'sudoku: [11, 12, 13, 14].map(i => Number(rtext_para[i] === "1"))',
+    replace: 'sudoku: [0, 0, 0, 0]',
+    scenario: 'a 6x6 Sudoku with outside clues and both diagonals round trip'
+  },
+  {
+    id: 'a-new-sudoku-forgets-its-options',
+    bug: 'a new Sudoku keeps no options',
+    file: 'general.js',
+    find: 'pu.sudoku = [...form.sudoku];',
+    replace: '',
+    scenario: 'a 4x4 Sudoku with top and left clues round trip'
+  },
+  {
+    id: 'a-sudoku-has-no-outside-ring',
+    bug: 'outside clues make no ring',
+    file: 'general.js',
+    find: 'var space = [1, 1, 1, 1];',
+    replace: 'var space = [0, 0, 0, 0];',
+    scenario: 'a 6x6 Sudoku with outside clues and both diagonals round trip'
+  },
+  {
+    id: 'a-kakuro-takes-no-white-space',
+    bug: 'a new Kakuro loses the white space',
+    file: 'general.js',
+    find: 'pu.space = [...form.space];',
+    replace: 'pu.space = [1, 1, 1, 1];',
+    scenario: 'a Kakuro grid round trip'
+  },
+  {
+    id: 'a-hexagon-loses-its-white-space',
+    bug: 'a new Hexagon loses its white space',
+    file: 'general.js',
+    find: 'pu = new Puzzle_hex(n0, n0, size);\n                pu.space = [space1];',
+    replace: 'pu = new Puzzle_hex(n0, n0, size);',
+    scenario: 'a Hexagon grid with white space round trip'
+  },
+  {
+    id: 'a-triangle-loses-its-border',
+    bug: 'a new Triangle loses its border',
+    file: 'general.js',
+    find: 'pu.space = [space1, space2];',
+    replace: '',
+    scenario: 'a Triangle grid with a border and cut corners round trip'
+  },
+  {
+    id: 'a-pyramid-loses-its-border',
+    bug: 'a new Pyramid loses its border',
+    file: 'general.js',
+    find: 'pu = new Puzzle_pyramid(n0, n0, size);\n                pu.space = [space1];',
+    replace: 'pu = new Puzzle_pyramid(n0, n0, size);',
+    scenario: 'a Pyramid grid with a border round trip'
+  },
+  {
+    id: 'a-penrose-link-loses-the-asymmetry',
+    bug: 'a reopened Penrose grid takes the default asymmetry',
+    file: 'general.js',
+    find: 'form.rotational = parseInt(rtext_para[11], 10);',
+    replace: '',
+    scenario: 'a Penrose grid round trip'
+  },
+  {
+    id: 'a-penrose-grid-takes-no-seed',
+    bug: 'a new Penrose grid ignores the seed',
+    file: 'class_uniform.js',
+    find: 'this.sudoku = [rotational, variation, 0, 0]; // caneff: (#917)',
+    replace: 'this.sudoku = [rotational, 0.1, 0, 0];',
+    scenario: 'a Penrose grid round trip'
+  },
+  {
+    id: 'a-reset-drops-the-white-space',
+    bug: 'drawing the board again drops the white space',
+    file: 'class_square.js',
+    find: 'this.centerlist = [] //reset centerlist to match the margins',
+    replace: 'this.space = [0, 0, 0, 0];\n        this.centerlist = [] //reset centerlist to match the margins',
+    scenario: 'a redrawn board keeps its white space'
+  },
+  {
+    id: 'sudoku-text-ignores-the-white-space',
+    bug: 'Sudoku text loads over the outside clues',
+    file: 'class_p.js',
+    handler: 'load_clues',
+    find: 'let r_start = this.space[0]; // over white space\n        let c_start = this.space[2]; // left white space\n\n        // if user',
+    replace: 'let r_start = 0;\n        let c_start = 0;\n\n        // if user',
+    scenario: 'Sudoku text loads inside the white space'
+  },
+  {
+    id: 'the-export-swaps-the-size',
+    bug: 'the Puzzle Sorter export swaps rows and columns',
+    file: 'class_p.js',
+    find: 'const row_size = this.ny;',
+    replace: 'const row_size = this.nx;',
+    scenario: 'the Puzzle Sorter export takes the board\'s size'
+  },
+  {
+    id: 'a-grid-choice-is-not-kept',
+    bug: 'a grid line choice is not kept',
+    file: 'class_p.js',
+    find: 'this.mode.grid[at] = value;',
+    replace: '',
+    scenario: 'a grid line label picks the line'
+  },
+  {
+    id: 'a-label-leaves-its-radio',
+    bug: 'a grid line label leaves its radio unticked',
+    file: 'main.js',
+    find: 'document.getElementById(radio).checked = true;',
+    replace: '',
+    scenario: 'a grid line label picks the line'
+  },
+  {
+    id: 'a-puzz-link-import-loses-the-ring',
+    bug: 'a puzz.link skyscraper import has no white space',
+    file: 'puzzlink.js',
+    find: 'pu = new Puzzle_square(cols + 2, rows + 2, size);\n            pu.space = [1, 1, 1, 1]; // caneff: the white space is on Puzzle (#917)\n            setupProblem(pu, "sudoku");',
+    replace: 'pu = new Puzzle_square(cols + 2, rows + 2, size);\n            setupProblem(pu, "sudoku");',
+    scenario: 'a puzz.link import sets its white space'
   }
 ]

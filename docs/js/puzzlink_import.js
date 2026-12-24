@@ -8,27 +8,22 @@
 // eslint-disable-next-line no-unused-vars -- called from other scripts
 function import_puzzlink (url) {
   const previous = pu
-  const space_ids = ['nb_space1', 'nb_space2', 'nb_space3', 'nb_space4']
-  const space = space_ids.map(id => document.getElementById(id).value)
   const tab_settings = UserSettings.tab_settings
   const source = previous.share_info.source
-  const restoreInputs = () => {
-    space_ids.forEach((id, i) => { document.getElementById(id).value = space[i] })
-    previous.share_info.source = source
-  }
+  const restoreSource = () => { previous.share_info.source = source }
   try {
     puzzlink_check_size(url)
     decode_puzzlink(url)
     if (pu !== previous) {
       return true
     }
-    // decode_puzzlink shows its own error and keeps the board for a grid that is too big and a genre it lacks, but still zeroes the inputs and sets Source
-    restoreInputs()
+    // decode_puzzlink shows its own error and keeps the board for a grid that is too big and a genre it lacks, but still sets Source
+    restoreSource()
     return false
   } catch (e) {
-    // decode_puzzlink has already swapped in the new board, zeroed the grid-size inputs and resized the canvas
+    // decode_puzzlink has already swapped in the new board and resized the canvas
     pu = previous
-    restoreInputs()
+    restoreSource()
     UserSettings.tab_settings = tab_settings
     pu.reset_frame()
     panel_pu.draw_panel()

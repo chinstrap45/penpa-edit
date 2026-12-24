@@ -16,12 +16,7 @@ class Puzzle_square extends Puzzle {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        this.space = [
-            parseInt(document.getElementById("nb_space1").value, 10),
-            parseInt(document.getElementById("nb_space2").value, 10),
-            parseInt(document.getElementById("nb_space3").value, 10),
-            parseInt(document.getElementById("nb_space4").value, 10)
-        ];
+        this.space = [0, 0, 0, 0]; // caneff: make_class and the puzz.link decoder set it (#917)
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,
@@ -184,12 +179,6 @@ class Puzzle_square extends Puzzle {
     reset_frame() {
         this.corner_table = [];
         this.create_point();
-        this.space = [
-            parseInt(document.getElementById("nb_space1").value, 10),
-            parseInt(document.getElementById("nb_space2").value, 10),
-            parseInt(document.getElementById("nb_space3").value, 10),
-            parseInt(document.getElementById("nb_space4").value, 10)
-        ];
 
         this.centerlist = []
         for (var j = 2; j < this.ny0 - 2; j++) {
@@ -4233,17 +4222,6 @@ class Puzzle_sudoku extends Puzzle_square {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        this.sudoku = [Number(document.getElementById("nb_sudoku1").checked),
-            Number(document.getElementById("nb_sudoku2").checked),
-            Number(document.getElementById("nb_sudoku3").checked),
-            Number(document.getElementById("nb_sudoku4").checked)
-        ];
-        this.space = [
-            parseInt(document.getElementById("nb_space1").value, 10),
-            parseInt(document.getElementById("nb_space2").value, 10),
-            parseInt(document.getElementById("nb_space3").value, 10),
-            parseInt(document.getElementById("nb_space4").value, 10)
-        ];
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,
@@ -4325,12 +4303,7 @@ class Puzzle_kakuro extends Puzzle_square {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        this.space = [
-            parseInt(document.getElementById("nb_space1").value, 10),
-            parseInt(document.getElementById("nb_space2").value, 10),
-            parseInt(document.getElementById("nb_space3").value, 10),
-            parseInt(document.getElementById("nb_space4").value, 10)
-        ];
+        this.space = [0, 0, 0, 0]; // caneff: make_class and the puzz.link decoder set it (#917)
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,

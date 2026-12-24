@@ -1265,13 +1265,12 @@
     return null
   }
 
-  // The grid types the Setter page's New grid offers, with the fields of Penpa+'s own New grid dialog each takes (`nb_*`, general.js `make_class`).
+  // The grid types the Setter page's New grid offers, with the fields Penpa+'s own New grid dialog offers for each.
   // A field is `{ key, label, kind: 'number' | 'choice' | 'toggle', value }`, plus `min` and `max` (and `step` for a number that need not be whole) or
   // `options: [[value, label]]`. A type is
-  // `{ label, fields, refusal(values), write(values) }`: `refusal` is the message for values the fields alone cannot refuse, `write` puts them in Penpa+'s boxes.
+  // `{ label, fields, refusal(values), form(values) }`: `refusal` is the message for values the fields alone cannot refuse, `form` gives them as
+  // `make_class` takes them.
   const numberField = (key, label, value, min, max) => ({ key, label, kind: 'number', value, min, max })
-  const SUDOKU_SIZE_BOXES = { 8: 'nb_sudoku6', 6: 'nb_sudoku5', 4: 'nb_sudoku8' }
-  const SUDOKU_CLUE_BOXES = { all: 'nb_sudoku2', topLeft: 'nb_sudoku3' }
   // The largest columns and rows `make_class` takes on a Square or Kakuro grid, and the largest side on any other (its `gridmax`), which is
   // also the most white space Penpa+'s boxes take.
   const SQUARE_SIDE_MAX = 100
@@ -1280,7 +1279,7 @@
   const spaceField = (key, label) => numberField(key, label, 0, 0, SIDE_MAX)
   const countField = (key, label) => numberField(key, label, 10, 1, SQUARE_SIDE_MAX)
   // A grid whose only field is its side: the Cube and the six uniform tilings.
-  const sideType = (label, value) => ({ label, fields: [sideField(value)], refusal: () => null, write: (v) => writeBoxes({ nb_size1: v.side }) })
+  const sideType = (label, value) => ({ label, fields: [sideField(value)], refusal: () => null, form: (v) => ({ size1: v.side }) })
   // The Triangle and the Pyramid take a border of less than a third of the side.
   const borderRefusal = (v) => v.border * 3 >= v.side ? 'The white space border has to be less than a third of the side.' : null
   const GRID_TYPES = {
@@ -1297,7 +1296,7 @@
       refusal: (v) => (v.spaceOver + v.spaceUnder >= v.rows || v.spaceLeft + v.spaceRight >= v.columns)
         ? 'The white space has to leave at least one row and one column of the grid.'
         : null,
-      write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows, nb_space1: v.spaceOver, nb_space2: v.spaceUnder, nb_space3: v.spaceLeft, nb_space4: v.spaceRight })
+      form: (v) => ({ size1: v.columns, size2: v.rows, space: [v.spaceOver, v.spaceUnder, v.spaceLeft, v.spaceRight] })
     },
     sudoku: {
       label: 'Sudoku',
@@ -1308,38 +1307,35 @@
         { key: 'diagonalUp', label: 'Diagonal from top right to bottom left', kind: 'toggle', value: false }
       ],
       refusal: () => null,
-      write: (v) => writeBoxes({
-        nb_sudoku1: v.diagonalDown,
-        nb_sudoku4: v.diagonalUp,
-        ...Object.fromEntries(Object.entries(SUDOKU_CLUE_BOXES).map(([clues, box]) => [box, v.outsideClues === clues])),
-        ...Object.fromEntries(Object.entries(SUDOKU_SIZE_BOXES).map(([size, box]) => [box, v.size === Number(size)]))
+      form: (v) => ({
+        sudoku: [v.diagonalDown, v.outsideClues === 'all', v.outsideClues === 'topLeft', v.diagonalUp].map(Number),
+        sudoku_size: v.size
       })
     },
     hex: {
       label: 'Hexagon',
       fields: [sideField(5), spaceField('space', 'White space on each side')],
       refusal: (v) => v.space >= v.side ? 'The white space has to be less than the side.' : null,
-      write: (v) => writeBoxes({ nb_size1: v.side, nb_space1: v.space })
+      form: (v) => ({ size1: v.side, space: [v.space] })
     },
     tri: {
       label: 'Triangle',
       fields: [sideField(6), spaceField('border', 'White space border'), spaceField('cutCorners', 'Cut corners')],
       refusal: borderRefusal,
-      write: (v) => writeBoxes({ nb_size1: v.side, nb_space1: v.border, nb_space2: v.cutCorners })
+      form: (v) => ({ size1: v.side, space: [v.border, v.cutCorners] })
     },
     pyramid: {
       label: 'Pyramid',
       fields: [sideField(6), spaceField('border', 'White space border')],
       refusal: borderRefusal,
-      write: (v) => writeBoxes({ nb_size1: v.side, nb_space1: v.border })
+      form: (v) => ({ size1: v.side, space: [v.border] })
     },
     iso: sideType('Cube', 5),
     kakuro: {
       label: 'Kakuro',
       fields: [countField('columns', 'Columns'), countField('rows', 'Rows')],
       refusal: () => null,
-      // Puzzle_kakuro reads the white space boxes too, which would hold the last grid's.
-      write: (v) => writeBoxes({ nb_size1: v.columns, nb_size2: v.rows, nb_space1: 0, nb_space2: 0, nb_space3: 0, nb_space4: 0 })
+      form: (v) => ({ size1: v.columns, size2: v.rows, space: [0, 0, 0, 0] })
     },
     tetrakis_square: sideType('Tetrakis square', 4),
     truncated_square: sideType('Truncated square', 4),
@@ -1356,19 +1352,7 @@
         { ...numberField('seed', 'Tiling seed', 0.1, 0.001, 0.999), step: 0.001 }
       ],
       refusal: (v) => v.asymmetry >= v.order ? 'Rotational asymmetry has to be less than the order.' : null,
-      write: (v) => writeBoxes({ nb_size1: v.side, nb_size2: v.order, nb_penrose1: v.asymmetry, nb_penrose2: v.seed })
-    }
-  }
-
-  // Penpa+'s New grid boxes, by id: a checkbox takes a boolean, the rest a value.
-  function writeBoxes (values) {
-    for (const [id, value] of Object.entries(values)) {
-      const box = document.getElementById(id)
-      if (typeof value === 'boolean') {
-        box.checked = value
-      } else {
-        box.value = value
-      }
+      form: (v) => ({ size1: v.side, size2: v.order, rotational: v.asymmetry, variation: v.seed })
     }
   }
 
@@ -1559,14 +1543,14 @@
     // The Setter page's New grid: makes a grid of `type` the way Penpa+'s New grid dialog does, from `values` (the `key`s of that type's fields; one left out
     // takes the field's value), and opens it as a new Saved puzzles entry, so the open puzzle stays as its own, reloading the page on it.
     // Resolves `{ created: false, message }` and leaves the open puzzle for values it refuses.
-    // MVP gap: writes the boxes of Penpa+'s New grid dialog and calls `create_newboard()`, then reloads on the link that makes.
+    // MVP gap: calls Penpa+'s `create_newboard`, then reloads on the link that makes.
     async newGrid (type, values = {}) {
       boardCanvas()
       requireSetterPage('newGrid')
       if (!Object.hasOwn(GRID_TYPES, type)) {
         throw new RangeError(`engine.newGrid: no grid type ${String(type)}`)
       }
-      const { fields, refusal, write } = GRID_TYPES[type]
+      const { fields, refusal, form } = GRID_TYPES[type]
       const unknown = Object.keys(values).filter((key) => !fields.some((field) => field.key === key))
       if (unknown.length > 0) {
         throw new RangeError(`engine.newGrid: ${type} has no field ${unknown.join(', ')}`)
@@ -1579,11 +1563,10 @@
       // Saved first, so the puzzle open now is kept as it is when the new one takes the page.
       await SavedPuzzles.whenWritten()
       UserSettings.gridtype = type
-      write(given)
       resetPuzzleFields()
       const before = pu
       // A grid made here has Penpa+'s own cell size, which every link of it writes (#883); the reload refits the board to the window.
-      withFields(UserSettings, { _displaysize: PENPA_NORMAL_CELL_SIZE }, () => create_newboard())
+      withFields(UserSettings, { _displaysize: PENPA_NORMAL_CELL_SIZE }, () => create_newboard(type, form(given)))
       if (pu === before) {
         throw new Error(`engine.newGrid: Penpa+ made no ${type} grid from ${JSON.stringify(given)}`)
       }
