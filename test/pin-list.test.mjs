@@ -74,6 +74,19 @@ describe('colours', () => {
     const list = newList([], { pins: [A], colours: { 'line/1': -2, 'sudoku/1': 'x' } })
     assert.equal(list.colourNumber(A), 0)
   })
+
+  for (const colours of [null, 'red', { 'line/1': 1.5, 'line/2': 'x', 'sudoku/1': -1 }]) {
+    it(`gives each pin a number of its own whatever a stored value holds: ${JSON.stringify(colours)}`, () => {
+      const list = newList([], { pins: [A, B, C], colours })
+      assert.deepEqual([A, B, C].map(list.colourNumber), [0, 1, 2])
+    })
+  }
+
+  it('gives every one of many pins its own colour', () => {
+    const tools = Array.from({ length: MANY }, (_, i) => tool('symbol', `s${i}`))
+    const list = createPinList({ tools, saved: null, seed: () => tools })
+    assert.equal(new Set(tools.map((t) => pinPaint(list.colourNumber(t)).colour)).size, MANY)
+  })
 })
 
 describe('loading', () => {
@@ -216,6 +229,26 @@ describe('the wheel', () => {
   it('drops what a notch carried: the trackpad sum before it does not count towards the next step', () => {
     const wheel = createWheel()
     assert.deepEqual([60, 120, 60].map((d, i) => wheel.steps(event(d, i * 10))), [0, 1, 0])
+  })
+
+  it('counts five notches of 120 as five steps, carrying nothing over', () => {
+    const wheel = createWheel()
+    assert.deepEqual(Array.from({ length: 5 }, (_, i) => wheel.steps(event(120, i * 10))), [1, 1, 1, 1, 1])
+  })
+
+  it('counts one event of 3 lines as a notch', () => {
+    assert.equal(createWheel().steps(event(3, 0, 1)), 1)
+  })
+
+  it('makes one step of 100 px of small deltas and none of 60', () => {
+    const wheel = createWheel()
+    const steps = Array.from({ length: 10 }, (_, i) => wheel.steps(event(10, i * 10)))
+    assert.deepEqual(steps, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+  })
+
+  it('starts a new sum when the direction changes', () => {
+    const wheel = createWheel()
+    assert.deepEqual([60, -50, -50].map((d, i) => wheel.steps(event(d, i * 10))), [0, 0, -1])
   })
 
   it('never caps a run of notches', () => {

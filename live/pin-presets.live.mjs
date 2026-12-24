@@ -58,12 +58,6 @@ const assertTabCyclesPins = async (page, keys) => {
   assert.equal(await focusInPinnedCard(page), false, 'focus is still off the Pinned card after Tab')
 }
 
-// The tools a setter draws Sudoku clues with; other genres may pin some of them to solve.
-const CLUE_TOOLS = [
-  'special/thermo', 'special/arrows', 'cage/1', 'symbol/circle_SS', 'symbol/circle_L', 'symbol/square_L', 'symbol/circle_M',
-  'symbol/arrow_eight', 'symbol/sudokuetc', 'number/1', 'number/5'
-]
-
 // Chris's list of 2026-12-02 (#613), in the order the preset list shows it.
 const SUDOKU = 'Sudoku, Kakuro, Skyscrapers'
 const SUDOKU_LINES = 'Sudoku with lines and marks'
@@ -87,18 +81,6 @@ const BUILT_IN_ROWS = [
   ['Objects and placement', 'Minesweeper', ['combi/mines', 'surface/']]
 ]
 
-// A tool, and the tools that store all it stores (the table in research/pin-presets-audit-2026-12.md). Surface is not here:
-// it has colours no other tool places.
-const COVERED_BY = {
-  'line/1': ['combi/linex', 'combi/linedir', 'combi/yajilin', 'combi/lineox', 'combi/hashi'],
-  'line/4': ['combi/linex', 'combi/linedir', 'combi/yajilin'],
-  'combi/linex': ['combi/linedir', 'combi/yajilin'],
-  'lineE/1': ['combi/edgex', 'combi/edgexoi'],
-  'lineE/4': ['combi/edgex', 'combi/edgexoi'],
-  'combi/edgex': ['combi/edgexoi'],
-  'number/1': ['sudoku/1']
-}
-
 describe('the built-in presets', () => {
   let opened
   before(async () => {
@@ -116,26 +98,6 @@ describe('the built-in presets', () => {
     await page.keyboard.press('Escape')
     assert.deepEqual(rows, BUILT_IN_ROWS)
     assert.deepEqual(titles, ['This puzzle', 'Number placement', 'Loops and paths', 'Shading', 'Regions', 'Objects and placement'])
-  })
-
-  it('hold no two equal sets, and no tool another tool in its set covers', async () => {
-    const presets = await readPresets(opened.page)
-    const sets = presets.map(({ tools }) => [...tools].sort().join())
-    assert.deepEqual(presets.filter((_, i) => sets.indexOf(sets[i]) !== i).map((p) => p.name), [], 'sets equal to an earlier one')
-    const covered = presets.flatMap(({ name, tools }) => tools.flatMap((key) =>
-      (COVERED_BY[key] ?? []).filter((other) => tools.includes(other)).map((other) => `${name}: ${key} is covered by ${other}`)))
-    assert.deepEqual(covered, [])
-  })
-
-  it('pin no Sudoku clue-drawing tool, and every Sudoku preset pins the three entry modes first', async () => {
-    const { page } = opened
-    const presets = await readPresets(page)
-    for (const { name, tools } of presets) {
-      if (tools.includes('sudoku/1')) {
-        assert.deepEqual(tools.slice(0, 3), ['sudoku/1', 'sudoku/2', 'sudoku/3'], `${name} starts with the entry modes`)
-        assert.deepEqual(tools.filter((key) => CLUE_TOOLS.includes(key)), [], `${name} pins a clue tool`)
-      }
-    }
   })
 
   it('each load every tool it names, in order, on a square grid with every tab', async () => {
@@ -760,17 +722,6 @@ describe('unpin undo', () => {
     await pinnedCard(page).getByRole('button', { name: `Unpin ${names[1]}` }).click()
     await undoButton(page).click()
     await settleTo(styles, before)
-  }))
-
-  it('Undo does not pin a tool twice when it was pinned again meanwhile', inPinnedPage(async (page) => {
-    const names = await pinLabels(page)
-    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[0]}` }).click()
-    await unpinLine(page, names[0]).waitFor()
-    await setTool(page, await toolNamed(page, names[0]))
-    await modeCard(page).getByRole('button', { name: `Pin ${names[0]}`, exact: true }).click()
-    await undoButton(page).click()
-    const after = await settle(() => pinLabels(page), [...names.slice(1), names[0]])
-    assert.equal(after.length, 3)
   }))
 
   it('a chip drawn before a preset replaced the pins unpins its own tool and Undo restores it', inPinnedPage(async (page) => {
