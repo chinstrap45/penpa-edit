@@ -28,11 +28,11 @@ describe('node live/run-narrowed.mjs --list', () => {
 
   it('names a changed live file, and the live files that import a changed live/ module', () => {
     const { dir, git } = scratchRepo()
-    writeFileSync(join(dir, 'live/page.mjs'), '// one\n')
+    writeFileSync(join(dir, 'live/page.mjs'), 'void 1\n')
     writeFileSync(join(dir, PINS), "import './page.mjs'\n")
     git('add', '-A')
     git('commit', '-q', '-m', 'pins imports page')
-    writeFileSync(join(dir, 'live/page.mjs'), '// two\n')
+    writeFileSync(join(dir, 'live/page.mjs'), 'void 2\n')
     assert.deepEqual(listed(dir, '--changed', 'dev').lines, ['npm run lint', 'npm test', PINS])
     git('checkout', '-q', '--', 'live/page.mjs')
     writeFileSync(join(dir, UI), '// two\n')
@@ -44,7 +44,7 @@ describe('node live/run-narrowed.mjs --list', () => {
     writeFileSync(join(dir, PINS), "import './gone.mjs'\n")
     git('add', '-A')
     git('commit', '-q', '-m', 'pins imports a missing module')
-    writeFileSync(join(dir, 'live/page.mjs'), '// two\n')
+    writeFileSync(join(dir, 'live/page.mjs'), 'void 2\n')
     const { lines, said } = listed(dir, '--changed', 'dev')
     assert.deepEqual(lines, ['npm run lint', 'npm test', ENGINE, PINS, UI])
     assert.match(said, /change detection failed/)
@@ -82,7 +82,7 @@ function runnableRepo () {
 describe('node live/run-narrowed.mjs', () => {
   it('runs the lint and the unit tests, then only the live files for the change', () => {
     const { dir, env, ran } = runnableRepo()
-    appendFileSync(join(dir, PINS), '// two\n')
+    appendFileSync(join(dir, PINS), 'void 2\n')
     const out = run(dir, ['--changed', 'dev'], env)
     assert.equal(out.status, 0, out.stdout + out.stderr)
     assert.equal(readFileSync(env.FAKE_NPM_LOG, 'utf8').trim(), 'run lint\ntest')

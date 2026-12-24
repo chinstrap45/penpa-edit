@@ -12,7 +12,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
+import { chooseLiveFiles, isCommentOnly, LOCAL_HELPER_MAX, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
@@ -266,7 +266,7 @@ const list = (dir, ...args) => listedBy(RUN_LIVE, dir, ...args)
 describe('node live/run-live.mjs', () => {
   it('runs every live file but the safety net for an edit under docs/ui/, and says why', () => {
     const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/ui/pins.js'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [PINS])
     assert.match(said, /all on the skip list/)
@@ -274,7 +274,7 @@ describe('node live/run-live.mjs', () => {
 
   it('lists the files longest first, a file with no time before them all (#879)', () => {
     const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'live/zzz-new.live.mjs'), '// new\n')
+    writeFileSync(join(dir, 'live/zzz-new.live.mjs'), 'void 3\n')
     assert.deepEqual(list(dir).lines, ['live/zzz-new.live.mjs', ENGINE, PINS, UI])
   })
 
@@ -284,7 +284,7 @@ describe('node live/run-live.mjs', () => {
     writeFileSync(join(dir, PINS), "import './helper.mjs'\n")
     git('add', '-A')
     git('commit', '-q', '-m', 'helper')
-    writeFileSync(join(dir, 'live/helper.mjs'), '// two\n')
+    writeFileSync(join(dir, 'live/helper.mjs'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'HEAD')
     assert.deepEqual(lines, [PINS])
     assert.match(said, /live\/helper\.mjs picked 1/)
@@ -296,7 +296,7 @@ describe('node live/run-live.mjs', () => {
     writeFileSync(join(dir, PINS), "import './missing.mjs'\n")
     git('add', '-A')
     git('commit', '-q', '-m', 'helper')
-    writeFileSync(join(dir, 'live/helper.mjs'), '// two\n')
+    writeFileSync(join(dir, 'live/helper.mjs'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'HEAD')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /change detection failed .*missing\.mjs.*: the full set/)
@@ -304,7 +304,7 @@ describe('node live/run-live.mjs', () => {
 
   it('runs the full set for an edit to a script the page loads, and names it', () => {
     const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/js/class_p.js'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /docs\/js\/class_p\.js is an input of the engine side/)
@@ -312,7 +312,7 @@ describe('node live/run-live.mjs', () => {
 
   it('runs every live file but the engine side\'s for an edit to a script the page does not load', () => {
     const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/js/engine_bridge.js'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [PINS, UI])
     assert.match(said, /docs\/js\/engine_bridge\.js is off the skip list and no changed file is an input/)
@@ -320,7 +320,7 @@ describe('node live/run-live.mjs', () => {
 
   it('reads the page as the change leaves it: a script added to it reaches the engine side', () => {
     const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/js/engine_bridge.js'), 'void 2\n')
     writeFileSync(join(dir, 'docs/index.html'), '<script>load(["./js/class_p.js", "./js/engine_bridge.js"])</script>\n')
     assert.match(list(dir, '--base', 'dev').said, /is an input of the engine side/)
   })
@@ -330,15 +330,15 @@ describe('node live/run-live.mjs', () => {
     writeFileSync(join(dir, FUZZ_FILE), '// one\n')
     git('add', '-A')
     git('commit', '-q', '-m', 'fuzz')
-    writeFileSync(join(dir, 'docs/js/new.js'), '// new\n')
+    writeFileSync(join(dir, 'docs/js/new.js'), 'void 3\n')
     assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
-    writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/js/class_p.js'), 'void 2\n')
     assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, FUZZ_FILE, PINS, UI])
   })
 
   it('counts an untracked file as changed', () => {
     const { dir } = scratchRepo()
-    writeFileSync(join(dir, 'docs/js/new.js'), '// new\n')
+    writeFileSync(join(dir, 'docs/js/new.js'), 'void 3\n')
     const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /docs\/js\/new\.js is an input of the engine side/)
@@ -361,7 +361,7 @@ describe('node live/run-live.mjs', () => {
   it('does not count a workspace\'s symlinked node_modules as changed', () => {
     const { dir } = scratchRepo()
     symlinkSync(tmpdir(), join(dir, 'node_modules'))
-    writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/ui/pins.js'), 'void 2\n')
     assert.deepEqual(list(dir, '--base', 'dev').lines, [PINS])
   })
 
@@ -375,7 +375,7 @@ describe('node live/run-live.mjs', () => {
   it('runs the full set when the page cannot be read, and says why', () => {
     const { dir } = scratchRepo()
     rmSync(join(dir, 'docs/index.html'))
-    writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
+    writeFileSync(join(dir, 'docs/ui/pins.js'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'dev')
     assert.deepEqual(lines, [ENGINE, PINS, UI])
     assert.match(said, /change detection failed .*docs\/index\.html.*: the full set/)
@@ -406,6 +406,98 @@ describe('node live/run-live.mjs', () => {
   it('lists only its own part with --part', () => {
     const { dir } = scratchRepo()
     assert.deepEqual(list(dir, '--part', '3/3').lines, [PINS])
+  })
+})
+
+describe('isCommentOnly (#984)', () => {
+  it('takes blank and comment lines of a file type with a marker', () => {
+    assert.equal(isCommentOnly('live/a.mjs', ['// x', '  /* y', ' * z', ' */', '']), true)
+    assert.equal(isCommentOnly('a.sh', ['# x']), true)
+    assert.equal(isCommentOnly('a.yml', ['  # x']), true)
+    assert.equal(isCommentOnly('a.html', ['<!-- x -->']), true)
+  })
+
+  it('takes a line of code with a trailing comment as code', () => {
+    assert.equal(isCommentOnly('live/a.mjs', ['// x', 'const a = 1 // y']), false)
+    assert.equal(isCommentOnly('a.html', ['<p>x</p> <!-- y -->']), false)
+    assert.equal(isCommentOnly('a.html', ['<!-- opens']), false)
+  })
+
+  it('never takes a file type with no marker, or a change of no line', () => {
+    assert.equal(isCommentOnly('a.py', ['# x']), false)
+    assert.equal(isCommentOnly('live/a.mjs', []), false)
+  })
+})
+
+describe('node live/run-live.mjs and comment-only changes (#984)', () => {
+  const commentChange = (dir, path) => writeFileSync(join(dir, path), '// two\n')
+
+  for (const [name, path] of [['live/settle.mjs', 'live/settle.mjs'], ['live/page.mjs', 'live/page.mjs'], ['docs/js/class_p.js', 'docs/js/class_p.js']]) {
+    for (const flags of [[], ['--local']]) {
+      it(`selects no live file for a comment-only change to ${name}${flags.length ? ' locally' : ''}, and names it`, () => {
+        const { dir, git } = scratchRepo()
+        writeFileSync(join(dir, path), '// one\n')
+        git('add', '-A')
+        git('commit', '-q', '-m', 'comment base')
+        commentChange(dir, path)
+        const { lines, said } = list(dir, '--base', 'HEAD', ...flags)
+        assert.deepEqual(lines, [])
+        assert.match(said, new RegExp(`comment-only, counted as unchanged: ${path.replace('.', '\\.')}`))
+      })
+    }
+  }
+
+  it('counts a line of code with a trailing comment as a change', () => {
+    const { dir } = scratchRepo()
+    writeFileSync(join(dir, 'docs/js/class_p.js'), 'one() // note\n')
+    assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
+  })
+
+  it('counts a comment-only file beside a code change only for the code', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'docs/js/class_p.js'), '// one\n')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'comment base')
+    commentChange(dir, 'docs/js/class_p.js')
+    writeFileSync(join(dir, 'docs/ui/pins.js'), 'void 9\n')
+    const { lines, said } = list(dir, '--base', 'HEAD')
+    assert.deepEqual(lines, [PINS])
+    assert.match(said, /comment-only, counted as unchanged: docs\/js\/class_p\.js/)
+  })
+})
+
+describe('node live/run-live.mjs --local and a widely imported helper (#984)', () => {
+  const withImporters = (count) => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'live/helper.mjs'), 'void 1\n')
+    for (let i = 0; i < count; i++) writeFileSync(join(dir, `live/imp${i}.live.mjs`), "import './helper.mjs'\n")
+    git('add', '-A')
+    git('commit', '-q', '-m', 'importers')
+    writeFileSync(join(dir, 'live/helper.mjs'), 'void 2\n')
+    return dir
+  }
+
+  it('adds none of the importers of a helper over the limit, and says it is left to CI with the count', () => {
+    const dir = withImporters(LOCAL_HELPER_MAX + 1)
+    const { lines, said } = list(dir, '--base', 'HEAD', '--local')
+    assert.deepEqual(lines, [])
+    assert.match(said, new RegExp(`left to CI.*live/helper\\.mjs \\(${LOCAL_HELPER_MAX + 1} importers\\)`))
+  })
+
+  it('still adds the importers of a helper at the limit', () => {
+    const dir = withImporters(LOCAL_HELPER_MAX)
+    assert.equal(list(dir, '--base', 'HEAD', '--local').lines.length, LOCAL_HELPER_MAX)
+  })
+
+  it('still adds every changed live test file beside a helper over the limit', () => {
+    const dir = withImporters(LOCAL_HELPER_MAX + 1)
+    writeFileSync(join(dir, 'live/imp0.live.mjs'), "import './helper.mjs'\nvoid 5\n")
+    assert.deepEqual(list(dir, '--base', 'HEAD', '--local').lines, ['live/imp0.live.mjs'])
+  })
+
+  it('leaves CI\'s selection for the same helper change unchanged', () => {
+    const dir = withImporters(LOCAL_HELPER_MAX + 1)
+    assert.equal(list(dir, '--base', 'HEAD').lines.length, LOCAL_HELPER_MAX + 1)
   })
 })
 
