@@ -21,8 +21,8 @@ export function orAnswerLinkInPage ({ filled }) {
     pu.pu_a.surface[cells[0]] = 1
     pu.pu_a.symbol[cells[1]] = [2, 'square_LL', 1]
   }
-  document.getElementById('sol_or_surface').checked = true
-  document.getElementById('sol_or_square').checked = true
+  pu.answer_check.add('sol_or_surface')
+  pu.answer_check.add('sol_or_square')
   const url = pu.maketext_solve_solution()
   return { query: url.slice(url.indexOf('#')), shaded }
 }

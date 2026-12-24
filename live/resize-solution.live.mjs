@@ -50,7 +50,7 @@ function defineHelpers ({ gridSize }) {
     document.getElementById('nb_size2').value = gridSize
     create_newboard()
     $('#genre_tags_opt').val([tag]).trigger('change')
-    for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
+    pu.answer_check.clear()
   }
 }
 
@@ -60,7 +60,7 @@ function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] 
   const edge = (x, y) => `${pu.point[cell(x, y)].surround[1]},${pu.point[cell(x, y)].surround[2]}`
   // eslint-disable-next-line no-new-func -- reads the marks from the page's own script text
   const marks = new Function('return ' + marksSource)()
-  for (const id of boxes) document.getElementById(id).checked = true
+  for (const id of boxes) pu.answer_check.add(id)
   const blank = JSON.stringify(pu.make_solution())
   for (const name of names) marks[name](pu.pu_a, cell, edge)
   const first = pu.make_solution()
@@ -72,7 +72,7 @@ function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] 
 
 function edgesAfterResizeInPage ({ tag, resize: [method, sign] }) {
   newBoard(tag)
-  document.getElementById('sol_loopedge').checked = true
+  pu.answer_check.add('sol_loopedge')
   pu.make_solution()
   pu[method](sign)
   const cell = (x, y) => pu.conflicts.xy_to_index(x, y)

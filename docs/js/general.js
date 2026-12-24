@@ -1216,8 +1216,7 @@ function panel_onoff() {
 }
 
 function can_use_lite() {
-    let user_choices = getValues('mode_choices');
-    return (user_choices.length > 0 || UserSettings.tab_settings.length > 0);
+    return pu.tab_set.length > 0;
 }
 
 function advancecontrol_toggle() {
@@ -1241,13 +1240,12 @@ function advancecontrol_onoff(loadtype = "new") {
         // Remove the mode break line again
         document.getElementById("mode_break").classList.add('is_hidden');
         document.getElementById("mode_txt_space").classList.add('is_hidden');
-        advancecontrol_off(loadtype);
+        advancecontrol_off();
     }
 }
 
-function advancecontrol_off(loadtype) {
-    // Check for this only for first time when loading url
-    var user_choices = (loadtype === "url") ? UserSettings.tab_settings : getValues('mode_choices');
+function advancecontrol_off() {
+    var user_choices = pu.tab_set;
 
     if (PenpaUI.liteModeButton) {
         PenpaUI.liteModeButton.innerText = PenpaText.get('disable_penpa_lite');
@@ -1962,9 +1960,6 @@ async function import_url(urlstring) {
         }
 
         document.getElementById("modal-load").style.display = 'none';
-        if (UserSettings.tab_settings > 0) {
-            selectBox.setValue(UserSettings.tab_settings);
-        }
     } else if (urlstring.match(/\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/)) {
         // caneff: a failed import keeps the dialog open (#18)
         if (import_puzzlink(urlstring)) {
@@ -2119,7 +2114,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     if (rtext_para[21]) {
         let data = decrypt_data(rtext_para[21])
         pu.bg_image_data = JSON.parse(data);
-        pu.load_bg_image_attrs();
+        pu.update_bg_image_url(pu.bg_image_data.url ?? '');
     }
 
     // version save
@@ -2161,38 +2156,14 @@ async function load(urlParam, type = 'url', origurl = null) {
 
     // Tab settings
     if (rtext[6]) {
-        UserSettings.tab_settings = JSON.parse(rtext[6]);
+        pu.tab_set = JSON.parse(rtext[6]);
 
         // Advance Control Setting
         // Do this only for latest version 2.25.17 and above
         // if (pu.version[0] >= 2 && pu.version[1] >= 25 && pu.version[2] >= 17) {
-        if (UserSettings.tab_settings.length > 0) {
+        if (pu.tab_set.length > 0) {
             // document.getElementById('advance_button').value = "1";
             advancecontrol_onoff("url");
-
-            if (type.includes('local')) {
-                var tabSelect = document.querySelector('ul.multi');
-                var tabOptions = UserSettings.tab_settings;
-                if (tabSelect) {
-                    for (var child of tabSelect.children) {
-                        if (!child.dataset.value) {
-                            continue;
-                        }
-
-                        if (tabOptions.includes(child.dataset.value)) {
-                            if (!child.classList.contains('active')) {
-                                child.click();
-                            }
-                        } else {
-                            if (child.classList.contains('active')) {
-                                child.click();
-                            }
-                        }
-                    }
-                    // caneff: each click above reset the Tab set to the list's order; the link's order is the one the pins seed from (#281)
-                    UserSettings.tab_settings = tabOptions;
-                }
-            }
         }
     }
 
@@ -2358,12 +2329,7 @@ async function load(urlParam, type = 'url', origurl = null) {
             }
 
             if (rtext[8]) {
-                // set the answer check settings
-                var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck");
-                var answersetting = JSON.parse(rtext[8]);
-                for (var i = 0; i < settingstatus.length; i++) {
-                    settingstatus[i].checked = answersetting[settingstatus[i].id];
-                }
+                pu.load_answer_check(false, JSON.parse(rtext[8])); // set the answer check settings
             }
 
             if (rtext[9] && rtext[9].indexOf("comp") !== -1) { // Competitive mode
@@ -2371,12 +2337,7 @@ async function load(urlParam, type = 'url', origurl = null) {
             }
         } else {
             if (rtext[7]) {
-                // set the answer check settings
-                var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck");
-                var answersetting = JSON.parse(rtext[7]);
-                for (var i = 0; i < settingstatus.length; i++) {
-                    settingstatus[i].checked = answersetting[settingstatus[i].id];
-                }
+                pu.load_answer_check(false, JSON.parse(rtext[7])); // set the answer check settings
             }
             // Populate Constraints list
             if (pu.gridtype === "square" || pu.gridtype === "sudoku" || pu.gridtype === "kakuro") {
@@ -2440,12 +2401,7 @@ async function load(urlParam, type = 'url', origurl = null) {
             set_solvemodetitle();
         }
         if (rtext[7]) {
-            // set the answer check settings
-            var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck");
-            var answersetting = JSON.parse(rtext[7]);
-            for (var i = 0; i < settingstatus.length; i++) {
-                settingstatus[i].checked = answersetting[settingstatus[i].id];
-            }
+            pu.load_answer_check(false, JSON.parse(rtext[7])); // set the answer check settings
         }
         if (rtext[9] && rtext[9].indexOf("comp") !== -1) { // Competitive mode
             set_contestmode();
@@ -2458,15 +2414,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     // answerchecking settings for "OR"
     if (rtext[16] && rtext[16] !== "") { // for some reason old links had 16th entry as empty
         // set the answer check settings
-        var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck_or");
-        var answersetting = JSON.parse(rtext[16]);
-        for (var i = 0; i < settingstatus.length; i++) {
-            settingstatus[i].checked = answersetting[settingstatus[i].id];
-        }
-        if (pu.multisolution) {
-            set_answer_setting_table_to('or');
-            document.getElementById('or_tmp').checked = true;
-        }
+        pu.load_answer_check(true, JSON.parse(rtext[16]));
     }
 
     document.getElementById("nb_grid" + pu.mode.grid[0]).checked = true;
@@ -3321,4 +3269,4 @@ if (!String.prototype.startsWith) {
             return this.substring(pos, pos + search.length) === search;
         }
     });
-}
+}

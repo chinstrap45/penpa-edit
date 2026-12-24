@@ -709,7 +709,7 @@ onload = function() {
         }
 
         if (key === "Tab" || key === "Enter") {
-            let user_choices = UserSettings.tab_settings;
+            let user_choices = pu.tab_set;
             if (user_choices.length !== 0) {
                 if (previous_length != user_choices.length) {
                     previous_length = user_choices.length;
@@ -2061,9 +2061,12 @@ onload = function() {
         document.getElementById('modal-bg-image').style.display = 'block';
     });
 
-    document.getElementById("bg_image_url").addEventListener('change', () => pu.update_bg_image_url());
-    for (let v of ['x', 'y', 'width', 'height', 'opacity', 'foreground', 'mask_white', 'threshold'])
-        document.getElementById("bg_image_" + v).addEventListener('change', () => pu.update_bg_image_attrs());
+    const bg_image_box = (v) => document.getElementById("bg_image_" + v);
+    bg_image_box("url").addEventListener('change', () => pu.update_bg_image_url(bg_image_box("url").value));
+    const bg_image_fields = ['x', 'y', 'width', 'height', 'opacity', 'foreground', 'mask_white', 'threshold'];
+    const bg_image_values = () => Object.fromEntries(bg_image_fields.map(v => [v, bg_image_box(v).type === 'checkbox' ? bg_image_box(v).checked : bg_image_box(v).value]));
+    for (let v of bg_image_fields)
+        bg_image_box(v).addEventListener('change', () => pu.update_bg_image_attrs(bg_image_values()));
 
     PenpaUI.initPenpaLite();
 
@@ -2227,7 +2230,8 @@ onload = function() {
     }
 
     document.getElementById("mode_choices").onchange = function() {
-        UserSettings.tab_settings = getValues('mode_choices');
+        pu.tab_set = getValues('mode_choices');
+        UserSettings.chosen_tab_set = pu.tab_set;
 
         if (can_use_lite()) {
             PenpaUI.liteModeButton.disabled = false;
@@ -2237,7 +2241,7 @@ onload = function() {
 
             if (currentState === "disable") {
                 advancecontrol_on(); // First display back everything
-                advancecontrol_off("new"); // apply new choices for penpa lite
+                advancecontrol_off(); // apply new choices for penpa lite
             }
         } else {
             // Dynamically updating the display of modes based on tab setting changes
@@ -2357,4 +2361,4 @@ function clear_storage_all() {
         html: '<h2 class="info">' + PenpaText.get('local_storage_cleared') + '</h2>',
         icon: 'info'
     });
-}
+}

@@ -8,6 +8,8 @@
 //
 // `SHARE_PLANTS`, for the readers of the Share fields, are caught by `live/share-fields.live.mjs`.
 //
+// `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -16,7 +18,7 @@
 // rather than by a recording, so `npm run measure` does not hunt them.
 import { readFile } from 'node:fs/promises'
 import { Script } from 'node:vm'
-import { jsRequest } from './page.mjs'
+import { jsRequest, openPenpa } from './page.mjs'
 import { readExpected, readRecording } from './recordings.mjs'
 import { methodStart, replay } from './replay.mjs'
 
@@ -475,6 +477,16 @@ export function plantIn (source, plant) {
   return planted
 }
 
+// What `act` does on a page opened on `query`, with `plant` in place of its file if one is given.
+export async function withPlanted (browser, plant, query, act, options = {}) {
+  const { context, page } = await openPenpa(browser, query, { served: true, setup: plant && await plantSetup(plant), ...options })
+  try {
+    return await act(page)
+  } finally {
+    await context.close()
+  }
+}
+
 export async function plantSetup (plant, dir = 'js', request = jsRequest(plant.file)) {
   const body = plantIn(await readFile(new URL(`${dir}/${plant.file}`, DOCS), 'utf8'), plant)
   return (context) => context.route(request, (route) => route.fulfill({ contentType: 'text/javascript', body }))
@@ -922,5 +934,330 @@ export const TABLE_PLANTS = [
     find: "symbol: [[1, 'behind lines'], [2, 'in front of lines']],",
     replace: "symbol: [[1, 'in front of lines'], [2, 'behind lines']],",
     scenario: 'names'
+  }
+]
+
+// Planted bugs in the readers of the answer check, the background, the orientation and the Tab set on Puzzle, each caught by the
+// `scenario` of `live/form-fields.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
+export const FIELD_PLANTS = [
+  {
+    id: 'a-new-board-drops-the-answer-check',
+    bug: 'a new board loses the answer check',
+    file: 'class_p.js',
+    find: 'this.answer_check = new Set(globalThis.pu?.answer_check);',
+    replace: 'this.answer_check = new Set();',
+    scenario: 'a new board keeps the answer check'
+  },
+  {
+    id: 'a-link-drops-the-answer-check',
+    bug: 'a link does not tick its answer check',
+    file: 'class_p.js',
+    find: 'ticked[id] ? this.answer_check.add(id) : this.answer_check.delete(id)',
+    replace: 'this.answer_check.delete(id)',
+    scenario: 'one answer check round trip'
+  },
+  {
+    id: 'an-answer-check-is-written-empty',
+    bug: 'a link writes no ticked box',
+    file: 'class_p.js',
+    find: 'map(id => [id, this.answer_check.has(id)])',
+    replace: 'map(id => [id, false])',
+    scenario: 'one answer check round trip'
+  },
+  {
+    id: 'a-several-check-reads-as-one',
+    bug: 'a Several answers check is read as One answer',
+    file: 'class_p.js',
+    find: 'this.multisolution = none_and && this.answer_check_ticked(true).length > 0;',
+    replace: 'this.multisolution = false;',
+    scenario: 'several answers check round trip'
+  },
+  {
+    id: 'the-popup-lists-no-layer',
+    bug: 'the check popup lists no One answer layer',
+    file: 'class_p.js',
+    find: 'for (const id of this.answer_check_ticked(false)) {',
+    replace: 'for (const id of []) {',
+    scenario: 'the check popup lists the ticked layers'
+  },
+  {
+    id: 'a-new-grid-keeps-the-answer-check',
+    bug: 'a new grid starts with the last puzzle\'s answer check',
+    file: 'engine_bridge.js',
+    find: 'pu.answer_check.clear()',
+    replace: '',
+    scenario: 'a puzzle of its own starts unchecked'
+  },
+  {
+    id: 'a-link-loses-the-background',
+    bug: 'a link does not load its image',
+    file: 'general.js',
+    find: 'pu.update_bg_image_url(pu.bg_image_data.url ?? \'\');',
+    replace: 'pu.update_bg_image_url(\'\');',
+    scenario: 'background round trip'
+  },
+  {
+    id: 'the-background-form-writes-nothing',
+    bug: 'the Edit Background form\'s numbers are lost',
+    file: 'main.js',
+    find: 'pu.update_bg_image_attrs(bg_image_values())',
+    replace: 'pu.update_bg_image_attrs({})',
+    scenario: 'the Edit Background form writes the puzzle'
+  },
+  {
+    id: 'the-background-form-loses-the-address',
+    bug: 'the Edit Background form\'s address is lost',
+    file: 'main.js',
+    find: 'pu.update_bg_image_url(bg_image_box("url").value)',
+    replace: 'pu.update_bg_image_url(\'\')',
+    scenario: 'the Edit Background form writes the puzzle'
+  },
+  {
+    id: 'any-orientation-is-taken',
+    bug: 'a direction that does not exist is stored',
+    file: 'class_p.js',
+    find: 'if (Puzzle.ORIENTATIONS.includes(direction)) {',
+    replace: 'if (direction) {',
+    scenario: 'an unknown orientation is refused'
+  },
+  {
+    id: 'no-orientation-is-taken',
+    bug: 'no direction is stored',
+    file: 'class_p.js',
+    find: 'if (Puzzle.ORIENTATIONS.includes(direction)) {',
+    replace: 'if (false) {',
+    scenario: 'orientation round trip'
+  },
+  {
+    id: 'a-new-board-drops-the-tab-set',
+    bug: 'a new board loses the Tab set',
+    file: 'class_p.js',
+    find: 'this.tab_set = globalThis.pu?.tab_set ?? [];',
+    replace: 'this.tab_set = [];',
+    scenario: 'a new board keeps the tab set'
+  },
+  {
+    id: 'a-link-drops-the-tab-set',
+    bug: 'a link does not write its Tab set',
+    file: 'class_p.js',
+    find: 'text += JSON.stringify(this.tab_set)',
+    replace: 'text += JSON.stringify([])',
+    scenario: 'tab set round trip'
+  },
+  {
+    id: 'a-link-does-not-load-the-tab-set',
+    bug: 'a link does not load its Tab set',
+    file: 'general.js',
+    find: 'pu.tab_set = JSON.parse(rtext[6]);',
+    replace: 'pu.tab_set = [];',
+    scenario: 'tab set round trip'
+  },
+  {
+    id: 'a-link-does-not-hide-other-tools',
+    bug: 'a link\'s Tab set hides nothing',
+    file: 'general.js',
+    find: 'var user_choices = pu.tab_set;',
+    replace: 'var user_choices = [];',
+    scenario: 'a link with a tab set hides the other tools'
+  },
+  {
+    id: 'the-tab-box-writes-nothing',
+    bug: 'the Tab settings box does not set the Tab set',
+    file: 'main.js',
+    find: 'pu.tab_set = getValues(\'mode_choices\');',
+    replace: '',
+    scenario: 'the Tab settings box and the Tab key use the puzzle\'s set'
+  },
+  {
+    id: 'the-tab-key-has-no-set',
+    bug: 'the Tab key goes through no Tab set',
+    file: 'main.js',
+    find: 'let user_choices = pu.tab_set;',
+    replace: 'let user_choices = [];',
+    scenario: 'the Tab settings box and the Tab key use the puzzle\'s set'
+  },
+  {
+    id: 'the-surface-box-is-not-read',
+    bug: 'ticking the surface box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_surface")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-square-box-is-not-read',
+    bug: 'ticking the square box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_square")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopline-box-is-not-read',
+    bug: 'ticking the loopline box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_loopline")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopedge-box-is-not-read',
+    bug: 'ticking the loopedge box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_loopedge")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-wall-box-is-not-read',
+    bug: 'ticking the wall box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_wall")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-number-box-is-not-read',
+    bug: 'ticking the number box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_number")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-circle-box-is-not-read',
+    bug: 'ticking the circle box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_circle")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-tri-box-is-not-read',
+    bug: 'ticking the tri box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_tri")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-arrow-box-is-not-read',
+    bug: 'ticking the arrow box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_arrow")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-star-box-is-not-read',
+    bug: 'ticking the star box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_star")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-tent-box-is-not-read',
+    bug: 'ticking the tent box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_tent")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-math-box-is-not-read',
+    bug: 'ticking the math box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_math")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-akari-box-is-not-read',
+    bug: 'ticking the akari box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_akari")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-mine-box-is-not-read',
+    bug: 'ticking the mine box alone checks nothing',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_mine")',
+    replace: 'false',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-surface_exact-option-is-not-read',
+    bug: 'the surface_exact option is ignored',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_surface_exact");',
+    replace: 'false;',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopline_exact-option-is-not-read',
+    bug: 'the loopline_exact option is ignored',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_loopline_exact");',
+    replace: 'false;',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopedge_exact-option-is-not-read',
+    bug: 'the loopedge_exact option is ignored',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_loopedge_exact");',
+    replace: 'false;',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-ignoreloopline-option-is-not-read',
+    bug: 'the ignoreloopline option is ignored',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_ignoreloopline");',
+    replace: 'false;',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-ignoreborder-option-is-not-read',
+    bug: 'the ignoreborder option is ignored',
+    file: 'class_p.js',
+    find: 'this.answer_check.has("sol_ignoreborder");',
+    replace: 'false;',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-battleship-box-is-not-read',
+    bug: 'ticking the battleship box alone checks nothing',
+    file: 'class_p.js',
+    find: 'case "battleship_B":\n                        if (this.answer_check.has("sol_battleship") || checkall) {',
+    replace: 'case "battleship_B":\n                        if (checkall) {',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'both-columns-read-as-several',
+    bug: 'a One answer box does not win over a Several answers one',
+    file: 'class_p.js',
+    find: 'const none_and = this.answer_check_ticked(false).length === 0;',
+    replace: 'const none_and = true;',
+    scenario: 'a One answer box wins over a Several answers one'
+  },
+  {
+    id: 'any-box-is-ticked',
+    bug: 'an unknown answer check box is taken',
+    file: 'engine_bridge.js',
+    find: 'if (unknown.length > 0) {\n        throw new RangeError(`engine.setAnswerCheck',
+    replace: 'if (false) {\n        throw new RangeError(`engine.setAnswerCheck',
+    scenario: 'an unknown box is refused'
+  },
+  {
+    id: 'a-save-takes-the-links-tab-set',
+    bug: 'a save keeps the open link\'s Tab set as the setter\'s own',
+    file: 'settings.js',
+    find: 'store.settings.tab_settings = this.chosen_tab_set',
+    replace: 'store.settings.tab_settings = pu.tab_set',
+    scenario: 'a link\'s tab set is not saved as the setter\'s own'
   }
 ]

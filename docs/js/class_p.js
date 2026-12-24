@@ -95,6 +95,17 @@ COMPRESS_SUB = [
 const LINEDIR_EDGE_PRESSED = 57; // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet (#768)
 
 class Puzzle {
+    // caneff: the boxes of the answer check, `sol_*` for One answer and `sol_or_*` for Several answers, in the order of Penpa+'s table,
+    // which a link's JSON and a Several answers solution follow (#916)
+    static ANSWER_CHECK_BOXES = [
+        'sol_surface_exact', 'sol_or_surface_exact', 'sol_surface', 'sol_or_surface', 'sol_number', 'sol_or_number',
+        'sol_loopline_exact', 'sol_loopline', 'sol_ignoreloopline', 'sol_or_loopline_exact', 'sol_or_loopline',
+        'sol_loopedge_exact', 'sol_loopedge', 'sol_ignoreborder', 'sol_or_loopedge_exact', 'sol_or_loopedge',
+        'sol_wall', 'sol_or_wall', 'sol_square', 'sol_or_square', 'sol_circle', 'sol_or_circle', 'sol_tri',
+        'sol_or_tri', 'sol_arrow', 'sol_or_arrow', 'sol_math', 'sol_or_math', 'sol_battleship', 'sol_or_battleship',
+        'sol_tent', 'sol_or_tent', 'sol_star', 'sol_or_star', 'sol_akari', 'sol_or_akari', 'sol_mine', 'sol_or_mine'
+    ];
+
     constructor(gridtype) {
         this.gridtype = gridtype;
         this.resol = 2.5; //window.devicePixelRatio || 1;
@@ -196,6 +207,10 @@ class Puzzle {
         this.rules = "";
         // caneff: the Share fields' text (#915); a new puzzle keeps the last one's, since a new board is the same document
         this.share_info = { title: "", author: "", source: "", rules: "", message: "", solver: "", ...globalThis.pu?.share_info };
+        // caneff: the ticked boxes of the answer check (#916), which a new board keeps as it does the Share fields
+        this.answer_check = new Set(globalThis.pu?.answer_check);
+        // caneff: the Tab set the links carry, by Penpa+'s English mode names (#920), which a new board keeps too
+        this.tab_set = globalThis.pu?.tab_set ?? [];
         this.gridmax = {
             'square': 100,
             'hex': 20,
@@ -1245,8 +1260,6 @@ class Puzzle {
                 parts[0] = translate_fn(parts[0]);
                 return parts.join(",");
             };
-            let settingstatus_or = document.getElementById("answersetting").getElementsByClassName("solcheck_or");
-
             if (!this.multisolution) {
                 let sol = JSON.parse(this.solution);
                 for (let sol_count in sol) {
@@ -1289,51 +1302,48 @@ class Puzzle {
                 let sol_count = -1; // as list indexing starts at 0
 
                 // loop through and check which "OR" settings are selected
-                for (let m = 0; m < settingstatus_or.length; m++) {
-                    if (settingstatus_or[m].checked) {
+                for (const id of this.answer_check_ticked(true)) {
+                    // incrementing solution count by 1
+                    sol_count++;
 
-                        // incrementing solution count by 1
-                        sol_count++;
-
-                        // Extracting the checkbox id. First 7 chracters "sol_or_" are sliced.
-                        let sol_id = settingstatus_or[m].id.slice(7);
-                        switch (sol_id) {
-                            case "surface":
-                            case "surface_exact": // caneff: entries are [cell, color...]
-                            case "number":
-                            case "math": // caneff: "cell,value" like number
-                                for (let i in sol[sol_count]) {
-                                    sol[sol_count][i] = translate_solution_cell(sol[sol_count][i]);
-                                }
-                                break;
-                            case "loopline":
-                            case "loopline_exact": // caneff: exact answers hold "a,b,style" like loopline
-                            case "loopedge":
-                            case "loopedge_exact": // caneff: exact answers hold "a,b,style" like loopedge
-                            case "wall":
-                                for (let i in sol[sol_count]) {
-                                    let parts = sol[sol_count][i].split(",");
-                                    parts[0] = translate_fn(parts[0]);
-                                    parts[1] = translate_fn(parts[1]);
-                                    sol[sol_count][i] = parts.join(",");
-                                }
-                                break;
-                            case "square":
-                            case "circle":
-                            case "tri":
-                            case "arrow":
-                            case "battleship":
-                            case "tent":
-                            case "star":
-                            case "akari":
-                            case "mine":
-                                for (let i in sol[sol_count]) {
-                                    sol[sol_count][i] = translate_fn(sol[sol_count][i]).toString();
-                                }
-                                break;
-                        }
-                        sol[sol_count].sort();
+                    // Extracting the checkbox id. First 7 chracters "sol_or_" are sliced.
+                    let sol_id = id.slice(7);
+                    switch (sol_id) {
+                        case "surface":
+                        case "surface_exact": // caneff: entries are [cell, color...]
+                        case "number":
+                        case "math": // caneff: "cell,value" like number
+                            for (let i in sol[sol_count]) {
+                                sol[sol_count][i] = translate_solution_cell(sol[sol_count][i]);
+                            }
+                            break;
+                        case "loopline":
+                        case "loopline_exact": // caneff: exact answers hold "a,b,style" like loopline
+                        case "loopedge":
+                        case "loopedge_exact": // caneff: exact answers hold "a,b,style" like loopedge
+                        case "wall":
+                            for (let i in sol[sol_count]) {
+                                let parts = sol[sol_count][i].split(",");
+                                parts[0] = translate_fn(parts[0]);
+                                parts[1] = translate_fn(parts[1]);
+                                sol[sol_count][i] = parts.join(",");
+                            }
+                            break;
+                        case "square":
+                        case "circle":
+                        case "tri":
+                        case "arrow":
+                        case "battleship":
+                        case "tent":
+                        case "star":
+                        case "akari":
+                        case "mine":
+                            for (let i in sol[sol_count]) {
+                                sol[sol_count][i] = translate_fn(sol[sol_count][i]).toString();
+                            }
+                            break;
                     }
+                    sol[sol_count].sort();
                 }
             }
         }
@@ -1757,10 +1767,11 @@ class Puzzle {
         this.set_custom_color(name);
     }
 
+    // caneff: the directions Number mode can write in, in the order of Penpa+'s Orientation buttons (#919)
+    static ORIENTATIONS = ['R', 'UR', 'U', 'UL', 'L', 'DL', 'D', 'DR'];
+
     set_orientation(direction) {
-        let input_name = "rot_" + direction;
-        if (document.getElementById(input_name)) {
-            document.getElementById(input_name).checked = true;
+        if (Puzzle.ORIENTATIONS.includes(direction)) {
             this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][2] = direction;
         }
     }
@@ -2021,8 +2032,7 @@ class Puzzle {
         var text = JSON.stringify(list) + "\n";
 
         // Copy the tab selector modes
-        let user_choices = UserSettings.tab_settings;
-        text += JSON.stringify(user_choices) + "\n";
+        text += JSON.stringify(this.tab_set) + "\n";
 
         return text;
     }
@@ -2055,12 +2065,7 @@ class Puzzle {
         type = type || ""; // blank or "_or"
 
         // save answer check settings
-        var settingstatus = document.getElementById("answersetting").getElementsByClassName("solcheck" + type);
-        var answersetting = {};
-        for (var i = 0; i < settingstatus.length; i++) {
-            answersetting[settingstatus[i].id] = !!(settingstatus[i].checked);
-        }
-        return answersetting;
+        return Object.fromEntries(this.answer_check_boxes(type === "_or").map(id => [id, this.answer_check.has(id)]));
     }
 
     __export_solcheck_shared() {
@@ -2405,56 +2410,41 @@ class Puzzle {
         return text_head + "&q=" + puzzle_info + "&r=" + replay;
     }
 
+    // caneff: the boxes of one column of the answer check, `or` the Several answers one (#916)
+    answer_check_boxes(or) {
+        return Puzzle.ANSWER_CHECK_BOXES.filter(id => id.startsWith('sol_or_') === or);
+    }
+
+    answer_check_ticked(or) {
+        return this.answer_check_boxes(or).filter(id => this.answer_check.has(id));
+    }
+
+    // caneff: sets one column as a link's JSON says it, a box it does not name being unticked (#916)
+    load_answer_check(or, ticked) {
+        this.answer_check_boxes(or).forEach(id => ticked[id] ? this.answer_check.add(id) : this.answer_check.delete(id));
+    }
+
     checkall_status() {
-        // See if user selected any particular setting
-        let answersetting = document.getElementById("answersetting");
-        let settingstatus_and = answersetting.getElementsByClassName("solcheck");
-        let settingstatus_or = answersetting.getElementsByClassName("solcheck_or");
-        let checkall = true;
-        this.multisolution = false;
-
-        // loop through and check if any "AND" settings are selected
-        for (var i = 0; i < settingstatus_and.length; i++) {
-            if (settingstatus_and[i].checked) {
-                checkall = false;
-                break;
-            }
-        }
-
-        // If checkall is still true, it means, no "AND" option was selected
-        if (checkall) {
-            // loop through and check if any "OR" settings are selected
-            for (var i = 0; i < settingstatus_or.length; i++) {
-                if (settingstatus_or[i].checked) {
-                    checkall = false;
-                    this.multisolution = true;
-                    break;
-                }
-            }
-        }
-
-        return checkall;
+        // See if user selected any particular setting; a "OR" one counts for multisolution only while no "AND" one is ticked
+        const none_and = this.answer_check_ticked(false).length === 0;
+        this.multisolution = none_and && this.answer_check_ticked(true).length > 0;
+        return none_and && !this.multisolution;
     }
 
     get_answercheck_settings() {
-        let answersetting = document.getElementById("answersetting");
-        let settingstatus_and = answersetting.getElementsByClassName("solcheck");
-        let settingstatus_or = answersetting.getElementsByClassName("solcheck_or");
         var answercheck_opt = [],
             message = "<b style=\"color:blue\">" + PenpaText.get('solution_checker_all') + "</b><ul>";
 
         // loop through and check if any "AND" settings are selected
         let prev_opt = "";
-        for (var i = 0; i < settingstatus_and.length; i++) {
-            if (settingstatus_and[i].checked) {
-                // ignore initial characters "sol_"
-                var opt = answercheck_opt_conversion[settingstatus_and[i].id.substring(4)];
-                if (opt.length !== 0 && opt != prev_opt) {
-                    answercheck_opt.push(opt);
-                    message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
-                }
-                prev_opt = opt;
+        for (const id of this.answer_check_ticked(false)) {
+            // ignore initial characters "sol_"
+            var opt = answercheck_opt_conversion[id.substring(4)];
+            if (opt.length !== 0 && opt != prev_opt) {
+                answercheck_opt.push(opt);
+                message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
             }
+            prev_opt = opt;
         }
         message += "</ul>";
 
@@ -2462,16 +2452,14 @@ class Puzzle {
         if (answercheck_opt.length === 0) {
             message = "<b style=\"color:blue\">" + PenpaText.get('solution_checker_one') + "</b><ul>";
             // loop through and check if any "OR" settings are selected
-            for (var i = 0; i < settingstatus_or.length; i++) {
-                if (settingstatus_or[i].checked) {
-                    // ignore initial characters "sol_or_"
-                    let opt = answercheck_opt_conversion[settingstatus_or[i].id.substring(7)];
-                    if (opt.length !== 0 && opt != prev_opt) {
-                        answercheck_opt.push(opt);
-                        message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
-                    }
-                    prev_opt = opt;
+            for (const id of this.answer_check_ticked(true)) {
+                // ignore initial characters "sol_or_"
+                let opt = answercheck_opt_conversion[id.substring(7)];
+                if (opt.length !== 0 && opt != prev_opt) {
+                    answercheck_opt.push(opt);
+                    message += "<li>" + PenpaText.get(`answer_check_${opt}`) + "</li>";
                 }
+                prev_opt = opt;
             }
             message += "</ul>";
         }
@@ -2661,12 +2649,12 @@ class Puzzle {
         let checkall = this.checkall_status();
 
         if (!this.multisolution) {
-            let surface_exact = document.getElementById("sol_surface_exact").checked;
-            let line_exact = document.getElementById("sol_loopline_exact").checked;
-            let edge_exact = document.getElementById("sol_loopedge_exact").checked;
+            let surface_exact = this.answer_check.has("sol_surface_exact");
+            let line_exact = this.answer_check.has("sol_loopline_exact");
+            let edge_exact = this.answer_check.has("sol_loopedge_exact");
 
-            let line_ignore = document.getElementById("sol_ignoreloopline").checked;
-            let edge_ignore = document.getElementById("sol_ignoreborder").checked;
+            let line_ignore = this.answer_check.has("sol_ignoreloopline");
+            let edge_ignore = this.answer_check.has("sol_ignoreborder");
 
             // 0 - shading
             // 1 - Line / FreeLine
@@ -2685,12 +2673,12 @@ class Puzzle {
 
             var pu = "pu_a";
 
-            if (document.getElementById("sol_surface").checked === true || surface_exact || checkall) {
+            if (this.answer_check.has("sol_surface") || surface_exact || checkall) {
                 sol[0] = this.get_surface_solution(surface_exact);
             }
 
             // Why on earth is this put in the same list as the surface information?
-            if (document.getElementById("sol_square").checked === true || checkall) {
+            if (this.answer_check.has("sol_square") || checkall) {
                 for (var i in this[pu].symbol) {
                     if (this[pu].symbol[i][0] === 2 && this[pu].symbol[i][1] === "square_LL") {
                         if (sol[0].indexOf(i) === -1) {
@@ -2700,12 +2688,12 @@ class Puzzle {
                 }
             }
 
-            if (document.getElementById("sol_loopline").checked === true ||
+            if (this.answer_check.has("sol_loopline") ||
                 line_exact || line_ignore || checkall) {
                 sol[1] = this.get_line_solution(line_ignore, line_exact);
             }
 
-            if (document.getElementById("sol_loopedge").checked === true ||
+            if (this.answer_check.has("sol_loopedge") ||
                 edge_exact || edge_ignore || checkall) {
                 // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
                 if (this.version_gt(2, 26, 20)) {
@@ -2717,7 +2705,7 @@ class Puzzle {
                 sol[2] = this.get_edge_solution(edge_ignore, edge_exact);
             }
 
-            if (document.getElementById("sol_wall").checked === true || checkall) {
+            if (this.answer_check.has("sol_wall") || checkall) {
                 for (var i in this[pu].wall) {
                     if (this[pu].wall[i] === 3) {
                         sol[3].push(i);
@@ -2725,7 +2713,7 @@ class Puzzle {
                 }
             }
 
-            if (document.getElementById("sol_number").checked === true || checkall) {
+            if (this.answer_check.has("sol_number") || checkall) {
                 for (var i in this[pu].number) {
                     if (this["pu_q"].number[i] && this["pu_q"].number[i][1] === 1 && (this["pu_q"].number[i][2] === "1" || this["pu_q"].number[i][2] === "10")) {
                         // (Black) and (Normal or L) in Problem mode then ignore
@@ -2785,49 +2773,49 @@ class Puzzle {
             for (var i in this[pu].symbol) {
                 switch (this[pu].symbol[i][1]) {
                     case "circle_M":
-                        if (document.getElementById("sol_circle").checked === true || checkall) {
+                        if (this.answer_check.has("sol_circle") || checkall) {
                             if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 2) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "A");
                             }
                         }
                         break;
                     case "tri":
-                        if (document.getElementById("sol_tri").checked === true || checkall) {
+                        if (this.answer_check.has("sol_tri") || checkall) {
                             if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "B");
                             }
                         }
                         break;
                     case "arrow_S":
-                        if (document.getElementById("sol_arrow").checked === true || checkall) {
+                        if (this.answer_check.has("sol_arrow") || checkall) {
                             if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 8) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "C");
                             }
                         }
                         break;
                     case "battleship_B":
-                        if (document.getElementById("sol_battleship").checked === true || checkall) {
+                        if (this.answer_check.has("sol_battleship") || checkall) {
                             if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 6) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "D");
                             }
                         }
                         break;
                     case "battleship_B+":
-                        if (document.getElementById("sol_battleship").checked === true || checkall) {
+                        if (this.answer_check.has("sol_battleship") || checkall) {
                             if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "D+");
                             }
                         }
                         break;
                     case "star": //any star
-                        if (document.getElementById("sol_star").checked === true || checkall) {
+                        if (this.answer_check.has("sol_star") || checkall) {
                             if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 3) {
                                 sol[5].push(i + "," + 1 + "E");
                             }
                         }
                         break;
                     case "tents":
-                        if (document.getElementById("sol_tent").checked === true || checkall) {
+                        if (this.answer_check.has("sol_tent") || checkall) {
                             if (this[pu].symbol[i][0] === 2) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "F");
                             }
@@ -2835,19 +2823,19 @@ class Puzzle {
                         break;
                     case "math":
                     case "math_G":
-                        if (document.getElementById("sol_math").checked === true || checkall) {
+                        if (this.answer_check.has("sol_math") || checkall) {
                             if (this[pu].symbol[i][0] === 2 || this[pu].symbol[i][0] === 3) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "G");
                             }
                         }
                         break;
                     case "sun_moon":
-                        if (document.getElementById("sol_akari").checked === true || checkall) {
+                        if (this.answer_check.has("sol_akari") || checkall) {
                             if (this[pu].symbol[i][0] === 3) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "H");
                             }
                         }
-                        if (document.getElementById("sol_mine").checked === true || checkall) {
+                        if (this.answer_check.has("sol_mine") || checkall) {
                             if (this[pu].symbol[i][0] === 4 || this[pu].symbol[i][0] === 5) {
                                 sol[5].push(i + "," + this[pu].symbol[i][0] + "I");
                             }
@@ -2866,10 +2854,8 @@ class Puzzle {
             var pu = "pu_a";
             var sol_count = -1; // as list indexing starts at 0
 
-            // Find all checkboxes in the OR mode that are checked, and get the modes for each
-            // by slicing out the first 7 characters ("sol_or_")
-            let settingstatus_or = [...document.getElementById("answersetting").getElementsByClassName("solcheck_or")];
-            settingstatus_or = settingstatus_or.filter(c => c.checked).map(c => c.id.slice(7));
+            // The modes of the ticked "OR" boxes, their ids without the first 7 characters ("sol_or_")
+            let settingstatus_or = this.answer_check_ticked(true).map(id => id.slice(7));
 
             // loop through and check which "OR" settings are selected
             for (let sol_id of settingstatus_or) {
@@ -12501,8 +12487,8 @@ class Puzzle {
     //   draw
     /////////////////////////////////
 
-    update_bg_image_url() {
-        this.bg_image_data.url = document.getElementById("bg_image_url").value;
+    update_bg_image_url(url) {
+        this.bg_image_data.url = url;
 
         this.bg_image_canvas = null;
 
@@ -12554,31 +12540,19 @@ class Puzzle {
         }
     }
 
-    update_bg_image_attrs() {
+    // caneff: `values` are the Background form's, as its boxes hold them: a number that does not parse is left out of the data (#918)
+    update_bg_image_attrs(values) {
         for (let v of ['x', 'y', 'width', 'height', 'opacity', 'threshold']) {
-            let value = parseInt(document.getElementById("bg_image_" + v).value);
+            let value = parseInt(values[v]);
 
             if (!Number.isNaN(value))
                 this.bg_image_data[v] = value;
             else
                 delete this.bg_image_data[v];
         }
-        this.bg_image_data.foreground = document.getElementById("bg_image_foreground").checked;
-        this.bg_image_data.mask_white = document.getElementById("bg_image_mask_white").checked;
+        this.bg_image_data.foreground = Boolean(values.foreground);
+        this.bg_image_data.mask_white = Boolean(values.mask_white);
         this.extract_bg_image_pixels();
-    }
-
-    load_bg_image_attrs() {
-        for (let v of ['url', 'x', 'y', 'width', 'height', 'opacity', 'threshold']) {
-            if (this.bg_image_data[v] !== undefined)
-                document.getElementById("bg_image_" + v).value = this.bg_image_data[v];
-        }
-        if (this.bg_image_data.foreground !== undefined)
-            document.getElementById("bg_image_foreground").value = this.bg_image_data.foreground;
-        if (this.bg_image_data.mask_white !== undefined)
-            document.getElementById("bg_image_mask_white").value = this.bg_image_data.mask_white;
-        // Trigger a reload of the image
-        this.update_bg_image_url();
     }
 
     // caneff: how many times the image's numbers are drawn larger than they are written, as the cell size has changed since (#874, #883)

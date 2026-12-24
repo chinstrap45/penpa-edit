@@ -1,5 +1,5 @@
 /* Penpa+'s settings. */
-/* global advancecontrol_onoff, getValues, infoMsg, panel_onoff, style_tag_cache, trans */
+/* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans */
 
 /* eslint-disable no-unused-vars */
 const THEME_LIGHT = 1
@@ -300,13 +300,14 @@ const UserSettings = {
     return this._gridtype
   },
 
-  _tab_settings: [],
+  // caneff: the Tab set this browser's user chose, which the settings keep; a link's own set is not one (#920)
+  chosen_tab_set: [],
+  // caneff: the Tab set is the open puzzle's, on Puzzle (#920); this name reads and writes it there.
   set tab_settings (newValue) {
-    newValue = newValue || []
-    this._tab_settings = newValue
+    pu.tab_set = newValue || []
   },
   get tab_settings () {
-    return this._tab_settings
+    return globalThis.pu?.tab_set ?? []
   },
 
   _color_theme: THEME_LIGHT,
@@ -527,7 +528,8 @@ const UserSettings = {
       this.gridtype_size.forEach((setting) => {
         store.settings[setting] = this[setting]
       })
-      store.settings.tab_settings = getValues('mode_choices')
+      // caneff: the set chosen here, not the open link's (#920)
+      store.settings.tab_settings = this.chosen_tab_set
     }
     settingsStore.write(store)
   },
@@ -545,6 +547,7 @@ const UserSettings = {
 
       if (saved.tab_settings !== undefined) {
         UserSettings.tab_settings = saved.tab_settings
+        this.chosen_tab_set = saved.tab_settings
         if (UserSettings.tab_settings.length > 0) {
           // document.getElementById('advance_button').value = "1";
           advancecontrol_onoff('url')
