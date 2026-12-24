@@ -2,12 +2,14 @@
 // else with smaller buttons, and only then cut short, the whole of it on hover), every top-bar button names itself on
 // hover, and the desk puts Rules over Mouse with no card over another and the right column in order down to the
 // desk's bottom. Read through bounding boxes and scroll sizes.
+// Nightly tier (#973); the heading clear of the controls at one laptop size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { BAR_PADDING_PX, BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
-import { barButton, cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
+import { barButton, cellSize, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
+import { itKeepsControlsClearOfHeading, linkFor, LONG_HEADING, overlapping, readBarInPage, TYPICAL_LAPTOP } from './sweep-cases.mjs'
 
 const browser = useBrowser()
 
@@ -29,26 +31,6 @@ const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RU
 const LONG_LINE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Line Normal'] }
 // Shape's Mouse rows stand taller than the card's least height at the left column's width, so Mouse is sized to them.
 const LONG_SHAPE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Shape'] }
-
-function readBarInPage () {
-  const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
-  const bar = document.querySelector('.ui-bar')
-  const heading = bar.querySelector('.ui-heading')
-  const title = heading.querySelector('.ui-title')
-  const author = heading.querySelector('.ui-author')
-  const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
-  return {
-    bar: rect(bar),
-    heading: rect(heading),
-    titleCut: title.scrollWidth > title.clientWidth,
-    titleWidth: title.getBoundingClientRect().width,
-    authorCut: author.scrollWidth > author.clientWidth,
-    authorWidth: author.getBoundingClientRect().width,
-    // The clock goes by its role: its digits change every second, so two reads of an unmoved bar would differ.
-    controls: controls.map((node) => ({ name: node.getAttribute('role') === 'timer' ? 'timer' : node.textContent.trim(), ...rect(node) })),
-    buttonHeight: Math.max(...controls.filter((node) => node.matches('wa-button')).map((node) => node.getBoundingClientRect().height))
-  }
-}
 
 // Runs in the page. The title grows one narrow letter at a time until the bar goes compact, so the title is the longest the left end takes beside full-size buttons whatever the font.
 async function growTitleUntilCompactInPage () {
@@ -101,21 +83,12 @@ const near = (a, b) => Math.abs(a - b) <= SLACK_PX
 
 // The tooltips showing now, by text. A Web Awesome tooltip is marked `open` while it shows.
 const shownTooltips = async (page) => (await page.locator('wa-tooltip[open]').allTextContents()).map((t) => t.trim())
-const links = new Map()
-function linkFor (puzzle) {
-  const key = JSON.stringify(puzzle)
-  if (!links.has(key)) links.set(key, linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle))
-  return links.get(key)
-}
-
-const overlapping = (read) => read.controls.filter((c) => overlaps(read.heading, c)).map((c) => c.name || `control at ${c.x}`)
-
 describe('the top bar on a laptop screen', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
   async function open (puzzle, viewport) {
-    opened = await openSolvePage(browser(), await linkFor(puzzle), { contextOptions: { viewport } })
+    opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
     return opened.page
   }
 
@@ -123,9 +96,6 @@ describe('the top bar on a laptop screen', () => {
     await page.setViewportSize(viewport)
     return steady(page, readBarInPage)
   }
-
-  // The fixture's title is short; a heading this long reaches the first control at 1366 with the buttons at full size.
-  const LONG_HEADING = { ...LONG_RULES_PUZZLE, title: 'Long rules (lorem ipsum)', author: 'Placeholder' }
 
   it('draws the title and author at the left end at 1920 and at 1366, whole and beside full-size buttons', async () => {
     const page = await open(LONG_HEADING, WIDE)
@@ -156,12 +126,9 @@ describe('the top bar on a laptop screen', () => {
   })
 
   for (const viewport of LAPTOPS) {
-    it(`keeps every control clear of the whole title and author at ${viewport.width}x${viewport.height}`, async () => {
-      const page = await open(LONG_HEADING, viewport)
-      const read = await barAt(page, viewport)
-      assert.deepEqual(overlapping(read), [])
-      assert.equal(read.titleCut, false, 'the title is whole')
-    })
+    // The typical file's case.
+    if (viewport.width === TYPICAL_LAPTOP.width) continue
+    itKeepsControlsClearOfHeading(open, viewport)
   }
 
   it('makes the buttons smaller only when the title still overlaps them at the left end', async () => {
@@ -457,7 +424,7 @@ describe('the desk on a laptop screen', () => {
   afterEach(async () => { await opened?.context.close() })
 
   async function open (viewport, puzzle = LONG_RULES_PUZZLE) {
-    opened = await openSolvePage(browser(), await linkFor(puzzle), { contextOptions: { viewport } })
+    opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
     return opened.page
   }
 
@@ -598,7 +565,7 @@ describe('the desk holds together', () => {
   afterEach(async () => { await opened?.context.close() })
 
   async function open (viewport, puzzle = LONG_RULES_PUZZLE) {
-    opened = await openSolvePage(browser(), await linkFor(puzzle), { contextOptions: { viewport } })
+    opened = await openSolvePage(browser(), await linkFor(browser(), puzzle), { contextOptions: { viewport } })
     return opened.page
   }
 
