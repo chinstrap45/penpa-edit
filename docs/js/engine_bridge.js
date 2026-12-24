@@ -90,10 +90,7 @@
   exportAtPenpaSize()
 
   // Surface's colours as [style, name], in the order of Penpa+'s palette; `secondcolor` takes the same values.
-  const SURFACE_COLOURS = Object.freeze([
-    [1, 'dark grey'], [8, 'grey'], [3, 'light grey'], [4, 'black'], [2, 'green'], [5, 'blue'], [6, 'red'], [7, 'yellow'],
-    [9, 'pink'], [10, 'orange'], [11, 'purple'], [12, 'brown']
-  ].map((pair) => Object.freeze(pair)))
+  const SURFACE_COLOURS = Object.freeze(TOOL_TABLE.styles.surface.map((pair) => Object.freeze([...pair])))
 
   // The Penpa+ settings the solve UI shows, by name. A boolean setting takes `true` or `false`; the others take one of the
   // whole numbers listed, which are the values of Penpa+'s own controls.
@@ -257,10 +254,12 @@
 
   const isPuzzleOpen = () => Boolean(document.getElementById('canvas')) && typeof pu !== 'undefined'
 
+  const noPuzzle = () => new Error('engine: no puzzle is open')
+
   function boardCanvas () {
     const canvas = document.getElementById('canvas')
     if (!isPuzzleOpen()) {
-      throw new Error('engine: no puzzle is open')
+      throw noPuzzle()
     }
     return canvas
   }
@@ -772,98 +771,20 @@
     childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class']
   })
 
-  // ---- The tool catalog: what the link offers, read once from Penpa+'s mode radios and menus. A tool is a mode, a
+  // ---- The tool catalog: what the link offers, built once from the tool table (tool_table.js). A tool is a mode, a
   // sub-mode (null where the mode has none) and a style (null where the tool has none).
 
-  // Style names, as the colours of Penpa+'s own style labels show them.
-  const PATH_STYLE = {
-    3: 'green',
-    2: 'black',
-    5: 'grey',
-    8: 'red',
-    9: 'blue',
-    80: 'thin',
-    1: 'thin',
-    12: 'dotted',
-    13: 'fat dots',
-    17: 'fat dots',
-    40: 'short',
-    30: 'double',
-    21: 'thicker',
-    14: 'grey dot'
-  }
-  const VALUE_STYLE = {
-    1: 'black',
-    2: 'green',
-    8: 'blue',
-    3: 'grey',
-    9: 'dark blue',
-    10: 'red',
-    4: 'white',
-    5: 'white background',
-    0: 'outline',
-    6: 'black on white circle',
-    7: 'white on black circle',
-    11: 'white on red circle'
-  }
-  const SURFACE_STYLE = Object.fromEntries(SURFACE_COLOURS)
-  const STYLE_NAMES = {
-    line: PATH_STYLE,
-    lineE: PATH_STYLE,
-    wall: PATH_STYLE,
-    number: VALUE_STYLE,
-    sudoku: VALUE_STYLE,
-    surface: SURFACE_STYLE,
-    symbol: { 1: 'behind lines', 2: 'in front of lines' },
-    cage: { 10: 'dotted line', 7: 'grey line', 15: 'grey dots', 16: 'solid line' }
-  }
   // The modes whose colour styles are pen strokes, so their swatch is the stroke colour of Penpa+'s `set_line_style`.
   const PEN_BOXES = new Set(['line', 'lineE', 'wall'])
-  const COLOUR_STYLE_NAMES = new Set([...Object.values(SURFACE_STYLE), 'green', 'black', 'grey', 'red', 'blue', 'dark blue'])
+  const COLOUR_STYLE_NAMES = new Set([...SURFACE_COLOURS.map(([, name]) => name), 'green', 'black', 'grey', 'red', 'blue', 'dark blue'])
 
   // The key that picks each Surface colour, which Penpa+'s `surfaceKeys` (main.js) deals out in a different order from the colours' own
   // numbers. Multicolor's keys pick the same colours.
   const SURFACE_KEY_OF_STYLE = { 1: '1', 8: '2', 3: '3', 4: '4', 2: '5', 5: '6', 6: '7', 7: '8', 9: '9', 10: '0', 11: '11', 12: '12' }
 
-  // The sub-modes whose Penpa+ label is an icon, so it has no text to read.
-  const ICON_SUBMODE_NAMES = { number: { 3: 'quarter', 9: 'side' } }
-  // The Shape groups whose Penpa+ header is a row of glyphs, so it has no text to read.
-  const GLYPH_GROUP_NAMES = {
-    circle: 'Circle',
-    square: 'Square',
-    triup: 'Triangle up',
-    tridown: 'Triangle down',
-    triright: 'Triangle right',
-    trileft: 'Triangle left',
-    diamond: 'Diamond',
-    ox: '○ △ □ ×',
-    degital: 'Segment digits'
-  }
-  // The Composite tools that show Penpa+'s line / edge style box (subcombimode in class_p.js).
-  const COMPOSITE_LINE_STYLE = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents']
-  const COMPOSITE_EDGE_STYLE = ['edgex', 'edgexoi']
-
-  // MVP gap: Penpa+ hides what a grid type or a mode of the solve page leaves out by `display: none` on the element or an
-  // ancestor, or by the class `is_hidden`. `container` is the mode's own box, whose display follows the current mode.
-  function hiddenInPenpa (node, container) {
-    for (let n = node; n && n !== container; n = n.parentElement) {
-      if (n.classList.contains('is_hidden') || n.style.display === 'none') {
-        return true
-      }
-    }
-    return false
-  }
-
-  function textOf (node) {
-    return node ? node.textContent.replace(/\s+/g, ' ').trim() : ''
-  }
-
-  // The style box whose radios a tool picks from, or null when it has none. Multicolor uses Surface's swatches.
   function styleBoxOf (mode, submode) {
-    if (mode === 'combi') {
-      return COMPOSITE_LINE_STYLE.includes(submode) ? 'line' : COMPOSITE_EDGE_STYLE.includes(submode) ? 'lineE' : null
-    }
-    return mode === 'multicolor' ? 'surface' : mode
+    const row = mode === 'combi' ? TOOL_TABLE.composites.find((c) => c.submode === submode) : TOOL_TABLE.modes[mode]
+    return row?.styles ?? null
   }
 
   const SAMPLE_FONT_PX = 10
@@ -910,70 +831,41 @@
 
   function stylesOf (mode, submode) {
     const box = styleBoxOf(mode, submode)
-    const container = box && document.getElementById(`style_${box}`)
-    if (!container) {
+    if (box === null) {
       return []
     }
-    return [...container.querySelectorAll('input[type=radio][id^="st_"]')].flatMap((radio) => {
-      const label = document.getElementById(`${radio.id}_lb`)
-      if (!label || hiddenInPenpa(label, container)) {
-        return []
-      }
-      const name = STYLE_NAMES[box]?.[radio.value] ?? `style ${radio.value}`
-      const style = parseInt(radio.value, 10)
+    return TOOL_TABLE.styles[box].map(([style, name]) => {
       const swatch = COLOUR_STYLE_NAMES.has(name) ? colourOf(box, style) : null
       const sample = box === 'number' && style in TEXT_STYLE_DISC ? textSampleOf(style) : null
-      return [{ style, name, swatch, sample, key: box === 'surface' ? SURFACE_KEY_OF_STYLE[style] ?? null : null }]
+      return { style, name, swatch, sample, key: box === 'surface' ? SURFACE_KEY_OF_STYLE[style] ?? null : null }
     })
   }
 
-  // The Shape menu's shapes this grid type offers, each with the label Penpa+ shows and the group it sits in.
+  // Whether the open grid type offers `id` of `penpa_modes`' list `list`. Only what the square grid's list names can be left out.
+  function gridOffers (list, id) {
+    return !penpa_modes.square[list].includes(id) || penpa_modes[pu.gridtype][list].includes(id)
+  }
+
   function shapeTools () {
-    const menu = document.getElementById('mode_symbol')
-    const tools = []
-    let group = ''
-    let groupName = ''
-    menu.querySelectorAll('[id^="ms"]').forEach((node) => {
-      if (/^ms\d+$/.test(node.id)) {
-        group = ''
-      } else if (/^ms\d+_/.test(node.id)) {
-        group = node.id.replace(/^ms\d+_/, '')
-        // A header's name is its words; Penpa+ adds glyph samples to some ("Bars ▮ ▯") and gives others only glyphs.
-        const headerWords = textOf(node).split(' ').filter((word) => /\p{L}/u.test(word)).join(' ')
-        groupName = headerWords || GLYPH_GROUP_NAMES[group] || group.replace(/_/g, ' ')
-      } else if (node.id.startsWith('ms_') && !hiddenInPenpa(node, menu)) {
-        const name = node.id.slice(3)
-        const size = textOf(node)
-        const inGroup = group && (name === group || name.startsWith(`${group}_`))
-        const submodeName = inGroup ? `${groupName} ${size}` : size || name
-        tools.push({ submode: name, submodeName, labels: [size, name].filter(Boolean) })
-      }
-    })
-    return tools
+    return TOOL_TABLE.shapes.filter(({ group }) => ['ms1', 'ms3', 'ms4'].every((list) => gridOffers(list, group)))
+      .flatMap(({ name, rows }) => rows.filter(([submode]) => gridOffers('ms', submode))
+        .map(([submode, label]) => ({ submode, submodeName: name ? `${name} ${label}` : label, labels: [label, submode] })))
   }
 
   function compositeTools () {
-    const menu = document.getElementById('mode_combi')
-    return penpa_modes[pu.gridtype].combisub.flatMap((name) => {
-      const node = document.getElementById(`combisub_${name}`)
-      if (!node || hiddenInPenpa(node, menu)) {
-        return []
-      }
-      return [{ submode: name, submodeName: textOf(node), labels: [textOf(node)] }]
+    return penpa_modes[pu.gridtype].combisub.map((name) => {
+      const { label } = TOOL_TABLE.composites.find((c) => c.submode === name)
+      return { submode: name, submodeName: label, labels: [label] }
     })
   }
 
-  function radioTools (mode) {
-    const container = document.getElementById(`mode_${mode}`)
-    if (!container) {
-      return []
-    }
-    return [...container.querySelectorAll(`input[type=radio][id^="sub_${mode}"]`)].flatMap((radio) => {
-      const label = document.getElementById(`${radio.id}_lb`)
-      if (!label || hiddenInPenpa(label, container) || !penpa_modes[pu.gridtype].sub.includes(radio.id.slice(4))) {
+  function radioTools (mode, hidden) {
+    return (TOOL_TABLE.modes[mode].subs ?? []).flatMap(([submode, label, name]) => {
+      const id = `${mode}${submode}`
+      if (!penpa_modes[pu.gridtype].sub.includes(id) || hidden.some((h) => h.subs.includes(id))) {
         return []
       }
-      return [{ submode: radio.value, submodeName: textOf(label) || ICON_SUBMODE_NAMES[mode]?.[radio.value], labels: [textOf(label)] }]
+      return [{ submode, submodeName: name ?? label, labels: [label] }]
     })
   }
 
@@ -986,12 +878,9 @@
   }
 
   function buildCatalog () {
-    return penpa_modes[pu.gridtype].mode.flatMap((mode) => {
-      const modeLabel = document.getElementById(`mo_${mode}_lb`)
-      if (!modeLabel || hiddenInPenpa(modeLabel, null)) {
-        return []
-      }
-      const subTools = mode === 'symbol' ? shapeTools() : mode === 'combi' ? compositeTools() : radioTools(mode)
+    const hidden = [pu.mmode === 'solve' && TOOL_TABLE.hidden.solve, pu.comp && TOOL_TABLE.hidden.contest].filter(Boolean)
+    return penpa_modes[pu.gridtype].mode.filter((mode) => !hidden.some((h) => h.modes.includes(mode))).flatMap((mode) => {
+      const subTools = mode === 'symbol' ? shapeTools() : mode === 'combi' ? compositeTools() : radioTools(mode, hidden)
       const modeName = mode_names[mode] ?? mode
       const own = [{ submode: null, submodeName: null, labels: [] }]
       return (subTools.length || mode === 'symbol' || mode === 'combi' ? subTools : own).map((sub) => ({
@@ -1000,7 +889,7 @@
         submode: sub.submode,
         submodeName: sub.submodeName,
         name: [modeName, sub.submodeName].filter(Boolean).join(' · '),
-        labels: [textOf(modeLabel), ...sub.labels],
+        labels: [TOOL_TABLE.modes[mode].label, ...sub.labels],
         // MVP gap: whether a Shape's digits switch its parts on and off is Penpa+'s `onoff_symbolmode_list`, one per grid type.
         onOff: mode === 'symbol' && Boolean(pu.onoff_symbolmode_list[sub.submode]),
         drawsOnEdges: drawsOnEdgesOf(mode, sub.submode),
@@ -1011,7 +900,9 @@
 
   let catalog = null
   function toolCatalog () {
-    boardCanvas()
+    if (typeof pu === 'undefined') {
+      throw noPuzzle()
+    }
     catalog ??= buildCatalog()
     return catalog
   }
@@ -2126,7 +2017,7 @@
       }
     },
 
-    // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the names Penpa+'s own menus give it,
+    // Every tool the link offers, in the order of Penpa+'s mode list. `labels` are the English names Penpa+'s own menus give it,
     // `onOff` whether a Shape's digits switch its parts on and off, `drawsOnEdges` whether Penpa+'s Draw on Edges option changes where it draws,
     // `styles` its colours and line looks with a display name, the swatch colour (null where the style is no colour), the `key` that picks a Surface
     // or Multicolor colour (null elsewhere) and, for Number's text styles drawn as outline or on a disc, a `sample` of how Penpa+ paints the digit and its disc.

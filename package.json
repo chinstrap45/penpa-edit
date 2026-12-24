@@ -38,6 +38,7 @@
       "THEME_DARK",
       "THEME_LIGHT",
       "TOOL_CALLS",
+      "TOOL_TABLE",
       "UserSettings",
       "axe",
       "changetype",
