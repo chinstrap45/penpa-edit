@@ -291,7 +291,8 @@
     </script>
     <script>forwardPhone();</script>
     <script>
-        // Every fork setting, in one localStorage key as `{ version, settings }`; a setting at its default is left out.
+        // Every setting, in one localStorage key as `{ version, settings }`: the fork's own, a setting at its default left out, and
+        // Penpa+'s, under Penpa+'s names, as docs/js/settings.js saves them.
         // Runs inline in the page head, so a setting is read before the first paint.
         (function () {
           'use strict'
@@ -459,6 +460,64 @@
             return settings
           }
 
+          // --- Penpa+'s settings, which were cookies ---
+
+          const asBoolean = (text) => !['false', '0', ''].includes(text)
+          const asText = (text) => text
+          // How each cookie's text reads; JSON.parse throws on a number or list that is neither. Penpa+'s `color_theme` and
+          // `outline_text` cookies were never this fork's: its theme and outline are its own.
+          const COOKIES = {
+            auto_save_history: asBoolean,
+            check_pencil_marks: asBoolean,
+            app_language: asText,
+            conflict_detection: JSON.parse,
+            custom_colors_on: asBoolean,
+            ignore_line_style: asBoolean,
+            local_storage: asBoolean,
+            mousemiddle_button: JSON.parse,
+            quick_panel_button: asBoolean,
+            reload_button: asBoolean,
+            responsive_mode: JSON.parse,
+            secondcolor: JSON.parse,
+            shorten_links: asBoolean,
+            starbattle_dots: JSON.parse,
+            sudoku_centre_size: JSON.parse,
+            sudoku_normal_size: JSON.parse,
+            timerbar_status: JSON.parse,
+            warn_long_links: asBoolean,
+            gridtype: asText,
+            displaysize: JSON.parse,
+            tab_settings: JSON.parse,
+            shortcuts_enabled: asBoolean,
+            chinstrap_outline_text: asBoolean
+          }
+          // The one cookie whose setting is not named as it is.
+          const SETTING_OF_COOKIE = { chinstrap_outline_text: 'outline_text' }
+
+          // The store's own value wins. The store is written before the cookies expire, so a write that fails loses nothing.
+          function readCookiesIn () {
+            const held = document.cookie.split('; ')
+              .map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)])
+              .filter(([cookie]) => Object.hasOwn(COOKIES, cookie))
+            if (!held.length) {
+              return
+            }
+            const store = read()
+            for (const [cookie, text] of held) {
+              const name = SETTING_OF_COOKIE[cookie] ?? cookie
+              try {
+                store.settings[name] ??= COOKIES[cookie](text)
+              } catch (e) {
+                if (!(e instanceof SyntaxError)) {
+                  throw e
+                }
+                console.warn(`The ${cookie} cookie is unreadable (${e.message}): its setting starts at the default.`)
+              }
+            }
+            write(store)
+            held.forEach(([cookie]) => { document.cookie = `${cookie}=;path=/;SameSite=Lax;expires=Thu, 01 Jan 1970 00:00:00 GMT` })
+          }
+
           window.settingsStore = { read, write, upgrade, get, set, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
 
           // Once: written before the old keys go, so a write that fails loses nothing.
@@ -466,6 +525,7 @@
             write({ version: VERSION, settings: fromOldKeys() })
             OLD_KEYS.forEach((key) => localStorage.removeItem(key))
           }
+          readCookiesIn()
         })()
     </script>
     <script>

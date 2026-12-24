@@ -1,7 +1,7 @@
 // The Settings dialog of `solve.html`: `engine.getSettings` / `setSetting` over the fixed list, the dialog's sections, every change
 // saved at once, conflict detection off for one puzzle only, Clear saved progress, and the keys. The UI is found by role and
-// accessible name, the board by what Penpa+ would save (`readEngineState`, defined by recorder.js). Settings live in cookies, so
-// every page is served over https://penpa.test/.
+// accessible name, the board by what Penpa+ would save (`readEngineState`, defined by recorder.js). Every page is served over
+// https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, SITE_NAME, storedSolveProgress } from './page.mjs'

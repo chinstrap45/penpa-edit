@@ -53,6 +53,9 @@ describe('the Settings file (#845)', () => {
         window.boardView.setWanted('coordinates', true)
         window.boardView.setWanted('crop', false)
         engine.setSetting('outline_text', false)
+        engine.setSetting('secondcolor', 3)
+        engine.setSetting('check_pencil_marks', true)
+        engine.setSetting('shortcuts_enabled', false)
       }, theme)
       const file = await exportFile(first.page)
       assert.match(file.name, /^penpa-settings-\d{4}-\d{2}-\d{2}\.json$/)
@@ -67,6 +70,10 @@ describe('the Settings file (#845)', () => {
       assert.equal(await isWanted(second.page, 'coordinates'), true)
       assert.equal(await isWanted(second.page, 'crop'), false)
       assert.equal(await outline(second.page), false)
+      assert.deepEqual(await second.page.evaluate(() => {
+        const { secondcolor, check_pencil_marks: marks, shortcuts_enabled: shortcuts } = engine.getSettings()
+        return [secondcolor, marks, shortcuts]
+      }), [3, true, false], 'Penpa+\'s settings arrive')
       assert.deepEqual(await storedSettings(second.page), sent, 'every setting arrives as it was')
       assert.deepEqual(second.errors, [])
       await second.context.close()
@@ -75,8 +82,7 @@ describe('the Settings file (#845)', () => {
 
   it('puts a setting the file lacks back to its default', async () => {
     const empty = await open()
-    const { outlineText, ...bare } = JSON.parse((await exportFile(empty.page)).text)
-    assert.equal(outlineText, true)
+    const bare = JSON.parse((await exportFile(empty.page)).text)
     const text = JSON.stringify(bare)
     await empty.context.close()
     const { context, page } = await open()
@@ -84,11 +90,20 @@ describe('the Settings file (#845)', () => {
       window.boardView.setWanted('coordinates', true)
       engine.setTheme('dark')
       engine.setSetting('outline_text', false)
+      engine.setSetting('secondcolor', 3)
     })
     await importFile(page, text, { reloads: true })
+    assert.equal(await page.evaluate(() => engine.getSettings().secondcolor), 2)
     assert.equal(await isWanted(page, 'coordinates'), false)
     assert.equal(await isDark(page), false)
     assert.equal(await outline(page), true)
+    await context.close()
+  })
+
+  it('takes the outline setting of a file saved before it was in the store', async () => {
+    const { context, page } = await open()
+    await importFile(page, JSON.stringify({ file: TAG, version: 1, settings: {}, outlineText: false }), { reloads: true })
+    assert.equal(await outline(page), false)
     await context.close()
   })
 

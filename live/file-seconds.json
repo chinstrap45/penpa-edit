@@ -128,7 +128,7 @@
   "live/screenshot-pixels.live.mjs": 3,
   "live/shape-click.live.mjs": 3,
   "live/tool-change-polygon.live.mjs": 3,
-  "live/penpa-cookies.live.mjs": 3,
+  "live/settings-penpa.live.mjs": 8,
   "live/canonical-state.live.mjs": 2,
   "live/coordinates-button-icon.live.mjs": 2,
   "live/mouse-card-style.live.mjs": 2,
