@@ -99,7 +99,9 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`).
   `live/run-live.mjs` holds the live files' flags: it caps the files at once (5 here, 4 on CI's 4-core runners) and starts them longest first
   from `live/file-seconds.json` (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh the file's times from a full run
-  after a change that moves a live file's time a lot. The UI corpus nightly keeps its own flags (`.github/workflows/ui-corpus.yml`).
+  after a change that moves a live file's time a lot, and add an entry for a new live file.
+  `test/live-budget.test.mjs` (in `npm test`, #974) fails when the largest PR set's times sum to over its budget or a live
+  file has no entry; raising the budget takes Chris's ruling. The UI corpus nightly keeps its own flags (`.github/workflows/ui-corpus.yml`).
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
