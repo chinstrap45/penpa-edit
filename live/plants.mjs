@@ -1561,3 +1561,47 @@ export const NEW_GRID_PLANTS = [
     scenario: 'the Cross the Streams export takes the white space'
   }
 ]
+
+// The paths only a page built without Penpa+'s controls takes (#923), caught by `built-page.live.mjs`.
+export const BUILT_PAGE_PLANTS = [
+  {
+    id: 'a-key-presses-no-button',
+    bug: 'a digit in Surface picks no colour',
+    file: 'main.js',
+    find: 'pu[check](set, String(row[0]));',
+    replace: 'void row;',
+    scenario: 'digit'
+  },
+  {
+    id: 'a-pause-covers-nothing',
+    bug: 'F4 stops the clock and leaves the board showing',
+    file: 'main.js',
+    find: 'function pauseSolveTimer() {\n    pu.show_pause_layer();',
+    replace: 'function pauseSolveTimer() {',
+    scenario: 'pause'
+  },
+  {
+    id: 'a-contest-takes-undo',
+    bug: 'a competitive link undoes on Ctrl+Z',
+    file: 'general.js',
+    find: 'function set_contestmode() {\n    pu.undoredo_disable = true;',
+    replace: 'function set_contestmode() {',
+    scenario: 'contest'
+  },
+  {
+    id: 'a-link-keeps-unlisted-tags',
+    bug: 'a link\'s unlisted genre tag stays on the puzzle',
+    file: 'general.js',
+    find: 'pu.user_tags = listed.filter(tag => user_tags.includes(tag));',
+    replace: 'pu.user_tags = user_tags;',
+    scenario: 'tags'
+  },
+  {
+    id: 'a-blank-board-is-a-column-short',
+    bug: 'a Setter page with no link starts 9 columns wide',
+    file: 'general.js',
+    find: 'return { size1: 10, size2: 10,',
+    replace: 'return { size1: 9, size2: 10,',
+    scenario: 'blank'
+  }
+]
