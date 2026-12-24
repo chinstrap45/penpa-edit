@@ -133,14 +133,14 @@ describe('the Setter page\'s Tab set and setter settings', () => {
   })
 
   it('has its own tips in the Help sheet, with no Try and no Penpa+ tip', async () => {
-    await page.locator('.ui-bar [data-button="help"]').click()
+    await barButton(page, 'Help').click()
     const sheet = page.locator('wa-dialog[label="Help"][open]')
     await sheet.waitFor({ state: 'attached' })
     assert.deepEqual(await sheet.locator('.ui-help-tips li').allTextContents(), [
       'Recent keeps your last tools.',
       'Mode lists every tool this grid has.',
-      'Problem and Solution pick the layer you draw on; Show solution lays the answer over the puzzle.',
-      'Share names the puzzle and copies its links; Test solve opens it on the solve page.',
+      'Show solution lays the answer over the puzzle.',
+      'Share also names the puzzle; Test solve opens it on the solve page.',
       'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
     ])
     await page.keyboard.press('Escape')
@@ -186,7 +186,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
 })
 
 describe('the solve page beside the setter settings', () => {
-  it('has no Setter section, no middle button setting and no Tab set button', async () => {
+  it('has no Setter section, no middle button setting and no Tab set menu item', async () => {
     const solve = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     try {
       assert.equal(await setterMenuItem(solve.page, 'Tab set').count(), 0)

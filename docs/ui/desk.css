@@ -77,7 +77,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
-.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
+.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .5em; }
 .ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
 /* Out of the flow, not hidden: a focused trial button keeps its focus. Shown, so its two-deep width can be read. */

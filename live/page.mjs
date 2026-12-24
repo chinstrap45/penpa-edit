@@ -219,14 +219,13 @@ export const barButton = (page, name) => {
   return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
 }
 
-// The Setter bar menu each item is in.
-const SETTER_MENUS = { 'New grid': 'Puzzle', Load: 'Puzzle', 'Saved puzzles': 'Puzzle', 'Tab set': 'Puzzle', Transform: 'Grid', Background: 'Grid' }
+const itemText = (item) => ({ hasText: new RegExp(`^\\s*${item}\\s*$`) })
 
-export const setterMenuItem = (page, item) => page.locator('.ui-bar wa-dropdown-item', { hasText: new RegExp(`^\\s*${item}\\s*$`) })
+export const setterMenuItem = (page, item) => page.locator('.ui-bar wa-dropdown-item', itemText(item))
 
-// Opens the Setter bar's menu that holds `item` and chooses it.
 export async function chooseSetterItem (page, item) {
-  await barButton(page, SETTER_MENUS[item]).click()
+  // A `has` locator is matched from inside the menu, so it names the item alone.
+  await page.locator('.ui-bar wa-dropdown').filter({ has: page.locator('wa-dropdown-item', itemText(item)) }).locator('wa-button[slot="trigger"]').click()
   await setterMenuItem(page, item).click()
 }
 

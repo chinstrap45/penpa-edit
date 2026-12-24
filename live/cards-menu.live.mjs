@@ -1,6 +1,6 @@
 // Every card but the Board closes by its header × and reopens from the top bar's Cards menu: its column stays docked and
 // filled, it stays closed through a reload, and it comes back to its place. An emptied column gives the Board its width,
-// and the pins and the shortcut sheet keep working with cards closed. Read through the cards' bounding boxes; the clicks
+// and the pins and the Help sheet keep working with cards closed. Read through the cards' bounding boxes; the clicks
 // are real.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
@@ -234,7 +234,7 @@ describe('With cards closed the keys still work', () => {
     await waitForTool(page, { mode: 'sudoku', submode: '1' }, 'Tab wraps past the unpinned tool to pin 1')
   })
 
-  it('opens the shortcut sheet on ? with every card but the Board closed', async () => {
+  it('opens the Help sheet on ? with every card but the Board closed', async () => {
     opened = await open()
     const { page } = opened
     for (const name of CLOSEABLE_CARDS) await closeByX(page, name)

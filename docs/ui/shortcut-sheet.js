@@ -16,14 +16,14 @@
   ]
   const SOLVE_TIPS = ['Penpa+ opens this puzzle in Penpa+, which keeps its own progress.']
   const SETTER_TIPS = [
-    'Problem and Solution pick the layer you draw on; Show solution lays the answer over the puzzle.',
-    'Share names the puzzle and copies its links; Test solve opens it on the solve page.',
+    'Show solution lays the answer over the puzzle.',
+    'Share also names the puzzle; Test solve opens it on the solve page.',
     'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
   ]
 
   window.uiKeys.describe('Page', [{ keys: SHEET_KEY, text: 'Show this sheet' }])
 
-  // A row's `keys` lists its alternatives with commas, a keycap each.
+  // Commas in a row's `keys` separate its keycaps.
   const rowNode = ({ keys, text, state }) => el('li', { class: 'ui-shortcut' }, [
     el('span', { class: 'ui-shortcut-keys' }, keys.split(', ').map((key) => el('kbd', {}, [key]))),
     el('span', { class: 'ui-shortcut-text' }, [text, ...(state ? [' ', el('span', { class: 'ui-tag' }, [state])] : [])])

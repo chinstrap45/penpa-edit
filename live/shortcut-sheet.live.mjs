@@ -3,7 +3,7 @@
 // read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings, SITE_NAME } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings, SITE_NAME, barButton } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -29,7 +29,7 @@ const openWithQuestionMark = async (page) => {
   await sheetOf(page).waitFor({ state: 'attached' })
 }
 
-describe('the keyboard shortcut sheet', () => {
+describe('the Help sheet and its keyboard shortcuts', () => {
   it('? on the board opens it, with the Board, Tools and Page groups, and Penpa+ opens no sheet of its own', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
@@ -44,7 +44,7 @@ describe('the keyboard shortcut sheet', () => {
   it('the ? button beside the gear opens it, with the tips and the welcome', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const help = page.locator('.ui-bar [data-button="help"]')
+    const help = barButton(page, 'Help')
     assert.equal(await help.evaluate((node) => node.nextElementSibling?.getAttribute('data-button')), 'settings')
     await help.click()
     await sheetOf(page).waitFor({ state: 'attached' })

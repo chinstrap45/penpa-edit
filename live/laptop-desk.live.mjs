@@ -232,6 +232,14 @@ describe('the top bar on a laptop screen', () => {
     }
   }
 
+  it('keeps every control and the end padding inside a 1024x768 window through a two-deep trial (#935)', async () => {
+    const page = await open(LONG_HEADING, { width: 1024, height: 768 })
+    await twoDeep(page)
+    const { read } = await barState(page)
+    const end = read.bar.x + read.bar.w - BAR_PADDING_PX
+    assert.deepEqual(read.controls.filter((c) => c.x + c.w > end + SLACK_PX).map((c) => c.name), [])
+  })
+
   it('keeps the heading at the left end, still whole, when a two-deep trial opens (#640)', async () => {
     const page = await open(LONG_HEADING, WIDE_TRIAL)
     const { read: before } = await barState(page)

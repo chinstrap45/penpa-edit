@@ -38,7 +38,14 @@
   // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
   function setterMenus () {
     const chosen = new Map()
-    window.setterBar = { onChoose: (item, open) => chosen.set(item, open) }
+    window.setterBar = {
+      onChoose: (item, open) => {
+        if (!SETTER_MENUS.some(([, items]) => items.includes(item))) {
+          throw new RangeError(`setterBar.onChoose: no menu item "${item}"`)
+        }
+        chosen.set(item, open)
+      }
+    }
     return SETTER_MENUS.map(([title, items]) => {
       const trigger = el('wa-button', { slot: 'trigger', appearance: 'filled', variant: 'neutral', size: 's', 'with-caret': '' }, [title])
       const menu = el('wa-dropdown', {}, [trigger, ...items.map((item) => el('wa-dropdown-item', { value: item }, [item]))])
@@ -63,7 +70,7 @@
     return { node: label, render }
   }
 
-  // The Setter page's bar: Undo and Redo, which follow the layer shown, the switch between the layers, "Show solution" and the menus.
+  // Undo and Redo follow the layer shown.
   function fillSetterBar (bar, undo, redo) {
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
