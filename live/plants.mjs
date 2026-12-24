@@ -1261,3 +1261,5 @@ export const FIELD_PLANTS = [
     scenario: 'a link\'s tab set is not saved as the setter\'s own'
   }
 ]
+
+export const SOLUTION_PLANTS = []
