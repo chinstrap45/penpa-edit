@@ -1,5 +1,5 @@
-// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so a change to `index.html` reaches
-// the solve page. Each edit names the exact text it
+// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so a change to `index.html`'s head
+// reaches the solve page. Its page, from the header to the script loader, is left out (`DRAWING_ELEMENTS`). Each edit names the exact text it
 // replaces, and that text must occur once in `index.html`: when that text moves, the build fails and says which edit,
 // rather than shipping a page that silently lacks our part. `edit.html` is the solve page with `EDIT_EDITS` on top. To change our
 // part of a page, change EDITS or EDIT_EDITS and rerun this script; `test/build-solve.test.mjs` fails when the committed file differs from the build.
@@ -85,6 +85,11 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
     })();
 </script>
 `
+  },
+  {
+    name: 'no version number: it goes in a header the built pages lack',
+    find: "    document.getElementById('version-number').innerHTML = ver;\n",
+    replace: ''
   },
   {
     name: 'solve UI styles, and what the loading screen reads',
@@ -311,8 +316,44 @@ function applyEdits (indexHtml, edits, source, listName) {
   return html.endsWith('\n') ? html : html + eol
 }
 
+// What the built pages keep of Penpa+'s page: the board's drawing elements, and the boxes an outside script reads
+// (GLOSSARY.md, Public names). None of it is a control.
+const DRAWING_ELEMENTS = `<div id="puzzle-container" style="visibility:hidden;height:0;overflow:hidden">
+    <div id="puzzleinfo">
+        <label id="puzzletitle"></label>
+        <label id="puzzleauthor"></label>
+        <a id="puzzlesourcelink" target="_blank"><label id="puzzlesource"></label></a>
+    </div>
+    <div id="dvique" class="dvique">
+        <canvas id="pause_canvas" style="display:none;"></canvas>
+    </div>
+    <div id="stop_watch">
+        <h1 id="timer" class="values">00:00:00:00:0</h1>
+    </div>
+</div>
+<div hidden>
+    <textarea id="saveinfotitle" readonly></textarea>
+    <textarea id="saveinfoauthor" readonly></textarea>
+    <textarea id="saveinforules" readonly></textarea>
+    <div id="ruletext"></div>
+</div>
+`
+const PAGE_START = '<header id="header">'
+const PAGE_END = '<script type="text/javascript">'
+
+// Replaces index.html's page, from its header to its script loader, with DRAWING_ELEMENTS.
+function dropPenpaPage (html) {
+  const start = html.indexOf(PAGE_START)
+  const end = html.indexOf(PAGE_END, start)
+  if (start < 0 || end < 0 || occurrences(html, PAGE_START) !== 1) {
+    throw new Error('build-solve: index.html no longer holds one header before its script loader: port the change into dropPenpaPage in live/build-solve.mjs')
+  }
+  const eol = html.includes('\r\n') ? '\r\n' : '\n'
+  return html.slice(0, start) + DRAWING_ELEMENTS.replaceAll('\n', eol) + html.slice(end)
+}
+
 // `indexHtml` is the text of `docs/index.html`; returns the text of `docs/solve.html`.
-export const buildSolve = (indexHtml) => applyEdits(indexHtml, EDITS, 'index.html', 'EDITS')
+export const buildSolve = (indexHtml) => dropPenpaPage(applyEdits(indexHtml, EDITS, 'index.html', 'EDITS'))
 
 // Returns the text of `docs/edit.html`.
 export const buildEdit = (indexHtml) => applyEdits(buildSolve(indexHtml), EDIT_EDITS, 'solve.html', 'EDIT_EDITS')

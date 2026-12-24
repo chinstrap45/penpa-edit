@@ -39,7 +39,7 @@ const PenpaProgress = {
      */
     updateLocalSaveUI: async function () {
         const canSave = await this.canSaveProgress();
-        if (!canSave) {
+        if (!canSave && hasPenpaControls()) { // caneff: the controls are index.html's (#923)
             document.getElementById('allow_local_storage').classList.add('is_hidden');
             document.getElementById('clear_storage_one').classList.add('is_hidden');
             document.getElementById('clear_storage_all').classList.add('is_hidden');

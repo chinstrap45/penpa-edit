@@ -847,10 +847,10 @@ export const MODE_PLANTS = [
   },
   {
     id: 'swatch-presses-no-colour',
-    bug: 'a Multicolor swatch leaves the colour button as it was',
+    bug: 'a Multicolor swatch paints and keeps the first colour, not the one pressed',
     file: 'engine_bridge.js',
-    find: "pu.stylemode_check('surface', style)",
-    replace: "pu.stylemode_check('line', style)",
+    find: 'pu.key_number(String(style))',
+    replace: "pu.key_number('1')",
     scenario: 'swatch'
   },
   {
@@ -1358,7 +1358,7 @@ export const STACK_PLANTS = [
     id: 'an-edit-link-drops-kept-history',
     bug: 'an edit link that keeps history writes none',
     file: 'class_p.js',
-    find: 'const history = document.getElementById("save_undo").checked === false ? Puzzle.HISTORY : [];',
+    find: 'const history = document.getElementById("save_undo")?.checked ? [] : Puzzle.HISTORY;',
     replace: 'const history = Puzzle.HISTORY;',
     case: 'an edit link with the undo history'
   },

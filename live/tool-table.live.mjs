@@ -23,7 +23,7 @@ const newGridLinks = (grid) => withPage(browser(), '', async (page) => {
 
 // Each tool `listTools()` gives, and each tool the menus show: an entry Penpa+ leaves out of this grid or this mode of
 // the page is hidden by `is_hidden` or `display: none`, on itself or an entry around it. `grid` is the open grid type.
-function toolsInPage (grid) {
+function menusInPage (grid) {
   const shown = (node, box) => {
     for (let n = node; n && n !== box; n = n.parentElement) {
       if (n.classList.contains('is_hidden') || n.style.display === 'none') return false
@@ -44,13 +44,16 @@ function toolsInPage (grid) {
   }
   const menus = penpa_modes[grid].mode.filter((mode) => shown(document.getElementById(`mo_${mode}_lb`), null))
     .flatMap((mode) => subs(mode).map((submode) => `${mode}/${submode}`))
-  return { listed: engine.listTools().map((tool) => `${tool.mode}/${tool.submode}`), menus }
+  return menus
 }
+
+const listedInPage = () => engine.listTools().map((tool) => `${tool.mode}/${tool.submode}`)
 
 async function onPage (query, options, act) {
   const opened = await openPenpa(browser(), query, options)
   try {
-    await opened.page.evaluate(() => engine.ready)
+    // index.html, where the menus are, has no Engine API to wait on.
+    await opened.page.evaluate(() => window.engine?.ready)
     return await act(opened.page)
   } finally {
     await opened.context.close()
@@ -60,8 +63,10 @@ async function onPage (query, options, act) {
 async function listsWhatTheMenusOffer (grid, setup) {
   const links = await newGridLinks(grid)
   for (const [kind, query] of Object.entries(links)) {
-    const { opened, listed, menus } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true, setup }, async (page) =>
-      ({ opened: await page.evaluate(penpaGridTypeInPage), ...await page.evaluate(toolsInPage, grid) }))
+    const { opened, listed } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true, setup }, async (page) =>
+      ({ opened: await page.evaluate(penpaGridTypeInPage), listed: await page.evaluate(listedInPage) }))
+    // The built pages have no menus, so they are read off index.html on the same link.
+    const menus = await onPage(query, {}, (page) => page.evaluate(menusInPage, grid))
     assert.equal(opened, grid)
     assert.ok(listed.length > 0, `the ${kind} link offers tools`)
     assert.deepEqual(listed, menus, `the ${kind} link`)
@@ -69,34 +74,38 @@ async function listsWhatTheMenusOffer (grid, setup) {
 }
 
 // Each Composite tool's styles as listed, against the style box Penpa+ shows once it is the tool.
-function compositeStylesInPage () {
-  return engine.listTools().filter((tool) => tool.mode === 'combi').map((tool) => {
-    engine.setTool({ mode: 'combi', submode: tool.submode })
+function compositeStylesInPage (tools) {
+  return tools.map((tool) => {
+    pu.mode_set('combi')
+    pu.subcombimode(tool.submode)
     const box = ['line', 'lineE'].find((name) => document.getElementById(`style_${name}`).style.display !== 'none')
     const shown = box ? [...document.querySelectorAll(`#style_${box} input[type=radio]`)].map((radio) => Number(radio.value)) : []
-    return { submode: tool.submode, listed: tool.styles.map((s) => s.style), shown }
+    return { submode: tool.submode, listed: tool.listed, shown }
   })
 }
 
 async function listsTheStylesPenpaShows (setup) {
   const { solve } = await newGridLinks('square')
-  const tools = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(compositeStylesInPage))
+  const listed = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(() => engine.listTools()
+    .filter((tool) => tool.mode === 'combi').map((tool) => ({ submode: tool.submode, listed: tool.styles.map((s) => s.style) }))))
+  const tools = await onPage(solve, {}, (page) => page.evaluate(compositeStylesInPage, listed))
   assert.ok(tools.some((tool) => tool.shown.length > 0), 'some Composite tool has styles')
   assert.deepEqual(tools.map(({ submode, listed }) => [submode, listed]), tools.map(({ submode, shown }) => [submode, shown]))
 }
 
 // The styles whose menu label is words, as listed and as the menu words them.
-function wordedStylesInPage () {
-  return engine.listTools().filter((tool) => ['lineE', 'wall', 'symbol', 'cage'].includes(tool.mode)).flatMap((tool) =>
-    tool.styles.map(({ style, name }) => {
-      const words = document.getElementById(`st_${tool.mode}${style}_lb`).textContent.trim().toLowerCase()
-      return { tool: `${tool.mode}/${tool.submode} ${style}`, name, words }
-    })).filter(({ words }) => words.length > 1)
+const worded = () => engine.listTools().filter((tool) => ['lineE', 'wall', 'symbol', 'cage'].includes(tool.mode))
+  .flatMap((tool) => tool.styles.map(({ style, name }) => ({ tool: `${tool.mode}/${tool.submode} ${style}`, id: `st_${tool.mode}${style}_lb`, name })))
+
+function wordedStylesInPage (styles) {
+  return styles.map((style) => ({ ...style, words: document.getElementById(style.id).textContent.trim().toLowerCase() }))
+    .filter(({ words }) => words.length > 1)
 }
 
 async function namesStylesAsTheMenusWordThem (setup) {
   const { solve } = await newGridLinks('square')
-  const styles = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(wordedStylesInPage))
+  const listed = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(worded))
+  const styles = await onPage(solve, {}, (page) => page.evaluate(wordedStylesInPage, listed))
   assert.ok(styles.length > 0, 'some styles are worded')
   assert.deepEqual(styles.map(({ tool, name }) => [tool, name]), styles.map(({ tool, words }) => [tool, words]))
 }

@@ -997,7 +997,7 @@ function decode_puzzlink(url) {
     function setupProblem(puzzle, mode) {
         puzzle.reset_frame(); // Draw the board
         panel_pu.draw_panel();
-        document.getElementById('modal').style.display = 'none';
+        setControlDisplay('modal', 'none'); // caneff: #923
         puzzle.mode_set(mode); //include redraw
     }
 
@@ -2977,8 +2977,8 @@ function decode_puzzlink(url) {
 
     // Set PenpaLite
     // document.getElementById('advance_button').value = "1";
-    document.getElementById("mode_break").classList.add('is_hidden');
-    document.getElementById("mode_txt_space").classList.add('is_hidden');
+    document.getElementById("mode_break")?.classList.add('is_hidden'); // caneff: #923
+    document.getElementById("mode_txt_space")?.classList.add('is_hidden'); // caneff: #923
     advancecontrol_off("url");
 
     var tabSelect = document.querySelector('ul.multi');

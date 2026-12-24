@@ -42,7 +42,7 @@ describe('the colour of a tool with no swatch', () => {
         await setTool(page, { mode: 'line', style: 3 })
         // What the colour picker's change does: the pick reaches the picker Penpa+ draws from.
         await page.evaluate(() => {
-          $('#colorpicker_special').spectrum('set', 'rgba(0,255,0,1)')
+          pickColour('rgba(0,255,0,1)')
           pu.update_customcolor('rgba(0,255,0,1)')
         })
         assert.equal(await drawnColour(page), '#00ff00')

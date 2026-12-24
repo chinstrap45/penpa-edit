@@ -299,12 +299,8 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
 
 // A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row; `clues` is a list of `[row, column, digit]` givens in any cells.
 export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
-  document.getElementById('gridtype').value = 'square'
   UserSettings.gridtype = 'square'
-  document.getElementById('nb_size1').value = columns
-  document.getElementById('nb_size2').value = rows
-  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = 0
-  create_newboard()
+  create_newboard('square', { size1: columns, size2: rows, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 })
   // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
   const margin = 2
   const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin

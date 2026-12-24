@@ -1,5 +1,15 @@
 const MAX_EXPORT_LENGTH = 7360;
 
+// caneff: the colour a new shape takes, which Penpa+ keeps in its picker; a page with no picker keeps it here (#923)
+let colourPicked = null;
+function pickColour(colour) {
+    if (hasPenpaControls()) {
+        $("#colorpicker_special").spectrum("set", colour);
+    } else {
+        colourPicked = tinycolor(colour);
+    }
+}
+
 class Point {
     constructor(x, y, type, adjacent, surround, use, neighbor = [], adjacent_dia = [], type2 = 0, index = null, edge_to_vertex = []) {
         this.x = x;
@@ -475,6 +485,11 @@ class Puzzle {
             pause_ctx.fillText(lines[j], (pause_canvas.width) / 2 - (textwidth / 2), (j + 1) * (pause_canvas.height / (lines.length + 1)));
         }
         pause_canvas.style.display = "inline-block";
+    }
+
+    // caneff: the cover is up (#923)
+    is_covered() {
+        return document.getElementById("pause_canvas").style.display !== "none";
     }
 
     hide_pause_layer() {
@@ -1660,7 +1675,7 @@ class Puzzle {
         if (document.getElementById('style_' + m)) {
             document.getElementById('style_' + m).style.display = 'inline-block';
         }
-        document.getElementById('mo_' + mode).checked = true;
+        setControl('mo_' + mode, 'checked', true); // caneff: a button of index.html's (#923)
         this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // one redraw, at the end (#52)
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
@@ -1692,23 +1707,23 @@ class Puzzle {
                 this.custom_colors[this.tool_colour_key()] = this.mode[this.mode.qa][mode][2];
             let cc = this.tool_colour() || this.mode[this.mode.qa][mode][2];
             if (cc) {
-                $("#colorpicker_special").spectrum("set", cc);
+                pickColour(cc); // caneff: #923
             }
-            document.getElementById('style_special').style.display = 'inline';
+            setControlDisplay('style_special', 'inline'); // caneff: #923
         } else {
-            document.getElementById('style_special').style.display = 'none';
+            setControlDisplay('style_special', 'none'); // caneff: #923
         }
 
         // If panel is ON, show Mode info on header
-        document.getElementById('float-key-header-lb').innerHTML = "Mode: " + mode_names[mode];
+        setControl('float-key-header-lb', 'innerHTML', "Mode: " + mode_names[mode]); // caneff: #923
 
         if (mode === "number") {
             // Update cursolS after mode switch, because it is not set in all modes.
             pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0);
             let isNumberS = ["3", "9", "11"].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
             let enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS]);
-            document.getElementById("closeBtn_input3").disabled = !enableLoadButton;
-            document.getElementById('orientation_button').style.display = 'block';
+            setControl("closeBtn_input3", "disabled", !enableLoadButton); // caneff: #923
+            setControlDisplay('orientation_button', 'block'); // caneff: #923
         }
 
         if (!skipredraw)
@@ -1728,7 +1743,7 @@ class Puzzle {
             if (cc === undefined)
                 cc = CustomColor.default_stylemode_color(name) || CustomColor.default_specialmode_color(name); // caneff: a Special tool starts at its own default (#866)
             if (cc) {
-                $("#colorpicker_special").spectrum("set", cc);
+                pickColour(cc); // caneff: #923
             }
         }
     }
@@ -1738,16 +1753,16 @@ class Puzzle {
     submode_check(mode, submode, skipredraw = false) {
         this.drop_stale_selection();
         const name = 'sub_' + mode + submode; // the choice's button, and the key of its custom colour
-        const button = document.getElementById(name);
-        if (button) {
-            button.checked = true;
+        // caneff: whether there is such a choice comes from the tool table, as a page with no buttons has it too (#923)
+        if (TOOL_TABLE.modes[mode]?.subs?.some(([value]) => value === String(submode))) {
+            setControl(name, 'checked', true);
             this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode);
             this.cursolcheck(); // override
 
             if (pu.mode[pu.mode.qa].edit_mode === "number") {
                 let isNumberS = ["3", "9", "11"].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
                 let enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS]);
-                document.getElementById("closeBtn_input3").disabled = !enableLoadButton;
+                setControl("closeBtn_input3", "disabled", !enableLoadButton); // caneff: #923
             }
             if (!skipredraw)
                 this.redraw(); // Board cursor update
@@ -1775,9 +1790,9 @@ class Puzzle {
     // The same for the style. Multicolor takes Surface's set and Composite takes Line's or Edge's (`lineE`).
     stylemode_check(styleSet, style) {
         const name = 'st_' + styleSet + style;
-        const button = document.getElementById(name);
-        if (button) {
-            button.checked = true;
+        // caneff: as submode_check (#923)
+        if (TOOL_TABLE.styles[styleSet]?.some(([value]) => value === Number(style))) {
+            setControl(name, 'checked', true);
             this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10);
             panel_pu.draw_panel(); // Panel update
         }
@@ -1796,11 +1811,11 @@ class Puzzle {
     subsymbolmode(mode, skipredraw = false) {
         this.mode[this.mode.qa].symbol[0] = mode;
         // caneff: textContent, since a link's saved mode name is untrusted (#11).
-        document.getElementById("symmode_content").textContent = mode;
+        setControl("symmode_content", "textContent", mode); // caneff: #923
         if (UserSettings.custom_colors_on) {
             // set the custom color to the shape's own pick, else its default (#866)
             let cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode); // caneff: #866
-            $("#colorpicker_special").spectrum("set", cc);
+            pickColour(cc); // caneff: #923
         }
         panel_pu.draw_panel();
         if (!skipredraw)
@@ -1810,7 +1825,7 @@ class Puzzle {
     subcombimode(mode, skipredraw = false) {
         this.mode[this.mode.qa].combi[0] = mode;
         // caneff: textContent, since a link's saved mode name is untrusted (#11).
-        document.getElementById("combimode_content").textContent = mode;
+        setControl("combimode_content", "textContent", mode); // caneff: #923
 
         // Display line/edge style selector for appropriate modes
         let line_style = 'none',
@@ -1820,8 +1835,8 @@ class Puzzle {
             line_style = 'inline-block';
         else if (mode === "edgex" || mode === "edgexoi")
             edge_style = 'inline-block';
-        document.getElementById('style_line').style.display = line_style;
-        document.getElementById('style_lineE').style.display = edge_style;
+        setControlDisplay('style_line', line_style); // caneff: #923
+        setControlDisplay('style_lineE', edge_style); // caneff: #923
 
         // Set default style for line/edge for older puzzle data
         if (this.mode[this.mode.qa].combi[1] === "") {
@@ -1837,7 +1852,7 @@ class Puzzle {
         if (UserSettings.custom_colors_on) {
             // set the custom color to default
             let cc = CustomColor.default_combimode_color(mode);
-            $("#colorpicker_special").spectrum("set", cc);
+            pickColour(cc); // caneff: #923
         }
         this.type = this.type_set();
         if (!skipredraw)
@@ -1845,7 +1860,7 @@ class Puzzle {
     }
 
     mode_qa(mode) {
-        document.getElementById(mode).checked = true;
+        setControl(mode, 'checked', true); // caneff: #923
         this.mode.qa = mode;
         this.mode_set(this.mode[this.mode.qa].edit_mode); // includes redraw
         this.redraw(); //cursol
@@ -1860,6 +1875,7 @@ class Puzzle {
     }
 
     submode_reset() {
+        if (!hasPenpaControls()) return; // caneff: the sub-mode and style rows are index.html's (#923)
         document.getElementById('mode_line').style.display = 'none';
         document.getElementById('mode_lineE').style.display = 'none';
         document.getElementById('mode_number').style.display = 'none';
@@ -2090,7 +2106,7 @@ class Puzzle {
         var text = JSON.stringify(this.__get_answer_settings("_or")) + "\n";
 
         // Save genre tags
-        text += JSON.stringify($('#genre_tags_opt').select2("val"));
+        text += JSON.stringify(this.user_tags); // caneff: the puzzle's tags, which a picker keeps in step (#923)
 
         return text;
     }
@@ -2130,7 +2146,7 @@ class Puzzle {
 
         // No need to save replay information in edit link
         // caneff: the old code left the live replay emptied after making the link (#22)
-        const history = document.getElementById("save_undo").checked === false ? Puzzle.HISTORY : [];
+        const history = document.getElementById("save_undo")?.checked ? [] : Puzzle.HISTORY; // caneff: a page with no box leaves it out, as the box starts (#923)
         text += this.__layer_without("pu_q", history) + "\n";
         text += this.__layer_without("pu_a", [...history, "command_replay"]) + "\n";
 
@@ -2496,7 +2512,7 @@ class Puzzle {
         for (var i in pu.lineE)
             check_edge(i, 'lineE');
 
-        let found = $('#genre_tags_opt').select2("val").some(r => this.surface_2_edge_types.includes(r));
+        let found = this.user_tags.some(r => this.surface_2_edge_types.includes(r)); // caneff: #923
         if (found && this.gridtype === 'square') {
             // find out the grid position using the frame data
             // Note this section of code will work only if thick border frame exists
@@ -2570,7 +2586,7 @@ class Puzzle {
         const output = [];
         const entered = (number) => number[1] === 2 || number[1] === 8 || number[1] === 9 || number[1] === 10; // Green, light blue, dark blue or red
         const normal = (number) => number[2] === "1" || number[2] === "5" || number[2] === "6" || number[2] === "10"; // Normal, M, S or L
-        const tags = $('#genre_tags_opt').select2("val");
+        const tags = this.user_tags; // caneff: the puzzle's tags, which the picker keeps in step (#923)
         for (const i in this.pu_a.number) {
             const given = this.pu_q.number[i];
             // (Black) and (Normal or L) in Problem mode are ignored
@@ -8042,7 +8058,7 @@ class Puzzle {
                     if (pu.mouse_mode === "down_left") {
                         let isNumberS = ["3", "9", "11"].includes(submode)
                         let enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS]);
-                        document.getElementById("closeBtn_input3").disabled = !enableLoadButton;
+                        setControl("closeBtn_input3", "disabled", !enableLoadButton); // caneff: #923
                     }
                     break;
                 case "symbol":
@@ -12155,8 +12171,8 @@ class Puzzle {
     }
 
     set_redoundocolor() {
-        document.getElementById('tb_redo').disabled = (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : '';
-        document.getElementById('tb_undo').disabled = (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : '';
+        setControl('tb_redo', 'disabled', (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : ''); // caneff: #923
+        setControl('tb_undo', 'disabled', (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : ''); // caneff: #923
     }
 
     flushcanvas(svgcall) {
@@ -13244,7 +13260,7 @@ class Puzzle {
     }
 
     get_customcolor() {
-        let customcolor = $("#colorpicker_special").spectrum("get");
+        let customcolor = hasPenpaControls() ? $("#colorpicker_special").spectrum("get") : colourPicked; // caneff: #923
         if (!customcolor) return customcolor;
         return "rgba(" + Math.round(customcolor._r) + "," + Math.round(customcolor._g) + "," + Math.round(customcolor._b) + "," + customcolor._a + ")";
     }
@@ -13341,7 +13357,7 @@ class Puzzle {
             this.custom_colors[name] = color;
 
         if (mode === 'surface')
-            document.getElementById('st_surface' + style + '_lb').style = 'background-color: ' + color;
+            setControl('st_surface' + style + '_lb', 'style', 'background-color: ' + color); // caneff: #923
 
         panel_pu.draw_panel();
     }

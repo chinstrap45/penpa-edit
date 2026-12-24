@@ -1,11 +1,13 @@
 class Panel {
     constructor() {
         this.panelmode = "number";
-        this.canvasf = document.getElementById("float-canvas");
+        // caneff: a page with no panel draws it off the page; a Shape press still reads what it drew, `cont` (#923)
+        const part = (id, tag) => document.getElementById(id) ?? document.createElement(tag);
+        this.canvasf = part("float-canvas", "canvas");
         this.ctxf = this.canvasf.getContext("2d");
-        this.fkh = document.getElementById("float-key-header");
-        this.fkm = document.getElementById("float-key-menu");
-        this.fkb = document.getElementById("float-key-body");
+        this.fkh = part("float-key-header", "div");
+        this.fkm = part("float-key-menu", "div");
+        this.fkb = part("float-key-body", "div");
 
         this.spacef = 3;
         this.sizef = 36; // Math.min(45,Math.max(pu.size,28));
@@ -33,7 +35,7 @@ class Panel {
     }
 
     select_close() {
-        document.getElementById("float-key-select").style.display = "none";
+        setControlDisplay("float-key-select", "none"); // caneff: #923
     }
 
     canvas_size_setting(height) {
@@ -95,8 +97,8 @@ class Panel {
     draw_panel() {
         var canvas_size_setting_constant = 65;
         this.select_close();
-        document.getElementById("float-key-board").style.display = "inline";
-        document.getElementById("float-key-text").style.display = "none";
+        setControlDisplay("float-key-board", "inline"); // caneff: #923
+        setControlDisplay("float-key-text", "none"); // caneff: #923
         if (pu.mode[pu.mode.qa].edit_mode === "number") {
             switch (this.panelmode) {
                 case "Text":
@@ -107,8 +109,8 @@ class Panel {
                     this.fkb.style.paddingTop = "0px";
                     this.fkb.style.display = "block";
                     this.fkm.style.display = "flex";
-                    document.getElementById("float-key-text").style.display = "inline";
-                    document.getElementById("float-key-board").style.display = "none";
+                    setControlDisplay("float-key-text", "inline"); // caneff: #923
+                    setControlDisplay("float-key-board", "none"); // caneff: #923
                     break;
                 case "number":
                     this.nxf = 4;

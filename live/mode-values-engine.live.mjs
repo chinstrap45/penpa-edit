@@ -22,9 +22,9 @@ const SCENARIOS = {
     const seen = await page.evaluate(() => {
       engine.setTool({ mode: 'multicolor', submode: null })
       engine.colourSelection(3)
-      return { tool: engine.getTool(), pressed: document.getElementById('st_surface3').checked }
+      return engine.getTool()
     })
-    assert.deepEqual(seen, { tool: { mode: 'multicolor', submode: null, style: 3 }, pressed: true })
+    assert.deepEqual(seen, { mode: 'multicolor', submode: null, style: 3 })
   }
 }
 

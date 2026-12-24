@@ -98,3 +98,20 @@ describe('the address and title each built page names', () => {
     assert.equal(edit.twitterDescription, edit.description)
   })
 })
+
+// The controls of index.html's page, by id: none may be on a built page, where only our boot failure's own two are markup.
+describe('the built pages and Penpa+\'s controls', () => {
+  const controlIds = (html) => [...html.matchAll(/<(button|input|select|textarea)\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[2])
+  const READOUTS = ['saveinfotitle', 'saveinfoauthor', 'saveinforules']
+
+  for (const name of ['solve.html', 'edit.html']) {
+    it(`${name} holds none of them`, () => {
+      assert.ok(controlIds(read('index.html')).length > 100, 'index.html has controls to leave out')
+      assert.deepEqual(controlIds(read(name)).filter((id) => !READOUTS.includes(id)), [])
+    })
+  }
+
+  it('the Bridge looks up no element of the page by itself', () => {
+    assert.doesNotMatch(read('js/engine_bridge.js'), /getElementById|querySelector|\$\('#/)
+  })
+})

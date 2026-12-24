@@ -4765,7 +4765,7 @@ class Puzzle_iso extends Puzzle_truncated_square {
         };
         this.reset();
         PenpaUI.set_visible_modes_by_gridtype(this.gridtype);
-        document.getElementById("sub_lineE2_lb").style.display = "inline-block";
+        setControlDisplay("sub_lineE2_lb", "inline-block"); // caneff: #923
     }
 
     create_point() {

@@ -219,7 +219,7 @@ describe('redraws per action on the solve page', () => {
     assert.equal(await redrawsOf(() => to(B, 3)), 0, 'inside it')
     assert.equal(await redrawsOf(() => to(C)), 1, 'into the last cell')
     assert.equal(await redrawsOf(() => page.mouse.up()), 1, 'the release records the move')
-    assert.equal(await page.evaluate(() => document.getElementById('tb_undo').disabled), false)
+    assert.equal(await page.evaluate(() => engine.getState().canUndo), true)
     await to(A)
     await page.mouse.down()
     await to(C)

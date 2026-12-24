@@ -6,7 +6,7 @@ import { AKARI_SOLVE, linkFromNewBoard, openPenpa, openSettings, openSolvePage, 
 const browser = useBrowser()
 
 const TAB_NAMES = ['board', 'checking', 'progress', 'page', 'keyboard', 'help', 'about']
-const PART_NAMES = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
+const PART_NAMES = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
 
 const TEXT = { title: 'Lamps', author: 'Chris', rules: 'Place lamps.\nSecond line' }
 
