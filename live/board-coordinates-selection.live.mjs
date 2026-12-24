@@ -3,15 +3,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
-import { settle, settleTo } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_TINT, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
 
-// Sudoku's Normal tool: it selects the cells it is pressed on.
-const SELECT_TOOL = { mode: 'sudoku', submode: '1' }
 // How far a selection band's edge may lie from the edge it is laid against: half a device pixel, since the band is meant to meet it.
 const EDGE_SLACK_PX = 0.5
 // What layout's 1/64 px units and float32 rects leave on an edge that is a whole pixel.
@@ -20,22 +18,10 @@ const WHOLE_PX_SLACK = 0.001
 const ROUNDING_SLACK_PX = 0.5 + WHOLE_PX_SLACK
 
 describe('the selection band behind the labels of the selected rows and columns (#527)', () => {
-  const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
-  // The names a band on these columns and rows reads, on the sides drawn: every column of `columns` and every row of `rows`.
-  const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [...[columns].flat().map((c) => `column ${c} ${side}`), ...[rows].flat().map((r) => `row ${r} ${side}`)]).sort()
-  // Viewport point at the centre of the cell in column `column` and row `row` (1-based), from the labels' own centres.
-  async function cellPoint (page, column, row) {
-    const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
-    return { x: labels.find((l) => l.axis === 'column' && l.text === String(column)).cx, y: labels.find((l) => l.axis === 'row' && l.text === String(row)).cy }
-  }
   // The pitch between two cells' centres, from columns 5 and 6's start labels.
   async function columnPitch (page) {
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
     return labels.find((l) => l.text === '6').cx - labels.find((l) => l.text === '5').cx
-  }
-  async function press (page, { x, y }) {
-    await page.mouse.click(x, y)
-    await afterChange(page)
   }
   // Clicks the cell with the Sudoku tool, which selects it.
   async function selectCell (page, column, row) {
@@ -44,23 +30,11 @@ describe('the selection band behind the labels of the selected rows and columns 
     await press(page, point)
     return point
   }
-  // What the band reads once it has settled on `expected`.
-  const bandedAs = (page, expected) => settle(() => page.evaluate(bandedInPage), expected)
   const openNineByNine = async () => {
     const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(opened.page, SWITCH)
     return opened
   }
-
-  it('bands the selected cell\'s column and row labels on all four sides, and moves with the selection', async () => {
-    const { context, page } = await openNineByNine()
-    assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before anything is selected')
-    await selectCell(page, 5, 3)
-    assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
-    await selectCell(page, 2, 8)
-    assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
-    await context.close()
-  })
 
   it('bands every row and column a dragged selection spans, each once', async () => {
     const { context, page } = await openNineByNine()
@@ -133,17 +107,6 @@ describe('the selection band behind the labels of the selected rows and columns 
     const SURFACE = { mode: 'surface', submode: null }
     // The point on the border between two cells, `at` of the way along the line between their centres.
     const between = (a, b, at = 0.5) => ({ x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at })
-
-    it('bands the row and column of the cell pressed, until the next press moves it', async () => {
-      const { context, page } = await openNineByNine()
-      await useTool(page, SURFACE)
-      assert.deepEqual(await page.evaluate(bandedInPage), [], 'nothing before a press')
-      await press(page, await cellPoint(page, 5, 3))
-      assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
-      await press(page, await cellPoint(page, 2, 8))
-      assert.deepEqual(await bandedAs(page, labelNames(2, 8)), labelNames(2, 8))
-      await context.close()
-    })
 
     it('stays on the cell a drag began at, and does not follow the mouse', async () => {
       const { context, page } = await openNineByNine()
@@ -518,8 +481,6 @@ describe('the selection band behind the labels of the selected rows and columns 
 describe('the corner name of the selected cells (#699)', () => {
   // Cells as [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
   const select = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
-  const nameIn = () => document.querySelector('.ui-grid-corner-name')?.textContent ?? null
-  const named = (page, expected) => settleTo(() => page.evaluate(nameIn), expected, 'the corner name')
   const open = async () => {
     const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(opened.page, SWITCH)
@@ -534,25 +495,6 @@ describe('the corner name of the selected cells (#699)', () => {
     await useTool(page, SELECT_TOOL)
     await select(page, [[5, 3]])
     assert.equal(await page.evaluate(nameIn), null)
-    await context.close()
-  })
-
-  it('names one cell, and two or more cells by their count, whatever their shape', async () => {
-    const { context, page } = await open()
-    const all = Array.from({ length: 81 }, (_, i) => [(i % 9) + 1, Math.floor(i / 9) + 1])
-    await select(page, [[5, 3]])
-    await named(page, 'r3c5')
-    for (const [cells, expected] of [
-      [[[5, 3], [6, 3]], '2 cells'],
-      [[[5, 3], [6, 3], [7, 3]], '3 cells'],
-      [[[5, 3], [5, 5], [5, 7]], '3 cells'],
-      [[[2, 3], [2, 7], [6, 7]], '3 cells'],
-      [all.slice(0, 12), '12 cells'],
-      [all, '81 cells']
-    ]) {
-      await select(page, cells)
-      await named(page, expected)
-    }
     await context.close()
   })
 

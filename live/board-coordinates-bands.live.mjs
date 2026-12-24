@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
-import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollThird } from './board-coordinates.mjs'
+import { readRecording } from './recordings.mjs'
+import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -12,7 +12,6 @@ const boardLink = (options) => boardLinkOf(browser(), options)
 const THEMES = [['light', GUTTER_TINT], ['dark', [0, 0, 0]]]
 // Scroll positions as fractions of the board's scroll room: the middle and the four corners.
 const SPOTS = [['the middle', 0.5, 0.5], ['the top left', 0, 0], ['the top right', 1, 0], ['the bottom left', 0, 1], ['the bottom right', 1, 1]]
-const EDGES = ['top', 'left', 'bottom', 'right']
 // The edge a label of each axis and side lies on.
 const EDGE_OF = { 'column start': 'top', 'row start': 'left', 'column end': 'bottom', 'row end': 'right' }
 // Sudoku's Normal tool: it selects the cells it is pressed on.
@@ -23,37 +22,6 @@ async function openZoomed (options = { columns: 9, rows: 9 }) {
   await flipSettingsSwitch(opened.page, SWITCH)
   await zoomIn(opened.page)
   return opened
-}
-
-async function scrollBoard (page, fx, fy) {
-  await page.evaluate(([fx, fy]) => {
-    const body = document.querySelector('section[aria-label="Board"] .ui-body')
-    body.scrollLeft = (body.scrollWidth - body.clientWidth) * fx
-    body.scrollTop = (body.scrollHeight - body.clientHeight) * fy
-  }, [fx, fy])
-  await afterChange(page)
-}
-
-// The bands the card's visible area calls for: one on each labelled edge the board is scrolled past, as deep as the gutter and as
-// long as the visible board.
-function expectedBands (view, layer, edges = EDGES) {
-  const seen = { left: Math.max(view.left, layer.left), top: Math.max(view.top, layer.top), right: Math.min(view.right, layer.right), bottom: Math.min(view.bottom, layer.bottom) }
-  const covers = { top: view.top > layer.top, left: view.left > layer.left, bottom: view.bottom < layer.bottom, right: view.right < layer.right }
-  const boxes = {
-    top: { ...seen, bottom: seen.top + GUTTER_PX },
-    left: { ...seen, right: seen.left + GUTTER_PX },
-    bottom: { ...seen, top: seen.bottom - GUTTER_PX },
-    right: { ...seen, left: seen.right - GUTTER_PX }
-  }
-  return Object.fromEntries(edges.filter((edge) => covers[edge]).map((edge) => [edge, boxes[edge]]))
-}
-
-function assertBandsMatch ({ layer, bands }, view, message, edges) {
-  const expected = expectedBands(view, layer, edges)
-  assert.deepEqual(Object.keys(bands).sort(), Object.keys(expected).sort(), `${message}: the edges with a band`)
-  for (const [edge, box] of Object.entries(expected)) {
-    for (const side of EDGES) assert.ok(Math.abs(bands[edge][side] - box[side]) <= SLACK_PX, `${message}: the ${edge} band's ${side} is ${bands[edge][side]}, wanted ${box[side]}`)
-  }
 }
 
 const assertBandsNow = async (page, message, edges) => assertBandsMatch(await page.evaluate(bandsInPage), await page.evaluate(bodyViewInPage), message, edges)
@@ -97,21 +65,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       await context.close()
     })
   }
-
-  it('has its bands in place as the scroll and the zoom move them, before another frame', async () => {
-    const { context, page } = await openZoomed()
-    // Read as the scroll event ends, before the next frame redraws the labels.
-    const atScroll = await scrollThird(page, bandsInPage)
-    assertBandsMatch(atScroll, await page.evaluate(bodyViewInPage), 'as the scroll event ends')
-    const zoomOut = await page.getByRole('button', { name: 'Zoom out' }).elementHandle()
-    const atZoom = await page.evaluate(([button, read]) => {
-      button.click()
-      // eslint-disable-next-line no-new-func -- runs a function's source in the page
-      return new Function(`return (${read})()`)()
-    }, [zoomOut, bandsInPage.toString()])
-    assertBandsMatch(atZoom, await page.evaluate(bodyViewInPage), 'as the zoom click returns')
-    await context.close()
-  })
 
   it('has its bands in place as a Settings switch is flipped, before another frame', async () => {
     const { context, page } = await openZoomed()
@@ -238,29 +191,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     })
   }
 
-  // Scrolls on from the middle until a row of cells starts a few px under the card's top, so a cell there shows whole in the card
-  // and the top band covers its upper part.
-  async function alignRowUnderTopBand (page) {
-    await scrollBoard(page, 0.5, 0.5)
-    const view = await page.evaluate(bodyViewInPage)
-    const top = Math.min(...Object.values((await readCells(page)).cells).map((c) => c.top).filter((top) => top > view.top))
-    await page.evaluate((by) => { document.querySelector('section[aria-label="Board"] .ui-body').scrollTop += by }, top - view.top - 5)
-    await afterChange(page)
-    return page.evaluate(bodyViewInPage)
-  }
-  // A point on the top band over a cell, a point on that cell's column well below the band, a point on the band two columns on,
-  // and the box of the cell under that last point, which a drag from `below` through `under` to `along` reaches only over the band.
-  async function acrossTopBand (page) {
-    const view = await alignRowUnderTopBand(page)
-    const { cells } = await readCells(page)
-    const under = { x: (view.left + view.right) / 2, y: view.top + GUTTER_PX / 2 }
-    const cellAt = ({ x, y }) => Object.entries(cells).find(([, c]) => c.left <= x && x < c.right && c.top <= y && y < c.bottom)
-    const [, cell] = cellAt(under)
-    const along = { x: under.x + 2 * (cell.right - cell.left), y: under.y }
-    return { under, below: { x: under.x, y: view.top + 200 }, along, target: cellAt(along)[1] }
-  }
-  // What a press can change: the history, the cursor's cell, and the rows and columns of the selection or the last press.
-  const boardState = (page) => page.evaluate(() => JSON.stringify({ history: engine.getState().historyLength, cursor: engine.getFocusRect()?.cell, marked: engine.getMarkedAxes() }))
   // Whether the board canvas is painted other than white at the middle of `cell`.
   async function isPainted (page, cell) {
     const canvas = await page.evaluateHandle(boardCanvasInPage)
@@ -272,7 +202,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       }, [canvas, (cell.left + cell.right) / 2, (cell.top + cell.bottom) / 2])
     } finally { await canvas.dispose() }
   }
-  const scrollPlace = (page) => page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); return [body.scrollLeft, body.scrollTop] })
   const SURFACE = { mode: 'surface', submode: null }
 
   async function drag (page, [from, ...path], button = 'left') {
@@ -283,7 +212,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     await afterChange(page)
   }
 
-  for (const [name, tool] of [['Surface', SURFACE], ['Sudoku', SELECT_TOOL]]) {
+  for (const [name, tool] of [['Sudoku', SELECT_TOOL]]) {
     it(`takes a press on a band, by either button, and leaves the cell under it alone in ${name}`, async () => {
       const { context, page } = await openZoomed()
       await useTool(page, tool)
@@ -357,21 +286,8 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     await context.close()
   })
 
-  // A change scrolls the card in one frame, and that scroll slides the labels in the next.
-  const afterFollow = async (page) => { await afterChange(page); await afterChange(page) }
-
-  const cursorBox = (page) => page.evaluate(() => engine.getFocusRect())
-
-  async function assertCursorClear (page, message) {
-    const cell = await cursorBox(page)
-    for (const [edge, b] of Object.entries((await page.evaluate(bandsInPage)).bands)) {
-      const overlap = Math.min(Math.min(cell.right, b.right) - Math.max(cell.left, b.left), Math.min(cell.bottom, b.bottom) - Math.max(cell.top, b.top))
-      assert.ok(overlap <= SLACK_PX, `${message}: the cell reaches ${overlap} into the ${edge} band`)
-    }
-  }
-
   // C1: from the middle of the board no step leaves a cell under a far band, so the far edge is set up for it.
-  for (const [key, near, far, scroll] of [['ArrowDown', 'top', 'bottom', 'scrollTop'], ['ArrowRight', 'left', 'right', 'scrollLeft']]) {
+  for (const [key, near, far, scroll] of [['ArrowRight', 'left', 'right', 'scrollLeft']]) {
     it(`scrolls when ${key} moves the cursor to a cell that shows whole but reaches under the ${far} band`, async () => {
       const { context, page } = await openZoomed()
       await useTool(page, SELECT_TOOL)

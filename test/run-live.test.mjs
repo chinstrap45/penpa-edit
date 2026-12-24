@@ -182,6 +182,13 @@ describe('NIGHTLY_FILES', () => {
     assert.ok(NIGHTLY_FILES.includes(UI_FUZZ_FILE))
   })
 
+  it('holds every board-coordinates sweep file, and not the typical cases\' (#972)', () => {
+    const coordinates = globSync('live/board-coordinates-*.live.mjs', { cwd: REPO })
+    const typical = 'live/board-coordinates-typical.live.mjs'
+    assert.ok(coordinates.includes(typical))
+    assert.deepEqual(coordinates.filter((file) => !NIGHTLY_FILES.includes(file)), [typical])
+  })
+
   it('names only live files that exist', () => {
     const live = globSync(LIVE_GLOB, { cwd: REPO })
     assert.deepEqual(NIGHTLY_FILES.filter((file) => !live.includes(file)), [])
@@ -280,8 +287,10 @@ describe('partOf', () => {
 
   it('puts the four heavy board-coordinates live files in different parts of the four CI runs (#561)', () => {
     const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
-    // The look file (#694) and the menu file (#695) are light and sort after the four, so their parts keep their places.
-    const light = ['live/board-coordinates-text-look.live.mjs', 'live/board-coordinates-top-bar-menu.live.mjs']
+    // The look file (#694), the menu file (#695) and the typical cases (#972) are light and sort after the four, so their parts keep
+    // their places.
+    const light = ['live/board-coordinates-text-look.live.mjs', 'live/board-coordinates-top-bar-menu.live.mjs',
+      'live/board-coordinates-typical.live.mjs']
     const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-') && !light.includes(file))
     assert.equal(files.length, 4)
     const parts = files.map((file) => [1, 2, 3, 4].find((k) => partOf(onDisk, k, 4).includes(file)))

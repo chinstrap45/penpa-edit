@@ -3,28 +3,20 @@
 // Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, openSettings, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { boardLinkOf, isMenuShut } from './board-coordinates.mjs'
+import { clickCell } from './replay.mjs'
+import { boardLinkOf, isMenuShut, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
 const KEYS = COORDINATE_KEYS
 // Labels on, with the one-time migration of an older browser's look already done, so the look is the quiet default.
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
-const BUTTON = 'Board coordinates'
-const ARROW = 'Board coordinates options'
 
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
-const button = (page) => page.getByRole('button', { name: BUTTON, exact: true })
-const arrow = (page) => page.getByRole('button', { name: ARROW, exact: true })
-const menu = (page) => page.locator('wa-dropdown.ui-coordinates-menu')
-const isOpen = (page) => menu(page).evaluate((node) => node.open)
 // Shut for good: Web Awesome ignores an open that comes while its hide animation still runs.
 const isClosed = isMenuShut
-const pressed = (page) => button(page).getAttribute('aria-pressed')
-const sidesOf = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort())
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')
   return label ? parseFloat(getComputedStyle(label).fontSize) : null
@@ -35,35 +27,10 @@ const focused = (page) => page.evaluate(() => {
   return f?.getAttribute('aria-label') ?? f?.querySelector('.ui-sr-only')?.textContent ?? f?.textContent?.trim() ?? f?.tagName
 })
 const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })
-const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: 'Show board coordinates' })
-
-const openMenuByArrow = async (page) => {
-  await arrow(page).click()
-  await settleTo(() => isOpen(page), true)
-}
 
 describe('the Board coordinates button', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
-
-  it('a click toggles the labels, shows pressed, agrees with Settings and survives a reload, and never opens the menu', async () => {
-    opened = await open()
-    const { page } = opened
-    assert.equal(await pressed(page), 'false')
-    await button(page).click()
-    await settleTo(() => pressed(page), 'true')
-    assert.equal(await savedSetting(page, 'coordinates'), true)
-    assert.deepEqual(await sidesOf(page), ['start'])
-    assert.equal(await isOpen(page), false, 'a plain click does not open the menu')
-    await openSettings(page)
-    assert.equal(await settingsSwitch(page).evaluate((node) => node.checked), true, 'Settings\' switch agrees')
-    await page.keyboard.press('Escape')
-    await page.reload()
-    await settleTo(() => pressed(page), 'true', 'the state survives a reload')
-    await button(page).click()
-    await settleTo(() => pressed(page), 'false')
-    assert.equal(await savedSetting(page, 'coordinates'), null)
-  })
 
   it('follows Settings\' switch', async () => {
     opened = await open()
@@ -108,27 +75,6 @@ describe('the Board coordinates button', () => {
     await button(page).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => pressed(page), 'false', 'the first Enter turns the labels off')
-  })
-
-  it('a Sides chip changes the sides at once, saves, and leaves the menu open', async () => {
-    opened = await open(ON)
-    const { page } = opened
-    await openMenuByArrow(page)
-    const two = page.getByRole('button', { name: '2 sides', exact: true })
-    const four = page.getByRole('button', { name: '4 sides', exact: true })
-    assert.equal(await two.getAttribute('aria-pressed'), 'true')
-    assert.equal(await four.getAttribute('aria-pressed'), 'false')
-    const before = await cellSize(page)
-    await four.click()
-    await settleTo(() => sidesOf(page), ['end', 'start'])
-    assert.equal(await savedSetting(page, 'farLabels'), true)
-    assert.equal(await four.getAttribute('aria-pressed'), 'true')
-    assert.equal(await two.getAttribute('aria-pressed'), 'false')
-    await settleTo(async () => (await cellSize(page)) < before, true, 'the board refits in the room the far labels take')
-    assert.equal(await isOpen(page), true)
-    await two.click()
-    await settleTo(() => sidesOf(page), ['start'])
-    assert.equal(await savedSetting(page, 'farLabels'), null)
   })
 
   it('dragging the slider resizes the labels and refits the board live, and saves once, on release', async () => {
