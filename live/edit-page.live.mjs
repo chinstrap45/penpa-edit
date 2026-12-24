@@ -81,6 +81,17 @@ describe('the Setter page', () => {
     }
   })
 
+  it('refuses to take the last cell out with Box, in words that name no control it lacks', async () => {
+    await page.evaluate(() => {
+      const [last] = pu.centerlist
+      pu.centerlist = [last]
+      pu.re_board(last)
+    })
+    await page.locator('.swal2-popup').waitFor()
+    assert.equal(await page.locator('.swal2-html-container').textContent(), 'Box mode cannot take out the last cell.')
+    assert.equal(await page.evaluate(() => pu.centerlist.length), 1, 'the cell stays')
+  })
+
   it('follows the theme, light and dark', async () => {
     for (const theme of ['dark', 'light']) {
       await setTheme(page, theme)

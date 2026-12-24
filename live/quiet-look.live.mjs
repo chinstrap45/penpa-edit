@@ -174,6 +174,10 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(gestures.filter(([, caps]) => caps.length), [
         ['Ctrl/Shift+click', ['Ctrl', 'Shift']], ['Ctrl/Shift+drag', ['Ctrl', 'Shift']], ['Alt+drag', ['Alt']],
         ['Shift+digit', ['Shift']], ['Ctrl+digit', ['Ctrl']]])
+      const joins = await page.locator('section[aria-label="Mouse"] .ui-mg kbd:has(+ .ui-key-join)').evaluateAll((caps) => caps.map((cap) => ({
+        plus: getComputedStyle(cap.nextElementSibling).fontSize, gap: parseFloat(getComputedStyle(cap).marginRight) > 0
+      })))
+      assert.deepEqual(joins, Array(5).fill({ plus: '0px', gap: true }), 'each "+" is drawn at no size, with a gap in its place')
       const cap = await page.locator('section[aria-label="Mouse"] .ui-mg kbd').first().evaluate((node) => {
         const s = getComputedStyle(node)
         return {
