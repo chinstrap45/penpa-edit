@@ -300,7 +300,9 @@ const UserSettings = {
     return this._gridtype
   },
 
-  // caneff: the Tab set is the open puzzle's, on Puzzle (#920); this name stays for upstream's puzzlink.js, which writes it.
+  // caneff: the Tab set this browser's user chose, which the settings keep; a link's own set is not one (#920)
+  chosen_tab_set: [],
+  // caneff: the Tab set is the open puzzle's, on Puzzle (#920); this name reads and writes it there.
   set tab_settings (newValue) {
     pu.tab_set = newValue || []
   },
@@ -526,7 +528,8 @@ const UserSettings = {
       this.gridtype_size.forEach((setting) => {
         store.settings[setting] = this[setting]
       })
-      store.settings.tab_settings = pu.tab_set
+      // caneff: the set chosen here, not the open link's (#920)
+      store.settings.tab_settings = this.chosen_tab_set
     }
     settingsStore.write(store)
   },
@@ -544,6 +547,7 @@ const UserSettings = {
 
       if (saved.tab_settings !== undefined) {
         UserSettings.tab_settings = saved.tab_settings
+        this.chosen_tab_set = saved.tab_settings
         if (UserSettings.tab_settings.length > 0) {
           // document.getElementById('advance_button').value = "1";
           advancecontrol_onoff('url')

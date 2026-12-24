@@ -1385,7 +1385,7 @@
     return typeof value === 'boolean' ? null : `${field.label} is on or off.`
   }
 
-  // A new Puzzle copies the last one's Share fields; a puzzle of its own starts without them.
+  // A new Puzzle copies the last one's Share fields and answer check; a puzzle of its own starts without them.
   function resetPuzzleFields () {
     for (const key of SHARE_FIELDS) {
       pu.share_info[key] = ''
@@ -2099,6 +2099,7 @@
         throw new RangeError(`engine.setTabSet: no such mode: ${unknown.join(', ')}`)
       }
       pu.tab_set = PenpaText.modes.EN.filter((name) => names.includes(name))
+      UserSettings.chosen_tab_set = pu.tab_set
       return SavedPuzzles.keep()
     },
 

@@ -759,7 +759,7 @@ function settingBoardInPage ({ sudoku, colour, lineAnswer }) {
   const cell = (x, y) => pu.centerlist[y * 4 + x]
   const solveLink = (checked) => {
     pu.answer_check.clear()
-    document.getElementById(checked).checked = true
+    pu.answer_check.add(checked)
     return pu.maketext_solve_solution()
   }
   let url = null

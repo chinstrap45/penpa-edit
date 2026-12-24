@@ -1216,8 +1216,7 @@ function panel_onoff() {
 }
 
 function can_use_lite() {
-    let user_choices = getValues('mode_choices');
-    return (user_choices.length > 0 || pu.tab_set.length > 0);
+    return pu.tab_set.length > 0;
 }
 
 function advancecontrol_toggle() {
@@ -1241,13 +1240,12 @@ function advancecontrol_onoff(loadtype = "new") {
         // Remove the mode break line again
         document.getElementById("mode_break").classList.add('is_hidden');
         document.getElementById("mode_txt_space").classList.add('is_hidden');
-        advancecontrol_off(loadtype);
+        advancecontrol_off();
     }
 }
 
-function advancecontrol_off(loadtype) {
-    // Check for this only for first time when loading url
-    var user_choices = (loadtype === "url") ? pu.tab_set : getValues('mode_choices');
+function advancecontrol_off() {
+    var user_choices = pu.tab_set;
 
     if (PenpaUI.liteModeButton) {
         PenpaUI.liteModeButton.innerText = PenpaText.get('disable_penpa_lite');

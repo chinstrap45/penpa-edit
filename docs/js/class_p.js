@@ -2426,8 +2426,9 @@ class Puzzle {
 
     checkall_status() {
         // See if user selected any particular setting; a "OR" one counts for multisolution only while no "AND" one is ticked
-        this.multisolution = this.answer_check_ticked(false).length === 0 && this.answer_check_ticked(true).length > 0;
-        return this.answer_check_ticked(false).length === 0 && !this.multisolution;
+        const none_and = this.answer_check_ticked(false).length === 0;
+        this.multisolution = none_and && this.answer_check_ticked(true).length > 0;
+        return none_and && !this.multisolution;
     }
 
     get_answercheck_settings() {
@@ -2853,8 +2854,7 @@ class Puzzle {
             var pu = "pu_a";
             var sol_count = -1; // as list indexing starts at 0
 
-            // Find all checkboxes in the OR mode that are checked, and get the modes for each
-            // by slicing out the first 7 characters ("sol_or_")
+            // The modes of the ticked "OR" boxes, their ids without the first 7 characters ("sol_or_")
             let settingstatus_or = this.answer_check_ticked(true).map(id => id.slice(7));
 
             // loop through and check which "OR" settings are selected
