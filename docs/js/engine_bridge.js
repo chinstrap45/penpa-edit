@@ -1075,6 +1075,7 @@
   }
 
   let isCropWanted = true
+  let lastFit = null
 
   // How many whole cells of blank ring the board can lose from every side: the smallest depth any side has, 0 on a grid that is not
   // square or has no thick frame.
@@ -2490,6 +2491,12 @@
       if (!drawn.width || !drawn.height) {
         throw new Error('engine.fitBoard: the board is not drawn')
       }
+      // Every size tried below is a draw of the board, so a fit of the same board into the same box as the last one tries none
+      // (#52).
+      const fitOf = (size) => [w, h, UserSettings.displaysize, size.width, size.height, pu.gridtype, pu.nx, pu.ny].join()
+      if (fitOf(drawn) === lastFit) {
+        return UserSettings.displaysize
+      }
       // The canvas holds fixed margins besides the cells, so this estimate runs a little small; the loops settle it.
       const perCell = UserSettings.displaysize
       let px = Math.floor(Math.min(w / (drawn.width / perCell), h / (drawn.height / perCell)))
@@ -2506,6 +2513,7 @@
         }
         px++
       }
+      lastFit = fitOf(visibleBoardSize(canvas))
       return px
     },
 

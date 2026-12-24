@@ -1632,7 +1632,7 @@ class Puzzle {
             document.getElementById('style_' + m).style.display = 'inline-block';
         }
         document.getElementById('mo_' + mode).checked = true;
-        this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // caneff: one redraw, at the end (#52)
+        this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // one redraw, at the end (#52)
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
             UserSettings.panel_shown = true;
@@ -10117,6 +10117,7 @@ class Puzzle {
                 this.start_point = {};
                 this.last = -1;
                 this.record_replay("move", [this.start_point, num]);
+                this.redraw(); // the record changes what Undo and Redo offer
             }
         } else if (this.mouse_mode === "out") {
             if (this.drawing) {
@@ -10125,6 +10126,7 @@ class Puzzle {
                 this.start_point = {};
                 this.last = -1;
                 this.record_replay("move", [this.start_point, num]);
+                this.redraw();
             }
         }
     }

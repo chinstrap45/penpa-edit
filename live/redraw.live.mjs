@@ -63,15 +63,11 @@ describe('redraw', () => {
   })
 })
 
-// Runs in the page: counts every `redraw` from here on in `window.redraws`. The desk's refit of the board, made when a
-// switch changes a card's height, is a resize and not the action's own draw, so it is left out.
+// Runs in the page: counts every `redraw` from here on in `window.redraws`.
 function countRedraws () {
   const redraw = pu.redraw
   window.redraws = 0
-  pu.redraw = function () {
-    if (!new Error().stack.includes('fitBoard')) window.redraws++
-    return redraw.apply(this, arguments)
-  }
+  pu.redraw = function () { window.redraws++; return redraw.apply(this, arguments) }
 }
 
 describe('redraws per action on the solve page', () => {
@@ -106,13 +102,13 @@ describe('redraws per action on the solve page', () => {
       await setTool(page, mode === 'surface' ? { mode: 'wall' } : { mode: 'surface' })
       const from = await redrawsOf(() => setTool(page, { mode, submode }))
       const again = await redrawsOf(() => setTool(page, { mode, submode }))
-      counts.push([`${mode}/${submode}`, from, submode === null ? 1 : again])
+      counts.push({ tool: `${mode}/${submode}`, from, again, expected: submode === null ? 0 : 1 })
     }
     assert.ok(counts.length > 20, 'the link lists the tools')
-    assert.deepEqual(counts.filter(([, from, again]) => from !== 1 || again !== 1), [])
+    assert.deepEqual(counts.filter(({ from, again, expected }) => from !== 1 || again !== expected), [])
   })
 
-  // Penpa+'s own switch, which its keys and `setLayer` call.
+  // Penpa+'s own switch, under `engine.setTool`.
   it('draws once on every pu.mode_set', async () => {
     const counts = []
     for (const mode of new Set((await listedTools(page)).map((t) => t.mode))) {
@@ -184,6 +180,8 @@ describe('redraws per action on the solve page', () => {
       assert.equal(await redrawsOf(() => to(C, 3)), 0, 'inside the last cell')
       assert.equal(await redrawsOf(() => to(B)), 1, 'shrinking')
       assert.deepEqual(await selection(), await cells(A, B))
+      assert.equal(await redrawsOf(() => to(A - 1)), 1, 'another rectangle of the same size')
+      assert.deepEqual(await selection(), await cells(A - 1, A))
       await page.mouse.up()
       await page.keyboard.up('Alt')
     })
@@ -202,6 +200,20 @@ describe('redraws per action on the solve page', () => {
     assert.equal(await redrawsOf(() => to(B)), 1, 'into the next cell')
     assert.equal(await redrawsOf(() => to(B, 3)), 0, 'inside it')
     assert.equal(await redrawsOf(() => to(C)), 1, 'into the last cell')
+    assert.equal(await redrawsOf(() => page.mouse.up()), 1, 'the release records the move')
+    assert.equal(await page.evaluate(() => document.getElementById('tb_undo').disabled), false)
+    await to(A)
+    await page.mouse.down()
+    await to(C)
+    await page.mouse.up()
+    await to(C)
+    await page.mouse.down()
+    await to(B)
+    assert.equal(await redrawsOf(() => page.evaluate(() => { pu.mouse_mode = 'out'; pu.mouseevent(0, 0, 0) })), 1, 'the pointer leaving records it too')
+    await page.mouse.up()
+    await to(B)
+    await page.mouse.down()
+    await to(C)
     await page.mouse.up()
     const at = await page.evaluate(() => Object.keys(pu.pu_a.number).map(Number))
     assert.deepEqual(at, await cells(C))
@@ -220,6 +232,28 @@ describe('redraws per action on the solve page', () => {
     assert.equal(await redrawsOf(() => page.keyboard.press('Control+z')), 1)
     assert.equal(await redrawsOf(() => page.keyboard.press('Shift+Digit3')), 1, 'Shift+digit')
     assert.equal(await redrawsOf(() => page.keyboard.press('Control+Digit4')), 1, 'Ctrl+digit')
+  })
+
+  // Shift released and a key typed at once, as a numpad sends them: the next key press takes the Corner sub-mode again.
+  it('does not redraw for the Corner sub-mode a quick key after Shift takes back', async () => {
+    await setTool(page, { mode: 'sudoku', submode: '1' })
+    await clickCell(page, C)
+    await page.keyboard.down('Shift')
+    const counted = await redrawsOf(() => page.evaluate(() => {
+      const key = (type, init) => document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }))
+      key('keyup', { key: 'Shift', code: 'ShiftLeft' })
+      key('keydown', { key: '6', code: 'Digit6', keyCode: 54 })
+    }))
+    assert.equal(counted, 1, 'the digit alone')
+    await page.keyboard.up('Shift')
+    await setTool(page, { mode: 'sudoku', submode: '1' })
+  })
+
+  it('redraws on a held sub-mode that moves the cursor', async () => {
+    await setTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, B)
+    await page.evaluate(() => { pu.cursolS = 4 * (pu.cursol + 2 * pu.nx0 * pu.ny0) })
+    assert.equal(await redrawsOf(() => page.evaluate(() => pu.submode_hold('number', '3'))), 1)
   })
 
   it('redraws on a held key when it drops a selection the board cannot draw', async () => {

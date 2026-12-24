@@ -545,8 +545,8 @@ export const MODE_PLANTS = [
     bug: 'switching modes presses the first sub-mode, not the remembered one',
     file: 'class_p.js',
     handler: 'mode_set',
-    find: 'this.submode_check(mode, this.mode[this.mode.qa][mode][0], skipredraw);',
-    replace: "this.submode_check(mode, '1', skipredraw);",
+    find: 'this.submode_check(mode, this.mode[this.mode.qa][mode][0], true);',
+    replace: "this.submode_check(mode, '1', true);",
     scenario: 'remembered'
   },
   {
@@ -616,40 +616,40 @@ export const MODE_PLANTS = [
     id: 'quick-shift-lends-centre',
     bug: 'a key typed just after Shift is let go writes a centre mark',
     file: 'main.js',
-    find: 'shift_counter = 1;\n            pu.submode_check("sudoku", "2");',
-    replace: 'shift_counter = 1;\n            pu.submode_check("sudoku", "3");',
+    find: 'shift_counter = 1;\n            pu.submode_hold("sudoku", "2");',
+    replace: 'shift_counter = 1;\n            pu.submode_hold("sudoku", "3");',
     scenario: 'quickShift'
   },
   {
     id: 'held-shift-lends-centre',
     bug: 'a held Shift lends Centre',
     file: 'main.js',
-    find: 'if (present_submode !== 2) {\n                        pu.submode_check("sudoku", "2");',
-    replace: 'if (present_submode !== 2) {\n                        pu.submode_check("sudoku", "3");',
+    find: 'if (present_submode !== 2) {\n                        pu.submode_hold("sudoku", "2");',
+    replace: 'if (present_submode !== 2) {\n                        pu.submode_hold("sudoku", "3");',
     scenario: 'holds'
   },
   {
     id: 'held-ctrl-lends-corner',
     bug: 'a held Ctrl lends Corner',
     file: 'main.js',
-    find: 'if (present_submode !== 3) {\n                        pu.submode_check("sudoku", "3");',
-    replace: 'if (present_submode !== 3) {\n                        pu.submode_check("sudoku", "2");',
+    find: 'if (present_submode !== 3) {\n                        pu.submode_hold("sudoku", "3");',
+    replace: 'if (present_submode !== 3) {\n                        pu.submode_hold("sudoku", "2");',
     scenario: 'holds'
   },
   {
     id: 'shift-release-gives-normal',
     bug: 'letting Shift go picks Normal, not the sub-mode from before',
     file: 'main.js',
-    find: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", present_submode);',
-    replace: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", "1");',
+    find: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_hold("sudoku", present_submode);',
+    replace: 'if (isShiftKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_hold("sudoku", "1");',
     scenario: 'holds'
   },
   {
     id: 'ctrl-release-gives-normal',
     bug: 'letting Ctrl go picks Normal, not the sub-mode from before',
     file: 'main.js',
-    find: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", present_submode);',
-    replace: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_check("sudoku", "1");',
+    find: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_hold("sudoku", present_submode);',
+    replace: 'if (isCtrlKeyPressed(key)) {\n                if (present_submode) {\n                    pu.submode_hold("sudoku", "1");',
     scenario: 'holds'
   },
   {
@@ -736,8 +736,8 @@ export const MODE_PLANTS = [
     id: 'set-tool-picks-the-first-sub-mode',
     bug: "setTool picks a mode's first sub-mode, whatever was asked",
     file: 'engine_bridge.js',
-    find: 'pu.submode_check(mode, submode)',
-    replace: "pu.submode_check(mode, '1')",
+    find: 'pu.submode_check(mode, submode, true)',
+    replace: "pu.submode_check(mode, '1', true)",
     scenario: 'everyTool'
   },
   {
