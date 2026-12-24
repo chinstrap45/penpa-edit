@@ -2,7 +2,7 @@
 // #919, #920). Each of `FIELD_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { useBrowser, waitForSettingsLoaded } from './page.mjs'
+import { LINK_KINDS, ROUND_TRIP_KINDS, useBrowser, waitForSettingsLoaded } from './page.mjs'
 import { FIELD_PLANTS, withPlanted } from './plants.mjs'
 
 const browser = useBrowser()
@@ -13,7 +13,6 @@ const AND_BOXES = ['sol_surface', 'sol_number', 'sol_ignoreborder']
 const OR_BOXES = ['sol_or_surface', 'sol_or_square']
 // Not in Penpa+'s list order: a link carries the set in the order the puzzle holds it.
 const TAB_SET = ['Number Normal', 'Surface']
-const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
 
 const onPage = (plant, query, act, options) => withPlanted(browser(), plant, query, act, options)
 
@@ -115,13 +114,13 @@ const readTabs = () => pu.tab_set
 
 const SCENARIOS = {
   'one answer check round trip': async (plant) => {
-    for (const kind of ['edit', 'solve', 'clone', 'contest', 'replay', 'solve clone']) {
+    for (const kind of ROUND_TRIP_KINDS) {
       const read = await roundTrip(plant, kind, { boxes: AND_BOXES }, readCheck)
       assert.deepEqual(read, { ticked: [...AND_BOXES].sort(), several: false, formTicked: 0 }, kind)
     }
   },
   'several answers check round trip': async (plant) => {
-    for (const kind of ['edit', 'solve', 'clone', 'contest', 'replay', 'solve clone']) {
+    for (const kind of ROUND_TRIP_KINDS) {
       const read = await roundTrip(plant, kind, { boxes: OR_BOXES }, readCheck)
       assert.deepEqual(read, { ticked: [...OR_BOXES].sort(), several: true, formTicked: 0 }, kind)
     }
@@ -172,7 +171,7 @@ const SCENARIOS = {
     assert.deepEqual(listed, { and: ['shading', 'wall'], or: ['number'] })
   }),
   'background round trip': async (plant) => {
-    for (const kind of ['edit', 'solve', 'clone', 'contest', 'replay', 'solve clone']) {
+    for (const kind of ROUND_TRIP_KINDS) {
       const read = await roundTrip(plant, kind, { background: BACKGROUND }, readBackground)
       assert.deepEqual(read, { data: BACKGROUND, formUrl: '' }, kind)
     }
@@ -195,7 +194,7 @@ const SCENARIOS = {
   }),
   // The solving links carry the mode of the layer they solve on, the edit and clone links every layer's.
   'orientation round trip': async (plant) => {
-    for (const kind of ['edit', 'solve', 'clone', 'contest', 'replay', 'solve clone']) {
+    for (const kind of ROUND_TRIP_KINDS) {
       const read = await roundTrip(plant, kind, { orientation: 'U' }, readOrientation)
       assert.deepEqual(read, { direction: 'U', radio: 'rot_R' }, kind)
     }
@@ -210,7 +209,7 @@ const SCENARIOS = {
     assert.equal(direction, 'L')
   }),
   'tab set round trip': async (plant) => {
-    for (const kind of ['edit', 'solve', 'clone', 'contest', 'replay', 'solve clone']) {
+    for (const kind of ROUND_TRIP_KINDS) {
       assert.deepEqual(await roundTrip(plant, kind, { tabs: TAB_SET }, readTabs), TAB_SET, kind)
     }
   },

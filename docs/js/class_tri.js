@@ -7,9 +7,7 @@ class Puzzle_tri extends Puzzle {
         this.n0 = parseInt(this.nx * 4 / 3 + 4);
         this.margin = 10;
         this.size = size;
-        this.space = [parseInt(document.getElementById("nb_space1").value, 10),
-            parseInt(document.getElementById("nb_space2").value, 10),
-        ];
+        this.space = [0, 0]; // caneff: make_class sets it (#917)
         this.sudoku = [0, 0, 0, 0]; // This is for sudoku settings
         this.top_n = parseInt(this.n0 ** 2 + this.n0 * 2.5) - 1;
         this.width0 = this.nx + 1;
@@ -213,7 +211,7 @@ class Puzzle_tri extends Puzzle {
 
         var cut_corners = this.space[1];
         this.create_point();
-        this.space = [parseInt(document.getElementById("nb_space1").value, 10)];
+        this.space = [this.space[0]]; // caneff: the cut corners are read into the cell list above (#917)
         var centerlists = [[this.top_n + 2 * this.n0 * this.space[0]]];
         this.cursol = this.centerlist[0];
         this.cursolS = 0;

@@ -32,8 +32,8 @@ describe('sudoku import (PR 231)', () => {
     el('iostring').value = text
     pu.load_clues()
     // "row,col:char" of each clue, counted from the import dialog's start cell
-    const r0 = parseInt(el('nb_space1').value, 10)
-    const c0 = parseInt(el('nb_space3').value, 10)
+    const r0 = pu.space[0]
+    const c0 = pu.space[2]
     return {
       clues: Object.keys(pu.pu_q.number).length,
       placed: Object.entries(pu.pu_q.number)

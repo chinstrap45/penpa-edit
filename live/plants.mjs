@@ -10,6 +10,12 @@
 //
 // `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
 //
+// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `live/make-solution.live.mjs`.
+//
+// `STACK_PLANTS`, for the history stacks a link holds, are caught by `live/link-stacks.live.mjs`.
+//
+// `NEW_GRID_PLANTS`, for the readers of the New grid state on Puzzle, are caught by `live/new-grid-state.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -1080,160 +1086,160 @@ export const FIELD_PLANTS = [
     id: 'the-surface-box-is-not-read',
     bug: 'ticking the surface box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_surface")',
-    replace: 'false',
+    find: 'asks("surface", "surface_exact")',
+    replace: 'asks("surface_exact")',
     scenario: 'each One answer box checks its own layer'
   },
   {
-    id: 'the-square-box-is-not-read',
-    bug: 'ticking the square box alone checks nothing',
+    id: 'the-surface_exact-box-is-not-read',
+    bug: 'ticking the surface_exact box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_square")',
-    replace: 'false',
+    find: 'asks("surface", "surface_exact")',
+    replace: 'asks("surface")',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-loopline-box-is-not-read',
     bug: 'ticking the loopline box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopline")',
-    replace: 'false',
+    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    replace: 'asks("loopline_exact", "ignoreloopline")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopline_exact-box-is-not-read',
+    bug: 'ticking the loopline_exact box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    replace: 'asks("loopline", "ignoreloopline")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-ignoreloopline-box-is-not-read',
+    bug: 'ticking the ignoreloopline box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    replace: 'asks("loopline", "loopline_exact")',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-loopedge-box-is-not-read',
     bug: 'ticking the loopedge box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopedge")',
-    replace: 'false',
+    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    replace: 'asks("loopedge_exact", "ignoreborder")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopedge_exact-box-is-not-read',
+    bug: 'ticking the loopedge_exact box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    replace: 'asks("loopedge", "ignoreborder")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-ignoreborder-box-is-not-read',
+    bug: 'ticking the ignoreborder box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    replace: 'asks("loopedge", "loopedge_exact")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-square-box-is-not-read',
+    bug: 'ticking the square box alone checks nothing',
+    file: 'class_p.js',
+    find: 'if (asks("square")) {',
+    replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-wall-box-is-not-read',
     bug: 'ticking the wall box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_wall")',
-    replace: 'false',
+    find: 'if (asks("wall")) {',
+    replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-number-box-is-not-read',
     bug: 'ticking the number box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_number")',
-    replace: 'false',
+    find: 'if (asks("number")) {',
+    replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-circle-box-is-not-read',
     bug: 'ticking the circle box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_circle")',
-    replace: 'false',
+    find: '["circle", "circle_M",',
+    replace: '["none", "circle_M",',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-tri-box-is-not-read',
     bug: 'ticking the tri box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_tri")',
-    replace: 'false',
+    find: '["tri", "tri",',
+    replace: '["none", "tri",',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-arrow-box-is-not-read',
     bug: 'ticking the arrow box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_arrow")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-star-box-is-not-read',
-    bug: 'ticking the star box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_star")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-tent-box-is-not-read',
-    bug: 'ticking the tent box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_tent")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-math-box-is-not-read',
-    bug: 'ticking the math box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_math")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-akari-box-is-not-read',
-    bug: 'ticking the akari box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_akari")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-mine-box-is-not-read',
-    bug: 'ticking the mine box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_mine")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-surface_exact-option-is-not-read',
-    bug: 'the surface_exact option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_surface_exact");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-loopline_exact-option-is-not-read',
-    bug: 'the loopline_exact option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopline_exact");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-loopedge_exact-option-is-not-read',
-    bug: 'the loopedge_exact option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopedge_exact");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-ignoreloopline-option-is-not-read',
-    bug: 'the ignoreloopline option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_ignoreloopline");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-ignoreborder-option-is-not-read',
-    bug: 'the ignoreborder option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_ignoreborder");',
-    replace: 'false;',
+    find: '["arrow", "arrow_S",',
+    replace: '["none", "arrow_S",',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-battleship-box-is-not-read',
     bug: 'ticking the battleship box alone checks nothing',
     file: 'class_p.js',
-    find: 'case "battleship_B":\n                        if (this.answer_check.has("sol_battleship") || checkall) {',
-    replace: 'case "battleship_B":\n                        if (checkall) {',
+    find: '["battleship", "battleship_B",',
+    replace: '["none", "battleship_B",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-star-box-is-not-read',
+    bug: 'ticking the star box alone checks nothing',
+    file: 'class_p.js',
+    find: '["star", "star",',
+    replace: '["none", "star",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-tent-box-is-not-read',
+    bug: 'ticking the tent box alone checks nothing',
+    file: 'class_p.js',
+    find: '["tent", "tents",',
+    replace: '["none", "tents",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-math-box-is-not-read',
+    bug: 'ticking the math box alone checks nothing',
+    file: 'class_p.js',
+    find: '["math", "math",',
+    replace: '["none", "math",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-akari-box-is-not-read',
+    bug: 'ticking the akari box alone checks nothing',
+    file: 'class_p.js',
+    find: '["akari", "sun_moon",',
+    replace: '["none", "sun_moon",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-mine-box-is-not-read',
+    bug: 'ticking the mine box alone checks nothing',
+    file: 'class_p.js',
+    find: '["mine", "sun_moon",',
+    replace: '["none", "sun_moon",',
     scenario: 'each One answer box checks its own layer'
   },
   {
@@ -1259,5 +1265,299 @@ export const FIELD_PLANTS = [
     find: 'store.settings.tab_settings = this.chosen_tab_set',
     replace: 'store.settings.tab_settings = pu.tab_set',
     scenario: 'a link\'s tab set is not saved as the setter\'s own'
+  }
+]
+
+// Planted bugs in `make_solution`, each caught by `live/make-solution.live.mjs`.
+export const SOLUTION_PLANTS = [
+  {
+    id: 'several-answers-read-the-given-lines',
+    bug: 'Several answers keeps the given lines and edges',
+    file: 'class_p.js',
+    find: 'collect(id.slice("sol_or_".length), true)',
+    replace: 'collect(id.slice("sol_or_".length), false)'
+  },
+  {
+    id: 'several-answers-tag-symbols',
+    bug: 'Several answers writes math without its value',
+    file: 'class_p.js',
+    find: 'box === "math" ? i + "," + value : i',
+    replace: 'i'
+  },
+  {
+    id: 'one-answer-keeps-the-star-colour',
+    bug: 'One answer keeps a star\'s own value',
+    file: 'class_p.js',
+    find: '(box === "star" ? 1 : value)',
+    replace: 'value'
+  },
+  {
+    id: 'one-answer-repeats-a-shaded-square',
+    bug: 'One answer lists a shaded square twice',
+    file: 'class_p.js',
+    find: '.filter(i => !sol[0].includes(i))',
+    replace: ''
+  },
+  {
+    id: 'a-new-link-keeps-the-given-edges',
+    bug: 'a current link keeps the given edges',
+    file: 'class_p.js',
+    find: '(!checkall && this.version_gt(2, 26, 20))',
+    replace: 'false'
+  },
+  {
+    id: 'a-candidate-set-counts',
+    bug: 'a cell with several candidates counts',
+    file: 'class_p.js',
+    find: 'if (digits.length === 1) output.push(i + "," + digits[0]);',
+    replace: 'if (digits.length >= 1) output.push(i + "," + digits[0]);'
+  },
+  {
+    id: 'the-alphabet-tag-keeps-case',
+    bug: 'the alphabet tag keeps capitals',
+    file: 'class_p.js',
+    find: 'number[0].toLowerCase()',
+    replace: 'number[0]'
+  },
+  {
+    id: 'a-tight-fit-digit-is-dropped',
+    bug: 'Tight Fit digits are not read',
+    file: 'class_p.js',
+    find: 'if (tags.includes("tightfit")) {',
+    replace: 'if (false) {'
+  },
+  {
+    id: 'a-drawn-layer-counts-an-unread-symbol',
+    bug: 'the Setter page counts a symbol no answer reads',
+    file: 'engine_bridge.js',
+    find: 'const hasSymbol = (layer) => pu.get_symbol_solution((box) => box === layer, (id) => id).length > 0',
+    replace: 'const hasSymbol = (layer) => Object.keys(answer.symbol ?? {}).length > 0',
+    drawn: true
+  }
+]
+
+// Planted bugs in the stack handling of the link writers, each caught by the `case` of `live/link-stacks.live.mjs` it names.
+export const STACK_PLANTS = [
+  {
+    id: 'no-stack-is-emptied',
+    bug: 'a link holds every history stack',
+    file: 'class_p.js',
+    find: 'stacks.forEach(name => this[layer][name].__a = []);',
+    replace: '',
+    case: 'a clone link'
+  },
+  {
+    id: 'a-link-drops-the-open-history',
+    bug: 'writing a link empties the open puzzle\'s history',
+    file: 'class_p.js',
+    find: 'stacks.forEach((name, i) => this[layer][name].__a = kept[i]);',
+    replace: '',
+    case: 'a solve link'
+  },
+  {
+    id: 'an-edit-link-drops-kept-history',
+    bug: 'an edit link that keeps history writes none',
+    file: 'class_p.js',
+    find: 'const history = document.getElementById("save_undo").checked === false ? Puzzle.HISTORY : [];',
+    replace: 'const history = Puzzle.HISTORY;',
+    case: 'an edit link with the undo history'
+  },
+  {
+    id: 'a-solve-clone-drops-the-undo',
+    bug: 'a clone on a solve page loses the solver\'s undo',
+    file: 'class_p.js',
+    find: 'this.mmode === "solve" ? ["command_redo"] :',
+    replace: 'false ? ["command_redo"] :',
+    case: 'a clone link on a solve page'
+  }
+]
+
+// Planted bugs in the readers of the New grid state on Puzzle, each caught by the `scenario` of `live/new-grid-state.live.mjs` it names.
+export const NEW_GRID_PLANTS = [
+  {
+    id: 'a-link-loses-the-white-space',
+    bug: 'a reopened grid has no white space',
+    file: 'general.js',
+    find: 'space: [0, 1, 2, 3].map(i => parseInt(parsedSpaces[i], 10)),',
+    replace: 'space: [0, 0, 0, 0],',
+    scenario: 'a Square grid with white space and dashed lines round trip'
+  },
+  {
+    id: 'a-square-grid-drops-its-white-space',
+    bug: 'a new Square grid is made without its white space',
+    file: 'general.js',
+    find: 'pu.space = [space1, space2, space3, space4];',
+    replace: '',
+    scenario: 'a Square grid with white space and dashed lines round trip'
+  },
+  {
+    id: 'a-link-loses-the-sudoku-options',
+    bug: 'a reopened Sudoku forgets its options',
+    file: 'general.js',
+    find: 'sudoku: [11, 12, 13, 14].map(i => Number(rtext_para[i] === "1"))',
+    replace: 'sudoku: [0, 0, 0, 0]',
+    scenario: 'a 6x6 Sudoku with outside clues and both diagonals round trip'
+  },
+  {
+    id: 'a-new-sudoku-forgets-its-options',
+    bug: 'a new Sudoku keeps no options',
+    file: 'general.js',
+    find: 'pu.sudoku = [...form.sudoku];',
+    replace: '',
+    scenario: 'a 4x4 Sudoku with top and left clues round trip'
+  },
+  {
+    id: 'a-sudoku-has-no-outside-ring',
+    bug: 'outside clues make no ring',
+    file: 'general.js',
+    find: 'var space = [1, 1, 1, 1];',
+    replace: 'var space = [0, 0, 0, 0];',
+    scenario: 'a 6x6 Sudoku with outside clues and both diagonals round trip'
+  },
+  {
+    id: 'a-kakuro-takes-no-white-space',
+    bug: 'a new Kakuro loses the white space',
+    file: 'general.js',
+    find: 'pu.space = [...form.space];',
+    replace: 'pu.space = [1, 1, 1, 1];',
+    scenario: 'a Kakuro grid round trip'
+  },
+  {
+    id: 'a-hexagon-loses-its-white-space',
+    bug: 'a new Hexagon loses its white space',
+    file: 'general.js',
+    find: 'pu = new Puzzle_hex(n0, n0, size);\n                pu.space = [space1];',
+    replace: 'pu = new Puzzle_hex(n0, n0, size);',
+    scenario: 'a Hexagon grid with white space round trip'
+  },
+  {
+    id: 'a-triangle-loses-its-border',
+    bug: 'a new Triangle loses its border',
+    file: 'general.js',
+    find: 'pu.space = [space1, space2];',
+    replace: '',
+    scenario: 'a Triangle grid with a border and cut corners round trip'
+  },
+  {
+    id: 'a-pyramid-loses-its-border',
+    bug: 'a new Pyramid loses its border',
+    file: 'general.js',
+    find: 'pu = new Puzzle_pyramid(n0, n0, size);\n                pu.space = [space1];',
+    replace: 'pu = new Puzzle_pyramid(n0, n0, size);',
+    scenario: 'a Pyramid grid with a border round trip'
+  },
+  {
+    id: 'a-penrose-link-loses-the-asymmetry',
+    bug: 'a reopened Penrose grid takes the default asymmetry',
+    file: 'general.js',
+    find: 'form.rotational = parseInt(rtext_para[11], 10);',
+    replace: '',
+    scenario: 'a Penrose grid round trip'
+  },
+  {
+    id: 'a-penrose-grid-takes-no-seed',
+    bug: 'a new Penrose grid ignores the seed',
+    file: 'class_uniform.js',
+    find: 'this.sudoku = [rotational, variation, 0, 0]; // caneff: (#917)',
+    replace: 'this.sudoku = [rotational, 0.1, 0, 0];',
+    scenario: 'a Penrose grid round trip'
+  },
+  {
+    id: 'a-reset-drops-the-white-space',
+    bug: 'drawing the board again drops the white space',
+    file: 'class_square.js',
+    find: 'this.centerlist = [] //reset centerlist to match the margins',
+    replace: 'this.space = [0, 0, 0, 0];\n        this.centerlist = [] //reset centerlist to match the margins',
+    scenario: 'a redrawn board keeps its white space'
+  },
+  {
+    id: 'sudoku-text-ignores-the-white-space',
+    bug: 'Sudoku text loads over the outside clues',
+    file: 'class_p.js',
+    handler: 'load_clues',
+    find: 'let r_start = this.space[0]; // over white space\n        let c_start = this.space[2]; // left white space\n\n        // if user',
+    replace: 'let r_start = 0;\n        let c_start = 0;\n\n        // if user',
+    scenario: 'Sudoku text loads inside the white space'
+  },
+  {
+    id: 'the-export-swaps-the-size',
+    bug: 'the Puzzle Sorter export swaps rows and columns',
+    file: 'class_p.js',
+    find: 'const row_size = this.ny;',
+    replace: 'const row_size = this.nx;',
+    scenario: 'the Puzzle Sorter export takes the board\'s size'
+  },
+  {
+    id: 'a-grid-choice-is-not-kept',
+    bug: 'a grid line choice is not kept',
+    file: 'class_p.js',
+    find: 'this.mode.grid[at] = value;',
+    replace: '',
+    scenario: 'a grid line label picks the line'
+  },
+  {
+    id: 'a-label-leaves-its-radio',
+    bug: 'a grid line label leaves its radio unticked',
+    file: 'main.js',
+    find: 'document.getElementById(radio).checked = true;',
+    replace: '',
+    scenario: 'a grid line label picks the line'
+  },
+  {
+    id: 'a-puzz-link-import-loses-the-ring',
+    bug: 'a puzz.link skyscraper import has no white space',
+    file: 'puzzlink.js',
+    find: 'pu = new Puzzle_square(cols + 2, rows + 2, size);\n            pu.space = [1, 1, 1, 1]; // caneff: the white space is on Puzzle (#917)\n            setupProblem(pu, "sudoku");',
+    replace: 'pu = new Puzzle_square(cols + 2, rows + 2, size);\n            setupProblem(pu, "sudoku");',
+    scenario: 'a puzz.link import sets its white space'
+  },
+  {
+    id: 'an-8x8-box-is-not-read',
+    bug: 'the 8x8 box makes a 9x9 Sudoku',
+    file: 'general.js',
+    find: 'box("nb_sudoku6").checked ? 8 :',
+    replace: 'false ? 8 :',
+    scenario: 'an 8x8 Sudoku round trip'
+  },
+  {
+    id: 'a-failed-link-keeps-its-defaults',
+    bug: 'a link that fails part way leaves its grid type\'s size in the dialog',
+    file: 'general.js',
+    find: 'boot_parameters(); // caneff: the failed link left its own grid type',
+    replace: '// caneff: the failed link left its own grid type',
+    scenario: 'a link that fails part way leaves a Square grid'
+  },
+  {
+    id: 'a-first-format-link-loses-the-white-space',
+    bug: 'a first-format link opens with no white space',
+    file: 'general.js',
+    find: 'space: [3, 4, 5, 6].map(i => parseInt(rtext_para[i], 10))',
+    replace: 'space: [0, 0, 0, 0]',
+    scenario: 'a first-format link loads its white space and grid lines'
+  },
+  {
+    id: 'a-first-format-link-loses-the-grid-lines',
+    bug: 'a first-format link opens with the default grid lines',
+    file: 'general.js',
+    find: 'pu.mode.grid = [7, 8, 9].map(i => rtext_para[i].slice(-1));',
+    replace: '',
+    scenario: 'a first-format link loads its white space and grid lines'
+  },
+  {
+    id: 'sudoku-text-is-read-from-the-clue-ring',
+    bug: 'Sudoku text is read from the outside clues',
+    file: 'class_p.js',
+    handler: 'export_clues',
+    find: 'let r_start = this.space[0];',
+    replace: 'let r_start = 0;',
+    scenario: 'Sudoku text is read from inside the white space'
+  },
+  {
+    id: 'cross-the-streams-ignores-the-white-space',
+    bug: 'the Cross the Streams export counts the clue space',
+    file: 'class_p.js',
+    find: 'aboveclues = this.space[0]; // over space\n                leftclues = this.space[2]; // left space\n                text += (parseInt(col_size - leftclues))',
+    replace: 'aboveclues = 0;\n                leftclues = 0;\n                text += (parseInt(col_size - leftclues))',
+    scenario: 'the Cross the Streams export takes the white space'
   }
 ]

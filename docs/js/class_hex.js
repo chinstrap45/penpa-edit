@@ -16,7 +16,7 @@ class Puzzle_hex extends Puzzle {
         this.center_n0 = this.center_n;
         this.sudoku = [0, 0, 0, 0]; // This is for sudoku settings
         this.size = size;
-        this.space = [parseInt(document.getElementById("nb_space1").value, 10)];
+        this.space = [0]; // caneff: make_class sets it (#917)
         this.onoff_symbolmode_list = {
             "cross": 6,
             "arrow_cross": 6,
@@ -218,8 +218,8 @@ class Puzzle_hex extends Puzzle {
     }
 
     reset_frame() {
+        // caneff: the white space is on Puzzle, not read from the New grid boxes (#917)
         this.create_point();
-        this.space = [parseInt(document.getElementById("nb_space1").value, 10)];
         this.centerlist = [parseInt((this.nx * 3 + 1) ** 2 * 0.5 + (this.nx * 3) * 0.5 * (this.nx % 2))];
         this.cursol = this.centerlist[0];
         for (var j = 0; j < this.nx - 1 - this.space[0]; j++) {

@@ -18,9 +18,7 @@ class Puzzle_pyramid extends Puzzle {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        this.space = [
-            parseInt(document.getElementById("nb_space1").value, 10)
-        ];
+        this.space = [0]; // caneff: make_class sets it (#917)
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 6,
@@ -207,8 +205,8 @@ class Puzzle_pyramid extends Puzzle {
     }
 
     reset_frame() {
+        // caneff: the white space is on Puzzle, not read from the New grid boxes (#917)
         this.create_point();
-        this.space = [parseInt(document.getElementById("nb_space1").value, 10)];
 
         this.centerlist = [this.top_n + this.nx0 * 2 * this.space[0]];
         for (var j = 0; j < this.nx - 1 - 2 * this.space[0]; j++) {

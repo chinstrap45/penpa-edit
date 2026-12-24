@@ -43,7 +43,7 @@ const boardState = (page) => page.evaluate(() => ({
   importDialog: document.getElementById('modal-load').style.display,
   errorShown: Boolean(document.querySelector('.swal2-icon-error')),
   badClues: JSON.stringify([pu.pu_q.number, pu.pu_q.numberS]).match(/NaN|null/g)?.length ?? 0,
-  gridSpace: ['nb_space1', 'nb_space2', 'nb_space3', 'nb_space4'].map((id) => document.getElementById(id).value),
+  space: pu.space,
   canvas: [pu.canvas.width, pu.canvas.height],
   tabSettings: UserSettings.tab_settings,
   source: pu.share_info.source
@@ -55,11 +55,7 @@ describe('a failed puzz.link import', () => {
       const { context, page } = await openPenpa(browser(), '')
       await importLink(page, NURIKABE)
       await settleTo(async () => (await boardState(page)).numbers, 3, 'the nurikabe loaded')
-      // A non-default grid-size input, so a failed import that zeroes them shows.
-      await page.evaluate(() => {
-        document.querySelector('.swal2-container')?.remove()
-        for (const id of ['nb_space1', 'nb_space2', 'nb_space3', 'nb_space4']) document.getElementById(id).value = 1
-      })
+      await page.evaluate(() => { document.querySelector('.swal2-container')?.remove() })
       const kept = await boardState(page)
 
       await importLink(page, `https://puzz.link/p?${link}`)
