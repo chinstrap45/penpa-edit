@@ -57,10 +57,10 @@ describe('solve.html with a big Board card', () => {
     const cells = await boardWidthInCells(page)
     const saved = await page.evaluate(() => {
       UserSettings.attemptSave()
-      return { size: pu.size, cookie: document.cookie.split('; ').find((c) => c.startsWith('displaysize=')) ?? null }
+      return { size: pu.size, stored: settingsStore.get('displaysize') ?? null }
     })
-    assert.notEqual(saved.cookie, null, 'solve.html saves the size, so the check below reads something')
-    assert.ok(Number(saved.cookie.split('=')[1]) <= PENPA_MAX, `the cookie holds ${saved.cookie}`)
+    assert.notEqual(saved.stored, null, 'solve.html saves the size, so the check below reads something')
+    assert.ok(saved.stored <= PENPA_MAX, `the store holds ${saved.stored}`)
     assert.ok(saved.size > PENPA_MAX, 'the page itself still draws the large size')
     await goToIndexPage(page)
     await page.waitForFunction(() => typeof pu !== 'undefined' && !document.querySelector('section[aria-label="Board"]'))

@@ -153,20 +153,11 @@ describe('the outline on board text of solve.html', () => {
     assert.equal(strokes.hollow.seen.stroke, '#000000', 'and its black stroke')
   })
 
-  it('is kept in a cookie of its own, so index.html does not follow it and a cookie of index.html does not turn it off', async (t) => {
-    const { context, page } = await openSolvePage(browser(), link, { served: true })
+  it('is not turned off by the outline_text cookie of Penpa+\'s own page', async (t) => {
+    const cookies = [{ name: 'outline_text', value: 'false', url: 'https://penpa.test/' }]
+    const { context, page } = await openSolvePage(browser(), link, { served: true, cookies })
     t.after(() => context.close())
-    // Any setting makes Penpa+ save every setting on its cookie list, the shared outline_text cookie among them.
-    await page.evaluate(() => engine.setSetting('sudoku_normal_size', 2))
-    const solvePage = page.url()
-    await page.goto(new URL('/', solvePage).href)
-    await page.waitForFunction(() => typeof pu !== 'undefined')
-    assert.equal(await page.evaluate(() => UserSettings.outline_text), false, 'index.html draws as before')
-
-    await page.evaluate(() => { document.cookie = 'outline_text=false; path=/' })
-    await page.goto(solvePage)
-    await waitForDesk(page)
-    assert.equal(await outlineSetting(page), true, 'solve.html still starts with the outline on')
+    assert.equal(await outlineSetting(page), true)
   })
 })
 

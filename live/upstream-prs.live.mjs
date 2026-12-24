@@ -110,15 +110,11 @@ describe('long links and Load URL (PR 229)', () => {
 
   it('keeps the warning setting off after a restart', async () => {
     const first = await openPenpa(browser(), '', { served: true })
-    // On a busy machine the cookie may not have reached the browser's store when `context.cookies()` reads it, so wait for the
-    // settings load and then the store.
     await waitForSettingsLoaded(first.page)
     await first.page.evaluate(() => { UserSettings.warn_long_links = false })
-    const savedOff = async () => (await first.context.cookies()).some((c) => c.name === 'warn_long_links' && c.value === 'false')
-    await settleTo(savedOff, true, 'warn_long_links=false reached the cookie store', { patient: true })
-    const kept = await first.context.cookies()
+    const storageState = await first.context.storageState()
     await first.context.close()
-    const second = await openPenpa(browser(), '', { served: true, cookies: kept })
+    const second = await openPenpa(browser(), '', { served: true, contextOptions: { storageState } })
     const read = () => second.page.evaluate(() => UserSettings.warn_long_links)
     await settleTo(read, false)
     await second.context.close()

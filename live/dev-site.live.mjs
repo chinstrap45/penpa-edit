@@ -212,7 +212,7 @@ describe('the dev mark', () => {
 
 describe('what one address saves', () => {
   for (const [from, fromUrl, to, toUrl] of ADDRESSES) {
-    it(`a fork setting, progress, a Saved puzzle and a Penpa+ cookie written on ${from} are not read on ${to}`, async (t) => {
+    it(`a fork setting, progress, a Saved puzzle and a cookie written on ${from} are not read on ${to}`, async (t) => {
       const { open } = await openSite(t)
       const writer = await openSolve(open, fromUrl)
       await writer.evaluate(() => {
@@ -229,13 +229,14 @@ describe('what one address saves', () => {
 
       // The Setter page reads, since a solve page on the same puzzle would save progress of its own as it loads.
       const reader = await openEdit(open, toUrl)
-      // Written once both pages are up: Penpa+ rewrites its cookies as a page loads.
-      await writer.evaluate(() => window.setCookie('responsive_mode', '1', 30))
-      assert.equal(await writer.evaluate(() => window.getCookie('responsive_mode')), '1', 'the writer reads its own cookie')
+      // Written once both pages are up: a page that loads reads a Penpa+ setting's cookie into its settings and expires it.
+      await writer.evaluate(() => { document.cookie = 'responsive_mode=1;path=/' })
+      assert.equal(await writer.evaluate(() => document.cookie), 'responsive_mode=1', 'the writer reads its own cookie')
       assert.deepEqual(await reader.evaluate((progressKey) => Promise.all([
         window.settingsStore.get('rulesText') ?? null,
         localforage.getItem(progressKey),
-        window.getCookie('responsive_mode')
+        // By name: prod reads every cookie, dev's under its prefixed name.
+        document.cookie.split('; ').find((pair) => pair.startsWith('responsive_mode=')) ?? null
       ]), key), [null, null, null])
       // The reader's own blank grid may be listed; the writer's puzzle is not.
       assert.equal((await savedIds(reader)).includes(written), false)

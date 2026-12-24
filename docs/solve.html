@@ -459,6 +459,66 @@
             return settings
           }
 
+          // --- Penpa+'s settings, which were cookies ---
+
+          const asNumber = (text) => {
+            const number = Number(text)
+            return Number.isNaN(number) ? undefined : number
+          }
+          const asBoolean = (text) => !['false', '0', ''].includes(text)
+          const asText = (text) => text
+          // Each cookie: the setting it holds, and how its text reads. Penpa+'s `color_theme` and `outline_text` cookies were never
+          // this fork's: its theme and outline are its own.
+          const COOKIES = {
+            auto_save_history: ['auto_save_history', asBoolean],
+            check_pencil_marks: ['check_pencil_marks', asBoolean],
+            app_language: ['app_language', asText],
+            conflict_detection: ['conflict_detection', asNumber],
+            custom_colors_on: ['custom_colors_on', asBoolean],
+            ignore_line_style: ['ignore_line_style', asBoolean],
+            local_storage: ['local_storage', asBoolean],
+            mousemiddle_button: ['mousemiddle_button', asNumber],
+            quick_panel_button: ['quick_panel_button', asBoolean],
+            reload_button: ['reload_button', asBoolean],
+            responsive_mode: ['responsive_mode', asNumber],
+            secondcolor: ['secondcolor', asNumber],
+            shorten_links: ['shorten_links', asBoolean],
+            starbattle_dots: ['starbattle_dots', asNumber],
+            sudoku_centre_size: ['sudoku_centre_size', asNumber],
+            sudoku_normal_size: ['sudoku_normal_size', asNumber],
+            timerbar_status: ['timerbar_status', asNumber],
+            warn_long_links: ['warn_long_links', asBoolean],
+            gridtype: ['gridtype', asText],
+            displaysize: ['displaysize', asNumber],
+            tab_settings: ['tab_settings', JSON.parse],
+            shortcuts_enabled: ['shortcuts_enabled', asBoolean],
+            chinstrap_outline_text: ['outline_text', asBoolean]
+          }
+
+          // The store's own value wins. The store is written before the cookies expire, so a write that fails loses nothing.
+          function readCookiesIn () {
+            const held = document.cookie.split('; ')
+              .map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)])
+              .filter(([cookie]) => Object.hasOwn(COOKIES, cookie))
+            if (!held.length) {
+              return
+            }
+            const store = read()
+            for (const [cookie, text] of held) {
+              const [name, parse] = COOKIES[cookie]
+              try {
+                store.settings[name] ??= parse(text)
+              } catch (e) {
+                if (!(e instanceof SyntaxError)) {
+                  throw e
+                }
+                console.warn(`The ${cookie} cookie is unreadable (${e.message}): its setting starts at the default.`)
+              }
+            }
+            write(store)
+            held.forEach(([cookie]) => { document.cookie = `${cookie}=;path=/;SameSite=Lax;expires=Thu, 01 Jan 1970 00:00:00 GMT` })
+          }
+
           window.settingsStore = { read, write, upgrade, get, set, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
 
           // Once: written before the old keys go, so a write that fails loses nothing.
@@ -466,6 +526,7 @@
             write({ version: VERSION, settings: fromOldKeys() })
             OLD_KEYS.forEach((key) => localStorage.removeItem(key))
           }
+          readCookiesIn()
         })()
     </script>
     <script>

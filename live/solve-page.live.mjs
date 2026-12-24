@@ -295,7 +295,7 @@ describe('the theme', () => {
     t.after(() => context.close())
     await page.evaluate(() => engine.ready.then(() => {
       engine.setTheme('dark')
-      // Any setting makes Penpa+ save every setting on its cookie list.
+      // Any setting makes Penpa+ save every setting.
       engine.setSetting('outline_text', !engine.getSettings().outline_text)
     }))
     assert.equal(await themeCookie(context), null, 'no theme cookie is written')

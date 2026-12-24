@@ -2,7 +2,7 @@
 // button's action on the board, and Penpa+'s "clear saved settings". Driven by clicks; the solve link is opened on `solve.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
+import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, showSection, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -105,10 +105,9 @@ describe('the Setter page\'s Tab set and setter settings', () => {
       await tabBox(page, name).check()
     }
     await page.keyboard.press('Escape')
-    // Penpa+ writes its settings cookies when a setting changes, the Tab set from its own box.
+    // Penpa+ saves its settings when a setting changes, the Tab set from its own box.
     await chooseMiddleClick(page, SWITCHES_LAYER)
-    const cookie = (await opened.context.cookies()).find(({ name }) => name === 'tab_settings')
-    assert.deepEqual(JSON.parse(decodeURIComponent(cookie.value)), CHOSEN)
+    assert.deepEqual(await savedSetting(page, 'tab_settings'), CHOSEN)
   })
 
   it('keeps the setter\'s settings across a reload until the saved settings are cleared', async () => {
