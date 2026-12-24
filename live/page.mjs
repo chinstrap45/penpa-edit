@@ -496,7 +496,9 @@ export const OLD_COORDINATE_LOOK = {
 }
 
 export async function openSolvePage (browser, query, { look = 'old', storage = {}, contextOptions, ...options } = {}) {
-  const entries = { ...(look === 'old' ? OLD_COORDINATE_LOOK : {}), ...storage }
+  // The welcome is seeded as seen, unless asked for: opening it and waiting out its closing took a quarter second of every load.
+  const welcome = options.welcome ? {} : { [WELCOME_KEY]: WELCOME_SEEN }
+  const entries = { ...(look === 'old' ? OLD_COORDINATE_LOOK : {}), ...welcome, ...storage }
   const storageState = options.served && Object.keys(entries).length
     ? { cookies: [], origins: [{ origin: PENPA_ORIGIN, localStorage: Object.entries(entries).map(([name, value]) => ({ name, value })) }] }
     : undefined

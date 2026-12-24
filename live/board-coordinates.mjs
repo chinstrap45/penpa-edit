@@ -182,7 +182,14 @@ export const scrollThird = (page, read = stickOffsetsInPage) => page.evaluate((r
   body.scrollTop = (body.scrollHeight - body.clientHeight) / 3
 }), read.toString())
 
-export const boardLinkOf = (browser, options) => linkFromNewBoard(browser, newBoardInPage, options)
+const boardLinks = new Map()
+
+// Builds each distinct `options` once per file, as `newBoardSolveLink` does: a build loads a whole Penpa+ page.
+export function boardLinkOf (browser, options) {
+  const key = JSON.stringify(options)
+  if (!boardLinks.has(key)) boardLinks.set(key, linkFromNewBoard(browser, newBoardInPage, options))
+  return boardLinks.get(key)
+}
 
 // The top bar's Board coordinates menu is shut and done animating: Web Awesome ignores an open that comes while its hide animation still runs.
 export const isMenuShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
