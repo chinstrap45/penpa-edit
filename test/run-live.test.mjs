@@ -2,7 +2,8 @@
 // with another path off the skip list outside `live/` and `test/` every one but the engine side's, a change made only of
 // skip-list paths outside `live/` and `test/` every one but the safety net's, a change made only of `live/` and `test/`
 // files and skip-list paths the changed live test files and the importers of the changed modules (with every one but the
-// safety net's for a `docs/ui/` path, but the UI fuzz's test, which only its own paths pick: #880), and the parts CI spreads them over hold each file once.
+// safety net's for a `docs/ui/` path), only the full set holds the nightly tier (#971), and the parts CI spreads them over
+// hold each file once.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, NIGHTLY_FILES, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
@@ -28,8 +29,10 @@ const REPO = fileURLToPath(new URL('..', import.meta.url))
 const INPUTS = engineInputs(REPO, SAFETY_NET_FILES)
 const FUZZ_INPUTS = fuzzInputs(REPO, SAFETY_NET_FILES)
 const choose = (changed, reach = REACH) => chooseLiveFiles(changed, ALL, INPUTS, FUZZ_INPUTS, reach)
-const BUT_FUZZ = ALL.filter((file) => file !== FUZZ_FILE && file !== UI_FUZZ_FILE)
-const BUT_ENGINE = ALL.filter((file) => !ENGINE_FILES.includes(file) && file !== UI_FUZZ_FILE)
+// Every live file a set short of the full one may hold.
+const PER_PR = ALL.filter((file) => !NIGHTLY_FILES.includes(file))
+const BUT_FUZZ = PER_PR.filter((file) => file !== FUZZ_FILE)
+const BUT_ENGINE = PER_PR.filter((file) => !ENGINE_FILES.includes(file))
 
 describe('chooseLiveFiles', () => {
   it('runs every live file but the safety net when each changed file is on the skip list outside live/ and test/', () => {
@@ -44,9 +47,9 @@ describe('chooseLiveFiles', () => {
     assert.deepEqual(choose(['AGENTS.md']).files, [...SOLVE_UI_FILES].sort())
   })
 
-  it('runs the full set when a change mixes skip-list paths with an input of the engine side, and names that input', () => {
+  it('runs every live file but the nightly tier when a change mixes skip-list paths with an input of the fuzz, and names that input', () => {
     const { files, reason } = choose(['docs/ui/pins.js', 'docs/js/class_p.js'])
-    assert.deepEqual(files, ALL)
+    assert.deepEqual(files, PER_PR)
     assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side/)
   })
 
@@ -54,8 +57,8 @@ describe('chooseLiveFiles', () => {
     'live/replay.mjs', 'live/page.mjs', 'docs/js/solve_forward.js', 'live/canonical-state.mjs', 'live/settle.mjs', 'live/recordings.mjs',
     'live/run-live.mjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml',
     '.github/actions/setup-tests/action.yml']) {
-    it(`runs the full set for a change to ${path}`, () => {
-      assert.deepEqual(choose([path]).files, ALL)
+    it(`runs every live file but the nightly tier for a change to ${path}`, () => {
+      assert.deepEqual(choose([path]).files, PER_PR)
     })
   }
 
@@ -71,24 +74,10 @@ describe('chooseLiveFiles', () => {
     })
   }
 
-  it('runs the UI fuzz\'s test only for a path of its own, and every live file but the fuzz and the engine side\'s otherwise (#880)', () => {
-    const but = (...left) => ALL.filter((file) => !left.includes(file))
-    // live/plants.mjs is an input of the engine side, so the fuzz's files are left out of the full set it would pick otherwise.
-    assert.deepEqual(choose(['live/plants.mjs']).files, but(FUZZ_FILE))
-    assert.deepEqual(choose(['live/ui-fuzz/actions.mjs']).files, [UI_FUZZ_FILE])
-    assert.ok(!choose(['live/shared.mjs']).files.includes(UI_FUZZ_FILE), 'a helper the fuzz imports does not pick it')
-    assert.deepEqual(choose([UI_FUZZ_FILE]).files, [UI_FUZZ_FILE])
-    assert.ok(!choose(['docs/ui/pins.js']).files.includes(UI_FUZZ_FILE))
-    assert.ok(!choose(['docs/js/engine_bridge.js']).files.includes(UI_FUZZ_FILE))
-    assert.ok(choose(['docs/js/engine_bridge.js', 'live/ui-fuzz/rules.mjs']).files.includes(UI_FUZZ_FILE))
-    assert.ok(choose(['docs/ui/pins.js', 'live/ui-fuzz/rules.mjs']).files.includes(UI_FUZZ_FILE))
-    assert.ok(choose([]).files.includes(UI_FUZZ_FILE), 'the full set holds it')
-  })
-
   it('runs the full set when a change holds an input of the fuzz after another input of the engine side', () => {
     const { files, reason } = choose(['docs/js/progress_autosave.js', 'docs/js/class_p.js'])
-    assert.deepEqual(files, ALL)
-    assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side: the full set/)
+    assert.deepEqual(files, PER_PR)
+    assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side: every live file but the nightly tier's/)
   })
 
   // Off the skip list but outside index.html's reach: the UI driver's replays still run (they replay on solve.html).
@@ -142,7 +131,7 @@ describe('chooseLiveFiles for a change made only of live/ and test/ files and sk
   it('runs no live file for a module no live file imports, and says so', () => {
     const { files, reason } = choose(['test/unused.mjs'])
     assert.deepEqual(files, [])
-    assert.match(reason, /no live file imports a changed one, so no live file runs/)
+    assert.match(reason, /no live file outside the nightly tier is changed or imports a changed one, so no live file runs/)
   })
 
   it('runs no live file for a test file changed with .md, research/ and adr/ paths (#836)', () => {
@@ -183,8 +172,53 @@ describe('chooseLiveFiles for a change made only of live/ and test/ files and sk
     assert.deepEqual(choose(['live/shared.mjs', 'docs/js/engine_bridge.js']).files, BUT_ENGINE)
   })
 
-  it('still runs the full set for an input of the engine side', () => {
-    assert.deepEqual(choose(['live/shared.mjs', 'live/run-live.mjs']).files, ALL)
+  it('keeps the engine side\'s rule for an input of it', () => {
+    assert.deepEqual(choose(['live/shared.mjs', 'live/run-live.mjs']).files, PER_PR)
+  })
+})
+
+describe('NIGHTLY_FILES', () => {
+  it('holds the UI fuzz\'s test', () => {
+    assert.ok(NIGHTLY_FILES.includes(UI_FUZZ_FILE))
+  })
+
+  it('names only live files that exist', () => {
+    const live = globSync(LIVE_GLOB, { cwd: REPO })
+    assert.deepEqual(NIGHTLY_FILES.filter((file) => !live.includes(file)), [])
+  })
+
+  // One change for each way of choosing a set short of the full one, the tier's own paths among them.
+  const PARTIAL = {
+    'an input of the fuzz': ['docs/js/class_p.js'],
+    'an input of the engine side only': ['docs/js/progress_autosave.js'],
+    'a path off the skip list': ['docs/js/engine_bridge.js'],
+    'skip-list paths only': ['docs/ui/pins.js'],
+    'the importers of a helper': ['live/shared.mjs'],
+    'the UI fuzz\'s own modules': ['live/ui-fuzz/actions.mjs'],
+    'the plants': ['live/plants.mjs'],
+    'the nightly file itself': [UI_FUZZ_FILE],
+    'the nightly file with a docs/ui/ path': ['docs/ui/pins.js', UI_FUZZ_FILE]
+  }
+  for (const [kind, changed] of Object.entries(PARTIAL)) {
+    it(`is left out of the set for ${kind}`, () => {
+      assert.deepEqual(choose(changed).files.filter((file) => NIGHTLY_FILES.includes(file)), [])
+    })
+  }
+
+  it('is in the full set, which an empty change runs', () => {
+    assert.deepEqual(choose([]).files, ALL)
+  })
+
+  it('is in the list with no --base and left out of it for an edit to a script the page loads, or to the file itself', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, UI_FUZZ_FILE), '// one\n')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'ui fuzz')
+    assert.ok(list(dir).lines.includes(UI_FUZZ_FILE))
+    writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
+    writeFileSync(join(dir, UI_FUZZ_FILE), '// two\n')
+    assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
+    assert.deepEqual(list(dir, '--base', 'dev', '--local').lines, [])
   })
 })
 
