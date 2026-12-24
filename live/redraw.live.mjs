@@ -70,6 +70,24 @@ function countRedraws () {
   pu.redraw = function () { window.redraws++; return redraw.apply(this, arguments) }
 }
 
+// Penpa+'s page: the bridge of `solve.html` marks its own releases as long past, so no key there follows a Shift at once.
+describe('redraws for a key typed just after Shift is let go', () => {
+  let opened
+  before(async () => { opened = await openPenpa(browser()) })
+  after(async () => { await opened?.context.close() })
+
+  it('draws the digit alone, not the Corner sub-mode the key takes back', async () => {
+    const { page } = opened
+    await page.evaluate(() => { pu.mode_set('sudoku'); pu.selection = [pu.centerlist[0]] })
+    await page.evaluate(() => { const now = Date.now(); Date.now = () => now })
+    await page.evaluate(countRedraws)
+    await page.keyboard.press('Shift')
+    await page.keyboard.press('5')
+    assert.equal(await page.evaluate(() => window.redraws), 1)
+    assert.equal(await page.evaluate(() => pu.mode[pu.mode.qa].sudoku[0]), '2')
+  })
+})
+
 describe('redraws per action on the solve page', () => {
   const NAMES = ['Line Normal', 'Sudoku Corner', 'Shape', 'Composite']
   const [A, B, C] = [14, 15, 16]
@@ -232,21 +250,6 @@ describe('redraws per action on the solve page', () => {
     assert.equal(await redrawsOf(() => page.keyboard.press('Control+z')), 1)
     assert.equal(await redrawsOf(() => page.keyboard.press('Shift+Digit3')), 1, 'Shift+digit')
     assert.equal(await redrawsOf(() => page.keyboard.press('Control+Digit4')), 1, 'Ctrl+digit')
-  })
-
-  // Shift released and a key typed at once, as a numpad sends them: the next key press takes the Corner sub-mode again.
-  it('does not redraw for the Corner sub-mode a quick key after Shift takes back', async () => {
-    await setTool(page, { mode: 'sudoku', submode: '1' })
-    await clickCell(page, C)
-    await page.keyboard.down('Shift')
-    const counted = await redrawsOf(() => page.evaluate(() => {
-      const key = (type, init) => document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, ...init }))
-      key('keyup', { key: 'Shift', code: 'ShiftLeft' })
-      key('keydown', { key: '6', code: 'Digit6', keyCode: 54 })
-    }))
-    assert.equal(counted, 1, 'the digit alone')
-    await page.keyboard.up('Shift')
-    await setTool(page, { mode: 'sudoku', submode: '1' })
   })
 
   it('redraws on a held sub-mode that moves the cursor', async () => {
