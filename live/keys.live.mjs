@@ -214,7 +214,7 @@ describe('?', () => {
       const before = await board(page)
       await page.keyboard.press('?')
       assert.deepEqual(await board(page), before)
-      assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false, 'Penpa+\'s own shortcuts dialog stays shut')
+      assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false, 'the engine opens no popup of its own')
     })
   }
 })

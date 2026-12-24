@@ -703,8 +703,8 @@
     }
   }
 
-  // MVP gap: Penpa+'s left click with a Shape tool places the panel's selected variant (the first, as the hidden panel
-  // is never clicked) only while `panel_shown` is on, and otherwise just moves the cursor. The raw field is set, not the
+  // MVP gap: Penpa+'s left click with a Shape tool places the panel's selected variant (the first, as these pages have
+  // no panel to click) only while `panel_shown` is on, and otherwise just moves the cursor. The raw field is set, not the
   // setter, so no panel or toggle on the page changes.
   const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
   Puzzle.prototype.mouse_symbol = function () {
@@ -2237,7 +2237,6 @@
     // the id changes (GLOSSARY.md, Public names). A part this page lacks is skipped; live/public-names.live.mjs counts them.
     namePublicParts () {
       name_public_parts(PUBLIC_PART_IDS)
-      publish_share_text()
     },
 
     CELL_SIZE_RANGE,

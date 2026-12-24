@@ -302,9 +302,11 @@ export const EDIT_EDITS = [
 const occurrences = (text, part) => text.split(part).length - 1
 
 // `listName` names `edits` in this file, for the message of an edit whose text `source` no longer holds once.
+// `text`, written with `\n`, with the line ends of `html`.
+const inEolOf = (html, text) => text.replaceAll('\n', html.includes('\r\n') ? '\r\n' : '\n')
+
 function applyEdits (indexHtml, edits, source, listName) {
-  const eol = indexHtml.includes('\r\n') ? '\r\n' : '\n'
-  const own = (text) => text.replaceAll('\n', eol)
+  const own = (text) => inEolOf(indexHtml, text)
   let html = indexHtml
   for (const { name, find, replace } of edits) {
     const count = occurrences(html, own(find))
@@ -313,7 +315,7 @@ function applyEdits (indexHtml, edits, source, listName) {
     }
     html = html.replace(own(find), () => own(replace))
   }
-  return html.endsWith('\n') ? html : html + eol
+  return html.endsWith('\n') ? html : html + own('\n')
 }
 
 // What the built pages keep of Penpa+'s page: the board's drawing elements, and the boxes an outside script reads
@@ -348,8 +350,7 @@ function dropPenpaPage (html) {
   if (start < 0 || end < 0 || occurrences(html, PAGE_START) !== 1) {
     throw new Error('build-solve: index.html no longer holds one header before its script loader: port the change into dropPenpaPage in live/build-solve.mjs')
   }
-  const eol = html.includes('\r\n') ? '\r\n' : '\n'
-  return html.slice(0, start) + DRAWING_ELEMENTS.replaceAll('\n', eol) + html.slice(end)
+  return html.slice(0, start) + inEolOf(html, DRAWING_ELEMENTS) + html.slice(end)
 }
 
 // `indexHtml` is the text of `docs/index.html`; returns the text of `docs/solve.html`.

@@ -99,7 +99,7 @@ describe('the address and title each built page names', () => {
   })
 })
 
-// The controls of index.html's page, by id: none may be on a built page, where only our boot failure's own two are markup.
+// The controls of index.html's page, by id: none may be on a built page, bar the read-only boxes outside scripts read.
 describe('the built pages and Penpa+\'s controls', () => {
   const controlIds = (html) => [...html.matchAll(/<(button|input|select|textarea)\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[2])
   const READOUTS = ['saveinfotitle', 'saveinfoauthor', 'saveinforules']

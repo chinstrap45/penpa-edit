@@ -230,8 +230,10 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
     var size = UserSettings.displaysize;
     if (12 <= size && size <= 90) {
         var mode = pu.mode;
+        const tags = pu.user_tags; // caneff: New grid keeps the genre tags, as index.html's picker does (#923)
         pu = make_class(gridtype, form);
         pu.mode = mode;
+        pu.user_tags = tags;
 
         // reset the penpa lite states
         advancecontrol_toggle("off");
@@ -2573,99 +2575,10 @@ async function load(urlParam, type = 'url', origurl = null) {
         // Turn Panel Off if its ON
         panel_off();
 
-        // hide everything except grid
-        document.getElementById("top_button").style.display = "none";
-        document.getElementById("buttons").style.display = "none";
-
-        let contestinfo = document.getElementById("contestinfo");
-        let contents_choice = `<select name ="replay_choice" id ="replay_choice" class="replay">` +
-            `<option value=1 selected="selected">${PenpaText.get('solve_path')}</option>` +
-            `<option value=2>${PenpaText.get('live_replay')}</option>` +
-            `</select>`;
-        let contents_download = `<button id="replay_download_btn" class="replay"><i id="replay_download" class="fa fa-download replay""></i></button>`;
-        let contents_play = `<div><button id="replay_play_btn" class="replay"><i id="replay_play" class="fa fa-play replay""></i></button>`;
-        let contents_pause = `<button id="replay_pause_btn" class="replay"><i id="replay_pause" class="fa fa-pause replay""></i></button>`;
-        let contents_reset = `<button id="replay_reset_btn" class="replay"><i id="replay_reset" class="fa fa-refresh replay""></i></button>`;
-        let contents_forward = `<button id="replay_forward_btn" class="replay"><i id="replay_forward" class="fa fa-forward replay""></i></button>`;
-        let contents_backward = `<button id="replay_backward_btn" class="replay"><i id="replay_backward" class="fa fa-backward replay""></i></button>`;
-        let contents_speed = `<select name ="replay_speed" id ="replay_speed" class="replay">` +
-            `<option value=0.5>0.5x</option>` +
-            `<option value=1 selected="selected">1x</option>` +
-            `<option value=1.5>1.5x</option>` +
-            `<option value=2>2x</option>` +
-            `<option value=2.5>2.5x</option>` +
-            `<option value=3>3x</option>` +
-            `<option value=5>5x</option>` +
-            `<option value=10>10x</option>` +
-            `</select>`;
-        let contents_message = `<label id="replay_message" class="replay" style="display: none;"></label></div>`;
-
-        // still need to define speed option
-        contestinfo.innerHTML = contents_choice + contents_download + contents_play + contents_pause + contents_backward + contents_forward + contents_reset + contents_speed + contents_message;
-        contestinfo.style.display = "block";
-
-        document.getElementById("replay_speed").onchange = function() {
-            replay_play();
-        }
-
-        document.getElementById("replay_choice").onchange = function() {
-            replay_choice();
-        }
-
-        // Hide pause button
-        document.getElementById("replay_pause").style.display = "none";
-        document.getElementById("replay_pause_btn").style.display = "none";
-
-        // Disable timer buttons
         sw_timer.reset();
-        document.getElementById("timer").style.display = "none";
-        document.getElementById("stop_watch").style.display = "none";
-        document.getElementById("sw_start").style.display = "none";
-        document.getElementById("sw_pause").style.display = "none";
-        document.getElementById("sw_reset").style.display = "none";
-        document.getElementById("sw_stop").style.display = "none";
-        document.getElementById("sw_hide").style.display = "none";
-
-        // Disable undo redo.
         pu.undoredo_disable = true;
-        document.getElementById("bottom_button").style.display = "none";
-        document.getElementById("tb_undo").style.display = "none";
-        document.getElementById("tb_redo").style.display = "none";
-        document.getElementById("tb_reset").style.display = "none";
-
-        // Hide title, author, rules
-        document.getElementById("puzzletitle").style.display = 'none';
-        document.getElementById("puzzleauthor").style.display = 'none';
-        document.getElementById("puzzlerules").classList.remove("rules-present");
-
-        // Update title
-        document.getElementById("title").innerHTML = "Replay Mode"
-
-        // Show Solver Name and his time
-        if (paramArray.q) {
-            var qstr = JSON.parse(decrypt_data(paramArray.q));
-            pu.puzzleinfo = qstr;
-            let disptext = '';
-            if (pu.share_info.title) {
-                disptext += pu.share_info.title + ' | ';
-            }
-            if (pu.share_info.author) {
-                disptext += 'Author: ' + pu.share_info.author + ' | ';
-            }
-            if (qstr.sname) {
-                disptext += 'Solver: ' + qstr.sname + ' | ';
-            }
-            if (qstr.stime) {
-                disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
-            }
-            document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
-            document.getElementById("puzzletitle").style.display = '';
-
-            // Calculate Total MS for later use
-            let solvetime = qstr.stime.split(':');
-            // Days, Hours, Min, Seconds, 10th Seconds
-            pu.puzzleinfo.totalMS = ((+solvetime[0]) * 24 * 60 * 60 + (+solvetime[1]) * 60 * 60 + (+solvetime[2]) * 60 + (+solvetime[3]) + (+solvetime[4]) * 0.1) * 1000;
-        }
+        // caneff: the replay's controls are index.html's; a page without them shows the link's board alone (#923)
+        if (hasPenpaControls()) show_replay_controls(paramArray);
     }
 
     // Make sure we start a new group
@@ -2674,6 +2587,101 @@ async function load(urlParam, type = 'url', origurl = null) {
 
     // Make any backwards compatibility updates to the data we need for format changes
     pu.load_compat_fixes();
+}
+
+// caneff: the part of `load` that sets up index.html's replay controls, for a replay link (#923)
+function show_replay_controls(paramArray) {
+    // hide everything except grid
+    document.getElementById("top_button").style.display = "none";
+    document.getElementById("buttons").style.display = "none";
+
+    let contestinfo = document.getElementById("contestinfo");
+    let contents_choice = `<select name ="replay_choice" id ="replay_choice" class="replay">` +
+        `<option value=1 selected="selected">${PenpaText.get('solve_path')}</option>` +
+        `<option value=2>${PenpaText.get('live_replay')}</option>` +
+        `</select>`;
+    let contents_download = `<button id="replay_download_btn" class="replay"><i id="replay_download" class="fa fa-download replay""></i></button>`;
+    let contents_play = `<div><button id="replay_play_btn" class="replay"><i id="replay_play" class="fa fa-play replay""></i></button>`;
+    let contents_pause = `<button id="replay_pause_btn" class="replay"><i id="replay_pause" class="fa fa-pause replay""></i></button>`;
+    let contents_reset = `<button id="replay_reset_btn" class="replay"><i id="replay_reset" class="fa fa-refresh replay""></i></button>`;
+    let contents_forward = `<button id="replay_forward_btn" class="replay"><i id="replay_forward" class="fa fa-forward replay""></i></button>`;
+    let contents_backward = `<button id="replay_backward_btn" class="replay"><i id="replay_backward" class="fa fa-backward replay""></i></button>`;
+    let contents_speed = `<select name ="replay_speed" id ="replay_speed" class="replay">` +
+        `<option value=0.5>0.5x</option>` +
+        `<option value=1 selected="selected">1x</option>` +
+        `<option value=1.5>1.5x</option>` +
+        `<option value=2>2x</option>` +
+        `<option value=2.5>2.5x</option>` +
+        `<option value=3>3x</option>` +
+        `<option value=5>5x</option>` +
+        `<option value=10>10x</option>` +
+        `</select>`;
+    let contents_message = `<label id="replay_message" class="replay" style="display: none;"></label></div>`;
+
+    // still need to define speed option
+    contestinfo.innerHTML = contents_choice + contents_download + contents_play + contents_pause + contents_backward + contents_forward + contents_reset + contents_speed + contents_message;
+    contestinfo.style.display = "block";
+
+    document.getElementById("replay_speed").onchange = function() {
+        replay_play();
+    }
+
+    document.getElementById("replay_choice").onchange = function() {
+        replay_choice();
+    }
+
+    // Hide pause button
+    document.getElementById("replay_pause").style.display = "none";
+    document.getElementById("replay_pause_btn").style.display = "none";
+
+    // Hide the timer and its buttons
+    document.getElementById("timer").style.display = "none";
+    document.getElementById("stop_watch").style.display = "none";
+    document.getElementById("sw_start").style.display = "none";
+    document.getElementById("sw_pause").style.display = "none";
+    document.getElementById("sw_reset").style.display = "none";
+    document.getElementById("sw_stop").style.display = "none";
+    document.getElementById("sw_hide").style.display = "none";
+
+    // Hide the undo and redo buttons
+    document.getElementById("bottom_button").style.display = "none";
+    document.getElementById("tb_undo").style.display = "none";
+    document.getElementById("tb_redo").style.display = "none";
+    document.getElementById("tb_reset").style.display = "none";
+
+    // Hide title, author, rules
+    document.getElementById("puzzletitle").style.display = 'none';
+    document.getElementById("puzzleauthor").style.display = 'none';
+    document.getElementById("puzzlerules").classList.remove("rules-present");
+
+    // Update title
+    document.getElementById("title").innerHTML = "Replay Mode"
+
+    // Show Solver Name and his time
+    if (paramArray.q) {
+        var qstr = JSON.parse(decrypt_data(paramArray.q));
+        pu.puzzleinfo = qstr;
+        let disptext = '';
+        if (pu.share_info.title) {
+            disptext += pu.share_info.title + ' | ';
+        }
+        if (pu.share_info.author) {
+            disptext += 'Author: ' + pu.share_info.author + ' | ';
+        }
+        if (qstr.sname) {
+            disptext += 'Solver: ' + qstr.sname + ' | ';
+        }
+        if (qstr.stime) {
+            disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
+        }
+        document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
+        document.getElementById("puzzletitle").style.display = '';
+
+        // Calculate Total MS for later use
+        let solvetime = qstr.stime.split(':');
+        // Days, Hours, Min, Seconds, 10th Seconds
+        pu.puzzleinfo.totalMS = ((+solvetime[0]) * 24 * 60 * 60 + (+solvetime[1]) * 60 * 60 + (+solvetime[2]) * 60 + (+solvetime[3]) + (+solvetime[4]) * 0.1) * 1000;
+    }
 }
 
 // caneff: the largest group id in any loaded undo, redo or replay entry (the id is entry[4])

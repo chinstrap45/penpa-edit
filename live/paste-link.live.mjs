@@ -40,7 +40,7 @@ describe('solve.html with no puzzle data', () => {
     t.after(() => bare.context.close())
     assert.equal(await bare.error.isVisible(), false)
     assert.equal(await bare.page.getByRole('region', { name: 'Board' }).count(), 0, 'no desk is built')
-    assert.equal(await bare.page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s own page is hidden')
+    assert.equal(await bare.page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s New grid dialog is not there')
   })
 
   const ANSWER = '&a=VcIxDQAACANBLz8zsSDmU/82OpOcskfGJwU='

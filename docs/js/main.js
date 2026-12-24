@@ -25,7 +25,7 @@ function pressButton(id, check) {
     }
 }
 
-// The Pause and Start buttons' actions, which the F4 key and the Engine API take too.
+// The Pause and Start buttons' actions.
 function pauseSolveTimer() {
     pu.show_pause_layer();
     sw_timer.pause();

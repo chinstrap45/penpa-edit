@@ -6,7 +6,6 @@
 function hasPenpaControls () {
   return document.getElementById('tool-holder') !== null
 }
-// Writes the control's property where the page has the control.
 function setControl (id, property, value) {
   const control = document.getElementById(id)
   if (control) {
@@ -559,7 +558,7 @@ const UserSettings = {
         UserSettings.tab_settings = saved.tab_settings
         this.chosen_tab_set = saved.tab_settings
         if (UserSettings.tab_settings.length > 0) {
-          // setControl('advance_button', 'value', "1";)
+          // document.getElementById('advance_button').value = "1";
           advancecontrol_onoff('url')
         }
       }

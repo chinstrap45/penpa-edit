@@ -1,7 +1,7 @@
 // `solve.html` opens a Penpa+ link on the desk: the board fits its card, and the title, author and rules show in the UI.
 // The engine API holds what it promises: its state, its theme kept apart from Penpa+'s, its key gate and its boot.
 // The UI is read by role and accessible name and the state through `engine`; Penpa+'s own state and DOM are read only
-// where the check is about Penpa+ (the mode a link opened in, its hidden toolbar, its theme cookie).
+// where the check is about Penpa+ (the mode a link opened in, its theme cookie).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
@@ -43,7 +43,7 @@ describe('solve.html on a solve link', () => {
     await settleTo(read, true)
     const { w, h, cardW, cardH } = await boardAgainstCard(page)
     assert.ok(w > cardW / 2 || h > cardH / 2, `the board fills its card (canvas ${w}x${h} in ${cardW}x${cardH})`)
-    assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s toolbar is hidden')
+    assert.equal(await page.getByText('New Grid / Update').isVisible(), false, 'Penpa+\'s New grid dialog is not there')
     assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 1, 'only the UI\'s Undo is on the page')
   })
 

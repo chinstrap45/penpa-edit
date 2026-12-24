@@ -487,8 +487,7 @@ class Puzzle {
         pause_canvas.style.display = "inline-block";
     }
 
-    // caneff: the cover is up (#923)
-    is_covered() {
+    is_covered() { // caneff: #923
         return document.getElementById("pause_canvas").style.display !== "none";
     }
 

@@ -846,7 +846,7 @@ export const MODE_PLANTS = [
     scenario: 'everyTool'
   },
   {
-    id: 'swatch-presses-no-colour',
+    id: 'swatch-takes-the-first-colour',
     bug: 'a Multicolor swatch paints and keeps the first colour, not the one pressed',
     file: 'engine_bridge.js',
     find: 'pu.key_number(String(style))',
@@ -1565,6 +1565,22 @@ export const NEW_GRID_PLANTS = [
 // The paths only a page built without Penpa+'s controls takes (#923), caught by `built-page.live.mjs`.
 export const BUILT_PAGE_PLANTS = [
   {
+    id: 'a-replay-link-reads-the-controls',
+    bug: 'a replay link does not open',
+    file: 'general.js',
+    find: 'if (hasPenpaControls()) show_replay_controls(paramArray);',
+    replace: 'show_replay_controls(paramArray);',
+    scenario: 'replay'
+  },
+  {
+    id: 'a-new-grid-drops-the-tags',
+    bug: 'New grid drops the genre tags',
+    file: 'general.js',
+    find: 'pu.user_tags = tags;',
+    replace: '',
+    scenario: 'newGrid'
+  },
+  {
     id: 'a-key-presses-no-button',
     bug: 'a digit in Surface picks no colour',
     file: 'main.js',
@@ -1595,6 +1611,14 @@ export const BUILT_PAGE_PLANTS = [
     find: 'pu.user_tags = listed.filter(tag => user_tags.includes(tag));',
     replace: 'pu.user_tags = user_tags;',
     scenario: 'tags'
+  },
+  {
+    id: 'an-alphabet-puzzle-keeps-the-shortcuts',
+    bug: 'an alphabet puzzle leaves the letter shortcuts on',
+    file: 'general.js',
+    find: 'if (pu.user_tags.includes("alphabet")) {',
+    replace: 'if (pu.user_tags.includes("no such tag")) {',
+    scenario: 'alphabet'
   },
   {
     id: 'a-blank-board-is-a-column-short',

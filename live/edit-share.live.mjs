@@ -227,8 +227,8 @@ describe('the Setter page\'s Share dialog', () => {
     }
     assert.deepEqual(await page.evaluate(() => ({
       penpaDialog: engine.getState().penpaDialogOpen,
-      modals: [...document.querySelectorAll('.modal, .swal2-container')].filter((node) => node.checkVisibility()).length
-    })), { penpaDialog: false, modals: 0 })
+      popups: [...document.querySelectorAll('.swal2-container')].filter((node) => node.checkVisibility()).length
+    })), { penpaDialog: false, popups: 0 })
   })
 
   const discordButton = () => shareDialog(page).getByRole('button', { name: 'Copy for Discord' })

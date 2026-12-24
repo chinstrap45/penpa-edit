@@ -28,7 +28,7 @@ async function drawThermo (page, indexes) {
   await page.mouse.up()
 }
 
-// The colour Penpa+ draws the next shape in, which its picker holds, as `#rrggbb`.
+// The colour Penpa+ draws the next shape in, as `#rrggbb`.
 const drawnColour = (page) => page.evaluate(() => tinycolor(pu.get_customcolor()).toHexString())
 
 const thermoColours = (page, layer) => page.evaluate((layer) => (pu[`${layer}_col`].thermo ?? []).filter(Boolean), layer)
@@ -40,7 +40,7 @@ describe('the colour of a tool with no swatch', () => {
       try {
         await page.evaluate((layer) => pu.mode_qa(layer), layer)
         await setTool(page, { mode: 'line', style: 3 })
-        // What the colour picker's change does: the pick reaches the picker Penpa+ draws from.
+        // What a pick does: the colour reaches the engine, then the tool.
         await page.evaluate(() => {
           pickColour('rgba(0,255,0,1)')
           pu.update_customcolor('rgba(0,255,0,1)')
@@ -166,7 +166,7 @@ describe('the colour of a tool with no swatch', () => {
       // A load reads the one colour last picked from the link; the per-tool picks are not saved.
       await page.evaluate(() => {
         pu.custom_colors = {}
-        $('#colorpicker_special').spectrum('set', '#000000')
+        pickColour('#000000')
         pu.mode_set('special', 'url')
       })
       assert.equal(await drawnColour(page), '#ff0000')

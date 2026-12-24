@@ -70,7 +70,7 @@ function countRedraws () {
   pu.redraw = function () { window.redraws++; return redraw.apply(this, arguments) }
 }
 
-// Penpa+'s page: the bridge of `solve.html` marks its own releases as long past, so no key there follows a Shift at once.
+// Penpa+'s page: a hold the engine of `solve.html` releases leaves no release stamp, so no key there follows a Shift at once.
 describe('redraws for a key typed just after Shift is let go', () => {
   let opened
   before(async () => { opened = await openPenpa(browser()) })
