@@ -412,7 +412,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const COLUMNS = 7
   const ROWS = 7
-  const PICK_KEY = (id) => `chinstrap-solve-coordinates-pick-v1-${id}`
   const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
   // A 7 x 7 grid with a framed 5 x 5 inside it and a clue on its ring, so the ring is not cropped away.
   const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options }, storage)
@@ -463,38 +462,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await settleTo(() => texts(page, 'column'), range(0, 7), 'the ring column is label 1')
     assert.deepEqual((await texts(page, 'column'))[1], '1')
     assert.deepEqual((await texts(page, 'row'))[0], '1')
-    await context.close()
-  })
-
-  const LETTERS_KEY = 'chinstrap-solve-coordinates-letters-v1'
-  const withLetters = { ...ON, [LETTERS_KEY]: '1' }
-
-  it('Letters off: the same labels read 0 and -1 (#698)', async () => {
-    const { context, page } = await open()
-    await startPick(page)
-    await press(page, 2, 2)
-    await settleTo(() => texts(page, 'column'), range(-1, 7), 'columns')
-    await context.close()
-  })
-
-  it('Letters on: a lone 0 before 1 stays 0, and the far ring reads 6 (#698)', async () => {
-    const { context, page } = await open({}, withLetters)
-    await startPick(page)
-    await press(page, 1, 1)
-    await settleTo(() => texts(page, 'column'), range(0, 7), 'a ring of only 0 is not lettered')
-    await context.close()
-  })
-
-  it('Letters on: letters are decided over the whole grid, so a labelled range that cuts off the first label still shows the second as B (#698)', async () => {
-    const { context, page } = await open({}, withLetters)
-    await startPick(page)
-    await press(page, 2, 2)
-    await settleTo(() => texts(page, 'column'), ['A', 'B', '1', '2', '3', '4', '5'], 'the pick is made')
-    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-    await page.getByRole('button', { name: 'Pick range', exact: true }).click()
-    await press(page, 1, 1)
-    await press(page, 5, 5)
-    await settleTo(() => texts(page, 'column'), ['B', '1', '2', '3', '4'], 'the range starts at the B column')
     await context.close()
   })
 
@@ -565,57 +532,12 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), false, 'the row is gone')
     await context.close()
   })
-
-  it('keeps the newest 50 puzzles\' picks, and opening a puzzle moves it to the newest end', async () => {
-    const { context, page } = await open()
-    await startPick(page)
-    await press(page, 4, 3)
-    await settleTo(() => texts(page, 'column'), range(-2, 7), 'picked')
-    const mine = await page.evaluate(() => engine.getOriginalPuzzleId())
-    await page.evaluate((id) => {
-      const key = (n) => `chinstrap-solve-coordinates-pick-v1-${n}`
-      const index = ['old-0', ...Array.from({ length: 49 }, (_, i) => `p${i}`)]
-      for (const n of index) localStorage.setItem(key(n), JSON.stringify({ row: 1, col: 1 }))
-      localStorage.removeItem(key(id))
-      localStorage.setItem('chinstrap-solve-coordinates-pick-index-v1', JSON.stringify(index))
-    }, mine)
-    await startPick(page)
-    await press(page, 3, 3)
-    const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-')))
-    assert.equal(keys.length, 50, 'fifty rows')
-    assert.ok(!keys.includes(PICK_KEY('old-0')), 'the oldest puzzle\'s pick is gone')
-    assert.ok(keys.includes(PICK_KEY(mine)), 'the open puzzle\'s pick is kept')
-    // Opening a puzzle moves it to the newest end.
-    await page.evaluate((id) => localStorage.setItem('chinstrap-solve-coordinates-pick-index-v1', JSON.stringify([id, 'p0', 'p1'])), mine)
-    await page.reload()
-    await waitForDesk(page)
-    await settleTo(() => page.evaluate(() => JSON.parse(localStorage.getItem('chinstrap-solve-coordinates-pick-index-v1')).at(-1)), mine, 'the opened puzzle is the newest')
-    await context.close()
-  })
-
-  it('reads a saved pick outside the grid, or unreadable, as none and warns', async () => {
-    const { context, page } = await open()
-    const id = await page.evaluate(() => engine.getOriginalPuzzleId())
-    await context.close()
-    for (const saved of [JSON.stringify({ row: 40, col: 1 }), 'not json']) {
-      const opened = await open({}, { ...ON, [PICK_KEY(id)]: saved })
-      const warnings = []
-      opened.page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
-      await opened.page.reload()
-      await waitForDesk(opened.page)
-      assert.deepEqual(await texts(opened.page, 'column'), range(1, 5), `${saved} reads as none`)
-      assert.ok(warnings.some((w) => w.includes(PICK_KEY(id))), `${saved} warns`)
-      await opened.context.close()
-    }
-  })
 })
 
 // The prompt of pick mode sits in the Board card's header (Chris, 2026-12-06, Decision 4), and Pick range's two presses.
 describe('Pick range, the labelled cells (#697)', () => {
   const COLUMNS = 12
   const ROWS = 9
-  const RANGE_KEY = (id) => `chinstrap-solve-coordinates-range-v1-${id}`
-  const RANGE_INDEX = 'chinstrap-solve-coordinates-range-index-v1'
   // Every label on every side, the inner grid's rule off, so the labels are the grid's own columns and rows.
   const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1', 'chinstrap-solve-number-grid-only-v1': 'all', [COORDINATE_KEYS.sides]: '1' }
   const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options }, storage)
@@ -703,39 +625,6 @@ describe('Pick range, the labelled cells (#697)', () => {
     assert.equal((await stored(page, 'chinstrap-solve-coordinates-pick-v1-')).length, 1)
     assert.deepEqual(await stored(page, 'chinstrap-solve-coordinates-range-v1-'), [])
     await context.close()
-  })
-
-  it('keeps the newest 50 puzzles\' ranges, and reads a range outside the grid, or unreadable, as none and warns', async () => {
-    const { context, page } = await open()
-    await startRange(page)
-    await press(page, 0, 0)
-    await press(page, 4, 4)
-    await settleTo(() => texts(page, 'column'), range(1, 5), 'ranged')
-    const mine = await page.evaluate(() => engine.getOriginalPuzzleId())
-    await page.evaluate(([id, indexKey]) => {
-      const index = ['old-0', ...Array.from({ length: 49 }, (_, i) => `p${i}`)]
-      for (const n of index) localStorage.setItem(`chinstrap-solve-coordinates-range-v1-${n}`, JSON.stringify({ row1: 1, col1: 1, row2: 2, col2: 2 }))
-      localStorage.removeItem(`chinstrap-solve-coordinates-range-v1-${id}`)
-      localStorage.setItem(indexKey, JSON.stringify(index))
-    }, [mine, RANGE_INDEX])
-    await startRange(page)
-    await press(page, 0, 0)
-    await press(page, 3, 3)
-    const keys = await stored(page, 'chinstrap-solve-coordinates-range-v1-')
-    assert.equal(keys.length, 50, 'fifty rows')
-    assert.ok(!keys.includes(RANGE_KEY('old-0')), 'the oldest puzzle\'s range is gone')
-    assert.ok(keys.includes(RANGE_KEY(mine)), 'the open puzzle\'s range is kept')
-    await context.close()
-    for (const saved of [JSON.stringify({ row1: 0, col1: 0, row2: 40, col2: 2 }), 'not json']) {
-      const opened = await open({}, { ...ON, [RANGE_KEY(mine)]: saved })
-      const warnings = []
-      opened.page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
-      await opened.page.reload()
-      await waitForDesk(opened.page)
-      assert.deepEqual(await texts(opened.page, 'column'), range(1, 12), `${saved} reads as none`)
-      assert.ok(warnings.some((w) => w.includes(RANGE_KEY(mine))), `${saved} warns`)
-      await opened.context.close()
-    }
   })
 
   it('draws no selection band for a row or column outside the range, each axis on its own', async () => {

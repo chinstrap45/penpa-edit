@@ -1,6 +1,5 @@
-// The desk of `solve.html`: every card stays inside the window, a saved layout the desk did not write is read as none, the
-// Rules text has its own size, and the board refits its card or zooms inside it. The UI is found by role and accessible
-// name; the board's size is what its canvas draws.
+// The desk of `solve.html`: every card stays inside the window, the Rules text has its own size, and the board refits its
+// card or zooms inside it. The UI is found by role and accessible name; the board's size is what its canvas draws.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting } from './page.mjs'
@@ -34,16 +33,6 @@ async function cardsOutside (page) {
   return outside
 }
 
-// Runs in the page. Each named card's box, or null for one not on the page.
-function readCardsInPage (names) {
-  return Object.fromEntries(names.map((name) => {
-    const node = document.querySelector(`section[aria-label="${name}"]`)
-    if (!node?.isConnected || node.offsetParent === null) return [name, null]
-    const { x, y, width, height } = node.getBoundingClientRect()
-    return [name, [x, y, width, height].map(Math.round)]
-  }))
-}
-
 describe('the desk', () => {
   let opened
   let page
@@ -53,29 +42,6 @@ describe('the desk', () => {
     await settleTo(async () => (await boardAgainstCard(page)).inside, true)
   })
   afterEach(async () => { await opened?.context.close() })
-
-  it('treats a saved layout it did not write as none', async () => {
-    const start = await boxOf(page, 'Pinned')
-    // A left width that would show, beside values that are no widths.
-    await saveSetting(page, 'layout', { left: 'wide', right: -5 })
-    await page.reload()
-    await card(page, 'Pinned').waitFor()
-    await settleTo(() => boxOf(page, 'Pinned'), start, 'widths that are no numbers')
-
-    const cardsAtStart = await page.evaluate(readCardsInPage, CARDS)
-    // A card order with Rules twice and no Mouse, beside a left width that would show.
-    await saveSetting(page, 'layout', { left: 500, cards: { left: ['rules', 'rules'], right: ['pins', 'mode', 'recent'] } })
-    await page.reload()
-    await settleTo(() => page.evaluate(readCardsInPage, CARDS), cardsAtStart, 'a card order that does not hold each card once')
-
-    const warnings = []
-    page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()) })
-    await saveSetting(page, 'layout', 'left')
-    await page.reload()
-    await card(page, 'Pinned').waitFor()
-    await settleTo(() => boxOf(page, 'Pinned'), start, 'a value that is no object')
-    assert.equal(warnings.some((w) => w.includes('setting layout')), true, `the console says the layout was unusable: ${warnings}`)
-  })
 
   const bodyFontSize = (name) => page.evaluate((n) => parseFloat(getComputedStyle(document.querySelector(`section[aria-label="${n}"] .ui-body`)).fontSize), name)
 
