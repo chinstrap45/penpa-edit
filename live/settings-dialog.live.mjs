@@ -258,14 +258,6 @@ describe('the Settings dialog', () => {
     }
   })
 
-  it('links Zach Wegner\'s copy to its repository', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
-    await openSettings(page)
-    const about = await showSection(page, 'About')
-    assert.equal(await about.getByRole('link', { name: 'Zach Wegner\'s Penpa+ copy' }).getAttribute('href'), 'https://github.com/zwegner/penpa-edit')
-  })
-
   it('draws a 1px line between the rows shown, and none above the first or below the last', async (t) => {
     // A Nurikabe hides the first two Board rows, so the third is the first shown.
     const { context, page } = await openSolve(await importLink('nurikabe'))

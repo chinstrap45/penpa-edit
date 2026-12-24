@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { BAR_PADDING_PX, BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
-import { barButton, cellSize, hoverUntilTooltip, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
+import { barButton, cellSize, hoverUntilTooltip, NO_TOOLTIP_MS, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { itKeepsControlsClearOfHeading, linkFor, LONG_HEADING, overlapping, readBarInPage, TYPICAL_WINDOW } from './sweep-cases.mjs'
 
@@ -23,8 +23,6 @@ const TRIAL_ROOMY = { width: 1220, height: 720 }
 const HEADING_GAP_PX = 12
 // desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
 const MIN_AUTHOR_PX = 60
-// Longer than a tooltip takes to show.
-const NO_TOOLTIP_MS = 600
 const HEAD_MAX_PX = 30
 
 const LONG_RULES_FOURFOLD = { ...LONG_RULES_PUZZLE, rules: Array(4).fill(LONG_RULES_PUZZLE.rules).join('\n\n') }
@@ -412,7 +410,9 @@ describe('the top bar on a laptop screen', () => {
     await twoDeep(page)
     await barAt(page, WIDE)
     assert.equal(await page.locator('.ui-heading').evaluate((node) => getComputedStyle(node).pointerEvents), 'none')
-    await hoverUntilTooltip(page, () => hoverHeading(page))
+    // A tooltip that does show proves the page is past the welcome's quiet window.
+    await hoverUntilTooltip(page, () => barButton(page, 'Settings').hover())
+    await hoverHeading(page)
     // A "nothing happened" check.
     await sleep(NO_TOOLTIP_MS)
     assert.deepEqual(await shownTooltips(page), [])
