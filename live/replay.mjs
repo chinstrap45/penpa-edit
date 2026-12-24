@@ -286,7 +286,7 @@ function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
 // `UserSettings.panel_shown` stays as the engine set it.
 function clearPanelInPage (pixel) {
   const panel = document.getElementById('float-key')
-  if (panel.contains(document.elementFromPoint(pixel.x, pixel.y))) panel.style.left = '-10000px'
+  if (panel?.contains(document.elementFromPoint(pixel.x, pixel.y))) panel.style.left = '-10000px'
 }
 
 // Runs in the page: the whole viewport pixel of a point not in use nearest viewport pixel `near`, where a

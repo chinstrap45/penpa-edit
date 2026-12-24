@@ -846,11 +846,11 @@ export const MODE_PLANTS = [
     scenario: 'everyTool'
   },
   {
-    id: 'swatch-presses-no-colour',
-    bug: 'a Multicolor swatch leaves the colour button as it was',
+    id: 'swatch-takes-the-first-colour',
+    bug: 'a Multicolor swatch paints and keeps the first colour, not the one pressed',
     file: 'engine_bridge.js',
-    find: "pu.stylemode_check('surface', style)",
-    replace: "pu.stylemode_check('line', style)",
+    find: 'pu.key_number(String(style))',
+    replace: "pu.key_number('1')",
     scenario: 'swatch'
   },
   {
@@ -1358,7 +1358,7 @@ export const STACK_PLANTS = [
     id: 'an-edit-link-drops-kept-history',
     bug: 'an edit link that keeps history writes none',
     file: 'class_p.js',
-    find: 'const history = document.getElementById("save_undo").checked === false ? Puzzle.HISTORY : [];',
+    find: 'const history = document.getElementById("save_undo")?.checked ? [] : Puzzle.HISTORY;',
     replace: 'const history = Puzzle.HISTORY;',
     case: 'an edit link with the undo history'
   },
@@ -1559,5 +1559,73 @@ export const NEW_GRID_PLANTS = [
     find: 'aboveclues = this.space[0]; // over space\n                leftclues = this.space[2]; // left space\n                text += (parseInt(col_size - leftclues))',
     replace: 'aboveclues = 0;\n                leftclues = 0;\n                text += (parseInt(col_size - leftclues))',
     scenario: 'the Cross the Streams export takes the white space'
+  }
+]
+
+// The paths only a page built without Penpa+'s controls takes (#923), caught by `built-page.live.mjs`.
+export const BUILT_PAGE_PLANTS = [
+  {
+    id: 'a-replay-link-reads-the-controls',
+    bug: 'a replay link does not open',
+    file: 'general.js',
+    find: 'if (hasPenpaControls()) show_replay_controls(paramArray);',
+    replace: 'show_replay_controls(paramArray);',
+    scenario: 'replay'
+  },
+  {
+    id: 'a-new-grid-drops-the-tags',
+    bug: 'New grid drops the genre tags',
+    file: 'general.js',
+    find: 'pu.user_tags = tags;',
+    replace: '',
+    scenario: 'newGrid'
+  },
+  {
+    id: 'a-key-presses-no-button',
+    bug: 'a digit in Surface picks no colour',
+    file: 'main.js',
+    find: 'pu[check](set, String(row[0]));',
+    replace: 'void row;',
+    scenario: 'digit'
+  },
+  {
+    id: 'a-pause-covers-nothing',
+    bug: 'F4 stops the clock and leaves the board showing',
+    file: 'main.js',
+    find: 'function pauseSolveTimer() {\n    pu.show_pause_layer();',
+    replace: 'function pauseSolveTimer() {',
+    scenario: 'pause'
+  },
+  {
+    id: 'a-contest-takes-undo',
+    bug: 'a competitive link undoes on Ctrl+Z',
+    file: 'general.js',
+    find: 'function set_contestmode() {\n    pu.undoredo_disable = true;',
+    replace: 'function set_contestmode() {',
+    scenario: 'contest'
+  },
+  {
+    id: 'a-link-keeps-unlisted-tags',
+    bug: 'a link\'s unlisted genre tag stays on the puzzle',
+    file: 'general.js',
+    find: 'pu.user_tags = listed.filter(tag => user_tags.includes(tag));',
+    replace: 'pu.user_tags = user_tags;',
+    scenario: 'tags'
+  },
+  {
+    id: 'an-alphabet-puzzle-keeps-the-shortcuts',
+    bug: 'an alphabet puzzle leaves the letter shortcuts on',
+    file: 'general.js',
+    find: 'if (pu.user_tags.includes("alphabet")) {',
+    replace: 'if (pu.user_tags.includes("no such tag")) {',
+    scenario: 'alphabet'
+  },
+  {
+    id: 'a-blank-board-is-a-column-short',
+    bug: 'a Setter page with no link starts 9 columns wide',
+    file: 'general.js',
+    find: 'return { size1: 10, size2: 10,',
+    replace: 'return { size1: 9, size2: 10,',
+    scenario: 'blank'
   }
 ]

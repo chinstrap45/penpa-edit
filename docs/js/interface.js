@@ -1,5 +1,6 @@
 const PenpaUI = {
     set_all_modes_hidden(hidden) {
+        if (!hasPenpaControls()) return; // caneff: as set_visible_modes_by_gridtype (#923)
         const allModes = penpa_modes.square;
         for (var i of allModes.mode) {
             document.getElementById("mo_" + i + "_lb").classList.toggle('is_hidden', hidden);
@@ -43,6 +44,7 @@ const PenpaUI = {
     },
 
     set_visible_modes_by_gridtype(gridtype) {
+        if (!hasPenpaControls()) return; // caneff: the mode buttons and Tab list are index.html's (#923)
         const allPossible = penpa_modes.square;
         const selectedGrid = penpa_modes[gridtype];
 
@@ -89,6 +91,7 @@ const PenpaUI = {
 
     _liteSelectInstance: undefined,
     initPenpaLite() {
+        if (!hasPenpaControls()) return; // caneff: the mode buttons and Tab list are index.html's (#923)
         let select = document.getElementById("mode_choices");
 
         select.innerHTML = '';

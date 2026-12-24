@@ -207,7 +207,7 @@ describe('the selection band behind the labels of the selected rows and columns 
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 5, 3))
       assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
-      await page.evaluate(() => { document.getElementById('nb_size1').value = 9; document.getElementById('nb_size2').value = 9; create_newboard() })
+      await page.evaluate(() => create_newboard(undefined, { size1: 9, size2: 9, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 }))
       assert.deepEqual(await bandedAs(page, []), [])
       await context.close()
     })

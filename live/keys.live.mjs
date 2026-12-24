@@ -185,7 +185,7 @@ describe('the solved dialog', () => {
   })
 })
 
-describe('Penpa+\'s own modal dialogs', () => {
+describe('Penpa+\'s own popups', () => {
   it('block the board\'s keys while one is open, and stop blocking when it closes', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
@@ -193,12 +193,11 @@ describe('Penpa+\'s own modal dialogs', () => {
     await clickCell(page, CELL)
     const before = await board(page)
     assert.equal(before.selection.length, 1, 'a cell is selected, so a digit would be entered')
-    const showModal = (display) => page.evaluate((d) => { document.querySelector('.modal').style.display = d }, display)
-    await showModal('block')
+    await page.evaluate(() => window.infoMsg('a popup'))
     await settleTo(() => page.evaluate(() => engine.getState().penpaDialogOpen), true)
     await page.keyboard.press('5')
     assert.deepEqual(await board(page), before)
-    await showModal('none')
+    await page.evaluate(() => Swal.close())
     await settleTo(() => page.evaluate(() => engine.getState().penpaDialogOpen), false)
     await page.keyboard.press('5')
     assert.deepEqual(await typedDigits(page), ['5'])
@@ -215,7 +214,7 @@ describe('?', () => {
       const before = await board(page)
       await page.keyboard.press('?')
       assert.deepEqual(await board(page), before)
-      assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false, 'Penpa+\'s own shortcuts dialog stays shut')
+      assert.equal(await page.evaluate(() => engine.getState().penpaDialogOpen), false, 'the engine opens no popup of its own')
     })
   }
 })

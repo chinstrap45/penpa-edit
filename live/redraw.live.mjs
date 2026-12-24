@@ -70,7 +70,7 @@ function countRedraws () {
   pu.redraw = function () { window.redraws++; return redraw.apply(this, arguments) }
 }
 
-// Penpa+'s page: the bridge of `solve.html` marks its own releases as long past, so no key there follows a Shift at once.
+// Penpa+'s page: a hold the engine of `solve.html` releases leaves no release stamp, so no key there follows a Shift at once.
 describe('redraws for a key typed just after Shift is let go', () => {
   let opened
   before(async () => { opened = await openPenpa(browser()) })
@@ -219,7 +219,7 @@ describe('redraws per action on the solve page', () => {
     assert.equal(await redrawsOf(() => to(B, 3)), 0, 'inside it')
     assert.equal(await redrawsOf(() => to(C)), 1, 'into the last cell')
     assert.equal(await redrawsOf(() => page.mouse.up()), 1, 'the release records the move')
-    assert.equal(await page.evaluate(() => document.getElementById('tb_undo').disabled), false)
+    assert.equal(await page.evaluate(() => engine.getState().canUndo), true)
     await to(A)
     await page.mouse.down()
     await to(C)

@@ -73,13 +73,13 @@ function bootFailed(e) {
 
 function boot_parameters() {
     UserSettings.gridtype = "square";
-    document.getElementById("nb_size1").value = 10;
-    document.getElementById("nb_size2").value = 10;
+    setControl("nb_size1", "value", 10);
+    setControl("nb_size2", "value", 10);
     UserSettings.displaysize = 38;
-    document.getElementById("nb_space1").value = 0;
-    document.getElementById("nb_space2").value = 0;
-    document.getElementById("nb_space3").value = 0;
-    document.getElementById("nb_space4").value = 0;
+    setControl("nb_space1", "value", 0);
+    setControl("nb_space2", "value", 0);
+    setControl("nb_space3", "value", 0);
+    setControl("nb_space4", "value", 0);
 }
 
 function create() {
@@ -102,8 +102,8 @@ function create() {
         add_constraints();
     } else {
         // Constraints
-        document.getElementById('constraints').style.display = 'none';
-        document.getElementById('constraints_settings_opt').style.display = 'none';
+        setControlDisplay('constraints', 'none');
+        setControlDisplay('constraints_settings_opt', 'none');
     }
 
     // Populate genre list
@@ -113,6 +113,7 @@ function create() {
 }
 
 function add_constraints() {
+    if (!hasPenpaControls()) return; // caneff: the list is a control of index.html's (#923)
     let constraints = document.getElementById('constraints_settings_opt');
     penpa_constraints['options_groups'].forEach(function(element, index) {
         let optgroup = document.createElement("optgroup");
@@ -133,6 +134,7 @@ function add_constraints() {
 }
 
 function init_genre_tags() {
+    if (!hasPenpaControls()) return; // caneff: the picker is a control of index.html's (#923)
     let genre_tags = document.getElementById('genre_tags_opt');
     for (let child of genre_tags.childNodes) {
         genre_tags.removeChild(child);
@@ -162,11 +164,19 @@ function init_genre_tags() {
 }
 
 function set_genre_tags(user_tags, callid = 'none') {
+    // caneff: with no picker the tags go to the puzzle as the picker would give them back: only listed ones, in the list's order (#923)
+    if (!hasPenpaControls()) {
+        const listed = penpa_tags.options_groups.flatMap(group => penpa_tags.options[group]);
+        pu.user_tags = listed.filter(tag => user_tags.includes(tag));
+        if (callid === 'none') pu.redraw();
+        return;
+    }
     $('#genre_tags_opt').val(user_tags);
     $('#genre_tags_opt').trigger("change", [callid]); // Update selection
 }
 
 function set_answer_setting_table_to(and_or) {
+    if (!hasPenpaControls()) return; // caneff: the table is a control of index.html's (#923)
     const table = document.getElementById("answersetting");
 
     let display;
@@ -197,6 +207,10 @@ function set_answer_setting_table_to(and_or) {
 
 // caneff: what Penpa+'s New grid dialog holds, as `make_class` takes it (#917)
 function newgrid_form() {
+    // caneff: with no dialog, what its boxes start out holding (#923)
+    if (!hasPenpaControls()) {
+        return { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9, rotational: 0, variation: 0.1 };
+    }
     const box = id => document.getElementById(id);
     const int = id => parseInt(box(id).value, 10);
     return {
@@ -216,8 +230,10 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
     var size = UserSettings.displaysize;
     if (12 <= size && size <= 90) {
         var mode = pu.mode;
+        const tags = pu.user_tags; // caneff: New grid keeps the genre tags, as index.html's picker does (#923)
         pu = make_class(gridtype, form);
         pu.mode = mode;
+        pu.user_tags = tags;
 
         // reset the penpa lite states
         advancecontrol_toggle("off");
@@ -247,11 +263,13 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
 
         pu.reset_frame(); // Draw the board
         panel_pu.draw_panel();
-        document.getElementById('modal').style.display = 'none';
+        setControlDisplay('modal', 'none');
         pu.mode_set(pu.mode[pu.mode.qa].edit_mode); //include redraw
 
         // constraints
-        if (gridtype === "square" || gridtype === "sudoku" || gridtype === "kakuro" || gridtype === "hex") {
+        if (!hasPenpaControls()) {
+            // caneff: nothing to show or hide (#923)
+        } else if (gridtype === "square" || gridtype === "sudoku" || gridtype === "kakuro" || gridtype === "hex") {
             document.getElementById('constraints').style.display = 'inline';
             $('select').toggleSelect2(true);
         } else {
@@ -264,6 +282,7 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
 }
 
 function set_display_labels(gridtype) {
+    if (!hasPenpaControls()) return; // caneff: the New grid dialog is index.html's (#923)
     var type = ["name_size2", "nb_size2", "name_space2", "name_space3", "name_space4", "nb_space2", "nb_space3", "nb_space4"];
     var type2 = ["name_space1", "nb_space1"];
     var type3 = ["nb_size_lb", "nb_space_lb", "name_size1", "nb_size1"]; // off - for sudoku
@@ -462,8 +481,8 @@ function make_class(gridtype, form, loadtype = 'new') {
             var nx = form.size1;
             var ny = form.size2;
             var [space1, space2, space3, space4] = form.space;
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku_lb_square');
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku_lb_square'));
             // caneff: the Firefly padding of a one-row board fills its rows exactly, which a new board may not
             var spacesFit = (loadtype === 'url') ? (space1 + space2 <= ny && space3 + space4 <= nx) : (space1 + space2 < ny && space3 + space4 < nx);
             if (nx <= gridmax['square'] && nx > 0 && ny <= gridmax['square'] && ny > 0 && spacesFit) {
@@ -476,8 +495,8 @@ function make_class(gridtype, form, loadtype = 'new') {
         case "hex":
             var n0 = form.size1;
             var [space1] = form.space;
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_hex');
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku3_lb_hex'));
             if (n0 <= gridmax['hex'] && n0 > 0 && space1 < n0) {
                 pu = new Puzzle_hex(n0, n0, size);
                 pu.space = [space1];
@@ -488,8 +507,8 @@ function make_class(gridtype, form, loadtype = 'new') {
         case "tri":
             var n0 = form.size1;
             var [space1, space2] = form.space;
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_tri');
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku3_lb_tri'));
             if (n0 <= gridmax['tri'] && n0 > 0 && space1 < n0 / 3) {
                 pu = new Puzzle_tri(n0, n0, size);
                 pu.space = [space1, space2];
@@ -500,8 +519,8 @@ function make_class(gridtype, form, loadtype = 'new') {
         case "pyramid":
             var n0 = form.size1;
             var [space1] = form.space;
-            document.getElementById("nb_sudoku3_lb").style.display = "inline";
-            document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_pyramid');
+            setControlDisplay("nb_sudoku3_lb", "inline");
+            setControl("nb_sudoku3_lb", "innerHTML", PenpaText.get('nb_sudoku3_lb_pyramid'));
             if (n0 <= gridmax['pyramid'] && n0 > 0 && space1 < n0 / 3) {
                 pu = new Puzzle_pyramid(n0, n0, size);
                 pu.space = [space1];
@@ -756,6 +775,7 @@ function make_class(gridtype, form, loadtype = 'new') {
 }
 
 function changetype() {
+    if (!hasPenpaControls()) return; // caneff: it reads and fills the New grid dialog, which is index.html's (#923)
     UserSettings.gridtype = document.getElementById("gridtype").value;
     set_display_labels(UserSettings.gridtype)
     switch (UserSettings.gridtype) {
@@ -1207,6 +1227,10 @@ function panel_toggle() {
 }
 
 function panel_onoff() {
+    if (!hasPenpaControls()) {
+        pu.redraw(); // caneff: no panel to move (#923)
+        return;
+    }
     if (UserSettings.panel_shown) {
         document.getElementById('float-key').style.display = "block";
         if (window.panel_toplast && window.panel_leftlast) {
@@ -1231,6 +1255,7 @@ function can_use_lite() {
 }
 
 function advancecontrol_toggle() {
+    if (!hasPenpaControls()) return; // caneff: Penpa Lite hides index.html's mode buttons (#923)
     let currentState = PenpaUI.liteModeButton.getAttribute('data-mode');
     if (currentState === "disable") {
         advancecontrol_onoff("off");
@@ -1240,6 +1265,7 @@ function advancecontrol_toggle() {
 }
 
 function advancecontrol_onoff(loadtype = "new") {
+    if (!hasPenpaControls()) return; // caneff: as advancecontrol_toggle (#923)
     if (!can_use_lite() || loadtype === "off") {
         // Lite Version OFF, Display all the modes
         // Display the mode break line again
@@ -1436,6 +1462,7 @@ var filename_input_pattern = /[^\\\/:\*\?"\<\>\|]+/v;
  * explanatory text to them. Called once from boot() and again in trans_text().
  */
 function set_input_patterns() {
+    if (!hasPenpaControls()) return; // caneff: the file name boxes are index.html's (#923)
     [
         'saveimagename',
         'savetextname'
@@ -1970,11 +1997,11 @@ async function import_url(urlstring) {
             );
         }
 
-        document.getElementById("modal-load").style.display = 'none';
+        setControlDisplay("modal-load", "none"); // caneff: #923
     } else if (urlstring.match(/\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/)) {
         // caneff: a failed import keeps the dialog open (#18)
         if (import_puzzlink(urlstring)) {
-            document.getElementById("modal-load").style.display = 'none';
+            setControlDisplay("modal-load", "none"); // caneff: #923
         }
     } else {
         Swal.fire({
@@ -1994,6 +2021,7 @@ function load_feedback() {
 }
 
 function show_shortcuts() {
+    if (!hasPenpaControls()) return; // caneff: the list is index.html's; the solve UI has its own (#923)
     document.getElementById("modal-keys").style.display = 'block';
 }
 
@@ -2087,7 +2115,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     UserSettings.loadFromCookies("others");
 
     if (rtext_para[18] && rtext_para[18] !== "") {
-        document.getElementById("puzzlerules").classList.add("rules-present");
+        document.getElementById("puzzlerules")?.classList.add("rules-present"); // caneff: a control of index.html's (#923)
         // caneff: the field holds the text as typed; pu.rules is its HTML form for display (#21)
         let rules_text = HEADER_TEXT.rules.decode(rtext_para[18]);
         pu.rules = header_text_to_html(rules_text);
@@ -2228,7 +2256,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     set_genre_tags(pu.user_tags, callid = 'load');
 
     // Set some genre specific settings
-    if ($('#genre_tags_opt').select2("val").includes("alphabet")) {
+    if (pu.user_tags.includes("alphabet")) { // caneff: the puzzle's tags, which a page with no picker holds too (#923)
         UserSettings.shortcuts_enabled = false;
     }
 
@@ -2346,11 +2374,11 @@ async function load(urlParam, type = 'url', origurl = null) {
                 add_constraints();
             } else {
                 // Constraints
-                document.getElementById('constraints').style.display = 'none';
+                setControlDisplay('constraints', 'none');
                 if (type === "local") {
-                    $('select').toggleSelect2(false);
+                    hasPenpaControls() && $('select').toggleSelect2(false);
                 } else {
-                    document.getElementById('constraints_settings_opt').style.display = 'none';
+                    setControlDisplay('constraints_settings_opt', 'none');
                 }
             }
         }
@@ -2547,99 +2575,10 @@ async function load(urlParam, type = 'url', origurl = null) {
         // Turn Panel Off if its ON
         panel_off();
 
-        // hide everything except grid
-        document.getElementById("top_button").style.display = "none";
-        document.getElementById("buttons").style.display = "none";
-
-        let contestinfo = document.getElementById("contestinfo");
-        let contents_choice = `<select name ="replay_choice" id ="replay_choice" class="replay">` +
-            `<option value=1 selected="selected">${PenpaText.get('solve_path')}</option>` +
-            `<option value=2>${PenpaText.get('live_replay')}</option>` +
-            `</select>`;
-        let contents_download = `<button id="replay_download_btn" class="replay"><i id="replay_download" class="fa fa-download replay""></i></button>`;
-        let contents_play = `<div><button id="replay_play_btn" class="replay"><i id="replay_play" class="fa fa-play replay""></i></button>`;
-        let contents_pause = `<button id="replay_pause_btn" class="replay"><i id="replay_pause" class="fa fa-pause replay""></i></button>`;
-        let contents_reset = `<button id="replay_reset_btn" class="replay"><i id="replay_reset" class="fa fa-refresh replay""></i></button>`;
-        let contents_forward = `<button id="replay_forward_btn" class="replay"><i id="replay_forward" class="fa fa-forward replay""></i></button>`;
-        let contents_backward = `<button id="replay_backward_btn" class="replay"><i id="replay_backward" class="fa fa-backward replay""></i></button>`;
-        let contents_speed = `<select name ="replay_speed" id ="replay_speed" class="replay">` +
-            `<option value=0.5>0.5x</option>` +
-            `<option value=1 selected="selected">1x</option>` +
-            `<option value=1.5>1.5x</option>` +
-            `<option value=2>2x</option>` +
-            `<option value=2.5>2.5x</option>` +
-            `<option value=3>3x</option>` +
-            `<option value=5>5x</option>` +
-            `<option value=10>10x</option>` +
-            `</select>`;
-        let contents_message = `<label id="replay_message" class="replay" style="display: none;"></label></div>`;
-
-        // still need to define speed option
-        contestinfo.innerHTML = contents_choice + contents_download + contents_play + contents_pause + contents_backward + contents_forward + contents_reset + contents_speed + contents_message;
-        contestinfo.style.display = "block";
-
-        document.getElementById("replay_speed").onchange = function() {
-            replay_play();
-        }
-
-        document.getElementById("replay_choice").onchange = function() {
-            replay_choice();
-        }
-
-        // Hide pause button
-        document.getElementById("replay_pause").style.display = "none";
-        document.getElementById("replay_pause_btn").style.display = "none";
-
-        // Disable timer buttons
         sw_timer.reset();
-        document.getElementById("timer").style.display = "none";
-        document.getElementById("stop_watch").style.display = "none";
-        document.getElementById("sw_start").style.display = "none";
-        document.getElementById("sw_pause").style.display = "none";
-        document.getElementById("sw_reset").style.display = "none";
-        document.getElementById("sw_stop").style.display = "none";
-        document.getElementById("sw_hide").style.display = "none";
-
-        // Disable undo redo.
         pu.undoredo_disable = true;
-        document.getElementById("bottom_button").style.display = "none";
-        document.getElementById("tb_undo").style.display = "none";
-        document.getElementById("tb_redo").style.display = "none";
-        document.getElementById("tb_reset").style.display = "none";
-
-        // Hide title, author, rules
-        document.getElementById("puzzletitle").style.display = 'none';
-        document.getElementById("puzzleauthor").style.display = 'none';
-        document.getElementById("puzzlerules").classList.remove("rules-present");
-
-        // Update title
-        document.getElementById("title").innerHTML = "Replay Mode"
-
-        // Show Solver Name and his time
-        if (paramArray.q) {
-            var qstr = JSON.parse(decrypt_data(paramArray.q));
-            pu.puzzleinfo = qstr;
-            let disptext = '';
-            if (pu.share_info.title) {
-                disptext += pu.share_info.title + ' | ';
-            }
-            if (pu.share_info.author) {
-                disptext += 'Author: ' + pu.share_info.author + ' | ';
-            }
-            if (qstr.sname) {
-                disptext += 'Solver: ' + qstr.sname + ' | ';
-            }
-            if (qstr.stime) {
-                disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
-            }
-            document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
-            document.getElementById("puzzletitle").style.display = '';
-
-            // Calculate Total MS for later use
-            let solvetime = qstr.stime.split(':');
-            // Days, Hours, Min, Seconds, 10th Seconds
-            pu.puzzleinfo.totalMS = ((+solvetime[0]) * 24 * 60 * 60 + (+solvetime[1]) * 60 * 60 + (+solvetime[2]) * 60 + (+solvetime[3]) + (+solvetime[4]) * 0.1) * 1000;
-        }
+        // caneff: the replay's controls are index.html's; a page without them shows the link's board alone (#923)
+        if (hasPenpaControls()) show_replay_controls(paramArray);
     }
 
     // Make sure we start a new group
@@ -2648,6 +2587,101 @@ async function load(urlParam, type = 'url', origurl = null) {
 
     // Make any backwards compatibility updates to the data we need for format changes
     pu.load_compat_fixes();
+}
+
+// caneff: the part of `load` that sets up index.html's replay controls, for a replay link (#923)
+function show_replay_controls(paramArray) {
+    // hide everything except grid
+    document.getElementById("top_button").style.display = "none";
+    document.getElementById("buttons").style.display = "none";
+
+    let contestinfo = document.getElementById("contestinfo");
+    let contents_choice = `<select name ="replay_choice" id ="replay_choice" class="replay">` +
+        `<option value=1 selected="selected">${PenpaText.get('solve_path')}</option>` +
+        `<option value=2>${PenpaText.get('live_replay')}</option>` +
+        `</select>`;
+    let contents_download = `<button id="replay_download_btn" class="replay"><i id="replay_download" class="fa fa-download replay""></i></button>`;
+    let contents_play = `<div><button id="replay_play_btn" class="replay"><i id="replay_play" class="fa fa-play replay""></i></button>`;
+    let contents_pause = `<button id="replay_pause_btn" class="replay"><i id="replay_pause" class="fa fa-pause replay""></i></button>`;
+    let contents_reset = `<button id="replay_reset_btn" class="replay"><i id="replay_reset" class="fa fa-refresh replay""></i></button>`;
+    let contents_forward = `<button id="replay_forward_btn" class="replay"><i id="replay_forward" class="fa fa-forward replay""></i></button>`;
+    let contents_backward = `<button id="replay_backward_btn" class="replay"><i id="replay_backward" class="fa fa-backward replay""></i></button>`;
+    let contents_speed = `<select name ="replay_speed" id ="replay_speed" class="replay">` +
+        `<option value=0.5>0.5x</option>` +
+        `<option value=1 selected="selected">1x</option>` +
+        `<option value=1.5>1.5x</option>` +
+        `<option value=2>2x</option>` +
+        `<option value=2.5>2.5x</option>` +
+        `<option value=3>3x</option>` +
+        `<option value=5>5x</option>` +
+        `<option value=10>10x</option>` +
+        `</select>`;
+    let contents_message = `<label id="replay_message" class="replay" style="display: none;"></label></div>`;
+
+    // still need to define speed option
+    contestinfo.innerHTML = contents_choice + contents_download + contents_play + contents_pause + contents_backward + contents_forward + contents_reset + contents_speed + contents_message;
+    contestinfo.style.display = "block";
+
+    document.getElementById("replay_speed").onchange = function() {
+        replay_play();
+    }
+
+    document.getElementById("replay_choice").onchange = function() {
+        replay_choice();
+    }
+
+    // Hide pause button
+    document.getElementById("replay_pause").style.display = "none";
+    document.getElementById("replay_pause_btn").style.display = "none";
+
+    // Hide the timer and its buttons
+    document.getElementById("timer").style.display = "none";
+    document.getElementById("stop_watch").style.display = "none";
+    document.getElementById("sw_start").style.display = "none";
+    document.getElementById("sw_pause").style.display = "none";
+    document.getElementById("sw_reset").style.display = "none";
+    document.getElementById("sw_stop").style.display = "none";
+    document.getElementById("sw_hide").style.display = "none";
+
+    // Hide the undo and redo buttons
+    document.getElementById("bottom_button").style.display = "none";
+    document.getElementById("tb_undo").style.display = "none";
+    document.getElementById("tb_redo").style.display = "none";
+    document.getElementById("tb_reset").style.display = "none";
+
+    // Hide title, author, rules
+    document.getElementById("puzzletitle").style.display = 'none';
+    document.getElementById("puzzleauthor").style.display = 'none';
+    document.getElementById("puzzlerules").classList.remove("rules-present");
+
+    // Update title
+    document.getElementById("title").innerHTML = "Replay Mode"
+
+    // Show Solver Name and his time
+    if (paramArray.q) {
+        var qstr = JSON.parse(decrypt_data(paramArray.q));
+        pu.puzzleinfo = qstr;
+        let disptext = '';
+        if (pu.share_info.title) {
+            disptext += pu.share_info.title + ' | ';
+        }
+        if (pu.share_info.author) {
+            disptext += 'Author: ' + pu.share_info.author + ' | ';
+        }
+        if (qstr.sname) {
+            disptext += 'Solver: ' + qstr.sname + ' | ';
+        }
+        if (qstr.stime) {
+            disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
+        }
+        document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
+        document.getElementById("puzzletitle").style.display = '';
+
+        // Calculate Total MS for later use
+        let solvetime = qstr.stime.split(':');
+        // Days, Hours, Min, Seconds, 10th Seconds
+        pu.puzzleinfo.totalMS = ((+solvetime[0]) * 24 * 60 * 60 + (+solvetime[1]) * 60 * 60 + (+solvetime[2]) * 60 + (+solvetime[3]) + (+solvetime[4]) * 0.1) * 1000;
+    }
 }
 
 // caneff: the largest group id in any loaded undo, redo or replay entry (the id is entry[4])
@@ -3094,6 +3128,7 @@ function loadqa_arrayver1(qa, rtext_qa) {
 function set_solvemode(type = "url") {
     pu.mmode = "solve";
     pu.mode.qa = "pu_a";
+    if (!hasPenpaControls()) return; // caneff: the rest dresses index.html's controls for solving (#923)
     document.getElementById("title").innerHTML = PenpaText.get('solver_mode');
     document.getElementById("nb_size3_r").value = UserSettings.displaysize;
     document.getElementById("newsize").style.display = "inline";
@@ -3152,6 +3187,9 @@ function set_solvemode(type = "url") {
 }
 
 function set_contestmode() {
+    pu.undoredo_disable = true;
+    pu.comp = true;
+    if (!hasPenpaControls()) return; // caneff: the rest hides index.html's controls (#923)
     // Disable Share, Undo/Redo buttons, IO sudoku
     document.getElementById("title").innerHTML = PenpaText.get('contest_mode');
     document.getElementById("savetext").style.display = "none";
@@ -3167,8 +3205,6 @@ function set_contestmode() {
     // caneff: the Source never enters the HTML, where a quote in it could add an attribute (#11).
     document.getElementById("answer_key").innerHTML = PenpaText.get('contest_answer', '#');
     set_source_href(document.querySelector("#answer_key a"), sourceUrl);
-    pu.undoredo_disable = true;
-    pu.comp = true;
 }
 
 // caneff: a Source comes from the link, so a scheme such as javascript: must never become a link (#11).
@@ -3182,6 +3218,7 @@ function set_source_href(anchor, source) {
 }
 
 function set_solvemodetitle() {
+    if (!hasPenpaControls()) return; // caneff: the header is index.html's (#923)
     var title = document.getElementById("title");
     title.innerHTML = PenpaText.get('solver_mode_answer');
     title.addEventListener("click", display_answercheck);
@@ -3239,6 +3276,19 @@ function decrypt_data(puzdata) {
 function hide_element_by_id(s) {
     let element = document.getElementById(s);
     element.parentElement.style.contentVisibility = 'hidden';
+}
+
+// caneff: outside scripts read the puzzle's text off these boxes (GLOSSARY.md, Public names); nothing reads it back (#923)
+function publish_share_text() {
+    for (const [key, id] of Object.entries({ title: "saveinfotitle", author: "saveinfoauthor", rules: "saveinforules" })) {
+        document.getElementById(id).value = pu.share_info[key];
+    }
+}
+
+// caneff: gives each part `data-part` with its id as the name, so an outside reader keeps it when the id changes (#923)
+function name_public_parts(ids) {
+    ids.forEach(id => document.getElementById(id)?.setAttribute("data-part", id));
+    publish_share_text();
 }
 
 function update_title() {

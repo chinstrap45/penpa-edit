@@ -238,16 +238,15 @@
     return value
   }
 
-  const isPuzzleOpen = () => Boolean(document.getElementById('canvas')) && typeof pu !== 'undefined'
+  const isPuzzleOpen = () => typeof pu !== 'undefined' && Boolean(pu.canvas)
 
   const noPuzzle = () => new Error('engine: no puzzle is open')
 
   function boardCanvas () {
-    const canvas = document.getElementById('canvas')
     if (!isPuzzleOpen()) {
       throw noPuzzle()
     }
-    return canvas
+    return pu.canvas
   }
 
   // The point a press last landed on (as the tool snapped it) and the puzzle it was on, or null: the labels mark it while
@@ -307,16 +306,6 @@
       get: () => canvas.getBoundingClientRect().top + window.scrollY
     })
   }
-
-  // MVP gap: Penpa+'s toolbars live in the page the board lives in. They are hidden, not removed, so main.js and
-  // general.js keep finding their ids. Penpa+'s `.modal` dialogs stay usable, above the UI's layers and below
-  // SweetAlert2's popups (1060).
-  const chromeStyle = document.createElement('style')
-  chromeStyle.textContent =
-        'body.engine-mounted #header, body.engine-mounted #app-container, body.engine-no-puzzle #header, body.engine-no-puzzle #app-container { visibility: hidden; height: 0; overflow: hidden; }\n' +
-        'body.engine-mounted #app-container .modal { visibility: visible; z-index: 1000; }\n' +
-        'body.engine-mounted #float-key { display: none !important; }\n'
-  document.head.appendChild(chromeStyle)
 
   // All are defined before the first frame by the script live/build-solve.mjs puts in solve.html's head.
   // `setterPage` is edit.html's: it keeps an edit link in Edit mode, with the solver's clock, solved state, saved progress and crop off.
@@ -493,7 +482,7 @@
       startOnShow = true
     }
   }
-  const coverShows = () => document.getElementById('pause_canvas').style.display !== 'none'
+  const coverShows = () => pu.is_covered()
   let bootDone = false
   let solvedWhileBooting = false
   const solvedHandlers = new Set()
@@ -576,7 +565,6 @@
   const holds = new Map()
   // Keys whose hold was ended early: their real key-up, and the auto-repeats of the key still down, never reach Penpa+.
   const releasedKeys = new Set()
-  let releasing = false
 
   // Penpa+'s own condition for starting a hold (main.js onKeyDown): the first press, in Sudoku mode, with no other modifier.
   function startsHold (e) {
@@ -590,24 +578,11 @@
     return toolCatalog().find((t) => t.mode === 'sudoku' && t.submode === HOLD_SUBMODES[key])
   }
 
-  // MVP gap: main.js's onKeyUp is the only way to end a hold, so the end is a synthetic key-up straight to it. That key-up
-  // stamps a Shift's release with Date.now(), and any key-down within 15 ms of the stamp turns Corner on in whatever mode
-  // is then current (main.js onKeyDown reads a quick release-and-type as Shift still held). A release the bridge makes is
-  // no such thing, so its stamp is main.js's own "long ago".
-  const LONG_AGO_MS = -1e5
   function endHolds () {
     for (const key of [...holds.keys()]) {
       holds.delete(key)
       releasedKeys.add(key)
-      releasing = true
-      const now = Date.now
-      Date.now = () => LONG_AGO_MS
-      try {
-        document.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
-      } finally {
-        Date.now = now
-        releasing = false
-      }
+      releaseSudokuHold(key)
     }
   }
   window.addEventListener('blur', endHolds)
@@ -633,7 +608,7 @@
     if (e.type === 'keyup') {
       holds.delete(e.key)
     }
-    if (!HOLD_KEYS.includes(e.key) || releasing) {
+    if (!HOLD_KEYS.includes(e.key)) {
       return penpaListener.call(self, e)
     }
     if (releasedKeys.has(e.key)) {
@@ -657,7 +632,7 @@
       const penpaListener = listener
       gatedKeyTypes.add(type)
       listener = function (e) {
-        const caught = !releasing && keyHandler !== null && keyHandler(e)
+        const caught = keyHandler !== null && keyHandler(e)
         if (endsHold(e)) {
           endHolds()
         } else if (!caught) {
@@ -728,21 +703,15 @@
     }
   }
 
-  // MVP gap: Penpa+'s left click with a Shape tool places the panel's selected variant (the first, as the hidden panel
-  // is never clicked) only while `panel_shown` is on, and otherwise just moves the cursor. The raw field is set, not the
+  // MVP gap: Penpa+'s left click with a Shape tool places the panel's selected variant (the first, as these pages have
+  // no panel to click) only while `panel_shown` is on, and otherwise just moves the cursor. The raw field is set, not the
   // setter, so no panel or toggle on the page changes.
   const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
   Puzzle.prototype.mouse_symbol = function () {
     return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
   }
 
-  // MVP gap: Penpa+'s popups are SweetAlert2's container (its alerts) and its `.modal` elements,
-  // shown by setting `style.display`. The watcher only wakes the `change` event; getState reads the live elements.
-  function penpaDialogOpen () {
-    return document.querySelector('.swal2-container') !== null ||
-            [...document.querySelectorAll('.modal')].some((m) => m.style.display && m.style.display !== 'none')
-  }
-  const PUBLIC_PART_IDS = ['header', 'timer', 'tool-container', 'tool-holder', 'puzzleinfo', 'stop_watch', 'ruletext', 'float-key', 'puzzle-container', 'saveinfotitle', 'saveinforules']
+  const PUBLIC_PART_IDS = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
 
   // The nodes `ignoreChangesIn` was given: the UI redraws there on `change`, which would wake the next one every frame.
   // The board `mount` moves into one goes unwatched with it: what the board shows changes through the hooked
@@ -930,12 +899,6 @@
     timerHandlers.forEach((handler) => handler())
   }
 
-  // MVP gap: Penpa+'s pause and start closures live in main.js's onload and are reached only through their buttons, which
-  // also show and hide Penpa+'s own pause layer.
-  function pressTimerButton (id) {
-    document.getElementById(id).click()
-  }
-
   function isHeld () {
     const now = engine.getTool()
     return [...holds.values()].some((before) => before.mode !== now.mode || before.submode !== now.submode)
@@ -1100,7 +1063,7 @@
   // whenever it resizes the canvas, so this is made again after each resize.
   function cropBlankRing () {
     const canvas = boardCanvas()
-    const box = document.getElementById('dvique')
+    const box = pu.obj
     croppedCells = blankRingDepth()
     // A grid that is not square has no cell to measure, and is never cropped.
     croppedPx = croppedCells ? croppedCells * cellWidth() : 0
@@ -1151,14 +1114,6 @@
   const LAYER_QA = { problem: 'pu_q', solution: 'pu_a' }
   // The puzzle's text fields, by the Bridge's names, which are also their keys in `pu.share_info`.
   const SHARE_FIELDS = ['title', 'author', 'source', 'rules', 'message']
-  // Outside scripts read the puzzle's text off these boxes (GLOSSARY.md, Public names), so the Bridge writes it there; nothing reads it back.
-  const SHARE_TEXT_BOXES = { title: 'saveinfotitle', author: 'saveinfoauthor', rules: 'saveinforules' }
-  function publishShareText () {
-    for (const [key, id] of Object.entries(SHARE_TEXT_BOXES)) {
-      document.getElementById(id).value = pu.share_info[key]
-    }
-  }
-
   function requireSetterPage (call) {
     if (!setterPage) {
       throw new Error(`engine.${call}: only the Setter page has it`)
@@ -1464,7 +1419,7 @@
       }
       pu.mode_qa(LAYER_QA[layer])
       // The border colour F2 and F3 give each layer (main.js checkFunctionKeys).
-      document.getElementById('dvique').style.borderColor = layer === 'problem' ? Color.BLACK_LIGHT : Color.GREEN_LIGHT
+      pu.obj.style.borderColor = layer === 'problem' ? Color.BLACK_LIGHT : Color.GREEN_LIGHT
     },
 
     // The Setter page's Share fields, as values: `genres` are tags from `listGenres()`, and `message` is what a solver who finishes is told.
@@ -1488,7 +1443,7 @@
           throw new RangeError(`engine.setShareInfo: unknown field ${key}`)
         }
       }
-      publishShareText()
+      publish_share_text()
       return SavedPuzzles.keep()
     },
 
@@ -1787,7 +1742,8 @@
         solved: pu.sol_flag === 1,
         cellSize: UserSettings.displaysize,
         croppedCells,
-        penpaDialogOpen: penpaDialogOpen(),
+        // Penpa+'s popups are SweetAlert2's.
+        penpaDialogOpen: Swal.isVisible(),
         held: isHeld(),
         canUndo: entries.command_undo.__a.length > 0,
         canRedo: entries.command_redo.__a.length > 0,
@@ -1881,7 +1837,7 @@
       pu.redraw()
       unlatchSolved()
       sw_timer.reset()
-      pressTimerButton('sw_start')
+      startSolveTimer()
     },
 
     // The clock: whole and fractional `seconds` elapsed, and whether it is `paused`. `covered` is true while the solver's
@@ -1893,7 +1849,7 @@
         seconds: sw_timer.getTotalTimeValues().secondTenths / 10,
         paused: sw_timer.isPaused(),
         solved: latched,
-        // MVP gap: read from Penpa+'s pause layer, which its Pause and Start buttons show and hide.
+        // MVP gap: read from Penpa+'s pause layer, which pausing and starting show and hide.
         covered: coverShows()
       }
     },
@@ -1905,7 +1861,7 @@
       if (!latched && !engine.getTimer().covered) {
         solverPausing = true
         try {
-          pressTimerButton('sw_pause')
+          pauseSolveTimer()
         } finally {
           solverPausing = false
         }
@@ -1916,7 +1872,7 @@
     // no `started` event does it.
     startTimer () {
       boardCanvas()
-      pressTimerButton('sw_start')
+      startSolveTimer()
       wakeTimerHandlers()
     },
 
@@ -2045,9 +2001,10 @@
       if (typeof colour !== 'string' || !parsed.isValid()) {
         throw new RangeError(`engine.setToolColour: ${JSON.stringify(colour)} is not a colour`)
       }
-      // MVP gap: Penpa+ reads the colour a new shape gets from its colour picker, so the pick goes through it.
-      $('#colorpicker_special').spectrum('set', parsed.toRgbString())
+      pickColour(parsed.toRgbString())
       pu.update_customcolor(parsed.toRgbString())
+      // No redraw, so the UI's control hears of the colour from here.
+      queueChange()
     },
 
     // The Setter page's Tab set choices, every mode Penpa+'s Tab settings list, in its order: `name` is what a link carries, `label`
@@ -2250,13 +2207,13 @@
       return true
     },
 
-    // Moves the board into `container`, fixes click hit-testing and hides Penpa+'s own chrome.
+    // Moves the board into `container` and fixes click hit-testing.
     mount (container) {
       if (!(container instanceof HTMLElement)) {
         throw new TypeError('engine.mount: container must be an element')
       }
       const canvas = boardCanvas()
-      container.appendChild(document.getElementById('dvique'))
+      container.appendChild(pu.obj)
       canvas.addEventListener('pointerdown', (event) => {
         // Penpa+ ignores the middle button, so it is no press.
         if (event.button !== 1 && lastPress) {
@@ -2279,8 +2236,7 @@
     // Gives each of Penpa+'s own parts of the page `data-part` with its id as the name, so an outside reader keeps the name when
     // the id changes (GLOSSARY.md, Public names). A part this page lacks is skipped; live/public-names.live.mjs counts them.
     namePublicParts () {
-      PUBLIC_PART_IDS.forEach((id) => document.getElementById(id)?.setAttribute('data-part', id))
-      publishShareText()
+      name_public_parts(PUBLIC_PART_IDS)
     },
 
     CELL_SIZE_RANGE,

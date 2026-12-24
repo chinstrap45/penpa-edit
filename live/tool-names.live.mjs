@@ -1,7 +1,7 @@
 // One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Mouse card's headline text, the Pinned chips and the Recent chips (how they are drawn is `tool-name-look.live.mjs`'s). The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { chipName, labelOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser } from './page.mjs'
+import { chipName, labelOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, withPage } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { readPageState } from './ui-fuzz/page-state.mjs'
 
@@ -91,8 +91,10 @@ describe('one name per tool', () => {
 
   it('names each Composite tool by the text of its combisub_ span on the page, on the chip and the picker row parentheses, with the plain name and its jump key as the chip\'s hover text', async () => {
     const { page } = opened
-    const composites = await page.evaluate(() => engine.listTools().filter((t) => t.mode === 'combi')
-      .map(({ submode }) => ({ submode, penpa: document.getElementById(`combisub_${submode}`).textContent.replace(/\s+/g, ' ').trim() })))
+    const submodes = await page.evaluate(() => engine.listTools().filter((t) => t.mode === 'combi').map((t) => t.submode))
+    // The built pages have no menus, so the spans are read off index.html.
+    const composites = await withPage(browser(), '', (penpa) => penpa.evaluate((listed) => listed.map((submode) =>
+      ({ submode, penpa: document.getElementById(`combisub_${submode}`).textContent.replace(/\s+/g, ' ').trim() })), submodes))
     assert.ok(composites.length > 15, `${composites.length} Composite tools listed`)
     await pin(page, composites.map(({ submode }) => ({ mode: 'combi', submode, style: null })))
     await settleTo(async () => (await chipTexts(region(page, 'Pinned'))).length, composites.length)
