@@ -1323,3 +1323,6 @@ export const SOLUTION_PLANTS = [
     replace: 'if (false) {'
   }
 ]
+
+// Planted bugs in the stack handling of the link writers, each caught by the `case` of `live/link-stacks.live.mjs` it names.
+export const STACK_PLANTS = []
