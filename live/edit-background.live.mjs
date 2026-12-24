@@ -318,8 +318,11 @@ describe('the Setter page\'s Background image at another cell size', () => {
   })
 
   it('writes Penpa+\'s own cell size for a grid made on the page', async () => {
+    // The page reloads on the new grid: wait for the reload's `load` (listened for before the call starts it), since
+    // a read made while the page is between documents is `false` and `settle` takes a value that holds for 1 s as final.
+    const reloaded = first.page.waitForEvent('load')
     await first.page.evaluate(() => engine.newGrid('square', { columns: 5, rows: 5 }))
-    // The page reloads on the new grid, so a read made in the middle of it fails and is read again.
+    await reloaded
     await settleTo(() => first.page.evaluate(() => typeof pu !== 'undefined' && pu.link_size).catch(() => null), PENPA_NORMAL_CELL_SIZE)
     const link = await first.page.evaluate(() => engine.getLinks().edit)
     const penpa = await open(link.slice(link.indexOf('#')))
