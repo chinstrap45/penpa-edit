@@ -163,8 +163,9 @@ function changedLines (base, path) {
     const lines = readFileSync(path, 'utf8').split('\n')
     return lines.at(-1) === '' ? lines.slice(0, -1) : lines
   }
-  return execFileSync('git', ['diff', '-U0', '--no-renames', base, '--', path], { encoding: 'utf8', maxBuffer: 1 << 28 })
-    .split('\n').filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line)).map((line) => line.slice(1))
+  const diff = execFileSync('git', ['diff', '-U0', '--no-renames', base, '--', path], { encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n')
+  const start = diff.findIndex((line) => line.startsWith('@@'))
+  return start === -1 ? [] : diff.slice(start).filter((line) => /^[+-]/.test(line)).map((line) => line.slice(1))
 }
 
 // The change is only `live/` and `test/` files and skip-list paths: each changed live test file, each live file that

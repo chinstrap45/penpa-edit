@@ -421,6 +421,9 @@ describe('isCommentOnly (#984)', () => {
     assert.equal(isCommentOnly('live/a.mjs', ['// x', 'const a = 1 // y']), false)
     assert.equal(isCommentOnly('a.html', ['<p>x</p> <!-- y -->']), false)
     assert.equal(isCommentOnly('a.html', ['<!-- opens']), false)
+    assert.equal(isCommentOnly('a.html', ['<!-- a --> <b>x</b> <!-- c -->']), false)
+    assert.equal(isCommentOnly('live/a.mjs', ['/* a */ f(1)']), false)
+    assert.equal(isCommentOnly('a.sh', ['#!/bin/sh']), false)
   })
 
   it('never takes a file type with no marker, or a change of no line', () => {
@@ -437,6 +440,7 @@ describe('node live/run-live.mjs and comment-only changes (#984)', () => {
       it(`selects no live file for a comment-only change to ${name}${flags.length ? ' locally' : ''}, and names it`, () => {
         const { dir, git } = scratchRepo()
         writeFileSync(join(dir, path), '// one\n')
+        if (path.startsWith('live/')) writeFileSync(join(dir, PINS), `import './${path.slice(5)}'\n`)
         git('add', '-A')
         git('commit', '-q', '-m', 'comment base')
         commentChange(dir, path)
@@ -451,6 +455,21 @@ describe('node live/run-live.mjs and comment-only changes (#984)', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/class_p.js'), 'one() // note\n')
     assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
+  })
+
+  it('counts an untracked file with no final newline by its last line too', () => {
+    const { dir } = scratchRepo()
+    writeFileSync(join(dir, 'docs/js/new.js'), '// header\nwindow.x = 1')
+    assert.match(list(dir, '--base', 'dev').said, /docs\/js\/new\.js is an input of the engine side/)
+  })
+
+  it('counts a removed line that starts with two dashes as a line of the change', () => {
+    const { dir, git } = scratchRepo()
+    writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// one\n-- x\n')
+    git('add', '-A')
+    git('commit', '-q', '-m', 'dashes')
+    writeFileSync(join(dir, 'docs/js/engine_bridge.js'), '// one\n')
+    assert.deepEqual(list(dir, '--base', 'HEAD').lines, [PINS, UI])
   })
 
   it('counts a comment-only file beside a code change only for the code', () => {
