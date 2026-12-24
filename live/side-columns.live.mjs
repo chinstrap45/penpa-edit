@@ -1,40 +1,20 @@
 // The measured widths of solve.html's side columns: the right one as wide as the puzzle's pins need, what it gives up to
 // Rules or the Board.
+// Nightly tier (#973); one puzzle at one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, sameBox, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
-import { galleryEntries } from './gallery-puzzles.mjs'
-import { cellSize, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, RIGHT_COLUMN_MEASURED_MIN_PX, sameBox, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { cellSize, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { CELL_FLOORS, HUGE, itFitsSideColumns, LAPTOP, openGallery, readDesk, SIDE_SIZES, TYPICAL_SIDE } from './sweep-cases.mjs'
 
 const browser = useBrowser()
 
-const SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1440, height: 900 },
-  { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]
-const LAPTOP = SIZES[1]
-const HUGE = SIZES[4]
+const open = (id, viewport) => openGallery(browser(), id, viewport)
 
-// The floor of each gallery puzzle's cell size, per size above. A row is the size drawn while the right column was never narrower than
-// unfitted, except `large`'s, which is the size the fitted columns drew when it joined: it catches a later shrink only.
-// The 1920x1080 and 2560x1440 entries are lower than they were: at those sizes the text scale is above 1, and the top bar and the card headers grow with it.
-const CELL_FLOORS = {
-  'sudoku-9x9': [53, 62, 69, 93, 126],
-  'sudoku-6x6': [76, 88, 99, 133, 180],
-  killer: [53, 62, 69, 93, 126],
-  starbattle: [41, 47, 53, 72, 97],
-  slitherlink: [89, 103, 115, 156, 210],
-  'or-shading': [89, 103, 115, 156, 210],
-  'long-rules': [48, 56, 63, 85, 114],
-  'outside-clues': [59, 68, 77, 104, 140],
-  rectangle: [35, 41, 46, 78, 120],
-  hex: [133, 155, 173, 234, 240],
-  triangle: [133, 155, 173, 240, 240],
-  'no-rules': [76, 88, 99, 133, 180],
-  large: [17, 20, 23, 31, 42]
-}
 // The Rules card's width beside the unfitted right column, which it now beats by RULES_GAIN_PX at least.
-const LONG_RULES_UNFITTED = [[SIZES[1], 264], [SIZES[2], 261]]
+const LONG_RULES_UNFITTED = [[SIDE_SIZES[1], 264], [SIDE_SIZES[2], 261]]
 const RULES_GAIN_PX = 40
 // Over a Pinned label of one line at text scale 1, its padding included, and under one of two.
 const ONE_LINE_LABEL_PX = 26
@@ -43,42 +23,12 @@ const LONGER_NAMED_PIN = { mode: 'symbol', submode: 'arrow_fouredge_E', style: n
 // "Arrow, graphic, in a circle": two columns of it are wider than a 1280px desk has beside the grid.
 const LONGEST_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: null }
 
-let entries = null
-const galleryLink = async (id) => {
-  entries ??= galleryEntries(browser())
-  return (await entries).find((entry) => entry.id === id).link
-}
-
-const open = async (id, viewport) => openSolvePage(browser(), await galleryLink(id), { contextOptions: { viewport } })
-
-const readDesk = (page) => steady(page, readDeskInPage, CARDS)
-
-// Gallery puzzles that open with nothing pinned.
-const NOTHING_PINNED = ['hex', 'triangle', 'no-rules', 'large']
-
-const readHintInPage = () => {
-  const hint = document.querySelector('.ui-pins-hint')
-  return { shown: hint.offsetWidth > 0, cutBy: Math.max(0, hint.scrollWidth - hint.clientWidth) }
-}
-
 describe('the measured side columns on the gallery puzzles', () => {
   for (const [id, cells] of Object.entries(CELL_FLOORS)) {
-    for (const [i, size] of SIZES.entries()) {
-      it(`${id} at ${size.width}x${size.height}: whole pin names, no card over another, the grid no smaller`, async () => {
-        const { context, page } = await open(id, size)
-        try {
-          const desk = await readDesk(page)
-          assert.deepEqual(await cutPins(page), [], 'no pin name is cut')
-          assert.deepEqual(overlappingCards(desk.cards), [], 'no card overlaps another')
-          const cell = await cellSize(page)
-          assert.ok(cell >= cells[i], `the cell is ${cell}px, under the ${cells[i]}px it was`)
-          if (NOTHING_PINNED.includes(id)) {
-            assert.deepEqual(await page.evaluate(readHintInPage), { shown: true, cutBy: 0 }, 'the line that says how to pin is whole')
-          }
-        } finally {
-          await context.close()
-        }
-      })
+    for (const [i, size] of SIDE_SIZES.entries()) {
+      // The typical file's case.
+      if (id === TYPICAL_SIDE.id && size === TYPICAL_SIDE.size) continue
+      itFitsSideColumns(browser, id, size, cells[i])
     }
   }
 })
@@ -145,7 +95,7 @@ describe('the right column of a desk with no saved layout', () => {
   })
 
   it('leaves the grid its size where a pin needs more than the desk has, and wraps the name', async () => {
-    const { context, page } = await open('sudoku-9x9', SIZES[0])
+    const { context, page } = await open('sudoku-9x9', SIDE_SIZES[0])
     try {
       await page.evaluate((tool) => window.pinList.list.replace([tool]), LONGEST_NAMED_PIN)
       await settleTo(() => pinChips(page).count(), 1)

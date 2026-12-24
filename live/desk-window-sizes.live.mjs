@@ -2,11 +2,13 @@
 // gives the Board the width, and the board is whole in view with the page unscrolled. Read through the cards' boxes and the
 // document's scroll size. A saved layout is measured again in a window more than 20% wider or narrower than the one it was
 // measured or last saved in, read through the saved layout and the cards' boxes.
+// Nightly tier (#973); one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
+import { itShowsWholeBoard, readBoard, TYPICAL_WINDOW } from './sweep-cases.mjs'
 
 const browser = useBrowser()
 
@@ -20,18 +22,6 @@ const TALL_NARROW = { width: 1080, height: 1920 }
 // LONG_RULES_PUZZLE on a grid so much taller than wide that a tall narrow window's Board, fitted to its height, leaves
 // width beside it, which a desk that is not tall would share out to the side columns.
 const TALL_GRID_PUZZLE = { ...LONG_RULES_PUZZLE, size: 3, rows: 20 }
-
-// Runs in the page: the Board card body's box and its grid's, the document's scroll size and the window's.
-function gridInPage () {
-  const box = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
-  const body = document.querySelector('.ui-card-board .ui-body')
-  return {
-    body: box(body),
-    grid: box(body.firstElementChild),
-    scroll: { w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight },
-    inner: { w: window.innerWidth, h: window.innerHeight }
-  }
-}
 
 const uncutPinned = (page) => page.evaluate(() => window.deskReady.then((desk) => desk.fit.pinsCardWidthUncut()))
 
@@ -49,23 +39,14 @@ describe('the desk on a fresh load at set window sizes', () => {
     opened = await openSolvePage(browser(), await linkOf(puzzle), { contextOptions: { viewport } })
     return opened.page
   }
-  // Read once the desk has settled; the grid's box is read after it.
-  const read = async (page) => ({ ...await steady(page, readDeskInPage, CARDS), ...await page.evaluate(gridInPage) })
-
   for (const viewport of SIZES) {
-    it(`shows the whole board, side columns within ${SIDE_COLUMN_MAX_PX}px and no scroll at ${viewport.width}x${viewport.height}`, async () => {
-      const { cards, grid, scroll, inner } = await read(await open(viewport))
-      for (const name of ['Mouse', 'Pinned']) {
-        assert.ok(cards[name].w <= SIDE_COLUMN_MAX_PX + SLACK_PX, `${name} is ${cards[name].w}px wide`)
-      }
-      assert.ok(grid.x >= -SLACK_PX && grid.y >= -SLACK_PX, 'the grid starts in view')
-      assert.ok(grid.x + grid.w <= inner.w + SLACK_PX && grid.y + grid.h <= inner.h + SLACK_PX, 'the grid ends in view')
-      assert.ok(scroll.w <= inner.w && scroll.h <= inner.h, `the page scrolls: ${scroll.w}x${scroll.h} in ${inner.w}x${inner.h}`)
-    })
+    // The typical file's case.
+    if (viewport.width === TYPICAL_WINDOW.width && viewport.height === TYPICAL_WINDOW.height) continue
+    itShowsWholeBoard(open, viewport)
   }
 
   it('leaves the width the left column cannot take blank round the grid at 1920x600', async () => {
-    const { cards, body, grid } = await read(await open(SHORT_WIDE))
+    const { cards, body, grid } = await readBoard(await open(SHORT_WIDE))
     assert.ok(cards.Mouse.w <= SIDE_COLUMN_MAX_PX + SLACK_PX, `the left column is ${cards.Mouse.w}px wide`)
     assert.ok(body.w - grid.w > 2 * CARD_PADDING_PX, 'there is blank beside the grid')
     assert.ok(Math.abs((grid.x - body.x) - (body.x + body.w - grid.x - grid.w)) <= SLACK_PX + 1, 'the grid is centred')
@@ -75,14 +56,14 @@ describe('the desk on a fresh load at set window sizes', () => {
     it(`puts the grid at the top of the Board card at 1080x1920, in ${theme}`, async () => {
       const page = await open(TALL_NARROW)
       await setTheme(page, theme)
-      const { body, grid } = await read(page)
+      const { body, grid } = await readBoard(page)
       assert.ok(grid.y - body.y <= CARD_PADDING_PX + SLACK_PX, `the grid is ${grid.y - body.y}px below the body's top`)
     })
   }
 
   it('keeps each side column at its least width, the right one at the uncut Pinned width, beside a grid that leaves blank at 1080x1920', async () => {
     const page = await open(TALL_NARROW, TALL_GRID_PUZZLE)
-    const { cards, body, grid } = await read(page)
+    const { cards, body, grid } = await readBoard(page)
     assert.ok(Math.abs(cards.Mouse.w - LEFT_COLUMN_MIN_PX) <= SLACK_PX, `the left column is ${cards.Mouse.w}px wide`)
     const least = Math.max(RIGHT_COLUMN_MEASURED_MIN_PX, await uncutPinned(page))
     assert.ok(Math.abs(cards.Pinned.w - least) <= SLACK_PX, `the right column is ${cards.Pinned.w}px wide, not ${least}`)

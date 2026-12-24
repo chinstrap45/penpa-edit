@@ -1,43 +1,15 @@
 // Board coordinates on the grids Penpa+ draws: a square-cell grid gets row and column numbers 1..N aligned to the cell centres; a hex, tri,
 // pyramid or truncated-square grid gets one number per row of cells; every other shape gets reference bands, letters A, B, C... across the top
-// and numbers 1, 2, 3... down the left, equal bands over the grid's bounding box. Also the labels' contrast, and their sliding to the card's
+// and numbers 1, 2, 3... down the left, equal bands over the grid's bounding box. Also their sliding to the card's
 // edges when the board is zoomed past its card and scrolled, and a grid whose cells reach into its blank space (#702). Label positions are read against the cells Penpa+ draws. The shared reads are in
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, labelsInPage, solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, cellSize, COORDINATE_KEYS } from './page.mjs'
-import { IMPORTS } from './tier-c-puzzles.mjs'
-import { settleTo } from './settle.mjs'
-import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, assertLabelsReadable, zoomIn, stickOffsetsInPage, scrollThird } from './board-coordinates.mjs'
-
-// The solve link of "Surf/Masu-No-Mura Permaculture" (#702): a 12 x 12 grid in a canvas of 16 x 18 cells, `pu.space` [0, 3, 0, 0], whose saved
-// cell list holds a 12th row inside that bottom space (Box mode put a row of cells back), the one with two 4 clues. Its path is relative.
-const BOXED_SPACE_LINK = '?m=solve&p=5VZtb9s4DP6eXyEYGLBhamc7TpoYuB3St73c2nVri94SFIXqKIk628rJctKm2H77KNpJZCctbsB9OzhW5EcU+ZCiSWf/5Exx6vnUC2izQ13qwRV0A9rac2ngN/F2y+tC6JiH5DxXozcnLMt3TuXOSa4YOeMqYVEe6xyU9XI9kSokFxNO9qX8Tq4eVELpoZiJISca0LESQyJSLYmeSyIVyI9lyuL4gUQyTXmk+ZAAL5a98A+ITDmRIzKfiGhCRjKO5TxDDkTlMc8IS4eoVcKgamLvgSU5lQRZovjuC/8QfmY/eDJhQCmTCScRj+OMZDls1hOmCWcwW7MZK5lPDY3MbBmW4iIzUEnQcIDVKVAaixlPicx1Zrsckh6JBQhnfJzwVBPFp4pnMAMnjJaduRHPtGJiPNFkyvTEKAY2McRCY7TQsAmLcZuRVMKOih44g9Ss3yqWRhMMoCI8HU4lRHyXfJWaaSHTIm6Kj2JwsHhWnEzhIIUGh3fJQZyDJxFLU6nJLboGji8t8xlXD88dnSGep5VogYBmAizxexZp2GECF4EZo9QEacbgYX3WllsYW7HorwJtTJRHaZ/xtiOFLDMHChyrhzeSKinO7hkvjK+pJP69D3TGECdz5kBJKA7Chb6nYoWbRToUEdNFFmQ5WFw7gNljHlaBKmxkJM9EOsall5B28KIEr0rWQ8GWVNnwjkUmj8yLBKImlLvk5cUEKCbsAUwDUuZfSX4pZrwQmCbIEXJsKZFn4EkCr7KYxnxljaQcUvJW5gpzT2hM/RTjlacmWjKN+O4r+vn4mI5YnHH68dvk04HszQ97f886ut/33rn5B/fq7vju9dfkrw+iqbzj087ZydmJ8Me99wf7X9pHr9tneXap+exL4u3fXfYvRmdX467/cHTaDxb9z27rY3/0Zta7/KMxcCnWpevGwPEc6vhwe871TyfLh/J77vwcOE2Hdq8bj4uv4ePiJhxc/6CLy/W0s56eh48wnoaPTrPrhLjRQ23UCdwa0PLqAG5prYF2xwDuGtjDLUBwBfgGANZLoNM0QNsC2nUJtGIBXdRh8fDculbPbdURDxGLrOfVFXs+ulxBgpoDXlCPghfsGSSwEdRsI23UY1vfq4fXK2Jj2+ps7OqiF5Zm30U9FQR3WZp9DxFbxsOTWiGQAx5mwjfIBL9pXPSpEwkVxfzm/BzEzKamIbgFD4yyOg7KjlGlj+MF5BtdNHE8xNHFsYXjp8IsRROgCf4pqvVh6xEquMLxAMcAxzZu3TOJ3GgMmgH2782r9T/DvTbd8Z7/QeWA6uBkMr7J4GMAKukN9iUnLOqXveKEWuUllObJLVcVqVjKqWnsWxQslyqgGKcS+se2JQPy4fgpVWbJJlNoupVqWKM0hw5R9QS/9CpQkaoVSCtReWZKyXkFSeCjpALcMg1fhdlETKuaoDFVCWhWpci+s5q1ZB2NHw3n3sF70KTwdWoKeTdc9OjiXVGdlhWfLr5AJT8Jl4XflPOB41Af3ygUNdOj9fRqtX5QFjoX5qflHKbfYFp9vRdn4WBxQR1jbh+3m6mTyBnwLeiY50gmt+DRwLFiUqyU5FY2HOywkYwlxMTow1rR2+pJd+1Jc+2JmRaemNkWT4yDlief/mtHsL1udaQ4O+83Wy+2vLdl33TXzfdtWcQRKrrtn3aTQyG7YWw2uUK33dKKdmXrKVqupadsISvEbg+/W9f/ZQG/L+uRVM+UpPViHd5SmQB9pjhZq9vwJ+qQtVrHN6qOIbtZeADdUnsArZcfgDYrEIAbRQiwJ+qQ0VovRYZVvRoZUxsFyZiya9LguvEL&a=PZNRksMwCEPv0u9+2EY29lk6e/9rrISVzGSMSuChJPT3+/TWPl+eUSfqXHUenb10zzq3ztHrHHVWVxQhKh9FiFln9UZ1ofSsrlldsypnVc57t6asyqzKrOrNImd17SLs8naKcFQzmmpG093RRBhdrkavfK98F2HUs5TNchn6Cd2BclBuqrVclr1yV+aWaEvDUyVlKdWWurultjq2PB2VnPj8fX+8PtHON8b8ChG9U+fVzAW6dTK/rTf1sWZvtKsZI1zPGDGsBznuDfaGe6UnrMmBOYwxlzU5MIcxENbBGnPIjmUOeTH9LIyR9kNeTD8XY0z7YYx8eulh2QNjpD0szl2eK53uZe6dyzmxzU/mH6b0tk/yIp8aejhmkhf51NDDsf/N+odJjeb3QF4c+2REs89DD8c11GjuZe6dRXacp57MfuvFRrs1iujXDxqYv35KjztXOYz7bjX/mQXuz8uU9i6JhzCHDMT1IAaG6xkx7IER3hMx4O8uBqbnkoHpXu7SWy/tvQL3B96f0t4B5eAdEBveJUx6e/jSyz45B8v1ZCP9HrhXL1M6PYtseAfERvrZycNyPePLJA/eVUX4u4uH/dRwrr+7ePB+KsLfXX1vvXaDe3A1mVVz//S6/v4B'
+import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS } from './page.mjs'
+import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
-
-async function assertAligned (page, columns, rows) {
-  const { canvas, cells } = await readCells(page)
-  const labels = await page.evaluate(labelsInPage)
-  const top = labels.filter((l) => l.axis === 'column' && l.side === 'start')
-  const left = labels.filter((l) => l.axis === 'row' && l.side === 'start')
-  assert.deepEqual(top.map((l) => l.text), Array.from({ length: columns }, (_, i) => String(i + 1)), 'columns are numbered 1..N')
-  assert.deepEqual(left.map((l) => l.text), Array.from({ length: rows }, (_, i) => String(i + 1)), 'rows are numbered 1..N')
-  const keys = Object.keys(cells).sort((a, b) => { const [ar, ac] = a.split(',').map(Number); const [br, bc] = b.split(',').map(Number); return ar - br || ac - bc })
-  const firstRow = Number(keys[0].split(',')[0])
-  const firstColumn = Math.min(...keys.map((k) => Number(k.split(',')[1])))
-  top.forEach((l, i) => {
-    const cell = cells[`${firstRow},${firstColumn + i}`]
-    assert.ok(Math.abs(l.cx - (cell.left + cell.right) / 2) <= SLACK_PX, `column ${i + 1} label is over its cell centre: ${l.cx} vs ${(cell.left + cell.right) / 2}`)
-    assert.ok(l.bottom <= canvas.top + SLACK_PX, `column ${i + 1} label is above the canvas`)
-  })
-  left.forEach((l, j) => {
-    const cell = cells[`${firstRow + j},${firstColumn}`]
-    assert.ok(Math.abs(l.cy - (cell.top + cell.bottom) / 2) <= SLACK_PX, `row ${j + 1} label is beside its cell centre: ${l.cy} vs ${(cell.top + cell.bottom) / 2}`)
-    assert.ok(l.right <= canvas.left + SLACK_PX, `row ${j + 1} label is left of the canvas`)
-  })
-}
 
 // Runs in the page, given the board canvas: the box (viewport px) round everything drawn on it, read from its pixels (anything that is
 // neither transparent nor near white), and where the canvas lies. Not Penpa+'s point list, which the engine's own reading uses.
@@ -59,16 +31,6 @@ function drawnBoxInPage (canvas) {
   }
 }
 
-const bandNames = (n) => {
-  const names = []
-  for (let i = 0; i < n; i++) {
-    let name = ''
-    for (let k = i; k >= 0; k = Math.floor(k / 26) - 1) name = String.fromCharCode(65 + (k % 26)) + name
-    names.push(name)
-  }
-  return names
-}
-
 async function assertBands (page, columns, rows) {
   const handle = await page.evaluateHandle(boardCanvasInPage)
   let read
@@ -86,51 +48,11 @@ async function assertBands (page, columns, rows) {
   check('row', Array.from({ length: rows }, (_, i) => String(i + 1)), (l) => l.cy, area.top, area.bottom, (l) => l.right - canvas.left)
 }
 
-const switchChecked = async (page) => {
-  await openSettings(page)
-  await showSection(page, 'Page')
-  const checked = await page.getByRole('switch', { name: SWITCH }).isChecked()
-  await closeSettings(page)
-  return checked
-}
-
 describe('board coordinates on a square-cell grid', () => {
   it('are off by default', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     assert.deepEqual(await page.evaluate(labelsInPage), [])
     assert.equal(await switchChecked(page), false, 'the switch is there, and off')
-    await context.close()
-  })
-
-  it('show 1-9 on a sudoku at Fit and after zooming in twice, and the setting survives a reload', async () => {
-    const { context, page } = await openSolvePage(browser(), await solveLinkOfImport(browser(), IMPORTS['sudoku-9x9']), { served: true })
-    const cellWithout = await cellSize(page)
-    await flipSettingsSwitch(page, SWITCH)
-    assert.ok(await cellSize(page) < cellWithout, 'Fit gives the numbers their room, so the cells get smaller')
-    const body = await page.evaluate(() => { const b = document.querySelector('section[aria-label="Board"] .ui-body'); return { w: b.scrollWidth - b.clientWidth, h: b.scrollHeight - b.clientHeight } })
-    assert.deepEqual(body, { w: 0, h: 0 }, 'the Board card does not scroll at Fit')
-    await assertAligned(page, 9, 9)
-    const card = await page.evaluate(() => document.querySelector('section[aria-label="Board"]').getBoundingClientRect().toJSON())
-    for (const l of await page.evaluate(labelsInPage)) {
-      assert.ok(l.left >= card.left && l.right <= card.right && l.top >= card.top && l.bottom <= card.bottom, `label ${l.axis} ${l.text} is inside the Board card`)
-    }
-    await page.getByRole('button', { name: 'Zoom in' }).click()
-    await page.getByRole('button', { name: 'Zoom in' }).click()
-    await assertAligned(page, 9, 9)
-    await page.getByRole('button', { name: 'Fit', exact: true }).click()
-    await assertAligned(page, 9, 9)
-    await page.reload()
-    await waitForDesk(page)
-    await settleTo(async () => (await page.evaluate(labelsInPage)).length, 36, 'the labels are back after a reload')
-    await assertAligned(page, 9, 9)
-    assert.equal(await switchChecked(page), true, 'the switch is on after a reload')
-    await context.close()
-  })
-
-  it('read at WCAG AA against what is behind them in both themes, on all four sides of a framed grid', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await assertLabelsReadable(page)
     await context.close()
   })
 
@@ -212,32 +134,6 @@ const SHAPES = [
   { gridtype: 'deltoidal_trihexagonal', size: 6, columns: 10, rows: 11 }
 ]
 
-function cellRowsInPage ({ canvas, tolerance }) {
-  const origin = canvas.getBoundingClientRect()
-  const ys = pu.centerlist.map((id) => {
-    const corners = pu.point[id].surround.map((s) => pu.point[s].y)
-    return origin.top + (Math.min(...corners) + Math.max(...corners)) / 2
-  }).sort((a, b) => a - b)
-  return ys.filter((y, i) => i === 0 || y - ys[i - 1] > tolerance)
-}
-
-async function assertRowNumbers (page, columns, rows) {
-  const handle = await page.evaluateHandle(boardCanvasInPage)
-  let cellRows
-  try { cellRows = await page.evaluate(cellRowsInPage, { canvas: handle, tolerance: SLACK_PX }) } finally { await handle.dispose() }
-  assert.equal(cellRows.length, rows, 'the grid has this many rows of cells')
-  const labels = await page.evaluate(labelsInPage)
-  const left = labels.filter((l) => l.axis === 'row' && l.side === 'start')
-  assert.deepEqual(left.map((l) => l.text), Array.from({ length: rows }, (_, i) => String(i + 1)), 'rows are numbered 1..N from the top')
-  left.forEach((l, i) => assert.ok(Math.abs(l.cy - cellRows[i]) <= SLACK_PX, `row ${l.text} is at its row's y ${cellRows[i]}, was ${l.cy}`))
-  assert.deepEqual(labels.filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text), bandNames(columns), 'columns are lettered')
-  assert.equal(left.some((l) => l.band), false, 'row numbers are exact, so not drawn as bands')
-  assert.equal(labels.filter((l) => l.axis === 'column' && l.side === 'start').every((l) => l.band), true, 'column letters are bands')
-  const far = (axis) => labels.filter((l) => l.axis === axis && l.side === 'end').map((l) => l.text)
-  assert.deepEqual(far('row'), left.map((l) => l.text), 'the row numbers repeat on the right')
-  assert.deepEqual(far('column'), bandNames(columns), 'the column letters repeat at the bottom')
-}
-
 describe('board coordinates on a grid that is not square', () => {
   for (const { gridtype, size, columns, rows, byRow } of SHAPES) {
     const what = byRow ? `${rows} numbers, one per row of cells, and ${columns} letters` : `${columns} letters and ${rows} numbers as equal bands in the`
@@ -255,20 +151,6 @@ describe('board coordinates on a grid that is not square', () => {
       await context.close()
     })
   }
-
-  it('turn a square puzzle opened with the setting on into row numbers and letters when the next puzzle is a hexagon grid', async () => {
-    const square = await boardLink({ columns: 6, rows: 6 })
-    const hex = await boardLink({ columns: 6, rows: 6, gridtype: 'hex' })
-    const { context, page } = await openSolvePage(browser(), square, { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    assert.equal((await page.evaluate(labelsInPage)).length, 24)
-    const here = page.url().split('#')[0]
-    await page.goto('about:blank')
-    await page.goto(here + hex)
-    await waitForDesk(page)
-    await assertRowNumbers(page, 8, 11)
-    await context.close()
-  })
 })
 
 // The label's font size at text scale 1 (desk.css `.ui-grid-coordinate`), and the least gap its box leaves to the canvas: a 19 px label centred
@@ -329,8 +211,6 @@ const dividersInPage = () => [...document.querySelectorAll('.ui-gutter-divider')
   const style = getComputedStyle(node)
   return { axis: node.dataset.axis, side: node.dataset.side, left: r.left, right: r.right, top: r.top, bottom: r.bottom, colour: style.backgroundColor, events: style.pointerEvents }
 })
-
-const setSize = (page, px) => page.evaluate((p) => window.boardView.setLook('size', p), px)
 
 describe('board coordinates dividers', () => {
   it('sit on every boundary between neighbouring labels of a 36x36, in the right colour for each theme', async () => {
@@ -418,18 +298,6 @@ describe('board coordinates dividers', () => {
     assert.ok(seen.has('true/false'), `some size crowds only the columns (seen ${[...seen]})`)
     await context.close()
   })
-
-  it('go when the labels shrink away from each other and come back when they grow', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    const count = () => page.evaluate(() => document.querySelectorAll('.ui-gutter-divider').length)
-    assert.ok(await count() > 0)
-    await setSize(page, 8)
-    await settleTo(count, 0, 'a small size removes them')
-    await setSize(page, 24)
-    await settleTo(async () => (await count()) > 0, true, 'a large size brings them back')
-    await context.close()
-  })
 })
 
 // Cells Box mode put back into the blank space round the grid, which a saved puzzle keeps (#702).
@@ -437,47 +305,6 @@ const GRID = { columns: 7, rows: 8 }
 const BLANK_LINES = 2
 
 describe('board coordinates on a grid whose cells reach into its blank space (#702)', () => {
-  const sorted = (set) => [...set].sort((a, b) => a - b)
-  const numbers = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
-
-  const own = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side)
-
-  // Every row and column Penpa+ draws is numbered, on the start side, beside or over its cells.
-  async function assertNumbersPenpasLines (page) {
-    const { cells } = await readCells(page)
-    const keys = Object.keys(cells).map((k) => k.split(',').map(Number))
-    const rows = sorted(new Set(keys.map(([r]) => r)))
-    const columns = sorted(new Set(keys.map(([, c]) => c)))
-    const labels = await page.evaluate(labelsInPage)
-    for (const side of ['start', 'end']) {
-      assert.deepEqual(own(labels, 'row', side).map((l) => l.text), numbers(rows.length), `row labels on the ${side} side`)
-      assert.deepEqual(own(labels, 'column', side).map((l) => l.text), numbers(columns.length), `column labels on the ${side} side`)
-    }
-    own(labels, 'row', 'start').forEach((l, j) => {
-      const cell = cells[`${rows[j]},${columns[0]}`]
-      assert.ok(Math.abs(l.cy - (cell.top + cell.bottom) / 2) <= SLACK_PX, `row ${j + 1} label is beside its row: ${l.cy} vs ${(cell.top + cell.bottom) / 2}`)
-    })
-    own(labels, 'column', 'start').forEach((l, i) => {
-      const cell = cells[`${rows[0]},${columns[i]}`]
-      assert.ok(Math.abs(l.cx - (cell.left + cell.right) / 2) <= SLACK_PX, `column ${i + 1} label is over its column: ${l.cx} vs ${(cell.left + cell.right) / 2}`)
-    })
-  }
-
-  it('numbers all 12 rows of the reported puzzle, the 12th on the row of cells with the two 4 clues', async () => {
-    const { context, page } = await openSolvePage(browser(), BOXED_SPACE_LINK, { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await assertNumbersPenpasLines(page)
-    const labels = await page.evaluate(labelsInPage)
-    assert.deepEqual(own(labels, 'row', 'start').map((l) => l.text), numbers(12), 'rows 1 to 12')
-    assert.deepEqual(own(labels, 'column', 'start').map((l) => l.text), numbers(12), 'columns 1 to 12')
-    const clues = await page.evaluate(() => {
-      const lastRow = Math.floor(Math.max(...pu.centerlist) / pu.nx0)
-      return Object.keys(pu.pu_q.number).filter((id) => Math.floor(id / pu.nx0) === lastRow).map((id) => pu.pu_q.number[id][0])
-    })
-    assert.deepEqual(clues, ['4', '4'], 'the last row of cells holds the two 4 clues')
-    await context.close()
-  })
-
   for (const [side, space] of [['top', [BLANK_LINES, 0, 0, 0]], ['bottom', [0, BLANK_LINES, 0, 0]], ['left', [0, 0, BLANK_LINES, 0]], ['right', [0, 0, 0, BLANK_LINES]]]) {
     it(`numbers exactly Penpa+'s rows and columns on a New Grid with blank space on the ${side}`, async () => {
       const link = await boardLinkOf(browser(), { ...GRID, space })

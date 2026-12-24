@@ -9,19 +9,9 @@ import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
 
-import { chipColours, undoLine, toolNamed, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset } from './pin-card.mjs'
+import { chipColours, undoLine, withPinnedPage, pinLabels, pinChips, pinnedCard, modeCard, choosePreset } from './pin-card.mjs'
 
 const browser = useBrowser()
-const colourOfChip = async (page, name) => {
-  const texts = await pinLabels(page)
-  return (await chipColours(page))[texts.indexOf(name)]
-}
-const pinToolAt = async (page, index) => {
-  const tool = await page.evaluate((i) => { const t = engine.listTools()[i]; return { mode: t.mode, submode: t.submode, name: window.toolGuide.chipLabel(t) } }, index)
-  await setTool(page, { mode: tool.mode, submode: tool.submode })
-  await modeCard(page).getByRole('button', { name: `Pin ${tool.name}`, exact: true }).click()
-  return tool.name
-}
 const inPinnedPage = (body) => withPinnedPage(browser, body)
 
 // Index in `pu.centerlist` of a cell clear of the board's edges.
@@ -270,56 +260,6 @@ describe('the mouse wheel on the page', () => {
     await page.mouse.wheel(0, -100)
     await settleTo(() => modeNow(page), 'symbol', 'up from the first pin wraps to the last')
     assert.deepEqual(await page.evaluate(() => window.wheelPrevented), [true, true, true, true, true])
-  })
-
-  it('counts a notch of 120, or of 3 lines, as one step and carries nothing over', async () => {
-    const { page } = opened
-    await freshSwipe(page)
-    await toLine(page)
-    await wheelBurst(page, [120, 120, 120, 120, 120])
-    // Five steps from Line round four pins to Surface; a carried 20 per notch would make a sixth, Special.
-    await waitForTool(page, { mode: 'surface', submode: null }, 'five notches of 120 are five steps')
-    await toLine(page)
-    await wheelBurst(page, [3], { deltaMode: 1 })
-    await waitForTool(page, { mode: 'surface', submode: null }, '3 lines are a notch')
-  })
-
-  it('adds up a trackpad\'s small deltas: 60 of 100 px is no step, 100 is one', async () => {
-    const { page } = opened
-    await freshSwipe(page)
-    await toLine(page)
-    await wheelBurst(page, [10, 10, 10, 10, 10, 10])
-    assert.equal(await modeNow(page), 'line', '60 of 100 px is no step')
-    await wheelBurst(page, [10, 10, 10, 10])
-    await waitForTool(page, { mode: 'surface', submode: null }, '100 px in all is one step')
-  })
-
-  it('moves one swipe at most three steps', async () => {
-    const { page } = opened
-    await freshSwipe(page)
-    await toLine(page)
-    await wheelBurst(page, Array(60).fill(10))
-    await waitForTool(page, { mode: 'symbol', submode: 'circle_L' }, '600 px of small deltas in one swipe are three steps, not six')
-  })
-
-  it('starts a new sum when the direction changes', async () => {
-    const { page } = opened
-    await freshSwipe(page)
-    await toLine(page)
-    await wheelBurst(page, [60, -50, -50])
-    // Without the reset the sum is 60 - 100 = -40 and nothing steps; with it, -100 is one step up from Line to Shape.
-    await waitForTool(page, { mode: 'symbol', submode: 'circle_L' }, '-100 after the turn is one step up')
-  })
-
-  it('forgets a leftover after a pause', async () => {
-    const { page } = opened
-    await toLine(page)
-    await wheelBurst(page, [60])
-    // A sleep, allowed for a "nothing happened" check: the swipe gap is 300 ms of the clock.
-    await page.waitForTimeout(400)
-    await wheelBurst(page, [60])
-    await afterChange(page)
-    assert.equal(await modeNow(page), 'line', '60 and 60 a pause apart are no step')
   })
 
   it('leaves Ctrl+wheel alone', async () => {
@@ -715,31 +655,6 @@ describe('the pins across puzzles', () => {
 })
 
 describe('pin colours', () => {
-  it('give every pin its own colour, however many there are', inPinnedPage(async (page) => {
-    const count = await page.evaluate(() => { window.pinList.list.replace(engine.listTools()); return engine.listTools().length })
-    assert.ok(count > 30, `${count} pins, well past a short palette`)
-    await settleTo(async () => (await chipColours(page)).length, count)
-    const colours = await chipColours(page)
-    assert.equal(new Set(colours).size, count, `${count} pins, ${new Set(colours).size} different colours`)
-  }))
-
-  it('keep a tool\'s colour when it is pinned again, though another tool was pinned meanwhile', inPinnedPage(async (page) => {
-    await page.evaluate(() => window.pinList.list.replace(engine.listTools().slice(0, 8)))
-    await settleTo(async () => (await chipColours(page)).length, 8)
-    const names = await pinLabels(page)
-    const before = await colourOfChip(page, names[2])
-    await pinnedCard(page).getByRole('button', { name: `Unpin ${names[2]}` }).click()
-    await settleTo(async () => (await pinLabels(page)).length, 7)
-    await pinToolAt(page, 8)
-    await settleTo(async () => (await pinLabels(page)).length, 8)
-    await setTool(page, await toolNamed(page, names[2]))
-    await modeCard(page).getByRole('button', { name: `Pin ${names[2]}`, exact: true }).click()
-    await settleTo(async () => (await pinLabels(page)).length, 9)
-    assert.equal(await colourOfChip(page, names[2]), before)
-    const colours = await chipColours(page)
-    assert.equal(new Set(colours).size, 9, `still nine different colours: ${colours}`)
-  }))
-
   it('survive a preset load and the Puzzle defaults entry', inPinnedPage(async (page) => {
     const names = await pinLabels(page)
     const before = await chipColours(page)
@@ -752,22 +667,6 @@ describe('pin colours', () => {
     await settleTo(() => pinLabels(page), names)
     assert.deepEqual(await chipColours(page), before)
   }))
-
-  // A stored value this code did not write must not reach a chip's colour: each of these is read as no colour for the tool.
-  for (const colours of [null, 'red', { 'line/1': 1.5, 'sudoku/2': 'x', 'surface/': -1 }]) {
-    it(`are real colours whatever a stored value holds: ${JSON.stringify(colours)}`, inPinnedPage(async (page) => {
-      await page.evaluate((bad) => {
-        const key = Object.keys(localStorage).find((k) => k.startsWith('chinstrap.pins:'))
-        localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), colours: bad }))
-      }, colours)
-      await page.reload()
-      await waitForDesk(page)
-      await settleTo(async () => (await chipColours(page)).length, 3)
-      const drawn = await chipColours(page)
-      assert.equal(drawn.every((c) => /^oklch\(0\.\d/.test(c)), true, `colours: ${drawn}`)
-      assert.equal(new Set(drawn).size, 3)
-    }))
-  }
 })
 
 describe('the chips', () => {

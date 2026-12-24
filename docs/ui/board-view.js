@@ -931,6 +931,8 @@
   }
 
   window.boardView = {
+    // Exported to be run with no page.
+    picks: { originStore, rangeStore, savedPickInGrid, savedRangeInGrid, pickedLabels, withinRange },
     mount,
     watch,
     fitBoard,

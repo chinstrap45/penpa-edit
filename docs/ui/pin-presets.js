@@ -73,6 +73,9 @@
     return button
   }
 
+  // Exported to be read with no page.
+  window.pinPresets = { BUILT_IN }
+
   onDeskReady(({ cards }) => {
     const nameInput = el('wa-input', { class: 'ui-preset-name', label: 'Preset name', placeholder: 'Name this pin set', size: 's' })
     const saveName = el('wa-button', { variant: 'brand', size: 's' }, ['Save'])

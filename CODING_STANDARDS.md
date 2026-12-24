@@ -81,3 +81,9 @@ These hold for upstream's files, so that upstream stays mergeable by hand, not f
     lightness and distances follow the eye, so a palette is spaced and softened by its numbers. WCAG contrast is still
     measured on the rendered colour. A colour that must equal one Penpa+ draws keeps Penpa+'s value, and an old
     colour is converted when its line is changed for another reason.
+
+## Test layers
+
+17. **A check goes in the lowest layer that can see its failure.** A live test must drive the UI through the page. A
+    parameter sweep belongs in the nightly tier (`NIGHTLY_FILES`, `live/run-live.mjs`). A ticket that adds a live file says
+    why Node cannot see the failure.

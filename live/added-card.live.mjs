@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { ADDED_MIN_HEIGHT_PX, cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, steady } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, savedSetting, saveSetting, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, savedSetting, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -163,12 +163,5 @@ describe('a card added by another script', () => {
     await addFilledCard(page, { id: 'constructor', title: 'Constructor' })
     await addFilledCard(page, { id: 'UBahn_bridge', title: 'Bridge' })
     assert.deepEqual(dockedFaults(await steady(page, readDeskInPage, [...CARDS, 'Constructor', 'Bridge']), { right: ['Pinned', 'Mode', 'Constructor', 'Bridge'] }), [])
-  })
-
-  it('drops a saved layout that names a card twice', async () => {
-    const page = await open()
-    await saveSetting(page, 'layout', { cards: { left: ['rules', 'mouse', ADDED.id], right: ['pins', 'mode', 'recent', ADDED.id] } })
-    await reload(page)
-    assert.equal((await storedLayout(page))?.cards, undefined)
   })
 })

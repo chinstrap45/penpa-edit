@@ -1,10 +1,10 @@
-// Runs the live files a change needs. A change to an input of the engine side (a file `docs/index.html`
-// loads, or one the engine side's tests import or read) runs the full set, but the fuzz only when a changed file is an
-// input of the fuzz (`fuzzInputs`). Otherwise a change with a path off the skip list outside `live/` and `test/` runs
+// Runs the live files a change needs. The nightly tier (`NIGHTLY_FILES`, #971) is in the full set only, the one a push to
+// `dev` and `nightly.yml` run (no `--base`): every other set below leaves it out, even for a change to one of its files.
+// A change to an input of the engine side (a file `docs/index.html`
+// loads, or one the engine side's tests import or read) runs every other live file, but the fuzz only when a changed file
+// is an input of the fuzz (`fuzzInputs`). Otherwise a change with a path off the skip list outside `live/` and `test/` runs
 // every live file but the engine side's, and a change made only of skip-list paths outside `live/` and `test/` every live
-// file but the safety net's. The UI fuzz's own test (`live/ui-fuzz.live.mjs`) is left out of every set but the full
-// one unless a changed path is under `live/ui-fuzz/`, is `live/plants.mjs`, or is the file itself: it tests the fuzz tool,
-// so a `docs/ui/` change does not pick it, and the nightly's full set runs it (Chris, 2026-12-20, #880). A change made only of `live/` and `test/` files and skip-list paths, at least one in `live/`
+// file but the safety net's. A change made only of `live/` and `test/` files and skip-list paths, at least one in `live/`
 // or `test/`, runs each changed live test file and every live file that imports or names a changed path, directly or
 // through others, plus every live file but the safety net's when a `docs/ui/` path changed (`importersOf`); its other
 // skip-list paths add nothing. An empty change, a run with no `--base`, and a detection that fails run the full set.
@@ -13,7 +13,7 @@
 // `--local` is the worker's own check before it pushes (#969): only the changed live test files and the live files that
 // import or name a changed `live/` or `test/` path (`chooseLocalFiles`); an engine-side input or a `docs/ui/` path adds
 // nothing, since CI's `live` job, which keeps the selection above, is the gate for them. A change with no such file runs
-// no live file; a detection that fails still runs the full set.
+// no live file; a detection that fails still runs the full set. A changed or importing nightly-tier file is named, not run.
 // In both selections a changed file whose every changed line is a comment, in its old and new version alike, is
 // dropped from the change (`isCommentOnly`, #984): it adds no live file, no importer and no full set, and a change left
 // with nothing runs no live file. A line is a comment only when,
@@ -70,8 +70,25 @@ export const FUZZ_FILE = 'live/fuzz.live.mjs'
 
 export const UI_FUZZ_FILE = 'live/ui-fuzz.live.mjs'
 
-// What picks the UI fuzz's test outside the full set: its own files, and the plants it plants.
-const isUiFuzzPath = (path) => path === UI_FUZZ_FILE || path === 'live/plants.mjs' || path.startsWith('live/ui-fuzz/')
+// The nightly tier (#971): files only the full set holds. The UI fuzz's test tests the fuzz tool, not the page (#880).
+// The board-coordinates files are sweeps across sizes, ranges, grids and looks (#972); a PR runs one typical case per
+// feature, from `live/board-coordinates-typical.live.mjs`.
+// The viewport, gallery and contrast files are sweeps too (#973); a PR runs one case of each, from
+// `live/sweeps-typical.live.mjs`.
+export const NIGHTLY_FILES = [
+  UI_FUZZ_FILE,
+  'live/board-coordinates-bands.live.mjs',
+  'live/board-coordinates-grids.live.mjs',
+  'live/board-coordinates-inner.live.mjs',
+  'live/board-coordinates-selection.live.mjs',
+  'live/board-coordinates-text-look.live.mjs',
+  'live/board-coordinates-top-bar-menu.live.mjs',
+  'live/side-columns.live.mjs',
+  'live/desk-window-sizes.live.mjs',
+  'live/laptop-desk.live.mjs',
+  'live/gallery.live.mjs',
+  'live/axe-contrast.live.mjs'
+]
 
 // The page scripts the fuzz reads itself: `class_p.js`, which it plants its bugs in, and `solve_forward.js`, which
 // `live/penpa-link.mjs` runs for `live/page.mjs`.
@@ -90,10 +107,10 @@ export const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (isLiveTest(path) && !SAFETY_NET_FILES.includes(path))
 
-// `files` less the UI fuzz's test, unless a changed path is one of its own (see the header).
-const withUiFuzz = (changed, files) => changed.some(isUiFuzzPath) ? files : files.filter((file) => file !== UI_FUZZ_FILE)
+// `files` as a set short of the full one holds them.
+const perPr = (files) => files.filter((file) => !NIGHTLY_FILES.includes(file))
 
-const UI_FUZZ_SAID = (changed) => changed.some(isUiFuzzPath) ? '' : ` and the UI fuzz's test (${UI_FUZZ_FILE})`
+const BUT_NIGHTLY = "every live file but the nightly tier's"
 
 // `reach` maps each live file among `allFiles` to the paths it imports or names, itself included (`liveReach`). Throws
 // when `reach` has no entry for a live file the change reaches the last rule with.
@@ -102,24 +119,24 @@ export function chooseLiveFiles (changed, allFiles, inputs, fuzzSet, reach) {
   const input = changed.find((path) => isInput(path, inputs))
   if (input) {
     const fuzzed = changed.find((path) => isInput(path, fuzzSet))
-    if (fuzzed) return { files: allFiles, reason: `${fuzzed} is an input of the engine side: the full set` }
+    if (fuzzed) return { files: perPr(allFiles), reason: `${fuzzed} is an input of the engine side: ${BUT_NIGHTLY}` }
     return {
-      files: withUiFuzz(changed, allFiles.filter((file) => file !== FUZZ_FILE)),
-      reason: `${input} is an input of the engine side and no changed file is an input of the fuzz: every live file but the fuzz${UI_FUZZ_SAID(changed)}`
+      files: perPr(allFiles).filter((file) => file !== FUZZ_FILE),
+      reason: `${input} is an input of the engine side and no changed file is an input of the fuzz: every live file but the fuzz and the nightly tier's`
     }
   }
   const off = changed.find((path) => !onSkipList(path) && !inHelperTree(path))
   if (off) {
     return {
-      files: withUiFuzz(changed, allFiles.filter((file) => !ENGINE_FILES.includes(file))),
+      files: perPr(allFiles).filter((file) => !ENGINE_FILES.includes(file)),
       reason: `${off} is off the skip list and no changed file is an input of the engine side: ` +
-        `every live file but the engine side's${UI_FUZZ_SAID(changed)}`
+        "every live file but the engine side's and the nightly tier's"
     }
   }
   if (!changed.some(inHelperTree)) {
     return {
-      files: withUiFuzz(changed, allFiles.filter((file) => !SAFETY_NET_FILES.includes(file))),
-      reason: `the ${changed.length} changed files are all on the skip list: every live file but the safety net's${UI_FUZZ_SAID(changed)}`
+      files: perPr(allFiles).filter((file) => !SAFETY_NET_FILES.includes(file)),
+      reason: `the ${changed.length} changed files are all on the skip list: every live file but the safety net's and the nightly tier's`
     }
   }
   return importersOf(changed, allFiles, reach)
@@ -136,9 +153,11 @@ function chooseLocalFiles (changed, allFiles, reach) {
   const wide = [...counts].filter(([, count]) => count > LOCAL_HELPER_MAX)
   const { files } = importersOf(helpers.filter((path) => !wide.some(([left]) => left === path)), allFiles, reach)
   const left = wide.length ? `; left to CI, imported by too many live files: ${wide.map(([path, count]) => `${path} (${count} importers)`).join(', ')}` : ''
+  const unrun = allFiles.filter((file) => NIGHTLY_FILES.includes(file) && helpers.some((path) => isInput(path, reach.get(file))))
+  const nightly = unrun.length ? `; nightly tier, run neither here nor by the PR, so run by hand: ${unrun.join(', ')}` : ''
   return {
     files,
-    reason: `local run, ${changed.length} changed files: ${files.length} changed live test files or importers of a changed live/ or test/ file; CI's live job runs the rest${left}`
+    reason: `local run, ${changed.length} changed files: ${files.length} changed live test files or importers of a changed live/ or test/ file; CI's live job runs the PR set${left}${nightly}`
   }
 }
 
@@ -176,7 +195,7 @@ function importersOf (changed, allFiles, reach) {
   const modules = changed.filter(inHelperTree)
   const ui = changed.find((path) => path.startsWith('docs/ui/'))
   const picked = new Map()
-  for (const file of withUiFuzz(changed, allFiles)) {
+  for (const file of perPr(allFiles)) {
     const reached = reach.get(file)
     if (reached === undefined) throw new Error(`no import list for the live file ${file}`)
     const through = changed.includes(file)
@@ -186,7 +205,7 @@ function importersOf (changed, allFiles, reach) {
   }
   const files = [...picked.keys()]
   const head = `the ${changed.length} changed files are only live and test files and skip-list paths: `
-  if (files.length === 0) return { files, reason: head + 'no live file imports a changed one, so no live file runs' }
+  if (files.length === 0) return { files, reason: head + 'no live file outside the nightly tier is changed or imports a changed one, so no live file runs' }
   const counts = new Map()
   for (const [file, through] of picked) {
     const key = through === file ? 'self' : through

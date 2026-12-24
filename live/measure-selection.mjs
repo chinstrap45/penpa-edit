@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { chooseLiveFiles, ENGINE_FILES, engineInputs, fuzzInputs, inHelperTree, isLiveTest, liveReach, LIVE_GLOB, NODE_TEST_FLAGS, onSkipList } from './run-live.mjs'
+import { chooseLiveFiles, ENGINE_FILES, NIGHTLY_FILES, engineInputs, fuzzInputs, inHelperTree, isLiveTest, liveReach, LIVE_GLOB, NODE_TEST_FLAGS, onSkipList } from './run-live.mjs'
 import { carryLine, changedLines, functionsTouched, lineSpan, median, parseHunks } from './selection-savings.mjs'
 
 const flag = (name) => NODE_TEST_FLAGS.find((f) => f.startsWith(`--${name}=`))
@@ -27,7 +27,7 @@ const PRELOAD = fileURLToPath(new URL('./selection-coverage.mjs', import.meta.ur
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28 })
 const log = (line) => process.stderr.write(line + '\n')
 const liveFiles = () => globSync(LIVE_GLOB).sort()
-const runSet = () => liveFiles().filter((file) => !ENGINE_FILES.includes(file))
+const runSet = () => liveFiles().filter((file) => !ENGINE_FILES.includes(file) && !NIGHTLY_FILES.includes(file))
 
 function runOne (file, coverage) {
   const dir = mkdtempSync(join(tmpdir(), 'selection-'))

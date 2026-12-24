@@ -95,9 +95,12 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s: its header says how, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
+  The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
   `live/run-live.mjs` holds the live files' flags: it caps the files at once (5 here, 4 on CI's 4-core runners) and starts them longest first
   from `live/file-seconds.json` (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh the file's times from a full run
-  after a change that moves a live file's time a lot. The UI corpus nightly keeps its own flags (`.github/workflows/ui-corpus.yml`).
+  after a change that moves a live file's time a lot, and add an entry for a new live file.
+  `test/live-budget.test.mjs` (in `npm test`, #974) fails when the largest PR set's times sum to over its budget or a live
+  file has no entry; raising the budget takes Chris's ruling. The UI corpus nightly keeps its own flags (`.github/workflows/ui-corpus.yml`).
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
@@ -108,8 +111,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **CI**:
   - `.github/workflows/pages.yml` deploys both sites with GitHub Actions on every push to `main` or `dev` and by hand: it
     checks out both branches and runs `dev`'s `live/build-site.mjs` (#893).
-  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `dev`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, and a push the full set. It also runs the expected-file gate on every PR (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set and files one issue on a failure, or comments on the open one (#268); a green night comments on the open issue and files none (#926).
+  - `.github/workflows/ci.yml` runs `npm run lint` and `npm test` (job `unit`) and the live files spread over four runners (job `live`, `node live/run-live.mjs --part <k>/<n>`) on every PR and push to `dev`, behind job `test`, which fails unless both passed; a PR runs the live files its change needs, by the rule above, never the nightly tier (`NIGHTLY_FILES`, #971), and a push the full set, the tier included. It also runs the expected-file gate on every PR (job `expected-files`, below).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set, which with a push to `dev` is what runs the nightly tier, and files one issue on a failure, or comments on the open one (#268); a green night comments on the open issue and files none (#926).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80). A red night, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing recordings, or comments on the open one; a green night comments on it; the nightly seam files the same issue when the corpus's last scheduled run is over 36 hours old (#324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) for 30 minutes, starting a new seed after each failure, and files one `bug` + `needs-info` issue per new failure title or comments on the open one (#234), or a did-not-run issue when the fuzz cannot start; its manual dispatch has a `dry_run` input that prints the issues instead.
   - `.github/scripts/require-checks.sh` makes both jobs required on `dev`, not strict (#970: a PR whose base is older than dev still merges once its checks pass; the push run on `dev` with the full set and `nightly.yml` are the backstop for a clash between two merged changes, revert the undo), with the admin role able to bypass.
