@@ -1274,8 +1274,8 @@ export const SOLUTION_PLANTS = [
     id: 'several-answers-read-the-given-lines',
     bug: 'Several answers keeps the given lines and edges',
     file: 'class_p.js',
-    find: 'layer(id.slice("sol_or_".length), true)',
-    replace: 'layer(id.slice("sol_or_".length), false)'
+    find: 'collect(id.slice("sol_or_".length), true)',
+    replace: 'collect(id.slice("sol_or_".length), false)'
   },
   {
     id: 'several-answers-tag-symbols',
@@ -1325,6 +1325,14 @@ export const SOLUTION_PLANTS = [
     file: 'class_p.js',
     find: 'if (tags.includes("tightfit")) {',
     replace: 'if (false) {'
+  },
+  {
+    id: 'a-drawn-layer-counts-an-unread-symbol',
+    bug: 'the Setter page counts a symbol no answer reads',
+    file: 'engine_bridge.js',
+    find: 'const hasSymbol = (layer) => pu.get_symbol_solution((box) => box === layer, (id) => id).length > 0',
+    replace: 'const hasSymbol = (layer) => Object.keys(answer.symbol ?? {}).length > 0',
+    drawn: true
   }
 ]
 
@@ -1502,5 +1510,54 @@ export const NEW_GRID_PLANTS = [
     find: 'pu = new Puzzle_square(cols + 2, rows + 2, size);\n            pu.space = [1, 1, 1, 1]; // caneff: the white space is on Puzzle (#917)\n            setupProblem(pu, "sudoku");',
     replace: 'pu = new Puzzle_square(cols + 2, rows + 2, size);\n            setupProblem(pu, "sudoku");',
     scenario: 'a puzz.link import sets its white space'
+  },
+  {
+    id: 'an-8x8-box-is-not-read',
+    bug: 'the 8x8 box makes a 9x9 Sudoku',
+    file: 'general.js',
+    find: 'box("nb_sudoku6").checked ? 8 :',
+    replace: 'false ? 8 :',
+    scenario: 'an 8x8 Sudoku round trip'
+  },
+  {
+    id: 'a-failed-link-keeps-its-defaults',
+    bug: 'a link that fails part way leaves its grid type\'s size in the dialog',
+    file: 'general.js',
+    find: 'boot_parameters(); // caneff: the failed link left its own grid type',
+    replace: '// caneff: the failed link left its own grid type',
+    scenario: 'a link that fails part way leaves a Square grid'
+  },
+  {
+    id: 'a-first-format-link-loses-the-white-space',
+    bug: 'a first-format link opens with no white space',
+    file: 'general.js',
+    find: 'space: [3, 4, 5, 6].map(i => parseInt(rtext_para[i], 10))',
+    replace: 'space: [0, 0, 0, 0]',
+    scenario: 'a first-format link loads its white space and grid lines'
+  },
+  {
+    id: 'a-first-format-link-loses-the-grid-lines',
+    bug: 'a first-format link opens with the default grid lines',
+    file: 'general.js',
+    find: 'pu.mode.grid = [7, 8, 9].map(i => rtext_para[i].slice(-1));',
+    replace: '',
+    scenario: 'a first-format link loads its white space and grid lines'
+  },
+  {
+    id: 'sudoku-text-is-read-from-the-clue-ring',
+    bug: 'Sudoku text is read from the outside clues',
+    file: 'class_p.js',
+    handler: 'export_clues',
+    find: 'let r_start = this.space[0];',
+    replace: 'let r_start = 0;',
+    scenario: 'Sudoku text is read from inside the white space'
+  },
+  {
+    id: 'cross-the-streams-ignores-the-white-space',
+    bug: 'the Cross the Streams export counts the clue space',
+    file: 'class_p.js',
+    find: 'aboveclues = this.space[0]; // over space\n                leftclues = this.space[2]; // left space\n                text += (parseInt(col_size - leftclues))',
+    replace: 'aboveclues = 0;\n                leftclues = 0;\n                text += (parseInt(col_size - leftclues))',
+    scenario: 'the Cross the Streams export takes the white space'
   }
 ]

@@ -2630,12 +2630,12 @@ class Puzzle {
         return output;
     }
 
-    // caneff: one body for both answer kinds (#921). One answer collects six lists (shading, line, edge, wall, number, symbol) from the
-    // ticked boxes, or from every layer when none is ticked; Several answers collects one list per ticked box. Where the two differ (#722).
+    // caneff: One answer collects six lists (shading, line, edge, wall, number, symbol) from the ticked boxes, or from every layer when
+    // none is ticked; Several answers collects one list per ticked box. The two count symbols, lines and shading differently (#722).
     make_solution() {
         const checkall = this.checkall_status();
         const has = (box) => this.answer_check.has("sol_" + box);
-        const layer = (box, ignore) => {
+        const collect = (box, ignore) => {
             switch (box) {
                 case "surface":
                     return this.get_surface_solution(false);
@@ -2662,31 +2662,31 @@ class Puzzle {
 
         if (this.multisolution) {
             // A Several answers box is its One answer box's id with "or_" in it, and always ignores the given lines and edges
-            return this.answer_check_ticked(true).map(id => layer(id.slice("sol_or_".length), true).sort());
+            return this.answer_check_ticked(true).map(id => collect(id.slice("sol_or_".length), true).sort());
         }
 
         const asks = (...boxes) => checkall || boxes.some(has);
         const sol = [[], [], [], [], [], []];
         if (asks("surface", "surface_exact")) {
-            sol[0] = layer(has("surface_exact") ? "surface_exact" : "surface");
+            sol[0] = collect(has("surface_exact") ? "surface_exact" : "surface");
         }
         // Why on earth is this put in the same list as the surface information?
         if (asks("square")) {
-            sol[0] = sol[0].concat(layer("square").filter(i => !sol[0].includes(i)));
+            sol[0] = sol[0].concat(collect("square").filter(i => !sol[0].includes(i)));
         }
         if (asks("loopline", "loopline_exact", "ignoreloopline")) {
-            sol[1] = layer(has("loopline_exact") ? "loopline_exact" : "loopline", has("ignoreloopline"));
+            sol[1] = collect(has("loopline_exact") ? "loopline_exact" : "loopline", has("ignoreloopline"));
         }
         if (asks("loopedge", "loopedge_exact", "ignoreborder")) {
             // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
             const ignore = has("ignoreborder") || (!checkall && this.version_gt(2, 26, 20));
-            sol[2] = layer(has("loopedge_exact") ? "loopedge_exact" : "loopedge", ignore);
+            sol[2] = collect(has("loopedge_exact") ? "loopedge_exact" : "loopedge", ignore);
         }
         if (asks("wall")) {
-            sol[3] = layer("wall");
+            sol[3] = collect("wall");
         }
         if (asks("number")) {
-            sol[4] = layer("number");
+            sol[4] = collect("number");
         }
         sol[5] = this.get_symbol_solution(asks, (i, value, box, letter) => i + "," + (box === "star" ? 1 : value) + letter);
         return sol.map(list => list.sort());
@@ -6168,7 +6168,6 @@ class Puzzle {
                 text = JSON.stringify(sol);
             } else if (header === "killersudoku" || header === "ks") {
 
-                // Grid Size
 
                 text += 'Author:\n' +
                     'Genre: Killer Sudoku\n' +

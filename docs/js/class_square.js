@@ -177,6 +177,7 @@ class Puzzle_square extends Puzzle {
     }
 
     reset_frame() {
+        // caneff: the white space is on Puzzle, not read from the New grid boxes (#917)
         this.corner_table = [];
         this.create_point();
 
@@ -4222,6 +4223,7 @@ class Puzzle_sudoku extends Puzzle_square {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
+        // caneff: the Sudoku options and white space are on Puzzle, not read from the New grid boxes (#917)
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,

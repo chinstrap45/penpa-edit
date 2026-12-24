@@ -2,15 +2,15 @@
 // `STACK_PLANTS` (`live/plants.mjs`) turns it red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { useBrowser } from './page.mjs'
+import { linkTextInPage, useBrowser } from './page.mjs'
 import { STACK_PLANTS, withPlanted } from './plants.mjs'
 
 const browser = useBrowser()
 
 // Runs in the page: one entry, named after its place, in every history stack of every layer, then the link `method` writes
-// (on a solve page if `solving`, keeping undo history if `saveUndo`). Returns the stacks each layer line of the link
-// holds, as `layer:stack` names, and whether the open puzzle still holds all twelve.
-export function stacksInPage ({ method, solving, saveUndo }) {
+// (on a solve page if `solving`, keeping undo history if `saveUndo`). Returns the link and whether the open puzzle still
+// holds all twelve.
+function stacksInPage ({ method, solving, saveUndo }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
   create_newboard()
@@ -23,12 +23,14 @@ export function stacksInPage ({ method, solving, saveUndo }) {
   document.getElementById('save_undo').checked = saveUndo
   const url = pu[method]()
   pu.mmode = 'edit'
-  let text = decrypt_data(url.slice(url.indexOf('p=') + 2).split('&')[0])
-  for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
-  const written = text.split('\n').filter((line) => line.startsWith('{') && line.includes('"command_redo"'))
-    .map((line) => stacks.flatMap((stack) => JSON.parse(line)[stack].__a))
   const kept = layers.every((layer) => stacks.every((stack) => pu[layer][stack].__a[0] === `${layer}:${stack.slice('command_'.length)}`))
-  return { written, kept }
+  return { url, kept }
+}
+
+// In a page: the stacks each layer line of the link's text holds.
+function writtenStacksInPage (text) {
+  return text.split('\n').filter((line) => line.startsWith('{') && line.includes('"command_redo"'))
+    .map((line) => ['command_redo', 'command_undo', 'command_replay'].flatMap((stack) => JSON.parse(line)[stack].__a))
 }
 
 const q = (layer, ...stacks) => stacks.map((stack) => `${layer}:${stack}`)
@@ -63,7 +65,11 @@ const CASES = {
 }
 
 async function check (plant, { given, written }) {
-  const read = await withPlanted(browser(), plant, '', (page) => page.evaluate(stacksInPage, given))
+  const read = await withPlanted(browser(), plant, '', async (page) => {
+    const { url, kept } = await page.evaluate(stacksInPage, given)
+    const text = await page.evaluate(linkTextInPage, url)
+    return { written: await page.evaluate(writtenStacksInPage, text), kept }
+  })
   assert.deepEqual(read, { written, kept: true })
 }
 

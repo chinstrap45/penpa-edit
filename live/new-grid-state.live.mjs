@@ -2,17 +2,16 @@
 // what reads them afterwards reads the puzzle. Each of `NEW_GRID_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { useBrowser } from './page.mjs'
+import { LINK_KINDS, ROUND_TRIP_KINDS, linkTextInPage, useBrowser } from './page.mjs'
 import { NEW_GRID_PLANTS, withPlanted } from './plants.mjs'
 
 const browser = useBrowser()
-
-const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
 
 // A grid of each shape the New grid options reach, the grid lines Penpa+'s dialog offers with it, and what it then holds.
 const GRIDS = {
   'a Square grid with white space and dashed lines': ['square', { size1: 7, size2: 5, space: [1, 0, 2, 0] }, [['grid', '2'], ['out', '2']], { nx: 7, ny: 5, space: [1, 0, 2, 0], grid: ['2', '2', '2'] }],
   'a 6x6 Sudoku with outside clues and both diagonals': ['sudoku', { sudoku: [1, 1, 0, 1], sudoku_size: 6 }, [['lat', '1']], { nx: 8, ny: 8, space: [1, 1, 1, 1], sudoku: [1, 1, 0, 1] }],
+  'an 8x8 Sudoku': ['sudoku', { sudoku: [0, 0, 0, 0], sudoku_size: 8 }, [], { nx: 8, ny: 8 }],
   'a 4x4 Sudoku with top and left clues': ['sudoku', { sudoku: [0, 0, 1, 0], sudoku_size: 4 }, [], { nx: 5, ny: 5, space: [1, 0, 1, 0], sudoku: [0, 0, 1, 0] }],
   'a Kakuro grid': ['kakuro', { size1: 6, size2: 8, space: [0, 0, 0, 0] }, [], { nx: 6, ny: 8, space: [0, 0, 0, 0] }],
   'a Hexagon grid with white space': ['hex', { size1: 5, space: [1] }, [], { nx: 5, space: [1] }],
@@ -24,7 +23,15 @@ const GRIDS = {
 // Runs in the page: the grid `type` of `form`, with the grid line choices, the same way the Bridge makes it.
 function makeGridInPage ([type, form, lines]) {
   UserSettings.gridtype = type
-  create_newboard(type, { space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], ...form })
+  if (form.sudoku_size === 8) {
+    // Through Penpa+'s dialog, whose boxes name the size.
+    document.getElementById('gridtype').value = 'sudoku'
+    changetype()
+    document.getElementById('nb_sudoku6').checked = true
+    create_newboard()
+  } else {
+    create_newboard(type, { space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], ...form })
+  }
   for (const [part, value] of lines) pu.mode_grid(part, value)
 }
 
@@ -63,7 +70,7 @@ async function roundTrip (plant, grid, kind) {
 const SKYSCRAPER = 'https://puzz.link/p?skyscrapers/4/4/h1h2h'
 
 const roundTrips = Object.fromEntries(Object.keys(GRIDS).map((grid) => [`${grid} round trip`, async (plant) => {
-  for (const kind of ['edit', 'solve', 'clone', 'contest', 'replay', 'solve clone']) await roundTrip(plant, grid, kind)
+  for (const kind of ROUND_TRIP_KINDS) await roundTrip(plant, grid, kind)
 }]))
 
 const SCENARIOS = {
@@ -113,8 +120,43 @@ const SCENARIOS = {
     }, SKYSCRAPER)
     assert.deepEqual(space, [6, 6, [1, 1, 1, 1]])
   }),
-  'a failed link leaves a Square grid': (plant) => onPage(plant, '#m=edit&p=!!!', async (page) => {
-    assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx, pu.ny, pu.space]), ['square', 10, 10, [0, 0, 0, 0]])
+  // The link fails after its Hexagon has set the dialog's boxes to the Hexagon's own.
+  'a link that fails part way leaves a Square grid': async (plant) => {
+    const broken = await onPage(plant, '', async (page) => {
+      await page.evaluate(makeGridInPage, GRIDS['a Hexagon grid with white space'])
+      const text = await page.evaluate(linkTextInPage, await page.evaluate(() => pu.maketext()))
+      return page.evaluate((text) => '#m=edit&p=' + encrypt_data(text.split('\n').slice(0, 3).concat('{').join('\n')), text)
+    })
+    await onPage(plant, broken, async (page) => {
+      assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx, pu.ny, pu.space]), ['square', 10, 10, [0, 0, 0, 0]])
+    })
+  },
+  // Penpa+'s first link format: size, cell size, the white space, then the grid line, point and frame choices.
+  'a first-format link loads its white space and grid lines': async (plant) => {
+    const link = await onPage(plant, '', (page) => page.evaluate(() =>
+      '#p=' + encrypt_data(['7,5,38,1,0,2,0,nb_grid2,nb_lat1,nb_out2', JSON.stringify(Array(30).fill([])), JSON.stringify(Array(30).fill([]))].join('\n'))))
+    await onPage(plant, link, async (page) => {
+      assert.deepEqual(await page.evaluate(() => [pu.nx, pu.ny, pu.space, pu.mode.grid]), [7, 5, [1, 0, 2, 0], ['2', '1', '2']])
+    })
+  },
+  'Sudoku text is read from inside the white space': (plant) => onPage(plant, '', async (page) => {
+    const text = await page.evaluate(() => {
+      create_newboard('sudoku', { sudoku: [0, 1, 0, 0], sudoku_size: 4, space: [0, 0, 0, 0] })
+      pu.pu_q.number[pu.nx0 * 3 + 3] = ['7', 1, '1']
+      // With no clipboard, Penpa+ puts the text in the box.
+      Object.defineProperty(navigator, 'clipboard', { value: undefined })
+      pu.export_clues(4)
+      return document.getElementById('iostring').value
+    })
+    assert.equal(text.replace(/\s/g, ''), '7000000000000000')
+  }),
+  'the Cross the Streams export takes the white space': (plant) => onPage(plant, '', async (page) => {
+    const size = await page.evaluate(() => {
+      create_newboard('square', { size1: 7, size2: 5, space: [1, 0, 2, 0] })
+      document.getElementById('savetextarea_pp').value = 'crossthestreams'
+      return pu.maketext_gmpfile().split('\n').find((line) => /^\d+ \d+$/.test(line))
+    })
+    assert.equal(size, '5 4')
   })
 }
 

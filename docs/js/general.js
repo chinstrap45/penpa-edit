@@ -475,7 +475,7 @@ function make_class(gridtype, form, loadtype = 'new') {
             break;
         case "hex":
             var n0 = form.size1;
-            var [space1, space2] = form.space;
+            var [space1] = form.space;
             document.getElementById("nb_sudoku3_lb").style.display = "inline";
             document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_hex');
             if (n0 <= gridmax['hex'] && n0 > 0 && space1 < n0) {
@@ -499,7 +499,7 @@ function make_class(gridtype, form, loadtype = 'new') {
             break;
         case "pyramid":
             var n0 = form.size1;
-            var [space1, space2] = form.space;
+            var [space1] = form.space;
             document.getElementById("nb_sudoku3_lb").style.display = "inline";
             document.getElementById("nb_sudoku3_lb").innerHTML = PenpaText.get('nb_sudoku3_lb_pyramid');
             if (n0 <= gridmax['pyramid'] && n0 > 0 && space1 < n0 / 3) {
@@ -915,7 +915,7 @@ function CreateCheck() {
             if (document.getElementById("nb_size3").value != UserSettings.displaysize) {
                 UserSettings.displaysize = document.getElementById("nb_size3").value;
             }
-            create_newboard();
+            create_newboard(UserSettings.gridtype, newgrid_form());
             pu.redraw();
             if (sw_timer.isPaused()) {
                 pu.show_pause_layer();
@@ -2036,11 +2036,13 @@ async function load(urlParam, type = 'url', origurl = null) {
     var parsedSpaces = JSON.parse(rtext[1]);
     // caneff: the link's New grid values go to make_class, not into the dialog's boxes (#917)
     const form = {
-        ...newgrid_form(),
         size1: parseInt(rtext_para[1], 10),
         size2: parseInt(rtext_para[2], 10),
         space: [0, 1, 2, 3].map(i => parseInt(parsedSpaces[i], 10)),
-        sudoku: [11, 12, 13, 14].map(i => Number(rtext_para[i] === "1"))
+        sudoku: [11, 12, 13, 14].map(i => Number(rtext_para[i] === "1")),
+        // Penpa+'s defaults, for a Penrose link with no such field
+        rotational: 0,
+        variation: 0.1
     };
     if (UserSettings.gridtype == "penrose_P3") {
         if (rtext_para[11]) {
@@ -2671,7 +2673,6 @@ function loadver1(paramArray, rtext) {
     changetype();
     UserSettings.displaysize = parseInt(rtext_para[2]);
     make_class("square", {
-        ...newgrid_form(),
         size1: parseInt(rtext_para[0], 10),
         size2: parseInt(rtext_para[1], 10),
         space: [3, 4, 5, 6].map(i => parseInt(rtext_para[i], 10))

@@ -1165,20 +1165,8 @@
     }
   }
 
-  // Each symbol layer of the answer check: the shapes of `pu.pu_a.symbol` that `make_solution` compares and the variants of them it counts.
-  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
-  const SYMBOL_LAYERS = {
-    square: [['square_LL'], [2]],
-    circle: [['circle_M'], range(1, 2)],
-    tri: [['tri'], range(1, 4)],
-    arrow: [['arrow_S'], range(1, 8)],
-    math: [['math', 'math_G'], [2, 3]],
-    battleship: [['battleship_B', 'battleship_B+'], range(1, 6)],
-    tent: [['tents'], [2]],
-    star: [['star'], range(1, 3)],
-    akari: [['sun_moon'], [3]],
-    mine: [['sun_moon'], [4, 5]]
-  }
+  // The symbol layers of the answer check but `square`, in the order `getDrawnLayers` lists them.
+  const SYMBOL_LAYERS = ['circle', 'tri', 'arrow', 'math', 'battleship', 'tent', 'star', 'akari', 'mine']
 
   // import_url's own test for a puzz.link-style link.
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
@@ -1755,21 +1743,21 @@
 
     // The layers drawn on the Solution layer that an answer check can compare, as keys: shading `surface`, `number`, `line`, `edge`, `wall`,
     // and the symbols `square`, `circle`, `tri`, `arrow`, `math`, `battleship`, `tent`, `star`, `akari`, `mine`; in that order.
-    // MVP gap: reads `pu.pu_a`, the variants of each symbol being the ones `make_solution` compares.
+    // MVP gap: reads `pu.pu_a`, its symbols as `make_solution` collects them.
     getDrawnLayers () {
       boardCanvas()
       requireSetterPage('getDrawnLayers')
       const answer = pu.pu_a
       const filled = (entries) => Object.keys(entries ?? {}).length > 0
-      const symbols = Object.values(answer.symbol ?? {})
-      const hasSymbol = (shapes, variants) => symbols.some(([variant, shape]) => shapes.includes(shape) && variants.includes(variant))
+      const hasSymbol = (layer) => pu.get_symbol_solution((box) => box === layer, (id) => id).length > 0
       const drawn = {
         surface: filled(answer.surface),
         number: filled(answer.number),
         line: filled(answer.line),
         edge: filled(answer.lineE),
         wall: filled(answer.wall),
-        ...Object.fromEntries(Object.entries(SYMBOL_LAYERS).map(([layer, [shapes, variants]]) => [layer, hasSymbol(shapes, variants)]))
+        square: pu.get_square_solution().length > 0,
+        ...Object.fromEntries(SYMBOL_LAYERS.map((layer) => [layer, hasSymbol(layer)]))
       }
       return Object.keys(drawn).filter((layer) => drawn[layer])
     },

@@ -218,6 +218,7 @@ class Puzzle_hex extends Puzzle {
     }
 
     reset_frame() {
+        // caneff: the white space is on Puzzle, not read from the New grid boxes (#917)
         this.create_point();
         this.centerlist = [parseInt((this.nx * 3 + 1) ** 2 * 0.5 + (this.nx * 3) * 0.5 * (this.nx % 2))];
         this.cursol = this.centerlist[0];

@@ -271,6 +271,18 @@ export const LONG_RULES_PUZZLE = {
   tabs: ['Surface', 'Line Normal', 'Composite']
 }
 
+// The `pu.maketext*` method that writes each link kind, and every kind a round trip reopens: a solve clone is the clone a
+// solve page writes, marked `solvedup`.
+export const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
+export const ROUND_TRIP_KINDS = [...Object.keys(LINK_KINDS), 'solve clone']
+
+// In a page: the text a Penpa+ link's `p` holds, decompressed.
+export function linkTextInPage (url) {
+  let text = decrypt_data(url.slice(url.indexOf('p=') + 2).split('&')[0])
+  for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
+  return text
+}
+
 export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
   document.getElementById('nb_size1').value = size
   document.getElementById('nb_size2').value = rows

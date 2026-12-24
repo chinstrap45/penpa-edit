@@ -1,5 +1,6 @@
-// What `make_solution` collects for each answer check, One answer and Several answers, is what it collected before the two
-// branches became one (#921). Each of `SOLUTION_PLANTS` (`live/plants.mjs`) turns it red.
+// What `make_solution` collects for each answer check, One answer and Several answers (#921), against
+// `make-solution.expected.json`, and that the Setter page's drawn layers count the same symbols. Each of `SOLUTION_PLANTS`
+// (`live/plants.mjs`) turns one red.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
@@ -12,7 +13,7 @@ const EXPECTED = new URL('./make-solution.expected.json', import.meta.url)
 // Runs in the page: a board with every mark the answer reads, in and out of each range, then what `make_solution` returns
 // with nothing ticked, every One answer box alone, all of them, every Several answers box alone and all of them. The
 // line, edge and surface readers answer with the flags they were given, since those flags are what differs by kind.
-export function solutionsInPage ({ tags, version }) {
+function solutionsInPage ({ tags, version }) {
   document.getElementById('nb_size1').value = 8
   document.getElementById('nb_size2').value = 8
   create_newboard()
@@ -45,14 +46,14 @@ export function solutionsInPage ({ tags, version }) {
   for (const id of [...and, ...or]) sets[id] = [id]
   return Object.fromEntries(Object.entries(sets).map(([name, ticked]) => {
     pu.answer_check = new Set(ticked)
-    return [name, JSON.stringify(pu.make_solution(), (key, value) => typeof value === 'number' ? Math.round(value * 1000) / 1000 : value)]
+    return [name, pu.make_solution()]
   }))
 }
 
 const solutionsOf = (plant, given) => withPlanted(browser(), plant, '', (page) => page.evaluate(solutionsInPage, given))
 
 // The genre tags change which numbers count, and a link written before 2.26.21 does not ignore the given edges on its own.
-export const CASES = {
+const CASES = {
   'no tag': { tags: [] },
   'every tag': { tags: ['alphabet', 'non-alphanumeric', 'tightfit'] },
   'non-alphanumeric': { tags: ['non-alphanumeric'] },
@@ -66,12 +67,22 @@ async function matches (plant) {
   }
 }
 
+// A Battleship+ piece past the four that count is not a drawn layer.
+const drawnLayers = (plant) => withPlanted(browser(), plant, '', async (page) => {
+  await page.evaluate(() => engine.ready)
+  assert.deepEqual(await page.evaluate(() => {
+    pu.pu_a.symbol[pu.centerlist[0]] = [5, 'battleship_B+', 2]
+    return engine.getDrawnLayers()
+  }), [])
+}, { edit: true })
+
 describe('make_solution', () => {
-  it('collects for each answer check what it did before the branches merged', () => matches(null))
+  it('collects each answer check\'s marks', () => matches(null))
+  it('counts as drawn only the symbols an answer reads', () => drawnLayers(null))
 
   for (const plant of SOLUTION_PLANTS) {
     it(`fails with ${plant.id} planted`, async () => {
-      await assert.rejects(matches(plant), assert.AssertionError)
+      await assert.rejects((plant.drawn ? drawnLayers : matches)(plant), assert.AssertionError)
     })
   }
 })

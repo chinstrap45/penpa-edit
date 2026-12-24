@@ -993,6 +993,7 @@ function decode_puzzlink(url) {
     puzzlink_pu = new Puzzlink(cols, rows, bstr);
     size = UserSettings.displaysize;
 
+    // caneff: no white space is zeroed here; a new board starts with none, on Puzzle (#917)
     function setupProblem(puzzle, mode) {
         puzzle.reset_frame(); // Draw the board
         panel_pu.draw_panel();
@@ -1055,7 +1056,7 @@ function decode_puzzlink(url) {
         case "onsen":
             // Setup board
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), change gridlines to dashes
+            pu.mode_grid("grid", "2"); // change gridlines to dashes // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             // Decode URL
@@ -1109,7 +1110,7 @@ function decode_puzzlink(url) {
             puzzlink_pu = new Puzzlink(cols, rows, bstr);
 
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), change gridlines to dashes
+            pu.mode_grid("grid", "2"); // change gridlines to dashes // caneff: a value, not a radio id (#917)
             setupProblem(pu, "lineE");
 
             // Decode URL
@@ -1162,7 +1163,7 @@ function decode_puzzlink(url) {
 
             pu = new Puzzle_square(cols, rows, size);
             if (type === 'shakashaka') {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917), change gridlines to dashes
+                pu.mode_grid("grid", "2"); // change gridlines to dashes // caneff: a value, not a radio id (#917)
             }
             setupProblem(pu, "combi");
             puzzlink_pu.drawNumbers(pu, info_number, 7, "1");
@@ -1345,9 +1346,9 @@ function decode_puzzlink(url) {
         case "vslither":
             pu = new Puzzle_square(cols, rows, size);
             // Draw grid dots only
-            pu.mode_grid("grid", "3"); // caneff: takes values (#917)
-            pu.mode_grid("lat", "1"); // caneff: takes values (#917)
-            pu.mode_grid("out", "2"); // caneff: takes values (#917)
+            pu.mode_grid("grid", "3"); // caneff: a value, not a radio id (#917)
+            pu.mode_grid("lat", "1"); // caneff: a value, not a radio id (#917)
+            pu.mode_grid("out", "2"); // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber4();
@@ -1389,7 +1390,7 @@ function decode_puzzlink(url) {
             }
             pu = new Puzzle_square(cols, rows, size);
             if (type === "detour" || type === "maxi" || type === "nagenawa" || type === "juosan") {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+                pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             }
             setupProblem(pu, "combi");
 
@@ -1444,7 +1445,7 @@ function decode_puzzlink(url) {
         case "nothing":
         case "pearl": // masyu alias
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             if (type === 'moonsun' || type === 'nothing') {
@@ -1508,7 +1509,7 @@ function decode_puzzlink(url) {
             break;
         case "balance":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber16();
@@ -1534,7 +1535,7 @@ function decode_puzzlink(url) {
         case "midloop":
         case "tentaisho":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_edge = puzzlink_pu.decodeMidloop();
@@ -1552,7 +1553,7 @@ function decode_puzzlink(url) {
         case "nuriuzu":
             pu = new Puzzle_square(cols, rows, size);
             if (type === "nuriuzu") {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+                pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             }
             setupProblem(pu, "surface");
 
@@ -1588,7 +1589,7 @@ function decode_puzzlink(url) {
             }
             pu = new Puzzle_square(cols, rows, size);
             if (type === "yajikazu") {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917)
+                pu.mode_grid("grid", "2"); // caneff: a value, not a radio id (#917)
             }
             setupProblem(pu, "combi");
 
@@ -1720,7 +1721,7 @@ function decode_puzzlink(url) {
         case "view":
             pu = new Puzzle_square(cols, rows, size);
             if (type !== "view" && type !== "simplegako") {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
+                pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
             }
             setupProblem(pu, type === "squarejam" ? "combi" : "number");
 
@@ -1748,7 +1749,7 @@ function decode_puzzlink(url) {
             break;
         case "araf":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
+            pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber16();
@@ -1764,7 +1765,7 @@ function decode_puzzlink(url) {
             break;
         case "compass":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
+            pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber16();
@@ -1871,8 +1872,8 @@ function decode_puzzlink(url) {
             }
             pu = new Puzzle_square(cols, rows, size);
             if (type === "cave" || type === "cityspace") {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
-                pu.mode_grid("out", "2"); // caneff: takes values (#917), No outside frame
+                pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
+                pu.mode_grid("out", "2"); // No outside frame // caneff: a value, not a radio id (#917)
             }
             setupProblem(pu, "surface");
 
@@ -1917,9 +1918,9 @@ function decode_puzzlink(url) {
             pu = new Puzzle_square(cols, rows, size);
 
             // Don't draw any of the grid
-            pu.mode_grid("grid", "3"); // caneff: takes values (#917)
-            pu.mode_grid("lat", "2"); // caneff: takes values (#917)
-            pu.mode_grid("out", "2"); // caneff: takes values (#917)
+            pu.mode_grid("grid", "3"); // caneff: a value, not a radio id (#917)
+            pu.mode_grid("lat", "2"); // caneff: a value, not a radio id (#917)
+            pu.mode_grid("out", "2"); // caneff: a value, not a radio id (#917)
 
             setupProblem(pu, "combi");
 
@@ -1936,7 +1937,7 @@ function decode_puzzlink(url) {
             break;
         case "pencils":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917)
+            pu.mode_grid("grid", "2"); // caneff: a value, not a radio id (#917)
             setupProblem(pu, "lineE");
 
             var url_index = 0,
@@ -2159,7 +2160,7 @@ function decode_puzzlink(url) {
             break;
         case "simpleloop":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed lines
+            pu.mode_grid("grid", "2"); // Dashed lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_surface = puzzlink_pu.decodeNumber2Binary();
@@ -2238,8 +2239,8 @@ function decode_puzzlink(url) {
             pu = new Puzzle_square(cols + 1, rows + 1, size);
             pu.space = [1, 1, 1, 1]; // caneff: the white space is on Puzzle (#917)
 
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
-            pu.mode_grid("out", "2"); // caneff: takes values (#917), No grid frame
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
+            pu.mode_grid("out", "2"); // No grid frame // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             // Firefly puzzles use the same encoding as Yajilin
@@ -2270,8 +2271,8 @@ function decode_puzzlink(url) {
             pu.space = [1, 1, 1, 1]; // caneff: the white space is on Puzzle (#917)
 
             if (type === "gokigen") {
-                pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
-                pu.mode_grid("out", "2"); // caneff: takes values (#917), No grid frame
+                pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
+                pu.mode_grid("out", "2"); // No grid frame // caneff: a value, not a radio id (#917)
                 setupProblem(pu, "lineE");
             } else {
                 setupProblem(pu, "combi");
@@ -2303,7 +2304,7 @@ function decode_puzzlink(url) {
             break
         case "ringring":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             // RingRing encoding is very close to puzzlink_pu.decodeNumber2() but slightly different
@@ -2335,7 +2336,7 @@ function decode_puzzlink(url) {
             break;
         case "doubleback":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_edge = puzzlink_pu.decodeBorder();
@@ -2390,7 +2391,7 @@ function decode_puzzlink(url) {
         case "aho":
         case "shikaku":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed lines
+            pu.mode_grid("grid", "2"); // Dashed lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber16();
@@ -2408,7 +2409,7 @@ function decode_puzzlink(url) {
         case "lookair":
         case "usotatami":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed lines
+            pu.mode_grid("grid", "2"); // Dashed lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber10();
@@ -2482,9 +2483,9 @@ function decode_puzzlink(url) {
         case "scrin":
             pu = new Puzzle_square(cols, rows, size);
             // Draw grid dots only
-            pu.mode_grid("grid", "3"); // caneff: takes values (#917)
-            pu.mode_grid("lat", "1"); // caneff: takes values (#917)
-            pu.mode_grid("out", "2"); // caneff: takes values (#917)
+            pu.mode_grid("grid", "3"); // caneff: a value, not a radio id (#917)
+            pu.mode_grid("lat", "1"); // caneff: a value, not a radio id (#917)
+            pu.mode_grid("out", "2"); // caneff: a value, not a radio id (#917)
 
             setupProblem(pu, "combi");
 
@@ -2538,8 +2539,8 @@ function decode_puzzlink(url) {
         case "ichimagam":
         case "ichimagax":
             pu = new Puzzle_square(cols - 1, rows - 1, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
-            pu.mode_grid("out", "2"); // caneff: takes values (#917), No grid border
+            pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
+            pu.mode_grid("out", "2"); // No grid border // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber4();
@@ -2569,7 +2570,7 @@ function decode_puzzlink(url) {
             break;
         case "nawabari":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
+            pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber10();
@@ -2584,8 +2585,8 @@ function decode_puzzlink(url) {
             break;
         case "dbchoco":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
-            pu.mode_grid("lat", "1"); // caneff: takes values (#917), Grid Points
+            pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
+            pu.mode_grid("lat", "1"); // Grid Points // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             // Add shading
@@ -2614,7 +2615,7 @@ function decode_puzzlink(url) {
             break;
         case "tateyoko":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed grid lines
+            pu.mode_grid("grid", "2"); // Dashed grid lines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeTateyoko();
@@ -2707,7 +2708,7 @@ function decode_puzzlink(url) {
         case "anglers":
             pu = new Puzzle_square(cols + 2, rows + 2, size);
             pu.space = [1, 1, 1, 1]; // caneff: the white space is on Puzzle (#917)
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             [info_number_ex, info_number, info_extra] = puzzlink_pu.decodeAnglers();
@@ -2770,7 +2771,7 @@ function decode_puzzlink(url) {
             break;
         case "barns":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_number = puzzlink_pu.decodeNumber2Binary(puzzlink_pu.rows * puzzlink_pu.cols);
@@ -2816,7 +2817,7 @@ function decode_puzzlink(url) {
             break;
         case "bdblock":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_crossmark = puzzlink_pu.decodeCrossMark(true);
@@ -2868,7 +2869,7 @@ function decode_puzzlink(url) {
         case "dotchi":
         case "dotchi2":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_edge = puzzlink_pu.decodeBorder();
@@ -2935,7 +2936,7 @@ function decode_puzzlink(url) {
             break;
         case "rassi":
             pu = new Puzzle_square(cols, rows, size);
-            pu.mode_grid("grid", "2"); // caneff: takes values (#917), Dashed gridlines
+            pu.mode_grid("grid", "2"); // Dashed gridlines // caneff: a value, not a radio id (#917)
             setupProblem(pu, "combi");
 
             info_edge = puzzlink_pu.decodeBorder();
