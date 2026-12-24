@@ -22,7 +22,7 @@ function writeLinkInPage ({ fields, boxes, method, given, answer }) {
   pu.pu_a.surface[pu.centerlist[answer]] = 1
   Object.assign(pu.share_info, fields)
   for (const id of boxes) document.getElementById(id).value = 'from the form'
-  document.getElementById('sol_surface').checked = true
+  pu.answer_check.add('sol_surface')
   const url = pu[method]()
   return url.slice(url.indexOf('#'))
 }

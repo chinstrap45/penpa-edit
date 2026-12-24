@@ -8,6 +8,8 @@
 //
 // `SHARE_PLANTS`, for the readers of the Share fields, are caught by `live/share-fields.live.mjs`.
 //
+// `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -922,5 +924,146 @@ export const TABLE_PLANTS = [
     find: "symbol: [[1, 'behind lines'], [2, 'in front of lines']],",
     replace: "symbol: [[1, 'in front of lines'], [2, 'behind lines']],",
     scenario: 'names'
+  }
+]
+
+// Planted bugs in the readers of the answer check, the background, the orientation and the Tab set on Puzzle, each caught by the
+// `scenario` of `live/form-fields.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
+export const FIELD_PLANTS = [
+  {
+    id: 'a-new-board-drops-the-answer-check',
+    bug: 'a new board loses the answer check',
+    file: 'class_p.js',
+    find: 'this.answer_check = new Set(globalThis.pu?.answer_check);',
+    replace: 'this.answer_check = new Set();',
+    scenario: 'a new board keeps the answer check'
+  },
+  {
+    id: 'a-link-drops-the-answer-check',
+    bug: 'a link does not tick its answer check',
+    file: 'class_p.js',
+    find: 'ticked[id] ? this.answer_check.add(id) : this.answer_check.delete(id)',
+    replace: 'this.answer_check.delete(id)',
+    scenario: 'one answer check round trip'
+  },
+  {
+    id: 'an-answer-check-is-written-empty',
+    bug: 'a link writes no ticked box',
+    file: 'class_p.js',
+    find: 'map(id => [id, this.answer_check.has(id)])',
+    replace: 'map(id => [id, false])',
+    scenario: 'one answer check round trip'
+  },
+  {
+    id: 'a-several-check-reads-as-one',
+    bug: 'a Several answers check is read as One answer',
+    file: 'class_p.js',
+    find: 'this.multisolution = this.answer_check_ticked(false).length === 0 && this.answer_check_ticked(true).length > 0;',
+    replace: 'this.multisolution = false;',
+    scenario: 'several answers check round trip'
+  },
+  {
+    id: 'the-popup-lists-no-layer',
+    bug: 'the check popup lists no One answer layer',
+    file: 'class_p.js',
+    find: 'for (const id of this.answer_check_ticked(false)) {',
+    replace: 'for (const id of []) {',
+    scenario: 'the check popup lists the ticked layers'
+  },
+  {
+    id: 'a-new-grid-keeps-the-answer-check',
+    bug: 'a new grid starts with the last puzzle\'s answer check',
+    file: 'engine_bridge.js',
+    find: 'pu.answer_check.clear()',
+    replace: '',
+    scenario: 'a puzzle of its own starts unchecked'
+  },
+  {
+    id: 'a-link-loses-the-background',
+    bug: 'a link does not load its image',
+    file: 'general.js',
+    find: 'pu.update_bg_image_url(pu.bg_image_data.url ?? \'\');',
+    replace: 'pu.update_bg_image_url(\'\');',
+    scenario: 'background round trip'
+  },
+  {
+    id: 'the-background-form-writes-nothing',
+    bug: 'the Edit Background form\'s numbers are lost',
+    file: 'main.js',
+    find: 'pu.update_bg_image_attrs(bg_image_values())',
+    replace: 'pu.update_bg_image_attrs({})',
+    scenario: 'the Edit Background form writes the puzzle'
+  },
+  {
+    id: 'the-background-form-loses-the-address',
+    bug: 'the Edit Background form\'s address is lost',
+    file: 'main.js',
+    find: 'pu.update_bg_image_url(bg_image_box("url").value)',
+    replace: 'pu.update_bg_image_url(\'\')',
+    scenario: 'the Edit Background form writes the puzzle'
+  },
+  {
+    id: 'any-orientation-is-taken',
+    bug: 'a direction that does not exist is stored',
+    file: 'class_p.js',
+    find: 'if (Puzzle.ORIENTATIONS.includes(direction)) {',
+    replace: 'if (direction) {',
+    scenario: 'an unknown orientation is refused'
+  },
+  {
+    id: 'no-orientation-is-taken',
+    bug: 'no direction is stored',
+    file: 'class_p.js',
+    find: 'if (Puzzle.ORIENTATIONS.includes(direction)) {',
+    replace: 'if (false) {',
+    scenario: 'orientation round trip'
+  },
+  {
+    id: 'a-new-board-drops-the-tab-set',
+    bug: 'a new board loses the Tab set',
+    file: 'class_p.js',
+    find: 'this.tab_set = globalThis.pu?.tab_set ?? [];',
+    replace: 'this.tab_set = [];',
+    scenario: 'a new board keeps the tab set'
+  },
+  {
+    id: 'a-link-drops-the-tab-set',
+    bug: 'a link does not write its Tab set',
+    file: 'class_p.js',
+    find: 'text += JSON.stringify(this.tab_set)',
+    replace: 'text += JSON.stringify([])',
+    scenario: 'tab set round trip'
+  },
+  {
+    id: 'a-link-does-not-load-the-tab-set',
+    bug: 'a link does not load its Tab set',
+    file: 'general.js',
+    find: 'pu.tab_set = JSON.parse(rtext[6]);',
+    replace: 'pu.tab_set = [];',
+    scenario: 'tab set round trip'
+  },
+  {
+    id: 'a-link-does-not-hide-other-tools',
+    bug: 'a link\'s Tab set hides nothing',
+    file: 'general.js',
+    find: '(loadtype === "url") ? pu.tab_set : getValues',
+    replace: '(loadtype === "url") ? getValues(\'mode_choices\') : getValues',
+    scenario: 'a link with a tab set hides the other tools'
+  },
+  {
+    id: 'the-tab-box-writes-nothing',
+    bug: 'the Tab settings box does not set the Tab set',
+    file: 'main.js',
+    find: 'pu.tab_set = getValues(\'mode_choices\');',
+    replace: '',
+    scenario: 'the Tab settings box and the Tab key use the puzzle\'s set'
+  },
+  {
+    id: 'the-tab-key-has-no-set',
+    bug: 'the Tab key goes through no Tab set',
+    file: 'main.js',
+    find: 'let user_choices = pu.tab_set;',
+    replace: 'let user_choices = [];',
+    scenario: 'the Tab settings box and the Tab key use the puzzle\'s set'
   }
 ]

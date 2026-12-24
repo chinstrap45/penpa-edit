@@ -758,7 +758,7 @@ function settingBoardInPage ({ sudoku, colour, lineAnswer }) {
   create_newboard()
   const cell = (x, y) => pu.centerlist[y * 4 + x]
   const solveLink = (checked) => {
-    for (const box of [...document.getElementsByClassName('solcheck'), ...document.getElementsByClassName('solcheck_or')]) box.checked = false
+    pu.answer_check.clear()
     document.getElementById(checked).checked = true
     return pu.maketext_solve_solution()
   }

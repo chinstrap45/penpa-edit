@@ -1180,9 +1180,6 @@
     mine: [['sun_moon'], [4, 5]]
   }
 
-  // The checkboxes of Penpa+'s answer check table, One answer's and Several answers'.
-  const answerCheckBoxes = () => [...document.querySelectorAll('#answersetting .solcheck, #answersetting .solcheck_or')]
-
   // import_url's own test for a puzz.link-style link.
   const PUZZLINK_URL = /\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/
   // The cell size an imported puzzle is built at, Penpa+'s default; the page refits it on opening.
@@ -1393,10 +1390,10 @@
     for (const key of SHARE_FIELDS) {
       pu.share_info[key] = ''
     }
-    answerCheckBoxes().forEach((box) => { box.checked = false })
+    pu.answer_check.clear()
   }
 
-  // The Setter page's background image, by the Bridge's names, with the box of Penpa+'s Edit Background dialog each is written to.
+  // The Setter page's background image's fields, by the Bridge's names; a toggle's value is its key in `pu.bg_image_data`.
   const BACKGROUND_NUMBERS = {
     x: { label: 'From the left', min: -Infinity, max: Infinity, blank: false },
     y: { label: 'From the top', min: -Infinity, max: Infinity, blank: false },
@@ -1646,7 +1643,6 @@
     // Sets the keys of `getBackground()`'s result that `values` names, leaving the others, and keeps the puzzle in Saved puzzles; `url` '' takes the
     // image away. Resolves `{ shown: true }` once the board is drawn with it, or `{ shown: false, message }`: for a refused number nothing changes,
     // and for an image that does not load the address stays in the puzzle, as Penpa+ keeps it.
-    // MVP gap: writes the boxes of Penpa+'s Edit Background dialog and calls what their `change` events call.
     async setBackground (values) {
       boardCanvas()
       requireSetterPage('setBackground')
@@ -1668,17 +1664,15 @@
         }
         pu.bg_image_canvas = null
       }
-      writeBoxes({
-        bg_image_url: wanted.url,
-        ...Object.fromEntries(Object.keys(BACKGROUND_NUMBERS).map((key) => [`bg_image_${key}`, wanted[key] ?? ''])),
-        ...Object.fromEntries(Object.entries(BACKGROUND_TOGGLES).map(([key, penpa]) => [`bg_image_${penpa}`, wanted[key]]))
+      pu.update_bg_image_attrs({
+        ...Object.fromEntries(Object.keys(BACKGROUND_NUMBERS).map((key) => [key, wanted[key] ?? ''])),
+        ...Object.fromEntries(Object.entries(BACKGROUND_TOGGLES).map(([key, penpa]) => [penpa, wanted[key]]))
       })
-      pu.update_bg_image_attrs()
       if (sameImage) {
         await SavedPuzzles.keep()
         return { shown: true }
       }
-      pu.update_bg_image_url()
+      pu.update_bg_image_url(wanted.url)
       // Takes the old image off the board while the new one loads.
       pu.redraw()
       const image = pu.bg_image
@@ -1752,29 +1746,26 @@
       return link.slice(link.indexOf('#'))
     },
 
-    // The Setter page's answer check, as Penpa+ keeps it: `ticked` is the id of each box of its answer check table that is ticked (`sol_*` for
+    // The Setter page's answer check: `ticked` is the id of each ticked box, named as Penpa+'s answer check table names them (`sol_*` for
     // One answer, `sol_or_*` for Several answers) and `several` is whether the check reads as Several answers, as Penpa+ decides it: no
     // One answer box ticked and one Several box ticked. Nothing ticked is no answer check, and then `several` is false.
-    // MVP gap: reads the checkboxes of Penpa+'s `#answersetting` and `pu.checkall_status()`, which settles `pu.multisolution`.
     getAnswerCheck () {
       boardCanvas()
       requireSetterPage('getAnswerCheck')
       pu.checkall_status()
-      return { several: pu.multisolution, ticked: answerCheckBoxes().filter((box) => box.checked).map((box) => box.id) }
+      return { several: pu.multisolution, ticked: Puzzle.ANSWER_CHECK_BOXES.filter((id) => pu.answer_check.has(id)) }
     },
 
     // Ticks exactly the boxes named in `ticked` (ids as `getAnswerCheck()` gives them) and unticks the rest, as a link's load does, and keeps
-    // the puzzle in Saved puzzles. An id Penpa+ has no box for is refused before anything changes.
-    // MVP gap: writes the checkboxes of Penpa+'s `#answersetting`, then `pu.checkall_status()` to settle `pu.multisolution`.
+    // the puzzle in Saved puzzles. An id that names no box is refused before anything changes.
     setAnswerCheck ({ ticked }) {
       boardCanvas()
       requireSetterPage('setAnswerCheck')
-      const boxes = answerCheckBoxes()
-      const unknown = ticked.filter((id) => !boxes.some((box) => box.id === id))
+      const unknown = ticked.filter((id) => !Puzzle.ANSWER_CHECK_BOXES.includes(id))
       if (unknown.length > 0) {
         throw new RangeError(`engine.setAnswerCheck: no such answer check box: ${unknown.join(', ')}`)
       }
-      boxes.forEach((box) => { box.checked = ticked.includes(box.id) })
+      pu.answer_check = new Set(ticked)
       pu.checkall_status()
       return SavedPuzzles.keep()
     },
@@ -2032,8 +2023,7 @@
     // the usual left to right, and the rest turn the text (`U` up, `UL` up and left, `DL` down and left, and so on).
     listOrientations () {
       const offered = penpa_modes[pu.gridtype].rot
-      return [...document.querySelectorAll('#orientation_button input[name=orientation_button]')]
-        .map((radio) => radio.value).filter((direction) => offered.includes(direction))
+      return Puzzle.ORIENTATIONS.filter((direction) => offered.includes(direction))
     },
 
     // The direction Number mode writes in, or null while the tool is not Number or the grid offers no direction. `R` is
@@ -2095,13 +2085,12 @@
       boardCanvas()
       requireSetterPage('getTabChoices')
       return PenpaText.modes.EN.map((name, i) => ({
-        name, label: PenpaText.modes[UserSettings.app_language][i], chosen: UserSettings.tab_settings.includes(name)
+        name, label: PenpaText.modes[UserSettings.app_language][i], chosen: pu.tab_set.includes(name)
       }))
     },
 
     // Makes `names` (`name`s of `getTabChoices()`) the Tab set the links carry, in Penpa+'s order, and keeps the puzzle in Saved puzzles.
     // An empty list is no Tab set. The setter's own tools stay as they are (`advancecontrol_off` above).
-    // MVP gap: writes `UserSettings.tab_settings` and the options of Penpa+'s `#mode_choices`, which the saved Tab set is read from.
     setTabSet (names) {
       boardCanvas()
       requireSetterPage('setTabSet')
@@ -2109,10 +2098,7 @@
       if (unknown.length > 0) {
         throw new RangeError(`engine.setTabSet: no such mode: ${unknown.join(', ')}`)
       }
-      for (const option of document.getElementById('mode_choices').options) {
-        option.selected = names.includes(option.value)
-      }
-      UserSettings.tab_settings = PenpaText.modes.EN.filter((name) => names.includes(name))
+      pu.tab_set = PenpaText.modes.EN.filter((name) => names.includes(name))
       return SavedPuzzles.keep()
     },
 
@@ -2130,7 +2116,7 @@
     tabSet () {
       const catalog = toolCatalog()
       const seen = new Set()
-      return UserSettings.tab_settings.flatMap((name) => {
+      return pu.tab_set.flatMap((name) => {
         const target = PenpaText.modes.mapping[PenpaText.modes.EN.indexOf(name)]
         const ofMode = catalog.filter((t) => t.mode === target)
         const tool = catalog.find((t) => `sub_${t.mode}${t.submode}` === target) ??

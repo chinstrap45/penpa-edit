@@ -16,7 +16,7 @@ export function shadedHexBoardInPage ({ side, title, author, rules }) {
   pu.share_info.title = title
   pu.share_info.author = author
   pu.share_info.rules = rules
-  document.getElementById('sol_surface').checked = true
+  pu.answer_check.add('sol_surface')
   const url = pu.maketext_solve_solution()
   return url.slice(url.indexOf('#'))
 }

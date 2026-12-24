@@ -9,8 +9,8 @@ const browser = useBrowser()
 function authorOrAnswerInPage () {
   const cell = pu.centerlist[5]
   pu.pu_a.surface[cell] = 1
-  document.getElementById('sol_or_surface').checked = true
-  document.getElementById('sol_or_square').checked = true
+  pu.answer_check.add('sol_or_surface')
+  pu.answer_check.add('sol_or_square')
   const url = pu.maketext_solve_solution()
   return { query: url.slice(url.indexOf('#')), cell, answer: pu.make_solution() }
 }

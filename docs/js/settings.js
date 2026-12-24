@@ -1,5 +1,5 @@
 /* Penpa+'s settings. */
-/* global advancecontrol_onoff, getValues, infoMsg, panel_onoff, style_tag_cache, trans */
+/* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans */
 
 /* eslint-disable no-unused-vars */
 const THEME_LIGHT = 1
@@ -300,13 +300,12 @@ const UserSettings = {
     return this._gridtype
   },
 
-  _tab_settings: [],
+  // caneff: the Tab set is the open puzzle's, on Puzzle (#920); this name stays for upstream's puzzlink.js, which writes it.
   set tab_settings (newValue) {
-    newValue = newValue || []
-    this._tab_settings = newValue
+    pu.tab_set = newValue || []
   },
   get tab_settings () {
-    return this._tab_settings
+    return globalThis.pu?.tab_set ?? []
   },
 
   _color_theme: THEME_LIGHT,
@@ -527,7 +526,7 @@ const UserSettings = {
       this.gridtype_size.forEach((setting) => {
         store.settings[setting] = this[setting]
       })
-      store.settings.tab_settings = getValues('mode_choices')
+      store.settings.tab_settings = pu.tab_set
     }
     settingsStore.write(store)
   },

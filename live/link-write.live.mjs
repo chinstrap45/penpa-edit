@@ -43,13 +43,17 @@ function writeLinksInPage ({ cells, header, box, writers, digit }) {
   pu.pu_q.number[pu.centerlist[cells.given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[cells.answer]] = [2, 2, '1']
   pu.pu_q.surface[pu.centerlist[cells.shaded]] = 1
-  // Upstream keeps these in the Share form's boxes, the fork on Puzzle.
+  // Upstream keeps these, and the answer check below, in its forms' boxes, the fork on Puzzle.
   if (pu.share_info) {
     Object.assign(pu.share_info, header)
   } else {
     for (const [key, value] of Object.entries(header)) document.getElementById(key === 'message' ? 'custom_message' : `saveinfo${key}`).value = value
   }
-  document.getElementById(box).checked = true
+  if (pu.answer_check) {
+    pu.answer_check.add(box)
+  } else {
+    document.getElementById(box).checked = true
+  }
   pu.solution = pu.make_solution()
   pu.mmode = 'solve'
   pu.mode_set('number')
