@@ -106,6 +106,8 @@ class Puzzle {
         'sol_tent', 'sol_or_tent', 'sol_star', 'sol_or_star', 'sol_akari', 'sol_or_akari', 'sol_mine', 'sol_or_mine'
     ];
 
+    static HISTORY = ["command_redo", "command_undo"]; // caneff: a layer's undo history (#922)
+
     // caneff: the symbols an answer reads: its box, Penpa+'s name, the values that count and the letter One answer tags it with (#921)
     static ANSWER_SYMBOLS = [
         ["circle", "circle_M", v => v >= 1 && v <= 2, "A"],
@@ -2114,67 +2116,34 @@ class Puzzle {
             return location.href.split('?')[0];
     }
 
+    // caneff: a layer's line of a link, written with the named history stacks empty; the open puzzle keeps them (#922)
+    __layer_without(layer, stacks) {
+        const kept = stacks.map(name => this[layer][name].__a);
+        stacks.forEach(name => this[layer][name].__a = []);
+        const line = JSON.stringify(this[layer]);
+        stacks.forEach((name, i) => this[layer][name].__a = kept[i]);
+        return line;
+    }
+
     maketext() {
         var text = this.__export_text_shared(false);
 
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode) + "\n";
 
-        if (document.getElementById("save_undo").checked === false) {
-            var qr = this.pu_q.command_redo.__a;
-            var qu = this.pu_q.command_undo.__a;
-            var ar = this.pu_a.command_redo.__a;
-            var au = this.pu_a.command_undo.__a;
-            this.pu_q.command_redo.__a = [];
-            this.pu_q.command_undo.__a = [];
-            this.pu_a.command_redo.__a = [];
-            this.pu_a.command_undo.__a = [];
-        }
-
         // No need to save replay information in edit link
         // caneff: the old code left the live replay emptied after making the link (#22)
-        var are = this.pu_a.command_replay.__a;
-        this.pu_a.command_replay.__a = [];
-
-        text += JSON.stringify(this.pu_q) + "\n";
-        text += JSON.stringify(this.pu_a) + "\n";
-        this.pu_a.command_replay.__a = are;
-
-        if (document.getElementById("save_undo").checked === false) {
-            this.pu_q.command_redo.__a = qr;
-            this.pu_q.command_undo.__a = qu;
-            this.pu_a.command_redo.__a = ar;
-            this.pu_a.command_undo.__a = au;
-        }
+        const history = document.getElementById("save_undo").checked === false ? Puzzle.HISTORY : [];
+        text += this.__layer_without("pu_q", history) + "\n";
+        text += this.__layer_without("pu_a", [...history, "command_replay"]) + "\n";
 
         text += this.__export_list_tab_shared();
         text += this.__export_solcheck_shared();
         text += this.__export_version_shared();
 
-        if (document.getElementById("save_undo").checked === false) {
-            qr = this.pu_q_col.command_redo.__a;
-            qu = this.pu_q_col.command_undo.__a;
-            ar = this.pu_a_col.command_redo.__a;
-            au = this.pu_a_col.command_undo.__a;
-            this.pu_q_col.command_redo.__a = [];
-            this.pu_q_col.command_undo.__a = [];
-            this.pu_a_col.command_redo.__a = [];
-            this.pu_a_col.command_undo.__a = [];
-        }
-
         // caneff: the colour replay went into the link and was never emptied (#22)
-        var are_col = this.pu_a_col.command_replay.__a;
-        this.pu_a_col.command_replay.__a = [];
-        text += JSON.stringify(this.pu_q_col) + "\n";
-        text += JSON.stringify(this.pu_a_col) + "\n";
-        this.pu_a_col.command_replay.__a = are_col;
-
-        if (document.getElementById("save_undo").checked === false) {
-            this.pu_q_col.command_redo.__a = qr;
-            this.pu_q_col.command_undo.__a = qu;
-            this.pu_a_col.command_redo.__a = ar;
-            this.pu_a_col.command_undo.__a = au;
-        }
+        text += this.__layer_without("pu_q_col", history) + "\n";
+        text += this.__layer_without("pu_a_col", [...history, "command_replay"]) + "\n";
 
         text += this.__export_checker_shared();
 
@@ -2205,27 +2174,10 @@ class Puzzle {
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode) + "\n";
 
-        var qr = this.pu_q.command_redo.__a;
-        var qu = this.pu_q.command_undo.__a;
-        var ar = this.pu_a.command_redo.__a;
-        var au = this.pu_a.command_undo.__a;
-        var are = this.pu_a.command_replay.__a;
-        this.pu_q.command_redo.__a = [];
-        this.pu_q.command_undo.__a = [];
-        this.pu_a.command_redo.__a = [];
-        if (this.mmode === "solve") {
-            // Retain undo in solve mode
-        } else {
-            this.pu_a.command_undo.__a = [];
-            this.pu_a.command_replay.__a = [];
-        }
-        text += JSON.stringify(this.pu_q) + "\n";
-        text += JSON.stringify(this.pu_a) + "\n";
-        this.pu_q.command_redo.__a = qr;
-        this.pu_q.command_undo.__a = qu;
-        this.pu_a.command_redo.__a = ar;
-        this.pu_a.command_undo.__a = au;
-        this.pu_a.command_replay.__a = are;
+        // Retain undo in solve mode
+        const answer = this.mmode === "solve" ? ["command_redo"] : [...Puzzle.HISTORY, "command_replay"];
+        text += this.__layer_without("pu_q", Puzzle.HISTORY) + "\n";
+        text += this.__layer_without("pu_a", answer) + "\n";
 
         text += this.__export_list_tab_shared();
 
@@ -2245,28 +2197,8 @@ class Puzzle {
             comp: this.comp
         });
 
-        qr = this.pu_q_col.command_redo.__a;
-        qu = this.pu_q_col.command_undo.__a;
-        ar = this.pu_a_col.command_redo.__a;
-        au = this.pu_a_col.command_undo.__a;
-        are = this.pu_a_col.command_replay.__a;
-        this.pu_q_col.command_redo.__a = [];
-        this.pu_q_col.command_undo.__a = [];
-        this.pu_a_col.command_redo.__a = [];
-
-        if (this.mmode === "solve") {
-            // Retain undo in solve mode
-        } else {
-            this.pu_a_col.command_undo.__a = [];
-            this.pu_a_col.command_replay.__a = [];
-        }
-        text += JSON.stringify(this.pu_q_col) + "\n";
-        text += JSON.stringify(this.pu_a_col) + "\n";
-        this.pu_q_col.command_redo.__a = qr;
-        this.pu_q_col.command_undo.__a = qu;
-        this.pu_a_col.command_redo.__a = ar;
-        this.pu_a_col.command_undo.__a = au;
-        this.pu_a_col.command_replay.__a = are;
+        text += this.__layer_without("pu_q_col", Puzzle.HISTORY) + "\n";
+        text += this.__layer_without("pu_a_col", answer) + "\n";
 
         text += this.__export_checker_shared();
 
@@ -2309,25 +2241,13 @@ class Puzzle {
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode.grid) + "~" + JSON.stringify(this.mode["pu_a"]["edit_mode"]) + "~" + JSON.stringify(this.mode["pu_a"][this.mode["pu_a"]["edit_mode"]]) + "\n";
 
-        var qr = this.pu_q.command_redo.__a;
-        var qu = this.pu_q.command_undo.__a;
-        this.pu_q.command_redo.__a = [];
-        this.pu_q.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q) + "\n" + "\n";
-        this.pu_q.command_redo.__a = qr;
-        this.pu_q.command_undo.__a = qu;
+        text += this.__layer_without("pu_q", Puzzle.HISTORY) + "\n" + "\n";
 
         text += this.__export_list_tab_shared();
         text += this.__export_solcheck_shared();
         text += this.__export_version_shared();
 
-        qr = this.pu_q_col.command_redo.__a;
-        qu = this.pu_q_col.command_undo.__a;
-        this.pu_q_col.command_redo.__a = [];
-        this.pu_q_col.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q_col) + "\n" + "x" + "\n";
-        this.pu_q_col.command_redo.__a = qr;
-        this.pu_q_col.command_undo.__a = qu;
+        text += this.__layer_without("pu_q_col", Puzzle.HISTORY) + "\n" + "x" + "\n";
 
         text += this.__export_checker_shared();
 
@@ -2355,13 +2275,7 @@ class Puzzle {
         text += JSON.stringify(this.space) + "\n";
         text += JSON.stringify(this.mode.grid) + "~" + JSON.stringify(this.mode["pu_a"]["edit_mode"]) + "~" + JSON.stringify(this.mode["pu_a"][this.mode["pu_a"]["edit_mode"]]) + "\n";
 
-        var qr = this.pu_q.command_redo.__a;
-        var qu = this.pu_q.command_undo.__a;
-        this.pu_q.command_redo.__a = [];
-        this.pu_q.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q) + "\n" + "\n";
-        this.pu_q.command_redo.__a = qr;
-        this.pu_q.command_undo.__a = qu;
+        text += this.__layer_without("pu_q", Puzzle.HISTORY) + "\n" + "\n";
 
         text += this.__export_list_tab_shared();
         text += this.__export_solcheck_shared();
@@ -2369,13 +2283,7 @@ class Puzzle {
             comp: true
         });
 
-        qr = this.pu_q_col.command_redo.__a;
-        qu = this.pu_q_col.command_undo.__a;
-        this.pu_q_col.command_redo.__a = [];
-        this.pu_q_col.command_undo.__a = [];
-        text += JSON.stringify(this.pu_q_col) + "\n" + "x" + "\n";
-        this.pu_q_col.command_redo.__a = qr;
-        this.pu_q_col.command_undo.__a = qu;
+        text += this.__layer_without("pu_q_col", Puzzle.HISTORY) + "\n" + "x" + "\n";
 
         text += this.__export_checker_shared();
 

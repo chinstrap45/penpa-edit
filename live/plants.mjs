@@ -12,6 +12,8 @@
 //
 // `SOLUTION_PLANTS`, for what the answer check collects, are caught by `live/make-solution.live.mjs`.
 //
+// `STACK_PLANTS`, for the history stacks a link holds, are caught by `live/link-stacks.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -1325,4 +1327,37 @@ export const SOLUTION_PLANTS = [
 ]
 
 // Planted bugs in the stack handling of the link writers, each caught by the `case` of `live/link-stacks.live.mjs` it names.
-export const STACK_PLANTS = []
+export const STACK_PLANTS = [
+  {
+    id: 'no-stack-is-emptied',
+    bug: 'a link holds every history stack',
+    file: 'class_p.js',
+    find: 'stacks.forEach(name => this[layer][name].__a = []);',
+    replace: '',
+    case: 'a clone link'
+  },
+  {
+    id: 'a-link-drops-the-open-history',
+    bug: 'writing a link empties the open puzzle\'s history',
+    file: 'class_p.js',
+    find: 'stacks.forEach((name, i) => this[layer][name].__a = kept[i]);',
+    replace: '',
+    case: 'a solve link'
+  },
+  {
+    id: 'an-edit-link-drops-kept-history',
+    bug: 'an edit link that keeps history writes none',
+    file: 'class_p.js',
+    find: 'const history = document.getElementById("save_undo").checked === false ? Puzzle.HISTORY : [];',
+    replace: 'const history = Puzzle.HISTORY;',
+    case: 'an edit link with the undo history'
+  },
+  {
+    id: 'a-solve-clone-drops-the-undo',
+    bug: 'a clone on a solve page loses the solver\'s undo',
+    file: 'class_p.js',
+    find: 'this.mmode === "solve" ? ["command_redo"] :',
+    replace: 'false ? ["command_redo"] :',
+    case: 'a clone link on a solve page'
+  }
+]
