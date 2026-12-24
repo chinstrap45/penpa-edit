@@ -230,6 +230,7 @@ onload = function() {
             } else if (pu.point[num].use === 1) {
                 // Handle alt+drag for rectangular selection
                 if (event.buttons > 0 && pu.rect_select_base !== null) {
+                    const selected = new Set(pu.selection);
                     pu.selection = pu.old_selection.slice();
                     let [nx, ny, _] = obj.index;
                     let [ox, oy, __] = pu.rect_select_base;
@@ -248,7 +249,10 @@ onload = function() {
                             }
                         }
                     }
-                    pu.redraw();
+                    // No redraw for a move that selects the same cells (#52).
+                    if (pu.selection.length !== selected.size || !pu.selection.every((n) => selected.has(n))) {
+                        pu.redraw();
+                    }
                 } else {
                     pu.mouse_mode = "move";
                     pu.mouseevent(x, y, num);
@@ -331,7 +335,7 @@ onload = function() {
 
         if ((Date.now() - shift_release_time) < shift_time_limit) {
             shift_counter = 1;
-            pu.submode_check("sudoku", "2");
+            pu.submode_hold("sudoku", "2");
             shift_release_time = -1e5;
         }
 
@@ -420,7 +424,7 @@ onload = function() {
                 if (shift_counter === 1 && !isCtrlKeyHeld(e) && !isAltKeyHeld(e)) {
                     present_submode = pu.mode[pu.mode.qa]["sudoku"][0];
                     if (present_submode !== 2) {
-                        pu.submode_check("sudoku", "2");
+                        pu.submode_hold("sudoku", "2");
                     }
                     e.returnValue = false;
                 }
@@ -432,7 +436,7 @@ onload = function() {
                 if (ctrl_counter === 1 && !isShiftKeyHeld(e) && !isAltKeyHeld(e)) {
                     present_submode = pu.mode[pu.mode.qa]["sudoku"][0];
                     if (present_submode !== 3) {
-                        pu.submode_check("sudoku", "3");
+                        pu.submode_hold("sudoku", "3");
                     }
                     e.returnValue = false;
                 }
@@ -895,14 +899,14 @@ onload = function() {
         if (keylocation !== 3 && pu.mode[pu.mode.qa].edit_mode === "sudoku") {
             if (isShiftKeyPressed(key)) {
                 if (present_submode) {
-                    pu.submode_check("sudoku", present_submode);
+                    pu.submode_hold("sudoku", present_submode);
                 }
                 shift_counter = 0;
                 shift_release_time = Date.now();
                 e.returnValue = false;
             } else if (isCtrlKeyPressed(key)) {
                 if (present_submode) {
-                    pu.submode_check("sudoku", present_submode);
+                    pu.submode_hold("sudoku", present_submode);
                 }
                 ctrl_counter = 0;
                 e.returnValue = false;

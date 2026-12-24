@@ -1632,7 +1632,7 @@ class Puzzle {
             document.getElementById('style_' + m).style.display = 'inline-block';
         }
         document.getElementById('mo_' + mode).checked = true;
-        this.submode_check(mode, this.mode[this.mode.qa][mode][0], skipredraw);
+        this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // caneff: one redraw, at the end (#52)
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
             UserSettings.panel_shown = true;
@@ -1649,9 +1649,9 @@ class Puzzle {
         const style = this.mode[this.mode.qa][mode][1];
         this.stylemode_check(mode, style);
         if (mode === "symbol") {
-            this.subsymbolmode(submode, skipredraw);
+            this.subsymbolmode(submode, true);
         } else if (mode === "combi") {
-            this.subcombimode(submode, skipredraw);
+            this.subcombimode(submode, true);
         } else if (mode === "number") {
             const dir = this.mode[this.mode.qa][mode][2] || 'R';
             this.set_orientation(dir);
@@ -1725,6 +1725,17 @@ class Puzzle {
         }
         this.type = this.type_set(); // Coordinate type to select
         this.set_custom_color(name);
+    }
+
+    // The sub-mode a held Shift or Ctrl lends, or gives back: the board is redrawn only if the switch moved the cursor or
+    // dropped a selection (#989).
+    submode_hold(mode, submode) {
+        const shown = () => [this.cursol, this.cursolS, this.selection.length].join();
+        const before = shown();
+        this.submode_check(mode, submode, true);
+        if (shown() !== before) {
+            this.redraw();
+        }
     }
 
     // override
@@ -9290,6 +9301,7 @@ class Puzzle {
             }
             this.redraw();
         } else if (this.mouse_mode === "move") {
+            const selected = this.selection.length; // this branch only adds or only takes off (#988)
             // if the first selected position is edge then do not consider move
             if (this.cursol && this.cursol >= this.nx0 * this.ny0 &&
                 this.gridtype !== "iso" && this.gridtype !== "tetrakis_square" && this.gridtype !== "truncated_square" &&
@@ -9306,7 +9318,9 @@ class Puzzle {
                 if (this.types[0].indexOf(this.point[num].type) !== -1)
                     this.selection.push(num);
             }
-            this.redraw();
+            if (this.selection.length !== selected) {
+                this.redraw();
+            }
         } else if (this.mouse_mode === "up") {
             this.drawing = false;
         } else if (this.mouse_mode === "out") {
@@ -10094,9 +10108,8 @@ class Puzzle {
             this.re_movedown(num);
         } else if (this.mouse_mode === "move") {
             if (this.drawing) {
-                this.re_movemove(num);
+                this.re_movemove(num); // redraws if the item moved (#988)
             }
-            this.redraw();
         } else if (this.mouse_mode === "up") {
             if (this.last != -1) {
                 this.record("move", [this.start_point, num]);
@@ -10167,9 +10180,12 @@ class Puzzle {
                     delete this[this.mode.qa][array][this.last];
                 }
             }
+            const moved = this.last !== this.cursol;
             this.last = this.cursol;
+            if (moved) {
+                this.redraw();
+            }
         }
-        this.redraw();
     }
 
     //////////////////////////
