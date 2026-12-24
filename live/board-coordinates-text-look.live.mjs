@@ -4,69 +4,33 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, boardLinkOf, showTheme } from './board-coordinates.mjs'
+import { SWITCH, boardLinkOf, showTheme, readLook } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', storage })
 
 const KEYS = COORDINATE_KEYS
 
-// What the first start label and the board box draw now.
-const read = (page) => page.evaluate(() => {
-  const label = document.querySelector('.ui-grid-coordinate[data-side="start"]')
-  const style = getComputedStyle(label)
-  const box = getComputedStyle(document.querySelector('.ui-card-board .ui-body > .ui-coordinates-on'))
-  return {
-    sides: [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort(),
-    fontSize: parseFloat(style.fontSize),
-    color: style.color,
-    weight: style.fontWeight,
-    gutter: parseFloat(box.paddingLeft),
-    ground: box.backgroundColor,
-    card: getComputedStyle(document.querySelector('.ui-card-board')).backgroundColor
-  }
-})
-
 const BLACK = 'rgb(0, 0, 0)'
-const OLD_GUTTER = 'rgb(228, 225, 216)'
 
 describe('the board coordinates\' look', () => {
   it('is quiet on a fresh browser: top and left, 11 px, #8a8a8a, not bold, no band in light', async () => {
     const { context, page } = await open()
     await flipSettingsSwitch(page, SWITCH)
-    const look = await read(page)
+    const look = await readLook(page)
     assert.deepEqual(look.sides, ['start'])
     assert.equal(look.fontSize, 11)
     assert.equal(look.color, 'rgb(138, 138, 138)')
     assert.equal(look.weight, '400')
     assert.equal(look.ground, look.card, 'the gutter is the board card\'s own background, so no band shows')
     await showTheme(page, 'dark')
-    assert.equal((await read(page)).color, 'rgb(243, 244, 246)', 'dark keeps today\'s ink')
-    await context.close()
-  })
-
-  it('migrates a browser that had the coordinates on to today\'s look, once', async () => {
-    const { context, page } = await open({ [KEYS.coordinates]: '1' })
-    const look = await read(page)
-    assert.deepEqual(look.sides, ['end', 'start'])
-    assert.equal(look.fontSize, 19)
-    assert.equal(look.color, 'rgb(17, 24, 39)')
-    assert.equal(look.weight, '700')
-    assert.equal(look.ground, OLD_GUTTER)
-    assert.equal(look.gutter, 30)
-    assert.equal(await page.evaluate((key) => localStorage.getItem(key), KEYS.coordinates), null, 'the old key is gone')
-    await showTheme(page, 'dark')
-    assert.equal((await read(page)).color, 'rgb(243, 244, 246)', 'today\'s ink in dark')
-    await page.evaluate(() => window.boardView.setLook('size', 14))
-    await page.reload()
-    await waitForDesk(page)
-    assert.equal(await page.evaluate(() => window.boardView.getLook('size')), 14, 'a change sticks and the step does not run again')
+    assert.equal((await readLook(page)).color, 'rgb(243, 244, 246)', 'dark keeps today\'s ink')
     await context.close()
   })
 
   it('keeps an earlier "Labels on all four sides" off after the migration', async () => {
     const { context, page } = await open({ [KEYS.coordinates]: '1', [KEYS.sidesV1]: 'off' })
-    assert.deepEqual((await read(page)).sides, ['start'])
+    assert.deepEqual((await readLook(page)).sides, ['start'])
     await context.close()
   })
 
@@ -83,8 +47,8 @@ describe('the board coordinates\' look', () => {
       const { context, page } = await open()
       await flipSettingsSwitch(page, SWITCH)
       await page.evaluate((p) => window.boardView.setLook('size', p), px)
-      await settleTo(async () => (await read(page)).fontSize, px, 'the label takes the size')
-      const look = await read(page)
+      await settleTo(async () => (await readLook(page)).fontSize, px, 'the label takes the size')
+      const look = await readLook(page)
       assert.ok(Math.abs(look.gutter / look.fontSize - 30 / 19) < 0.02, 'the gutter keeps 30/19 of the font size')
       const clipped = await page.evaluate(() => {
         const box = document.querySelector('.ui-card-board .ui-body > .ui-coordinates-on').getBoundingClientRect()
@@ -102,8 +66,8 @@ describe('the board coordinates\' look', () => {
     const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', contextOptions: { viewport: { width: 3840, height: 2160 } } })
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('size', 20))
-    await settleTo(async () => (await read(page)).fontSize, 30, '20 px at text scale 1.5')
-    assert.ok(Math.abs((await read(page)).gutter - 20 * 1.5 * 30 / 19) < 0.05, 'the gutter scales with it')
+    await settleTo(async () => (await readLook(page)).fontSize, 30, '20 px at text scale 1.5')
+    assert.ok(Math.abs((await readLook(page)).gutter - 20 * 1.5 * 30 / 19) < 0.05, 'the gutter scales with it')
     await context.close()
   })
 
@@ -114,7 +78,7 @@ describe('the board coordinates\' look', () => {
     it(`converts a saved ${percent}% to ${px} px`, async () => {
       const { context, page } = await open(percentSaved(percent))
       assert.equal(await savedSetting(page, 'coordinatesSize'), px)
-      assert.equal((await read(page)).fontSize, px)
+      assert.equal((await readLook(page)).fontSize, px)
       await context.close()
     })
   }
@@ -123,7 +87,7 @@ describe('the board coordinates\' look', () => {
     for (const percent of [0, 63, 1000]) {
       const { context, page } = await open(percentSaved(percent))
       assert.equal(await savedSetting(page, 'coordinatesSize'), null, `${percent}%`)
-      assert.equal((await read(page)).fontSize, 11, `${percent}%`)
+      assert.equal((await readLook(page)).fontSize, 11, `${percent}%`)
       await context.close()
     }
   })
@@ -134,7 +98,7 @@ describe('the board coordinates\' look', () => {
     await page.reload()
     await waitForDesk(page)
     assert.equal(await savedSetting(page, 'coordinatesSize'), null)
-    assert.equal((await read(page)).fontSize, 11)
+    assert.equal((await readLook(page)).fontSize, 11)
     await context.close()
   })
 
@@ -147,7 +111,7 @@ describe('the board coordinates\' look', () => {
         const found = []
         for (const theme of ['light', 'dark']) {
           await showTheme(page, theme)
-          found.push((await read(page)).color)
+          found.push((await readLook(page)).color)
         }
         return found
       }
@@ -170,11 +134,11 @@ describe('the board coordinates\' look', () => {
     await page.evaluate(() => window.boardView.setWanted('coordinatesBold', true))
     for (const theme of ['light', 'dark']) {
       await showTheme(page, theme)
-      assert.equal((await read(page)).weight, '700', theme)
+      assert.equal((await readLook(page)).weight, '700', theme)
     }
     await page.evaluate(() => window.boardView.setWanted('coordinatesBold', false))
     assert.equal(await savedSetting(page, 'coordinatesBold'), null)
-    assert.equal((await read(page)).weight, '400')
+    assert.equal((await readLook(page)).weight, '400')
     await context.close()
   })
 
@@ -182,9 +146,9 @@ describe('the board coordinates\' look', () => {
     const { context, page } = await open()
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('band', '#ff0000'))
-    assert.equal((await read(page)).ground, 'rgb(255, 0, 0)')
+    assert.equal((await readLook(page)).ground, 'rgb(255, 0, 0)')
     await showTheme(page, 'dark')
-    assert.equal((await read(page)).ground, BLACK, 'dark keeps its own gutter')
+    assert.equal((await readLook(page)).ground, BLACK, 'dark keeps its own gutter')
     await context.close()
   })
 
@@ -208,7 +172,6 @@ describe('the board coordinates\' look', () => {
   })
 
   describe('Settings', () => {
-    const FIELDS = ['Coordinate colour', 'Coordinate band colour (light theme)', 'Highlight colour']
     const visibleFields = (page) => page.evaluate(() => [...document.querySelectorAll('wa-dialog[open] .ui-colour-field, wa-dialog[open] wa-select[label="Coordinate font size"]')].filter((n) => n.getClientRects().length > 0).length)
 
     it('hides the fields while the coordinates are off and shows them while they are on', async () => {
@@ -223,30 +186,6 @@ describe('the board coordinates\' look', () => {
       assert.equal(await visibleFields(page), 4)
       const bold = page.locator('wa-dialog[open] wa-switch', { hasText: 'Bold coordinates' })
       assert.equal(await bold.isVisible(), true)
-      await context.close()
-    })
-
-    it('applies a field as it changes, and each Default button puts its field back and leaves its setting out', async () => {
-      const { context, page } = await open()
-      await flipSettingsSwitch(page, SWITCH)
-      await openSettings(page)
-      await showSection(page, 'Page')
-      const size = page.locator('wa-dialog[open] wa-select[label="Coordinate font size"]')
-      await size.evaluate((node) => {
-        node.value = '15'
-        node.dispatchEvent(new Event('change'))
-      })
-      await settleTo(async () => (await read(page)).fontSize, 15, 'the size applies')
-      assert.equal(await savedSetting(page, 'coordinatesSize'), 15)
-      const keys = ['coordinatesInk', 'coordinatesBand', 'coordinatesHighlight']
-      for (const [i, label] of FIELDS.entries()) {
-        const picker = page.locator(`wa-dialog[open] input[aria-label="${label}"]`)
-        await picker.fill('#123456')
-        assert.equal(await savedSetting(page, keys[i]), '#123456', label)
-        await picker.locator('xpath=..').getByRole('button', { name: 'Default' }).click()
-        assert.equal(await savedSetting(page, keys[i]), null, `${label}: Default leaves the setting out`)
-      }
-      assert.equal((await read(page)).color, 'rgb(138, 138, 138)')
       await context.close()
     })
 

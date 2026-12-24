@@ -2,6 +2,7 @@
   "live/ui-fuzz.live.mjs": 361,
   "live/board-coordinates-selection.live.mjs": 191,
   "live/board-coordinates-inner.live.mjs": 143,
+  "live/board-coordinates-typical.live.mjs": 58,
   "live/board-coordinates-bands.live.mjs": 142,
   "live/settings-dialog.live.mjs": 134,
   "live/mouse-card.live.mjs": 133,

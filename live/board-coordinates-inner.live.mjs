@@ -5,29 +5,15 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { pointPixel } from './replay.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, isMenuShut } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu } from './board-coordinates.mjs'
 
 const browser = useBrowser()
-const boardLink = (options) => boardLinkOf(browser(), options)
 
 const SUB_SWITCHES = ['Number the inner grid only', FAR_SWITCH, SELECTION_SWITCH]
 const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage)).map((l) => l.side))]
 
 describe('"Number the inner grid only" on a grid inside a thick frame with outside clues around it (#348)', () => {
-  const SIDES = ['start', 'end']
-  const texts = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
-  const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
-
-  it('numbers the framed grid 1 to 9 on all four sides, with no number on the clue margin', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    const labels = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => ({ text: n.textContent, axis: n.dataset.axis, side: n.dataset.side })))
-    for (const axis of ['column', 'row']) for (const side of SIDES) assert.deepEqual(texts(labels, axis, side), oneToNine, `${axis} labels on the ${side} side`)
-    await context.close()
-  })
-
   it('numbers the whole canvas on all four sides when the option is off, the far labels outside the clue margin', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
@@ -95,21 +81,6 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
     assert.equal((await gutters()).four, true, 'flipped on again, the far gutters return')
     await context.close()
   })
-
-  it('keeps the far labels at the card\'s right and bottom edges when the board is zoomed past its card and scrolled', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    await zoomIn(page)
-    await scrollThird(page)
-    const view = await page.evaluate(bodyViewInPage)
-    const far = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'end')
-    assert.equal(far.length, 18)
-    for (const l of far) {
-      if (l.axis === 'column') assert.ok(l.bottom <= view.bottom + SLACK_PX && l.bottom >= view.bottom - GUTTER_PX - SLACK_PX, `column ${l.text} sits at the card's bottom edge: ${l.bottom} vs ${view.bottom}`)
-      else assert.ok(l.right <= view.right + SLACK_PX && l.right >= view.right - GUTTER_PX - SLACK_PX, `row ${l.text} sits at the card's right edge: ${l.right} vs ${view.right}`)
-    }
-    await context.close()
-  })
 })
 
 describe('"Number the inner grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
@@ -140,18 +111,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     }
   }
 
-  // Runs in the page: the board's box with its gutter, what the box shows of the canvas (its content box), and the whole canvas.
-  function boardBoxesInPage () {
-    const box = document.getElementById('dvique')
-    const style = getComputedStyle(box)
-    const r = box.getBoundingClientRect()
-    const shown = { left: r.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth), top: r.top + parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth) }
-    shown.right = shown.left + parseFloat(style.width)
-    shown.bottom = shown.top + parseFloat(style.height)
-    const c = document.getElementById('canvas').getBoundingClientRect()
-    return { shown, canvas: { left: c.left, top: c.top, right: c.right, bottom: c.bottom }, cellPx: UserSettings.displaysize }
-  }
-
   const openBoard = async (options) => {
     const { context, page } = await openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, options), { served: true })
     await flipSettingsSwitch(page, SWITCH)
@@ -162,17 +121,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   const NX0 = 15
   const RING_TOP_CELL = 2 * NX0 + 3
   const FRAMED_CELL = { row: 5, column: 6 }
-  const size = (box) => ({ width: box.right - box.left, height: box.bottom - box.top })
-  const isCropped = ({ shown, canvas }) => size(canvas).width - size(shown).width > 1
-
-  // Every label is outside what the board paints: its box's content, which is the canvas on an uncropped board and the clipped canvas on a cropped one.
-  async function assertLabelsOffTheBoard (page, what) {
-    const { shown } = await page.evaluate(boardBoxesInPage)
-    for (const l of await page.evaluate(labelsInPage)) {
-      const over = l.left < shown.right && l.right > shown.left && l.top < shown.bottom && l.bottom > shown.top
-      assert.equal(over, false, `${what}: ${l.axis} ${l.text} on the ${l.side} side is on the board`)
-    }
-  }
 
   it('crops an empty ring, so the board, its cells and its label gutter match an ordinary 9 x 9 board (#502)', async () => {
     const ordinary = await openBoard({ columns: 9, rows: 9, ring: 0 })
@@ -237,26 +185,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await assertLabelsOffTheBoard(page, 'uncropped board')
     const labels = await page.evaluate(labelsInPage)
     for (const side of ['start', 'end']) for (const axis of ['column', 'row']) assert.ok(labels.some((l) => l.axis === axis && l.side === side), `${axis} labels on the ${side} side`)
-    await context.close()
-  })
-
-  const CROP_SWITCH = 'Crop a blank border'
-  const isCropSwitchChecked = (page) => page.getByRole('switch', { name: CROP_SWITCH }).isChecked()
-
-  it('"Crop a blank border" is on at first, and turning it off shows the whole canvas with its ring and refits at once (#508)', async () => {
-    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    const cropped = await page.evaluate(boardBoxesInPage)
-    assert.ok(isCropped(cropped), 'the empty ring is cropped by default')
-    await openSettings(page)
-    await showSection(page, 'Page')
-    assert.equal(await isCropSwitchChecked(page), true, 'the switch is on by default')
-    await flipSwitch(page, CROP_SWITCH)
-    await closeSettings(page)
-    const whole = await settle(async () => isCropped(await page.evaluate(boardBoxesInPage)), false)
-    assert.equal(whole, false, 'the ring is shown with the switch off, with no reload')
-    const boxes = await page.evaluate(boardBoxesInPage)
-    assert.ok(boxes.cellPx < cropped.cellPx, `the board is refitted: cells are ${boxes.cellPx} px, they were ${cropped.cellPx}`)
-    await assertLabelsOffTheBoard(page, 'switch off')
     await context.close()
   })
 
@@ -480,21 +408,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   })
 })
 
-// What the Pick and Pick range describes share: a grid with a framed inner grid inset in it, opened at the quiet look; its labels; and the menu.
-const openInsetBoard = async (board, storage) => openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, board), { served: true, look: 'new', storage })
-// A cell by its row and column counted from 0, on a grid `columns` wide with Penpa+'s two-cell margin.
-const cellOf = (columns) => (page, row, column) => pointPixel(page, (row + 2) * (columns + 4) + column + 2)
-const pressOf = (cellAt) => async (page, row, column) => {
-  const { x, y } = await cellAt(page, row, column)
-  await page.mouse.click(x, y)
-}
-const textsOf = async (page, axis, side = 'start') => (await page.evaluate(labelsInPage)).filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
-const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
-async function openCoordinatesMenu (page) {
-  await settleTo(() => isMenuShut(page), true, 'the menu is shut')
-  await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-}
-
 // The labels button menu's Pick and Reset (#696): a press on a cell makes it row 1, column 1, and every row and column the board shows is then labelled from it.
 describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const COLUMNS = 7
@@ -502,7 +415,7 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const PICK_KEY = (id) => `chinstrap-solve-coordinates-pick-v1-${id}`
   const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
   // A 7 x 7 grid with a framed 5 x 5 inside it and a clue on its ring, so the ring is not cropped away.
-  const open = (options = {}, storage = ON) => openInsetBoard({ columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options }, storage)
+  const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options }, storage)
   const cellAt = cellOf(COLUMNS)
   const press = pressOf(cellAt)
   const texts = textsOf
@@ -534,17 +447,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await context.close()
   })
 
-  it('makes the pressed cell row 1, column 1 with the inner grid only on: rows and columns before it read 0, -1, and the ring is labelled', async () => {
-    const { context, page } = await open()
-    assert.deepEqual(await texts(page, 'column'), range(1, 5), 'the inner grid is numbered 1 to 5 before the pick')
-    await startPick(page)
-    await press(page, 4, 3)
-    // The framed 5 x 5 is rows and columns 1 to 5 of the 7 x 7: the pick at row 4, column 3 (from 0) is label 1.
-    await settleTo(() => texts(page, 'column'), range(-2, 7), 'columns count from the picked column, the ring included')
-    assert.deepEqual(await texts(page, 'row'), range(-3, 7), 'rows count from the picked row')
-    await context.close()
-  })
-
   it('does the same with the inner grid only off', async () => {
     const { context, page } = await open({}, { ...ON, 'chinstrap-solve-number-grid-only-v1': 'all' })
     await startPick(page)
@@ -566,15 +468,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
 
   const LETTERS_KEY = 'chinstrap-solve-coordinates-letters-v1'
   const withLetters = { ...ON, [LETTERS_KEY]: '1' }
-
-  it('Letters on: the labels before 1 are letters, the lowest A, and the inner grid and the far ring keep their numbers (#698)', async () => {
-    const { context, page } = await open({}, withLetters)
-    await startPick(page)
-    await press(page, 2, 2)
-    await settleTo(() => texts(page, 'column'), ['A', 'B', '1', '2', '3', '4', '5'], 'two columns before 1 are two distinct letters, B nearest 1')
-    assert.deepEqual(await texts(page, 'row'), ['A', 'B', '1', '2', '3', '4', '5'], 'rows')
-    await context.close()
-  })
 
   it('Letters off: the same labels read 0 and -1 (#698)', async () => {
     const { context, page } = await open()
@@ -725,7 +618,7 @@ describe('Pick range, the labelled cells (#697)', () => {
   const RANGE_INDEX = 'chinstrap-solve-coordinates-range-index-v1'
   // Every label on every side, the inner grid's rule off, so the labels are the grid's own columns and rows.
   const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1', 'chinstrap-solve-number-grid-only-v1': 'all', [COORDINATE_KEYS.sides]: '1' }
-  const open = (options = {}, storage = ON) => openInsetBoard({ columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options }, storage)
+  const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options }, storage)
   const cellAt = cellOf(COLUMNS)
   const press = pressOf(cellAt)
   const labels = (page) => page.evaluate(labelsInPage)
@@ -737,25 +630,6 @@ describe('Pick range, the labelled cells (#697)', () => {
   }
   const stored = (page, prefix) => page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix)
   const inPickMode = (page) => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
-
-  it('leaves columns 10 to 12 with no top or bottom label for a range of r1c1 to r9c9, every other label and the gutter where they were', async () => {
-    const { context, page } = await open()
-    const before = await labels(page)
-    assert.deepEqual(await texts(page, 'column'), range(1, 12))
-    await startRange(page)
-    await press(page, 0, 0)
-    await press(page, 8, 8)
-    await settleTo(() => texts(page, 'column'), range(1, 9), 'the top labels')
-    assert.deepEqual(await texts(page, 'column', 'end'), range(1, 9), 'the bottom labels')
-    assert.deepEqual(await texts(page, 'row'), range(1, 9), 'rows are all inside')
-    const after = await labels(page)
-    for (const l of after) {
-      const was = before.find((b) => b.axis === l.axis && b.side === l.side && b.text === l.text)
-      assert.ok(Math.abs(was.left - l.left) < 1 && Math.abs(was.top - l.top) < 1, `${l.axis} ${l.text} ${l.side} did not move`)
-    }
-    assert.equal(await page.locator('.ui-gutter-band').count(), 4, 'every band is still drawn')
-    await context.close()
-  })
 
   it('takes the two presses in either order, and Escape after the first saves nothing', async () => {
     const { context, page } = await open()
