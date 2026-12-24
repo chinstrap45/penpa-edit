@@ -10180,11 +10180,8 @@ class Puzzle {
                     delete this[this.mode.qa][array][this.last];
                 }
             }
-            const moved = this.last !== this.cursol;
             this.last = this.cursol;
-            if (moved) {
-                this.redraw();
-            }
+            this.redraw();
         }
     }
 

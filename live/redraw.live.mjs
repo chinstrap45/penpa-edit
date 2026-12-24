@@ -112,6 +112,16 @@ describe('redraws per action on the solve page', () => {
     assert.deepEqual(counts.filter(([, from, again]) => from !== 1 || again !== 1), [])
   })
 
+  // Penpa+'s own switch, which its keys and `setLayer` call.
+  it('draws once on every pu.mode_set', async () => {
+    const counts = []
+    for (const mode of new Set((await listedTools(page)).map((t) => t.mode))) {
+      await setTool(page, mode === 'surface' ? { mode: 'wall' } : { mode: 'surface' })
+      counts.push([mode, await redrawsOf(() => page.evaluate((m) => pu.mode_set(m), mode))])
+    }
+    assert.deepEqual(counts.filter(([, count]) => count !== 1), [])
+  })
+
   it('draws once on a switch by a click and by a pin\'s key', async () => {
     const pinned = await openSolvePage(browser(), await newBoardSolveLink(browser(), NAMES))
     const first = page
