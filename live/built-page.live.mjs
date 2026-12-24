@@ -91,7 +91,7 @@ describe('a Setter page opened with no link', () => {
   it('starts on a 10 by 10 square grid, as index.html\'s New grid boxes read', async () => {
     const { context, page } = await openPenpa(browser(), '', { edit: true })
     try {
-      assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx0, pu.ny0]), ['square', 10, 10])
+      assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx, pu.ny]), ['square', 10, 10])
     } finally {
       await context.close()
     }
