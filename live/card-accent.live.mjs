@@ -65,7 +65,7 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await styleOf(start, ['backgroundColor', 'color'], 'base'), { backgroundColor: accent, color: await computedColour(page, 'oklch(1 0 0)') })
       await start.click()
       await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor({ state: 'hidden' })
-      const dialog = await openSettings(page)
+      await openSettings(page)
       await animationsDone(page)
       const on = (await showSection(page, 'Board')).locator('wa-switch').first()
       await on.evaluate(async (node) => { node.checked = true; await node.updateComplete })
