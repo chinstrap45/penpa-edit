@@ -28,9 +28,9 @@ describe('the dev ruleset', () => {
     assert.deepEqual(ruleset.bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }])
   })
 
-  it('is strict: a PR must contain the current dev before it merges (#221)', () => {
+  it('is not strict: a PR need not contain the current dev (#970)', () => {
     const { parameters } = ruleset.rules.find((r) => r.type === 'required_status_checks')
-    assert.equal(parameters.strict_required_status_checks_policy, true)
+    assert.equal(parameters.strict_required_status_checks_policy, false)
   })
 
   it("requires exactly ci.yml's checks, and not the parts `test` waits on", () => {
