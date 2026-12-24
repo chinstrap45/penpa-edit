@@ -1,6 +1,5 @@
-// The desk of `solve.html`: every card stays inside the window, a saved layout the desk did not write is read as none, the
-// Rules text has its own size, and the board refits its card or zooms inside it. The UI is found by role and accessible
-// name; the board's size is what its canvas draws.
+// The desk of `solve.html`: every card stays inside the window, the Rules text has its own size, and the board refits its
+// card or zooms inside it. The UI is found by role and accessible name; the board's size is what its canvas draws.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting } from './page.mjs'
