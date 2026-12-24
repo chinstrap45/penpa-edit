@@ -17,7 +17,7 @@ export function solutionsInPage ({ tags, version }) {
   document.getElementById('nb_size2').value = 8
   create_newboard()
   if (version) pu.version = version
-  pu.get_surface_solution = (exact) => [`surface ${exact}`]
+  pu.get_surface_solution = (exact) => [`surface ${exact}`, String(pu.centerlist[0])]
   pu.get_line_solution = (ignore, exact) => [`line ${ignore} ${exact}`]
   pu.get_edge_solution = (ignore, exact) => [`edge ${ignore} ${exact}`]
   $('#genre_tags_opt').val(tags).trigger('change')

@@ -106,6 +106,21 @@ class Puzzle {
         'sol_tent', 'sol_or_tent', 'sol_star', 'sol_or_star', 'sol_akari', 'sol_or_akari', 'sol_mine', 'sol_or_mine'
     ];
 
+    // caneff: the symbols an answer reads: its box, Penpa+'s name, the values that count and the letter One answer tags it with (#921)
+    static ANSWER_SYMBOLS = [
+        ["circle", "circle_M", v => v >= 1 && v <= 2, "A"],
+        ["tri", "tri", v => v >= 1 && v <= 4, "B"],
+        ["arrow", "arrow_S", v => v >= 1 && v <= 8, "C"],
+        ["battleship", "battleship_B", v => v >= 1 && v <= 6, "D"],
+        ["battleship", "battleship_B+", v => v >= 1 && v <= 4, "D+"],
+        ["star", "star", v => v >= 1 && v <= 3, "E"],
+        ["tent", "tents", v => v === 2, "F"],
+        ["math", "math", v => v === 2 || v === 3, "G"],
+        ["math", "math_G", v => v === 2 || v === 3, "G"],
+        ["akari", "sun_moon", v => v === 3, "H"],
+        ["mine", "sun_moon", v => v === 4 || v === 5, "I"]
+    ];
+
     constructor(gridtype) {
         this.gridtype = gridtype;
         this.resol = 2.5; //window.devicePixelRatio || 1;
@@ -2645,410 +2660,131 @@ class Puzzle {
         return [...new Set(solution)];
     }
 
-    make_solution() {
-        let checkall = this.checkall_status();
-
-        if (!this.multisolution) {
-            let surface_exact = this.answer_check.has("sol_surface_exact");
-            let line_exact = this.answer_check.has("sol_loopline_exact");
-            let edge_exact = this.answer_check.has("sol_loopedge_exact");
-
-            let line_ignore = this.answer_check.has("sol_ignoreloopline");
-            let edge_ignore = this.answer_check.has("sol_ignoreborder");
-
-            // 0 - shading
-            // 1 - Line / FreeLine
-            // 2 - Edge / FreeEdge
-            // 3 - Wall
-            // 4 - Number
-            // 5 - Symbol
-            var sol = [
-                [],
-                [],
-                [],
-                [],
-                [],
-                []
-            ];
-
-            var pu = "pu_a";
-
-            if (this.answer_check.has("sol_surface") || surface_exact || checkall) {
-                sol[0] = this.get_surface_solution(surface_exact);
-            }
-
-            // Why on earth is this put in the same list as the surface information?
-            if (this.answer_check.has("sol_square") || checkall) {
-                for (var i in this[pu].symbol) {
-                    if (this[pu].symbol[i][0] === 2 && this[pu].symbol[i][1] === "square_LL") {
-                        if (sol[0].indexOf(i) === -1) {
-                            sol[0].push(i);
-                        }
+    // caneff: the numbers an answer reads, for both answer kinds (#921)
+    get_number_solution() {
+        const output = [];
+        const entered = (number) => number[1] === 2 || number[1] === 8 || number[1] === 9 || number[1] === 10; // Green, light blue, dark blue or red
+        const normal = (number) => number[2] === "1" || number[2] === "5" || number[2] === "6" || number[2] === "10"; // Normal, M, S or L
+        const tags = $('#genre_tags_opt').select2("val");
+        for (const i in this.pu_a.number) {
+            const given = this.pu_q.number[i];
+            // (Black) and (Normal or L) in Problem mode are ignored
+            if (given && given[1] === 1 && (given[2] === "1" || given[2] === "10")) continue;
+            const number = this.pu_a.number[i];
+            // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
+            if (number[2] === "7") {
+                if (entered(number)) {
+                    const digits = [];
+                    for (let j = 0; j < 10; j++) {
+                        if (number[0][j] === 1) digits.push(j + 1);
+                    }
+                    if (digits.length === 1) output.push(i + "," + digits[0]);
+                }
+            } else if (!isNaN(number[0]) || !number[0].match(/[^A-Za-z]+/)) {
+                if (entered(number) && normal(number)) {
+                    if (!tags.includes("alphabet")) {
+                        output.push(i + "," + number[0]);
+                    } else if (number[0].match(/[a-zA-Z]/g)) {
+                        output.push(i + "," + number[0].toLowerCase());
                     }
                 }
-            }
-
-            if (this.answer_check.has("sol_loopline") ||
-                line_exact || line_ignore || checkall) {
-                sol[1] = this.get_line_solution(line_ignore, line_exact);
-            }
-
-            if (this.answer_check.has("sol_loopedge") ||
-                edge_exact || edge_ignore || checkall) {
-                // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
-                if (this.version_gt(2, 26, 20)) {
-                    if (!edge_ignore && !checkall) {
-                        edge_ignore = true;
-                    }
-                }
-
-                sol[2] = this.get_edge_solution(edge_ignore, edge_exact);
-            }
-
-            if (this.answer_check.has("sol_wall") || checkall) {
-                for (var i in this[pu].wall) {
-                    if (this[pu].wall[i] === 3) {
-                        sol[3].push(i);
-                    }
-                }
-            }
-
-            if (this.answer_check.has("sol_number") || checkall) {
-                for (var i in this[pu].number) {
-                    if (this["pu_q"].number[i] && this["pu_q"].number[i][1] === 1 && (this["pu_q"].number[i][2] === "1" || this["pu_q"].number[i][2] === "10")) {
-                        // (Black) and (Normal or L) in Problem mode then ignore
-                    } else {
-                        // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
-                        if (this[pu].number[i][2] === "7") {
-                            // (Green or light blue or dark blue or red)
-                            if (this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) {
-                                var sum = 0,
-                                    a;
-                                for (var j = 0; j < 10; j++) {
-                                    if (this[pu].number[i][0][j] === 1) {
-                                        sum += 1;
-                                        a = j + 1;
-                                    }
-                                }
-                                if (sum === 1) {
-                                    sol[4].push(i + "," + a);
-                                }
-                            }
-                        } else if (!isNaN(this[pu].number[i][0]) || !this[pu].number[i][0].match(/[^A-Za-z]+/)) {
-                            // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                            if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                if ($('#genre_tags_opt').select2("val").includes("alphabet")) {
-                                    let alphabet = this[pu].number[i][0];
-                                    if (alphabet.match(/[a-zA-Z]/g)) {
-                                        sol[4].push(i + "," + alphabet.toLowerCase());
-                                    }
-                                } else {
-                                    sol[4].push(i + "," + this[pu].number[i][0]);
-                                }
-                            }
-                        } else if ($('#genre_tags_opt').select2("val").includes("non-alphanumeric")) {
-                            // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                            if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                sol[4].push(i + "," + this[pu].number[i][0]);
-                            }
-                        }
-                    }
-                }
-
-                // Tight Fit Sudoku
-                if ($('#genre_tags_opt').select2("val").includes("tightfit")) {
-                    for (var i in this[pu].numberS) {
-                        if (!isNaN(this[pu].numberS[i][0]) || !this[pu].numberS[i][0].match(/[^A-Za-z]+/)) {
-                            // (Green or light blue or dark blue or red)
-                            if ((this[pu].numberS[i][1] === 2 || this[pu].numberS[i][1] === 8 || this[pu].numberS[i][1] === 9 || this[pu].numberS[i][1] === 10)) {
-                                sol[4].push(i + "," + this[pu].numberS[i][0]);
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (var i in this[pu].symbol) {
-                switch (this[pu].symbol[i][1]) {
-                    case "circle_M":
-                        if (this.answer_check.has("sol_circle") || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 2) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "A");
-                            }
-                        }
-                        break;
-                    case "tri":
-                        if (this.answer_check.has("sol_tri") || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "B");
-                            }
-                        }
-                        break;
-                    case "arrow_S":
-                        if (this.answer_check.has("sol_arrow") || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 8) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "C");
-                            }
-                        }
-                        break;
-                    case "battleship_B":
-                        if (this.answer_check.has("sol_battleship") || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 6) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "D");
-                            }
-                        }
-                        break;
-                    case "battleship_B+":
-                        if (this.answer_check.has("sol_battleship") || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "D+");
-                            }
-                        }
-                        break;
-                    case "star": //any star
-                        if (this.answer_check.has("sol_star") || checkall) {
-                            if (this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 3) {
-                                sol[5].push(i + "," + 1 + "E");
-                            }
-                        }
-                        break;
-                    case "tents":
-                        if (this.answer_check.has("sol_tent") || checkall) {
-                            if (this[pu].symbol[i][0] === 2) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "F");
-                            }
-                        }
-                        break;
-                    case "math":
-                    case "math_G":
-                        if (this.answer_check.has("sol_math") || checkall) {
-                            if (this[pu].symbol[i][0] === 2 || this[pu].symbol[i][0] === 3) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "G");
-                            }
-                        }
-                        break;
-                    case "sun_moon":
-                        if (this.answer_check.has("sol_akari") || checkall) {
-                            if (this[pu].symbol[i][0] === 3) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "H");
-                            }
-                        }
-                        if (this.answer_check.has("sol_mine") || checkall) {
-                            if (this[pu].symbol[i][0] === 4 || this[pu].symbol[i][0] === 5) {
-                                sol[5].push(i + "," + this[pu].symbol[i][0] + "I");
-                            }
-                        }
-                        break;
-                }
-            }
-
-            for (var i = 0; i < 6; i++) {
-                sol[i] = sol[i].sort();
-            }
-        } else {
-            // store multiple solutions
-
-            var sol = [];
-            var pu = "pu_a";
-            var sol_count = -1; // as list indexing starts at 0
-
-            // The modes of the ticked "OR" boxes, their ids without the first 7 characters ("sol_or_")
-            let settingstatus_or = this.answer_check_ticked(true).map(id => id.slice(7));
-
-            // loop through and check which "OR" settings are selected
-            for (let sol_id of settingstatus_or) {
-                // incrementing solution count by 1
-                sol_count++;
-
-                let temp_sol = [];
-
-                switch (sol_id) {
-                    case "surface":
-                        temp_sol = this.get_surface_solution(false);
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "surface_exact":
-                        temp_sol = this.get_surface_solution(true);
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "number":
-                        for (var i in this[pu].number) {
-                            if (this["pu_q"].number[i] && this["pu_q"].number[i][1] === 1 && (this["pu_q"].number[i][2] === "1" || this["pu_q"].number[i][2] === "10")) {
-                                // (Black) and (Normal or L) in Problem mode then ignore
-                            } else {
-                                // Sudoku only one number and multiple digits in same cell should not be considered, this is for single digit obtained from candidate submode
-                                if (this[pu].number[i][2] === "7") {
-                                    // (Green or light blue or dark blue or red)
-                                    if (this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) {
-                                        var sum = 0,
-                                            a;
-                                        for (var j = 0; j < 10; j++) {
-                                            if (this[pu].number[i][0][j] === 1) {
-                                                sum += 1;
-                                                a = j + 1;
-                                            }
-                                        }
-                                        if (sum === 1) {
-                                            temp_sol.push(i + "," + a);
-                                        }
-                                    }
-                                } else if (!isNaN(this[pu].number[i][0]) || !this[pu].number[i][0].match(/[^A-Za-z]+/)) {
-                                    // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                                    if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                        (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                        if ($('#genre_tags_opt').select2("val").includes("alphabet")) {
-                                            let alphabet = this[pu].number[i][0];
-                                            if (alphabet.match(/[a-zA-Z]/g)) {
-                                                temp_sol.push(i + "," + alphabet.toLowerCase());
-                                            }
-                                        } else {
-                                            temp_sol.push(i + "," + this[pu].number[i][0]);
-                                        }
-                                    }
-                                } else if ($('#genre_tags_opt').select2("val").includes("non-alphanumeric")) {
-                                    // ((Green or light blue or dark blue or red) and (Normal, M, S, L))
-                                    if ((this[pu].number[i][1] === 2 || this[pu].number[i][1] === 8 || this[pu].number[i][1] === 9 || this[pu].number[i][1] === 10) &&
-                                        (this[pu].number[i][2] === "1" || this[pu].number[i][2] === "5" || this[pu].number[i][2] === "6" || this[pu].number[i][2] === "10")) {
-                                        temp_sol.push(i + "," + this[pu].number[i][0]);
-                                    }
-                                }
-                            }
-                        }
-
-                        // Tight Fit Sudoku
-                        if ($('#genre_tags_opt').select2("val").includes("tightfit")) {
-                            for (var i in this[pu].numberS) {
-                                if (!isNaN(this[pu].numberS[i][0]) || !this[pu].numberS[i][0].match(/[^A-Za-z]+/)) {
-                                    // (Green or light blue or dark blue or red)
-                                    if ((this[pu].numberS[i][1] === 2 || this[pu].numberS[i][1] === 8 || this[pu].numberS[i][1] === 9 || this[pu].numberS[i][1] === 10)) {
-                                        temp_sol.push(i + "," + this[pu].numberS[i][0]);
-                                    }
-                                }
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "loopline_exact":
-                        sol[sol_count] = this.get_line_solution(true, true);
-                        break;
-                    case "loopline":
-                        sol[sol_count] = this.get_line_solution(true, false);
-                        break;
-                    case "loopedge_exact":
-                        sol[sol_count] = this.get_edge_solution(true, true);
-                        break;
-                    case "loopedge":
-                        sol[sol_count] = this.get_edge_solution(true, false);
-                        break;
-                    case "wall":
-                        for (var i in this[pu].wall) {
-                            if (this[pu].wall[i] === 3) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "square":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "square_LL" && this[pu].symbol[i][0] === 2) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "circle":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "circle_M" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 2) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "tri":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "tri" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "arrow":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "arrow_S" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 8) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "math":
-                        for (var i in this[pu].symbol) {
-                            if ((this[pu].symbol[i][1] === "math" || this[pu].symbol[i][1] === "math_G") &&
-                                (this[pu].symbol[i][0] === 2 || this[pu].symbol[i][0] === 3)) {
-                                temp_sol.push(i + "," + this[pu].symbol[i][0]);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "battleship":
-                        for (var i in this[pu].symbol) {
-                            if ((this[pu].symbol[i][1] === "battleship_B" &&
-                                    this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 6) ||
-                                (this[pu].symbol[i][1] === "battleship_B+" &&
-                                    this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 4)) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "tent":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "tents" &&
-                                this[pu].symbol[i][0] === 2) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "star":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "star" &&
-                                this[pu].symbol[i][0] >= 1 && this[pu].symbol[i][0] <= 3) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "akari":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "sun_moon" &&
-                                this[pu].symbol[i][0] === 3) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                    case "mine":
-                        for (var i in this[pu].symbol) {
-                            if (this[pu].symbol[i][1] === "sun_moon" &&
-                                (this[pu].symbol[i][0] === 4 || this[pu].symbol[i][0] === 5)) {
-                                temp_sol.push(i);
-                            }
-                        }
-                        sol[sol_count] = temp_sol;
-                        break;
-                }
-            }
-
-            for (var i = 0; i < sol.length; i++) {
-                sol[i] = sol[i].sort();
+            } else if (tags.includes("non-alphanumeric") && entered(number) && normal(number)) {
+                output.push(i + "," + number[0]);
             }
         }
-        return sol;
+
+        // Tight Fit Sudoku
+        if (tags.includes("tightfit")) {
+            for (const i in this.pu_a.numberS) {
+                const number = this.pu_a.numberS[i];
+                if ((!isNaN(number[0]) || !number[0].match(/[^A-Za-z]+/)) && entered(number)) {
+                    output.push(i + "," + number[0]);
+                }
+            }
+        }
+        return output;
+    }
+
+    get_wall_solution() {
+        return Object.keys(this.pu_a.wall).filter(i => this.pu_a.wall[i] === 3);
+    }
+
+    get_square_solution() {
+        return Object.keys(this.pu_a.symbol).filter(i => this.pu_a.symbol[i][0] === 2 && this.pu_a.symbol[i][1] === "square_LL");
+    }
+
+    // caneff: the symbols of the boxes `asks` answers true for, each written by `entry` (#921)
+    get_symbol_solution(asks, entry) {
+        const output = [];
+        for (const i in this.pu_a.symbol) {
+            const [value, name] = this.pu_a.symbol[i];
+            for (const [box, symbol, counts, letter] of Puzzle.ANSWER_SYMBOLS) {
+                if (name === symbol && asks(box) && counts(value)) output.push(entry(i, value, box, letter));
+            }
+        }
+        return output;
+    }
+
+    // caneff: one body for both answer kinds (#921). One answer collects six lists (shading, line, edge, wall, number, symbol) from the
+    // ticked boxes, or from every layer when none is ticked; Several answers collects one list per ticked box. Where the two differ (#722).
+    make_solution() {
+        const checkall = this.checkall_status();
+        const has = (box) => this.answer_check.has("sol_" + box);
+        const layer = (box, ignore) => {
+            switch (box) {
+                case "surface":
+                    return this.get_surface_solution(false);
+                case "surface_exact":
+                    return this.get_surface_solution(true);
+                case "number":
+                    return this.get_number_solution();
+                case "loopline":
+                    return this.get_line_solution(ignore, false);
+                case "loopline_exact":
+                    return this.get_line_solution(ignore, true);
+                case "loopedge":
+                    return this.get_edge_solution(ignore, false);
+                case "loopedge_exact":
+                    return this.get_edge_solution(ignore, true);
+                case "wall":
+                    return this.get_wall_solution();
+                case "square":
+                    return this.get_square_solution();
+                default:
+                    return this.get_symbol_solution(other => other === box, (i, value) => box === "math" ? i + "," + value : i);
+            }
+        };
+
+        if (this.multisolution) {
+            // A Several answers box is its One answer box's id with "or_" in it, and always ignores the given lines and edges
+            return this.answer_check_ticked(true).map(id => layer(id.slice("sol_or_".length), true).sort());
+        }
+
+        const asks = (...boxes) => checkall || boxes.some(has);
+        const sol = [[], [], [], [], [], []];
+        if (asks("surface", "surface_exact")) {
+            sol[0] = layer(has("surface_exact") ? "surface_exact" : "surface");
+        }
+        // Why on earth is this put in the same list as the surface information?
+        if (asks("square")) {
+            sol[0] = sol[0].concat(layer("square").filter(i => !sol[0].includes(i)));
+        }
+        if (asks("loopline", "loopline_exact", "ignoreloopline")) {
+            sol[1] = layer(has("loopline_exact") ? "loopline_exact" : "loopline", has("ignoreloopline"));
+        }
+        if (asks("loopedge", "loopedge_exact", "ignoreborder")) {
+            // for newer links, if loop edge is selected, automatically ignore the given border/edge elements
+            const ignore = has("ignoreborder") || (!checkall && this.version_gt(2, 26, 20));
+            sol[2] = layer(has("loopedge_exact") ? "loopedge_exact" : "loopedge", ignore);
+        }
+        if (asks("wall")) {
+            sol[3] = layer("wall");
+        }
+        if (asks("number")) {
+            sol[4] = layer("number");
+        }
+        sol[5] = this.get_symbol_solution(asks, (i, value, box, letter) => i + "," + (box === "star" ? 1 : value) + letter);
+        return sol.map(list => list.sort());
     }
 
     maketext_ppfile() {

@@ -10,6 +10,8 @@
 //
 // `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
 //
+// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `live/make-solution.live.mjs`.
+//
 // `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
@@ -1080,160 +1082,160 @@ export const FIELD_PLANTS = [
     id: 'the-surface-box-is-not-read',
     bug: 'ticking the surface box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_surface")',
-    replace: 'false',
+    find: 'asks("surface", "surface_exact")',
+    replace: 'asks("surface_exact")',
     scenario: 'each One answer box checks its own layer'
   },
   {
-    id: 'the-square-box-is-not-read',
-    bug: 'ticking the square box alone checks nothing',
+    id: 'the-surface_exact-box-is-not-read',
+    bug: 'ticking the surface_exact box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_square")',
-    replace: 'false',
+    find: 'asks("surface", "surface_exact")',
+    replace: 'asks("surface")',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-loopline-box-is-not-read',
     bug: 'ticking the loopline box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopline")',
-    replace: 'false',
+    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    replace: 'asks("loopline_exact", "ignoreloopline")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopline_exact-box-is-not-read',
+    bug: 'ticking the loopline_exact box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    replace: 'asks("loopline", "ignoreloopline")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-ignoreloopline-box-is-not-read',
+    bug: 'ticking the ignoreloopline box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    replace: 'asks("loopline", "loopline_exact")',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-loopedge-box-is-not-read',
     bug: 'ticking the loopedge box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopedge")',
-    replace: 'false',
+    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    replace: 'asks("loopedge_exact", "ignoreborder")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-loopedge_exact-box-is-not-read',
+    bug: 'ticking the loopedge_exact box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    replace: 'asks("loopedge", "ignoreborder")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-ignoreborder-box-is-not-read',
+    bug: 'ticking the ignoreborder box alone checks nothing',
+    file: 'class_p.js',
+    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    replace: 'asks("loopedge", "loopedge_exact")',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-square-box-is-not-read',
+    bug: 'ticking the square box alone checks nothing',
+    file: 'class_p.js',
+    find: 'if (asks("square")) {',
+    replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-wall-box-is-not-read',
     bug: 'ticking the wall box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_wall")',
-    replace: 'false',
+    find: 'if (asks("wall")) {',
+    replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-number-box-is-not-read',
     bug: 'ticking the number box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_number")',
-    replace: 'false',
+    find: 'if (asks("number")) {',
+    replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-circle-box-is-not-read',
     bug: 'ticking the circle box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_circle")',
-    replace: 'false',
+    find: '["circle", "circle_M",',
+    replace: '["none", "circle_M",',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-tri-box-is-not-read',
     bug: 'ticking the tri box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_tri")',
-    replace: 'false',
+    find: '["tri", "tri",',
+    replace: '["none", "tri",',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-arrow-box-is-not-read',
     bug: 'ticking the arrow box alone checks nothing',
     file: 'class_p.js',
-    find: 'this.answer_check.has("sol_arrow")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-star-box-is-not-read',
-    bug: 'ticking the star box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_star")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-tent-box-is-not-read',
-    bug: 'ticking the tent box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_tent")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-math-box-is-not-read',
-    bug: 'ticking the math box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_math")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-akari-box-is-not-read',
-    bug: 'ticking the akari box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_akari")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-mine-box-is-not-read',
-    bug: 'ticking the mine box alone checks nothing',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_mine")',
-    replace: 'false',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-surface_exact-option-is-not-read',
-    bug: 'the surface_exact option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_surface_exact");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-loopline_exact-option-is-not-read',
-    bug: 'the loopline_exact option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopline_exact");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-loopedge_exact-option-is-not-read',
-    bug: 'the loopedge_exact option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_loopedge_exact");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-ignoreloopline-option-is-not-read',
-    bug: 'the ignoreloopline option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_ignoreloopline");',
-    replace: 'false;',
-    scenario: 'each One answer box checks its own layer'
-  },
-  {
-    id: 'the-ignoreborder-option-is-not-read',
-    bug: 'the ignoreborder option is ignored',
-    file: 'class_p.js',
-    find: 'this.answer_check.has("sol_ignoreborder");',
-    replace: 'false;',
+    find: '["arrow", "arrow_S",',
+    replace: '["none", "arrow_S",',
     scenario: 'each One answer box checks its own layer'
   },
   {
     id: 'the-battleship-box-is-not-read',
     bug: 'ticking the battleship box alone checks nothing',
     file: 'class_p.js',
-    find: 'case "battleship_B":\n                        if (this.answer_check.has("sol_battleship") || checkall) {',
-    replace: 'case "battleship_B":\n                        if (checkall) {',
+    find: '["battleship", "battleship_B",',
+    replace: '["none", "battleship_B",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-star-box-is-not-read',
+    bug: 'ticking the star box alone checks nothing',
+    file: 'class_p.js',
+    find: '["star", "star",',
+    replace: '["none", "star",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-tent-box-is-not-read',
+    bug: 'ticking the tent box alone checks nothing',
+    file: 'class_p.js',
+    find: '["tent", "tents",',
+    replace: '["none", "tents",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-math-box-is-not-read',
+    bug: 'ticking the math box alone checks nothing',
+    file: 'class_p.js',
+    find: '["math", "math",',
+    replace: '["none", "math",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-akari-box-is-not-read',
+    bug: 'ticking the akari box alone checks nothing',
+    file: 'class_p.js',
+    find: '["akari", "sun_moon",',
+    replace: '["none", "sun_moon",',
+    scenario: 'each One answer box checks its own layer'
+  },
+  {
+    id: 'the-mine-box-is-not-read',
+    bug: 'ticking the mine box alone checks nothing',
+    file: 'class_p.js',
+    find: '["mine", "sun_moon",',
+    replace: '["none", "sun_moon",',
     scenario: 'each One answer box checks its own layer'
   },
   {
@@ -1262,4 +1264,62 @@ export const FIELD_PLANTS = [
   }
 ]
 
-export const SOLUTION_PLANTS = []
+// Planted bugs in `make_solution`, each caught by `live/make-solution.live.mjs`.
+export const SOLUTION_PLANTS = [
+  {
+    id: 'several-answers-read-the-given-lines',
+    bug: 'Several answers keeps the given lines and edges',
+    file: 'class_p.js',
+    find: 'layer(id.slice("sol_or_".length), true)',
+    replace: 'layer(id.slice("sol_or_".length), false)'
+  },
+  {
+    id: 'several-answers-tag-symbols',
+    bug: 'Several answers writes math without its value',
+    file: 'class_p.js',
+    find: 'box === "math" ? i + "," + value : i',
+    replace: 'i'
+  },
+  {
+    id: 'one-answer-keeps-the-star-colour',
+    bug: 'One answer keeps a star\'s own value',
+    file: 'class_p.js',
+    find: '(box === "star" ? 1 : value)',
+    replace: 'value'
+  },
+  {
+    id: 'one-answer-repeats-a-shaded-square',
+    bug: 'One answer lists a shaded square twice',
+    file: 'class_p.js',
+    find: '.filter(i => !sol[0].includes(i))',
+    replace: ''
+  },
+  {
+    id: 'a-new-link-keeps-the-given-edges',
+    bug: 'a current link keeps the given edges',
+    file: 'class_p.js',
+    find: '(!checkall && this.version_gt(2, 26, 20))',
+    replace: 'false'
+  },
+  {
+    id: 'a-candidate-set-counts',
+    bug: 'a cell with several candidates counts',
+    file: 'class_p.js',
+    find: 'if (digits.length === 1) output.push(i + "," + digits[0]);',
+    replace: 'if (digits.length >= 1) output.push(i + "," + digits[0]);'
+  },
+  {
+    id: 'the-alphabet-tag-keeps-case',
+    bug: 'the alphabet tag keeps capitals',
+    file: 'class_p.js',
+    find: 'number[0].toLowerCase()',
+    replace: 'number[0]'
+  },
+  {
+    id: 'a-tight-fit-digit-is-dropped',
+    bug: 'Tight Fit digits are not read',
+    file: 'class_p.js',
+    find: 'if (tags.includes("tightfit")) {',
+    replace: 'if (false) {'
+  }
+]
