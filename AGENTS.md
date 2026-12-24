@@ -95,7 +95,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s: its header says how, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
-  The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`).
+  The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
   `live/run-live.mjs` holds the live files' flags: it caps the files at once (5 here, 4 on CI's 4-core runners) and starts them longest first
   from `live/file-seconds.json` (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh the file's times from a full run
   after a change that moves a live file's time a lot, and add an entry for a new live file.

@@ -5,7 +5,7 @@ import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -23,21 +23,10 @@ describe('the selection band behind the labels of the selected rows and columns 
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
     return labels.find((l) => l.text === '6').cx - labels.find((l) => l.text === '5').cx
   }
-  // Clicks the cell with the Sudoku tool, which selects it.
-  async function selectCell (page, column, row) {
-    await useTool(page, SELECT_TOOL)
-    const point = await cellPoint(page, column, row)
-    await press(page, point)
-    return point
-  }
-  const openNineByNine = async () => {
-    const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
-    await flipSettingsSwitch(opened.page, SWITCH)
-    return opened
-  }
+  const openNine = () => openNineByNine(browser())
 
   it('bands every row and column a dragged selection spans, each once', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await useTool(page, SELECT_TOOL)
     const from = await cellPoint(page, 2, 3)
     const to = await cellPoint(page, 4, 3)
@@ -50,7 +39,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('bands every row and column of cells that share neither, each once', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await useTool(page, SELECT_TOOL)
     // (2, 3), (2, 7) and (6, 7): column 2 holds two of them and row 7 two.
     await page.evaluate(() => { pu.selection = [[2, 3], [2, 7], [6, 7]].map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() })
@@ -60,7 +49,7 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   for (const [name, tool] of [['Number', { mode: 'number', submode: '1' }], ['Multicolor', { mode: 'multicolor', submode: null }], ['Number\'s corner marks', { mode: 'number', submode: '3' }]]) {
     it(`bands the selected cell in ${name}, a tool that selects`, async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, tool)
       assert.deepEqual(await bandedAs(page, []), [])
       await press(page, await cellPoint(page, 5, 3))
@@ -70,7 +59,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   }
 
   it('clears the band when the selection is cleared', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
     await page.keyboard.press('Escape')
@@ -79,7 +68,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('follows the selection when the keyboard moves it', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await selectCell(page, 5, 3)
     await page.keyboard.press('ArrowRight')
     assert.deepEqual(await bandedAs(page, labelNames(6, 3)), labelNames(6, 3))
@@ -89,7 +78,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('leaves the band where the selection is as the mouse moves over the board, and marks nothing while nothing is selected', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await useTool(page, SELECT_TOOL)
     const there = await cellPoint(page, 7, 7)
     await page.mouse.move(there.x, there.y)
@@ -104,12 +93,11 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   describe('in a tool that selects no cells, the last press', () => {
     // Surface paints the cell it is pressed on, so a press and a drag draw as well as mark.
-    const SURFACE = { mode: 'surface', submode: null }
     // The point on the border between two cells, `at` of the way along the line between their centres.
     const between = (a, b, at = 0.5) => ({ x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at })
 
     it('stays on the cell a drag began at, and does not follow the mouse', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, SURFACE)
       const from = await cellPoint(page, 2, 3)
       const to = await cellPoint(page, 7, 3)
@@ -129,7 +117,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     })
 
     it('clears on a press Penpa+ ignores: the board\'s outer margin, in a tool that is kept off it', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, { mode: 'line', submode: '1' })
       await press(page, await cellPoint(page, 5, 3))
       assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
@@ -140,7 +128,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     })
 
     it('is replaced by the selection in a tool that selects, and comes back in one that does not until a press there selects', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 5, 3))
       await useTool(page, SELECT_TOOL)
@@ -156,7 +144,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     })
 
     it('moves with the cell when the board changes size', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 6, 5))
       assert.deepEqual(await bandedAs(page, labelNames(6, 5)), labelNames(6, 5))
@@ -166,7 +154,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     })
 
     it('starts with none in a new puzzle', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, SURFACE)
       await press(page, await cellPoint(page, 5, 3))
       assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
@@ -176,7 +164,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     })
 
     it('bands both cells of an inner edge pressed, and the one cell of an edge on the grid\'s border', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, { mode: 'lineE', submode: '4' })
       const [a, b] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 3)]
       await press(page, between(a, b))
@@ -189,7 +177,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     })
 
     it('bands the two rows and two columns of a corner pressed', async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await useTool(page, { mode: 'lineE', submode: '1' })
       const [first, last] = [await cellPoint(page, 4, 3), await cellPoint(page, 5, 4)]
       await press(page, between(first, last))
@@ -199,7 +187,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('sizes a band to its label\'s cell along the axis and to the gutter across it', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await selectCell(page, 5, 3)
     const pitch = await columnPitch(page)
     const gutter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-card-board .ui-body > *')).paddingLeft))
@@ -239,7 +227,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   }
 
   it('lays each side\'s band inside the coordinates layer, against its outer edge, and over the selected cell\'s span (#521)', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     const { x, y } = await selectCell(page, 5, 3)
     const { cells } = await readCells(page)
     const { layer, bands } = await page.evaluate(bandsInPage)
@@ -257,7 +245,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('lands each band\'s four edges on whole pixels, filling its gutter and cell (#523)', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     const { x, y } = await selectCell(page, 5, 3)
     const { cells } = await readCells(page)
     const { layer, gutter, bands } = await page.evaluate(bandsInPage)
@@ -278,7 +266,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('keeps each band on whole pixels, slid with its labels, once the board is scrolled (#523)', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await page.mouse.click(view.left + 120, view.top + 120)
@@ -311,7 +299,7 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   for (const theme of ['light', 'dark']) {
     it(`paints a band over its whole gutter and leaves the board's border as it was, in the ${theme} theme (#523)`, async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const { layer, bands } = await page.evaluate(bandsInPage)
@@ -342,7 +330,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   }
 
   it('leaves no band when the coordinates are turned off', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4)
     await flipSettingsSwitch(page, SWITCH)
@@ -352,7 +340,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('bands only the sides that are drawn when "Labels on all four sides" is off (#509)', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await flipSettingsSwitch(page, FAR_SWITCH)
     await selectCell(page, 5, 3)
     assert.deepEqual(await bandedAs(page, labelNames(5, 3, ['start'])), labelNames(5, 3, ['start']))
@@ -360,7 +348,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('marks no label while "Highlight the selected row and column" is off, and marks again when it is on (#516)', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await selectCell(page, 5, 3)
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4, 'banded before the switch is off')
     await openSettings(page)
@@ -382,7 +370,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('keeps the selection switch across a reload (#516)', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await openSettings(page)
     await showSection(page, 'Page')
     assert.equal(await page.getByRole('switch', { name: SELECTION_SWITCH }).isChecked(), true, 'on at first')
@@ -436,7 +424,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('stays on the selected cell\'s labels when the board scrolls, labels slid or not', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNine()
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await useTool(page, SELECT_TOOL)
@@ -450,7 +438,7 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   for (const [theme, ink] of [['light', 'oklch(0.2101 0.0318 264.66 / 0.08)'], ['dark', 'oklch(1 0 0 / 0.15)']]) {
     it(`inks the band ${ink} in the ${theme} theme`, async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const inks = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => getComputedStyle(n, '::before').backgroundColor))
@@ -461,7 +449,7 @@ describe('the selection band behind the labels of the selected rows and columns 
 
   for (const theme of ['light', 'dark']) {
     it(`keeps the banded labels readable at WCAG AA in the ${theme} theme, and paints the band over the gutter`, async () => {
-      const { context, page } = await openNineByNine()
+      const { context, page } = await openNine()
       await showTheme(page, theme)
       await selectCell(page, 5, 3)
       const marked = new Set(await bandedAs(page, labelNames(5, 3)))
@@ -479,15 +467,27 @@ describe('the selection band behind the labels of the selected rows and columns 
 
 // The name of the selected cells in the top-left corner of the gutters (#699).
 describe('the corner name of the selected cells (#699)', () => {
-  // Cells as [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
-  const select = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
-  const open = async () => {
-    const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
-    await flipSettingsSwitch(opened.page, SWITCH)
-    await flipSettingsSwitch(opened.page, CORNER_SWITCH)
-    await useTool(opened.page, SELECT_TOOL)
-    return opened
-  }
+  const select = selectCells
+  const open = () => openCornerNamed(browser())
+
+  it('names one cell, and two or more cells by their count, whatever their shape', async () => {
+    const { context, page } = await open()
+    const all = Array.from({ length: 81 }, (_, i) => [(i % 9) + 1, Math.floor(i / 9) + 1])
+    await select(page, [[5, 3]])
+    await named(page, 'r3c5')
+    for (const [cells, expected] of [
+      [[[5, 3], [6, 3]], '2 cells'],
+      [[[5, 3], [6, 3], [7, 3]], '3 cells'],
+      [[[5, 3], [5, 5], [5, 7]], '3 cells'],
+      [[[2, 3], [2, 7], [6, 7]], '3 cells'],
+      [all.slice(0, 12), '12 cells'],
+      [all, '81 cells']
+    ]) {
+      await select(page, cells)
+      await named(page, expected)
+    }
+    await context.close()
+  })
 
   it('is off until its switch is on, and draws nothing then', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })

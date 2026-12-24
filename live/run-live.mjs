@@ -13,7 +13,7 @@
 // `--local` is the worker's own check before it pushes (#969): only the changed live test files and the live files that
 // import or name a changed `live/` or `test/` path (`chooseLocalFiles`); an engine-side input or a `docs/ui/` path adds
 // nothing, since CI's `live` job, which keeps the selection above, is the gate for them. A change with no such file runs
-// no live file; a detection that fails still runs the full set.
+// no live file; a detection that fails still runs the full set. A changed or importing nightly-tier file is named, not run.
 // In both selections a changed file whose every changed line is a comment, in its old and new version alike, is
 // dropped from the change (`isCommentOnly`, #984): it adds no live file, no importer and no full set, and a change left
 // with nothing runs no live file. A line is a comment only when,
@@ -153,9 +153,11 @@ function chooseLocalFiles (changed, allFiles, reach) {
   const wide = [...counts].filter(([, count]) => count > LOCAL_HELPER_MAX)
   const { files } = importersOf(helpers.filter((path) => !wide.some(([left]) => left === path)), allFiles, reach)
   const left = wide.length ? `; left to CI, imported by too many live files: ${wide.map(([path, count]) => `${path} (${count} importers)`).join(', ')}` : ''
+  const unrun = allFiles.filter((file) => NIGHTLY_FILES.includes(file) && helpers.some((path) => isInput(path, reach.get(file))))
+  const nightly = unrun.length ? `; nightly tier, run neither here nor by the PR, so run by hand: ${unrun.join(', ')}` : ''
   return {
     files,
-    reason: `local run, ${changed.length} changed files: ${files.length} changed live test files or importers of a changed live/ or test/ file; CI's live job runs the rest${left}`
+    reason: `local run, ${changed.length} changed files: ${files.length} changed live test files or importers of a changed live/ or test/ file; CI's live job runs the PR set${left}${nightly}`
   }
 }
 

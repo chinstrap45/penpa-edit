@@ -1,6 +1,6 @@
 // Board coordinates on the grids Penpa+ draws: a square-cell grid gets row and column numbers 1..N aligned to the cell centres; a hex, tri,
 // pyramid or truncated-square grid gets one number per row of cells; every other shape gets reference bands, letters A, B, C... across the top
-// and numbers 1, 2, 3... down the left, equal bands over the grid's bounding box. Also the labels' contrast, and their sliding to the card's
+// and numbers 1, 2, 3... down the left, equal bands over the grid's bounding box. Also their sliding to the card's
 // edges when the board is zoomed past its card and scrolled, and a grid whose cells reach into its blank space (#702). Label positions are read against the cells Penpa+ draws. The shared reads are in
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'

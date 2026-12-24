@@ -197,7 +197,7 @@
     return { widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored: settingsStore.get('layout') !== undefined }
   }
 
-  // For test/desk-read-layout.test.mjs, which reads a stored layout with no page.
+  // Exported to be read with no page.
   window.deskLayout = { readLayout }
 
   const columnWidthFor = (deskWidth, widest) => Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MEASURED_BOARD_ROOM_PX) / 2))

@@ -20,7 +20,8 @@ describe('a stored layout the desk did not write', () => {
   })
 
   for (const [what, cards] of [
-    ['a built-in card twice and one missing', { left: ['rules', 'rules'], right: ['pins', 'mode', 'recent'] }],
+    ['a built-in card twice', { left: ['rules', 'mouse', 'rules'], right: ['pins', 'mode', 'recent'] }],
+    ['no place for a built-in card', { left: ['rules'], right: ['pins', 'mode', 'recent'] }],
     ['an added card twice', { left: ['rules', 'mouse', 'extra'], right: ['pins', 'mode', 'recent', 'extra'] }]
   ]) {
     it(`is read as none, with a warning, when its card order holds ${what}`, () => {

@@ -27,7 +27,7 @@ export async function boardFrame (page, id) {
   return frame
 }
 
-export const puzzleOf = (frame) => frame.evaluate(() => ({ nx: pu.nx, ny: pu.ny, setter: JSON.stringify(pu.pu_q) }))
+const puzzleOf = (frame) => frame.evaluate(() => ({ nx: pu.nx, ny: pu.ny, setter: JSON.stringify(pu.pu_q) }))
 
 // The puzzle `entry`'s link opens on `solve.html` by itself, outside the review page, so a puzzle of the same grid type
 // opened in its place does not pass.

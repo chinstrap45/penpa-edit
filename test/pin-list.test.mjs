@@ -3,15 +3,11 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import vm from 'node:vm'
 import { FIRST_SIX } from '../live/pin-colour-values.mjs'
+import { loadScripts, plain } from './ui-sandbox.mjs'
 
 const read = (path) => readFileSync(new URL(`../docs/ui/${path}`, import.meta.url), 'utf8')
-const sandbox = { window: {} }
-vm.createContext(sandbox)
-vm.runInContext(read('tool-guide.js'), sandbox)
-vm.runInContext(read('pin-list.js'), sandbox)
-const { createPinList, createWheel, pinPaint } = sandbox.window.pinList
+const { createPinList, createWheel, pinPaint } = loadScripts(['ui/tool-guide.js', 'ui/pin-list.js']).sandbox.pinList
 
 const tool = (mode, submode = null, style = null) => ({ mode, submode, style })
 const A = tool('line', '1')
@@ -19,8 +15,6 @@ const B = tool('line', '2')
 const C = tool('sudoku', '1', 9)
 const D = tool('surface')
 const TOOLS = [A, B, C, D]
-// Objects made inside the vm have another realm's prototype, which deepStrictEqual tells apart.
-const plain = (value) => JSON.parse(JSON.stringify(value))
 const keys = (list) => list.snapshot().map((p) => `${p.mode}/${p.submode ?? ''}`)
 const newList = (pinned, saved = null) => createPinList({ tools: TOOLS, saved: saved ?? { pins: pinned, colours: {} }, seed: () => [A, B] })
 

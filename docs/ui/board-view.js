@@ -931,7 +931,7 @@
   }
 
   window.boardView = {
-    // For test/board-view.test.mjs, which runs these with no page.
+    // Exported to be run with no page.
     picks: { originStore, rangeStore, savedPickInGrid, savedRangeInGrid, pickedLabels, withinRange },
     mount,
     watch,

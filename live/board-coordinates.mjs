@@ -1,7 +1,7 @@
 // The reads and steps the board-coordinates live files share: the New Grid form filled in page, the cells Penpa+ draws, the card's visible area, and the
 // contrast and sliding checks. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT, insetFrameBoardInPage, openSolvePage, openSettings, showSection, closeSettings, afterChange } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT, insetFrameBoardInPage, openSolvePage, openSettings, showSection, closeSettings, afterChange, useTool, flipSettingsSwitch } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { pointPixel } from './replay.mjs'
 
@@ -194,7 +194,7 @@ export function boardLinkOf (browser, options) {
 // The top bar's Board coordinates menu is shut and done animating: Web Awesome ignores an open that comes while its hide animation still runs.
 export const isMenuShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
 
-export const EDGES = ['top', 'left', 'bottom', 'right']
+const EDGES = ['top', 'left', 'bottom', 'right']
 
 export async function scrollBoard (page, fx, fy) {
   await page.evaluate(([fx, fy]) => {
@@ -207,7 +207,7 @@ export async function scrollBoard (page, fx, fy) {
 
 // The bands the card's visible area calls for: one on each labelled edge the board is scrolled past, as deep as the gutter and as
 // long as the visible board.
-export function expectedBands (view, layer, edges = EDGES) {
+function expectedBands (view, layer, edges = EDGES) {
   const seen = { left: Math.max(view.left, layer.left), top: Math.max(view.top, layer.top), right: Math.min(view.right, layer.right), bottom: Math.min(view.bottom, layer.bottom) }
   const covers = { top: view.top > layer.top, left: view.left > layer.left, bottom: view.bottom < layer.bottom, right: view.right < layer.right }
   const boxes = {
@@ -308,7 +308,7 @@ export const bandNames = (n) => {
   return names
 }
 
-export function cellRowsInPage ({ canvas, tolerance }) {
+function cellRowsInPage ({ canvas, tolerance }) {
   const origin = canvas.getBoundingClientRect()
   const ys = pu.centerlist.map((id) => {
     const corners = pu.point[id].surround.map((s) => pu.point[s].y)
@@ -336,9 +336,7 @@ export async function assertRowNumbers (page, columns, rows) {
 
 export const setSize = (page, px) => page.evaluate((p) => window.boardView.setLook('size', p), px)
 
-export const sorted = (set) => [...set].sort((a, b) => a - b)
-
-export const numbers = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
+const sorted = (set) => [...set].sort((a, b) => a - b)
 
 export const own = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side)
 
@@ -350,8 +348,8 @@ export async function assertNumbersPenpasLines (page) {
   const columns = sorted(new Set(keys.map(([, c]) => c)))
   const labels = await page.evaluate(labelsInPage)
   for (const side of ['start', 'end']) {
-    assert.deepEqual(own(labels, 'row', side).map((l) => l.text), numbers(rows.length), `row labels on the ${side} side`)
-    assert.deepEqual(own(labels, 'column', side).map((l) => l.text), numbers(columns.length), `column labels on the ${side} side`)
+    assert.deepEqual(own(labels, 'row', side).map((l) => l.text), range(1, rows.length), `row labels on the ${side} side`)
+    assert.deepEqual(own(labels, 'column', side).map((l) => l.text), range(1, columns.length), `column labels on the ${side} side`)
   }
   own(labels, 'row', 'start').forEach((l, j) => {
     const cell = cells[`${rows[j]},${columns[0]}`]
@@ -392,7 +390,7 @@ export const CROP_SWITCH = 'Crop a blank border'
 
 export const isCropSwitchChecked = (page) => page.getByRole('switch', { name: CROP_SWITCH }).isChecked()
 
-// A grid with a framed inner grid inset in it, opened at the quiet look (the Pick and Pick range tests).
+// A grid with a framed inner grid inset in it, opened at the quiet look.
 export const openInsetBoard = async (browser, board, storage) => openSolvePage(browser, await linkFromNewBoard(browser, insetFrameBoardInPage, board), { served: true, look: 'new', storage })
 
 // A cell by its row and column counted from 0, on a grid `columns` wide with Penpa+'s two-cell margin.
@@ -409,7 +407,7 @@ export const range = (from, count) => Array.from({ length: count }, (_, i) => St
 
 export async function openCoordinatesMenu (page) {
   await settleTo(() => isMenuShut(page), true, 'the menu is shut')
-  await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+  await page.getByRole('button', { name: ARROW, exact: true }).click()
 }
 
 // Sudoku's Normal tool: it selects the cells it is pressed on.
@@ -456,7 +454,7 @@ export const readLook = (page) => page.evaluate(() => {
 
 export const BUTTON = 'Board coordinates'
 
-export const ARROW = 'Board coordinates options'
+const ARROW = 'Board coordinates options'
 
 export const button = (page) => page.getByRole('button', { name: BUTTON, exact: true })
 
@@ -470,9 +468,53 @@ export const pressed = (page) => button(page).getAttribute('aria-pressed')
 
 export const sidesOf = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort())
 
-export const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: 'Show board coordinates' })
+export const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: SWITCH })
 
 export const openMenuByArrow = async (page) => {
   await arrow(page).click()
   await settleTo(() => isOpen(page), true)
 }
+
+export const SURFACE = { mode: 'surface', submode: null }
+
+export async function openNineByNine (browser) {
+  const opened = await openSolvePage(browser, await boardLinkOf(browser, { columns: 9, rows: 9 }), { served: true })
+  await flipSettingsSwitch(opened.page, SWITCH)
+  return opened
+}
+
+// Clicks the cell with the Sudoku tool, which selects it.
+export async function selectCell (page, column, row) {
+  await useTool(page, SELECT_TOOL)
+  const point = await cellPoint(page, column, row)
+  await press(page, point)
+  return point
+}
+
+export async function startPick (page) {
+  await openCoordinatesMenu(page)
+  await page.getByRole('button', { name: 'Pick', exact: true }).click()
+}
+
+export async function startRange (page) {
+  await openCoordinatesMenu(page)
+  await page.getByRole('button', { name: 'Pick range', exact: true }).click()
+}
+
+// A new grid with a framed inner grid inset in it, with the coordinates on.
+export async function openNumberedInsetBoard (browser, board) {
+  const opened = await openSolvePage(browser, await linkFromNewBoard(browser, insetFrameBoardInPage, board), { served: true })
+  await flipSettingsSwitch(opened.page, SWITCH)
+  return opened
+}
+
+// A 9 by 9 board with the corner name on and the Sudoku tool picked.
+export async function openCornerNamed (browser) {
+  const opened = await openNineByNine(browser)
+  await flipSettingsSwitch(opened.page, CORNER_SWITCH)
+  await useTool(opened.page, SELECT_TOOL)
+  return opened
+}
+
+// Selects `cells`, each [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
+export const selectCells = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)

@@ -152,7 +152,6 @@ const SOLVE_LIVE_FILES_READING_PU = [
   'live/board-coordinates-grids.live.mjs',
   'live/board-coordinates-inner.live.mjs',
   'live/board-coordinates-selection.live.mjs',
-  'live/board-coordinates-typical.live.mjs',
   'live/board-zoom.live.mjs',
   'live/change-size.live.mjs',
   'live/chip-click.live.mjs',

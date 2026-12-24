@@ -6,7 +6,7 @@ import { describe, it } from 'node:test'
 import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu } from './board-coordinates.mjs'
+import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -111,11 +111,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     }
   }
 
-  const openBoard = async (options) => {
-    const { context, page } = await openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, options), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    return { context, page }
-  }
+  const openBoard = (options) => openNumberedInsetBoard(browser(), options)
 
   // Penpa+'s cell ids on the 11 x 11 boards below: `row * NX0 + column`, the grid proper starting two cells in (see `insetFrameBoardInPage`'s margin).
   const NX0 = 15
@@ -418,10 +414,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const cellAt = cellOf(COLUMNS)
   const press = pressOf(cellAt)
   const texts = textsOf
-  const startPick = async (page) => {
-    await openCoordinatesMenu(page)
-    await page.getByRole('button', { name: 'Pick', exact: true }).click()
-  }
   const selectionOf = (page) => page.evaluate(() => ({ cursor: engine.getFocusRect()?.cell, selection: readEngineState().selection }))
   const history = (page) => page.evaluate(() => engine.getState().historyLength)
 
@@ -546,10 +538,6 @@ describe('Pick range, the labelled cells (#697)', () => {
   const labels = (page) => page.evaluate(labelsInPage)
   const texts = textsOf
   const openMenu = openCoordinatesMenu
-  const startRange = async (page) => {
-    await openMenu(page)
-    await page.getByRole('button', { name: 'Pick range', exact: true }).click()
-  }
   const stored = (page, prefix) => page.evaluate((p) => Object.keys(localStorage).filter((k) => k.startsWith(p)), prefix)
   const inPickMode = (page) => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
 

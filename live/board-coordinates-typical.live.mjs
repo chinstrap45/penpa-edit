@@ -2,22 +2,17 @@
 // are in the other board-coordinates live files, the nightly tier's (`live/run-live.mjs`). The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it, afterEach } from 'node:test'
-import { useBrowser, linkFromNewBoard, solveLinkOfImport, insetFrameBoardInPage, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting } from './page.mjs'
+import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { SWITCH, CORNER_SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, numbers, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button } from './board-coordinates.mjs'
+import { SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
 const KEYS = COORDINATE_KEYS
 
-// The solve link of "Surf/Masu-No-Mura Permaculture" (#702): a 12 x 12 grid in a canvas of 16 x 18 cells, `pu.space` [0, 3, 0, 0], whose saved
-// cell list holds a 12th row inside that bottom space (Box mode put a row of cells back), the one with two 4 clues. Its path is relative.
-const BOXED_SPACE_LINK = '?m=solve&p=5VZtb9s4DP6eXyEYGLBhamc7TpoYuB3St73c2nVri94SFIXqKIk628rJctKm2H77KNpJZCctbsB9OzhW5EcU+ZCiSWf/5Exx6vnUC2izQ13qwRV0A9rac2ngN/F2y+tC6JiH5DxXozcnLMt3TuXOSa4YOeMqYVEe6xyU9XI9kSokFxNO9qX8Tq4eVELpoZiJISca0LESQyJSLYmeSyIVyI9lyuL4gUQyTXmk+ZAAL5a98A+ITDmRIzKfiGhCRjKO5TxDDkTlMc8IS4eoVcKgamLvgSU5lQRZovjuC/8QfmY/eDJhQCmTCScRj+OMZDls1hOmCWcwW7MZK5lPDY3MbBmW4iIzUEnQcIDVKVAaixlPicx1Zrsckh6JBQhnfJzwVBPFp4pnMAMnjJaduRHPtGJiPNFkyvTEKAY2McRCY7TQsAmLcZuRVMKOih44g9Ss3yqWRhMMoCI8HU4lRHyXfJWaaSHTIm6Kj2JwsHhWnEzhIIUGh3fJQZyDJxFLU6nJLboGji8t8xlXD88dnSGep5VogYBmAizxexZp2GECF4EZo9QEacbgYX3WllsYW7HorwJtTJRHaZ/xtiOFLDMHChyrhzeSKinO7hkvjK+pJP69D3TGECdz5kBJKA7Chb6nYoWbRToUEdNFFmQ5WFw7gNljHlaBKmxkJM9EOsall5B28KIEr0rWQ8GWVNnwjkUmj8yLBKImlLvk5cUEKCbsAUwDUuZfSX4pZrwQmCbIEXJsKZFn4EkCr7KYxnxljaQcUvJW5gpzT2hM/RTjlacmWjKN+O4r+vn4mI5YnHH68dvk04HszQ97f886ut/33rn5B/fq7vju9dfkrw+iqbzj087ZydmJ8Me99wf7X9pHr9tneXap+exL4u3fXfYvRmdX467/cHTaDxb9z27rY3/0Zta7/KMxcCnWpevGwPEc6vhwe871TyfLh/J77vwcOE2Hdq8bj4uv4ePiJhxc/6CLy/W0s56eh48wnoaPTrPrhLjRQ23UCdwa0PLqAG5prYF2xwDuGtjDLUBwBfgGANZLoNM0QNsC2nUJtGIBXdRh8fDculbPbdURDxGLrOfVFXs+ulxBgpoDXlCPghfsGSSwEdRsI23UY1vfq4fXK2Jj2+ps7OqiF5Zm30U9FQR3WZp9DxFbxsOTWiGQAx5mwjfIBL9pXPSpEwkVxfzm/BzEzKamIbgFD4yyOg7KjlGlj+MF5BtdNHE8xNHFsYXjp8IsRROgCf4pqvVh6xEquMLxAMcAxzZu3TOJ3GgMmgH2782r9T/DvTbd8Z7/QeWA6uBkMr7J4GMAKukN9iUnLOqXveKEWuUllObJLVcVqVjKqWnsWxQslyqgGKcS+se2JQPy4fgpVWbJJlNoupVqWKM0hw5R9QS/9CpQkaoVSCtReWZKyXkFSeCjpALcMg1fhdlETKuaoDFVCWhWpci+s5q1ZB2NHw3n3sF70KTwdWoKeTdc9OjiXVGdlhWfLr5AJT8Jl4XflPOB41Af3ygUNdOj9fRqtX5QFjoX5qflHKbfYFp9vRdn4WBxQR1jbh+3m6mTyBnwLeiY50gmt+DRwLFiUqyU5FY2HOywkYwlxMTow1rR2+pJd+1Jc+2JmRaemNkWT4yDlief/mtHsL1udaQ4O+83Wy+2vLdl33TXzfdtWcQRKrrtn3aTQyG7YWw2uUK33dKKdmXrKVqupadsISvEbg+/W9f/ZQG/L+uRVM+UpPViHd5SmQB9pjhZq9vwJ+qQtVrHN6qOIbtZeADdUnsArZcfgDYrEIAbRQiwJ+qQ0VovRYZVvRoZUxsFyZiya9LguvEL&a=PZNRksMwCEPv0u9+2EY29lk6e/9rrISVzGSMSuChJPT3+/TWPl+eUSfqXHUenb10zzq3ztHrHHVWVxQhKh9FiFln9UZ1ofSsrlldsypnVc57t6asyqzKrOrNImd17SLs8naKcFQzmmpG093RRBhdrkavfK98F2HUs5TNchn6Cd2BclBuqrVclr1yV+aWaEvDUyVlKdWWurultjq2PB2VnPj8fX+8PtHON8b8ChG9U+fVzAW6dTK/rTf1sWZvtKsZI1zPGDGsBznuDfaGe6UnrMmBOYwxlzU5MIcxENbBGnPIjmUOeTH9LIyR9kNeTD8XY0z7YYx8eulh2QNjpD0szl2eK53uZe6dyzmxzU/mH6b0tk/yIp8aejhmkhf51NDDsf/N+odJjeb3QF4c+2REs89DD8c11GjuZe6dRXacp57MfuvFRrs1iujXDxqYv35KjztXOYz7bjX/mQXuz8uU9i6JhzCHDMT1IAaG6xkx7IER3hMx4O8uBqbnkoHpXu7SWy/tvQL3B96f0t4B5eAdEBveJUx6e/jSyz45B8v1ZCP9HrhXL1M6PYtseAfERvrZycNyPePLJA/eVUX4u4uH/dRwrr+7ePB+KsLfXX1vvXaDe3A1mVVz//S6/v4B'
-
 describe('the gutter bands behind labels slid over the board (#632)', () => {
-  const SURFACE = { mode: 'surface', submode: null }
   const openZoomed = async () => {
     const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
     await flipSettingsSwitch(opened.page, SWITCH)
@@ -146,32 +141,24 @@ describe('the dividers between crowded labels (#706)', () => {
 })
 
 describe('a grid whose cells reach into its blank space (#702)', () => {
-  it('numbers all 12 rows of the reported puzzle, the 12th on the row of cells with the two 4 clues', async () => {
-    const { context, page } = await openSolvePage(browser(), BOXED_SPACE_LINK, { served: true })
+  it('numbers the row of cells put back into the bottom blank space', async () => {
+    const link = await boardLink({ columns: 7, rows: 8, space: [0, 2, 0, 0], added: ['b'] })
+    const { context, page } = await openSolvePage(browser(), link, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await assertNumbersPenpasLines(page)
-    const labels = await page.evaluate(labelsInPage)
-    assert.deepEqual(own(labels, 'row', 'start').map((l) => l.text), numbers(12), 'rows 1 to 12')
-    assert.deepEqual(own(labels, 'column', 'start').map((l) => l.text), numbers(12), 'columns 1 to 12')
-    const clues = await page.evaluate(() => {
-      const lastRow = Math.floor(Math.max(...pu.centerlist) / pu.nx0)
-      return Object.keys(pu.pu_q.number).filter((id) => Math.floor(id / pu.nx0) === lastRow).map((id) => pu.pu_q.number[id][0])
-    })
-    assert.deepEqual(clues, ['4', '4'], 'the last row of cells holds the two 4 clues')
+    assert.deepEqual(await textsOf(page, 'row'), range(1, 7), 'the six rows of the grid and the one put back')
     await context.close()
   })
 })
 
 describe('"Number the inner grid only" on a framed grid (#348)', () => {
   const SIDES = ['start', 'end']
-  const texts = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
-  const oneToNine = Array.from({ length: 9 }, (_, i) => String(i + 1))
 
   it('numbers the framed grid 1 to 9 on all four sides, with no number on the clue margin', async () => {
     const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const labels = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => ({ text: n.textContent, axis: n.dataset.axis, side: n.dataset.side })))
-    for (const axis of ['column', 'row']) for (const side of SIDES) assert.deepEqual(texts(labels, axis, side), oneToNine, `${axis} labels on the ${side} side`)
+    for (const axis of ['column', 'row']) for (const side of SIDES) assert.deepEqual(own(labels, axis, side).map((l) => l.text), range(1, 9), `${axis} labels on the ${side} side`)
     await context.close()
   })
 })
@@ -194,14 +181,8 @@ describe('the labels of a zoomed and scrolled board', () => {
 })
 
 describe('"Crop a blank border" (#502, #508)', () => {
-  const openBoard = async (options) => {
-    const { context, page } = await openSolvePage(browser(), await linkFromNewBoard(browser(), insetFrameBoardInPage, options), { served: true })
-    await flipSettingsSwitch(page, SWITCH)
-    return { context, page }
-  }
-
   it('"Crop a blank border" is on at first, and turning it off shows the whole canvas with its ring and refits at once (#508)', async () => {
-    const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
+    const { context, page } = await openNumberedInsetBoard(browser(), { columns: 11, rows: 11, ring: 1 })
     const cropped = await page.evaluate(boardBoxesInPage)
     assert.ok(isCropped(cropped), 'the empty ring is cropped by default')
     await openSettings(page)
@@ -225,11 +206,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696, #698)', () => {
   const open = (options = {}, storage = PICK_ON) => openInsetBoard(browser(), { columns: 7, rows: 7, ring: 1, clue: true, ...options }, storage)
   const press = pressOf(cellOf(7))
   const texts = textsOf
-  const startPick = async (page) => {
-    await openCoordinatesMenu(page)
-    await page.getByRole('button', { name: 'Pick', exact: true }).click()
-  }
-
   it('makes the pressed cell row 1, column 1 with the inner grid only on: rows and columns before it read 0, -1, and the ring is labelled', async () => {
     const { context, page } = await open()
     assert.deepEqual(await texts(page, 'column'), range(1, 5), 'the inner grid is numbered 1 to 5 before the pick')
@@ -258,11 +234,6 @@ describe('Pick range, the labelled cells (#697)', () => {
   const press = pressOf(cellOf(12))
   const labels = (page) => page.evaluate(labelsInPage)
   const texts = textsOf
-  const startRange = async (page) => {
-    await openCoordinatesMenu(page)
-    await page.getByRole('button', { name: 'Pick range', exact: true }).click()
-  }
-
   it('leaves columns 10 to 12 with no top or bottom label for a range of r1c1 to r9c9, every other label and the gutter where they were', async () => {
     const { context, page } = await open()
     const before = await labels(page)
@@ -284,20 +255,8 @@ describe('Pick range, the labelled cells (#697)', () => {
 })
 
 describe('the selection band behind the labels (#527)', () => {
-  const SURFACE = { mode: 'surface', submode: null }
-  const openNineByNine = async () => {
-    const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
-    await flipSettingsSwitch(opened.page, SWITCH)
-    return opened
-  }
-  // Clicks the cell with the Sudoku tool, which selects it.
-  const selectCell = async (page, column, row) => {
-    await useTool(page, SELECT_TOOL)
-    await press(page, await cellPoint(page, column, row))
-  }
-
   it('bands the selected cell\'s column and row labels on all four sides, and moves with the selection', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNineByNine(browser())
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'no band before anything is selected')
     await selectCell(page, 5, 3)
     assert.deepEqual(await bandedAs(page, labelNames(5, 3)), labelNames(5, 3))
@@ -307,7 +266,7 @@ describe('the selection band behind the labels (#527)', () => {
   })
 
   it('bands the row and column of the cell pressed, until the next press moves it', async () => {
-    const { context, page } = await openNineByNine()
+    const { context, page } = await openNineByNine(browser())
     await useTool(page, SURFACE)
     assert.deepEqual(await page.evaluate(bandedInPage), [], 'nothing before a press')
     await press(page, await cellPoint(page, 5, 3))
@@ -319,32 +278,12 @@ describe('the selection band behind the labels (#527)', () => {
 })
 
 describe('the corner name of the selected cells (#699)', () => {
-  // Cells as [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
-  const select = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
-  const open = async () => {
-    const opened = await openSolvePage(browser(), await boardLink({ columns: 9, rows: 9 }), { served: true })
-    await flipSettingsSwitch(opened.page, SWITCH)
-    await flipSettingsSwitch(opened.page, CORNER_SWITCH)
-    await useTool(opened.page, SELECT_TOOL)
-    return opened
-  }
-
-  it('names one cell, and two or more cells by their count, whatever their shape', async () => {
-    const { context, page } = await open()
-    const all = Array.from({ length: 81 }, (_, i) => [(i % 9) + 1, Math.floor(i / 9) + 1])
-    await select(page, [[5, 3]])
+  it('names one cell by its row and column, and two by their count', async () => {
+    const { context, page } = await openCornerNamed(browser())
+    await selectCells(page, [[5, 3]])
     await named(page, 'r3c5')
-    for (const [cells, expected] of [
-      [[[5, 3], [6, 3]], '2 cells'],
-      [[[5, 3], [6, 3], [7, 3]], '3 cells'],
-      [[[5, 3], [5, 5], [5, 7]], '3 cells'],
-      [[[2, 3], [2, 7], [6, 7]], '3 cells'],
-      [all.slice(0, 12), '12 cells'],
-      [all, '81 cells']
-    ]) {
-      await select(page, cells)
-      await named(page, expected)
-    }
+    await selectCells(page, [[5, 3], [6, 3]])
+    await named(page, '2 cells')
     await context.close()
   })
 })

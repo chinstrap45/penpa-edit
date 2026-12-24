@@ -74,7 +74,7 @@ describe('chooseLiveFiles', () => {
     })
   }
 
-  it('runs the full set when a change holds an input of the fuzz after another input of the engine side', () => {
+  it('runs every file but the nightly tier\'s when a change holds an input of the fuzz after another input of the engine side', () => {
     const { files, reason } = choose(['docs/js/progress_autosave.js', 'docs/js/class_p.js'])
     assert.deepEqual(files, PER_PR)
     assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side: every live file but the nightly tier's/)
@@ -230,9 +230,11 @@ describe('NIGHTLY_FILES', () => {
     git('commit', '-q', '-m', 'ui fuzz')
     assert.ok(list(dir).lines.includes(UI_FUZZ_FILE))
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    writeFileSync(join(dir, UI_FUZZ_FILE), '// two\n')
+    writeFileSync(join(dir, UI_FUZZ_FILE), 'void 2\n')
     assert.deepEqual(list(dir, '--base', 'dev').lines, [ENGINE, PINS, UI])
-    assert.deepEqual(list(dir, '--base', 'dev', '--local').lines, [])
+    const local = list(dir, '--base', 'dev', '--local')
+    assert.deepEqual(local.lines, [])
+    assert.ok(local.said.includes(`run neither here nor by the PR, so run by hand: ${UI_FUZZ_FILE}`), local.said)
   })
 })
 
@@ -352,7 +354,7 @@ describe('node live/run-live.mjs', () => {
     assert.match(said, /change detection failed .*missing\.mjs.*: the full set/)
   })
 
-  it('runs the full set for an edit to a script the page loads, and names it', () => {
+  it('takes an edit to a script the page loads as an input of the engine side, and names it', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/class_p.js'), 'void 2\n')
     const { lines, said } = list(dir, '--base', 'dev')

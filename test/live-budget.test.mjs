@@ -34,8 +34,9 @@ describe('the per-PR live time budget', () => {
   })
 
   it('fails one second over, saying how to get back under', () => {
-    assert.match(overBudget(['a', 'b'], ['a', 'b'], { a: BUDGET_SECONDS, b: 1 }),
-      /sum to 3701 s, over the 3700 s budget: move a file to NIGHTLY_FILES .*move a check to Node, or raise .* Chris/)
+    const said = overBudget(['a', 'b'], ['a', 'b'], { a: BUDGET_SECONDS, b: 1 })
+    assert.ok(said.includes(`sum to ${BUDGET_SECONDS + 1} s, over the ${BUDGET_SECONDS} s budget`), said)
+    assert.match(said, /move a file to NIGHTLY_FILES .*move a check to Node, or raise .* Chris/)
   })
 
   it('fails on a live file with no entry, one outside the PR set too', () => {

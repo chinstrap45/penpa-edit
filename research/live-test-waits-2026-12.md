@@ -59,3 +59,16 @@ rest. What it justified: two harness fixes, and two tickets. Spec #968, phase 3.
   `reset-layout`.
 - **For the per-PR budget (#968, phase 5):** the PR set's seconds in `file-seconds.json` went from 3221 to 4811 and the full set's
   from 4571 to 6552, with load and the suite's growth both in that. The budget's constant should not be set from one loaded run.
+
+## Phase 4: UI logic checks moved to Node (#976)
+
+`file-seconds.json` for the files whose tests moved, before (`435643a6`, the #975 run) and after (the #974 and finish runs; the
+box's load differed between runs).
+
+| file | before | after |
+|---|---|---|
+| `pins.live.mjs` | 82 | 48 |
+| `pin-presets.live.mjs` | 84 | 57 |
+| `desk.live.mjs` | 15 | 9 |
+| `added-card.live.mjs` | 31 | 19 |
+| `board-coordinates-inner.live.mjs` (nightly tier) | 179 | 112 |

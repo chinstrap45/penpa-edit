@@ -73,7 +73,7 @@
     return button
   }
 
-  // For test/pin-presets.test.mjs, which reads the sets with no page.
+  // Exported to be read with no page.
   window.pinPresets = { BUILT_IN }
 
   onDeskReady(({ cards }) => {

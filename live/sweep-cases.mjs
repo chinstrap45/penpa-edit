@@ -13,9 +13,8 @@ export const LAPTOP = SIDE_SIZES[1]
 export const HUGE = SIDE_SIZES[4]
 
 // The one window size a PR checks: the laptop's.
-export const TYPICAL_WINDOW = { width: 1366, height: 768 }
-export const TYPICAL_LAPTOP = TYPICAL_WINDOW
-export const TYPICAL_SIDE = { id: 'sudoku-9x9', size: SIDE_SIZES[1] }
+export const TYPICAL_WINDOW = LAPTOP
+export const TYPICAL_SIDE = { id: 'sudoku-9x9', size: LAPTOP }
 
 // The floor of each gallery puzzle's cell size, per size above. A row is the size drawn while the right column was never narrower than
 // unfitted, except `large`'s, which is the size the fitted columns drew when it joined: it catches a later shrink only.

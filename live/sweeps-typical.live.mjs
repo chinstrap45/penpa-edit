@@ -8,7 +8,7 @@ import { contrastViolations, openIn } from './contrast.mjs'
 import { assertOpensEntry, IDS, openReview } from './gallery-page.mjs'
 import { GALLERY_FILE, galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
 import { LONG_RULES_PUZZLE, openSolvePage, useBrowser } from './page.mjs'
-import { CELL_FLOORS, itFitsSideColumns, itKeepsControlsClearOfHeading, itShowsWholeBoard, linkFor, SIDE_SIZES, TYPICAL_LAPTOP, TYPICAL_SIDE, TYPICAL_WINDOW } from './sweep-cases.mjs'
+import { CELL_FLOORS, itFitsSideColumns, itKeepsControlsClearOfHeading, itShowsWholeBoard, linkFor, SIDE_SIZES, TYPICAL_SIDE, TYPICAL_WINDOW } from './sweep-cases.mjs'
 
 const browser = useBrowser()
 
@@ -23,7 +23,7 @@ describe('a typical window', () => {
 
   itFitsSideColumns(browser, TYPICAL_SIDE.id, TYPICAL_SIDE.size, CELL_FLOORS[TYPICAL_SIDE.id][SIDE_SIZES.indexOf(TYPICAL_SIDE.size)])
   itShowsWholeBoard((viewport) => open(LONG_RULES_PUZZLE, viewport), TYPICAL_WINDOW)
-  itKeepsControlsClearOfHeading(open, TYPICAL_LAPTOP)
+  itKeepsControlsClearOfHeading(open, TYPICAL_WINDOW)
 })
 
 describe('the review page', () => {
