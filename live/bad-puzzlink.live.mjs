@@ -46,7 +46,7 @@ const boardState = (page) => page.evaluate(() => ({
   gridSpace: ['nb_space1', 'nb_space2', 'nb_space3', 'nb_space4'].map((id) => document.getElementById(id).value),
   canvas: [pu.canvas.width, pu.canvas.height],
   tabSettings: UserSettings.tab_settings,
-  source: document.getElementById('saveinfosource').value
+  source: pu.share_info.source
 }))
 
 describe('a failed puzz.link import', () => {

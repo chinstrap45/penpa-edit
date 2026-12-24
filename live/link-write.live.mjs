@@ -16,11 +16,12 @@ const SHADED_CELL = 3
 const TYPED_DIGIT = '3'
 // The header escapes comma, &, = and a line break in a link.
 const HEADER = {
-  saveinfotitle: 'Title, 1 = 2',
-  saveinfoauthor: 'Setter, A=B 5%',
-  saveinfosource: 'https://example.test/?a=1&b=2',
-  saveinforules: 'Rule 1\nline2, x=y',
-  saveinfosolver: 'Solver, C'
+  title: 'Title, 1 = 2',
+  author: 'Setter, A=B 5%',
+  source: 'https://example.test/?a=1&b=2',
+  rules: 'Rule 1\nline2, x=y',
+  message: 'Well done, A & B = 1\nbye',
+  solver: 'Solver, C'
 }
 const ANSWER_CHECK_BOX = 'sol_surface'
 
@@ -42,7 +43,12 @@ function writeLinksInPage ({ cells, header, box, writers, digit }) {
   pu.pu_q.number[pu.centerlist[cells.given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[cells.answer]] = [2, 2, '1']
   pu.pu_q.surface[pu.centerlist[cells.shaded]] = 1
-  for (const [id, value] of Object.entries(header)) document.getElementById(id).value = value
+  // Upstream keeps these in the Share form's boxes, the fork on Puzzle.
+  if (pu.share_info) {
+    Object.assign(pu.share_info, header)
+  } else {
+    for (const [key, value] of Object.entries(header)) document.getElementById(key === 'message' ? 'custom_message' : `saveinfo${key}`).value = value
+  }
   document.getElementById(box).checked = true
   pu.solution = pu.make_solution()
   pu.mmode = 'solve'

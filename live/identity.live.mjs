@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, SITE_NAME, useBrowser } from './page.mjs'
+import { AKARI_SOLVE, openPenpa, retitleInPage, SITE_NAME, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -68,7 +68,7 @@ describe('the puzzle title', () => {
   it('ends the tab title with the site name, not Penpa+', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     t.after(() => context.close())
-    const title = await page.evaluate(() => { document.getElementById('saveinfotitle').value = 'Mine'; update_title(); return document.title })
+    const title = await page.evaluate(retitleInPage, 'Mine')
     assert.equal(title, `Mine - ${SITE_NAME}`)
   })
 })

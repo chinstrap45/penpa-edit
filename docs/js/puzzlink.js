@@ -3048,7 +3048,7 @@ function decode_puzzlink(url) {
     pu.redraw();
 
     // Set the Source
-    document.getElementById("saveinfosource").value = url;
+    pu.share_info.source = url; // caneff: the Share fields are on Puzzle (#915)
     // Set the tags
     set_genre_tags(pu.user_tags);
 }

@@ -1444,8 +1444,7 @@ function set_input_patterns() {
  * @returns {string} Filename composed from title and author.
  */
 function get_filename_base() {
-    let title = document.getElementById("saveinfotitle").value;
-    let author = document.getElementById("saveinfoauthor").value;
+    let { title, author } = pu.share_info;
     let name = 'penpa-' + author + '-' + title;
     // Clean the filename by removing spaces and disallowed characters
     return name.replace(filename_bad_chars, '-').replace(/\s+/g, '-').replace(/-{2,}/gu, '-');
@@ -1745,7 +1744,7 @@ function savetext_download() {
         fileExt = "url";
         mimeType = "application/internet-shortcut";
     } else if (isDesktop) {
-        var puzTitle = document.getElementById("saveinfotitle").value;
+        var puzTitle = pu.share_info.title;
         // NB: There's a Link type in the spec for .desktop files but I guess most Linux distros don't support it, so I have this file
         // writing those options as comments that can be changed by the user if they want.
         fileContents = "#!/usr/bin/env xdg-open\n# To make this shortcut work, you may need to set the file as executable and then right-click and \"Allow Launching\"\n[Desktop Entry]\nVersion=1.0\nTerminal=false\nName=" + puzTitle + "\nIcon=text-html\n# If your distribution supports Link type, use these:\n#Type=Link\n#URL=" + urlText + "\nType=Application\nExec=xdg-open " + urlText;
@@ -2056,29 +2055,30 @@ async function load(urlParam, type = 'url', origurl = null) {
             document.getElementById("nb_penrose2_sl").value = rtext_para[12];
         }
     }
+    make_class(rtext_para[0], 'url');
+
     if (rtext_para[15]) {
         let ptitle = rtext_para[15].replace(/^Title\:\s/, '');
         if (ptitle !== "Title: ") {
             // caneff: the field holds the text as typed; the page shows it with textContent (#21)
-            document.getElementById("saveinfotitle").value = HEADER_TEXT.line.decode(ptitle);
+            pu.share_info.title = HEADER_TEXT.line.decode(ptitle);
         }
     }
     if (rtext_para[16]) {
         let pauthor = rtext_para[16].replace(/^Author\:\s/, '');
         if (pauthor != "") {
-            document.getElementById("saveinfoauthor").value = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
+            pu.share_info.author = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
         }
     }
     if (rtext_para[17] && rtext_para[17] !== "") {
         psource = HEADER_TEXT.line.decode(rtext_para[17]); // caneff: it reaches only a field value and an href attribute, never HTML (#21)
         set_source_href(document.getElementById("puzzlesourcelink"), psource); // caneff: no javascript: link (#11)
         document.getElementById("puzzlesource").innerHTML = "Source";
-        document.getElementById("saveinfosource").value = psource;
+        pu.share_info.source = psource;
     }
 
     update_title();
 
-    make_class(rtext_para[0], 'url');
     panel_pu = new Panel();
 
     // Check if Replay exist
@@ -2095,7 +2095,7 @@ async function load(urlParam, type = 'url', origurl = null) {
         let rules_text = HEADER_TEXT.rules.decode(rtext_para[18]);
         pu.rules = header_text_to_html(rules_text);
         document.getElementById("ruletext").innerHTML = pu.rules;
-        document.getElementById("saveinforules").value = rules_text;
+        pu.share_info.rules = rules_text;
     }
 
     // Border button status
@@ -2133,7 +2133,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     if (rtext[18] && rtext[18] !== "") {
         let custom_message = rtext[18].replace(/%2C/g, ',').replace(/%2D/g, '<br>').replace(/%2E/g, '&').replace(/%2F/g, '=');
         if (custom_message != "false") {
-            document.getElementById("custom_message").value = custom_message;
+            pu.share_info.message = custom_message;
         }
     }
 
@@ -2205,7 +2205,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     // This is to add tags for the previously created URLs
     if (pu.user_tags.length === 0) {
         let wordsRegex = /([^\x00-\x7F]|\w)+/g;
-        let title = document.getElementById("saveinfotitle").value;
+        let title = pu.share_info.title;
         let title_words = title.match(wordsRegex);
         let allow_genres = ["arrow", "thermo", "even", "consecutive", "killer", "nonconsecutive"];
 
@@ -2674,11 +2674,11 @@ async function load(urlParam, type = 'url', origurl = null) {
             var qstr = JSON.parse(decrypt_data(paramArray.q));
             pu.puzzleinfo = qstr;
             let disptext = '';
-            if (document.getElementById("saveinfotitle").value) {
-                disptext += document.getElementById("saveinfotitle").value + ' | ';
+            if (pu.share_info.title) {
+                disptext += pu.share_info.title + ' | ';
             }
-            if (document.getElementById("saveinfoauthor").value) {
-                disptext += 'Author: ' + document.getElementById("saveinfoauthor").value + ' | ';
+            if (pu.share_info.author) {
+                disptext += 'Author: ' + pu.share_info.author + ' | ';
             }
             if (qstr.sname) {
                 disptext += 'Solver: ' + qstr.sname + ' | ';
@@ -3224,7 +3224,7 @@ function set_contestmode() {
     document.getElementById("tb_delete").style.display = "none";
     document.getElementById("mo_move_lb").classList.add('is_hidden');
     document.getElementById("puzzlesourcelink").style.display = "none";
-    let sourceUrl = document.getElementById("saveinfosource").value;
+    let sourceUrl = pu.share_info.source;
     // caneff: the Source never enters the HTML, where a quote in it could add an attribute (#11).
     document.getElementById("answer_key").innerHTML = PenpaText.get('contest_answer', '#');
     set_source_href(document.querySelector("#answer_key a"), sourceUrl);
@@ -3303,8 +3303,7 @@ function hide_element_by_id(s) {
 }
 
 function update_title() {
-    let title = document.getElementById("saveinfotitle").value;
-    let author = document.getElementById("saveinfoauthor").value;
+    let { title, author } = pu.share_info;
 
     document.getElementById("puzzletitle").textContent = title; // caneff: title and author are text (#21)
     document.getElementById("puzzleauthor").textContent = author; // caneff: see above (#21)

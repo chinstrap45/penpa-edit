@@ -2,7 +2,7 @@
 // The box is read by role and accessible name; the board it opens is read through `engine`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting } from './page.mjs'
+import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -202,7 +202,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
   const PZPRXS = 'https://pzprxs.vercel.app/p?nurikabe/5/5/1g2g3'
   const unsolvedRows = (page) => page.locator('.ui-unsolved-row')
 
-  const sourceOf = (page) => page.evaluate(() => document.getElementById('saveinfosource').value)
+  const sourceOf = (page) => page.evaluate(sourceInPage)
   const solveLinkOf = (page) => page.evaluate(() => location.hash)
 
   // Types a 7 in the board's middle cell and saves the progress.

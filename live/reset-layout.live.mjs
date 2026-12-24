@@ -28,7 +28,7 @@ function solveLinkInPage ({ cols, rows, rules }) {
   document.getElementById('nb_size1').value = cols
   document.getElementById('nb_size2').value = rows
   create_newboard()
-  document.getElementById('saveinforules').value = rules
+  pu.share_info.rules = rules
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))
 }
