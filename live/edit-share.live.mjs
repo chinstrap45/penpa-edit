@@ -3,7 +3,7 @@
 // Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
+import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
 import { answerCellInPage, answerKeysInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
@@ -115,7 +115,7 @@ describe('the Setter page\'s Share dialog', () => {
     const solve = await openSolvePage(browser(), hashOf(link))
     try {
       assert.deepEqual(await solve.page.evaluate(() => engine.getInfo()), { title: TITLE, author: AUTHOR, rules: RULES })
-      assert.equal(await solve.page.evaluate(() => pu.share_info.source), SOURCE)
+      assert.equal(await solve.page.evaluate(sourceInPage), SOURCE)
     } finally {
       await solve.context.close()
     }

@@ -2055,30 +2055,28 @@ async function load(urlParam, type = 'url', origurl = null) {
             document.getElementById("nb_penrose2_sl").value = rtext_para[12];
         }
     }
-    // The Share fields the link holds, kept until there is a puzzle to put them on.
-    const share_info = {};
+    make_class(rtext_para[0], 'url');
+
     if (rtext_para[15]) {
         let ptitle = rtext_para[15].replace(/^Title\:\s/, '');
         if (ptitle !== "Title: ") {
             // caneff: the field holds the text as typed; the page shows it with textContent (#21)
-            share_info.title = HEADER_TEXT.line.decode(ptitle);
+            pu.share_info.title = HEADER_TEXT.line.decode(ptitle);
         }
     }
     if (rtext_para[16]) {
         let pauthor = rtext_para[16].replace(/^Author\:\s/, '');
         if (pauthor != "") {
-            share_info.author = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
+            pu.share_info.author = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
         }
     }
     if (rtext_para[17] && rtext_para[17] !== "") {
         psource = HEADER_TEXT.line.decode(rtext_para[17]); // caneff: it reaches only a field value and an href attribute, never HTML (#21)
         set_source_href(document.getElementById("puzzlesourcelink"), psource); // caneff: no javascript: link (#11)
         document.getElementById("puzzlesource").innerHTML = "Source";
-        share_info.source = psource;
+        pu.share_info.source = psource;
     }
 
-    make_class(rtext_para[0], 'url');
-    Object.assign(pu.share_info, share_info);
     update_title();
 
     panel_pu = new Panel();

@@ -353,6 +353,14 @@ export function typeDigitInPage ({ index, digit }) {
   pu.redraw()
 }
 
+// Run in the page: what a live file on the solve page reads or writes of the Share fields, which `engine` has no call for.
+export const sourceInPage = () => pu.share_info.source
+export function retitleInPage (title) {
+  pu.share_info.title = title
+  update_title()
+  return document.title
+}
+
 export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
 
 // Runs in the page: presses a save-dialog button's handler (`savetext_solve`, `savetext_clone`, ...) with link

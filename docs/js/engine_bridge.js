@@ -1151,6 +1151,13 @@
   const LAYER_QA = { problem: 'pu_q', solution: 'pu_a' }
   // The puzzle's text fields, by the Bridge's names, which are also their keys in `pu.share_info`.
   const SHARE_FIELDS = ['title', 'author', 'source', 'rules', 'message']
+  // Outside scripts read the puzzle's text off these boxes (GLOSSARY.md, Public names), so the Bridge writes it there; nothing reads it back.
+  const SHARE_TEXT_BOXES = { title: 'saveinfotitle', author: 'saveinfoauthor', rules: 'saveinforules' }
+  function publishShareText () {
+    for (const [key, id] of Object.entries(SHARE_TEXT_BOXES)) {
+      document.getElementById(id).value = pu.share_info[key]
+    }
+  }
 
   function requireSetterPage (call) {
     if (!setterPage) {
@@ -1381,7 +1388,7 @@
     return typeof value === 'boolean' ? null : `${field.label} is on or off.`
   }
 
-  // Penpa+ keeps these fields across a new board, since it is the same document; a puzzle of its own starts without the last one's.
+  // A new Puzzle copies the last one's Share fields; a puzzle of its own starts without them.
   function resetPuzzleFields () {
     for (const key of SHARE_FIELDS) {
       pu.share_info[key] = ''
@@ -1512,6 +1519,7 @@
           throw new RangeError(`engine.setShareInfo: unknown field ${key}`)
         }
       }
+      publishShareText()
       return SavedPuzzles.keep()
     },
 
@@ -2314,6 +2322,7 @@
     // the id changes (GLOSSARY.md, Public names). A part this page lacks is skipped; live/public-names.live.mjs counts them.
     namePublicParts () {
       PUBLIC_PART_IDS.forEach((id) => document.getElementById(id)?.setAttribute('data-part', id))
+      publishShareText()
     },
 
     CELL_SIZE_RANGE,

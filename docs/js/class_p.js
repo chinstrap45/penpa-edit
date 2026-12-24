@@ -194,7 +194,7 @@ class Puzzle {
         this.undoredo_counter = 0;
         this.loop_counter = false;
         this.rules = "";
-        // caneff: the Share fields' text; a new puzzle keeps the last one's, as the form that held it did (#915)
+        // caneff: the Share fields' text (#915); a new puzzle keeps the last one's, since a new board is the same document
         this.share_info = { title: "", author: "", source: "", rules: "", message: "", solver: "", ...globalThis.pu?.share_info };
         this.gridmax = {
             'square': 100,
