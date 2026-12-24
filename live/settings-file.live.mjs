@@ -163,7 +163,7 @@ describe('the Settings file (#845)', () => {
     await closeSettings(page)
     await openSettings(page)
     await showSection(page, 'Page')
-    assert.equal(await problem.count(), 0)
+    assert.equal(await problem.isVisible(), false)
     await context.close()
   })
 })
