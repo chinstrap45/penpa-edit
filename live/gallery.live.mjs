@@ -1,65 +1,25 @@
 // The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` (a built one in `edit.html` when the
 // Setter page is picked) inside an iframe whose size the reviewer picks, with Previous / Next and the arrow keys stepping through the list and the puzzle,
 // page and size kept in the page's address.
+// Nightly tier (#973); the file's freshness and the first puzzle's own board are in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { GALLERY_FILE, galleryEntries, listedPuzzles, renderGalleryFile } from './gallery-puzzles.mjs'
-import { flipSettingsSwitch, labelsInPage, openPenpa, openSolvePage, useBrowser } from './page.mjs'
+import { assertOpensEntry, boardFrame, IDS, openReview, selectedId } from './gallery-page.mjs'
+import { galleryEntries, listedPuzzles } from './gallery-puzzles.mjs'
+import { flipSettingsSwitch, labelsInPage, openSolvePage, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
-const GALLERY_URL = new URL('../docs/gallery.html', import.meta.url).href
-
-const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules', 'large']
 const SIZES = { '1366x768': { width: 1366, height: 768 }, '1920x1080': { width: 1920, height: 1080 } }
-// Longer than a board takes to draw on a loaded box.
-const BOARD_MS = 15000
-const WINDOW = { viewport: { width: 1600, height: 900 } }
 const BUILT = ['long-rules', 'outside-clues', 'no-rules', 'large']
 const PAGES = { solve: 'solve.html', setter: 'edit.html' }
 // A side-15 Hexagon grid, as Penpa+'s New grid makes it.
 const LARGE_CELLS = 631
 
-const open = (query = '') => openPenpa(browser(), query, {
-  url: GALLERY_URL,
-  contextOptions: WINDOW,
-  ready: () => document.querySelectorAll('#puzzle-list [data-id]').length > 0
-})
-
-async function boardFrame (page, id) {
-  const frame = await (await page.locator('#stage iframe').elementHandle()).contentFrame()
-  try {
-    await page.frameLocator('#stage iframe').getByRole('region', { name: 'Board' }).waitFor({ timeout: BOARD_MS })
-    await frame.evaluate(() => engine.ready)
-  } catch (e) {
-    throw new Error(`${id}: its board did not load: ${e.message}`, { cause: e })
-  }
-  return frame
-}
-
-const puzzleOf = (frame) => frame.evaluate(() => ({ nx: pu.nx, ny: pu.ny, setter: JSON.stringify(pu.pu_q) }))
-
-// The puzzle `entry`'s link opens on `solve.html` by itself, outside the review page, so a puzzle of the same grid type
-// opened in its place does not pass.
-async function directPuzzle (entry) {
-  const { context, page } = await openSolvePage(browser(), entry.link)
-  try {
-    return await puzzleOf(page)
-  } finally {
-    await context.close()
-  }
-}
-
-const selectedId = (page) => page.locator('#puzzle-list [aria-current="true"]').getAttribute('data-id')
+const open = (query) => openReview(browser(), query)
 const frameBox = (page) => page.locator('#stage iframe').evaluate((el) => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height }))
 
 describe('the review page', () => {
-  it('lists the puzzles the ticket names, from a file the generator writes', async () => {
-    assert.deepEqual(listedPuzzles().map((p) => p.id), IDS)
-    assert.equal(readFileSync(GALLERY_FILE, 'utf8'), renderGalleryFile(await galleryEntries(browser())), 'run `node live/generate-gallery.mjs`')
-  })
-
   it('opens the first puzzle and puts the puzzle and size in the address', async () => {
     const { page } = await open()
     assert.equal(await selectedId(page), IDS[0])
@@ -67,13 +27,6 @@ describe('the review page', () => {
     const params = new URL(page.url()).searchParams
     assert.deepEqual([params.get('puzzle'), params.get('size')], [IDS[0], 'fill'])
   })
-
-  async function assertOpensEntry (page, entry) {
-    assert.equal(await selectedId(page), entry.id)
-    const frame = await boardFrame(page, entry.id)
-    assert.equal(await frame.evaluate(() => pu.gridtype), entry.gridtype, `${entry.id} loads a ${entry.gridtype} board`)
-    assert.deepEqual(await puzzleOf(frame), await directPuzzle(entry), `${entry.id} loads its own board`)
-  }
 
   const nextButton = (page) => page.getByRole('button', { name: 'Next', exact: true })
   const previousButton = (page) => page.getByRole('button', { name: 'Previous', exact: true })
@@ -90,11 +43,6 @@ describe('the review page', () => {
 
   const entryOf = (id) => listedPuzzles().find((entry) => entry.id === id)
 
-  it('loads the first puzzle\'s own board', async () => {
-    const { page } = await open()
-    await assertOpensEntry(page, entryOf(IDS[0]))
-  })
-
   // One test per puzzle, so each gets its own `--test-timeout` and a failure names its puzzle.
   for (const [i, id] of IDS.entries()) {
     if (i === 0) continue
@@ -104,7 +52,7 @@ describe('the review page', () => {
       assert.equal(await selectedId(page), before)
       await boardFrame(page, before)
       await nextButton(page).click()
-      await assertOpensEntry(page, entryOf(id))
+      await assertOpensEntry(browser(), page, entryOf(id))
     })
     it(`steps back to ${before} with Previous from ${id}`, async () => {
       const { page } = await open(`?puzzle=${id}`)

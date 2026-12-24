@@ -65,6 +65,8 @@ export const UI_FUZZ_FILE = 'live/ui-fuzz.live.mjs'
 // The nightly tier (#971): files only the full set holds. The UI fuzz's test tests the fuzz tool, not the page (#880).
 // The board-coordinates files are sweeps across sizes, ranges, grids and looks (#972); a PR runs one typical case per
 // feature, from `live/board-coordinates-typical.live.mjs`.
+// The viewport, gallery and contrast files are sweeps too (#973); a PR runs one case of each, from
+// `live/sweeps-typical.live.mjs`.
 export const NIGHTLY_FILES = [
   UI_FUZZ_FILE,
   'live/board-coordinates-bands.live.mjs',
@@ -72,7 +74,12 @@ export const NIGHTLY_FILES = [
   'live/board-coordinates-inner.live.mjs',
   'live/board-coordinates-selection.live.mjs',
   'live/board-coordinates-text-look.live.mjs',
-  'live/board-coordinates-top-bar-menu.live.mjs'
+  'live/board-coordinates-top-bar-menu.live.mjs',
+  'live/side-columns.live.mjs',
+  'live/desk-window-sizes.live.mjs',
+  'live/laptop-desk.live.mjs',
+  'live/gallery.live.mjs',
+  'live/axe-contrast.live.mjs'
 ]
 
 // The page scripts the fuzz reads itself: `class_p.js`, which it plants its bugs in, and `solve_forward.js`, which

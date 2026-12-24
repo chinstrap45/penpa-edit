@@ -15,7 +15,7 @@ import { RECORDINGS_DIR } from '../live/recordings.mjs'
 import { ENGINE, ENV, listedBy, PINS, scratchRepo, tree, UI } from './live-scratch.mjs'
 import { chooseLiveFiles, ENGINE_FILES, engineInputs, FUZZ_FILE, fuzzInputs, NIGHTLY_FILES, pageReach, partOf, SAFETY_NET_FILES, startOrder, UI_FUZZ_FILE, FILE_SECONDS_PATH, LIVE_GLOB } from '../live/run-live.mjs'
 
-const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/gallery.live.mjs']
+const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/tools.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
 // What each live file imports, itself included: A and B import live/shared.mjs, C imports test/other.mjs, D nothing.
 const [A, B, C, D] = SOLVE_UI_FILES
@@ -187,6 +187,13 @@ describe('NIGHTLY_FILES', () => {
     const typical = 'live/board-coordinates-typical.live.mjs'
     assert.ok(coordinates.includes(typical))
     assert.deepEqual(coordinates.filter((file) => !NIGHTLY_FILES.includes(file)), [typical])
+  })
+
+  it('holds the viewport, gallery and contrast sweeps, and not the typical cases\' file (#973)', () => {
+    for (const name of ['side-columns', 'desk-window-sizes', 'laptop-desk', 'gallery', 'axe-contrast']) {
+      assert.ok(NIGHTLY_FILES.includes(`live/${name}.live.mjs`), name)
+    }
+    assert.ok(!NIGHTLY_FILES.includes('live/sweeps-typical.live.mjs'))
   })
 
   it('names only live files that exist', () => {
