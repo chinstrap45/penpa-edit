@@ -132,9 +132,44 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     assert.equal(await savedSetting(page, 'rulesText'), 18, 'a setting that is not Penpa+\'s stays')
   })
 
+  it('has its own Help list, with no Try and no Penpa+ tip', async () => {
+    await openSettings(page)
+    const help = await showSection(page, 'Help')
+    assert.deepEqual(await help.getByRole('listitem').allTextContents(), [
+      'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
+      'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
+      'Mode lists every tool this grid has.',
+      'Problem and Solution pick the layer you draw on; Show solution lays the answer over the puzzle.',
+      'Share names the puzzle and copies its links; Test solve opens it on the solve page.',
+      'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
+    ])
+    await closeSettings(page)
+  })
+
+  it('keeps only the history and leave-the-page rows in Progress', async () => {
+    await openSettings(page)
+    const progress = await showSection(page, 'Progress')
+    assert.deepEqual(await progress.locator('wa-switch, wa-button').allTextContents(),
+      ['Save a copy to the browser history on every save', 'Ask before leaving the page'])
+    await closeSettings(page)
+  })
+
+  it('says what Clear saved settings leaves', async () => {
+    await openSettings(page)
+    const panel = await showSection(page, 'Setter')
+    await panel.getByRole('button', { name: 'Clear saved settings' }).click()
+    const question = page.locator('wa-dialog[label="Go back to the defaults?"]')
+    await page.getByRole('button', { name: 'Cancel' }).waitFor()
+    assert.equal(await question.evaluate((host) => [...host.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join('')),
+      'This removes the settings saved in this browser, for this page and the solve page, the saved Tab set included. Puzzles, progress, pin presets, theme, layout and this page\'s other settings stay.')
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Cancel' }).waitFor({ state: 'hidden' })
+    await closeSettings(page)
+  })
+
   it('lists the eight sections with Setter and Keyboard in place, and keeps About reachable in a short window', async () => {
     await openSettings(page)
-    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Board', 'Checking', 'Progress', 'Setter', 'Page', 'Keyboard', 'Help', 'About'])
+    assert.deepEqual(await page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Setter', 'Keyboard', 'Help', 'About'])
     await page.setViewportSize({ width: DESK_SIZE.viewport.width, height: 360 })
     await settleTo(() => page.evaluate(() => Math.round(document.querySelector('wa-dialog[open] .ui-set').getBoundingClientRect().height)), 252, '70vh in a short window')
     const aboutTab = page.getByRole('tab', { name: 'About', exact: true })
@@ -156,7 +191,7 @@ describe('the solve page beside the setter settings', () => {
       assert.equal(await barButton(solve.page, 'Tab set').count(), 0)
       assert.equal(await solve.page.evaluate(() => 'mousemiddle_button' in engine.getSettings()), false)
       await openSettings(solve.page)
-      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help', 'About'])
+      assert.deepEqual(await solve.page.getByRole('tab').allTextContents(), ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'Help', 'About'])
     } finally {
       await solve.context.close()
     }

@@ -2,7 +2,7 @@
 // while there is more to scroll, and a white Board card in the light theme.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
+import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, showSection, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, saveButton, savePreset } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('dialog', { name: `Welcome to ${SITE_NAME}` }).waitFor({ state: 'hidden' })
       const dialog = await openSettings(page)
       await animationsDone(page)
-      const on = dialog.locator('wa-switch').first()
+      const on = (await showSection(page, 'Board')).locator('wa-switch').first()
       await on.evaluate(async (node) => { node.checked = true; await node.updateComplete })
       await animationsDone(page)
       assert.equal((await styleOf(on, ['backgroundColor'], 'control')).backgroundColor, accent)

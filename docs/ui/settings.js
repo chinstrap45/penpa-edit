@@ -15,7 +15,7 @@
 
   const HELP = {
     secondcolor: 'The colour Surface uses for its second shading style.',
-    custom_colors_on: 'Adds your own colours to the colour pickers.',
+    custom_colors_on: 'Adds a colour picker to the Special, Shape and Cage tools.',
     mousemiddle_button: 'A middle click on the page goes from the Problem layer to the Solution layer and back.',
     ignore_line_style: 'A line of any colour counts as the answer\'s green line when the puzzle is checked.',
     auto_save_history: 'Keeps the puzzle in the browser\'s history list each time it is saved.'
@@ -37,8 +37,9 @@
     ['ignore_line_style', 'Any colour matches a green line'],
     ['starbattle_dots', 'Star battle dots', [[1, 'High range'], [2, 'Low range'], [3, 'Off']]]
   ]
+  // The Setter page keeps no solve progress to switch off or clear.
+  const SOLVE_PROGRESS_ROW = ['local_storage', 'Save progress in this browser']
   const PROGRESS_ROWS = [
-    ['local_storage', 'Save progress in this browser'],
     ['auto_save_history', 'Save a copy to the browser history on every save'],
     ['reload_button', 'Ask before leaving the page']
   ]
@@ -47,19 +48,26 @@
   const SETTER_ROWS = [['mousemiddle_button', 'Middle mouse button', [[1, 'Does nothing'], [2, 'Switches Problem / Solution']]]]
 
   // Saying only what differs from Penpa+'s page (Chris, 2026-11-23).
-  const TIPS = [
+  const SHARED_TIPS = [
     'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
     'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
-    'Mode lists every tool this grid has.',
+    'Mode lists every tool this grid has.'
+  ]
+  const SOLVE_TIPS = [
     'Try starts a trial. Keep or Discard it later.',
-    `Penpa+ opens this puzzle in Penpa+, which keeps its own progress; its Back to ${Identity.appOwner} button brings you back.`
+    'Penpa+ opens this puzzle in Penpa+, which keeps its own progress.'
+  ]
+  const SETTER_TIPS = [
+    'Problem and Solution pick the layer you draw on; Show solution lays the answer over the puzzle.',
+    'Share names the puzzle and copies its links; Test solve opens it on the solve page.',
+    'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
   ]
 
   const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
   const PENPA_LICENCE_URL = `${PENPA_URL}/blob/master/LICENSE`
   const CREDITS_URL = `${PENPA_URL}/blob/master/CREDITS.md`
   const ORIGINAL_URL = 'https://github.com/opt-pan/penpa-edit'
-  const ZWEGNER_URL = 'https://zwegner.github.io/penpa-edit/'
+  const ZWEGNER_URL = 'https://github.com/zwegner/penpa-edit'
   const FORK_URL = 'https://github.com/chinstrap45/penpa-edit'
   const DISCORD_URL = 'https://discord.com/users/184770560356646923'
   const SCRIPT_ENTRY_URL = 'https://chinstrap45.github.io/sudokupad-scripts/#penpa-redirect'
@@ -191,7 +199,7 @@
       const button = el('wa-button', { size: 's', variant: 'danger', appearance: 'outlined' }, ['Clear saved settings'])
       const confirm = confirmDialog({
         label: 'Go back to the defaults?',
-        text: 'This removes the settings saved in this browser, for this page, the solve page and Penpa+, the saved Tab set included. Puzzles, progress, theme and layout stay.',
+        text: 'This removes the settings saved in this browser, for this page and the solve page, the saved Tab set included. Puzzles, progress, pin presets, theme, layout and this page\'s other settings stay.',
         cancel: 'Cancel',
         confirm: 'Clear settings',
         onConfirm: () => {
@@ -257,7 +265,7 @@
     const colourField = (label, lookName) => {
       const picker = el('input', { type: 'color', 'aria-label': label })
       const state = el('span', { class: 'ui-colour-state' })
-      const reset = el('wa-button', { size: 's' }, ['Default'])
+      const reset = el('wa-button', { size: 's' }, ['Default', el('span', { class: 'ui-sr-only' }, [` ${label}`])])
       const show = () => {
         picker.value = pickerColour(lookName)
         state.textContent = lookStateName(lookName)
@@ -326,7 +334,7 @@
       el('div', { class: 'ui-setting ui-setting-buttons' }, [sheetButton])]
 
     const helpRows = [el('div', { class: 'ui-setting ui-setting-buttons' }, [welcomeButton]),
-      el('ul', { class: 'ui-set-tips' }, TIPS.map((tip) => el('li', {}, [tip])))]
+      el('ul', { class: 'ui-set-tips' }, [...SHARED_TIPS, ...(engine.isSetterPage ? SETTER_TIPS : SOLVE_TIPS)].map((tip) => el('li', {}, [tip])))]
 
     const pageRows = [el('div', { class: 'ui-setting' }, [theme]),
       el('div', { class: 'ui-setting' }, [brightness]),
@@ -348,12 +356,15 @@
       el('p', {}, ['Questions, bugs or suggestions? Message me on Discord: ', newTabLink(DISCORD_URL, '@ChinStrap')]),
       el('p', {}, ['Opening Penpa+ links here: ', newTabLink(SCRIPT_ENTRY_URL, 'the Redirect script')])])
 
+    const progressRows = engine.isSetterPage
+      ? PROGRESS_ROWS.map(control)
+      : [control(SOLVE_PROGRESS_ROW), ...PROGRESS_ROWS.map(control), clearRow]
     const sections = sectionTabs([
+      ['Page', pageRows],
       ['Board', BOARD_ROWS.map(control)],
       ['Checking', CHECKING_ROWS.map(control)],
-      ['Progress', [...PROGRESS_ROWS.map(control), clearRow]],
+      ['Progress', progressRows],
       ...(setter ? [['Setter', setter.rows]] : []),
-      ['Page', pageRows],
       ['Keyboard', keyboardRows],
       ['Help', helpRows],
       ['About', [about, contact]]])

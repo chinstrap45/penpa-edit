@@ -4,7 +4,7 @@
 // https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, SITE_NAME, storedSolveProgress } from './page.mjs'
+import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, storedSolveProgress } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 import { settleTo } from './settle.mjs'
@@ -132,14 +132,14 @@ describe('engine.getSettings and engine.setSetting', () => {
   }
 })
 
-const SECTIONS = ['Board', 'Checking', 'Progress', 'Page', 'Keyboard', 'Help', 'About']
+const SECTIONS = ['Page', 'Board', 'Checking', 'Progress', 'Keyboard', 'Help', 'About']
 const LAPTOP = { width: 1366, height: 768 }
 const HELP_TIPS = [
   'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.',
   'Pin tools in Pinned. Z X C V B N pick the first six; Tab, Shift+Tab or the mouse wheel anywhere without a scroll bar steps through them. Recent keeps your last tools.',
   'Mode lists every tool this grid has.',
   'Try starts a trial. Keep or Discard it later.',
-  `Penpa+ opens this puzzle in Penpa+, which keeps its own progress; its Back to ${SITE_NAME} button brings you back.`
+  'Penpa+ opens this puzzle in Penpa+, which keeps its own progress.'
 ]
 
 const chosenSections = (page) => page.getByRole('tab').evaluateAll((tabs) => tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true').map((tab) => tab.textContent))
@@ -160,33 +160,33 @@ const rowLines = (page) => page.evaluate(() => [...document.querySelectorAll('wa
   .map((row) => [getComputedStyle(row).borderTopWidth, getComputedStyle(row).borderBottomWidth]))
 
 describe('the Settings dialog', () => {
-  it('has a rail of seven sections and opens on Board every time', async (t) => {
+  it('has a rail of seven sections and opens on Page every time', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await openSettings(page)
     assert.deepEqual(await page.getByRole('tablist').getByRole('tab').allTextContents(), SECTIONS)
-    assert.deepEqual(await chosenSections(page), ['Board'])
-    assert.deepEqual(await shownPanels(page), ['Board'])
+    assert.deepEqual(await chosenSections(page), ['Page'])
+    assert.deepEqual(await shownPanels(page), ['Page'])
     await showSection(page, 'Progress')
     assert.deepEqual(await chosenSections(page), ['Progress'])
     assert.deepEqual(await shownPanels(page), ['Progress'])
     await closeSettings(page)
     await openSettings(page)
-    assert.deepEqual(await chosenSections(page), ['Board'])
+    assert.deepEqual(await chosenSections(page), ['Page'])
   })
 
   it('moves between sections with Up and Down, round both ends, focus going with it', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await openSettings(page)
-    await page.getByRole('tab', { name: 'Board', exact: true }).focus()
+    await page.getByRole('tab', { name: 'Page', exact: true }).focus()
     const at = async () => ({ chosen: await chosenSections(page), focused: await page.evaluate(() => document.activeElement.textContent) })
-    const steps = [['ArrowDown', 'Checking'], ['ArrowUp', 'Board'], ['ArrowUp', 'About'], ['ArrowDown', 'Board']]
+    const steps = [['ArrowDown', 'Board'], ['ArrowUp', 'Page'], ['ArrowUp', 'About'], ['ArrowDown', 'Page']]
     for (const [key, section] of steps) {
       await page.keyboard.press(key)
       assert.deepEqual(await at(), { chosen: [section], focused: section }, `${key} to ${section}`)
     }
-    await showSection(page, 'Page')
+    await showSection(page, 'Progress')
     assert.deepEqual(await page.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.tabIndex)), [-1, -1, -1, 0, -1, -1, -1], 'Tab stops on the chosen section alone')
   })
 
@@ -248,6 +248,24 @@ describe('the Settings dialog', () => {
     assert.match(await about.textContent(), /MIT licence.*Message me on Discord: @ChinStrap/s)
   })
 
+  it('names the row each Default button resets', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    await flipSwitch(page, 'Show board coordinates')
+    for (const label of ['Coordinate colour', 'Coordinate band colour (light theme)', 'Highlight colour']) {
+      assert.equal(await page.getByRole('button', { name: `Default ${label}`, exact: true }).count(), 1, label)
+    }
+  })
+
+  it('links Zach Wegner\'s copy to its repository', async (t) => {
+    const { context, page } = await openSolve()
+    t.after(() => context.close())
+    await openSettings(page)
+    const about = await showSection(page, 'About')
+    assert.equal(await about.getByRole('link', { name: 'Zach Wegner\'s Penpa+ copy' }).getAttribute('href'), 'https://github.com/zwegner/penpa-edit')
+  })
+
   it('draws a 1px line between the rows shown, and none above the first or below the last', async (t) => {
     // A Nurikabe hides the first two Board rows, so the third is the first shown.
     const { context, page } = await openSolve(await importLink('nurikabe'))
@@ -264,6 +282,7 @@ describe('the Settings dialog', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const dialog = await openSettings(page)
+    await showSection(page, 'Board')
     await dialogAtRest(page)
     const boxes = await dialog.evaluate((host) => {
       const rect = (node) => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: Math.round(r.width) } }
@@ -451,7 +470,7 @@ describe('the Settings dialog shows what the open puzzle uses', () => {
 describe('the Settings dialog is readable', () => {
   const HELP = {
     'Surface second colour': ['combobox', 'The colour Surface uses for its second shading style.'],
-    'Custom colours': ['switch', 'Adds your own colours to the colour pickers.'],
+    'Custom colours': ['switch', 'Adds a colour picker to the Special, Shape and Cage tools.'],
     'Any colour matches a green line': ['switch', 'A line of any colour counts as the answer\'s green line when the puzzle is checked.'],
     'Save a copy to the browser history on every save': ['switch', 'Keeps the puzzle in the browser\'s history list each time it is saved.']
   }

@@ -15,7 +15,7 @@ const FORK_URL = 'https://github.com/chinstrap45/penpa-edit'
 const FORK_LINK_TEXT = 'chinstrap45/penpa-edit'
 const ORIGINAL_URL = 'https://github.com/opt-pan/penpa-edit'
 const CREDITS_URL = `${PENPA_URL}/blob/master/CREDITS.md`
-const ZWEGNER_URL = 'https://zwegner.github.io/penpa-edit/'
+const ZWEGNER_URL = 'https://github.com/zwegner/penpa-edit'
 // Shift+Tab presses from a freshly opened dialog that are enough to leave it, whatever holds focus first.
 const FIRST_TAB_STOPS_TO_LEAVE = 4
 
