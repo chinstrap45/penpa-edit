@@ -218,11 +218,11 @@ const SUDOKUS = {
     size: 6,
     digit: '5',
     // Only its box clashes with this 5: the row and the column hold no other.
-    cells: [[3, 3]],
+    cells: [[4, 3]],
     corner: { cell: [1, 0], digits: '123' },
-    // Only its box holds the 1.
-    centre: { cell: [0, 2], digits: '1234' },
-    want: { pink: [[4, 2], [3, 3]], red: [[[1, 0], '23'], [[0, 2], '12']] }
+    // Only its box holds the 6.
+    centre: { cell: [2, 2], digits: '1236' },
+    want: { pink: [[3, 2], [4, 3]], red: [[[1, 0], '23'], [[2, 2], '36']] }
   },
   'solve/killer': {
     size: 9,
@@ -243,7 +243,9 @@ const BLANKS = [
 
 describe('pencil-mark checking on a killer sudoku', () => {
   it("leaves the setter's cage totals and pencil marks in their own colour, and reddens the same marks of the solver's", async (t) => {
-    const { size, corner, centre } = SUDOKUS['solve/killer']
+    const { size, corner, centre, want } = SUDOKUS['solve/killer']
+    // None of these reds rests on the 5s `want` is read with, so they hold with no digit entered.
+    const [[, cornerRed], [, centreRed]] = want.red
     const { context, page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
     t.after(() => context.close())
     await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
@@ -258,8 +260,9 @@ describe('pencil-mark checking on a killer sudoku', () => {
     }
     // Number styles 5 (corner), 6 (centre) and 7 (a grid of candidates, one flag per digit 1 to 9).
     const typed = [[corner.cell, corner.digits, '5'], [centre.cell, centre.digits, '6']]
-    const grid = [[corner.cell, [1, 0, 0, 0, 1, 0, 0, 1, 0], '7']]
-    for (const [entries, red] of [[typed, [[corner.cell, '15'], [centre.cell, '25']]], [grid, [[corner.cell, '15']]]]) {
+    const flags = Array.from({ length: size }, (_, i) => corner.digits.includes(String(i + 1)) ? 1 : 0)
+    const grid = [[corner.cell, flags, '7']]
+    for (const [entries, red] of [[typed, [[corner.cell, cornerRed], [centre.cell, centreRed]]], [grid, [[corner.cell, cornerRed]]]]) {
       assert.deepEqual(await redWith('pu_q', entries), [], "the setter's")
       assert.deepEqual(await redWith('pu_a', entries), red, "the solver's")
     }

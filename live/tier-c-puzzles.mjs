@@ -16,11 +16,10 @@ export const IMPORTS = {
 }
 const STARS = 2
 
-// Tier C's boards, made up for these tests: each drawn at random from a seed, then thinned while the solvers below
-// still found one answer.
+// Tier C's boards, made up for these tests by a random generator, each kept only with one answer.
 export const BOARDS = {
   'sudoku-9x9': 'https://puzz.link/p?sudoku/9/9/h5l3g72468h2i5h7h64k18m77h5g12h913i46g4g86j9k47h',
-  'sudoku-6x6': 'https://puzz.link/p?sudoku/6/6/m3g1i2g65i1h2g6h3i2g16',
+  'sudoku-6x6': 'https://puzz.link/p?sudoku/6/6/4m361h4g5h6h2i2i5g6g4h',
   starbattle: 'https://puzz.link/p?starbattle/10/10/2/0o24aacv3q6mlfem2c0mug70as40h608gha0',
   slitherlink: 'https://puzz.link/p?slither/5/5/gb517ch7ai17'
 }
