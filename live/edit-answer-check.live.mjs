@@ -229,6 +229,8 @@ describe('the Setter page\'s Answer check card', () => {
     assert.equal(await foldOf(page).evaluate((node) => node.open), true)
     await card(page).locator('summary').click()
     await layerBox(page, 'Numbers').waitFor({ state: 'hidden' })
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.equal(await foldOf(page).evaluate((node) => node.open), false, 'the warning stands and the list stays folded')
     await tickDrawn(page).click()
     assert.equal(await foldOf(page).evaluate((node) => node.open), false)
   })
@@ -241,12 +243,11 @@ describe('the Setter page\'s Answer check card', () => {
     await settleTo(() => foldOf(page).evaluate((node) => node.open), true)
   })
 
-  it('has its foot on screen at 1366x768, on a blank puzzle', async () => {
+  it('shows the whole card, foot included, at 1366x768 on a blank puzzle', async () => {
     await page.setViewportSize({ width: 1366, height: 768 })
     const fits = () => card(page).evaluate((node) => {
       const body = node.querySelector('.ui-body')
-      const foot = node.querySelector('summary').getBoundingClientRect()
-      return foot.bottom <= body.getBoundingClientRect().bottom && foot.bottom <= window.innerHeight
+      return body.scrollHeight <= body.clientHeight && node.getBoundingClientRect().bottom <= window.innerHeight
     })
     await settleTo(fits, true)
   })
