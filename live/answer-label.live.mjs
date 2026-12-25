@@ -153,14 +153,11 @@ describe('the answer check label', () => {
   }
 })
 
-// A heading long enough to meet the controls somewhere in the widths below, and one wider than a two-deep trial box,
-// which runs out of room while the bar still has free room for a trial.
+// A heading long enough to meet the controls somewhere in the widths below, and one longer still.
 const HEADED = { title: 'A title of some length', author: 'An author', rules: 'Shade some cells.', tabs: ['Surface'] }
 const LONG_HEADED = { ...HEADED, title: 'A sixty character title that no narrow bar can hold in full!', author: 'An author with thirty letters!' }
 const WIDTHS = Array.from({ length: 31 }, (_, i) => 1500 - i * 20)
 const NARROW = 1100
-// Wide enough that a short heading's bar still shows the words.
-const WITH_WORDS = 1360
 
 async function barAt (page, width) {
   await page.setViewportSize({ width, height: 720 })
@@ -182,8 +179,10 @@ async function assertTrialMovesNothing (page, widths) {
     await tryTwice(page)
     const deep = await steady(page, readBarInPage)
     assert.deepEqual([deep.labelShown, deep.compact, places(deep)], [none.labelShown, none.compact, places(none)], `at ${width}px`)
-    await button(page, 'Discard all').click()
-    await page.getByText('Trial 2', { exact: true }).waitFor({ state: 'hidden' })
+    // One trial at a time: a narrow Board keeps "Discard all" in a menu.
+    await button(page, 'Discard').click()
+    await button(page, 'Discard').click()
+    await page.getByText(/^Trial \d+$/).waitFor({ state: 'hidden' })
   }
   return seen.size === 2
 }
@@ -196,7 +195,7 @@ describe('the answer check label in a bar short of room', () => {
     longLink = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_HEADED)
   })
 
-  for (const [name, headed] of [['a short heading', () => link], ['a heading wider than a trial box', () => longLink]]) {
+  for (const [name, headed] of [['a short heading', () => link], ['a long heading', () => longLink]]) {
     it(`goes before the heading is cut and before a button shrinks, with ${name}`, async (t) => {
       const { page } = await open(t, headed())
       const reads = []
@@ -221,23 +220,5 @@ describe('the answer check label in a bar short of room', () => {
   it('stays as it was when a trial opens, so no button moves', async (t) => {
     const { page } = await open(t, link)
     assert.equal(await assertTrialMovesNothing(page, [WIDTHS[0], NARROW, 1040]), true, 'widths with the words and without (the premise)')
-  })
-
-  it('goes where keeping it would leave a two-deep trial no room, so a short heading\'s bar moves no button either', async (t) => {
-    const { page } = await open(t, await makeNumberSolveLink(browser()))
-    assert.equal(await assertTrialMovesNothing(page, [WITH_WORDS, 1040, 1020]), true, 'widths with the words and without (the premise)')
-  })
-
-  it('keeps its decision into a tenth trial, whose label is wider', async (t) => {
-    const { page } = await open(t, await makeNumberSolveLink(browser()))
-    // The narrowest width that shows the words, where the least room is to spare.
-    let width = WITH_WORDS
-    while ((await barAt(page, width - 2)).labelShown) width -= 2
-    const none = await barAt(page, width)
-    assert.equal(none.labelShown, true, 'the words show at this width (the premise)')
-    for (let depth = 1; depth <= 10; depth++) await button(page, 'Try').click()
-    await page.getByText('Trial 10', { exact: true }).waitFor()
-    const deep = await steady(page, readBarInPage)
-    assert.deepEqual([deep.labelShown, places(deep)], [none.labelShown, places(none)], `at ${width}px`)
   })
 })

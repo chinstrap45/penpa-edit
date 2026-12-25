@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -486,7 +486,7 @@ describe('Trial', () => {
     await button(page, 'Keep').focus()
     await page.keyboard.press('Control+z')
     await expectTrial(page, null, 'an undo past the start ends the trial')
-    await settleTo(focused, 'Try', 'after an undo took the trial box away')
+    await settleTo(focused, 'Try', 'after an undo took the trial strip away')
   })
 
   it('turns every trial button off while the board is paused', async (t) => {
@@ -551,12 +551,11 @@ describe('Trial', () => {
   })
 })
 
-// The bar's controls in DOM order, each by its accessible text, a divider as '|'. The trial box is read as its own entry.
+// The bar's controls in DOM order, each by its accessible text, a divider as '|'.
 const barOrder = () => [...document.querySelector('.ui-bar').children]
   .filter((node) => !node.matches('.ui-heading, .ui-spacer'))
   .map((node) => {
     if (node.matches('.ui-bar-divider')) return '|'
-    if (node.matches('.ui-trial')) return '[trial]'
     if (node.matches('.ui-timer')) return 'clock'
     if (node.matches('.ui-answer-check')) return '[answer check]'
     const button = node.matches('wa-dropdown') ? node.querySelector('wa-button') : node
@@ -578,7 +577,7 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const DEEP_TRIAL_TAB_ORDER = ['Keep', 'Discard', 'Keep all', 'Discard all', 'Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Help', 'Settings']
+const DEEP_TRIAL_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Help', 'Settings']
 
 // A bar button's drawn parts, each colour as the RGBA bytes it paints.
 function barButtonLookInPage (node) {
@@ -597,9 +596,9 @@ describe('the grouped bar (#624)', () => {
   it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['[trial]', 'Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Help', 'Settings'])
+    assert.deepEqual(await page.evaluate(barOrder), ['Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Help', 'Settings'])
 
-    await page.getByRole('button', { name: 'Keep', exact: true }).focus()
+    await page.getByRole('button', { name: 'Undo', exact: true }).focus()
     const visited = []
     for (let i = 0; i < DEEP_TRIAL_TAB_ORDER.length; i++) {
       visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
@@ -650,7 +649,7 @@ describe('the grouped bar (#624)', () => {
       t.after(() => context.close())
       await setTheme(page, theme)
       await addContrastHelpers(page)
-      await page.getByRole('button', { name: 'Discard', exact: true }).focus()
+      await page.getByRole('button', { name: 'Redo', exact: true }).focus()
       await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
       for (const name of DEEP_TRIAL_TAB_ORDER) {
         await animationsDone(page)
@@ -659,8 +658,7 @@ describe('the grouped bar (#624)', () => {
           const host = document.activeElement
           // A Web Awesome button rings its inner base; a native control (the labels button's arrow) rings itself.
           const style = getComputedStyle(host.shadowRoot?.querySelector('[part~="base"]') ?? host)
-          // What the ring is drawn on: the bar, under the trial box's own fill for a button inside it.
-          const ground = window.__groundOf(host.parentElement.closest('.ui-trial') ?? document.querySelector('.ui-bar'), parse, over)
+          const ground = window.__groundOf(document.querySelector('.ui-bar'), parse, over)
           return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }
         })
         assert.notEqual(ring.style, 'none', `${name} shows a ring`)
@@ -670,30 +668,94 @@ describe('the grouped bar (#624)', () => {
       }
     })
   }
+})
 
-  it('boxes a running trial\'s label and buttons together', async (t) => {
-    const { context, page } = await openDeepTrial()
-    t.after(() => context.close())
-    await addContrastHelpers(page)
-    const read = await page.locator('.ui-trial').evaluate((box) => {
-      const style = getComputedStyle(box)
-      return {
-        h: box.getBoundingClientRect().height,
-        fill: window.__helpers().parse(style.backgroundColor),
-        radius: style.borderTopLeftRadius,
-        padding: style.padding,
-        margins: `${style.marginLeft} ${style.marginRight}`,
-        text: [...box.querySelectorAll('.ui-trial-depth, wa-button')].map((node) => node.textContent.trim())
-      }
+// The strip's look: its place, and what each of its parts is painted.
+const stripLookInPage = () => {
+  const { parse, over, ratio } = window.__helpers()
+  const strip = document.querySelector('.ui-trial')
+  const ground = window.__groundOf(strip, parse, over)
+  const ink = (node) => parse(getComputedStyle(node.shadowRoot?.querySelector('[part~="base"]') ?? node).color)
+  const shown = [...strip.querySelectorAll('.ui-trial-depth, wa-button')].filter((node) => node.offsetWidth > 0)
+  return {
+    inBoard: Boolean(strip.closest('.ui-card-board')),
+    inBar: Boolean(strip.closest('.ui-bar')),
+    belowHead: strip.getBoundingClientRect().top - strip.closest('.ui-card').querySelector('.ui-head').getBoundingClientRect().bottom,
+    width: strip.getBoundingClientRect().width,
+    cardWidth: strip.closest('.ui-card').clientWidth,
+    inks: shown.map((node) => ({ text: node.textContent.trim(), ink: ink(node), ratio: ratio(over(ink(node), ground), ground) }))
+  }
+}
+
+describe('the trial strip (#942)', () => {
+  for (const [theme, amber, red] of [
+    ['light', 'oklch(0.3795 0.0810 72.61)', 'oklch(0.4750 0.1737 30.85)'],
+    ['dark', 'oklch(0.9006 0.1064 84.68)', 'oklch(0.7971 0.1164 27.02)']
+  ]) {
+    it(`stands across the top of the Board card, Discard and Discard all in red, all at ${WCAG_AA_TEXT}:1 or more, in ${theme}`, async (t) => {
+      const { context, page } = await openDeepTrial()
+      t.after(() => context.close())
+      await setTheme(page, theme)
+      await addContrastHelpers(page)
+      await animationsDone(page)
+      const { inks, ...place } = await page.evaluate(stripLookInPage)
+      assert.deepEqual(place, { inBoard: true, inBar: false, belowHead: 0, width: place.cardWidth, cardWidth: place.cardWidth })
+      const amberInk = await paintOf(page, amber)
+      const redInk = await paintOf(page, red)
+      assert.deepEqual(inks.map(({ text, ink }) => [text, ink]), [['Trial 2', amberInk], ['Keep', amberInk], ['Discard', redInk], ['Keep all', amberInk], ['Discard all', redInk]])
+      for (const { text, ratio } of inks) assert.equal(ratio >= WCAG_AA_TEXT, true, `${text}: ${ratio.toFixed(2)}:1`)
     })
-    assert.deepEqual(read, {
-      h: 36,
-      fill: await paintOf(page, BAR_LIFT),
-      radius: '6px',
-      padding: '0px 4px 0px 12px',
-      margins: '0px 6px',
-      text: ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all']
-    })
+  }
+
+  const NARROW_WINDOW = { width: 1024, height: 768 }
+
+  // Each shown control of the strip, and whether it lies inside it.
+  const stripInPage = () => {
+    const outer = document.querySelector('.ui-trial').getBoundingClientRect()
+    return [...document.querySelectorAll('.ui-trial .ui-trial-depth, .ui-trial wa-button')].filter((node) => node.offsetWidth > 0)
+      .map((node) => {
+        const r = node.getBoundingClientRect()
+        const fits = r.left >= outer.left && r.right <= outer.right && node.scrollWidth <= node.clientWidth
+        return `${node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()}${fits ? '' : ' (clipped)'}`
+      })
+  }
+
+  const openNarrow = async (t) => {
+    const opened = await openDeepTrial({ contextOptions: { viewport: NARROW_WINDOW } })
+    t.after(() => opened.context.close())
+    return opened.page
+  }
+  const more = (page) => button(page, 'Keep all or discard all')
+  const item = (page, name) => page.getByRole('menuitem', { name, exact: true })
+
+  it('folds Keep all and Discard all into a menu at its end at 1024x768, nothing clipped', async (t) => {
+    const page = await openNarrow(t)
+    assert.deepEqual(await page.evaluate(stripInPage), ['Trial 2', 'Keep', 'Discard', 'Keep all or discard all'])
+    await more(page).click()
+    await item(page, 'Keep all').waitFor()
+    await item(page, 'Discard all').waitFor()
+    await item(page, 'Discard all').click()
+    await page.locator('.ui-trial').waitFor({ state: 'hidden' })
+    await settleTo(() => typedDigits(page), [], 'Discard all from the menu undid every trial entry')
+  })
+
+  it('runs Keep all from the menu by keyboard, hands the keyboard back to the board, and opens again in a new trial', async (t) => {
+    const page = await openNarrow(t)
+    const digits = await typedDigits(page)
+    await more(page).focus()
+    await page.keyboard.press('Enter')
+    await item(page, 'Keep all').waitFor()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Enter')
+    await page.locator('.ui-trial').waitFor({ state: 'hidden' })
+    await settleTo(() => typedDigits(page), digits, 'Keep all left the entries')
+    await settleTo(() => page.evaluate(() => document.activeElement === document.body), true, 'the keyboard is the board\'s, as after any menu')
+
+    await tryTwice(page)
+    await more(page).click()
+    await item(page, 'Keep all').click()
+    await page.locator('.ui-trial').waitFor({ state: 'hidden' })
   })
 })
 
@@ -734,7 +796,7 @@ describe('the top bar and the card headers on a big screen', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`grows the trial box and its depth label with the bar, its Keep and Discard buttons inside it, at 3840x2160, in the ${theme} theme`, async (t) => {
+    it(`grows the trial strip and its label with the headers, its buttons inside it, at 3840x2160, in the ${theme} theme`, async (t) => {
       const small = await open(LAPTOP, theme)
       t.after(() => small.context.close())
       const big = await open(UHD, theme)
@@ -754,12 +816,12 @@ describe('the top bar and the card headers on a big screen', () => {
       }
       const at1 = await trialSizes(small.page)
       const at15 = await trialSizes(big.page)
-      assert.equal(at15.box.bottom - at15.box.top, (at1.box.bottom - at1.box.top) * 1.5, 'the trial box is 1.5 times as tall')
+      assert.equal(at15.box.bottom - at15.box.top, (at1.box.bottom - at1.box.top) * 1.5, 'the strip is 1.5 times as tall')
       assert.equal(at15.depth, at1.depth * 1.5, 'its depth label\'s text is 1.5 times as big')
       assert.deepEqual(at15.buttons.map((b) => b.text), ['Keep', 'Discard'])
       for (const button of at15.buttons) {
         assert.ok(button.top >= at15.box.top && button.bottom <= at15.box.bottom && button.right <= at15.box.right,
-          `${button.text} is inside the trial box: ${JSON.stringify([button, at15.box])}`)
+          `${button.text} is inside the strip: ${JSON.stringify([button, at15.box])}`)
       }
     })
   }

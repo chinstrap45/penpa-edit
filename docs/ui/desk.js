@@ -855,47 +855,27 @@
     })
   }
 
-  function outerWidth (node) {
-    const { marginLeft, marginRight } = getComputedStyle(node)
-    return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
-  }
-
   // At the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
-  // the room left of the first control. The words also go, and then the buttons shrink, where a two-deep trial box would
-  // find no free room. Both are decided as if no trial box were open, so a trial never resizes or moves a button: the
-  // heading yields to it.
+  // the room left of the first control.
   function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
     const title = heading.querySelector('h1')
     const author = heading.querySelector('.ui-author')
     // Read afresh at each use: a class set here can take a control out of the bar.
     const controls = () => [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const withoutTrial = () => controls().filter((node) => !node.matches('.ui-trial'))
-    const room = (beside = controls()) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+    const room = () => Math.min(...controls().map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
-    const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
+    const isClear = () => heading.getBoundingClientRect().width <= room()
     bar.classList.remove('is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
-    // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
-    // pushes the controls along.
-    bar.classList.add('is-sizing')
-    const trialBox = bar.querySelector('.ui-trial')
     for (const step of ['is-answer-gone', 'is-compact']) {
-      if (!trialBox || bar.querySelector('.ui-spacer').getBoundingClientRect().width >= outerWidth(trialBox)) {
+      if (isClear()) {
         break
       }
       bar.classList.add(step)
     }
-    for (const step of ['is-answer-gone', 'is-compact']) {
-      if (isClear(withoutTrial())) {
-        break
-      }
-      bar.classList.add(step)
-    }
-    bar.classList.remove('is-sizing')
-    const cut = !isClear()
-    if (cut) {
+    if (!isClear()) {
       heading.style.maxWidth = `${Math.max(0, room())}px`
       heading.classList.add('is-cut')
       heading.classList.toggle('is-author-gone', author.getBoundingClientRect().width < MIN_AUTHOR_PX)

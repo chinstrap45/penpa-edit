@@ -134,9 +134,19 @@
     const keepAll = textButton('Keep all', 'End every trial and keep everything', () => keepStages(trial.depth))
     const discardAll = textButton('Discard all', 'Undo everything entered since the first trial began, and end every trial',
       () => discardStages(trial.depth))
+    discard.node.classList.add('ui-trial-discard')
+    discardAll.node.classList.add('ui-trial-discard')
     const allButtons = el('span', { class: 'ui-trial-all' }, [keepAll.node, discardAll.node])
-    const trialBox = el('span', { class: 'ui-trial' }, [trialDepth, keep.node, discard.node, allButtons])
-    const trialButtons = [tryButton, keep, discard, keepAll, discardAll]
+    // Where the Board card is narrow, desk.css swaps the two "all" buttons for this menu.
+    const moreButton = el('wa-button', { slot: 'trigger', appearance: 'plain', size: 's' },
+      [el('span', { 'aria-hidden': 'true' }, ['\u25be']), el('span', { class: 'ui-sr-only' }, ['Keep all or discard all'])])
+    addTooltip(moreButton, 'Keep all or discard all')
+    const moreItems = [['Keep all', '', () => keepStages(trial.depth)], ['Discard all', 'ui-trial-discard', () => discardStages(trial.depth)]]
+      .map(([label, kind, run]) => ({ run, node: el('wa-dropdown-item', { class: kind, value: label }, [label]) }))
+    const moreMenu = el('wa-dropdown', { class: 'ui-trial-more', placement: 'bottom-end' }, [moreButton, ...moreItems.map((item) => item.node)])
+    moreMenu.addEventListener('wa-select', (e) => moreItems.find((item) => item.node === e.detail.item).run())
+    const trialBox = el('div', { class: 'ui-trial', role: 'group', 'aria-label': 'Trial' }, [trialDepth, keep.node, discard.node, allButtons, moreMenu])
+    const trialButtons = [tryButton.node, keep.node, discard.node, keepAll.node, discardAll.node, moreButton, ...moreItems.map((item) => item.node)]
 
     function keepStages (count) {
       trial.keep(count)
@@ -233,6 +243,7 @@
       el('div', { class: 'ui-paused-hint' }, [`Press ${PAUSE_KEY} or Resume to continue`]),
       coverResume
     ])
+    cards.board.node.insertBefore(trialBox, cards.board.body)
     cards.board.node.append(cover)
 
     // The setter's words, shown as text, under the time the solve took.
@@ -276,8 +287,7 @@
 
     const divider = () => el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' })
     // Restart clears everything, so a divider and the clock keep it off undo, redo and Try.
-    // The trial box opens leftwards into the bar's free room, so a Try never moves the button under the pointer.
-    bar.append(trialBox, undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, copyReplay.node, setPuzzle.node)
+    bar.append(undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, copyReplay.node, setPuzzle.node)
     // Added once the label is in the bar: the tooltip finds it by id.
     addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
     bar.after(restartDialog, notSavedDialog, solvedDialog, copyNotice)
@@ -320,12 +330,12 @@
       undo.node.toggleAttribute('disabled', !canUndo || covered)
       redo.node.toggleAttribute('disabled', !canRedo || covered)
       trialBox.hidden = !trial.depth
-      allButtons.hidden = trial.depth < 2
+      allButtons.hidden = moreMenu.hidden = trial.depth < 2
       const depthText = `Trial ${trial.depth}`
       if (trialDepth.textContent !== depthText) {
         trialDepth.textContent = depthText
       }
-      trialButtons.forEach((button) => button.node.toggleAttribute('disabled', covered))
+      trialButtons.forEach((node) => node.toggleAttribute('disabled', covered))
       // A focused trial button that has just been hidden would leave the focus on the page.
       if (trialBox.contains(document.activeElement) && document.activeElement.closest('[hidden]')) {
         tryButton.node.focus()
