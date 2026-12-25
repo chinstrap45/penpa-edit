@@ -411,6 +411,8 @@ describe('what is made from the board', () => {
     const paints = await page.evaluate(() => window.paints)
     assert.ok(paints.length >= 6, `paints: ${paints}`)
     assert.deepEqual(paints.filter((how) => how !== 'whole'), [])
+    // The GIF's whole draws keep nothing to compare with, so one more comes first.
+    await page.evaluate(() => pu.redraw())
     const after = await page.evaluate(() => { window.paints = []; pu.set_value('surface', window.cell(9, 9), 1); pu.redraw(); return window.paints })
     assert.deepEqual(after, ['patch'])
   })
