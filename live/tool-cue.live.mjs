@@ -64,6 +64,8 @@ function watchCuesInPage (canvas) {
       contrast: ratio(parse(style.color), parse(style.backgroundColor)),
       overLabels: labels.filter((l) => l.left < box.right && l.right > box.left && l.top < box.bottom && l.bottom > box.top).length,
       labelCount: labels.length,
+      labelsTop: Math.min(...labels.map((l) => l.top)),
+      labelsBottom: Math.max(...labels.filter((l) => l.top < area.top).map((l) => l.bottom)),
       left: box.left,
       right: box.right,
       viewLeft: body.left,
@@ -129,8 +131,8 @@ const WAYS = {
 
 // Whether the white margin above the grid is too short for the floor, which only the dark theme's Arukone is.
 const CASES = [
-  { name: 'sudoku-9x9', recording: 'solve/sudoku-9x9', short: { light: false, dark: false } },
-  { name: 'the Arukone', recording: 'genre/arukone', short: { light: false, dark: true } }
+  { name: 'sudoku-9x9', recording: 'solve/sudoku-9x9', short: { light: false, dark: false }, underLabels: true },
+  { name: 'the Arukone', recording: 'genre/arukone', short: { light: false, dark: true }, underLabels: false }
 ]
 
 for (const { name, recording, short } of CASES) {
@@ -292,7 +294,7 @@ describe('the tool cue', () => {
   })
 })
 
-for (const { name, recording } of CASES) {
+for (const { name, recording, underLabels } of CASES) {
   describe(`the tool cue on ${name} with coordinates on`, () => {
     let opened
     before(async () => {
@@ -308,6 +310,8 @@ for (const { name, recording } of CASES) {
         const cue = await cueOf(page, LINE, CORNER, (p) => p.keyboard.press('z'))
         assert.ok(cue.labelCount > 0, 'the columns are labelled')
         assert.equal(cue.overLabels, 0)
+        // Between the labels and the grid where the canvas's margin holds it, else above the labels.
+        assert.equal(cue.top >= cue.labelsBottom, underLabels, `cue ${cue.top}-${cue.bottom}, labels to ${cue.labelsBottom}`)
         assert.ok(cue.bottom <= cue.inkTop - GAP_PX, `${cue.inkTop - cue.bottom}px clear of the border ink`)
         assert.ok(cue.top >= cue.headBottom, 'under the title bar')
       })
