@@ -329,6 +329,78 @@ describe('the save of a long history', () => {
     await savedWhole(second, page)
   })
 
+  // The two storages take the tabs' writes in opposite orders: the writer's name ends as the second tab's, the head as the first one's.
+  it('keeps the blocks of a second tab whose head the first one wrote over', async (t) => {
+    const page = await openLong(t)
+    const second = await openSecond(page)
+    await page.evaluate(() => {
+      const setItem = localforage.setItem.bind(localforage)
+      const head = SolveProgress.key(PenpaProgress.getHash(pu.url))
+      const secondSaved = new Promise((resolve) => { window.goOn = resolve })
+      localforage.setItem = async (key, value) => {
+        if (key === head) {
+          await secondSaved
+        }
+        return setItem(key, value)
+      }
+      window.firstSave = SolveProgress.write(PenpaProgress.getHash(pu.url))
+      UserSettings.save_current_puzzle = false
+    })
+    await second.evaluate(shadeManyInPage, 1)
+    await saveNow(second)
+    await page.evaluate(async () => {
+      window.goOn()
+      await window.firstSave
+    })
+    await second.evaluate(shadeManyInPage, 1)
+    await savedWhole(second, page)
+  })
+
+  // The opposite order: the writer's name ends as the second tab's, and the head as the first one's, which names stored blocks.
+  it('keeps the blocks of the first tab whose head lands over the second one while that one clears up', async (t) => {
+    const page = await openLong(t)
+    const second = await openSecond(page)
+    await saveNow(page)
+    await saveNow(page)
+    await page.evaluate(() => {
+      const setItem = localforage.setItem.bind(localforage)
+      const head = SolveProgress.key(PenpaProgress.getHash(pu.url))
+      const letThrough = new Promise((resolve) => { window.goOn = resolve })
+      localforage.setItem = async (key, value) => {
+        if (key === head) {
+          await letThrough
+        }
+        return setItem(key, value)
+      }
+      window.lateSave = SolveProgress.write(PenpaProgress.getHash(pu.url))
+      UserSettings.save_current_puzzle = false
+    })
+    await second.evaluate(() => {
+      const keys = localforage.keys.bind(localforage)
+      localforage.keys = async () => {
+        window.clearingUp = true
+        await new Promise((resolve) => { window.goOn = resolve })
+        return keys()
+      }
+      window.itsSave = SolveProgress.write(PenpaProgress.getHash(pu.url))
+      UserSettings.save_current_puzzle = false
+    })
+    await settleTo(() => second.evaluate(() => window.clearingUp), true)
+    await page.evaluate(async () => {
+      window.goOn()
+      await window.lateSave
+    })
+    await second.evaluate(async () => {
+      window.goOn()
+      await window.itsSave
+    })
+    assert.deepEqual((await strayChunks(page, await headKey(page))).gone, [])
+    const before = await stacks(page)
+    await second.close()
+    await reload(page)
+    await settleTo(() => stacks(page), before)
+  })
+
   it('names no block that the first tab removed since the second one read its head', async (t) => {
     const page = await openLong(t)
     const second = await openSecond(page)

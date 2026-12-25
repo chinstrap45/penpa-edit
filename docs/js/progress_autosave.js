@@ -118,10 +118,12 @@ const HistoryStore = (function () {
         await removeBlocks(async () => {
           const names = await storedBlocks(key)
           // The head and what this page holds are read after the listing, so a block a later save has stored in between is kept: another
-          // page's came after that page's head. Blocks under a head this page does not know are left to the save that does.
+          // page's came after that page's head. The two storages can take two pages' writes in opposite orders, so when either names
+          // another page as the last writer, its blocks are left to a later save.
           const head = await localforage.getItem(key)
+          const last = localStorage.getItem(writerKey(key))
           const now = known.get(key)
-          if (head && !(now && head.writer?.startsWith(PAGE))) {
+          if ((head && !(now && head.writer?.startsWith(PAGE))) || (last && !last.startsWith(PAGE))) {
             return []
           }
           const held = new Set(Object.values(now?.stacks ?? {})
