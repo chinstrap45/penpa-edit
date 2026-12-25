@@ -1,6 +1,7 @@
 // PreToolUse hook: an implement-lane worker cannot write the recordings directory, so a worker whose replay goes red can
 // only change code or stop and report; the controller, or Chris, runs `npm run recordings:approve` after reading the
-// diff. A worker is a session whose project is a workspace under `.claude/worktrees/`. Bash is read for the common
+// diff. A worker is a session whose project is a workspace under `.claude/worktrees/`, or a call whose `cwd` is under one: a
+// subagent's call carries its worktree as `cwd` and the primary checkout as the project (#1012). Bash is read for the common
 // write forms aimed at it (a redirection, `tee`, `cp`, `rm`, `sed -i`, a `git checkout` or `git restore`
 // of it or a directory above it), following `cd`, and for a run of the approve command; anything subtler, such as a
 // script that writes the files itself, is not seen, and CI's expected-file gate still fails the change. The generator
@@ -14,6 +15,8 @@ const REASON = `Implement-lane workers cannot write ${RECORDINGS_DIR}** (#33). C
   'replay to your controller; the controller or Chris runs npm run recordings:approve for the ids the ticket lists.'
 const WRITERS = new Set(['cp', 'mv', 'rm', 'touch', 'truncate', 'ln', 'install', 'rsync', 'tee'])
 const GIT_WRITERS = new Set(['checkout', 'restore', 'rm', 'mv'])
+// The workspace a directory is in, if it is in one.
+const workspaceOf = (dir) => dir?.match(/^.*?\/\.claude\/worktrees\/[^/]+/)?.[0]
 // Whether `path` is under the recordings directory, or, when `above` is set, a directory that holds it.
 function touches (cwd, recordings, path, above = false) {
   const at = resolve(cwd, path)
@@ -40,11 +43,12 @@ function bashWrites (startCwd, recordings, command) {
 }
 
 function denied (raw) {
-  const worker = (process.env.CLAUDE_PROJECT_DIR ?? '').includes('/.claude/worktrees/')
-  if (!worker) return false
+  const project = process.env.CLAUDE_PROJECT_DIR
   const call = parseCall(raw)
+  const workspace = workspaceOf(call?.cwd) ?? workspaceOf(project)
+  if (!workspace) return false
   if (!call) return true // a worker's call this hook cannot read is denied, not let through
-  const recordings = resolve(process.env.CLAUDE_PROJECT_DIR, RECORDINGS_DIR)
+  const recordings = resolve(workspace, RECORDINGS_DIR)
   if (call.tool === 'Bash') return bashWrites(call.cwd, recordings, call.args.command ?? '')
   const path = call.args.file_path ?? call.args.notebook_path
   return path !== undefined && touches(call.cwd, recordings, path)
