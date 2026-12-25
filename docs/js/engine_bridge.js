@@ -22,6 +22,9 @@
   // `cairo_pentagonal`, `iso`, `tetrakis_square`, `rhombitrihexagonal`, `deltoidal_trihexagonal`, ...) keeps map-style bands.
   const ROW_NUMBERED_GRIDS = Object.freeze(['hex', 'tri', 'pyramid', 'truncated_square'])
   const ROW_TOLERANCE_PX = 0.5
+  // A canvas pixel fainter or lighter than this is the board's paper.
+  const INK_ALPHA = 20
+  const PAPER_LEVEL = 235
 
   const FIT_TOLERANCE_PX = 0.5
   // A ring's depth in cells is measured in px, so a fraction this small is rounding, not part of a cell.
@@ -2413,6 +2416,29 @@
         bottom: origin.top + Math.max(...boxes.map((b) => b.bottom)),
         cellWidth: Math.sqrt(meanArea)
       }
+    },
+
+    // The y, in viewport px, of the first canvas row at or above the grid's top that holds drawn ink, such as the outer half of a
+    // thick border line or a clue outside the grid; the grid's top with none. A transparent or near-white pixel is paper.
+    getGridInkTop () {
+      const area = engine.getGridArea()
+      const canvas = boardCanvas()
+      const origin = canvas.getBoundingClientRect()
+      // Penpa+ draws at the screen's pixel ratio.
+      const scale = canvas.width / origin.width
+      const left = Math.max(0, Math.round((area.left - origin.left) * scale))
+      const width = Math.round((area.right - area.left) * scale)
+      const height = Math.round((area.top - origin.top) * scale)
+      if (width <= 0 || height <= 0) {
+        return area.top
+      }
+      const { data } = canvas.getContext('2d').getImageData(left, 0, width, height)
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > INK_ALPHA && Math.min(data[i], data[i + 1], data[i + 2]) < PAPER_LEVEL) {
+          return origin.top + Math.floor(i / 4 / width) / scale
+        }
+      }
+      return area.top
     },
 
     // The y of each row of a grid built of horizontal rows of cells, in viewport px, top to bottom: the cells whose centres share

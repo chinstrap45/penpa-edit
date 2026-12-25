@@ -34,7 +34,7 @@ function pageStateInPage () {
   // A column with no card shown is off the desk, so it has none.
   const columns = Object.fromEntries([...document.querySelectorAll('.ui-column')].filter((column) => column.offsetParent !== null)
     .map((column) => [sideOf(column), { rect: rect(column), scrollTop: column.scrollTop, scrollHeight: column.scrollHeight, clientHeight: column.clientHeight }]))
-  const { chipLabel, toolKey } = window.toolGuide
+  const { chipLabel, nameParts, toolKey } = window.toolGuide
   const tool = engine.getTool()
   const listed = engine.listTools().find((t) => toolKey(t) === toolKey(tool))
   const boardBody = document.querySelector('section.ui-card-board .ui-body')
@@ -57,6 +57,7 @@ function pageStateInPage () {
     columns,
     boardLabel: line(document.querySelector('[data-testid="board-tool-name"] .ui-tool-text')),
     toolName: listed ? chipLabel(listed) : tool.mode,
+    toolWord: listed ? nameParts(listed).name : tool.mode,
     boardScroll: { width: boardBody.scrollWidth, clientWidth: boardBody.clientWidth, height: boardBody.scrollHeight, clientHeight: boardBody.clientHeight },
     pins: chips('.ui-pins'),
     recent: chips('.ui-recent'),

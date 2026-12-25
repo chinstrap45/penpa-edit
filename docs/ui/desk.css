@@ -14,7 +14,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 :root.ui-solution-layer.wa-dark { --ui-desk-ground: color-mix(in oklch, var(--ui-desk-plain) 73%, var(--ui-tint)); --ui-card-fill: color-mix(in oklch, var(--ui-card-plain) 85%, var(--ui-tint)); --ui-head-fill: color-mix(in oklch, var(--ui-head-plain) 67%, var(--ui-tint)); --ui-bar-fill: color-mix(in oklch, var(--ui-bar-plain) 58%, var(--ui-tint)); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
 
-/* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, pills, circles and Web Awesome's own. */
+/* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, the tool cue, pills, circles and Web Awesome's own. */
 :root { --ui-text-xs: 11px; --ui-text-s: 13px; --ui-text-m: 14px; --ui-text-l: 16px; --ui-text-xl: 22px; --ui-radius-s: 4px; --ui-radius-m: 6px; --ui-radius-l: 10px; }
 
 /* One accent blue, the board selection's (`SELECTION_COLOUR` in `engine_bridge.js`). Filled controls keep `--ui-accent` in both themes; rings and outlines lighten on a dark ground. */
@@ -352,6 +352,14 @@ wa-tooltip kbd { margin-left: 4px; }
     .ui-tool-name { transition-property: background-color, border-color, box-shadow; transition-duration: var(--ui-colour-ease); }
     .ui-tool-name > .ui-chip-num { transition: background-color var(--ui-colour-ease); }
 }
+
+/* The tool cue (#957): the Board card's label's box a size up, the pin's colour at 30% on the margin, gone inside a second. */
+.ui-cue { position: fixed; z-index: 20; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; gap: .3em; height: var(--ui-cue-height); padding: 0 calc(16px * var(--ui-cue-scale)); font-size: calc(18px * var(--ui-cue-scale)); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; color: var(--ui-cue-ink); border: 1px solid color-mix(in srgb, var(--ui-pin-colour) 72%, black); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-pin-colour) 72%, black); border-radius: var(--ui-radius-m); background: color-mix(in srgb, var(--ui-pin-colour) 30%, var(--ui-cue-ground)); }
+.ui-cue .ui-mode { font-size: .78em; font-weight: 400; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .ui-cue { animation: ui-cue-out .3s ease-in calc(var(--ui-cue-life) - .3s) forwards; }
+}
+@keyframes ui-cue-out { to { opacity: 0; } }
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
 /* Two columns, or one where two would be narrower than a chip needs to keep its words whole (120px at 13px text; Chris, 2026-12-06, #716, so a one-column desk's card holds two chips a row); 3px is

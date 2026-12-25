@@ -20,8 +20,9 @@ function quietPage (overrides = {}) {
     window: { width: 1400, height: 900 },
     cards: [card('Board', 290, 72, 700, 816), card('Rules', 15, 72, 260, 61), card('Mouse', 15, 143, 260, 745), card('Pinned', 1005, 72, 380, 816)],
     columns: { left: column(15, 260), right: column(1005, 380) },
-    boardLabel: { text: 'Sudoku Normal', lines: 1 },
+    boardLabel: { text: 'Normal', lines: 1 },
     toolName: 'Sudoku Normal',
+    toolWord: 'Normal',
     boardScroll: { width: 698, clientWidth: 698, height: 786, clientHeight: 786 },
     pins: [pin('Z', 'Surface'), pin('X', 'Sudoku Normal', true)],
     recent: [],
@@ -50,8 +51,8 @@ describe('the UI fuzz rules', () => {
 
   it('a quiet page breaks none, and a violation is reported with its rule name', () => {
     assert.deepEqual(ruleViolations({ now: quietPage(), before: quietPage(), action: null, opened: quietPage(), history: [] }), [])
-    assert.deepEqual(ruleViolations({ now: quietPage({ toolName: 'Surface' }), before: quietPage(), action: null, opened: quietPage(), history: [] }),
-      ['board-label-names-tool: the Board label reads "Sudoku Normal" but the tool is Surface'])
+    assert.deepEqual(ruleViolations({ now: quietPage({ toolName: 'Surface', toolWord: 'Surface' }), before: quietPage(), action: null, opened: quietPage(), history: [] }),
+      ['board-label-names-tool: the Board label reads "Normal" but the tool is Surface'])
   })
 
   describe('cards-do-not-overlap', () => {

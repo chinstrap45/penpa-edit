@@ -25,6 +25,7 @@
   "live/board-coordinates-typical.live.mjs": 55,
   "live/cards-menu.live.mjs": 54,
   "live/column-bars.live.mjs": 54,
+  "live/tool-cue.live.mjs": 52,
   "live/tier-c.live.mjs": 51,
   "live/axe-contrast.live.mjs": 50,
   "live/linedir-drag-index.live.mjs": 50,

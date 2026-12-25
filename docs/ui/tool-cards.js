@@ -439,8 +439,9 @@
       renderMouse(cards.mouse.body, tool, current.style, held, secondColour)
       const mark = styleMark(tool, current.style, true)
       titleBarMark.replaceChildren(...(mark ? [mark] : []))
-      titleBarText.replaceChildren(...toolNameNodes(nameParts(tool)))
-      // The label keeps to one line and may be cut short (desk.css), so its whole text is its tooltip.
+      // The bare tool word: the family word is on the chips and the Mouse card (#957).
+      titleBarText.replaceChildren(nameParts(tool).name)
+      // The label keeps to one line and may be cut short (desk.css), so its whole name, family word included, is its tooltip.
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
       mode.render(tool, { style: current.style, orientation, edges: settings.draw_edges, colour: toolColour })
