@@ -226,16 +226,18 @@ describe('the save of a long history', () => {
     assert.equal(written > 0 && written <= CHUNKS_PER_EDIT, true, `${written} entries written`)
   })
 
-  it('writes only what changed on the first save after a reload', async (t) => {
+  // The load itself saves, so this compares chunk ids across the reload instead of counting one save's writes.
+  it('keeps the chunks of a reloaded history that have not changed', async (t) => {
     const page = await openLong(t)
+    const chunkIds = async () => page.evaluate(async (key) => Object.values((await localforage.getItem(key)).chunks).flat(), await headKey(page))
+    const saved = await chunkIds()
     const before = await stacks(page)
     await reload(page)
     await settleTo(() => stacks(page), before)
-    await page.evaluate(countWrittenEntriesInPage)
     await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
-    const written = await page.evaluate(() => window.entriesWritten)
-    assert.equal(written > 0 && written <= CHUNKS_PER_EDIT, true, `${written} entries written`)
+    const fresh = (await chunkIds()).filter((id) => !saved.includes(id))
+    assert.equal(fresh.length > 0 && fresh.length <= 4, true, `${fresh.length} of ${saved.length} chunks written again`)
   })
 
   it('restores every stack entry for entry, after undo, redo and a new edit, twice over', async (t) => {
