@@ -2365,7 +2365,6 @@
     // canvas px, the smallest of the four sides, when at least one whole ring of blank cells is left inside every side; else 0.
     // An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
     getFrameGap () {
-      const canvas = boardCanvas()
       const frame = ringFrame()
       if (!frame) {
         return 0
@@ -2374,7 +2373,7 @@
       if (Math.min(...Object.values(depth)) - croppedPx < cellWidth() * (1 - CROP_CELL_SLACK)) {
         return 0
       }
-      const { width, height } = canvas.getBoundingClientRect()
+      const { width, height } = boardCanvas().getBoundingClientRect()
       return Math.min(box.left, box.top, width - box.right, height - box.bottom) - croppedPx
     },
 
