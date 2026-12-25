@@ -1,3 +1,5 @@
+// The Review page (gallery.html, #256): representative puzzles (gallery-puzzles.js) opened in solve.html, or edit.html for the
+// built ones, at set sizes.
 (function () {
   const FILL = 'fill'
   const SIZES = ['1366x768', '1920x1080', FILL]

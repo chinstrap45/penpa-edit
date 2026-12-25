@@ -95,6 +95,41 @@ describe('the recordings hook in a worker session', () => {
   }
 })
 
+// What a subagent's hook call carries (probed on Claude Code, #1012): the project is the primary checkout, `cwd` the worktree.
+describe('the recordings hook in a subagent worker of a primary-checkout session', () => {
+  const call = (tool, input, cwd = WORKER) => decide(tool, input, { project: PRIMARY, cwd })
+
+  for (const [command, cwd] of [
+    ['npm run recordings:approve -- genre/box', WORKER],
+    [`echo {} > ${RECORDINGS_DIR}genre/box.expected.json`, WORKER],
+    ['rm -r live', WORKER],
+    ['git checkout origin/dev -- live', WORKER],
+    [`git checkout origin/dev -- ${WORKER}/live`, `${WORKER}/live`],
+    ['rm -r .', `${WORKER}/live`]
+  ]) {
+    it(`denies Bash from ${cwd.slice(PRIMARY.length)}: ${command}`, () => {
+      assert.equal(call('Bash', { command }, cwd), 'deny')
+    })
+  }
+
+  it('denies a call it cannot read, which names no cwd', () => {
+    assert.equal(decide(null, null, { project: PRIMARY, stdin: 'not json' }), 'deny')
+  })
+
+  // The way the deny reason gives a controller to approve a worker's change.
+  it('allows the controller, from the primary cwd, to cd into the worktree and approve', () => {
+    assert.equal(call('Bash', { command: `cd ${WORKER} && npm run recordings:approve -- genre/box` }, PRIMARY), 'allow')
+  })
+
+  it('denies an Edit of a worktree recording by absolute path', () => {
+    assert.equal(call('Edit', { file_path: EXPECTED }), 'deny')
+  })
+
+  it('allows a write elsewhere in the worktree', () => {
+    assert.equal(call('Edit', { file_path: `${WORKER}/live/replay.mjs` }), 'allow')
+  })
+})
+
 describe('the recordings hook outside a worker session', () => {
   it('allows the controller in the primary checkout to approve and write', () => {
     assert.equal(decide('Bash', { command: 'npm run recordings:approve -- genre/box' }, { project: PRIMARY }), 'allow')
@@ -102,7 +137,7 @@ describe('the recordings hook outside a worker session', () => {
   })
 })
 
-describe('.claude/settings.json', () => {
+describe('.claude/settings.json registers the recordings hook', () => {
   it('runs the hook before every file-writing tool and Bash', () => {
     const { hooks } = SETTINGS
     const entry = hooks.PreToolUse.find(({ hooks: h }) => h.some(({ command }) => command.includes(HOOK_PATH)))

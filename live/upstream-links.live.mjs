@@ -1,6 +1,6 @@
-// The links the fork writes open on upstream's own code (ruled by Chris, 2026-11-14: links stay upstream's in both
-// directions; fork-only state never goes in a link). Covers the Penpa links the save dialog and the progress store write;
-// the .pp and .gmp file texts are for other tools and are not opened. The reading direction is the import snapshots' job.
+// Links the fork writes, opened on upstream's own code. The fork promises that only for the Penpa+ button's link (ADR 0001
+// § Penpa+'s page and links); the Penpa links the save dialog and the progress store write are checked here too. The .pp and
+// .gmp file texts are for other tools and are not opened. The reading direction is the import snapshots' job.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'

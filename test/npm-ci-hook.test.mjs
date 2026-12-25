@@ -86,7 +86,7 @@ describe('the npm ci hook', () => {
   })
 })
 
-describe('.claude/settings.json', () => {
+describe('.claude/settings.json registers the npm ci hook', () => {
   it('runs the hook before Bash', () => {
     const { hooks } = JSON.parse(readFileSync(new URL('../.claude/settings.json', import.meta.url), 'utf8'))
     const entry = hooks.PreToolUse.find(({ hooks: h }) => h.some(({ command }) => command.includes(HOOK_PATH)))

@@ -1,4 +1,4 @@
-# Files we own, one line each: the record of what is ours (AGENTS.md § "Our files" says only what needs prose). The
+# Files we own, one line each: the record of what is ours (a comment here or the file's header explains one that needs it). The
 # lint reads this file for its scope, and a hand merge of upstream keeps our
 # side of one that both sides changed. A directory needs "/**",
 # since a trailing-slash pattern sets no attribute on the files inside it. A root file takes a leading "/", or a file
@@ -8,7 +8,10 @@
 /CLAUDE.md merge=ours
 /CODING_STANDARDS.md merge=ours
 /GLOSSARY.md merge=ours
+# .agents/ holds the skills' tracker, label and domain docs: upstream has a docs/agents.md, so ours cannot be docs/agents/.
 .agents/** merge=ours
+# research/ holds the notes the work relies on (reads of Penpa+'s source, measurements, audits, surveys), outside docs/ so
+# Pages does not serve them.
 research/** merge=ours
 adr/** merge=ours
 userscript/** merge=ours
@@ -35,6 +38,7 @@ docs/edit.html merge=ours
 docs/gallery.html merge=ours
 docs/gallery.js merge=ours
 docs/gallery-puzzles.js merge=ours
+# The solve UI, with Web Awesome's bundle vendored in it.
 docs/ui/** merge=ours
 test/ui-boundary.test.mjs merge=ours
 test/recordings.test.mjs merge=ours
@@ -80,7 +84,6 @@ test/ui-sandbox.mjs merge=ours
 test/board-view.test.mjs merge=ours
 test/pin-presets.test.mjs merge=ours
 test/desk-read-layout.test.mjs merge=ours
-test/selection-savings.test.mjs merge=ours
 test/chip-text.test.mjs merge=ours
 test/rules-card.test.mjs merge=ours
 test/trial.test.mjs merge=ours

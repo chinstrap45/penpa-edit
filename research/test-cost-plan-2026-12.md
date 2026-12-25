@@ -61,7 +61,7 @@ measures this first.
      available (`chinstrap45` is an organization) but adds a `merge_group` run per PR, so it saves nothing unless the
      PR check gets lighter.
    - First: read the three push runs on `dev` that failed among the last 40 CI runs, all with strict on.
-   - Touches: `.github/scripts/require-checks.sh`, the `strict` line in `AGENTS.md` § CI.
+   - Touches: `.github/scripts/require-checks.sh`, the `strict` line in `AGENTS.md` § Workflows.
 
 ### Phase 2: breadth goes nightly
 
@@ -72,7 +72,7 @@ measures this first.
      contrast pass. Each keeps one representative case in the per-PR set.
    - Saving: about 1,200-1,300 of 4,429 s, about 30% of every PR run (Fable's estimate from `file-seconds.json`).
    - Cost: a layout regression found by a sweep surfaces the next morning; `nightly.yml` already files the issue.
-   - Touches: `live/run-live.mjs`, the moved files' representative split, `AGENTS.md` § CI.
+   - Touches: `live/run-live.mjs`, the moved files' representative split, `AGENTS.md` § Workflows.
 
 ### Phase 3: cheaper tests
 

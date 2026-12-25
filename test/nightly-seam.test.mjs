@@ -2,7 +2,8 @@
 // issue naming it, and a green night comments on the open issue only, through a stub `gh`. The workflow's run on GitHub is proven only by a scheduled run.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -25,25 +26,53 @@ function runReport (logs, result = 'failure', open = {}) {
   mkdirSync(logDir)
   for (const [name, text] of Object.entries(logs)) writeFileSync(join(logDir, name), text)
   const { status, stderr } = spawnSync('bash', [SCRIPT, logDir, RUN_URL, result], { env, encoding: 'utf8' })
-  return { status, stderr, writes: calls().filter(([, verb]) => verb !== 'list') }
+  const writes = calls().filter(([, verb]) => verb !== 'list')
+  // The body of a filed issue: the last argument of `gh issue create`.
+  return { status, stderr, writes, body: writes[0]?.at(-1) }
 }
 
 describe('the nightly seam issue', () => {
   it('files one issue naming the planted failing test and the run', () => {
-    const { status, stderr, writes } = runReport({ 'live-1.log': '✔ the engine driver (1ms)\n', 'live-2.log': FAILING_LOG })
+    const { status, stderr, writes, body } = runReport({ 'live-1.log': '✔ the engine driver (1ms)\n', 'live-2.log': FAILING_LOG })
     assert.equal(status, 0, stderr)
     assert.equal(writes.length, 1)
     const [args] = writes
     assert.deepEqual(args.slice(0, 8), ['issue', 'create', '--repo', 'owner/repo', '--label', 'bug,needs-info', '--title', 'Nightly seam failed'])
-    const body = args[9]
     assert.match(body, /- `live\/fuzz\.live\.mjs:12:3` akari seed 3 keeps the invariants\n/)
     assert.match(body, new RegExp(`Run: ${RUN_URL}`))
   })
 
+  it('names each failing test of a real node --test run by file, line and title, and not a todo test', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'failing-fixture-'))
+    writeFileSync(join(dir, 'fixture.test.mjs'), [
+      "import assert from 'node:assert/strict'",
+      "import { describe, it } from 'node:test'",
+      "describe('a suite', () => {",
+      "  it('passes', () => {})",
+      "  it('breaks here', () => { assert.equal(1, 2) })",
+      "  it('owed', { todo: '#9' }, () => { assert.equal(1, 2) })",
+      '})',
+      "it('breaks at top level', () => { assert.equal(3, 4) })",
+      ''
+    ].join('\n'))
+    // Piped, as in CI, so the runner prints its non-TTY report; without NODE_TEST_CONTEXT, which makes a child runner
+    // report to this one instead.
+    const { NODE_TEST_CONTEXT, ...env } = process.env
+    const run = spawnSync(process.execPath, ['--test', 'fixture.test.mjs'], { cwd: dir, env, encoding: 'utf8' })
+    assert.equal(run.status, 1, 'the fixture run should fail')
+    const { body } = runReport({ 'live-1.log': run.stdout + run.stderr })
+    assert.match(body, /## Failing tests\n\n- `fixture\.test\.mjs:5:3` breaks here\n- `fixture\.test\.mjs:8:1` breaks at top level\n\nRun: /)
+  })
+
+  it('says it found no failing test rather than naming nothing', () => {
+    const { body } = runReport({ 'live-1.log': 'npm error code ERESOLVE\n' })
+    assert.match(body, /## Failing tests\n\n- No failing test is named in the log; read the run\.\n/)
+  })
+
   it('still files the issue, saying so, when no part left a log', () => {
-    const { status, stderr, writes } = runReport({})
+    const { status, stderr, body } = runReport({})
     assert.equal(status, 0, stderr)
-    assert.match(writes[0][9], /No part left a log; read the run\./)
+    assert.match(body, /No part left a log; read the run\./)
   })
 
   it('comments the green note on the open issue after a green night', () => {

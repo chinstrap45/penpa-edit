@@ -2,8 +2,9 @@
 // silence. Upstream's file list is read from the `upstream/master` ref, which CI's `unit` job fetches (`git fetch
 // --depth=1`, ci.yml) and a clone has as a remote.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
@@ -56,5 +57,26 @@ describe("the repo's .gitattributes", () => {
   it('does not mark a same-named file in another directory, even on a case-insensitive clone', () => {
     const attr = (file) => execFileSync('git', ['-c', 'core.ignorecase=true', 'check-attr', 'merge', '--', file], { cwd: REPO_ROOT, encoding: 'utf8' }).trim()
     for (const file of ['docs/AGENTS.md', 'docs/agents.md', 'docs/GLOSSARY.md']) assert.equal(attr(file), `${file}: merge: unspecified`)
+  })
+})
+
+// With the key set, a local merge keeps our side of an owned file with no conflict, and the other side's work is lost
+// (#117): the driver is only ever passed to one command with `git -c` (AGENTS.md § Upstream).
+const assertNoMergeOursDriver = (dir) => {
+  const { status, stdout } = spawnSync('git', ['config', '--get', 'merge.ours.driver'], { cwd: dir, encoding: 'utf8' })
+  assert.deepEqual({ status, stdout }, { status: 1, stdout: '' }, 'merge.ours.driver is set in git config: unset it')
+}
+
+describe('the merge.ours.driver config key', () => {
+  it('is unset for this checkout', () => {
+    assertNoMergeOursDriver(REPO_ROOT)
+  })
+
+  it('fails the check when a repo sets it', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'merge-driver-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    git(dir, 'init', '-q')
+    git(dir, 'config', 'merge.ours.driver', 'true')
+    assert.throws(() => assertNoMergeOursDriver(dir), /unset it/)
   })
 })

@@ -103,7 +103,7 @@ export const isLiveTest = (path) => /^live\/[^/]+\.live\.mjs$/.test(path)
 export const inHelperTree = (path) => /^(live|test)\/./.test(path)
 
 // A live test file outside the safety net is on the skip list: no other file imports it, and the reduced set runs it.
-export const onSkipList = (path) =>
+const onSkipList = (path) =>
   path.startsWith('docs/ui/') || path.startsWith('research/') || path.startsWith('adr/') || path.endsWith('.md') ||
   (isLiveTest(path) && !SAFETY_NET_FILES.includes(path))
 
@@ -267,7 +267,7 @@ const isInput = (path, inputs) => inputs.has(path) || [...inputs].some((input) =
 // `seeds`, the modules `files` import, and the `live/` or `test/` paths those modules name with `new URL(...,
 // import.meta.url)` (the recordings among them), read under `root`, a directory's ending in `/`. A module's own
 // directory, a base to list or run git in, is no input. Throws when a module cannot be read.
-export function withImports (root, seeds, files) {
+function withImports (root, seeds, files) {
   const inputs = new Set(seeds)
   const visit = (path) => {
     if (inputs.has(path)) return
