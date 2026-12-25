@@ -81,6 +81,16 @@ describe('the Setter page', () => {
     }
   })
 
+  it('refuses to take the last cell out with Box, in words that name no control it lacks', async () => {
+    // A board of one cell, then Box clicked on it as a setter clicks.
+    await page.evaluate(() => { pu.centerlist = pu.centerlist.slice(0, 1) })
+    await setTool(page, { mode: 'board', submode: null })
+    await clickCell(page, 0)
+    await page.locator('.swal2-popup').waitFor()
+    assert.equal(await page.locator('.swal2-html-container').textContent(), 'Box mode cannot take out the last cell.')
+    assert.equal(await page.evaluate(() => pu.centerlist.length), 1, 'the cell stays')
+  })
+
   it('follows the theme, light and dark', async () => {
     for (const theme of ['dark', 'light']) {
       await setTheme(page, theme)
@@ -165,7 +175,7 @@ describe('the Setter page\'s bar', () => {
   afterEach(async () => { await opened?.context.close() })
 
   it('reads by kind, every control inside a 1024x768 window, with no Penpa+ button', async () => {
-    const names = ['Undo', 'Redo', 'Problem', 'Solution', 'Show solution', 'Puzzle', 'Grid', 'Test solve', 'Share', 'Cards', 'Board coordinates', 'Help', 'Settings']
+    const names = ['Undo', 'Redo', 'Problem', 'Solution', 'Show Solution', 'Puzzle', 'Grid', 'Test solve', 'Share', 'Cards', 'Board coordinates', 'Help', 'Settings']
     assert.deepEqual(await page.evaluate(barControlsInPage), names.map((name) => ({ name, inside: true })))
     assert.equal(await barButton(page, 'Share').getAttribute('variant'), 'brand')
   })

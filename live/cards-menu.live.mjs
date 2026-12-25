@@ -35,7 +35,7 @@ function assertSamePlaces (now, was, what, names = CARDS) {
   })
 }
 
-const closeByX = (page, name) => page.getByRole('region', { name }).getByRole('button', { name: `Close ${name} card` }).click()
+const closeByX = (page, name) => page.getByRole('region', { name }).getByRole('button', { name: `Close the ${name} card` }).click()
 
 describe('The Cards menu', () => {
   let opened

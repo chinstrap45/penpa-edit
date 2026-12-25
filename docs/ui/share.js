@@ -10,7 +10,7 @@
     ['solve', 'For solvers. Has the answer check when one is set.'],
     ['clone', 'Opens a copy to edit.'],
     ['contest', 'Penpa+\'s contest solve link.'],
-    ['replay', 'Penpa+\'s replay link, with the solution layer as the replay.']
+    ['replay', 'Penpa+\'s replay link, with the Solution layer as the replay.']
   ]
 
   // The engine's links, each with this puzzle's Row 1, column 1.
@@ -24,7 +24,7 @@
     const { title, author } = engine.getShareInfo()
     // A field of spaces only counts as none, or the link would have no visible text.
     const escaped = (text) => text.trim() && text.replace(/[[\]\\*_~|`]/g, '\\$&')
-    const name = escaped(title) || 'Penpa puzzle'
+    const name = escaped(title) || Identity.untitled
     const by = escaped(author)
     return `[${by ? `${name} by ${by}` : name}](<${linkOf('solve')}>)`
   }

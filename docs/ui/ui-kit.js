@@ -172,6 +172,77 @@
     return { node, show }
   }
 
+  function timeText (changed) {
+    return new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  }
+
+  // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, author if it is given and last change, which `onOpen` opens, and a Delete button.
+  // `thumbnail` resolves to an image source or null. `onDelete` resolves false when nothing was deleted, which gives the button back.
+  function puzzleRow ({ title, author, changed, thumbnail, onOpen, onDelete }) {
+    const name = title || Identity.untitled
+    const thumb = el('span', { class: 'ui-puzzle-thumb' })
+    thumbnail().then((src) => {
+      if (src) thumb.append(el('img', { src, alt: '' }))
+      else thumb.title = 'No thumbnail yet'
+    }, (err) => {
+      console.warn('a puzzle thumbnail could not be read:', err)
+      thumb.title = 'The thumbnail could not be read'
+    })
+    const heading = el('span', { class: 'ui-puzzle-title' }, [name])
+    const open = el('button', { type: 'button', class: 'ui-puzzle-open' }, [
+      thumb,
+      author === undefined ? heading : el('span', { class: 'ui-puzzle-text' }, [heading, el('span', { class: 'ui-puzzle-author' }, [author])]),
+      el('span', { class: 'ui-puzzle-time' }, [timeText(changed)])
+    ])
+    open.addEventListener('click', onOpen)
+    // The name is in the button's content: a label on the host does not reach the button inside it.
+    const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's' }, ['Delete', el('span', { class: 'ui-sr-only' }, [` ${name}`])])
+    remove.addEventListener('click', async () => {
+      // A second click would delete what the first already took, and its Undo would put nothing back.
+      remove.disabled = true
+      if (!(await onDelete(name))) {
+        remove.disabled = false
+      }
+    })
+    return el('li', { class: 'ui-puzzle-row' }, [open, remove])
+  }
+
+  // A line with an Undo button that goes by itself after a while, empty until `show`. `undo()` presses the button while there is one,
+  // and returns whether there was. `onChange` hears the line appear and go.
+  function undoBar (onChange = () => {}) {
+    const node = el('div', { class: 'ui-undo-bar', role: 'status' })
+    let timer = null
+    let button = null
+    function clear () {
+      clearTimeout(timer)
+      button = null
+      node.replaceChildren()
+      onChange()
+    }
+    function show (message, label, action) {
+      clearTimeout(timer)
+      button = el('button', { type: 'button', class: 'ui-undo-btn', 'aria-label': label }, ['Undo'])
+      // The press keeps the focus where it is: taking it from a field would close its list, and the line with it, before the click.
+      button.addEventListener('mousedown', (e) => e.preventDefault())
+      // Cleared first, so a line the action shows stays.
+      button.addEventListener('click', () => {
+        clear()
+        action()
+      })
+      node.replaceChildren(el('span', {}, [message]), button)
+      timer = setTimeout(clear, NOTICE_VISIBLE_MS)
+      onChange()
+    }
+    function undo () {
+      if (button === null) {
+        return false
+      }
+      button.click()
+      return true
+    }
+    return { node, show, clear, undo, isShown: () => button !== null }
+  }
+
   // A dialog asked for across a reload. It is read and cleared as the page loads, so it is asked for once.
   const AFTER_RELOAD_KEY = 'chinstrap-open-after-reload'
   const DIALOG = { newGrid: 'new-grid', savedPuzzles: 'saved-puzzles' }
@@ -261,5 +332,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

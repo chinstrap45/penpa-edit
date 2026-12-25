@@ -332,7 +332,7 @@ describe('a solve link that opens in another mode', () => {
     const setup = (context) => context.route(jsRequest('general.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: forced }))
     const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { setup })
     t.after(() => context.close())
-    assert.equal(await page.getByRole('heading', { name: 'This link didn’t open' }).count(), 1)
+    assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
     // The paste page came with the rejection, so `ready` has settled by the next task unless the rejection never came.
     const outcome = await page.evaluate(() => Promise.race([
       engine.ready.then(() => 'resolved', (e) => e.message),

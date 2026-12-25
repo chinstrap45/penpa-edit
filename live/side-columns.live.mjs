@@ -116,7 +116,7 @@ describe('the right column of a desk with no saved layout', () => {
   it('is its least width with Pinned closed too', async () => {
     const { context, page } = await open('sudoku-9x9', LAPTOP)
     try {
-      await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Close Pinned card' }).click()
+      await page.getByRole('region', { name: 'Pinned' }).getByRole('button', { name: 'Close the Pinned card' }).click()
       const { cards } = await readDesk(page)
       assert.equal(cards.Mode.w, RIGHT_COLUMN_MEASURED_MIN_PX)
     } finally {

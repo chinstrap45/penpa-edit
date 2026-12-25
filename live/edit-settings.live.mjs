@@ -139,7 +139,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     assert.deepEqual(await sheet.locator('.ui-help-tips li').allTextContents(), [
       'Recent keeps your last tools.',
       'Mode lists every tool this grid has.',
-      'Show solution lays the answer over the puzzle.',
+      'Show Solution lays the answer over the puzzle.',
       'Share also names the puzzle; Test solve opens it on the solve page.',
       'Saved puzzles keeps every puzzle you change in this browser. Load opens an edit link or a puzz.link link as a new one.'
     ])

@@ -2,8 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, NOTICE_VISIBLE_MS, el, openAfterReload, setDark } = window.uiKit
-  const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  const { DIALOG, el, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
 
   // Opens a puzzle as pasting its link does: the address data it was opened on, then a reload.
   function openData (data) {
@@ -15,73 +14,37 @@
   function showUnsolved (column) {
     const unsolved = engine.unsolvedPuzzles
     const section = el('section', { class: 'ui-unsolved', 'aria-labelledby': 'unsolved-heading', hidden: '' })
-    const rows = el('ul', { class: 'ui-saved-list' })
-    const undoRow = el('div', { class: 'ui-unsolved-undo', role: 'status' })
+    const rows = el('ul', { class: 'ui-puzzle-list' })
+    const undoRow = undoBar(hideWhenEmpty)
     const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
-    let undoTimer = null
-    section.append(el('h2', { id: 'unsolved-heading' }, ['Unsolved puzzles']), problem, rows, undoRow)
+    section.append(el('h2', { id: 'unsolved-heading' }, ['Unsolved puzzles']), problem, rows, undoRow.node)
     column.append(section)
 
-    function thumbnail (puzzle) {
-      const box = el('span', { class: 'ui-saved-thumb' })
-      unsolved.thumbnail(puzzle.hash).then((src) => {
-        if (src) box.append(el('img', { src, alt: '' }))
-      }, (err) => {
-        console.warn('unsolved puzzles: a thumbnail could not be read:', err)
-        box.title = 'The thumbnail could not be read'
-      })
-      return box
-    }
-
-    function row (puzzle) {
-      const name = puzzle.title || 'Untitled'
-      const open = el('button', { type: 'button', class: 'ui-saved-open' }, [
-        thumbnail(puzzle),
-        el('span', { class: 'ui-unsolved-text' }, [
-          el('span', { class: 'ui-saved-title' }, [name]),
-          el('span', { class: 'ui-unsolved-author' }, [puzzle.author])
-        ]),
-        el('span', { class: 'ui-saved-time' }, [timeText(puzzle.changed)])
-      ])
-      open.addEventListener('click', () => openData(puzzle.data))
-      // The name is in the button's content: a label on the host does not reach the button inside it.
-      const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's' }, ['Delete', el('span', { class: 'ui-sr-only' }, [` ${name}`])])
-      remove.addEventListener('click', async () => {
-        // A second click would remove what the first already took, and its Undo would put nothing back.
-        remove.disabled = true
+    const row = (puzzle) => puzzleRow({
+      title: puzzle.title,
+      author: puzzle.author,
+      changed: puzzle.changed,
+      thumbnail: () => unsolved.thumbnail(puzzle.hash),
+      onOpen: () => openData(puzzle.data),
+      onDelete: async (name) => {
         try {
           const putBack = await unsolved.remove(puzzle.hash)
-          showUndo(name, () => attempt('put the puzzle back', async () => {
+          undoRow.show(`Deleted “${name}”.`, `Undo delete of ${name}`, () => attempt('put the puzzle back', async () => {
             await putBack()
             await render()
           }))
           await render()
+          return true
         } catch (err) {
-          remove.disabled = false
           tell('delete this puzzle', err)
+          return false
         }
-      })
-      return el('li', { class: 'ui-saved-row ui-unsolved-row' }, [open, remove])
-    }
-
-    function showUndo (name, action) {
-      clearTimeout(undoTimer)
-      const undo = el('button', { type: 'button', class: 'ui-preset-undo-btn', 'aria-label': `Undo delete of ${name}` }, ['Undo'])
-      undo.addEventListener('click', () => {
-        clearTimeout(undoTimer)
-        undoRow.replaceChildren()
-        action()
-      })
-      undoRow.replaceChildren(el('span', {}, [`Deleted “${name}”.`]), undo)
-      undoTimer = setTimeout(() => {
-        undoRow.replaceChildren()
-        hideWhenEmpty()
-      }, NOTICE_VISIBLE_MS)
-    }
+      }
+    })
 
     // Shown while it lists a puzzle, holds the Undo notice or reports a problem; the paste box stands alone otherwise.
     function hideWhenEmpty () {
-      section.hidden = rows.childElementCount === 0 && undoRow.childElementCount === 0 && problem.hidden
+      section.hidden = rows.childElementCount === 0 && !undoRow.isShown() && problem.hidden
     }
 
     function tell (what, err) {
@@ -160,7 +123,7 @@
     }
     let heading = `${Identity.appOwner} solve page`
     if (linkFailed) {
-      heading = setter ? 'This edit link didn’t open' : 'This link didn’t open'
+      heading = setter ? "This edit link didn't open" : "This link didn't open"
     }
     const form = el('form', { class: 'ui-paste' }, [
       el('h1', {}, [heading]),

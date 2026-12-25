@@ -135,7 +135,7 @@ describe('the bars between the cards of a column', () => {
     assert.equal(await cardBar(page, 'Pinned').count(), 1)
     // Recent is empty, so Mode is the last card shown.
     assert.equal(await cardBar(page, 'Mode').count(), 0)
-    await page.getByRole('button', { name: 'Fold Rules card', exact: true }).click()
+    await page.getByRole('button', { name: 'Fold the Rules card', exact: true }).click()
     assert.equal(await cardBar(page, 'Rules').count(), 0, 'a folded card has no height to set')
     assert.deepEqual(dockedFaults(await readDesk(page)), [])
   })
@@ -230,12 +230,12 @@ describe('the bars between the cards of a column', () => {
     const bigger = page.getByRole('button', { name: 'Bigger rules text' })
     const unpinAll = page.getByRole('button', { name: 'Unpin all', exact: true })
     for (const [name, button] of [['Rules', bigger], ['Pinned', unpinAll]]) {
-      await page.getByRole('button', { name: `Fold ${name} card`, exact: true }).click()
+      await page.getByRole('button', { name: `Fold the ${name} card`, exact: true }).click()
       await settleTo(() => button.isVisible(), false)
-      const close = await page.getByRole('button', { name: `Close ${name} card` }).boundingBox()
+      const close = await page.getByRole('button', { name: `Close the ${name} card` }).boundingBox()
       const card = await page.getByRole('region', { name, exact: true }).boundingBox()
       assert.ok(card.x + card.width - (close.x + close.width) < 20, `${name}'s × stays at the right end`)
-      await page.getByRole('button', { name: `Unfold ${name} card`, exact: true }).click()
+      await page.getByRole('button', { name: `Unfold the ${name} card`, exact: true }).click()
       await settleTo(() => button.isVisible(), true)
     }
   })

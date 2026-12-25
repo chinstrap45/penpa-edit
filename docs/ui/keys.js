@@ -9,7 +9,7 @@
   // Penpa+'s Problem and Solution keys: the Setter page lets them through to it, the solve page keeps them from its setter-mode question.
   const LAYER_KEYS = ['F2', 'F3']
   const BROWSER_ALT_KEYS = ['ArrowLeft', 'ArrowRight']
-  // The browser's tab switch, kept except where the Centre tool is in use: Ctrl lends it in Sudoku and Ctrl + digit then writes a mark.
+  // The browser's tab switch, kept except where the Centre tool is in use: Ctrl lends it in Sudoku and Ctrl+digit then writes a mark.
   const BROWSER_CTRL_DIGIT = /^Digit[1-9]$/
   const RESUME_KEY = 'F4'
 

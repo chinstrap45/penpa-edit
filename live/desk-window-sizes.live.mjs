@@ -153,9 +153,9 @@ describe('a saved layout in a window much wider or narrower than it was measured
   it('keeps a folded card folded', async () => {
     const page = await open(LAPTOP)
     await boxes(page)
-    await page.getByRole('button', { name: 'Fold Rules card' }).click()
+    await page.getByRole('button', { name: 'Fold the Rules card' }).click()
     await reloadAt(page, BIG)
-    await page.getByRole('button', { name: 'Unfold Rules card' }).waitFor()
+    await page.getByRole('button', { name: 'Unfold the Rules card' }).waitFor()
     assert.deepEqual((await saved(page)).folded, ['rules'])
   })
 

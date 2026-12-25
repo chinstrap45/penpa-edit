@@ -4,8 +4,10 @@ const Identity = {
   // For dismissing popups
   okButtonText: 'OK',
   // Titles specific to popup types
-  errorTitle: 'That didn’t work',
+  errorTitle: "That didn't work",
   infoTitle: 'Good to know',
+  // What a puzzle with no title is called
+  untitled: 'Untitled puzzle',
 
   solveTitle: undefined,
   solveDefaultMessage: 'Congratulations 🙂', // Default - Congratulations 🙂

@@ -107,7 +107,7 @@ describe('moving a card on the docked desk', () => {
 
   it('fits every card in one column with one of them folded', async () => {
     const page = await open()
-    await page.getByRole('button', { name: 'Fold Pinned card', exact: true }).click()
+    await page.getByRole('button', { name: 'Fold the Pinned card', exact: true }).click()
     await moveCard(page, 'Rules', 'below', 'Recent')
     await moveCard(page, 'Mouse', 'below', 'Rules')
     assert.deepEqual(dockedFaults(await readDesk(page), ALL_RIGHT), [])
@@ -131,7 +131,7 @@ describe('moving a card on the docked desk', () => {
   it('keeps a card dropped back in its own slot in its place among the hidden cards', async () => {
     const page = await open()
     await moveCard(page, 'Mode', 'below', 'Recent')
-    await page.getByRole('button', { name: 'Close Recent card' }).click()
+    await page.getByRole('button', { name: 'Close the Recent card' }).click()
     await moveCard(page, 'Mode', 'below', 'Pinned')
     await toggleInCardsMenu(page, 'Recent')
     assert.deepEqual(dockedFaults(await readDesk(page), { right: ['Pinned', 'Recent', 'Mode'] }), [])
@@ -141,7 +141,7 @@ describe('moving a card on the docked desk', () => {
     const page = await open()
     await moveCard(page, 'Mouse', 'below', 'Mode')
     const moved = await readDesk(page)
-    await page.getByRole('button', { name: 'Close Mouse card' }).click()
+    await page.getByRole('button', { name: 'Close the Mouse card' }).click()
     await reload(page)
     await toggleInCardsMenu(page, 'Mouse')
     assert.deepEqual(await readDesk(page), moved)
@@ -168,8 +168,8 @@ describe('moving a card on the docked desk', () => {
 
   it('moves a folded card, still folded, and starts no drag from the fold arrow', async () => {
     const page = await open()
-    const fold = page.getByRole('button', { name: 'Fold Mouse card', exact: true })
-    const unfold = page.getByRole('button', { name: 'Unfold Mouse card', exact: true })
+    const fold = page.getByRole('button', { name: 'Fold the Mouse card', exact: true })
+    const unfold = page.getByRole('button', { name: 'Unfold the Mouse card', exact: true })
     const arrow = await fold.boundingBox()
     const before = await readDesk(page)
     await page.mouse.move(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2)

@@ -54,18 +54,18 @@
     })
   }
 
-  // The "Show solution" box: Penpa+'s Visibility, which hides the Solution layer while the Problem is drawn. On the Solution layer the
+  // The "Show Solution" box: Penpa+'s Visibility, which hides the Solution layer while the Problem is drawn. On the Solution layer the
   // answer always shows, so the box is off limits there.
   function showSolutionBox () {
     const box = el('input', { type: 'checkbox' })
-    const label = el('label', { class: 'ui-show-solution' }, [box, 'Show solution'])
+    const label = el('label', { class: 'ui-show-solution' }, [box, 'Show Solution'])
     box.addEventListener('change', () => engine.setSolutionShown(box.checked))
     engine.ignoreChangesIn(label)
     const render = () => {
       const onSolution = engine.getLayer() === 'solution'
       box.checked = engine.getSolutionShown()
       box.disabled = onSolution
-      label.title = onSolution ? 'The solution always shows while you draw it' : 'Hide the solution while you draw the problem'
+      label.title = onSolution ? 'The Solution layer always shows while you draw it' : 'Hide the Solution layer while you draw the Problem'
     }
     return { node: label, render }
   }
@@ -198,12 +198,12 @@
     })
 
     // Never with the current link: an edit copy of a contest puzzle would show its solution layer.
-    const setPuzzle = textButton('Set a puzzle', 'Start a new puzzle on the Setter page',
+    const setPuzzle = textButton('Set a puzzle', 'Open the Setter page',
       () => window.open(new URL('edit.html', window.location.href), '_blank', 'noopener'))
 
     const notSavedDialog = confirmDialog({
       label: 'Progress is not being saved',
-      text: 'Saving in this browser is off or was cleared, so what you entered here would be lost when you leave this page.',
+      text: 'Saving in this browser is off or was cleared, so what you entered is not kept on this page. Open anyway takes it with you to Penpa+.',
       cancel: 'Stay here',
       confirm: 'Open anyway',
       onConfirm: goToPenpa
@@ -293,7 +293,7 @@
       }
       toldSaveFailures.add(kind)
       saveNotice.show(kind === 'QuotaExceededError'
-        ? 'Your progress is not being saved: this browser\u2019s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.'
+        ? 'Your progress is not being saved: this browser\'s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.'
         : 'Your progress is not being saved in this browser. Keep the page open until you finish.')
     })
 

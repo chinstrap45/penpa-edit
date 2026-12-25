@@ -193,7 +193,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
   const NURIKABE = 'https://puzz.link/p?nurikabe/5/5/1g2g3'
   const PZV = 'http://pzv.jp/p.html?nurikabe/5/5/1g2g3'
   const PZPRXS = 'https://pzprxs.vercel.app/p?nurikabe/5/5/1g2g3'
-  const unsolvedRows = (page) => page.locator('.ui-unsolved-row')
+  const unsolvedRows = (page) => page.locator('.ui-unsolved .ui-puzzle-row')
 
   const sourceOf = (page) => page.evaluate(sourceInPage)
   const solveLinkOf = (page) => page.evaluate(() => location.hash)
@@ -260,7 +260,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     await bare.page.goto(bare.page.url().split('#')[0])
     await bare.box.waitFor()
     await bare.page.locator('.ui-unsolved[data-listed]').waitFor({ state: 'attached' })
-    assert.deepEqual(await unsolvedRows(bare.page).locator('.ui-saved-title').allTextContents(), ['Nurikabe 5×5'])
+    assert.deepEqual(await unsolvedRows(bare.page).locator('.ui-puzzle-title').allTextContents(), ['Nurikabe 5×5'])
   })
 
   it('titles a link by its own genre name and its columns × rows', async (t) => {
@@ -384,7 +384,7 @@ describe('the Paste page\'s Open, keys and wording', () => {
       await bare.page.goto(bare.page.url().split('#')[0])
       await bare.box.waitFor()
     }
-    await bare.page.locator('.ui-unsolved-row').nth(1).waitFor()
+    await bare.page.locator('.ui-unsolved .ui-puzzle-row').nth(1).waitFor()
     await bare.box.fill('hello')
     const focused = () => bare.page.evaluate(() => {
       const node = document.activeElement
@@ -407,10 +407,10 @@ describe('the Paste page\'s Open, keys and wording', () => {
     await bare.error.waitFor()
     await bare.page.getByRole('button', { name: 'Delete Nurikabe 6×4' }).focus()
     await bare.page.keyboard.press('Enter')
-    await settleTo(() => bare.page.locator('.ui-unsolved-row').count(), 1, 'Enter deleted the row')
+    await settleTo(() => bare.page.locator('.ui-unsolved .ui-puzzle-row').count(), 1, 'Enter deleted the row')
     await bare.page.getByRole('button', { name: 'Undo delete of Nurikabe 6×4' }).focus()
     await bare.page.keyboard.press('Space')
-    await settleTo(() => bare.page.locator('.ui-unsolved-row').count(), 2, 'Space put it back')
+    await settleTo(() => bare.page.locator('.ui-unsolved .ui-puzzle-row').count(), 2, 'Space put it back')
     const prevented = await bare.page.evaluate(() => new Promise((resolve) => {
       window.addEventListener('keydown', (event) => resolve(event.defaultPrevented), { once: true })
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))

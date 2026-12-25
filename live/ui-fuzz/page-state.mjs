@@ -60,7 +60,7 @@ function pageStateInPage () {
     boardScroll: { width: boardBody.scrollWidth, clientWidth: boardBody.clientWidth, height: boardBody.scrollHeight, clientHeight: boardBody.clientHeight },
     pins: chips('.ui-pins'),
     recent: chips('.ui-recent'),
-    undoLine: document.querySelector('section.ui-card-pins .ui-preset-undo')?.childElementCount > 0,
+    undoLine: document.querySelector('section.ui-card-pins .ui-undo-bar')?.childElementCount > 0,
     tool,
     shortcutsEnabled: engine.getSettings().shortcuts_enabled,
     theme: engine.getSettings().theme,

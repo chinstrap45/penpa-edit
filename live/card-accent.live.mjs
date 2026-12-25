@@ -126,7 +126,7 @@ for (const theme of ['light', 'dark']) {
     it('keeps the preset undo\'s link at 4.5:1 or more', async (t) => {
       const page = await open(t, theme)
       await choosePreset(page, 'Slitherlink')
-      const undo = pinnedCard(page).locator('.ui-preset-undo-btn')
+      const undo = pinnedCard(page).locator('.ui-undo-btn')
       const ratio = await textRatio(undo)
       assert.ok(ratio >= WCAG_AA_TEXT, `the link is ${ratio.toFixed(2)}:1`)
     })
@@ -174,7 +174,7 @@ describe('the preset list', () => {
     const name = await last.innerText()
     await last.click()
     await closed(page)
-    await pinnedCard(page).locator('.ui-preset-undo').getByText(`Loaded “${name}”.`).waitFor()
+    await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${name}”.`).waitFor()
   })
 
   it('has no fade when everything shows', async (t) => {

@@ -32,12 +32,12 @@
   const LOOK = {
     size: { setting: 'coordinatesSize', fallback: 11, isValid: (v) => SIZE_CHOICES.includes(v), what: 'a label size in px' },
     ink: { setting: 'coordinatesInk', fallback: null, isValid: (v) => isColour(v) || v === PAGE_TEXT_INK, what: `a #rrggbb colour or "${PAGE_TEXT_INK}"` },
-    band: { setting: 'coordinatesBand', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'default', pickerStart: '#ffffff' },
-    highlight: { setting: 'coordinatesHighlight', fallback: null, isValid: isColour, what: 'a #rrggbb colour', unsetName: 'band tint', pickerStart: '#e5e7eb' }
+    band: { setting: 'coordinatesBand', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#ffffff' },
+    highlight: { setting: 'coordinatesHighlight', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#e5e7eb' }
   }
-  // A colour control's words for an unset ink; the band's and highlight's are `unsetName` above. Their `pickerStart` is the #rrggbb a colour picker
-  // shows while they are unset: desk.css's default (the white board fill, the translucent selection tint) as near as a #rrggbb comes, not what is drawn.
-  const INK_UNSET_NAME = 'default'
+  // A colour control's words while its colour is unset. The `pickerStart` of the band and the highlight is the #rrggbb a colour picker
+  // shows then: desk.css's default (the white board fill, the translucent selection tint) as near as a #rrggbb comes, not what is drawn.
+  const UNSET_NAME = 'default'
   // Sent on the window when an option changes, so other controls that show it (the top bar's coordinates button) follow it.
   const OPTION_EVENT = 'ui-board-option'
   // How bright the dark theme draws the board, in percent of its own colours (desk.css).
@@ -53,9 +53,9 @@
   const RANGE_KEY_PREFIX = 'chinstrap-solve-coordinates-range-v1-'
   const RANGE_INDEX_KEY = 'chinstrap-solve-coordinates-range-index-v1'
   const PICK_PROMPTS = {
-    origin: 'Click a cell for row 1, column 1 · Esc',
-    first: 'Click the first labelled cell · Esc',
-    last: 'Click the last labelled cell · Esc'
+    origin: 'Click a cell for row 1, column 1 · Escape',
+    first: 'Click the first labelled cell · Escape',
+    last: 'Click the last labelled cell · Escape'
   }
   // Read now, since the Setter page takes the link out of its address once it has loaded it.
   const linkOrigin = window.penpaLink.originOf(location.search + location.hash)
@@ -85,7 +85,7 @@
   // What a colour control calls the state of the look `name`: unset, the page's text colour, or the saved colour.
   function lookStateName (name) {
     const value = getLook(name)
-    return value === null ? (name === 'ink' ? INK_UNSET_NAME : LOOK[name].unsetName) : value === PAGE_TEXT_INK ? 'page text colour' : value
+    return value === null ? UNSET_NAME : value === PAGE_TEXT_INK ? 'page text colour' : value
   }
 
   // A size the size slider is dragging through, drawn but not yet saved.

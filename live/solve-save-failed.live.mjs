@@ -36,7 +36,7 @@ describe('a failed solve-page autosave', () => {
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
     assert.equal(await notice(page).locator('span').textContent(),
-      'Your progress is not being saved: this browser’s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.')
+      'Your progress is not being saved: this browser\'s storage for the page is full. Delete some Unsolved puzzles, or keep the page open until you finish.')
     assert.equal(await page.locator('.ui-form-problem.ui-saved-notice:visible').count(), 1, 'the problem line\'s band, floating')
     await notice(page).getByRole('button', { name: 'Dismiss' }).click()
     await notice(page).waitFor({ state: 'hidden' })

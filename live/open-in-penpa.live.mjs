@@ -52,6 +52,7 @@ describe('the Penpa+ button', () => {
     await open(page).click()
     const dialog = page.getByRole('dialog', { name: 'Progress is not being saved' })
     await dialog.waitFor()
+    assert.match(await page.locator('wa-dialog[label="Progress is not being saved"]').textContent(), /is not kept on this page\. Open anyway takes it with you to Penpa\+\./)
     assert.equal(new URL(page.url()).pathname, '/solve.html', 'the page stays on the solve page')
     await page.getByRole('button', { name: 'Stay here', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })

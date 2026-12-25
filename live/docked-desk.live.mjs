@@ -34,7 +34,7 @@ async function pinAlso (page, tool) {
   await settleTo(() => pinChips(page).count(), pins + 1)
 }
 
-const closeCard = (page, name) => page.getByRole('button', { name: `Close ${name} card` }).click()
+const closeCard = (page, name) => page.getByRole('button', { name: `Close the ${name} card` }).click()
 
 function readLooksInPage () {
   return {

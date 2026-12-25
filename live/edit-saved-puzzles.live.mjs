@@ -69,11 +69,11 @@ async function reopenWithEntry (page, base, damage) {
   await reopen(page, base)
 }
 
-const rows = (page) => page.locator('.ui-saved-row')
-const thumbBox = (page, row) => rows(page).nth(row).locator('.ui-saved-thumb')
+const rows = (page) => page.locator('.ui-puzzle-row')
+const thumbBox = (page, row) => rows(page).nth(row).locator('.ui-puzzle-thumb')
 
 // What the first row's thumbnail shows: its size on screen and as stored, and how many colours its pixels have.
-const thumbOfFirstRow = (page) => rows(page).first().locator('.ui-saved-thumb img').evaluate(async (img) => {
+const thumbOfFirstRow = (page) => rows(page).first().locator('.ui-puzzle-thumb img').evaluate(async (img) => {
   await img.decode()
   const canvas = document.createElement('canvas')
   canvas.width = img.naturalWidth
@@ -110,7 +110,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       await typeGivens(page, 1)
       await page.evaluate(() => engine.savedPuzzles.whenWritten())
       await chooseSetterItem(page, 'Saved puzzles')
-      await settleTo(() => rows(page).first().locator('.ui-saved-thumb img').count(), 1)
+      await settleTo(() => rows(page).first().locator('.ui-puzzle-thumb img').count(), 1)
       const { colours, ...thumb } = await thumbOfFirstRow(page)
       assert.deepEqual(thumb, { shown: 48, stored, type: 'data:image/webp' })
       assert.ok(colours > 1, 'the thumbnail is not one colour')
@@ -127,7 +127,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     const [, older] = await indexOf(page)
     await page.evaluate((id) => localforage.removeItem(SAVED_THUMB_KEY(id)), older.id)
     await chooseSetterItem(page, 'Saved puzzles')
-    await settleTo(() => page.locator('.ui-saved-thumb img').count(), 1)
+    await settleTo(() => page.locator('.ui-puzzle-thumb img').count(), 1)
     await settleTo(() => thumbBox(page, 1).getAttribute('title'), 'No thumbnail yet')
     assert.equal(await thumbBox(page, 1).locator('img').count(), 0)
     const sizeOf = (locator) => locator.evaluate((node) => [node.offsetWidth, node.offsetHeight])
@@ -300,11 +300,11 @@ describe('the Setter page\'s Saved puzzles', () => {
 
     await chooseSetterItem(page, 'Saved puzzles')
     await settleTo(() => rows(page).count(), 2)
-    assert.deepEqual(await page.locator('.ui-saved-title').allTextContents(), ['Untitled', 'Untitled'])
+    assert.deepEqual(await page.locator('.ui-puzzle-title').allTextContents(), ['Untitled puzzle', 'Untitled puzzle'])
     const stored = await indexOf(page)
     assert.ok(stored[0].changed >= stored[1].changed, 'the newest is first')
 
-    await rows(page).nth(1).locator('.ui-saved-open').click()
+    await rows(page).nth(1).locator('.ui-puzzle-open').click()
     await page.waitForEvent('load')
     await waitForDesk(page)
     assert.equal(await boardPicture(page), pictureA, 'the older puzzle, with its one given, is open')
@@ -317,6 +317,91 @@ describe('the Setter page\'s Saved puzzles', () => {
     assert.equal(await savedDataOf(page, stored[0].id), null, 'its data is gone too')
     assert.equal(await savedThumbOf(page, stored[0].id), null, 'and its thumbnail')
     assert.notEqual(await savedThumbOf(page, stored[1].id), null, 'the other\'s stays')
+  })
+
+  it('offers to undo a delete, which puts the puzzle back in its place with its data and thumbnail', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await reopen(page, base + await editLink())
+    await typeGivens(page, 2)
+    await settleTo(async () => (await indexOf(page))?.length, 2)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const [open, older] = await indexOf(page)
+    const held = [await savedDataOf(page, older.id), await savedThumbOf(page, older.id)]
+    const empty = page.getByText('Nothing is saved yet.')
+    const undoLine = page.locator('wa-dialog[label="Saved puzzles"] .ui-undo-bar')
+
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).nth(1).getByRole('button', { name: 'Delete Untitled puzzle' }).click()
+    await settleTo(() => rows(page).count(), 1)
+    assert.match(await undoLine.textContent(), /^Deleted “Untitled puzzle”\./)
+    await page.getByRole('button', { name: 'Undo delete of Untitled puzzle' }).click()
+    await settleTo(() => rows(page).count(), 2)
+    assert.deepEqual(await indexOf(page), [open, older])
+    assert.deepEqual([await savedDataOf(page, older.id), await savedThumbOf(page, older.id)], held)
+    assert.equal(await undoLine.textContent(), '')
+
+    // The open puzzle too: undone before its next change, it is the open one again.
+    await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
+    await settleTo(() => rows(page).count(), 1)
+    await page.getByRole('button', { name: /^Undo delete/ }).click()
+    await settleTo(() => rows(page).count(), 2)
+    assert.equal(await page.evaluate(() => engine.savedPuzzles.currentId()), open.id)
+    const locks = () => page.evaluate(async () => (await navigator.locks.query()).held.map((lock) => lock.name))
+    await settleTo(async () => (await locks()).join(), `${await page.evaluate(() => SAVED_INDEX_KEY)}:${open.id}`, 'and locked against a second tab')
+
+    for (const left of [1, 0]) {
+      await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
+      await settleTo(() => rows(page).count(), left)
+    }
+    assert.equal(await empty.isVisible(), false, 'the Undo line stands alone')
+    // The line goes by itself after a few seconds.
+    await empty.waitFor({ timeout: 20000 })
+    assert.equal(await undoLine.textContent(), '')
+    assert.equal(await savedDataOf(page, older.id), null, 'and the puzzle stays deleted')
+  })
+
+  it('keeps a change made after deleting the open puzzle when the delete is undone', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const [deleted] = await indexOf(page)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
+    await settleTo(() => rows(page).count(), 0)
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: 'Saved puzzles' }).waitFor({ state: 'hidden' })
+    await setTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, 8)
+    await page.keyboard.press('2')
+    await settleTo(() => historyLength(page), 2)
+    await settleTo(async () => (await indexOf(page)).length, 1)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await page.getByRole('button', { name: /^Undo delete/ }).click()
+    await settleTo(() => rows(page).count(), 2)
+    const fresh = await page.evaluate(() => engine.savedPuzzles.currentId())
+    assert.notEqual(fresh, deleted.id, 'the changed puzzle stays a puzzle of its own')
+    assert.deepEqual((await indexOf(page)).map((entry) => entry.id).sort(), [deleted.id, fresh].sort())
+  })
+
+  it('takes no second press on Delete while the first is under way', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await chooseSetterItem(page, 'Saved puzzles')
+    await page.evaluate(() => {
+      const removeItem = localforage.removeItem.bind(localforage)
+      window.release = Promise.withResolvers()
+      localforage.removeItem = async (key) => { await window.release.promise; return removeItem(key) }
+    })
+    const remove = rows(page).first().locator('wa-button')
+    await remove.click()
+    await settleTo(() => remove.evaluate((button) => button.disabled), true)
+    await page.evaluate(() => window.release.resolve())
+    await settleTo(() => rows(page).count(), 0)
   })
 
   it('drops the oldest for the 101st and names it', async () => {
@@ -334,7 +419,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       await localforage.setItem(SAVED_INDEX_KEY, [...kept, ...older.reverse()])
     })
     await reopen(page, base + await editLink())
-    await settleTo(() => notice(page), 'Saved puzzles keeps 100 puzzles at most: "Old 0" was dropped to make room.Dismiss')
+    await settleTo(() => notice(page), 'Saved puzzles keeps 100 puzzles at most: “Old 0” was dropped to make room.Dismiss')
     const stored = await indexOf(page)
     assert.equal(stored.length, limit)
     assert.ok(!stored.some((entry) => entry.id === 'old-0'))
@@ -408,7 +493,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     const [entry] = await indexOf(page)
     await page.evaluate((id) => localforage.removeItem(SAVED_PUZZLE_KEY(id)), entry.id)
     await reopen(page, base)
-    await settleTo(() => notice(page), '"Untitled" could not be opened: its saved data is missing.Dismiss')
+    await settleTo(() => notice(page), '“Untitled puzzle” could not be opened: its saved data is missing.Dismiss')
     assert.notEqual(await page.evaluate(() => engine.savedPuzzles.currentId()), entry.id, 'a new puzzle, not the lost one')
   })
 
@@ -440,7 +525,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 1)
     await chooseSetterItem(page, 'Saved puzzles')
     const opening = page.waitForEvent('load')
-    await rows(page).nth(1).locator('.ui-saved-open').click()
+    await rows(page).nth(1).locator('.ui-puzzle-open').click()
     // A page that did not wait has already left, so there is nothing left to release.
     await page.evaluate(() => window.releaseWrites.resolve()).catch(() => {})
     await opening
@@ -462,7 +547,7 @@ describe('the Setter page in two tabs', () => {
     const second = await opened.context.newPage()
     await second.goto(first.url().split('#')[0])
     await waitForDesk(second)
-    await settleTo(() => notice(second), '"Untitled" is open in another tab, so this tab opened a copy of it, kept as a puzzle of its own.Dismiss')
+    await settleTo(() => notice(second), '“Untitled puzzle” is open in another tab, so this tab opened a copy of it, kept as a puzzle of its own.Dismiss')
     await settleTo(async () => (await indexOf(second))?.length, 2)
     const copy = await second.evaluate(() => engine.savedPuzzles.currentId())
     assert.notEqual(copy, held.id, 'the copy has an id of its own')

@@ -215,7 +215,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 
-/* White, so the white canvas shows no box; the coordinates' gutter is the solver's band colour, which is this white until chosen. */
+/* White, so the white canvas shows no box; the coordinates' gutter is the solver's background colour, which is this white until chosen. */
 .ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
@@ -289,6 +289,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-mrow { display: grid; grid-template-columns: calc(86px * var(--ui-text-scale)) 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
 .ui-mrow.is-more { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
 .ui-mg { font-weight: 700; }
+/* A space in the "+"'s place, which the gesture's text does not hold: a line may break there, as at any space. */
+.ui-mg .ui-key-join::after { content: ' '; font-size: var(--ui-text-s); }
 .ui-mrow.is-more .ui-mg { font-weight: 600; color: oklch(0.45 0.02 90); }
 .ui-mg kbd, wa-tooltip kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: var(--ui-radius-s); background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
 .ui-keypad { display: grid; grid-template-columns: repeat(3, max-content); gap: 2px 12px; margin-top: 4px; font-family: monospace; }
@@ -397,9 +399,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-entry-star[aria-pressed="true"] { color: #b8860b; }
 .ui-entry-star[aria-pressed="true"] svg { fill: currentColor; }
 /* Above the open preset list, which floats over this line, so a delete can still be undone while the list is open. */
-.ui-preset-undo { position: relative; z-index: 5; margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
-.ui-preset-undo:empty { display: none; }
-.ui-preset-undo-btn { margin-left: 6px; border: 0; background: transparent; color: var(--ui-accent-deep); text-decoration: underline; cursor: pointer; font: inherit; }
+.ui-undo-bar { position: relative; z-index: 5; margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
+.ui-undo-bar:empty { display: none; }
+.ui-undo-btn { margin-left: 6px; border: 0; background: transparent; color: var(--ui-accent-deep); text-decoration: underline; cursor: pointer; font: inherit; }
 /* The margin keeps the minus off the label's end, where a click aimed at the label would land on it. */
 .ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
 .ui-chip .ui-pin-toggle { padding: 0 8px; }
@@ -458,8 +460,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-entry:hover, .ui-dark .ui-entry-btn:hover { background: #30343e; }
 .ui-dark .ui-entry-btn { color: #a9b0bd; }
 .ui-dark .ui-entry-star[aria-pressed="true"] { color: #e0b84a; }
-.ui-dark .ui-preset-undo-btn { color: var(--ui-accent-pale); }
-.ui-dark .ui-preset-undo { background: #343946; }
+.ui-dark .ui-undo-btn { color: var(--ui-accent-pale); }
+.ui-dark .ui-undo-bar { background: oklch(0.3 0.02 264); }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: var(--ui-accent-shade); }
 .ui-dark .ui-group-title, .ui-dark .ui-entry-note { color: oklch(0.7557 0.0202 262.99); }
 .ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
@@ -582,12 +584,9 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-paste-column > .ui-paste { width: auto; }
 .ui-unsolved { padding: 16px 24px 24px; background: oklch(1 0 0); border-radius: var(--ui-radius-l); box-shadow: 0 2px 10px oklch(0 0 0 / .2); }
 .ui-unsolved h2 { margin: 0 0 8px; font-size: var(--ui-text-l); }
-.ui-unsolved-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ui-unsolved-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
-.ui-unsolved-undo { margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
-.ui-unsolved-undo:empty { display: none; }
+.ui-puzzle-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ui-puzzle-author { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
 .ui-dark .ui-unsolved { background: var(--ui-card-plain); box-shadow: 0 2px 10px oklch(0 0 0 / .5); }
-.ui-dark .ui-unsolved-undo { background: oklch(0.3 0.02 264); }
 .ui-paste h1, .boot-failure h1 { font-size: var(--ui-text-xl); margin: 0; }
 .ui-paste-note, .boot-failure p { margin: 0 0 8px; font-size: var(--ui-text-m); color: oklch(0.42 0.015 90); }
 .ui-dark .ui-paste-note, .boot-failure.wa-dark p { color: oklch(0.8 0.012 264); }
@@ -674,15 +673,15 @@ body { overflow: hidden; }
 .boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
-/* The Setter page's Saved puzzles: the list in its dialog, and the message under the bar. */
-.ui-saved-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.ui-saved-row { display: flex; align-items: center; gap: 8px; }
-.ui-saved-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--ui-card-edge); border-radius: 6px; background: transparent; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
-.ui-saved-open:hover { background: var(--ui-head-fill); }
-.ui-saved-thumb { flex: none; box-sizing: content-box; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ui-card-edge); }
-.ui-saved-thumb img { max-width: 100%; max-height: 100%; }
-.ui-saved-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-saved-time { flex: none; opacity: .75; }
+/* The kept-puzzle lists (Saved puzzles, Unsolved puzzles), and the Setter page's message under the bar. */
+.ui-puzzle-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ui-puzzle-row { display: flex; align-items: center; gap: 8px; }
+.ui-puzzle-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--ui-card-edge); border-radius: 6px; background: transparent; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
+.ui-puzzle-open:hover { background: var(--ui-head-fill); }
+.ui-puzzle-thumb { flex: none; box-sizing: content-box; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ui-card-edge); }
+.ui-puzzle-thumb img { max-width: 100%; max-height: 100%; }
+.ui-puzzle-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-puzzle-time { flex: none; opacity: .75; }
 .ui-saved-empty { margin: 0; }
 .ui-copy-notice, .ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: calc(var(--ui-bar-z) - 1); padding: 6px 12px; border-radius: var(--ui-radius-m); }
 .ui-copy-notice { margin-top: 4px; border: 1px solid var(--ui-card-edge); background: var(--ui-card-fill); color: var(--ui-ink); box-shadow: 0 2px 10px oklch(0 0 0 / .25); }
@@ -708,7 +707,7 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
-/* The Setter page's Background dialog and "Show solution" box (#732). */
+/* The Setter page's Background dialog and "Show Solution" box (#732). */
 .ui-background-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
 .ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }

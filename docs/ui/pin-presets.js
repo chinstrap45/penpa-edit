@@ -1,7 +1,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, el, onDeskReady, readSetting } = window.uiKit
+  const { el, onDeskReady, readSetting, undoBar } = window.uiKit
   const { toolKey, toolOfKey } = window.toolGuide
 
   const SAVE_LABEL = 'Save pins…'
@@ -116,7 +116,7 @@
       const index = all.findIndex((p) => p.name === name)
       writePresets([...all.filter((p) => p.name !== name), { name, tools: window.pinList.list.snapshot() }])
       // An undo for an earlier delete would put the older preset of that name over this one.
-      clearUndo()
+      undoRow.clear()
       if (index >= 0) {
         showUndo(`Replaced “${name}”.`, `Undo replace of ${name}`, () => {
           restoreSaved(all[index], index)
@@ -142,32 +142,13 @@
         closeForm()
       }
     })
-    const undoRow = el('div', { class: 'ui-preset-undo', role: 'status' })
-    let undoTimer = null
+    const undoRow = undoBar()
+    // Whether the line is a delete's, which goes when the list closes and so cannot be reached by Tab: Ctrl+Z in the preset field undoes it.
     let clearOnListClose = false
-    // What Ctrl+Z in the preset field does: undoes a delete, whose line goes when the list closes and so cannot be reached by Tab.
-    let undoDeleteByKey = null
-
-    function clearUndo () {
-      clearTimeout(undoTimer)
-      clearOnListClose = false
-      undoDeleteByKey = null
-      undoRow.replaceChildren()
-    }
 
     function showUndo (message, label, action, { untilListCloses = false } = {}) {
-      clearUndo()
-      const undo = el('button', { type: 'button', class: 'ui-preset-undo-btn', 'aria-label': label }, ['Undo'])
-      // The press keeps the focus where it is: taking it from the preset field would close the list and clear this line before the click.
-      undo.addEventListener('mousedown', (e) => e.preventDefault())
-      undo.addEventListener('click', () => {
-        action()
-        clearUndo()
-      })
-      undoRow.replaceChildren(el('span', {}, [message]), undo)
+      undoRow.show(message, label, action)
       clearOnListClose = untilListCloses
-      undoDeleteByKey = untilListCloses ? () => undo.click() : null
-      undoTimer = setTimeout(clearUndo, NOTICE_VISIBLE_MS)
     }
 
     function toggleStar (preset) {
@@ -262,12 +243,11 @@
       },
       onClose: () => {
         if (clearOnListClose) {
-          clearUndo()
+          undoRow.clear()
         }
       },
       onKey: (e, entry) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && undoDeleteByKey) {
-          undoDeleteByKey()
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && clearOnListClose && undoRow.undo()) {
           return true
         }
         if (!e.shiftKey) {
@@ -289,7 +269,7 @@
     })
 
     pickRow.prepend(picker.node)
-    cards.pins.body.append(pickRow, nameForm, undoRow)
+    cards.pins.body.append(pickRow, nameForm, undoRow.node)
 
     window.pinBoard.offerUndoWith(showUndo)
   })

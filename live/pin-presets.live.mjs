@@ -155,13 +155,13 @@ describe('typing in the preset field', () => {
       for (const genre of name.split(', ')) {
         // Another load first, so the Loaded line and the pins waited for below can only come from this genre's Enter.
         await choosePreset(page, 'Puzzle defaults')
-        await pinnedCard(page).locator('.ui-preset-undo').getByText('Loaded “Puzzle defaults”.').waitFor()
+        await pinnedCard(page).locator('.ui-undo-bar').getByText('Loaded “Puzzle defaults”.').waitFor()
         await presetField(page).click()
         await presetField(page).fill(genre)
         assert.equal((await offered(page)).includes(name), true, `${genre} leaves ${name} in the list`)
         await page.keyboard.press('Enter')
         await closed(page)
-        await pinnedCard(page).locator('.ui-preset-undo').getByText(`Loaded “${name}”.`).waitFor()
+        await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${name}”.`).waitFor()
         await settleTo(() => chipCount(page), tools.length, `${genre}: one pin per tool`)
       }
     }
@@ -217,7 +217,7 @@ describe('typing in the preset field', () => {
     await presetField(page).click()
     await presetField(page).fill('pen')
     await page.keyboard.press('Enter')
-    await pinnedCard(page).locator('.ui-preset-undo').getByText(`Loaded “${PATHS}”.`).waitFor()
+    await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${PATHS}”.`).waitFor()
   })
 
   it('Puzzle defaults replaces the pins and shows the Undo line', async () => {
@@ -229,7 +229,7 @@ describe('typing in the preset field', () => {
     await choosePreset(page, 'Puzzle defaults')
     await settleTo(() => chipCount(page), seeded)
     assert.deepEqual(await walkPins(page, seeded), tabSet, 'the link\'s own pins, in its order')
-    await pinnedCard(page).locator('.ui-preset-undo').getByText('Loaded “Puzzle defaults”.').waitFor()
+    await pinnedCard(page).locator('.ui-undo-bar').getByText('Loaded “Puzzle defaults”.').waitFor()
   })
 
   it('Shift+Enter with nothing highlighted loads nothing', async () => {
@@ -661,6 +661,7 @@ describe('preset undo', () => {
     await undoLine(page).getByText(/Deleted/).waitFor()
     await page.keyboard.press('Control+z')
     await undoLine(page).getByText(/Deleted/).waitFor({ state: 'detached' })
+    assert.equal(await presetField(page).inputValue(), 'mine your', 'the key is taken, so the field\'s own undo does not run')
     assert.equal(await presetList(page).getByRole('option', { name: 'Mine', exact: true }).count(), 1)
   }))
 

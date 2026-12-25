@@ -3,16 +3,15 @@
 (function () {
   'use strict'
 
-  const { DIALOG, dialogAsked, el, floatingNotice, onDeskReady } = window.uiKit
-
-  const timeText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  const { DIALOG, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
 
   onDeskReady(({ bar }) => {
     const saved = engine.savedPuzzles
 
-    const rows = el('ul', { class: 'ui-saved-list' })
+    const rows = el('ul', { class: 'ui-puzzle-list' })
+    const undoRow = undoBar(showEmpty)
     const empty = el('p', { class: 'ui-saved-empty' }, ['Nothing is saved yet. A puzzle is kept here as you change it.'])
-    const dialog = el('wa-dialog', { label: 'Saved puzzles' }, [empty, rows,
+    const dialog = el('wa-dialog', { label: 'Saved puzzles' }, [empty, rows, undoRow.node,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
     window.setterBar.onChoose('Saved puzzles', () => {
       render()
@@ -21,34 +20,28 @@
 
     const notice = floatingNotice()
 
-    function thumbnail (id) {
-      const box = el('span', { class: 'ui-saved-thumb' })
-      saved.thumbnail(id).then((src) => {
-        if (src) box.append(el('img', { src, alt: '' }))
-        else box.title = 'No thumbnail yet'
-      }, (err) => {
-        console.warn('saved puzzles: a thumbnail could not be read:', err)
-        box.title = 'The thumbnail could not be read'
-      })
-      return box
-    }
+    const row = (puzzle) => puzzleRow({
+      title: puzzle.title,
+      changed: puzzle.changed,
+      thumbnail: () => saved.thumbnail(puzzle.id),
+      onOpen: () => saved.open(puzzle.id),
+      onDelete: async (name) => {
+        const putBack = await saved.remove(puzzle.id)
+        if (putBack) {
+          undoRow.show(`Deleted “${name}”.`, `Undo delete of ${name}`, putBack)
+        }
+        return putBack !== null
+      }
+    })
 
-    function row (puzzle) {
-      const open = el('button', { type: 'button', class: 'ui-saved-open' }, [
-        thumbnail(puzzle.id),
-        el('span', { class: 'ui-saved-title' }, [puzzle.title || 'Untitled']),
-        el('span', { class: 'ui-saved-time' }, [timeText(puzzle.changed)])
-      ])
-      open.addEventListener('click', () => saved.open(puzzle.id))
-      const remove = el('wa-button', { appearance: 'plain', variant: 'danger', size: 's', 'aria-label': `Delete ${puzzle.title || 'Untitled'}` }, ['Delete'])
-      remove.addEventListener('click', () => saved.remove(puzzle.id))
-      return el('li', { class: 'ui-saved-row' }, [open, remove])
+    // "Nothing is saved yet" would read oddly over the line that offers the last one back.
+    function showEmpty () {
+      empty.hidden = saved.list().length > 0 || undoRow.isShown()
     }
 
     function render () {
-      const puzzles = saved.list()
-      empty.hidden = puzzles.length > 0
-      rows.replaceChildren(...puzzles.map(row))
+      rows.replaceChildren(...saved.list().map(row))
+      showEmpty()
     }
 
     // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.

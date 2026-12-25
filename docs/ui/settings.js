@@ -260,7 +260,7 @@
     }
     const colourFields = [
       colourField('Coordinate colour', 'ink'),
-      colourField('Coordinate band colour (light theme)', 'band'),
+      colourField('Coordinate background colour (light theme)', 'band'),
       colourField('Highlight colour', 'highlight')
     ]
     subSettings.push(...[el('div', { class: 'ui-sub-setting' }, [sizeSelect]), ...colourFields.map(({ row }) => row)].map((row) => ({ under: 'coordinates', row })))
