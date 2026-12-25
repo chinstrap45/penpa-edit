@@ -1411,6 +1411,7 @@ class Puzzle {
     canvas_size_setting() {
         this.canvas.width = this.canvasx * this.resol;
         this.canvas.height = this.canvasy * this.resol;
+        PatchRedraw.forget(this.canvas); // caneff: setting a canvas's size blanks it (#987)
         this.ctx.scale(this.resol, this.resol);
         this.canvas.style.width = this.canvasx.toString() + "px";
         this.canvas.style.height = this.canvasy.toString() + "px";
@@ -1438,6 +1439,7 @@ class Puzzle {
             this.point_move(-xl, -yu, 0);
             this.canvas_size_setting();
         }
+        PatchRedraw.forget(this.canvas); // caneff: a saved image is drawn whole (#987)
         this.redraw();
 
         var qual;
@@ -12143,11 +12145,8 @@ class Puzzle {
 
     redraw(svgcall = false, check_sol = true) {
         try {
-            this.flushcanvas(svgcall);
-            if (!this.bg_image_data.foreground)
-                this.draw_bg_image();
             if (check_sol) {
-                // caneff: a checker error is logged and must not skip draw() after flushcanvas() blanked the board.
+                // caneff: a checker error is logged and must not skip the draw. The check comes first, as the draw shows its conflicts.
                 try {
                     const verdict = this.check_solution();
                     if (verdict.newly_solved) {
@@ -12158,10 +12157,8 @@ class Puzzle {
                 }
             }
             panel_pu.draw_panel();
-            this.draw();
+            PatchRedraw.paint(this, svgcall); // caneff: a large board repaints only what changed (#987)
             this.set_redoundocolor();
-            if (this.bg_image_data.foreground)
-                this.draw_bg_image();
         }
             // don't crash the UI
         catch (err) {
