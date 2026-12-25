@@ -16,9 +16,10 @@ const card = (page) => page.getByRole('region', { name: 'Answer check' })
 const foldOf = (page) => card(page).locator('details.ui-answer-layers')
 const status = (page) => card(page).locator('.ui-answer-status > span')
 const tickDrawn = (page) => card(page).getByRole('button', { name: 'Tick drawn layers' })
-// Unfolds the layer list unless it is open already, as it is while a warning shows.
+const isUnfolded = (page) => foldOf(page).evaluate((node) => node.open)
+// Unfolds the layer list unless it is open already, as a new warning leaves it.
 async function openLayers (page) {
-  if (!await foldOf(page).evaluate((node) => node.open)) {
+  if (!await isUnfolded(page)) {
     await card(page).locator('summary').click()
   }
 }
@@ -206,7 +207,7 @@ describe('the Setter page\'s Answer check card', () => {
   it('shows the status and the folded list on a blank puzzle, with no Tick button', async () => {
     assert.equal(await status(page).textContent(), 'No answer check. Nothing drawn on the Solution layer yet.')
     assert.equal(await card(page).locator('summary').textContent(), 'All layers (15)')
-    assert.equal(await foldOf(page).evaluate((node) => node.open), false)
+    assert.equal(await isUnfolded(page), false)
     assert.equal(await layerBox(page, 'Shading').isVisible(), false)
     assert.equal(await tickDrawn(page).count(), 0)
   })
@@ -223,27 +224,42 @@ describe('the Setter page\'s Answer check card', () => {
     assert.equal(await status(page).textContent(), 'Checks 1 layer.')
   })
 
-  it('keeps the list as the setter left it, folded or open, over an open-by-warning default', async () => {
+  it('keeps the list open once the setter unfolds it, through a redraw of the card', async () => {
+    await openLayers(page)
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.equal(await isUnfolded(page), true)
+  })
+
+  it('opens the list for a new warning after the setter folded it', async () => {
+    await openLayers(page)
+    await card(page).locator('summary').click()
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked', { patient: true })
+    await drawAnswer(page, { number: false })
+    await settleTo(() => isUnfolded(page), true)
+  })
+
+  it('keeps the list folded over a warning the setter folded away', async () => {
     await drawAnswerUnseen({ shade: false })
     await layerBox(page, 'Numbers').uncheck()
-    assert.equal(await foldOf(page).evaluate((node) => node.open), true)
+    assert.equal(await isUnfolded(page), true)
     await card(page).locator('summary').click()
     await layerBox(page, 'Numbers').waitFor({ state: 'hidden' })
     await card(page).getByRole('button', { name: 'Several answers' }).click()
-    assert.equal(await foldOf(page).evaluate((node) => node.open), false, 'the warning stands and the list stays folded')
+    assert.equal(await isUnfolded(page), false, 'the warning stands and the list stays folded')
     await tickDrawn(page).click()
-    assert.equal(await foldOf(page).evaluate((node) => node.open), false)
+    assert.equal(await isUnfolded(page), false)
   })
 
   it('opens the list by itself when a drawn layer is left unticked', async () => {
     await drawAnswer(page, { shade: false })
     await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked', { patient: true })
-    assert.equal(await foldOf(page).evaluate((node) => node.open), false)
+    assert.equal(await isUnfolded(page), false)
     await drawAnswer(page, { number: false })
-    await settleTo(() => foldOf(page).evaluate((node) => node.open), true)
+    await settleTo(() => isUnfolded(page), true)
   })
 
-  it('shows the whole card, foot included, at 1366x768 on a blank puzzle', async () => {
+  it('shows the whole folded card at 1366x768 on a blank puzzle', async () => {
     await page.setViewportSize({ width: 1366, height: 768 })
     const fits = () => card(page).evaluate((node) => {
       const body = node.querySelector('.ui-body')

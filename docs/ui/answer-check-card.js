@@ -1,7 +1,7 @@
 // The Setter page's Answer check card (#726, prototype variant B of #723): one list of the layers an answer check can compare, a One answer /
 // Several answers switch, the layers drawn on the Solution layer first and ticked once for each puzzle, a ticked layer's options
-// under it, a warning on a layer drawn but not ticked or ticked with nothing drawn, a status line above the list, the list folded under "All layers (15)"
-// (open by itself once a warning shows), and "Tick drawn layers" once a layer is drawn. `LAYERS` is the table of
+// under it, a warning on a layer drawn but not ticked or ticked with nothing drawn, a status line above the list, the list folded under "All layers"
+// (opened by itself when a new warning appears), and "Tick drawn layers" once a layer is drawn. `LAYERS` is the table of
 // Penpa+'s answer check boxes (`and` for One answer, `or` for Several answers; null where Penpa+ has none); `engine.getAnswerCheck` and
 // `engine.setAnswerCheck` read and write them. Only edit.html loads this file. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
@@ -47,6 +47,15 @@
     return ticked.has(layer[col]) || layer.options.some((option) => option.implies && option[col] && ticked.has(option[col]))
   }
 
+  // The warning on a layer drawn and not checked, or checked with nothing drawn; null on any other.
+  const warningOf = (layer, ticked, drawn, several) => {
+    const isDrawn = drawn.includes(layer.key)
+    if (isDrawn === isOn(layer, ticked, several)) {
+      return null
+    }
+    return isDrawn ? DRAWN_WARNING : EMPTY_WARNING
+  }
+
   // The ids that tick each drawn layer, in the column of `several`.
   const drawnIds = (drawn, several) => new Set(LAYERS.filter((layer) => drawn.includes(layer.key)).map((layer) => layer[column(several)]))
 
@@ -67,9 +76,9 @@
     // What the switch shows while nothing is ticked, since Penpa+ then has no column to read it from.
     let several = false
     let drawnSignature = ''
-    // The layer list is folded until a warning shows or the setter unfolds it, and stays as the setter last left it.
+    // The layer list stays as the setter left it, except that a warning not there at the last drawing opens it.
     let isListOpen = false
-    let isListChosen = false
+    let warned = new Set()
 
     const apply = (ticked) => engine.setAnswerCheck({ ticked: [...ticked] })
 
@@ -130,11 +139,9 @@
           items.push(el('li', { class: 'ui-answer-option' }, [input, ' ', el('label', { for: input.id }, [option.name])]))
         })
       }
-      if (isDrawn && !on) {
-        items.push(el('li', { class: 'ui-answer-option ui-answer-warn' }, [DRAWN_WARNING]))
-      }
-      if (!isDrawn && on) {
-        items.push(el('li', { class: 'ui-answer-option ui-answer-warn' }, [EMPTY_WARNING]))
+      const warning = warningOf(layer, ticked, drawn, several)
+      if (warning) {
+        items.push(el('li', { class: 'ui-answer-option ui-answer-warn' }, [warning]))
       }
       return items
     }
@@ -174,10 +181,12 @@
       if (!count && drawn.length === 0) {
         status += ' Nothing drawn on the Solution layer yet.'
       }
-      const hasWarning = LAYERS.some((layer) => drawn.includes(layer.key) !== isOn(layer, ticked, several))
-      if (!isListChosen) {
-        isListOpen = isListOpen || hasWarning
+      const warnings = LAYERS.map((layer) => [layer.key, warningOf(layer, ticked, drawn, several)])
+        .filter(([, warning]) => warning).map((pair) => pair.join())
+      if (warnings.some((warning) => !warned.has(warning))) {
+        isListOpen = true
       }
+      warned = new Set(warnings)
       const summary = el('summary', { class: 'ui-answer-sep', 'data-place': 'layers' }, [`All layers (${LAYERS.length})`])
       const list = el('details', { class: 'ui-answer-layers' }, [
         summary,
@@ -189,7 +198,6 @@
       // A click, not `toggle`, which `list.open` above fires too. The list is still as it was here.
       summary.addEventListener('click', () => {
         isListOpen = !list.open
-        isListChosen = true
       })
       const focused = document.activeElement?.dataset?.place
       drawnSignature = JSON.stringify([drawn, check])
