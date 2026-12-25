@@ -8,7 +8,7 @@
   onDeskReady(({ bar }) => {
     const input = el('wa-input', { label: 'Link', placeholder: 'An edit link or a puzz.link link', autocomplete: 'off', spellcheck: 'false' })
     const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Load'])
-    const { dialog, say } = formDialog({ label: 'Load a puzzle', className: 'ui-load', fields: [input], buttons: [submit], submit: load })
+    const { dialog, say, run } = formDialog({ label: 'Load a puzzle', className: 'ui-load', fields: [input], buttons: [submit], submit: load })
 
     async function load () {
       say(null)
@@ -18,13 +18,14 @@
         if (!result.loaded) {
           say(result.message)
         }
+        return result.loaded
       } catch (err) {
         say(`Could not load this link: ${err.message}`)
       } finally {
         submit.toggleAttribute('disabled', false)
       }
     }
-    submit.addEventListener('click', load)
+    submit.addEventListener('click', run)
 
     window.setterBar.onChoose('Load', () => {
       input.value = ''

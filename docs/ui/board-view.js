@@ -77,10 +77,8 @@
     return ink === null ? QUIET_INK[theme] : ink === PAGE_TEXT_INK ? TEXT_INK[theme] : ink
   }
 
-  const pageTheme = () => (document.querySelector('.ui-root').classList.contains('ui-dark') ? 'dark' : 'light')
-
   // The #rrggbb a colour picker shows for the look `name`: the ink in force on the page's theme, else the saved colour or its picker start.
-  const pickerColour = (name) => (name === 'ink' ? inkColour(pageTheme()) : getLook(name) ?? LOOK[name].pickerStart)
+  const pickerColour = (name) => (name === 'ink' ? inkColour(engine.getShownTheme()) : getLook(name) ?? LOOK[name].pickerStart)
 
   // What a colour control calls the state of the look `name`: unset, the page's text colour, or the saved colour.
   function lookStateName (name) {
@@ -769,7 +767,7 @@
   }
 
   function setBrightness (percent) {
-    settingsStore.set('boardBrightness', percent)
+    settingsStore.set('boardBrightness', percent === DEFAULT_BRIGHTNESS ? undefined : percent)
     showBrightness(percent)
   }
 

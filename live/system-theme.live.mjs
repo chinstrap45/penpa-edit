@@ -2,7 +2,7 @@
 // first frames are `solve-loading.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, afterChange, animationsDone, closeSettings, DESK_SIZE, openPastePage, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk, saveSetting } from './page.mjs'
+import { AKARI_SOLVE, afterChange, animationsDone, closeSettings, DESK_SIZE, openPastePage, openPenpa, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -145,4 +145,16 @@ describe('the Theme field in Settings', () => {
       })
     }
   }
+})
+
+describe('the Setter bar', () => {
+  it('stays dark with "Same as my system" on a dark system', async (t) => {
+    const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: { ...DESK_SIZE, colorScheme: 'dark' } })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    // The bar reads the theme again at each change of the board.
+    await page.locator('#canvas').click()
+    await settleTo(() => page.evaluate(() => engine.getState().canUndo), true)
+    assert.equal(await page.evaluate(() => document.querySelector('.ui-root').classList.contains('ui-dark')), true)
+  })
 })

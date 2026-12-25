@@ -721,7 +721,6 @@ wa-dialog.ui-share { --width: 560px; }
 .ui-share-status { margin: 8px 0 0; min-height: 1.2em; }
 .ui-form-fields { display: flex; flex-direction: column; gap: 8px; }
 .ui-form-problem { white-space: pre-line; margin: 0; padding: 10px 12px; border-radius: var(--ui-radius-m); border-left: 4px solid var(--wa-color-danger-border-loud); background: var(--wa-color-danger-fill-quiet); color: var(--wa-color-danger-on-quiet); }
-.ui-form-problem[hidden] { display: none; }
 .ui-form-problem.ui-share-problem { margin-top: 8px; }
 .ui-setting > .ui-form-problem { margin-top: 8px; }
 .ui-new-grid-fields { align-items: end; }
@@ -797,7 +796,6 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
    Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
 .ui-head .ui-pick-line { flex: 0 0.01 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
-.ui-head .ui-pick-line[hidden] { display: none; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }

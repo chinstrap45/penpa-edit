@@ -147,6 +147,55 @@ describe('the Setter page\'s New grid dialog', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
+  // The create is stubbed, with no reload: it never settles for a null `result`, and resolves any other.
+  async function stubbedCreate (result) {
+    await press(page)
+    // A form of one field submits on Enter; one of several does not.
+    await choose(page, 'Grid type', 'iso')
+    const side = waInput(dialog(page), 'Side')
+    await page.evaluate((result) => {
+      window.creates = 0
+      engine.newGrid = () => {
+        window.creates++
+        return result === null ? new Promise(() => {}) : Promise.resolve(result)
+      }
+    }, result)
+    // Enter submits from a timeout, so a press is waited out.
+    const pressEnter = async () => {
+      await side.press('Enter')
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+    }
+    return { ran: () => page.evaluate(() => window.creates), pressEnter, click: () => dialog(page).getByRole('button', { name: 'Create' }).click() }
+  }
+
+  it('runs the create once when Create is clicked and Enter pressed while it is running', async () => {
+    const { ran, pressEnter, click } = await stubbedCreate(null)
+    await click()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('runs the create once when Enter is pressed again while it is running', async () => {
+    const { ran, pressEnter } = await stubbedCreate(null)
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('does not run the create again once it has succeeded, while the page is about to reload', async () => {
+    const { ran, pressEnter } = await stubbedCreate({ created: true })
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('runs the create again after a refusal', async () => {
+    const { ran, pressEnter } = await stubbedCreate({ created: false, message: 'No.' })
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 2)
+  })
+
   it('makes a Kakuro with no white space after a puzzle that has some', async () => {
     await press(page)
     await choose(page, 'Grid type', 'square')

@@ -2,10 +2,9 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
+  const { NOTICE_VISIBLE_MS, PAUSE_KEY, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
   const { createTrial } = window.trial
 
-  const PAUSE_KEY = 'F4'
   const UNDO_KEY = 'Ctrl+Z'
   const REDO_KEY = 'Ctrl+Y'
   const SECONDS_PER_MINUTE = 60
@@ -100,7 +99,7 @@
       const { canUndo, canRedo } = engine.getState()
       undo.node.toggleAttribute('disabled', !canUndo)
       redo.node.toggleAttribute('disabled', !canRedo)
-      setDark(bar.parentElement, engine.getSettings().theme === 'dark')
+      setDark(bar.parentElement, engine.getShownTheme() === 'dark')
       const shown = engine.getLayer()
       document.documentElement.classList.toggle('ui-solution-layer', shown === 'solution')
       choices.forEach(({ layer, node }) => {
@@ -363,8 +362,7 @@
     function renderState () {
       trial.sync(engine.getState().historyLength)
       renderHistory()
-      const dark = engine.getSettings().theme === 'dark'
-      setDark(bar.parentElement, dark)
+      setDark(bar.parentElement, engine.getShownTheme() === 'dark')
     }
 
     engine.on('timer', renderTimer)

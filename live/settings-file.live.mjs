@@ -59,7 +59,8 @@ describe('the Settings file (#845)', () => {
       }, theme)
       const file = await exportFile(first.page)
       assert.match(file.name, /^penpa-settings-\d{4}-\d{2}-\d{2}\.json$/)
-      assert.equal(JSON.parse(file.text).settings.theme, theme)
+      // A setting at its default, as "system" is, is left out of the store and so of the file.
+      assert.equal(JSON.parse(file.text).settings.theme, theme === 'system' ? undefined : theme)
       const sent = await storedSettings(first.page)
       await first.context.close()
 

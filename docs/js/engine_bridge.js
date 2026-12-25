@@ -1173,16 +1173,9 @@
     return /^[1-9]\d*$/.test(columns) && /^[1-9]\d*$/.test(rows) ? null : DAMAGED_LINK
   }
 
-  // The title of an imported puzzle (#648): the link's genre and size, "Nurikabe 10×10". The fields are the ones puzzlink_import.js reads: a
-  // `v:` variant field and a `b` flag before the size are dropped.
+  // The title of an imported puzzle (#648): the link's genre and size, "Nurikabe 10×10".
   function puzzlinkTitle (link) {
-    const fields = link.split('?')[1].split('/')
-    for (const flag of ['v:', 'b']) {
-      if (fields[1] === flag) {
-        fields.splice(1, 1)
-      }
-    }
-    const [genre, columns, rows] = fields
+    const [genre, columns, rows] = puzzlinkHeader(link)
     return `${genre.charAt(0).toUpperCase()}${genre.slice(1)} ${columns}×${rows}`
   }
 
@@ -1191,7 +1184,9 @@
 
   // Imports a puzz.link-style link into the open board: null when it did, else the message of Penpa+'s popup.
   function puzzlinkImportFailure (link) {
-    return import_puzzlink(link) ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
+    // The board is built at the display size, which is part of the link: a fixed one keeps the same link the same.
+    const imported = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => import_puzzlink(link))
+    return imported ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
   }
 
   // Opens the puzzle `text` holds, or returns what is wrong with it and leaves the open puzzle.
@@ -1484,8 +1479,7 @@
     // Source the link, no answer check, the same for the same link), or `{ message }` with the page as it was.
     // MVP gap: imports with Penpa+'s `import_puzzlink`, reading the message of its popup, and writes the link with `pu.maketext_solve()`.
     importPuzzlink (link) {
-      // The board is built at the display size, which is part of the link: a fixed one keeps the same link the same.
-      const failure = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => puzzlinkImportFailure(link))
+      const failure = puzzlinkImportFailure(link)
       if (failure !== null) {
         // The Paste page has no board to keep.
         return { message: withoutBoardNote(failure) }
@@ -1929,7 +1923,7 @@
         throw new RangeError(`engine.setTheme: theme must be one of ${THEME_CHOICES.join(', ')}, got ${String(choice)}`)
       }
       boardCanvas()
-      settingsStore.set('theme', choice)
+      settingsStore.set('theme', choice === 'system' ? undefined : choice)
       applyTheme(shownTheme())
     },
 

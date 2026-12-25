@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting, setTool } from './page.mjs'
-import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets, modeCard, chipColours, undoLine, toolNamed, PIN_TAB_SET, withPinnedPage, pinLabels, pinChipTexts } from './pin-card.mjs'
+import { choosePreset, closed, nameField, openList, pinnedCard, presetField, presetList, saveButton, pinChips, savePreset, toolKeyOf, readPresets, modeCard, chipColours, undoLine, toolNamed, PIN_TAB_SET, withPinnedPage, pinLabels, pinChipTexts, deleteButton, deletePreset } from './pin-card.mjs'
 import { settleTo, settle } from './settle.mjs'
 
 const browser = useBrowser()
@@ -553,8 +553,6 @@ describe('deleting a saved preset', () => {
   })
   after(async () => { await opened?.context.close() })
 
-  const deleteButton = (page, name) => presetList(page).getByRole('button', { name: `Delete preset ${name}`, exact: true })
-
   it('removes it from the list and from storage, and offers undo; built-ins have no delete control', async () => {
     const { page } = opened
     await openList(page)
@@ -627,8 +625,7 @@ describe('undoing a delete', () => {
 
   it('is no longer offered once a preset of that name is saved, so it cannot replace the newer one', async () => {
     const { page } = opened
-    await openList(page)
-    await presetList(page).getByRole('button', { name: 'Delete preset A', exact: true }).click()
+    await deletePreset(page, 'A')
     await page.keyboard.press('Escape')
     await savePreset(page, 'A')
     assert.equal(await pinnedCard(page).getByRole('button', { name: 'Undo delete of A' }).count(), 0)
@@ -676,8 +673,7 @@ describe('preset undo', () => {
 
   it('the Deleted line clears when the list closes', inPinnedPage(async (page) => {
     await savePreset(page, 'Mine')
-    await openList(page)
-    await presetList(page).getByRole('button', { name: 'Delete preset Mine' }).click()
+    await deletePreset(page, 'Mine')
     await undoLine(page).getByText(/Deleted/).waitFor()
     await page.keyboard.press('Escape')
     await presetList(page).waitFor({ state: 'hidden' })

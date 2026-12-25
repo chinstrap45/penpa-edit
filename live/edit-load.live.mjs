@@ -79,6 +79,20 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(new Set(stored.map((entry) => entry.id)).size, 2, 'the puzzle open before stays as its own entry')
   })
 
+  // The cell size is part of a link, so one taken from the window would make the same puzz.link link share differently.
+  it('loads a puzz.link link at the same cell size in any window', async (t) => {
+    const linkAt = async (viewport) => {
+      const sized = await openPenpa(browser(), '', { edit: true, contextOptions: { viewport } })
+      t.after(() => sized.context.close())
+      await waitForDesk(sized.page)
+      await submitLink(sized.page, NURIKABE_IMPORT)
+      await sized.page.waitForEvent('load')
+      await waitForDesk(sized.page)
+      return sized.page.evaluate(() => engine.getLinks().solve.replace(/^[^#]*/, ''))
+    }
+    assert.equal(await linkAt({ width: 1920, height: 1200 }), await linkAt({ width: 1100, height: 700 }))
+  })
+
   const UNREADABLE = {
     nothing: '',
     'text that is no link': 'not a link at all',
@@ -105,6 +119,54 @@ describe('the Setter page\'s Load dialog', () => {
     await submitLink(page, 'https://puzz.link/p?nonsense/zzz')
     await settleTo(() => problem(page).isVisible(), true, 'the message shows')
     assert.equal(await problem(page).innerText(), 'This puzz.link link could not be imported. It may be incomplete or damaged. The board is unchanged.')
+  })
+
+  // The load is stubbed, with no reload: it never settles for a null `result`, and resolves any other.
+  async function stubbedLoad (result) {
+    await chooseSetterItem(page, 'Load')
+    const box = waInput(dialog(page), 'Link')
+    await box.fill(NURIKABE_IMPORT)
+    await page.evaluate((result) => {
+      window.loads = 0
+      engine.loadLink = () => {
+        window.loads++
+        return result === null ? new Promise(() => {}) : Promise.resolve(result)
+      }
+    }, result)
+    // Enter submits from a timeout, so a press is waited out.
+    const pressEnter = async () => {
+      await box.press('Enter')
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+    }
+    return { ran: () => page.evaluate(() => window.loads), pressEnter, click: () => footerButton(dialog(page), 'Load').click() }
+  }
+
+  it('runs the load once when Load is clicked and Enter pressed while it is running', async () => {
+    const { ran, pressEnter, click } = await stubbedLoad(null)
+    await click()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('runs the load once when Enter is pressed again while it is running', async () => {
+    const { ran, pressEnter } = await stubbedLoad(null)
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('does not run the load again once it has succeeded, while the page is about to reload', async () => {
+    const { ran, pressEnter } = await stubbedLoad({ loaded: true })
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('runs the load again after a refusal', async () => {
+    const { ran, pressEnter } = await stubbedLoad({ loaded: false, message: 'No.' })
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 2)
   })
 
   // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`).

@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { copyByHand, copyLink, el, onDeskReady, textButton } = window.uiKit
+  const { copyByHand, copyLink, dialog: closeDialog, el, onDeskReady, textButton } = window.uiKit
 
   const LINKS = [
     ['solve', 'For solvers. Has the answer check when one is set.'],
@@ -117,13 +117,12 @@
       el('div', { class: 'ui-share-pair' }, [title, author]),
       source, rules.node, genre, message.node
     ])
-    const dialog = el('wa-dialog', { label: 'Share', class: 'ui-share' }, [
-      el('ul', { class: 'ui-share-links' }, rows),
-      status, problem,
-      details,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']),
-      dialogTestSolve
-    ])
+    const dialog = closeDialog({
+      label: 'Share',
+      className: 'ui-share',
+      children: [el('ul', { class: 'ui-share-links' }, rows), status, problem, details],
+      buttons: [dialogTestSolve]
+    })
 
     function openShare () {
       const info = engine.getShareInfo()

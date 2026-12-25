@@ -11,7 +11,7 @@
     const typeSelect = el('wa-select', { label: 'Grid type', value: types[0].type }, types.map(({ type, label }) => el('wa-option', { value: type }, [label])))
     const fieldBox = el('div', { class: 'ui-new-grid-fields' })
     const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Create'])
-    const { dialog, say } = formDialog({ label: 'New grid', className: 'ui-new-grid', fields: [typeSelect, fieldBox], buttons: [submit], submit: create })
+    const { dialog, say, run } = formDialog({ label: 'New grid', className: 'ui-new-grid', fields: [typeSelect, fieldBox], buttons: [submit], submit: create })
 
     // The type shown and each field's control with how to read it; a wa-select has no value until it is upgraded, so the type is kept here.
     let shown = types[0].type
@@ -53,13 +53,14 @@
         if (!result.created) {
           say(result.message)
         }
+        return result.created
       } catch (err) {
         say(`Could not make this grid: ${err.message}`)
       } finally {
         submit.toggleAttribute('disabled', false)
       }
     }
-    submit.addEventListener('click', create)
+    submit.addEventListener('click', run)
 
     window.setterBar.onChoose('New grid', () => {
       showFields()

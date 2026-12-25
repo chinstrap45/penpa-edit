@@ -32,17 +32,22 @@ function import_puzzlink (url) {
   }
 }
 
+// The genre, columns and rows of a puzz.link link's data: a `v:` variant field and a `b` flag before the size are dropped.
+function puzzlinkHeader (url) {
+  const fields = url.split('?')[1].split('/')
+  for (const flag of ['v:', 'b']) {
+    if (fields[1] === flag) {
+      fields.splice(1, 1)
+    }
+  }
+  return fields.slice(0, 3)
+}
+
 // decode_puzzlink builds the board before it reads a clue, so a size it cannot build must stop before that.
 function puzzlink_check_size (url) {
-  const urldata = url.split('?')[1].split('/')
-  if (urldata[1] === 'v:') {
-    urldata.splice(1, 1)
-  }
-  if (urldata[1] === 'b') {
-    urldata.splice(1, 1)
-  }
-  if (!/^[1-9]\d*$/.test(urldata[1]) || !/^[1-9]\d*$/.test(urldata[2])) {
-    throw new Error('puzz.link size is not a whole number of at least 1: ' + urldata[1] + 'x' + urldata[2])
+  const [, columns, rows] = puzzlinkHeader(url)
+  if (!/^[1-9]\d*$/.test(columns) || !/^[1-9]\d*$/.test(rows)) {
+    throw new Error('puzz.link size is not a whole number of at least 1: ' + columns + 'x' + rows)
   }
 }
 

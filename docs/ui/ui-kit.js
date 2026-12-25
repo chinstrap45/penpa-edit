@@ -5,6 +5,8 @@
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
   const CUT_SLACK_PX = 0.01
+  // Pauses the clock and, on a paused board, the one key that resumes it.
+  const PAUSE_KEY = 'F4'
   // How long a passing notice stays up.
   const NOTICE_VISIBLE_MS = 8000
 
@@ -111,22 +113,38 @@
     return { node, show }
   }
 
-  // A dialog that is a form: `fields` over the line that says what is wrong, Close and then `buttons` in its footer. Enter in a field runs `submit`.
+  function dialog ({ label, className, children, buttons = [] }) {
+    return el('wa-dialog', { label, class: className }, [...children,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
+  }
+
+  // A dialog that is a form: `fields` over the line that says what is wrong. The form's submit (Enter, where the browser submits
+  // implicitly) and a button's click, through `run`, both run `submit`. A call does nothing while one is on, since Enter
+  // ignores a disabled button, or after one resolved true: the page is then about to reload.
   // `say(message)` shows a message on that line; `say(null)` hides it.
   function formDialog ({ label, className, fields, buttons, submit }) {
     const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
     const form = el('form', { class: 'ui-form-fields' }, [...fields, problem])
+    let running = false
+    async function run () {
+      if (running) return
+      running = true
+      let leaving = false
+      try {
+        leaving = await submit() === true
+      } finally {
+        running = leaving
+      }
+    }
     form.addEventListener('submit', (event) => {
       event.preventDefault()
-      submit()
+      run()
     })
-    const dialog = el('wa-dialog', { label, class: className }, [form,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
     const say = (message) => {
       problem.textContent = message ?? ''
       problem.hidden = message === null
     }
-    return { dialog, say }
+    return { dialog: dialog({ label, className, children: [form], buttons }), say, run }
   }
 
   // Copies what `read` returns, the `name` link, and resolves what the page says of it: `{ text, message, failed }`.
@@ -332,5 +350,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()
