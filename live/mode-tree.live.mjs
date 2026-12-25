@@ -55,6 +55,18 @@ describe('the Mode card tree', () => {
     await opened.page.keyboard.press('Escape')
   })
 
+  it('fades its last row only while it can scroll further (#940)', async () => {
+    await reopen()
+    const list = mode().locator('.ui-list')
+    const fade = () => list.evaluate((node) => getComputedStyle(node, '::after').content)
+    assert.equal(await fade(), 'none', 'the folded tree fits')
+    await openTo('Everything')
+    await settleTo(fade, '""', 'the whole tree scrolls')
+    await list.evaluate((node) => { node.scrollTop = node.scrollHeight })
+    await settleTo(fade, 'none', 'at the foot there is nothing more')
+    await opened.page.keyboard.press('Escape')
+  })
+
   it('opens the current tool\'s branch and nothing else', async () => {
     await reopen({ mode: 'line', submode: '2' })
     assert.equal(await item('Lines through cells').getAttribute('aria-expanded'), 'true')

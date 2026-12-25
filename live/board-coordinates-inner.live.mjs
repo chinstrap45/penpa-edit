@@ -3,7 +3,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
+import { boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
@@ -181,6 +181,60 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await assertLabelsOffTheBoard(page, 'uncropped board')
     const labels = await page.evaluate(labelsInPage)
     for (const side of ['start', 'end']) for (const axis of ['column', 'row']) assert.ok(labels.some((l) => l.axis === axis && l.side === side), `${axis} labels on the ${side} side`)
+    await context.close()
+  })
+
+  // The review page's Long rules board: outside-clue margins Penpa+ adds, blank since the clues sit inside the frame.
+  for (const theme of ['light', 'dark']) {
+    it(`puts the labels against the grid frame on a board with a blank outside-clue margin, in the light theme's ink (${theme} theme, #939)`, async () => {
+      const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] })
+      const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new', storage: { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }, contextOptions: { viewport: { width: 1366, height: 768 } } })
+      await saveSetting(page, 'theme', theme)
+      await saveSetting(page, 'farLabels', true)
+      await page.reload()
+      await waitForDesk(page)
+      assert.equal(isCropped(await page.evaluate(boardBoxesInPage)), false, 'the margin is not cropped')
+      const gaps = await gapsToFrame(page)
+      for (const side of ['top', 'left', 'bottom', 'right']) assert.ok(gaps[side] >= 0 && gaps[side] <= 8, `${side} labels are ${gaps[side]} px from the frame`)
+      const inks = await page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).color))])
+      assert.deepEqual(inks, ['rgb(138, 138, 138)'])
+      await context.close()
+    })
+  }
+
+  // The Long rules board with the coordinates on, opened at 1366x768.
+  const openLongRules = async (storage = {}) => {
+    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] })
+    return openSolvePage(browser(), link, { served: true, look: 'new', storage: { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1', ...storage }, contextOptions: { viewport: { width: 1366, height: 768 } } })
+  }
+  const topGap = async (page) => (await gapsToFrame(page)).top
+
+  it('keeps the labels of a blank margin at the board\'s edge when they number it: "Number the inner grid only" off, or a pick (#939)', async () => {
+    const { context, page } = await openLongRules()
+    assert.ok(await topGap(page) <= 8, 'against the frame first')
+    await flipSettingsSwitch(page, 'Number the inner grid only')
+    assert.ok(await topGap(page) > 30, `inner grid only off: the top labels are ${await topGap(page)} px from the frame`)
+    await flipSettingsSwitch(page, 'Number the inner grid only')
+    await settleTo(async () => await topGap(page) <= 8, true, 'back against the frame')
+    await startPick(page)
+    await pressOf(cellOf(10))(page, 3, 3)
+    await settleTo(async () => await topGap(page) > 30, true, 'a pick: the labels are at the edge')
+    await context.close()
+  })
+
+  it('never leaves a label straddling the board\'s edge, where the margin is narrower than the gutter (#939)', async () => {
+    const { context, page } = await openLongRules()
+    await saveSetting(page, 'coordinatesSize', 24)
+    await page.reload()
+    await waitForDesk(page)
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' })
+    for (let i = 0; i < 12 && await zoomOut.isEnabled(); i++) await zoomOut.click()
+    const { shown } = await page.evaluate(boardBoxesInPage)
+    for (const l of await page.evaluate(labelsInPage)) {
+      const inside = l.left >= shown.left && l.right <= shown.right && l.top >= shown.top && l.bottom <= shown.bottom
+      const outside = l.left >= shown.right || l.right <= shown.left || l.top >= shown.bottom || l.bottom <= shown.top
+      assert.ok(inside || outside, `${l.axis} ${l.text} straddles the edge: ${JSON.stringify([l, shown])}`)
+    }
     await context.close()
   })
 

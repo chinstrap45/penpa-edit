@@ -51,6 +51,19 @@ for (const theme of ['light', 'dark']) {
       assert.deepEqual(await contrastViolations(page), [])
     })
 
+    it('holds with the Board coordinates menu open, coordinates off and on (#939)', async (t) => {
+      const { context, page } = await openIn(browser(), theme)
+      t.after(() => context.close())
+      await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+      const menu = page.locator('wa-dropdown.ui-coordinates-menu')
+      await menu.getByRole('button', { name: 'Off', exact: true }).waitFor()
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page), [], 'off')
+      await menu.getByRole('button', { name: 'On', exact: true }).click()
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page), [], 'on')
+    })
+
     it('holds with Settings open', async (t) => {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())
@@ -99,6 +112,21 @@ for (const theme of ['light', 'dark']) {
     })
   })
 }
+
+describe('WCAG AA contrast, the Mode list', () => {
+  it('holds with a search typed, light theme (#940)', async (t) => {
+    const { context, page } = await openIn(browser(), 'light')
+    t.after(() => context.close())
+    const search = page.getByRole('region', { name: 'Mode' }).getByRole('combobox')
+    // 'lineox' draws a hint beside its row; 'line' draws group counts of two figures, which axe judges (it leaves a one-character count).
+    for (const [words, drawn] of [['lineox', '.ui-tmatch:not([hidden])'], ['line', '.ui-tcount']]) {
+      await search.fill(words)
+      await page.locator(drawn).first().waitFor()
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page, '.ui-list:not([hidden])'), [], words)
+    }
+  })
+})
 
 describe('the contrast check', () => {
   it('fails on a planted low-contrast colour', async (t) => {

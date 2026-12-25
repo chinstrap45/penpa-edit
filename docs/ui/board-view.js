@@ -201,7 +201,7 @@
     return { columns: count(axes.columns, pick.col), rows: count(axes.rows, pick.row) }
   }
 
-  // Puts one label per column and row in the gutter outside the board, which is the cropped board when a blank ring has been cropped (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
+  // Puts one label per column and row in a gutter outside the board, which is the cropped board when a blank ring has been cropped, or against the frame when a blank ring is left on the canvas (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
     const wanted = isWanted('coordinates')
     boardBox.classList.toggle('ui-coordinates-on', wanted)
@@ -233,9 +233,15 @@
     }
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
-    const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
+    // A blank ring the crop keeps (an outside-clue margin) moves the layer, and so the labels, in against what the grid draws. Labels that
+    // number that ring stay at the edge, as do all of them with the crop off, or where the strip would straddle the canvas's edge.
+    const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
+    const gap = frameGap >= gutter ? frameGap : 0
+    coordinatesLayer.style.inset = gap ? `${gap}px` : ''
+    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
+    // The layer's own box, which the labels' offsets are measured from.
+    const box = coordinatesLayer.getBoundingClientRect()
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
         class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`

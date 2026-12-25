@@ -1015,24 +1015,33 @@
   // are not content: a setter hides a blank ring's lines.
   function blankRingInset (frame) {
     const [spaceTop, spaceBottom, spaceLeft, spaceRight] = pu.space
+    const { depth } = ringAround(frame)
+    return {
+      left: spaceLeft > 0 ? 0 : Math.max(0, depth.left),
+      top: spaceTop > 0 ? 0 : Math.max(0, depth.top),
+      right: spaceRight > 0 ? 0 : Math.max(0, depth.right),
+      bottom: spaceBottom > 0 ? 0 : Math.max(0, depth.bottom)
+    }
+  }
+
+  // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
+  function ringAround (frame) {
     const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
     const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
     const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
-    const outer = {
+    const box = {
       left: Math.min(frame.left, ...held.map((b) => b.left)),
       top: Math.min(frame.top, ...held.map((b) => b.top)),
       right: Math.max(frame.right, ...held.map((b) => b.right)),
       bottom: Math.max(frame.bottom, ...held.map((b) => b.bottom))
     }
-    return {
-      left: spaceLeft > 0 ? 0 : Math.max(0, outer.left - first.left),
-      top: spaceTop > 0 ? 0 : Math.max(0, outer.top - first.top),
-      right: spaceRight > 0 ? 0 : Math.max(0, last.right - outer.right),
-      bottom: spaceBottom > 0 ? 0 : Math.max(0, last.bottom - outer.bottom)
-    }
+    return { box, depth: { left: box.left - first.left, top: box.top - first.top, right: last.right - box.right, bottom: last.bottom - box.bottom } }
   }
+
+  // The thick frame a blank ring is measured round, or null on a grid that is not square or has none.
+  const ringFrame = () => (pu.grid_is_square() ? thickFrameBox() : null)
 
   const cellWidth = () => {
     const cell = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
@@ -1048,7 +1057,7 @@
     if (!isCropWanted) {
       return 0
     }
-    const frame = pu.grid_is_square() ? thickFrameBox() : null
+    const frame = ringFrame()
     if (!frame) {
       return 0
     }
@@ -2350,6 +2359,22 @@
         rows: kept(span(rowCount, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y), rowCount)
           .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
       }
+    },
+
+    // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in
+    // canvas px, the smallest of the four sides, when at least one whole ring of blank cells is left inside every side; else 0.
+    // An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
+    getFrameGap () {
+      const frame = ringFrame()
+      if (!frame) {
+        return 0
+      }
+      const { box, depth } = ringAround(frame)
+      if (Math.min(...Object.values(depth)) - croppedPx < cellWidth() * (1 - CROP_CELL_SLACK)) {
+        return 0
+      }
+      const { width, height } = boardCanvas().getBoundingClientRect()
+      return Math.min(box.left, box.top, width - box.right, height - box.bottom) - croppedPx
     },
 
     // Where the rows and columns the board marks lie, in viewport px, as `getGridAxes` gives them, each once: those the selection
