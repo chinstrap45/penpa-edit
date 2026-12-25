@@ -1,6 +1,7 @@
 // The Setter page's Answer check card (#726, prototype variant B of #723): one list of the layers an answer check can compare, a One answer /
 // Several answers switch, the layers drawn on the Solution layer first and ticked once for each puzzle, a ticked layer's options
-// under it, a warning on a layer drawn but not ticked or ticked with nothing drawn, and "Check what is drawn". `LAYERS` is the table of
+// under it, a warning on a layer drawn but not ticked or ticked with nothing drawn, a status line above the list, the list folded under "All layers (15)"
+// (open by itself once a warning shows), and "Tick drawn layers" once a layer is drawn. `LAYERS` is the table of
 // Penpa+'s answer check boxes (`and` for One answer, `or` for Several answers; null where Penpa+ has none); `engine.getAnswerCheck` and
 // `engine.setAnswerCheck` read and write them. Only edit.html loads this file. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
@@ -66,6 +67,9 @@
     // What the switch shows while nothing is ticked, since Penpa+ then has no column to read it from.
     let several = false
     let drawnSignature = ''
+    // The layer list is folded until a warning shows or the setter unfolds it, and stays as the setter last left it.
+    let isListOpen = false
+    let isListChosen = false
 
     const apply = (ticked) => engine.setAnswerCheck({ ticked: [...ticked] })
 
@@ -160,25 +164,40 @@
       const used = LAYERS.filter((layer) => drawn.includes(layer.key) || isOn(layer, ticked, several))
       const rest = LAYERS.filter((layer) => !used.includes(layer))
       const count = LAYERS.filter((layer) => isOn(layer, ticked, several)).length
-      const otherLayers = rest.length === 0
-        ? []
-        : [el('div', { class: 'ui-answer-sep' }, [used.length ? 'Other layers' : 'Layers']), el('ul', { class: 'ui-answer-list' }, rest.flatMap((each) => row(each, state)))]
-      const reset = el('button', { type: 'button', class: 'ui-answer-reset', 'data-place': 'reset' }, ['Check what is drawn'])
-      reset.addEventListener('click', () => {
+      const otherLayers = used.length === 0 || rest.length === 0 ? [] : [el('div', { class: 'ui-answer-sep' }, ['Other layers'])]
+      const tick = el('button', { type: 'button', class: 'ui-answer-tick', 'data-place': 'tick' }, ['Tick drawn layers'])
+      tick.addEventListener('click', () => {
         apply(drawnIds(engine.getDrawnLayers(), several))
         render()
+      })
+      let status = count ? `Checks ${count} layer${count > 1 ? 's' : ''}.` : 'No answer check.'
+      if (!count && drawn.length === 0) {
+        status += ' Nothing drawn on the Solution layer yet.'
+      }
+      const hasWarning = LAYERS.some((layer) => drawn.includes(layer.key) !== isOn(layer, ticked, several))
+      if (!isListChosen) {
+        isListOpen = isListOpen || hasWarning
+      }
+      const summary = el('summary', { class: 'ui-answer-sep', 'data-place': 'layers' }, [`All layers (${LAYERS.length})`])
+      const list = el('details', { class: 'ui-answer-layers' }, [
+        summary,
+        el('ul', { class: 'ui-answer-list' }, used.flatMap((layer) => row(layer, state))),
+        ...otherLayers,
+        el('ul', { class: 'ui-answer-list' }, rest.flatMap((layer) => row(layer, state)))
+      ])
+      list.open = isListOpen
+      // A click, not `toggle`, which `list.open` above fires too. The list is still as it was here.
+      summary.addEventListener('click', () => {
+        isListOpen = !list.open
+        isListChosen = true
       })
       const focused = document.activeElement?.dataset?.place
       drawnSignature = JSON.stringify([drawn, check])
       card.body.replaceChildren(
         el('div', { class: 'ui-answer-switch', role: 'group', 'aria-label': 'How many answers' }, [switchButton('One answer', false), switchButton('Several answers', true)]),
         el('p', { class: 'ui-answer-hint' }, [several ? HINTS.several : HINTS.one]),
-        el('ul', { class: 'ui-answer-list' }, used.flatMap((layer) => row(layer, state))),
-        ...otherLayers,
-        el('div', { class: 'ui-answer-foot' }, [
-          el('span', {}, [count ? `Checks ${count} layer${count > 1 ? 's' : ''}.` : 'No answer check.']),
-          reset
-        ])
+        el('div', { class: 'ui-answer-status' }, [el('span', {}, [status]), ...(drawn.length ? [tick] : [])]),
+        list
       )
       // The list is drawn afresh, so a keyboard user's place is put back.
       if (focused !== undefined) {
