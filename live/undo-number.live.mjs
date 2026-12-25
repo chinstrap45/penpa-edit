@@ -1,9 +1,6 @@
-/* global saveProgressNow -- progress_autosave.js defines it in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, shadeInPage, useBrowser } from './page.mjs'
-import { clickCell } from './replay.mjs'
-import { settle } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -78,54 +75,6 @@ describe('undo after deleting the digit of a single cell', () => {
       const first = String(await page.evaluate((i) => pu.centerlist[i], FIRST_SHADED))
       assert.deepEqual(shaded, [first], 'the first shaded cell survives the undo of the second')
       await context.close()
-    })
-  }
-})
-
-// Four: with the old wrap, this count leaves the saved top group and the first one after the reload both numbered 1.
-const STARS = [0, 2, 4, 6]
-const NEXT_STAR = 18
-
-// One undo and one redo, each reading the state after it.
-async function undoRedo (page, read) {
-  await page.evaluate(() => pu.undo())
-  const undone = await read(page)
-  await page.evaluate(() => pu.redo())
-  return { undone, redone: await read(page) }
-}
-
-describe('undo of an object placed after a reload', () => {
-  for (const object of ['star', 'mines', 'doublemines']) {
-    it(`removes one ${object} after a reload, not the one before it too`, async (t) => {
-      const { context, page } = await openPenpa(browser(), '', { served: true })
-      t.after(() => context.close())
-      const origin = new URL(page.url()).origin + '/'
-      const link = await page.evaluate(() => pu.maketext_solve())
-      const open = async () => {
-        const opened = await context.newPage()
-        await opened.goto(origin + link.slice(link.indexOf('#')))
-        await opened.waitForFunction(() => typeof pu !== 'undefined')
-        await opened.evaluate((tool) => {
-          pu.mode_set('combi')
-          pu.mode.pu_a.combi[0] = tool
-        }, object)
-        return opened
-      }
-      const stars = (p) => p.evaluate(() => Object.keys(pu.pu_a.symbol).sort())
-
-      const first = await open()
-      for (const cell of STARS) await clickCell(first, cell)
-      const saved = await stars(first)
-      assert.equal(saved.length, STARS.length)
-      assert.equal(await first.evaluate(() => saveProgressNow()), true)
-      await first.close()
-
-      const second = await open()
-      assert.deepEqual(await settle(() => stars(second), saved), saved, 'the saved stars are restored')
-      await clickCell(second, NEXT_STAR)
-      const more = await stars(second)
-      assert.equal(more.length, STARS.length + 1)
-      assert.deepEqual(await undoRedo(second, stars), { undone: saved, redone: more })
     })
   }
 })

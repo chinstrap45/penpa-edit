@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, shadeInPage, useBrowser } from './page.mjs'
-import { settle } from './settle.mjs'
+import { openPenpa, shadeInPage, useBrowser, useCompositeInPage } from './page.mjs'
+import { clickCell } from './replay.mjs'
+import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -9,10 +10,24 @@ const SAVED_CELL = 12
 const NEW_CELL = 20
 const GROUP = 7
 const LINE_EDGE = '5,6'
+// Four objects: a group id that ever restarts at 1 is then shared by the last one saved and the first one placed after the reload.
+const SAVED_OBJECTS = [0, 2, 4, 6]
+const NEW_OBJECT = 18
 
 function solveLinkInPage () {
   pu.pu_q.number[pu.centerlist[0]] = [5, 1, '1']
   return pu.maketext_solve()
+}
+
+// A function that opens `link`, on the site `page` is served from, in a new page of `context`.
+function opener (context, page, link) {
+  const url = new URL(page.url()).origin + '/' + link.slice(link.indexOf('#'))
+  return async () => {
+    const p = await context.newPage()
+    await p.goto(url)
+    await p.waitForFunction(() => typeof pu !== 'undefined')
+    return p
+  }
 }
 
 function stateInPage () {
@@ -23,15 +38,7 @@ function stateInPage () {
 describe('undo after reopening saved progress', () => {
   it('removes one group of edits, not two, and keeps the stacks paired', async () => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
-    const origin = new URL(page.url()).origin + '/'
-    const link = await page.evaluate(solveLinkInPage)
-    const hash = link.slice(link.indexOf('#'))
-    const open = async () => {
-      const p = await context.newPage()
-      await p.goto(origin + hash)
-      await p.waitForFunction(() => typeof pu !== 'undefined')
-      return p
-    }
+    const open = opener(context, page, await page.evaluate(solveLinkInPage))
 
     const first = await open()
     await first.evaluate(shadeInPage, SAVED_CELL)
@@ -52,6 +59,34 @@ describe('undo after reopening saved progress', () => {
     assert.equal(after.lengths[0], after.lengths[1], 'the question and its colors have equal undo lengths')
     await context.close()
   })
+
+  for (const submode of ['star', 'mines', 'doublemines']) {
+    it(`removes the ${submode} placed after it, not the one saved before it too`, async (t) => {
+      const { context, page } = await openPenpa(browser(), '', { served: true })
+      t.after(() => context.close())
+      const open = opener(context, page, await page.evaluate(solveLinkInPage))
+      const objects = (p) => p.evaluate(() => Object.keys(pu.pu_a.symbol))
+
+      const first = await open()
+      await first.evaluate(useCompositeInPage, submode)
+      for (const cell of SAVED_OBJECTS) await clickCell(first, cell)
+      const saved = await objects(first)
+      assert.equal(saved.length, SAVED_OBJECTS.length, 'each click placed one')
+      await first.evaluate(() => PenpaProgress.save())
+      await first.close()
+
+      const second = await open()
+      await settleTo(() => objects(second), saved, 'the saved objects are restored')
+      await second.evaluate(useCompositeInPage, submode)
+      await clickCell(second, NEW_OBJECT)
+      const added = await objects(second)
+      assert.equal(added.length, saved.length + 1, 'the click after the reload placed one')
+      await second.evaluate(() => pu.undo())
+      assert.deepEqual(await objects(second), saved, 'one undo removes the new object only')
+      await second.evaluate(() => pu.redo())
+      assert.deepEqual(await objects(second), added, 'redo brings it back')
+    })
+  }
 })
 
 function recordDeleteLineEInPage ({ key, group }) {
