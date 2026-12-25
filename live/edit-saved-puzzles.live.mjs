@@ -7,7 +7,7 @@ import { afterEach, describe, it } from 'node:test'
 import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
-import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf } from './setter-page.mjs'
+import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -601,7 +601,7 @@ describe('the Setter page\'s save of a long history', () => {
 
   it('stores the entries a change of board size renumbers', async (t) => {
     const { page, id } = await openLong(t)
-    await page.evaluate(() => pu.resize_left(1, 'white'))
+    await page.evaluate(widenBoardInPage)
     await page.evaluate(() => engine.savedPuzzles.keep())
     assert.deepEqual(await stored(page, id), await inPage(page))
   })

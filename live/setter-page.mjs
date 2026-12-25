@@ -38,6 +38,9 @@ export async function reopen (page, address) {
   await waitForDesk(page)
 }
 
+// In a page: the board gains a column on its left, which renumbers every cell.
+export const widenBoardInPage = () => pu.resize_left(1, 'white')
+
 // Saved puzzles' list as stored, and one puzzle's data or thumbnail, read under saved_puzzles.js's own key names.
 export const savedIndexOf = (page) => page.evaluate(() => localforage.getItem(SAVED_INDEX_KEY))
 export const savedDataOf = (page, id) => page.evaluate((puzzleId) => HistoryStore.read(SAVED_PUZZLE_KEY(puzzleId)), id)
