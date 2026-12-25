@@ -344,6 +344,28 @@ describe('when the board is drawn', () => {
     })
   }
 
+  it('puts the whole layers back when a patch draw throws, and draws the board whole next', async () => {
+    const [same, paints] = await opened.page.evaluate(() => {
+      pu.redraw()
+      const layers = () => [pu.pu_q, pu.pu_q_col, pu.pu_a, pu.pu_a_col, pu.frame]
+      const before = layers()
+      const { draw } = pu
+      const consoleError = console.error
+      pu.draw = () => { throw new Error('draw failed') }
+      console.error = () => {}
+      pu.set_value('surface', window.cell(3, 3), 1)
+      pu.redraw()
+      pu.draw = draw
+      console.error = consoleError
+      const same = layers().every((layer, i) => layer === before[i])
+      window.paints = []
+      pu.redraw()
+      return [same, window.paints]
+    })
+    assert.ok(same, 'the layers are the ones from before the patch')
+    assert.deepEqual(paints, ['whole'])
+  })
+
   it('draws a board at the size limit whole', async () => {
     const paints = await paintsOf(() => {
       document.getElementById('nb_size1').value = 20
