@@ -153,7 +153,7 @@ describe('the Setter bar', () => {
     t.after(() => context.close())
     await waitForDesk(page)
     // The bar reads the theme again at each change of the board.
-    await page.locator('.ui-card-board canvas').first().click()
+    await page.locator('#canvas').click()
     await settleTo(() => page.evaluate(() => engine.getState().canUndo), true)
     assert.equal(await page.evaluate(() => document.querySelector('.ui-root').classList.contains('ui-dark')), true)
   })
