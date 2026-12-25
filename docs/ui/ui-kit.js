@@ -5,6 +5,8 @@
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
   const CUT_SLACK_PX = 0.01
+  // Pauses the clock and, on a paused board, the one key that resumes it.
+  const PAUSE_KEY = 'F4'
   // How long a passing notice stays up.
   const NOTICE_VISIBLE_MS = 8000
 
@@ -347,5 +349,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

@@ -60,6 +60,7 @@
       "devStorage",
       "import_puzzlink",
       "import_url",
+      "puzzlinkHeader",
       "largest_undo_group",
       "localforage",
       "make_class",

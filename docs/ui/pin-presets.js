@@ -44,7 +44,7 @@
 
   const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
   const savedPresets = () => readSetting('pinPresets', isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
-  const writePresets = (presets) => settingsStore.set('pinPresets', presets)
+  const writePresets = (presets) => settingsStore.set('pinPresets', presets.length ? presets : undefined)
   // A star on a built-in preset this page no longer lists is left out, so the next write drops it from storage.
   const starredKeys = () => readSetting('pinPresetStars', isListOf((key) => typeof key === 'string'), [], 'favourites')
     .filter((key) => !key.startsWith(BUILT_IN_PREFIX) || BUILT_IN.some(([, name]) => builtInKey(name) === key))

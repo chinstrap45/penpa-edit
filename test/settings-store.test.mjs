@@ -8,6 +8,8 @@ import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
+import { newBoardSolveLink, openSolvePage, useBrowser } from '../live/page.mjs'
+import { deletePreset, savePreset } from '../live/pin-card.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']
@@ -88,5 +90,28 @@ describe('a write to localStorage', () => {
     const planted = "localStorage.setItem('chinstrap-new-v1', '1')\nlocalStorage.removeItem(closedKey(id))\nlocalStorage['x'] = 1\nconst s = localStorage\nwindow.localStorage.removeItem('y')"
     assert.deepEqual(writes(planted), ["localStorage['x'] = 1", 'const s = localStorage', 'removeItem(closedKey(id))', "removeItem('y')", "setItem('chinstrap-new-v1')"].sort())
     assert.deepEqual(writes("// localStorage.setItem('a', 1)\nconst v = localStorage.getItem('a')"), [])
+  })
+})
+
+describe('a setting put back to its default', () => {
+  const browser = useBrowser()
+
+  it('leaves no key in the settings store: brightness, theme and an emptied preset list', async (t) => {
+    const { context, page } = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface']))
+    t.after(() => context.close())
+    const stored = () => page.evaluate(() => Object.keys(settingsStore.read().settings))
+    await page.evaluate(() => {
+      engine.setTheme('dark')
+      window.boardView.setBrightness(84)
+    })
+    await savePreset(page, 'Mine')
+    assert.deepEqual((await stored()).filter((name) => ['theme', 'boardBrightness', 'pinPresets'].includes(name)).sort(),
+      ['boardBrightness', 'pinPresets', 'theme'])
+    await page.evaluate(() => {
+      engine.setTheme('system')
+      window.boardView.setBrightness(92)
+    })
+    await deletePreset(page, 'Mine')
+    assert.deepEqual((await stored()).filter((name) => ['theme', 'boardBrightness', 'pinPresets'].includes(name)), [])
   })
 })

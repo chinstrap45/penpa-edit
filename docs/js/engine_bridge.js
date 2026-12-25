@@ -1173,16 +1173,9 @@
     return /^[1-9]\d*$/.test(columns) && /^[1-9]\d*$/.test(rows) ? null : DAMAGED_LINK
   }
 
-  // The title of an imported puzzle (#648): the link's genre and size, "Nurikabe 10×10". The fields are the ones puzzlink_import.js reads: a
-  // `v:` variant field and a `b` flag before the size are dropped.
+  // The title of an imported puzzle (#648): the link's genre and size, "Nurikabe 10×10".
   function puzzlinkTitle (link) {
-    const fields = link.split('?')[1].split('/')
-    for (const flag of ['v:', 'b']) {
-      if (fields[1] === flag) {
-        fields.splice(1, 1)
-      }
-    }
-    const [genre, columns, rows] = fields
+    const [genre, columns, rows] = puzzlinkHeader(link)
     return `${genre.charAt(0).toUpperCase()}${genre.slice(1)} ${columns}×${rows}`
   }
 
@@ -1929,7 +1922,7 @@
         throw new RangeError(`engine.setTheme: theme must be one of ${THEME_CHOICES.join(', ')}, got ${String(choice)}`)
       }
       boardCanvas()
-      settingsStore.set('theme', choice)
+      settingsStore.set('theme', choice === 'system' ? undefined : choice)
       applyTheme(shownTheme())
     },
 

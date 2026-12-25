@@ -36,6 +36,11 @@ export const savePreset = async (page, name) => {
   await pinnedCard(page).getByRole('button', { name: 'Save', exact: true }).click()
 }
 
+export const deletePreset = async (page, name) => {
+  await openList(page)
+  await presetList(page).getByRole('button', { name: `Delete preset ${name}`, exact: true }).click()
+}
+
 export const pinChips = (page) => pinnedCard(page).locator('.ui-chip')
 export const pinChipTexts = async (page) => (await pinChips(page).locator('.ui-chip-main').allInnerTexts()).map(chipName)
 // Each pin's full label, which its minus names whatever the chip's text.

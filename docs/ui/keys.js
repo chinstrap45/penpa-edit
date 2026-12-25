@@ -2,6 +2,7 @@
 (function () {
   'use strict'
 
+  const { PAUSE_KEY } = window.uiKit
   const { toolKey, chipLabel } = window.toolGuide
 
   // Ctrl+D goes to the browser too (isBrowserKey), so Penpa+'s own clone on it is dropped.
@@ -11,7 +12,6 @@
   const BROWSER_ALT_KEYS = ['ArrowLeft', 'ArrowRight']
   // The browser's tab switch, kept except where the Centre tool is in use: Ctrl lends it in Sudoku and Ctrl+digit then writes a mark.
   const BROWSER_CTRL_DIGIT = /^Digit[1-9]$/
-  const RESUME_KEY = 'F4'
 
   const TEXT_ENTRY = 'input, textarea, select, [contenteditable], wa-input, wa-select'
   const OPEN_MENU = 'wa-dropdown[open], wa-select[open]'
@@ -138,7 +138,7 @@
       // A paused board answers F4 alone, wherever the focus is: Penpa+ ignores a key typed in a text field, so the UI
       // resumes the clock itself.
       if (engine.getTimer().covered) {
-        if (e.type === 'keydown' && e.key === RESUME_KEY && !e.repeat) {
+        if (e.type === 'keydown' && e.key === PAUSE_KEY && !e.repeat) {
           engine.startTimer()
         }
         return 'ui'
