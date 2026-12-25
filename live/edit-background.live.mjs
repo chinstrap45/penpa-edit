@@ -96,7 +96,7 @@ async function enter (page, name, value) {
 // How much larger the page draws than the link's numbers say: the numbers are in the cell size the puzzle came with, and the page fits its window.
 const drawnScale = (page) => page.evaluate(() => pu.size / pu.link_size)
 
-const PLACED = { 'From the left': 0, 'From the top': 0, Width: 200, Height: 200 }
+const PLACED = { 'From the left (px)': 0, 'From the top (px)': 0, 'Width (px)': 200, 'Height (px)': 200 }
 
 describe('the Setter page\'s Background dialog', () => {
   let opened
@@ -119,11 +119,11 @@ describe('the Setter page\'s Background dialog', () => {
   })
 
   it('moves the image with each change of "From the left", the dialog staying open', async () => {
-    await putImage(page, image, { 'From the left': 20, 'From the top': 30, Width: 10, Height: 10 })
+    await putImage(page, image, { 'From the left (px)': 20, 'From the top (px)': 30, 'Width (px)': 10, 'Height (px)': 10 })
     const r = await drawnScale(page)
     await settleTo(async () => isRed(await pixel(page, { x: 25 * r, y: 35 * r })), true)
     for (const left of [40, 60]) {
-      await enter(page, 'From the left', left)
+      await enter(page, 'From the left (px)', left)
       await settleTo(async () => isRed(await pixel(page, { x: (left + 5) * r, y: 35 * r })), true)
       assert.deepEqual(await pixel(page, { x: (left - 15) * r, y: 35 * r }), WHITE)
       assert.equal(await dialog(page).evaluate((node) => node.open), true)
@@ -131,7 +131,7 @@ describe('the Setter page\'s Background dialog', () => {
   })
 
   it('puts the image where "From the left" and "From the top" say, at the size given', async () => {
-    await putImage(page, image, { 'From the left': 20, 'From the top': 30, Width: 10, Height: 10 })
+    await putImage(page, image, { 'From the left (px)': 20, 'From the top (px)': 30, 'Width (px)': 10, 'Height (px)': 10 })
     const r = await drawnScale(page)
     await settleTo(async () => isRed(await pixel(page, { x: 25 * r, y: 35 * r })), true)
     assert.deepEqual(await pixel(page, { x: 15 * r, y: 35 * r }), WHITE)
@@ -170,7 +170,42 @@ describe('the Setter page\'s Background dialog', () => {
     await openDialog(page)
     await settleTo(() => field(page, 'Opacity (%)').inputValue(), '50')
     assert.equal(await field(page, 'Image address').inputValue(), image)
-    assert.equal(await field(page, 'Width').inputValue(), '200')
+    assert.equal(await field(page, 'Width (px)').inputValue(), '200')
+  })
+
+  it('names the unit of each size and place field', async () => {
+    await openDialog(page)
+    const labels = await dialog(page).locator('wa-input[type="number"]').evaluateAll((all) => all.map((node) => node.getAttribute('label')))
+    assert.deepEqual(labels, ['From the left (px)', 'From the top (px)', 'Width (px)', 'Height (px)', 'Opacity (%)', 'White above (0 to 255)'])
+  })
+
+  it('shows "White above" only while white is removed', async () => {
+    await openDialog(page)
+    const threshold = dialog(page).locator('wa-input[label="White above (0 to 255)"]')
+    await settleTo(() => threshold.isVisible(), false)
+    await toggle(page, 'Remove the white from the image').click()
+    await settleTo(() => threshold.isVisible(), true)
+    await toggle(page, 'Remove the white from the image').click()
+    await settleTo(() => threshold.isVisible(), false)
+  })
+
+  it('lets white removal be turned off with a "White above" it refused', async () => {
+    await putImage(page, image, PLACED, ['Remove the white from the image'])
+    await enter(page, 'White above (0 to 255)', 999)
+    await settleTo(async () => /White above/.test(await dialog(page).getByRole('alert').textContent()), true)
+    await toggle(page, 'Remove the white from the image').click()
+    await settleTo(async () => (await backgroundData(page)).mask_white, false)
+    await settleTo(() => dialog(page).getByRole('alert').isVisible(), false)
+  })
+
+  it('offers Remove image only while there is an image', async () => {
+    await openDialog(page)
+    const remove = dialog(page).getByRole('button', { name: 'Remove image', exact: true })
+    await settleTo(() => remove.isDisabled(), true)
+    await putImage(page, image, PLACED)
+    await settleTo(() => remove.isDisabled(), false)
+    await remove.click()
+    await settleTo(() => remove.isDisabled(), true)
   })
 
   it('takes the image off the board and out of the link with Remove', async () => {
@@ -225,7 +260,7 @@ describe('the Setter page\'s Background dialog', () => {
   it('refuses a width that is not a whole number above zero, and leaves the image as it was', async () => {
     await putImage(page, image, PLACED)
     await settleTo(async () => isRed(await pixel(page, CORNER)), true)
-    await enter(page, 'Width', 0)
+    await enter(page, 'Width (px)', 0)
     await settleTo(async () => /Width/.test(await dialog(page).getByRole('alert').textContent()), true)
     assert.equal(isRed(await pixel(page, CORNER)), true)
     assert.equal((await backgroundData(page)).width, 200)

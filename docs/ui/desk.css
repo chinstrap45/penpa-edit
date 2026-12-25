@@ -706,11 +706,15 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-copy-notice { margin-top: 4px; border: 1px solid var(--ui-card-edge); background: var(--ui-card-fill); color: var(--ui-ink); box-shadow: 0 2px 10px oklch(0 0 0 / .25); }
 .ui-saved-notice { display: flex; align-items: center; gap: 8px; }
 wa-dialog.ui-share { --width: 560px; }
-wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 12px; }
+.ui-share-details { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-card-edge); }
+.ui-share-details > .ui-sub { margin: 0 0 8px; }
+.ui-share-details > :is(wa-input, wa-select) { display: block; margin-bottom: 12px; }
+.ui-share-pair { margin-bottom: 12px; }
+.ui-share-pair, .ui-new-grid-fields, .ui-background-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
 .ui-share-text { font-size: 1rem; display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; color: var(--wa-form-control-label-color); font-weight: var(--wa-form-control-label-font-weight); }
 .ui-share-text textarea { box-sizing: border-box; width: 100%; font: inherit; font-weight: var(--wa-form-control-value-font-weight); line-height: var(--wa-form-control-value-line-height); padding: var(--wa-form-control-padding-block) var(--wa-form-control-padding-inline); border: var(--wa-form-control-border-width) var(--wa-form-control-border-style) var(--wa-form-control-border-color); border-radius: var(--wa-form-control-border-radius); background: var(--wa-form-control-background-color); color: var(--wa-form-control-value-color); resize: vertical; }
 .ui-share-text .ui-share-hint { font-weight: var(--wa-form-control-hint-font-weight); color: var(--wa-form-control-hint-color); opacity: 1; }
-.ui-share-links { margin: 16px 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.ui-share-links { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .ui-share-link { display: flex; align-items: center; gap: 12px; }
 .ui-share-link wa-button { flex: none; }
 .ui-share-hint { display: block; opacity: .75; font-size: .85em; }
@@ -720,14 +724,16 @@ wa-dialog.ui-share > :is(wa-input, wa-select) { display: block; margin-bottom: 1
 .ui-form-problem[hidden] { display: none; }
 .ui-form-problem.ui-share-problem { margin-top: 8px; }
 .ui-setting > .ui-form-problem { margin-top: 8px; }
-.ui-new-grid-fields { display: flex; flex-direction: column; gap: 8px; }
+.ui-new-grid-fields { align-items: end; }
+.ui-new-grid-fields > wa-switch { grid-column: 1 / -1; }
 
 /* The Setter page's Transform dialog (#731). */
+.ui-transform [role="group"] + [role="group"] { margin-top: 14px; }
+.ui-transform h3 { margin: 0 0 6px; }
 .ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
 /* The Setter page's Background dialog and "Show Solution" box (#732). */
-.ui-background-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
 .ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
 wa-dialog.ui-tab-set { --width: 520px; }
