@@ -362,8 +362,7 @@
     function renderState () {
       trial.sync(engine.getState().historyLength)
       renderHistory()
-      const dark = engine.getShownTheme() === 'dark'
-      setDark(bar.parentElement, dark)
+      setDark(bar.parentElement, engine.getShownTheme() === 'dark')
     }
 
     engine.on('timer', renderTimer)

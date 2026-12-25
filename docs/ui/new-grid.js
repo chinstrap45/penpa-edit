@@ -53,6 +53,7 @@
         if (!result.created) {
           say(result.message)
         }
+        return result.created
       } catch (err) {
         say(`Could not make this grid: ${err.message}`)
       } finally {

@@ -36,9 +36,10 @@ export const savePreset = async (page, name) => {
   await pinnedCard(page).getByRole('button', { name: 'Save', exact: true }).click()
 }
 
+export const deleteButton = (page, name) => presetList(page).getByRole('button', { name: `Delete preset ${name}`, exact: true })
 export const deletePreset = async (page, name) => {
   await openList(page)
-  await presetList(page).getByRole('button', { name: `Delete preset ${name}`, exact: true }).click()
+  await deleteButton(page, name).click()
 }
 
 export const pinChips = (page) => pinnedCard(page).locator('.ui-chip')

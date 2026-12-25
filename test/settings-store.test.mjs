@@ -2,6 +2,7 @@
 // localStorage in our pages' scripts is data, and listed here: a new one fails until it is listed, or moved into the store.
 // The storage scope (docs/js/dev_storage.js, #888) writes no key of its own: on the `/dev/` copy of the site it prefixes the
 // key of every write listed here, and of the store's, and on prod each keeps the name it is listed under.
+// A setting put back to its default leaves no key in the store; that one is checked on the solve page, in headless Chromium.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -99,19 +100,19 @@ describe('a setting put back to its default', () => {
   it('leaves no key in the settings store: brightness, theme and an emptied preset list', async (t) => {
     const { context, page } = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Surface']))
     t.after(() => context.close())
-    const stored = () => page.evaluate(() => Object.keys(settingsStore.read().settings))
+    const mine = ['boardBrightness', 'pinPresets', 'theme']
+    const stored = async () => (await page.evaluate(() => Object.keys(settingsStore.read().settings))).filter((name) => mine.includes(name)).sort()
     await page.evaluate(() => {
       engine.setTheme('dark')
       window.boardView.setBrightness(84)
     })
     await savePreset(page, 'Mine')
-    assert.deepEqual((await stored()).filter((name) => ['theme', 'boardBrightness', 'pinPresets'].includes(name)).sort(),
-      ['boardBrightness', 'pinPresets', 'theme'])
+    assert.deepEqual(await stored(), mine)
     await page.evaluate(() => {
       engine.setTheme('system')
       window.boardView.setBrightness(92)
     })
     await deletePreset(page, 'Mine')
-    assert.deepEqual((await stored()).filter((name) => ['theme', 'boardBrightness', 'pinPresets'].includes(name)), [])
+    assert.deepEqual(await stored(), [])
   })
 })

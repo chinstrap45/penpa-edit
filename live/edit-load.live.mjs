@@ -121,21 +121,52 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(await problem(page).innerText(), 'This puzz.link link could not be imported. It may be incomplete or damaged. The board is unchanged.')
   })
 
-  it('runs the load once however many times Enter and Load are pressed while it is running', async () => {
+  // The load is stubbed, with no reload: it never settles for a null `result`, and resolves any other.
+  async function stubbedLoad (result) {
     await chooseSetterItem(page, 'Load')
-    await page.evaluate(() => {
-      window.loads = 0
-      engine.loadLink = () => { window.loads++; return new Promise(() => {}) }
-    })
     const box = waInput(dialog(page), 'Link')
     await box.fill(NURIKABE_IMPORT)
-    await box.press('Enter')
-    await settleTo(() => page.evaluate(() => window.loads), 1)
-    await box.press('Enter')
-    await footerButton(dialog(page), 'Load').click({ force: true })
-    // Enter submits from a timeout, so the second press is waited out.
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
-    assert.equal(await page.evaluate(() => window.loads), 1)
+    await page.evaluate((result) => {
+      window.loads = 0
+      engine.loadLink = () => {
+        window.loads++
+        return result === null ? new Promise(() => {}) : Promise.resolve(result)
+      }
+    }, result)
+    // Enter submits from a timeout, so a press is waited out.
+    const pressEnter = async () => {
+      await box.press('Enter')
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+    }
+    return { ran: () => page.evaluate(() => window.loads), pressEnter, click: () => footerButton(dialog(page), 'Load').click() }
+  }
+
+  it('runs the load once when Load is clicked and Enter pressed while it is running', async () => {
+    const { ran, pressEnter, click } = await stubbedLoad(null)
+    await click()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('runs the load once when Enter is pressed again while it is running', async () => {
+    const { ran, pressEnter } = await stubbedLoad(null)
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('does not run the load again once it has succeeded, while the page is about to reload', async () => {
+    const { ran, pressEnter } = await stubbedLoad({ loaded: true })
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 1)
+  })
+
+  it('runs the load again after a refusal', async () => {
+    const { ran, pressEnter } = await stubbedLoad({ loaded: false, message: 'No.' })
+    await pressEnter()
+    await pressEnter()
+    assert.equal(await ran(), 2)
   })
 
   // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`).

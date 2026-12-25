@@ -18,6 +18,7 @@
         if (!result.loaded) {
           say(result.message)
         }
+        return result.loaded
       } catch (err) {
         say(`Could not load this link: ${err.message}`)
       } finally {

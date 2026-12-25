@@ -113,14 +113,14 @@
     return { node, show }
   }
 
-  // A wa-dialog of `children`, with a plain Close button and then `buttons` in its footer.
   function dialog ({ label, className, children, buttons = [] }) {
     return el('wa-dialog', { label, class: className }, [...children,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
   }
 
-  // A dialog that is a form: `fields` over the line that says what is wrong. Enter in a field runs `submit`, which the dialog
-  // returns as `run` for a button's click: a call while one is running does nothing, since Enter ignores a disabled button.
+  // A dialog that is a form: `fields` over the line that says what is wrong. The form's submit (Enter, where the browser submits
+  // implicitly) and a button's click, through `run`, both run `submit`. A call does nothing while one is on, since Enter
+  // ignores a disabled button, or after one resolved true: the page is then about to reload.
   // `say(message)` shows a message on that line; `say(null)` hides it.
   function formDialog ({ label, className, fields, buttons, submit }) {
     const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
@@ -129,10 +129,11 @@
     async function run () {
       if (running) return
       running = true
+      let leaving = false
       try {
-        await submit()
+        leaving = await submit() === true
       } finally {
-        running = false
+        running = leaving
       }
     }
     form.addEventListener('submit', (event) => {
