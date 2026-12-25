@@ -4,13 +4,40 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
 import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
-import { orAnswerLinkInPage, shadeAnswerButOneInPage } from './answer-label-boards.mjs'
 import { galleryEntries, recordedEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
 import { clickCell, replay } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+
+// On a solve page: shades every cell the link's answer shades but one, and returns that one's index for the last click.
+function shadeAnswerButOneInPage () {
+  engine.setTool({ mode: 'surface' })
+  const shaded = JSON.parse(pu.solution)[0].map(Number)
+  const rest = shaded.pop()
+  for (const cell of shaded) pu.pu_a.surface[cell] = 1
+  pu.redraw()
+  return pu.centerlist.indexOf(rest)
+}
+
+// Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
+// categories and draws in neither.
+function orAnswerLinkInPage ({ filled }) {
+  document.getElementById('nb_size1').value = 4
+  document.getElementById('nb_size2').value = 4
+  create_newboard()
+  const [shaded, boxed] = [5, 10]
+  const cells = [pu.centerlist[shaded], pu.centerlist[boxed]]
+  if (filled) {
+    pu.pu_a.surface[cells[0]] = 1
+    pu.pu_a.symbol[cells[1]] = [2, 'square_LL', 1]
+  }
+  pu.answer_check.add('sol_or_surface')
+  pu.answer_check.add('sol_or_square')
+  const url = pu.maketext_solve_solution()
+  return { query: url.slice(url.indexOf('#')), shaded }
+}
 
 const carriesAnswer = (link) => /[#&]a=/.test(link)
 

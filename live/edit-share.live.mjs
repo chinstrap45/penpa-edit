@@ -4,12 +4,42 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
-import { answerCellInPage, answerKeysInPage, puzzleInPage, setPuzzleInPage } from './edit-share.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
 const browser = useBrowser()
+
+// A given in the Problem layer, its answer in the Solution layer, and the number answer check ticked.
+function setPuzzleInPage ({ given, answer }) {
+  const type = (index, digit) => {
+    pu.mode_set('number')
+    pu.cursol = pu.centerlist[index]
+    pu.selection = [pu.cursol]
+    pu.key_number(digit)
+  }
+  pu.mode_qa('pu_q')
+  type(given, '1')
+  pu.mode_qa('pu_a')
+  type(answer, '2')
+  pu.mode_qa('pu_q')
+  pu.redraw()
+  pu.answer_check.add('sol_number')
+}
+
+// What a page holds of the puzzle, to compare across pages.
+const puzzleInPage = () => ({
+  given: pu.pu_q.number,
+  answers: Object.keys(pu.pu_a.number).length,
+  gridtype: pu.gridtype,
+  solveMode: pu.mmode === 'solve',
+  // The answer check: the ticked boxes, and whether the page holds an answer to check against.
+  checks: [...pu.answer_check],
+  hasSolution: Boolean(pu.solution)
+})
+
+const answerCellInPage = (index) => String(pu.centerlist[index])
+const answerKeysInPage = () => Object.keys(pu.pu_a.number)
 
 const GIVEN_CELL = 0
 const ANSWER_CELL = 1

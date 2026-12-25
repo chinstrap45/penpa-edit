@@ -1,6 +1,5 @@
 // What the Setter page's live files share: a new board's edit link, the `#` part of a link, a page opened again on an address, and Saved
-// puzzles as the page stores it. Penpa+'s own objects stay in this file, since a live file that opens the solve page may not read them
-// (test/ui-boundary.test.mjs).
+// puzzles as the page stores it.
 /* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY -- saved_puzzles.js defines them in the page */
 import { linkFromNewBoard, waitForDesk } from './page.mjs'
 

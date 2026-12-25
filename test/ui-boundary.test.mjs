@@ -3,9 +3,10 @@
 // only a grep can see a name that does nothing in silence.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, posix, relative } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { importsOf } from '../live/import-chain.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const UI_DIR = join(ROOT, 'docs/ui')
@@ -143,11 +144,12 @@ describe('window.uiKit', () => {
   })
 })
 
-// The live files that open `solve.html` and still read Penpa+'s `pu.`. The solve UI is rebuilt against the engine API,
-// so a new live file that opens the solve page must not reach into the engine's internals. This list may only shrink: take a
-// file off it when it stops reading `pu.`, never put one on.
-const SOLVE_LIVE_FILES_READING_PU = [
+// The files under `live/` that read Penpa+'s `pu.` and are a live file that opens `solve.html` or `edit.html`, or a module one
+// imports, directly or through others. The solve UI is rebuilt against the engine API, so a new file must not reach into the
+// engine's internals. This list may only shrink: take a file off it when it stops reading `pu.`, never put one on.
+const SOLVE_FILES_READING_PU = [
   'live/answer-check.live.mjs',
+  'live/answer-label.live.mjs',
   'live/big-board.live.mjs',
   'live/board-coordinates-grids.live.mjs',
   'live/board-coordinates-inner.live.mjs',
@@ -156,49 +158,87 @@ const SOLVE_LIVE_FILES_READING_PU = [
   'live/change-size.live.mjs',
   'live/chip-click.live.mjs',
   'live/conflicts.live.mjs',
+  'live/copy-replay.live.mjs',
   'live/edit-background.live.mjs',
+  'live/edit-broken-link.live.mjs',
   'live/edit-link.live.mjs',
+  'live/edit-new-grid.live.mjs',
+  'live/edit-page.live.mjs',
+  'live/edit-share.live.mjs',
+  'live/edit-transform.live.mjs',
+  'live/form-fields.live.mjs',
   'live/gallery.live.mjs',
   'live/holds.live.mjs',
   'live/index-autosave.live.mjs',
   'live/keys.live.mjs',
   'live/line-width.live.mjs',
+  'live/link-origin.live.mjs',
+  'live/make-solution.live.mjs',
   'live/mouse-card.live.mjs',
-  'live/redraw.live.mjs',
   'live/redirect.live.mjs',
+  'live/redraw.live.mjs',
   'live/reset-layout.live.mjs',
   'live/settings-dialog.live.mjs',
   'live/shape-click.live.mjs',
   'live/shortcut-sheet.live.mjs',
   'live/solve-forward.live.mjs',
   'live/solve-page.live.mjs',
+  'live/solve-progress.live.mjs',
   'live/solved-state.live.mjs',
   'live/text-outline.live.mjs',
   'live/thermo-tip.live.mjs',
   'live/tool-colour.live.mjs',
   'live/tool-reload.live.mjs',
   'live/tools.live.mjs',
-  'live/top-bar.live.mjs'
+  'live/top-bar.live.mjs',
+  // The modules a solve-page live file imports, each with why it reads `pu.`.
+  'live/board-coordinates.mjs', // the cells Penpa+ draws, which the board coordinates' labels are checked against
+  'live/check-live.mjs', // the deploy check reads the board each served page opened
+  'live/edit-load.mjs', // the board read the same way on index.html and edit.html, by two live files
+  'live/edit-new-grid.mjs', // drives and reads Penpa+'s own New grid dialog on index.html
+  'live/fuzz.mjs', // the fuzz steps and checks the engine itself
+  'live/gallery-page.mjs', // reads the board a gallery entry opens
+  'live/gallery-puzzles.mjs', // builds the review page's boards with Penpa+'s calls
+  'live/linedir-drag.mjs', // the drag cases run on index.html and on the solve page
+  'live/page.mjs', // the shared harness: builds boards and links on index.html and reads a page's state
+  'live/plants.mjs', // the planted bugs are lines of Penpa+'s source, which name pu.
+  'live/replay.mjs', // the engine driver replays each step through pu
+  'live/setter-page.mjs', // what the Setter page's live files share
+  'live/tier-c-puzzles.mjs' // builds tier C's puzzles on index.html
 ]
 
-// `openSolvePage` and `withPinnedPage` are the helpers that open it.
-const OPENS_SOLVE_PAGE = /solve: true|solve\.html|\bopenSolvePage\(|\bwithPinnedPage\(/
+// Each `open...` name is a helper that opens one of the two pages.
+const OPENS_SOLVE_PAGE = /solve: true|edit: true|solve\.html|edit\.html|\b(openSolvePage|openPastePage|openNumberBoard|withPinnedPage)\(/
 const READS_PU = /\bpu\./
 
-// The live files that open the solve page and read `pu.` in code (a comment line does not count).
+// A comment line does not count.
+const readsPu = (text) => READS_PU.test(text.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n'))
+
+// The files among `files` that read `pu.` and are a solve-page live file or imported by one.
 function solveFilesReadingPu (files) {
-  return files.filter(({ text }) => OPENS_SOLVE_PAGE.test(text) &&
-    READS_PU.test(text.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n'))).map(({ name }) => name).sort()
+  const texts = new Map(files.map(({ name, text }) => [name, text]))
+  const reached = new Set()
+  const walk = (name) => {
+    if (reached.has(name) || !texts.has(name)) return
+    reached.add(name)
+    for (const specifier of importsOf(texts.get(name))) {
+      if (specifier.startsWith('.')) walk(posix.join(posix.dirname(name), specifier))
+    }
+  }
+  for (const { name, text } of files) {
+    if (name.endsWith('.live.mjs') && OPENS_SOLVE_PAGE.test(text)) walk(name)
+  }
+  return [...reached].filter((name) => readsPu(texts.get(name))).sort()
 }
 
-const liveFiles = () => readdirSync(join(ROOT, 'live')).filter((name) => name.endsWith('.live.mjs'))
+const liveModules = () => readdirSync(join(ROOT, 'live'), { recursive: true }).filter((name) => name.endsWith('.mjs'))
   .map((name) => ({ name: `live/${name}`, text: readFileSync(join(ROOT, 'live', name), 'utf8') }))
 
 describe('the live files that open solve.html', () => {
   it('read pu. only in the files listed, and the list names no file that stopped', () => {
-    const found = solveFilesReadingPu(liveFiles())
-    assert.deepEqual(found.filter((file) => !SOLVE_LIVE_FILES_READING_PU.includes(file)), [], 'a new file reads pu. (use the engine API)')
-    assert.deepEqual(SOLVE_LIVE_FILES_READING_PU.filter((file) => !found.includes(file)), [], 'a listed file no longer reads pu.: remove it from the list')
+    const found = solveFilesReadingPu(liveModules())
+    assert.deepEqual(found.filter((file) => !SOLVE_FILES_READING_PU.includes(file)), [], 'a new file reads pu. (use the engine API)')
+    assert.deepEqual(SOLVE_FILES_READING_PU.filter((file) => !found.includes(file)), [], 'a listed file no longer reads pu.: remove it from the list')
   })
 
   it('finds a new solve-page file that reads pu., and passes one that only mentions it in a comment', () => {
@@ -211,4 +251,21 @@ describe('the live files that open solve.html', () => {
     ]
     assert.deepEqual(solveFilesReadingPu(files), ['live/helper.live.mjs', 'live/new.live.mjs'])
   })
+
+  it('finds the pu. read of a helper a solve-page file imports, directly or through another', () => {
+    const files = [
+      { name: 'live/new.live.mjs', text: "import { a } from './near.mjs'\nawait openNumberBoard(browser)\n" },
+      { name: 'live/near.mjs', text: "import { b } from './far.mjs'\n" },
+      { name: 'live/far.mjs', text: 'export const b = () => pu.size\n' },
+      { name: 'live/engine.live.mjs', text: "import { c } from './other.mjs'\n" },
+      { name: 'live/other.mjs', text: 'export const c = () => pu.size\n' }
+    ]
+    assert.deepEqual(solveFilesReadingPu(files), ['live/far.mjs'])
+  })
+
+  for (const opens of ['openPastePage(browser, query)', 'openNumberBoard(browser)', 'openPenpa(browser, query, { edit: true })', "page.goto(origin + '/edit.html')"]) {
+    it(`counts ${opens} as opening the solve page`, () => {
+      assert.deepEqual(solveFilesReadingPu([{ name: 'live/new.live.mjs', text: `await ${opens}\nawait page.evaluate(() => pu.size)\n` }]), ['live/new.live.mjs'])
+    })
+  }
 })
