@@ -146,12 +146,14 @@ describe('the Setter page\'s Share dialog', () => {
     assert.deepEqual(await buttons.allTextContents(), ['Copy solve link', 'Copy for Discord', 'Copy edit link', 'Copy clone link', 'Copy contest link', 'Copy replay link'])
     assert.deepEqual(await buttons.evaluateAll((all) => all.map((node) => node.getAttribute('variant'))), ['brand', 'brand', 'neutral', 'neutral', 'neutral', 'neutral'])
     await settleTo(() => dialog.evaluate((node) => {
-      const body = node.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
-      return [...node.querySelectorAll('.ui-share-links wa-button')].filter((button) => {
+      const scroller = node.shadowRoot.querySelector('[part~="body"]')
+      const body = scroller.getBoundingClientRect()
+      const cut = [...node.querySelectorAll('.ui-share-links wa-button')].filter((button) => {
         const box = button.getBoundingClientRect()
         return box.top < body.top || box.bottom > Math.min(body.bottom, window.innerHeight)
       }).map((button) => button.textContent)
-    }), [])
+      return { scrolled: scroller.scrollTop, cut }
+    }), { scrolled: 0, cut: [] })
   })
 
   it('puts the details under their heading after the links, Title and Author side by side', async () => {
