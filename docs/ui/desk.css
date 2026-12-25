@@ -235,6 +235,11 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-coordinate[data-axis="column"][data-side="end"] { transform: translate(-50%, calc(-50% + var(--ui-stick-end-y, 0px))); }
 .ui-grid-coordinate[data-axis="row"][data-side="end"] { transform: translate(calc(-50% + var(--ui-stick-end-x, 0px)), -50%); }
 .ui-dark .ui-grid-coordinate { color: var(--ui-coord-ink-dark); }
+/* Labels moved in onto the canvas, which stays white in dark, take the light theme's inks. */
+.ui-dark .ui-grid-on-canvas { --ui-gutter-ground: var(--ui-coord-band, oklch(1 0 0)); }
+.ui-dark .ui-grid-on-canvas :is(.ui-grid-coordinate, .ui-grid-corner-name) { color: var(--ui-coord-ink-light); }
+.ui-dark .ui-grid-on-canvas .ui-gutter-divider { background: oklch(0 0 0 / .06); }
+.ui-dark .ui-grid-on-canvas .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
 .ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
 .ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .06); }
 .ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
@@ -303,8 +308,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root { --ui-list-ground: oklch(1 0 0); --ui-list-shadow: oklch(0.3 0.02 90 / .22); }
 .ui-root.ui-dark { --ui-list-ground: oklch(0.2844 0.0158 264.28); --ui-list-shadow: oklch(0 0 0 / .5); }
 /* Sticky at the list's foot, over the padding, taking no room and no clicks. */
-.ui-card-pins .ui-list { --ui-fade: 36px; scroll-padding-bottom: var(--ui-fade); }
-.ui-card-pins .ui-list.has-more::after { content: ''; display: block; position: sticky; bottom: -4px; height: var(--ui-fade); margin: calc(-1 * var(--ui-fade)) -4px 0; pointer-events: none; background: linear-gradient(transparent, var(--ui-list-ground) 85%); }
+:is(.ui-card-pins, .ui-card-mode) .ui-list { --ui-fade: 36px; scroll-padding-bottom: var(--ui-fade); }
+:is(.ui-card-pins, .ui-card-mode) .ui-list.has-more::after { content: ''; display: block; position: sticky; bottom: -4px; height: var(--ui-fade); margin: calc(-1 * var(--ui-fade)) -4px 0; pointer-events: none; background: linear-gradient(transparent, var(--ui-list-ground) 85%); }
 /* A card's stacking context holds its floating list, so the card with an open list stacks above every card. */
 .ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-bar-z) - 1); }
 .ui-group-title { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); margin: 8px 4px 3px; }
@@ -327,9 +332,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-tchev { width: 14px; flex: none; color: var(--ui-muted-ink); transition: transform .12s; }
 .ui-trow[aria-expanded="true"] > .ui-tchev { transform: rotate(90deg); }
 .ui-tpenpa { color: var(--ui-muted-ink); font-size: var(--ui-text-xs); font-weight: 400; }
-.ui-tmatch { margin-left: auto; color: oklch(0.6167 0.0228 91.69); font-size: var(--ui-text-xs); font-weight: 400; }
+.ui-tmatch { margin-left: auto; color: var(--ui-muted-ink); font-size: var(--ui-text-xs); font-weight: 400; }
 .ui-tmatch:not([hidden]) + .ui-tcount { margin-left: 0; }
-.ui-tcount { margin-left: auto; color: oklch(0.6167 0.0228 91.69); font-size: var(--ui-text-xs); }
+.ui-tcount { margin-left: auto; color: var(--ui-muted-ink); font-size: var(--ui-text-xs); }
 .ui-none { padding: 6px 8px; color: var(--ui-muted-ink); }
 .ui-toolopts { margin-top: 10px; display: grid; gap: 4px; }
 .ui-toolcolour { width: 44px; height: 28px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
@@ -751,11 +756,16 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-coordinates-row { display: flex; align-items: center; gap: 8px; }
 .ui-coordinates-name { margin-right: auto; }
 .ui-coordinates-chip { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent-light); border-color: var(--ui-accent-light); color: oklch(1 0 0); }
+.ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
 .ui-coordinates-swatch { flex: none; width: 28px; height: 24px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
 .ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; }
 .ui-coordinates-readout { flex: none; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
-.ui-coordinates-chip:disabled { opacity: .5; cursor: not-allowed; }
+.ui-coordinates-picks { margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--ui-field-edge); }
+.ui-coordinates-action { padding: 3px 10px; border: 1px solid currentColor; border-radius: var(--ui-radius-m); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ui-coordinates-action:disabled { border-style: dashed; opacity: .5; cursor: not-allowed; }
+.ui-coordinates-why { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
+.ui-dark .ui-coordinates-why { color: oklch(0.7557 0.0202 262.99); }
+.ui-dark .ui-coordinates-picks { border-top-color: var(--ui-dark-edge); }
 /* Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
 .ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }

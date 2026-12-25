@@ -1,5 +1,5 @@
 // The top bar's Board coordinates button and its menu: a click on the button toggles the labels, and the corner arrow, a right-click or
-// a hold opens the menu: Sides; Color and Size; Row 1, column 1 (Pick, Reset); Labelled cells (Pick range, Reset); More settings. The menu is a wa-dropdown, as the Cards menu is, but with controls in place of items,
+// a hold opens the menu: Show; Sides; Colour; Size; Row 1, column 1 (Pick, Reset); Labelled cells (Pick range, Reset); More settings. The menu is a wa-dropdown, as the Cards menu is, but with controls in place of items,
 // so every way of opening it is ours. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -36,34 +36,45 @@
     arrow.insertAdjacentHTML('afterbegin', CHEVRON)
 
     const chip = (text) => el('button', { type: 'button', class: 'ui-coordinates-chip' }, [text])
+    const name = (text) => el('span', { class: 'ui-coordinates-name' }, [text])
+    const showOn = chip('On')
+    const showOff = chip('Off')
+    const show = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Show' }, [name('Show'), showOn, showOff])
     const twoSides = chip('2 sides')
     const fourSides = chip('4 sides')
-    const sides = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Sides' }, [el('span', { class: 'ui-coordinates-name' }, ['Sides']), twoSides, fourSides])
+    const sides = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Sides' }, [name('Sides'), twoSides, fourSides])
 
     const swatch = el('input', { type: 'color', class: 'ui-coordinates-swatch', 'aria-label': 'Colour' })
-    const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', title: SIZE_HINT, min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP, tabindex: '-1' })
+    const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', title: SIZE_HINT, min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP })
     const readout = el('span', { class: 'ui-coordinates-readout', 'aria-hidden': 'true' })
-    const look = el('div', { class: 'ui-coordinates-row' }, [swatch, slider, readout])
+    const colourRow = el('div', { class: 'ui-coordinates-row' }, [name('Colour'), swatch])
+    const sizeRow = el('div', { class: 'ui-coordinates-row' }, [name('Size'), slider, readout])
 
     const more = el('button', { type: 'button', class: 'ui-coordinates-more' }, ['More settings…'])
-    const pick = el('button', { type: 'button', class: 'ui-coordinates-chip' }, ['Pick'])
-    const reset = el('button', { type: 'button', class: 'ui-coordinates-chip' }, ['Reset'])
-    const origin = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Row 1, column 1' }, [el('span', { class: 'ui-coordinates-name' }, ['Row 1, column 1']), pick, reset])
+    const action = (text, attrs = {}) => el('button', { type: 'button', class: 'ui-coordinates-action', 'aria-describedby': 'ui-coordinates-why', ...attrs }, [text])
+    // Why the picks are off, in words, since a disabled button takes no focus and no hover of its own.
+    const why = el('p', { id: 'ui-coordinates-why', class: 'ui-coordinates-why', hidden: '' })
+    const pick = action('Pick')
+    const reset = action('Reset')
+    const origin = el('div', { class: 'ui-coordinates-row ui-coordinates-picks', role: 'group', 'aria-label': 'Row 1, column 1' }, [name('Row 1, column 1'), pick, reset])
 
     // The range's buttons are named apart (Pick range, Reset range) for assistive tech, since the row above has a Pick and a Reset.
-    const pickRange = el('button', { type: 'button', class: 'ui-coordinates-chip' }, ['Pick range'])
-    const resetRangeButton = el('button', { type: 'button', class: 'ui-coordinates-chip', 'aria-label': 'Reset range' }, ['Reset'])
-    const labelled = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Labelled cells' }, [el('span', { class: 'ui-coordinates-name' }, ['Labelled cells']), pickRange, resetRangeButton])
+    const pickRange = action('Pick range')
+    const resetRangeButton = action('Reset', { 'aria-label': 'Reset range' })
+    const labelled = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Labelled cells' }, [name('Labelled cells'), pickRange, resetRangeButton])
 
-    const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [sides, look, origin, labelled, more])
+    const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
     const menu = el('wa-dropdown', { class: 'ui-coordinates-menu', placement: 'bottom-end' }, [arrow, panel])
     const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, menu])
 
-    const controls = () => [twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
+    const controls = () => [showOn, showOff, twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
 
     const focusFirstOnShow = () => menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
 
     function showMenu () {
+      const on = isWanted('coordinates')
+      showOn.setAttribute('aria-pressed', String(on))
+      showOff.setAttribute('aria-pressed', String(!on))
       const far = isWanted('farLabels')
       twoSides.setAttribute('aria-pressed', String(!far))
       fourSides.setAttribute('aria-pressed', String(far))
@@ -72,7 +83,7 @@
       swatch.value = pickerColour('ink')
       // The swatch says which value is in effect, as Settings' field does.
       swatch.title = `Colour: ${lookStateName('ink')}. The default colour is set in More settings.`
-      // The picks and their Resets say why they are off, on the button, as a disabled button takes no hover of its own.
+      // The picks and their Resets say why they are off, under the rows and on each button and its row.
       const refusal = pickRefusal()
       for (const button of [pick, reset, pickRange, resetRangeButton]) {
         button.disabled = refusal !== null
@@ -80,6 +91,8 @@
       }
       origin.title = refusal ?? ''
       labelled.title = refusal ?? ''
+      why.textContent = refusal ?? ''
+      why.hidden = refusal === null
     }
 
     // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads.
@@ -146,6 +159,13 @@
       }
     })
 
+    showOn.addEventListener('click', () => chooseShown(true))
+    showOff.addEventListener('click', () => chooseShown(false))
+    function chooseShown (wanted) {
+      setWanted('coordinates', wanted)
+      showMenu()
+    }
+
     twoSides.addEventListener('click', () => chooseSides(false))
     fourSides.addEventListener('click', () => chooseSides(true))
     function chooseSides (far) {
@@ -198,7 +218,8 @@
       const all = controls()
       const from = e.composedPath().find((node) => all.includes(node))
       const vertical = { ArrowUp: -1, ArrowDown: 1 }[e.key]
-      const sideways = (from === twoSides || from === fourSides) && { ArrowLeft: twoSides, ArrowRight: fourSides }[e.key]
+      const pair = [[showOn, showOff], [twoSides, fourSides]].find((chips) => chips.includes(from))
+      const sideways = pair && { ArrowLeft: pair[0], ArrowRight: pair[1] }[e.key]
       if (!from || (vertical === undefined && !sideways)) {
         return
       }

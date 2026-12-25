@@ -233,7 +233,11 @@
     }
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    // The layer's own box, inside the board box's border, which the labels' offsets are measured from.
+    // A blank ring left on the canvas moves the layer, and so the labels, in against what the grid draws; numbers for that ring stay at the edge.
+    const gap = axes && !shownPick() && isWanted('innerGridOnly') ? engine.getFrameGap() : 0
+    coordinatesLayer.style.inset = gap ? `${gap}px` : ''
+    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
+    // The layer's own box, which the labels' offsets are measured from.
     const box = coordinatesLayer.getBoundingClientRect()
     const gutter = coordinatesGutter()
     const label = (axis, side, { text, band }, left, top) => {

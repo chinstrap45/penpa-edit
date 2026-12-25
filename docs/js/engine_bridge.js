@@ -1015,6 +1015,17 @@
   // are not content: a setter hides a blank ring's lines.
   function blankRingInset (frame) {
     const [spaceTop, spaceBottom, spaceLeft, spaceRight] = pu.space
+    const { outer, first, last } = drawnReach(frame)
+    return {
+      left: spaceLeft > 0 ? 0 : Math.max(0, outer.left - first.left),
+      top: spaceTop > 0 ? 0 : Math.max(0, outer.top - first.top),
+      right: spaceRight > 0 ? 0 : Math.max(0, last.right - outer.right),
+      bottom: spaceBottom > 0 ? 0 : Math.max(0, last.bottom - outer.bottom)
+    }
+  }
+
+  // The box, in canvas px, round the thick frame and everything drawn beyond it (`outer`), and the grid's first and last cells.
+  function drawnReach (frame) {
     const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
     const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
     const { deletelineE, ...givens } = pu.pu_q
@@ -1026,12 +1037,7 @@
       right: Math.max(frame.right, ...held.map((b) => b.right)),
       bottom: Math.max(frame.bottom, ...held.map((b) => b.bottom))
     }
-    return {
-      left: spaceLeft > 0 ? 0 : Math.max(0, outer.left - first.left),
-      top: spaceTop > 0 ? 0 : Math.max(0, outer.top - first.top),
-      right: spaceRight > 0 ? 0 : Math.max(0, last.right - outer.right),
-      bottom: spaceBottom > 0 ? 0 : Math.max(0, last.bottom - outer.bottom)
-    }
+    return { outer, first, last }
   }
 
   const cellWidth = () => {
@@ -2350,6 +2356,24 @@
         rows: kept(span(rowCount, (k) => pu.point[(firstRow + k) * pu.nx0 + firstColumn].y), rowCount)
           .filter((y) => inside(y, frame?.top, frame?.bottom)).map((y) => origin.top + y)
       }
+    },
+
+    // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in
+    // canvas px, the smallest of the four sides, when at least one whole ring of blank cells is left inside every side; else 0.
+    // An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
+    getFrameGap () {
+      const canvas = boardCanvas()
+      const frame = pu.grid_is_square() ? thickFrameBox() : null
+      if (!frame) {
+        return 0
+      }
+      const { outer, first, last } = drawnReach(frame)
+      const blank = Math.min(outer.left - first.left, outer.top - first.top, last.right - outer.right, last.bottom - outer.bottom) - croppedPx
+      if (blank < cellWidth() * (1 - CROP_CELL_SLACK)) {
+        return 0
+      }
+      const { width, height } = canvas.getBoundingClientRect()
+      return Math.min(outer.left, outer.top, width - outer.right, height - outer.bottom) - croppedPx
     },
 
     // Where the rows and columns the board marks lie, in viewport px, as `getGridAxes` gives them, each once: those the selection

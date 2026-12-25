@@ -1,5 +1,5 @@
 // The Board coordinates button and its menu (#695): a click on the body toggles the labels, the corner arrow, a right-click or a hold
-// opens the menu, whose Sides chips, size slider and color swatch change the labels, save as Settings' fields do, and refit the board.
+// opens the menu, whose Show and Sides chips, size slider and color swatch change the labels, save as Settings' fields do, and refit the board.
 // Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
@@ -187,6 +187,10 @@ describe('the Board coordinates button', () => {
     await arrow(page).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => isOpen(page), true)
+    await settleTo(() => focused(page), 'On')
+    await page.keyboard.press('ArrowRight')
+    await settleTo(() => focused(page), 'Off')
+    await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), '2 sides')
     await page.keyboard.press('ArrowRight')
     await settleTo(() => focused(page), '4 sides')
@@ -212,7 +216,7 @@ describe('the Board coordinates button', () => {
 
     await page.keyboard.press('ContextMenu')
     await settleTo(() => isOpen(page), true, 'the Menu key opens it')
-    await settleTo(() => focused(page), '2 sides')
+    await settleTo(() => focused(page), 'On')
     await page.keyboard.press('Space')
     await page.keyboard.press('Escape')
     await settleTo(() => isClosed(page), true)
@@ -220,6 +224,35 @@ describe('the Board coordinates button', () => {
     await arrow(page).focus()
     await page.keyboard.press('Space')
     await settleTo(() => isOpen(page), true, 'Space on the arrow opens it')
+  })
+
+  it('the Show chips turn the labels on and off, the pressed one saying which', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await openMenuByArrow(page)
+    const chip = (name) => menu(page).getByRole('button', { name, exact: true })
+    const states = async () => [await chip('On').getAttribute('aria-pressed'), await chip('Off').getAttribute('aria-pressed')]
+    assert.deepEqual(await states(), ['true', 'false'])
+    await chip('Off').click()
+    await settleTo(() => labelSize(page), null, 'Off takes the labels away')
+    assert.deepEqual(await states(), ['false', 'true'])
+    await chip('On').click()
+    await settleTo(async () => (await labelSize(page)) !== null, true, 'On brings them back')
+    assert.deepEqual(await states(), ['true', 'false'])
+  })
+
+  it('Tab reaches the Size slider (#939)', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await arrow(page).focus()
+    await page.keyboard.press('Enter')
+    await settleTo(() => focused(page), 'On')
+    const seen = []
+    for (let i = 0; i < 6 && seen.at(-1) !== 'Size'; i++) {
+      await page.keyboard.press('Tab')
+      seen.push(await focused(page))
+    }
+    assert.deepEqual(seen, ['Off', '2 sides', '4 sides', 'Colour', 'Size'])
   })
 
   it('a press outside closes it and the focus returns to the button', async () => {
@@ -260,6 +293,7 @@ describe('Pick, Reset, Pick range and Reset range in the menu (#696, #697)', () 
       assert.equal(await b.isDisabled(), true)
       assert.match(await b.getAttribute('title'), /coordinates on/)
     }
+    assert.equal(await menu(opened.page).getByText('Turn the board coordinates on to pick.').isVisible(), true, 'the reason shows in the menu')
   })
 
   it('are disabled on a hex grid', async () => {
