@@ -1,6 +1,6 @@
 // The solve page's progress (#790): an entry of its own, `{ link, history }`, which a reload opens with its undo and redo, a Penpa+ entry
 // it opens from when it has none, and Clear progress removing both.
-/* global HISTORY_CHUNK_PREFIX, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK_PREFIX, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
@@ -216,6 +216,24 @@ async function openLong (t) {
   return page
 }
 
+async function openSecond (page) {
+  const second = await page.context().newPage()
+  await second.goto(page.url())
+  await waitForDesk(second)
+  return second
+}
+
+// Saves `page` once more, and checks a reload brings back every entry of its history.
+async function savedWhole (page, other) {
+  await saveNow(page)
+  await saveNow(page)
+  assert.deepEqual((await strayChunks(page, await headKey(page))).gone, [])
+  const before = await stacks(page)
+  await other.close()
+  await reload(page)
+  await settleTo(() => stacks(page), before)
+}
+
 describe('the save of a long history', () => {
   it('writes only what changed since the save before', async (t) => {
     const page = await openLong(t)
@@ -272,9 +290,7 @@ describe('the save of a long history', () => {
 
   it('keeps the history whole when a second tab saved the same puzzle in between', async (t) => {
     const page = await openLong(t)
-    const second = await page.context().newPage()
-    await second.goto(page.url())
-    await waitForDesk(second)
+    const second = await openSecond(page)
     await second.evaluate(() => { for (let i = 0; i < 200; i++) engine.undo() })
     await second.evaluate(shadeManyInPage, 1)
     await saveNow(second)
@@ -287,6 +303,62 @@ describe('the save of a long history', () => {
     await second.close()
     await reload(page)
     await settleTo(() => stacks(page), before)
+  })
+
+  // The first tab's cleanup lists the stored blocks while the second one's are new, and deletes only once the second has saved.
+  it('keeps the blocks a second tab stores while the first one clears up', async (t) => {
+    const page = await openLong(t)
+    const second = await openSecond(page)
+    await page.evaluate(() => {
+      const keys = localforage.keys.bind(localforage)
+      localforage.keys = async () => {
+        window.clearingUp = true
+        await new Promise((resolve) => { window.goOn = resolve })
+        return keys()
+      }
+      window.firstSave = SolveProgress.write(PenpaProgress.getHash(pu.url))
+      UserSettings.save_current_puzzle = false
+    })
+    await settleTo(() => page.evaluate(() => window.clearingUp), true)
+    await second.evaluate(shadeManyInPage, 1)
+    await saveNow(second)
+    await page.evaluate(async () => {
+      window.goOn()
+      await window.firstSave
+    })
+    await savedWhole(second, page)
+  })
+
+  it('names no block that the first tab removed since the second one read its head', async (t) => {
+    const page = await openLong(t)
+    const second = await openSecond(page)
+    await second.evaluate(() => { UserSettings.save_current_puzzle = false })
+    await saveNow(page)
+    await saveNow(page)
+    await second.evaluate(async () => {
+      const { history } = await SolveProgress.read(PenpaProgress.getHash(pu.url))
+      PuzzleHistory.restore(history, SolveProgress.stacks)
+    })
+    await page.evaluate(() => { for (let i = 0; i < 200; i++) engine.undo() })
+    await page.evaluate(shadeManyInPage, 1)
+    await saveNow(page)
+    await page.evaluate(() => { UserSettings.save_current_puzzle = false })
+    await second.evaluate(() => { UserSettings.save_current_puzzle = true })
+    await second.evaluate(shadeManyInPage, 1)
+    await savedWhole(second, page)
+  })
+
+  it('stores no blocks when the storage refuses the head', async (t) => {
+    const page = await open(t)
+    await page.evaluate(() => {
+      const setItem = localforage.setItem.bind(localforage)
+      const head = SolveProgress.key(PenpaProgress.getHash(pu.url))
+      localforage.setItem = (key, value) => key === head ? Promise.reject(new Error('refused')) : setItem(key, value)
+    })
+    await page.evaluate(shadeManyInPage, LONG)
+    const refused = await page.evaluate(() => SolveProgress.write(PenpaProgress.getHash(pu.url)).then(() => false, () => true))
+    assert.equal(refused, true)
+    assert.deepEqual((await strayChunks(page, await headKey(page))).unnamed, [])
   })
 
   it('puts the history back with a puzzle removed from Unsolved puzzles and put back', async (t) => {

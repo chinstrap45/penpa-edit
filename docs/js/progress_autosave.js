@@ -33,9 +33,10 @@ const HISTORY_CHUNK = 64
 const HISTORY_CHUNK_PREFIX = 'chinstrap-history-v1:'
 const HistoryStore = (function () {
   // Per key, what this page's last head (or the one it read) holds: `{ writer, sweep, stacks: { name: { entries, blocks } } }`, a block
-  // being `{ id, stored }`. localStorage names the page that last asked for a head: when another has since, this one writes all anew.
-  // It names the page, not the head, since the last head a closing page asks for may never be stored.
+  // being `{ id, stored }`. A head's `writer` is its own, the page's id and a count, and localStorage names the last head asked for. When
+  // that is not the one this page knows, another page may have removed blocks it names, so it writes all anew.
   const PAGE = crypto.randomUUID()
+  let heads = 0
   const known = new Map()
   // Holds the puzzle's key, so what removes a puzzle by its hash (Penpa+'s Clear all) removes its blocks and writer's name too.
   const prefixOf = (key) => `${HISTORY_CHUNK_PREFIX}${key}:`
@@ -57,8 +58,9 @@ const HistoryStore = (function () {
     async write (key, stackNames, linkOf) {
       const was = known.get(key)
       const own = was !== undefined && localStorage.getItem(writerKey(key)) === was.writer
-      const next = { link: linkOf(), stacks: {}, writer: PAGE }
-      const state = { writer: PAGE, sweep: false, stacks: {} }
+      const writer = `${PAGE}/${++heads}`
+      const next = { link: linkOf(), stacks: {}, writer }
+      const state = { writer, sweep: false, stacks: {} }
       const dead = []
       const fresh = []
       for (const layer of HISTORY_LAYERS) {
@@ -87,15 +89,22 @@ const HistoryStore = (function () {
       // A page that read this head, or lost it to another, has not seen every block the key holds.
       const sweep = !own || was.sweep
       known.set(key, state)
-      // Without the name the next save takes the head for another page's and writes it all anew.
+      // Without the name the next save takes the head for another page's and writes it all anew. An older head's name must not stay.
       try {
-        localStorage.setItem(writerKey(key), PAGE)
+        localStorage.setItem(writerKey(key), writer)
       } catch (err) {
+        localStorage.removeItem(writerKey(key))
         console.warn('the history writer could not be kept:', err)
       }
-      // All asked for in this task: a later head names a block only once it is stored.
-      const headStored = localforage.setItem(key, next)
-      const blocksStored = fresh.map(async ({ blocks, i, value }) => {
+      // The head is asked for in this task, for a page that is closing.
+      try {
+        await localforage.setItem(key, next)
+      } catch (err) {
+        known.delete(key)
+        throw err
+      }
+      // After the head, so a refused one leaves no blocks behind, and another page that sees a block also sees whose head it is.
+      await Promise.all(fresh.map(async ({ blocks, i, value }) => {
         const block = blocks[i]
         try {
           await localforage.setItem(prefixOf(key) + block.id, value)
@@ -104,19 +113,18 @@ const HistoryStore = (function () {
           block.failed = true
           console.warn('a block of the undo history stays in the head:', err)
         }
-      })
-      try {
-        await headStored
-      } catch (err) {
-        known.delete(key)
-        throw err
-      }
-      await Promise.all(blocksStored)
+      }))
       if (sweep) {
         await removeBlocks(async () => {
           const names = await storedBlocks(key)
-          // Read after the listing, so a block a later save has asked for in between is kept.
-          const held = new Set(Object.values(known.get(key)?.stacks ?? {})
+          // The head and what this page holds are read after the listing, so a block a later save has stored in between is kept: another
+          // page's came after that page's head. Blocks under a head this page does not know are left to the save that does.
+          const head = await localforage.getItem(key)
+          const now = known.get(key)
+          if (head && !(now && head.writer?.startsWith(PAGE))) {
+            return []
+          }
+          const held = new Set(Object.values(now?.stacks ?? {})
             .flatMap(({ blocks }) => blocks.filter(Boolean).map((block) => prefixOf(key) + block.id)))
           return names.filter((name) => !held.has(name))
         })
