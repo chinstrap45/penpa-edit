@@ -778,6 +778,9 @@ export async function replay (browser, recording, {
   const { context, page, errors } = await openPenpa(browser, recording.header.source, openOptions)
   // Started once the page has loaded, so it counts only what the steps call.
   if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false })
+  // `pu` exists before the link has finished loading: `load` in general.js then reads a solve's saved progress, and sets
+  // the undo counter, which a new board starts at 0, as its last act.
+  await page.waitForFunction(() => pu.undoredo_counter > 0)
   const read = () => readPage(page)
   const apply = driver.start(page, recording.steps)
   const trips = roundTrips(browser, { ...openOptions, loadTimeout })
@@ -807,9 +810,9 @@ export async function replay (browser, recording, {
     if (expected && want?.step !== n) {
       return `${id}: step ${n} is a checkpoint, where ${against.list} has ${want ? `step ${want.step}` : 'none'}`
     }
-    // The board loads after `pu` exists, so step 0's read waits for it. Under the paused clock no page timer runs,
-    // so after a step the state is final, and `settle` only waits out a mismatch before it is reported.
-    const state = want ? await settle(read, want.state) : n === 0 ? await settle(read) : await read()
+    // Under the paused clock no page timer runs, so after the load and after each step the state is final, and
+    // `settle` only waits out a mismatch before it is reported.
+    const state = want ? await settle(read, want.state) : await read()
     checkpoints.push({ step: n, state })
     if (want && state !== want.state) return failureReport({ id, step: n, steps, since, want: want.state, got: state, errors, against })
     // The duplicate link is the engine's, whichever input made the board, so the engine driver alone checks it.
