@@ -24,7 +24,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Mode**: one of Penpa+'s top-row input modes (Surface, Line, Number, Shape, Sudoku, ...), in `pu.mode[pu.mode.qa].edit_mode`.
 - **Sub-mode**: the choice within a mode (Number's Normal, Long, Candidates, ...).
 - **Style**: the color or look choice within a sub-mode (the digit keys pick one in Surface).
-- **Tab set**: the modes a link carries for its solver (`pu.tab_set`), chosen on the Setter page or in Penpa+'s Tab
+- **Tab set**: the tools a link carries for its solver (`pu.tab_set`), chosen on the Setter page or in Penpa+'s Tab
   settings; Penpa+'s Tab and Enter keys step through it. In the new solve UI it seeds the pins of a puzzle with none saved when no last pins exist to start from.
 - **Pin**: a mode and one of its sub-modes the solver keeps for Tab in the new solve UI; its style is the last one used
   on it. The same mode can be pinned with different sub-modes.
@@ -68,7 +68,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   Penpa+'s page keeps its own change in its own saved progress. Not "edge mode" or "border button".
 - **Reference band**: one of the equal strips, about 1.5 cells wide, that the board coordinates cut a non-square grid's bounding box into: letters
   A, B, C... across the top, and, on a grid not built of horizontal rows (#350), numbers 1, 2, 3... down the left. Independent of the puzzle's geometry, so "the cell at C4" is a place, not a cell id.
-- **Tab set family**: one of the seven headings the Setter page's Tab set dialog lists modes under (Shading, Lines,
+- **Tab set family**: one of the seven headings the Setter page's Tab set dialog lists tools under (Shading, Lines,
   Edges and walls, Numbers, Sudoku, Shapes and objects, Other). Not a Mode family or a Tool group.
 - **Mode family**: one of six groups of modes by what they place and how (Value, Paint, Path, Stamp, Genre tool, Move), from `research/penpa-mode-key-map.md`.
 - **Tool**: a mode with one of its sub-modes and, where it has them, one of its styles; what the solver picks and pins.
@@ -82,24 +82,24 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Desk**: the solve page's work area under its top bar, holding the cards in three docked columns that fill it: a side
   column of Rules then Mouse, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
   columns leave and the full height. A side card's title bar drags it to another slot of either side column, where a drop
-  line shows it will land. One layout, the side columns' widths and the Board's beside them, which column **Bar** moved
-  last, each column's cards top to bottom, the card heights a **Bar** set and the folded cards, is saved for every puzzle. A side column with no card shown goes away,
+  line shows it will land. One layout, the side columns' widths and the Board's beside them, which column **Resize bar** moved
+  last, each column's cards top to bottom, the card heights a **Resize bar** set and the folded cards, is saved for every puzzle. A side column with no card shown goes away,
   and the Board takes its width. A window too narrow for the saved widths and the Board's takes room first from the Board,
   down to its grid's width at the current zoom; then from the side columns, down to their smallest widths, the one whose
-  column Bar moved last after the other (the left first before any has), the column with the open Pinned card no further
+  column Resize bar moved last after the other (the left first before any has), the column with the open Pinned card no further
   than the width that wraps no pin's name; then from the Board and its grid, down to the Board's smallest. None of it is
   saved; past that the desk scrolls sideways.
-- **Bar**: a thin strip with a grip mark, dragged, or moved 10px by an arrow key. The one between a side column and the
+- **Resize bar**: a thin strip with a grip mark, dragged, or moved 10px by an arrow key. The one between a side column and the
   Board widens the column and narrows the Board or the reverse. The one between two shown cards of a side column sets the
   upper card's height: the cards below move with it and the column's bottom unfolded card takes or gives the difference,
   neither going under its smallest height, which for Pinned, Mode and Recent is the whole of its content. Under a folded
-  card, or with only folded cards below, it is a plain gap, and so is the bar beside a column whose shown cards are all folded. What a Bar leaves is saved, until Reset layout. Not the top
+  card, or with only folded cards below, it is a plain gap, and so is the Resize bar beside a column whose shown cards are all folded. What a Resize bar leaves is saved, until Reset layout. Not the top
   bar.
 - **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
   from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout; a
-  width a **Bar** set is saved and wins. Each
+  width a **Resize bar** set is saved and wins. Each
   side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
-  the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Bar
+  the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Resize bar
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole
   content, and the column itself scrolls only when that, with Rules and Mouse at their smallest, does not fit.
 - **Card**: one panel of the desk: Board, Mouse, Rules, Pinned, Mode or Recent, the Setter page's Answer check, or an **Added card**. Every card but the Board can be closed by its × and shown again from the top bar's **Cards menu**; a closed card stays closed through a reload, and Reset layout opens it again. A card with nothing to show is hidden without being closed, and its kept closed state stays: Rules on a link with no rules, Recent while it has no chip, and until it has once, in this visit, listed a tool other than the current one.

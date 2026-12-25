@@ -60,8 +60,7 @@ seam. These come from `sudokupad-scripts`, kept where they apply to Penpa+.
 
 ## Release
 
-13. **A diff that changes what `userscript/penpa-redirect.user.js` does raises its
-    `@version`.** Tampermonkey's update check reads it.
+13. **The Redirect script's `@version`:** `test/userscript.test.mjs` enforces the raise.
 
 ## Upstream files
 

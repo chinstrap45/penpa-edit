@@ -1,3 +1,4 @@
+// Each new failure title files one `bug` + `needs-info` issue, or comments on the open one (#234).
 // After a failure the fuzz starts again on a new seed with the time left, so one failure cannot use the whole night.
 // `--did-not-run <why>` files only the did-not-run issue: the workflow runs it when a step before the fuzz failed.
 import { spawn } from 'node:child_process'

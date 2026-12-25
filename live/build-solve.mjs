@@ -3,6 +3,9 @@
 // replaces, and that text must occur once in `index.html`: when that text moves, the build fails and says which edit,
 // rather than shipping a page that silently lacks our part. `edit.html` is the solve page with `EDIT_EDITS` on top. To change our
 // part of a page, change EDITS or EDIT_EDITS and rerun this script; `test/build-solve.test.mjs` fails when the committed file differs from the build.
+// Neither built page is edited by hand. edit.html is the Setter page (#724, spec #723): the same engine_bridge.js and docs/ui/, plus
+// the setter's own cards and dialogs that only it loads, run it with `window.solvePage.setterPage` set (`engine.isSetterPage`,
+// `getLayer`, `setLayer`; GLOSSARY.md's Setter page says what that changes), and `openPenpa`'s `edit: true` opens it.
 // Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html and docs/edit.html)
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
