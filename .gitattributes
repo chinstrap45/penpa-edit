@@ -1,4 +1,4 @@
-# Files we own, one line each: the record of what is ours (what one is for is in its header). The
+# Files we own, one line each: the record of what is ours (a comment here or the file's header explains one that needs it). The
 # lint reads this file for its scope, and a hand merge of upstream keeps our
 # side of one that both sides changed. A directory needs "/**",
 # since a trailing-slash pattern sets no attribute on the files inside it. A root file takes a leading "/", or a file

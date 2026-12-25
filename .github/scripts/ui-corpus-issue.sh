@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# A red run, or one that compared no recording, files one `bug` + `needs-info` issue titled `UI corpus failed` naming the differing
-# recordings, or comments on the open one; a green run comments on it (#80, #324).
 # `result` is the corpus run's outcome, or `not-run` when no scheduled run started in time.
 set -euo pipefail
 scripts=$(dirname "$0")

@@ -1,5 +1,5 @@
 // The popup titles and the name the pages speak in, and the mark of the dev copy (#892): "(dev)" in the title and a strip linking
-// the same address on prod. gallery.html loads this for that mark.
+// the same address on prod.
 const Identity = {
   // The site's name, as its pages say it
   appOwner: 'Penpa (chinstrap45 fork)',

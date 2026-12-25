@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 import { stubGh } from './stub-gh.mjs'
 
-const script = (name) => fileURLToPath(new URL(`../.github/scripts/${name}`, import.meta.url))
-const FILE_ISSUE_SCRIPT = script('file-issue-once.sh')
+const FILE_ISSUE_SCRIPT = fileURLToPath(new URL('../.github/scripts/file-issue-once.sh', import.meta.url))
 
 function runFileIssueOnce ({ title, body, ...stub }) {
   const { dir, env, calls } = stubGh(stub)

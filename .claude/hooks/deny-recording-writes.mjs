@@ -5,14 +5,15 @@
 // write forms aimed at it (a redirection, `tee`, `cp`, `rm`, `sed -i`, a `git checkout` or `git restore`
 // of it or a directory above it), following `cd`, and for a run of the approve command; anything subtler, such as a
 // script that writes the files itself, is not seen, and CI's expected-file gate still fails the change. The generator
-// and the test runs, which write recordings as their job, are allowed. A worker's call the hook cannot read is denied.
+// and the test runs, which write recordings as their job, are allowed. A call the hook cannot read is denied.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { RECORDINGS_DIR } from '../../live/recordings.mjs'
 import { parseCall, someSegment, unquote, writeDeny } from './command-parser.mjs'
 
 const REASON = `Implement-lane workers cannot write ${RECORDINGS_DIR}** (#33). Change code, or stop and report the red ` +
-  'replay to your controller; the controller or Chris runs npm run recordings:approve for the ids the ticket lists.'
+  'replay to your controller; the controller or Chris runs npm run recordings:approve for the ids the ticket lists. A controller ' +
+  'whose shell sits in a worktree: cd back to the primary checkout and run it as cd <worktree> && npm run ...'
 const WRITERS = new Set(['cp', 'mv', 'rm', 'touch', 'truncate', 'ln', 'install', 'rsync', 'tee'])
 const GIT_WRITERS = new Set(['checkout', 'restore', 'rm', 'mv'])
 // The workspace a directory is in, if it is in one.
@@ -45,9 +46,9 @@ function bashWrites (startCwd, recordings, command) {
 function denied (raw) {
   const project = process.env.CLAUDE_PROJECT_DIR
   const call = parseCall(raw)
-  const workspace = workspaceOf(call?.cwd) ?? workspaceOf(project)
+  if (!call) return true // a call this hook cannot read is denied: it may be a worker's
+  const workspace = workspaceOf(call.cwd) ?? workspaceOf(project)
   if (!workspace) return false
-  if (!call) return true // a worker's call this hook cannot read is denied, not let through
   const recordings = resolve(workspace, RECORDINGS_DIR)
   if (call.tool === 'Bash') return bashWrites(call.cwd, recordings, call.args.command ?? '')
   const path = call.args.file_path ?? call.args.notebook_path

@@ -21,7 +21,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
 - **Our files**, outside upstream's: `.gitattributes` is the record, one `merge=ours` line per owned file or directory, and the lint and
-  `test/owned-files.test.mjs` read it. What a file is for is in its header. `docs/solve.html` and `docs/edit.html` are built
+  `test/owned-files.test.mjs` read it. A file that needs explaining has it in its header or its `.gitattributes` comment. `docs/solve.html` and `docs/edit.html` are built
   (`node live/build-solve.mjs`, whose header says how), never edited by hand. Every fork setting goes through the settings store,
   `docs/js/settings_store.js`.
 - **The site builder** (#889, spec #887): `node live/build-site.mjs <main checkout> <dev checkout> <out>` writes the folder Pages
@@ -114,9 +114,10 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
-- **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. Nor is `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`), run by hand. Nor is `npm run measure` (`live/measure.mjs`,
-  #32), which replays the whole corpus with JS coverage on and hunts every plant. It is run by hand, and nothing
-  enforces when; its last tables are in `research/safety-net-measure-2026-11.md`. Nor is `npm run fuzz:ui` (`live/ui-fuzz/run.mjs`, #195: random action lists on `solve.html`; its header gives the flags).
+- **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. Not part of the seam, run by
+  hand: `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`); `npm run measure` (`live/measure.mjs`,
+  #32), which replays the whole corpus with JS coverage on and hunts every plant (nothing
+  enforces when; its last tables are in `research/safety-net-measure-2026-11.md`); and `npm run fuzz:ui` (`live/ui-fuzz/run.mjs`, #195: random action lists on `solve.html`; its header gives the flags).
 - **shellcheck** is the system's, on PATH (`sudo apt-get install shellcheck`; GitHub's ubuntu runners ship it): a tool a check
   needs is installed, never downloaded while the check runs (Chris, 2026-11-24, #416).
 - **CI runs on GitHub Actions here**, an exception to the local-CI rule: the repo is public, so Actions minutes are free, and

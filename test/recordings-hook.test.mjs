@@ -112,6 +112,15 @@ describe('the recordings hook in a subagent worker of a primary-checkout session
     })
   }
 
+  it('denies a call it cannot read, which names no cwd', () => {
+    assert.equal(decide(null, null, { project: PRIMARY, stdin: 'not json' }), 'deny')
+  })
+
+  // The way the deny reason gives a controller to approve a worker's change.
+  it('allows the controller, from the primary cwd, to cd into the worktree and approve', () => {
+    assert.equal(call('Bash', { command: `cd ${WORKER} && npm run recordings:approve -- genre/box` }, PRIMARY), 'allow')
+  })
+
   it('denies an Edit of a worktree recording by absolute path', () => {
     assert.equal(call('Edit', { file_path: EXPECTED }), 'deny')
   })
