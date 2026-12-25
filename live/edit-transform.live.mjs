@@ -3,11 +3,33 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, chooseSetterItem } from './page.mjs'
-import { orientationInPage, penpaTransformInPage } from './edit-transform.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
+
+// What a transform does to the page, read the same way on `index.html` and `edit.html`: the turn and the flips, and where the corner cells and the given's cell
+// lie from the board's middle, in cell widths (the board's place in its window and its zoom are not the puzzle's).
+function orientationInPage () {
+  const cells = pu.centerlist
+  const corners = [cells[0], cells[pu.nx - 1], cells[cells.length - pu.nx], cells[cells.length - 1]]
+  const cell = Math.hypot(pu.point[cells[1]].x - pu.point[cells[0]].x, pu.point[cells[1]].y - pu.point[cells[0]].y)
+  const middle = { x: (pu.point[cells[0]].x + pu.point[cells[cells.length - 1]].x) / 2, y: (pu.point[cells[0]].y + pu.point[cells[cells.length - 1]].y) / 2 }
+  const round = (n) => Math.round(n * 100) / 100
+  return {
+    theta: pu.theta,
+    reflect: [...pu.reflect],
+    cells: corners.map((id) => [round((pu.point[id].x - middle.x) / cell), round((pu.point[id].y - middle.y) / cell)]),
+    givens: JSON.stringify(pu.pu_q.number)
+  }
+}
+
+// Penpa+'s own Transform control, as a person presses it on `index.html`: the button of that id, which main.js acts on at `mousedown`.
+function penpaTransformInPage (ids) {
+  for (const id of ids) {
+    document.getElementById(id).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+  }
+}
 
 const SIZE = { columns: 6, rows: 4 }
 const dialog = (page) => page.locator('wa-dialog.ui-transform')

@@ -1,4 +1,4 @@
-// What `edit-new-grid.live.mjs` runs in a page: Penpa+'s own objects stay here, since a live file that names `edit.html` may not read them (test/ui-boundary.test.mjs).
+// In-page steps and reads of Penpa+'s own New grid dialog on `index.html`.
 
 // What Penpa+'s own New grid dialog makes on `index.html` for `{ type, boxes }`: the type picked in its list, which sets that type's boxes, then the
 // boxes by element id, as a person fills them in.

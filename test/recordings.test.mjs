@@ -7,26 +7,10 @@ import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { importChain, importsOf } from '../live/import-chain.mjs'
 import {
   EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, isSetterRecording, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording
 } from '../live/recordings.mjs'
-
-// What `source` imports or re-exports, statically or not: an `import`/`export ... from` over any number of lines, a bare
-// `import '...'` and an `import('...')`.
-const importsOf = (source) => [...source.matchAll(
-  /^\s*(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/gm
-)].map((m) => m[1] ?? m[2] ?? m[3])
-
-// Every module and package `file` imports, followed through the relative imports.
-function importChain (file, seen = new Set()) {
-  if (seen.has(file)) return seen
-  seen.add(file)
-  for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
-    if (specifier.startsWith('.')) importChain(resolve(dirname(file), specifier), seen)
-    else seen.add(specifier)
-  }
-  return seen
-}
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
 

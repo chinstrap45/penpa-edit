@@ -9,7 +9,7 @@ const SETTLE_MS = 10000
 // The value must hold this long after its last change before `settle` gives up on it.
 const STABLE_MS = 300
 // A value that never changes at all is read this long first, since the page may only start moving late.
-const FLOOR_MS = 1000
+export const FLOOR_MS = 1000
 
 // Reads until the value equals `expected` (compared as JSON) and returns it. Otherwise it returns the last value
 // as soon as that value has stayed the same for STABLE_MS after its last change, or for FLOOR_MS from the start

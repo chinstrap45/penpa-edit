@@ -4,8 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -397,8 +396,10 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   it('bands a framed cell, and only the label a clue-margin cell has under "Number the inner grid only"', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     await flipSettingsSwitch(page, SWITCH)
+    const columns = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
+    assert.deepEqual(columns.map((l) => l.text), ['1', '2', '3', '4', '5', '6', '7', '8', '9'], 'the clue margin has no label')
     await selectCell(page, 4, 6)
     assert.deepEqual(await bandedAs(page, labelNames(4, 6)), labelNames(4, 6))
     const { x, y } = await cellPoint(page, 1, 1)

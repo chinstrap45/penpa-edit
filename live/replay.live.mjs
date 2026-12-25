@@ -4,6 +4,7 @@
 // replay through real mouse and keyboard to the engine driver's states (in `live/ui-replay-<k>.live.mjs`), and a
 // planted pixel offset in `main.js` makes the two disagree.
 import assert from 'node:assert/strict'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { readFile } from 'node:fs/promises'
 import { before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -13,9 +14,28 @@ import { jsRequest, shareOf, useBrowser, withPage } from './page.mjs'
 import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles } from './engine-replay-part.mjs'
 import { isSetterRecording, listRecordings, readExpected, readRecording } from './recordings.mjs'
 import { ANSWER_CELLS, CELL_ONLY_TOOLS, EDGE_DRAG, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
+import { FLOOR_MS } from './settle.mjs'
 import { UI_REPLAY_CALL, UI_REPLAY_PARTS, uiReplayPartIds } from './ui-replay-part.mjs'
 
 const browser = useBrowser()
+
+// Longer than `settle` reads a board that does not change.
+const HELD_MS = FLOOR_MS * 1.5
+
+// Penpa+'s `load` reads a solve link's saved progress after the board exists: holds that read, then answers it with a cell shaded.
+function holdSavedProgressInPage () {
+  // An init script's `load` listener runs before main.js's `onload`, which boots, and after the scripts have defined `PenpaProgress`.
+  window.addEventListener('load', () => {
+    const tryLoad = PenpaProgress.tryLoad
+    PenpaProgress.tryLoad = async function (hash) {
+      // The first read is boot's, before there is a board.
+      if (typeof pu === 'undefined') return tryLoad.call(this, hash)
+      await window.heldByTest()
+      const saved = { pu_q: pu.pu_q, pu_a: { ...pu.pu_a, surface: { [pu.centerlist[0]]: 1 } }, pu_q_col: pu.pu_q_col, pu_a_col: pu.pu_a_col }
+      return encrypt_data(JSON.stringify(saved))
+    }
+  })
+}
 
 const CLASS_P = fileURLToPath(new URL('../docs/js/class_p.js', import.meta.url))
 const MAIN = fileURLToPath(new URL('../docs/js/main.js', import.meta.url))
@@ -91,6 +111,15 @@ describe('the engine driver', () => {
     const loaded = await page.evaluate(readEngineState).then(canonicalState)
     const { checkpoints } = await replay(browser(), { header: { source: query }, steps: [{ kind: 'undo' }] })
     assert.deepEqual(checkpoints[0], { step: 0, state: loaded })
+  })
+
+  it('reads checkpoint 0 once the link has finished loading, however late its saved progress arrives', async () => {
+    const setup = async (context) => {
+      await context.exposeFunction('heldByTest', () => sleep(HELD_MS))
+      await context.addInitScript(holdSavedProgressInPage)
+    }
+    const { checkpoints } = await replay(browser(), { header: { source: query }, steps: [] }, { setup })
+    assert.match(checkpoints[0].state, /^pu_a\.surface\.\d+ = 1$/m, 'the saved progress is on the board')
   })
 
   it('replays a Shape and a Composite tool choice and a number orientation', async () => {

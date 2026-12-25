@@ -35,7 +35,8 @@ describe('the Penpa+ button', () => {
   it('opens upstream\'s site with the puzzle, the solver\'s entries and the mark, and the way back keeps the solve page\'s own', async () => {
     const { context, page, made } = await openWithEntries()
     await open(page).click()
-    await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
+    // Back needs the new page attached: pressed at the commit, while Chromium is still swapping pages, `goBack` can fail with "Not attached to an active page".
+    await page.waitForURL(UPSTREAM_PAGE)
     const data = new URL(page.url()).hash
     assert.equal(data.endsWith(`&${PENPA_MARK}`), true, 'the link carries the mark')
     assert.equal(penpaLink.param(data, 'l'), 'solvedup', 'the link is a progress link')

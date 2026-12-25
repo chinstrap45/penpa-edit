@@ -4,9 +4,8 @@ import assert from 'node:assert/strict'
 import { describe, it, afterEach } from 'node:test'
 import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -155,7 +154,7 @@ describe('"Number the inner grid only" on a framed grid (#348)', () => {
   const SIDES = ['start', 'end']
 
   it('numbers the framed grid 1 to 9 on all four sides, with no number on the clue margin', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const labels = await page.evaluate(() => [...document.querySelectorAll('.ui-grid-coordinate')].map((n) => ({ text: n.textContent, axis: n.dataset.axis, side: n.dataset.side })))
     for (const axis of ['column', 'row']) for (const side of SIDES) assert.deepEqual(own(labels, axis, side).map((l) => l.text), range(1, 9), `${axis} labels on the ${side} side`)

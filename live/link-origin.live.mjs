@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { boardInPage } from './link-origin.mjs'
 import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
 const browser = useBrowser()
+
+const boardInPage = () => JSON.parse(JSON.stringify([pu.gridtype, pu.nx, pu.ny, pu.space, pu.centerlist, pu.pu_q.number, pu.mmode]))
 
 const SIDE = 7
 const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
