@@ -718,6 +718,8 @@ describe('Pick range, the labelled cells (#697)', () => {
 
     it('is read whole at 1024 x 768, its Escape included, the tool\'s name giving way (#946)', async () => {
       const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { served: true, look: 'new', storage: ON, contextOptions: { viewport: { width: 1024, height: 768 } } })
+      // The longest of a tool's names, so the header is short of room.
+      await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
       await startRange(page)
       const { text, cut, overlaps } = await lineOf(page)
       assert.deepEqual({ text: text.endsWith('Escape'), cut, overlaps }, { text: true, cut: false, overlaps: [] })
