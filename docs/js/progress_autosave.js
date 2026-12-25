@@ -81,7 +81,6 @@ function boardThumbnail () {
 }
 
 // The thumbnail under `key`, or null when there is none. Rejects when it cannot be read or what is stored is not an image.
-// eslint-disable-next-line no-unused-vars -- a global saved_puzzles.js calls
 async function readThumbnailAt (key) {
   const stored = await localforage.getItem(key)
   if (stored !== null && !String(stored).startsWith('data:image/')) {
@@ -179,7 +178,6 @@ const UnsolvedPuzzles = (function () {
       return (await readIndex({ strict: true })).filter((entry) => keys.has(SolveProgress.key(entry.hash)) && !isSolved(entry.puzzleId))
     },
 
-    // The puzzle's thumbnail, as `readThumbnailAt` reads it.
     thumbnail: (hash) => readThumbnailAt(UNSOLVED_THUMB_KEY(hash)),
 
     // Forgets the puzzle's entry and thumbnail; its progress stays.

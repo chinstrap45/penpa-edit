@@ -180,7 +180,7 @@ describe('the Setter page\'s links', () => {
     for (const name of LINKS) {
       assert.equal(steady(links[name]), steady(own[name]), name)
     }
-    assert.equal(discord, `[Penpa puzzle](<${own.solve}>)`)
+    assert.equal(discord, `[Untitled puzzle](<${own.solve}>)`)
     assert.equal(hashOf(testSolve), hashOf(own.solve))
   })
 

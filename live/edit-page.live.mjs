@@ -82,11 +82,10 @@ describe('the Setter page', () => {
   })
 
   it('refuses to take the last cell out with Box, in words that name no control it lacks', async () => {
-    await page.evaluate(() => {
-      const [last] = pu.centerlist
-      pu.centerlist = [last]
-      pu.re_board(last)
-    })
+    // A board of one cell, then Box clicked on it as a setter clicks.
+    await page.evaluate(() => { pu.centerlist = pu.centerlist.slice(0, 1) })
+    await setTool(page, { mode: 'board', submode: null })
+    await clickCell(page, 0)
     await page.locator('.swal2-popup').waitFor()
     assert.equal(await page.locator('.swal2-html-container').textContent(), 'Box mode cannot take out the last cell.')
     assert.equal(await page.evaluate(() => pu.centerlist.length), 1, 'the cell stays')

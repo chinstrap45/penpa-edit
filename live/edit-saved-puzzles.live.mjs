@@ -348,6 +348,8 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.getByRole('button', { name: /^Undo delete/ }).click()
     await settleTo(() => rows(page).count(), 2)
     assert.equal(await page.evaluate(() => engine.savedPuzzles.currentId()), open.id)
+    const locks = () => page.evaluate(async () => (await navigator.locks.query()).held.map((lock) => lock.name))
+    await settleTo(async () => (await locks()).join(), `${await page.evaluate(() => SAVED_INDEX_KEY)}:${open.id}`, 'and locked against a second tab')
 
     for (const left of [1, 0]) {
       await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
@@ -358,6 +360,48 @@ describe('the Setter page\'s Saved puzzles', () => {
     await empty.waitFor({ timeout: 20000 })
     assert.equal(await undoLine.textContent(), '')
     assert.equal(await savedDataOf(page, older.id), null, 'and the puzzle stays deleted')
+  })
+
+  it('keeps a change made after deleting the open puzzle when the delete is undone', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const [deleted] = await indexOf(page)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
+    await settleTo(() => rows(page).count(), 0)
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog', { name: 'Saved puzzles' }).waitFor({ state: 'hidden' })
+    await setTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, 8)
+    await page.keyboard.press('2')
+    await settleTo(() => historyLength(page), 2)
+    await settleTo(async () => (await indexOf(page)).length, 1)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await page.getByRole('button', { name: /^Undo delete/ }).click()
+    await settleTo(() => rows(page).count(), 2)
+    const fresh = await page.evaluate(() => engine.savedPuzzles.currentId())
+    assert.notEqual(fresh, deleted.id, 'the changed puzzle stays a puzzle of its own')
+    assert.deepEqual((await indexOf(page)).map((entry) => entry.id).sort(), [deleted.id, fresh].sort())
+  })
+
+  it('takes no second press on Delete while the first is under way', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await chooseSetterItem(page, 'Saved puzzles')
+    await page.evaluate(() => {
+      const removeItem = localforage.removeItem.bind(localforage)
+      window.release = Promise.withResolvers()
+      localforage.removeItem = async (key) => { await window.release.promise; return removeItem(key) }
+    })
+    const remove = rows(page).first().locator('wa-button')
+    await remove.click()
+    await settleTo(() => remove.evaluate((button) => button.disabled), true)
+    await page.evaluate(() => window.release.resolve())
+    await settleTo(() => rows(page).count(), 0)
   })
 
   it('drops the oldest for the 101st and names it', async () => {

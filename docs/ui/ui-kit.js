@@ -234,8 +234,11 @@
       onChange()
     }
     function undo () {
-      button?.click()
-      return button !== null
+      if (button === null) {
+        return false
+      }
+      button.click()
+      return true
     }
     return { node, show, clear, undo, isShown: () => button !== null }
   }

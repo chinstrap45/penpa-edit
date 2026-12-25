@@ -35,7 +35,7 @@ describe('what a link leaves empty is hidden', () => {
   }
 
   for (const theme of ['light', 'dark']) {
-    it(`opens the Sudoku 9x9 with no "Untitled", no Rules card and no Recent card in the ${theme} theme`, async () => {
+    it(`opens the Sudoku 9x9 with no visible "Untitled puzzle", no Rules card and no Recent card in the ${theme} theme`, async () => {
       const page = await open(await sudoku9x9())
       await setTheme(page, theme)
       const { desk, cards } = await read(page)

@@ -207,7 +207,6 @@ const SavedPuzzles = (function () {
 
     whenWritten,
 
-    // The puzzle's thumbnail, or null when it has none. Rejects when it cannot be read or what is stored is not an image.
     thumbnail: (id) => readThumbnailAt(SAVED_THUMB_KEY(id)),
 
     // The open puzzle's id: a puzzle opened again from the list keeps it.
@@ -232,7 +231,8 @@ const SavedPuzzles = (function () {
       location.assign(location.pathname)
     },
 
-    // Removes the puzzle and resolves to the function that puts it back, or to null when nothing was removed. The open puzzle, deleted, is
+    // Removes the puzzle and resolves to the function that puts it back, or to null when it was not listed or the delete failed (told, and perhaps part
+    // done). The open puzzle, deleted, is
     // saved again as a new one by its next change; put back before that, it is the open one again.
     remove (id) {
       let putBack = null

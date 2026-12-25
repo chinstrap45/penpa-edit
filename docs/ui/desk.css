@@ -215,7 +215,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 
-/* White, so the white canvas shows no box; the coordinates' gutter is the solver's band colour, which is this white until chosen. */
+/* White, so the white canvas shows no box; the coordinates' gutter is the solver's background colour, which is this white until chosen. */
 .ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
 /* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
@@ -672,7 +672,7 @@ body { overflow: hidden; }
 .boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
-/* The Setter page's Saved puzzles: the list in its dialog, and the message under the bar. */
+/* The kept-puzzle lists (Saved puzzles, Unsolved puzzles), and the Setter page's message under the bar. */
 .ui-puzzle-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ui-puzzle-row { display: flex; align-items: center; gap: 8px; }
 .ui-puzzle-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--ui-card-edge); border-radius: 6px; background: transparent; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }

@@ -661,6 +661,7 @@ describe('preset undo', () => {
     await undoLine(page).getByText(/Deleted/).waitFor()
     await page.keyboard.press('Control+z')
     await undoLine(page).getByText(/Deleted/).waitFor({ state: 'detached' })
+    assert.equal(await presetField(page).inputValue(), 'mine your', 'the key is taken, so the field\'s own undo does not run')
     assert.equal(await presetList(page).getByRole('option', { name: 'Mine', exact: true }).count(), 1)
   }))
 
