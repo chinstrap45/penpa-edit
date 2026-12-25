@@ -355,7 +355,7 @@ Enter and Z/X/C/V are what the interaction contract will change, and their tests
     seeds on every puzzle (#34).
   - **What was built (#34, 2026-11-15).** `live/tier-c.mjs` builds six puzzles on fresh pages, each answer found in
     Node and checked valid before it becomes the author's answer: the 9x9 and 6x6 sudoku, the 10x10 two-star battle and
-    the 5x5 slitherlink from upstream's puzz.link imports, a killer drawn in Cage mode on the 9x9's solution, and an OR
+    the 5x5 slitherlink on made-up boards (since #964), a killer drawn in Cage mode on the 9x9's solution, and an OR
     puzzle whose answer is the same cells shaded OR as black squares. The answer-aimed fuzz runs three seeds per puzzle
     on the seam; one seed per puzzle is kept under `live/recordings/solve/`. The kept 9x9 and killer are solves of
     the same puzzles with all but 20 cells given (`KEPT_OPEN_CELLS`): the engine replay round-trips a duplicate link

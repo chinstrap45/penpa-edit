@@ -209,28 +209,28 @@ const SUDOKUS = {
   'solve/sudoku-9x9': {
     size: 9,
     digit: '5',
-    cells: [[2, 4], [7, 4]],
-    corner: { cell: [3, 0], digits: '125' },
-    centre: { cell: [5, 2], digits: '589' },
-    want: { pink: [[7, 3], [2, 4], [7, 4]], red: [[[3, 0], '15'], [[5, 2], '59']] }
+    cells: [[0, 3], [6, 3]],
+    corner: { cell: [1, 0], digits: '158' },
+    centre: { cell: [2, 2], digits: '156' },
+    want: { pink: [[0, 3], [6, 3], [6, 4]], red: [[[1, 0], '15'], [[2, 2], '15']] }
   },
   'solve/sudoku-6x6': {
     size: 6,
     digit: '5',
     // Only its box clashes with this 5: the row and the column hold no other.
-    cells: [[2, 0]],
-    corner: { cell: [3, 2], digits: '134' },
-    // Only its box holds the 4.
-    centre: { cell: [4, 2], digits: '1346' },
-    want: { pink: [[2, 0], [0, 1]], red: [[[3, 2], '14'], [[4, 2], '14']] }
+    cells: [[4, 3]],
+    corner: { cell: [1, 0], digits: '123' },
+    // Only its box holds the 6.
+    centre: { cell: [2, 2], digits: '1236' },
+    want: { pink: [[3, 2], [4, 3]], red: [[[1, 0], '23'], [[2, 2], '36']] }
   },
   'solve/killer': {
     size: 9,
     digit: '5',
-    cells: [[0, 4], [2, 4]],
-    corner: { cell: [3, 1], digits: '235' },
-    centre: { cell: [4, 3], digits: '467' },
-    want: { pink: [[0, 4], [2, 4], [0, 8]], red: [[[3, 1], '23'], [[4, 3], '47']] }
+    cells: [[3, 1], [6, 1]],
+    corner: { cell: [1, 0], digits: '128' },
+    centre: { cell: [3, 2], digits: '123' },
+    want: { pink: [[3, 1], [6, 1], [3, 5]], red: [[[1, 0], '12'], [[3, 2], '23']] }
   }
 }
 
@@ -243,7 +243,9 @@ const BLANKS = [
 
 describe('pencil-mark checking on a killer sudoku', () => {
   it("leaves the setter's cage totals and pencil marks in their own colour, and reddens the same marks of the solver's", async (t) => {
-    const { size, corner, centre } = SUDOKUS['solve/killer']
+    const { size, corner, centre, want } = SUDOKUS['solve/killer']
+    // None of these reds rests on the 5s `want` is read with, so they hold with no digit entered.
+    const [[, cornerRed], [, centreRed]] = want.red
     const { context, page } = await openSolvePage(browser(), (await readRecording('solve/killer')).header.source)
     t.after(() => context.close())
     await page.evaluate(() => engine.setSetting('check_pencil_marks', true))
@@ -258,8 +260,9 @@ describe('pencil-mark checking on a killer sudoku', () => {
     }
     // Number styles 5 (corner), 6 (centre) and 7 (a grid of candidates, one flag per digit 1 to 9).
     const typed = [[corner.cell, corner.digits, '5'], [centre.cell, centre.digits, '6']]
-    const grid = [[corner.cell, [0, 1, 1, 0, 1, 0, 0, 0, 0], '7']]
-    for (const [entries, red] of [[typed, [[corner.cell, '23'], [centre.cell, '47']]], [grid, [[corner.cell, '23']]]]) {
+    const flags = Array.from({ length: size }, (_, i) => corner.digits.includes(String(i + 1)) ? 1 : 0)
+    const grid = [[corner.cell, flags, '7']]
+    for (const [entries, red] of [[typed, [[corner.cell, cornerRed], [centre.cell, centreRed]]], [grid, [[corner.cell, cornerRed]]]]) {
       assert.deepEqual(await redWith('pu_q', entries), [], "the setter's")
       assert.deepEqual(await redWith('pu_a', entries), red, "the solver's")
     }
