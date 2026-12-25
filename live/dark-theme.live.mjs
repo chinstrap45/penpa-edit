@@ -69,7 +69,8 @@ describe('the board in the dark theme', () => {
 function lowContrastTextInPage (minRatio) {
   const { parse, over, ratio } = window.__helpers()
   const texts = [...document.querySelectorAll('.ui-card *, .ui-bar *')].filter((n) =>
-    n.checkVisibility({ opacityProperty: true }) && !n.closest('.ui-sr-only') && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) &&
+    // A disabled control is faded on purpose, and WCAG 1.4.3 asks no contrast of it.
+    n.checkVisibility({ opacityProperty: true }) && !n.closest('.ui-sr-only, [disabled]') && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) &&
     // A card header button's one glyph is an icon, held to a graphic's contrast (quiet-look.live.mjs).
     !(n.closest('.ui-head wa-button') && n.textContent.trim().length === 1))
   return texts.flatMap((n) => {
