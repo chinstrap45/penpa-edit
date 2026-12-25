@@ -155,7 +155,7 @@
   "live/cage-key.live.mjs": 1,
   "live/settings-contact.live.mjs": 1,
   "live/sudoku-corner-marks.live.mjs": 1,
-  "live/undo-reload.live.mjs": 1,
+  "live/undo-reload.live.mjs": 4,
   "live/copy-paste.live.mjs": 1,
   "live/header-text.live.mjs": 1,
   "live/no-google-tag.live.mjs": 1,
