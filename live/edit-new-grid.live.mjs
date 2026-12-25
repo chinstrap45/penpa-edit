@@ -202,9 +202,10 @@ describe('the Setter page\'s New grid dialog', () => {
 
   it('sets two fields side by side', async () => {
     await press(page)
-    const box = (label) => dialog(page).locator(`wa-input[label="${label}"]`).boundingBox()
-    await settleTo(async () => (await box('Columns'))?.y === (await box('Rows'))?.y, true)
-    assert.ok((await box('Columns')).x < (await box('Rows')).x)
+    await settleTo(() => dialog(page).evaluate((node) => {
+      const [columns, rows] = ['Columns', 'Rows'].map((label) => node.querySelector(`wa-input[label="${label}"]`).getBoundingClientRect())
+      return { rowsBelowColumns: rows.top - columns.top, columnsLeftOfRows: columns.left < rows.left }
+    }), { rowsBelowColumns: 0, columnsLeftOfRows: true })
   })
 
   it('shows each type only its own fields', async () => {

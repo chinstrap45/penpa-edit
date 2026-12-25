@@ -1341,7 +1341,7 @@
     width: { label: 'Width', unit: 'px', min: 1, max: Infinity, blank: true },
     height: { label: 'Height', unit: 'px', min: 1, max: Infinity, blank: true },
     opacity: { label: 'Opacity', unit: '%', min: 0, max: 100, blank: false },
-    threshold: { label: 'White above', unit: '0 to 255', min: 0, max: 255, blank: false }
+    threshold: { label: 'White above', min: 0, max: 255, blank: false }
   }
   const BACKGROUND_TOGGLES = { foreground: 'foreground', maskWhite: 'mask_white' }
   // What Penpa+'s dialog shows before an image is set: its boxes' own values, with both checkboxes clear.
@@ -1566,9 +1566,9 @@
       return true
     },
 
-    // The numbers of `getBackground()`'s result, each `{ key, label, unit, blank }`; a blank one may be null.
+    // The numbers of `getBackground()`'s result, each `{ key, label, unit, blank }`; a blank one may be null. One with no unit of its own gives its range.
     listBackgroundNumbers () {
-      return Object.entries(BACKGROUND_NUMBERS).map(([key, { label, unit, blank }]) => ({ key, label, unit, blank }))
+      return Object.entries(BACKGROUND_NUMBERS).map(([key, { label, unit, min, max, blank }]) => ({ key, label, unit: unit ?? `${min} to ${max}`, blank }))
     },
 
     // The Setter page's background image: `{ url, x, y, width, height, opacity, threshold, foreground, maskWhite }`, `url` '' with none set and

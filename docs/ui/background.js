@@ -35,7 +35,7 @@
     // The newest call's number: an image still loading must not mark a dialog a later change has moved on from.
     let latest = 0
 
-    function offer () {
+    function syncControls () {
       threshold.hidden = !maskWhite.checked
       remove.toggleAttribute('disabled', engine.getBackground().url === '')
     }
@@ -45,7 +45,7 @@
       url.value = values.url
       numbers.forEach(({ key, node }) => { node.value = values[key] === null ? '' : String(values[key]) })
       switches.forEach(({ key, node }) => { node.checked = values[key] })
-      offer()
+      syncControls()
       say(null)
     }
 
@@ -56,7 +56,7 @@
       try {
         const pending = engine.setBackground(values)
         // The puzzle holds the new address before the image has loaded.
-        offer()
+        syncControls()
         const result = await pending
         message = result.shown ? null : result.message
       } catch (err) {

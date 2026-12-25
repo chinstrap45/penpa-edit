@@ -138,6 +138,10 @@ describe('the Setter page\'s Share dialog', () => {
   it('shows every copy button without scrolling on a 1366x768 window, the solve links first and filled', async () => {
     await page.setViewportSize({ width: 1366, height: 768 })
     const dialog = shareDialog(page)
+    // `fillShare` left the dialog scrolled to its last field.
+    await page.keyboard.press('Escape')
+    await dialog.getByRole('dialog').waitFor({ state: 'hidden' })
+    await barButton(page, 'Share').click()
     const buttons = dialog.locator('.ui-share-links wa-button')
     assert.deepEqual(await buttons.allTextContents(), ['Copy solve link', 'Copy for Discord', 'Copy edit link', 'Copy clone link', 'Copy contest link', 'Copy replay link'])
     assert.deepEqual(await buttons.evaluateAll((all) => all.map((node) => node.getAttribute('variant'))), ['brand', 'brand', 'neutral', 'neutral', 'neutral', 'neutral'])
@@ -153,11 +157,12 @@ describe('the Setter page\'s Share dialog', () => {
   it('puts the details under their heading after the links, Title and Author side by side', async () => {
     const dialog = shareDialog(page)
     await dialog.getByRole('heading', { name: 'Details' }).waitFor({ timeout: 5000 })
-    const box = (label) => dialog.locator(`wa-input[label="${label}"]`).boundingBox()
-    const [title, author, links] = [await box('Title'), await box('Author'), await dialog.locator('.ui-share-links').boundingBox()]
-    assert.equal(title.y, author.y)
-    assert.ok(title.x < author.x, 'Title is left of Author')
-    assert.ok(links.y + links.height < title.y, 'the links come first')
+    // Read in one go, so the dialog cannot move between the reads.
+    await settleTo(() => dialog.evaluate((node) => {
+      const box = (selector) => node.querySelector(selector).getBoundingClientRect()
+      const [title, author, links] = ['wa-input[label="Title"]', 'wa-input[label="Author"]', '.ui-share-links'].map(box)
+      return { authorBelowTitle: author.top - title.top, titleLeftOfAuthor: title.left < author.left, linksAboveTitle: links.bottom < title.top }
+    }), { authorBelowTitle: 0, titleLeftOfAuthor: true, linksAboveTitle: true })
   })
 
   it('writes the genre picked, which the links carry', async () => {

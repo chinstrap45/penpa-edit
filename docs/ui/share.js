@@ -86,6 +86,8 @@
       // The solver's link is the one mostly sent, so its row is filled.
       if (name === 'solve') {
         buttons.forEach((button) => button.setAttribute('variant', 'brand'))
+        // wa-dialog focuses this as it opens, which scrolls a dialog left scrolled down back to the links.
+        buttons[0].setAttribute('autofocus', '')
       }
       return el('li', { class: 'ui-share-link' }, [...buttons, el('span', { class: 'ui-share-hint' }, [hint])])
     })
