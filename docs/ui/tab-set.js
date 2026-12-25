@@ -4,7 +4,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady } = window.uiKit
+  const { dialog: closeDialog, el, onDeskReady } = window.uiKit
   const { searchWords, matchesSearch } = window.toolGuide
 
   // `drops` is the family word a row leaves out. The dialog writes only the modes it lists, so the last family takes every name
@@ -24,14 +24,8 @@
     const list = el('div', { class: 'ui-tab-set-list' })
     const empty = el('div', { class: 'ui-none', hidden: '' }, ['No tool matches.'])
     const none = el('wa-button', { slot: 'footer', appearance: 'filled', variant: 'neutral' }, ['Untick all'])
-    const dialog = el('wa-dialog', { label: 'Tab set', class: 'ui-tab-set' }, [
-      el('p', { class: 'ui-share-hint' }, ['The tools solvers get with the puzzle: Penpa+ offers them only these, and the solve page pins these first. With none ticked, solvers get every tool.']),
-      search,
-      list,
-      empty,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']),
-      none
-    ])
+    const hint = el('p', { class: 'ui-share-hint' }, ['The tools solvers get with the puzzle: Penpa+ offers them only these, and the solve page pins these first. With none ticked, solvers get every tool.'])
+    const dialog = closeDialog({ label: 'Tab set', className: 'ui-tab-set', children: [hint, search, list, empty], buttons: [none] })
 
     const open = new Set()
     let families = []

@@ -107,6 +107,23 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(await problem(page).innerText(), 'This puzz.link link could not be imported. It may be incomplete or damaged. The board is unchanged.')
   })
 
+  it('runs the load once however many times Enter and Load are pressed while it is running', async () => {
+    await chooseSetterItem(page, 'Load')
+    await page.evaluate(() => {
+      window.loads = 0
+      engine.loadLink = () => { window.loads++; return new Promise(() => {}) }
+    })
+    const box = waInput(dialog(page), 'Link')
+    await box.fill(NURIKABE_IMPORT)
+    await box.press('Enter')
+    await settleTo(() => page.evaluate(() => window.loads), 1)
+    await box.press('Enter')
+    await footerButton(dialog(page), 'Load').click({ force: true })
+    // Enter submits from a timeout, so the second press is waited out.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+    assert.equal(await page.evaluate(() => window.loads), 1)
+  })
+
   // A solve's Clone says m=edit, but Penpa+ opens it as a solve (`l=solvedup`).
   for (const [name, link] of [['a solve link', async () => await page.evaluate(solveHashInPage)], ['a solve\'s Clone', async () => `${openLink}&l=solvedup`]]) {
     it(`turns ${name} away, since it holds no puzzle to edit`, async () => {

@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
+  const { DIALOG, dialog: closeDialog, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
 
   onDeskReady(({ bar }) => {
     const saved = engine.savedPuzzles
@@ -11,8 +11,7 @@
     const rows = el('ul', { class: 'ui-puzzle-list' })
     const undoRow = undoBar(showEmpty)
     const empty = el('p', { class: 'ui-saved-empty' }, ['Nothing is saved yet. A puzzle is kept here as you change it.'])
-    const dialog = el('wa-dialog', { label: 'Saved puzzles' }, [empty, rows, undoRow.node,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const dialog = closeDialog({ label: 'Saved puzzles', children: [empty, rows, undoRow.node] })
     window.setterBar.onChoose('Saved puzzles', () => {
       render()
       dialog.open = true

@@ -111,22 +111,37 @@
     return { node, show }
   }
 
-  // A dialog that is a form: `fields` over the line that says what is wrong, Close and then `buttons` in its footer. Enter in a field runs `submit`.
+  // A wa-dialog of `children`, with a plain Close button and then `buttons` in its footer.
+  function dialog ({ label, className, children, buttons = [] }) {
+    return el('wa-dialog', { label, class: className }, [...children,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
+  }
+
+  // A dialog that is a form: `fields` over the line that says what is wrong. Enter in a field runs `submit`, which the dialog
+  // returns as `run` for a button's click: a call while one is running does nothing, since Enter ignores a disabled button.
   // `say(message)` shows a message on that line; `say(null)` hides it.
   function formDialog ({ label, className, fields, buttons, submit }) {
     const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
     const form = el('form', { class: 'ui-form-fields' }, [...fields, problem])
+    let running = false
+    async function run () {
+      if (running) return
+      running = true
+      try {
+        await submit()
+      } finally {
+        running = false
+      }
+    }
     form.addEventListener('submit', (event) => {
       event.preventDefault()
-      submit()
+      run()
     })
-    const dialog = el('wa-dialog', { label, class: className }, [form,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
     const say = (message) => {
       problem.textContent = message ?? ''
       problem.hidden = message === null
     }
-    return { dialog, say }
+    return { dialog: dialog({ label, className, children: [form], buttons }), say, run }
   }
 
   // Copies what `read` returns, the `name` link, and resolves what the page says of it: `{ text, message, failed }`.
@@ -332,5 +347,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

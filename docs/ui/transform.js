@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady } = window.uiKit
+  const { dialog: closeDialog, el, onDeskReady } = window.uiKit
   const { fitBoard } = window.boardView
 
   const NOTHING_TO_UNDO = 'There is nothing to undo.'
@@ -28,10 +28,14 @@
     const group = (id, title, nodes) => el('div', { role: 'group', 'aria-labelledby': id }, [
       el('h3', { id, class: 'ui-sub' }, [title]), el('div', { class: 'ui-transform-actions' }, nodes)])
     const buttonsThat = (turns) => buttons.filter((button, i) => transforms[i].turns === turns)
-    const dialog = el('wa-dialog', { label: 'Transform', class: 'ui-transform' }, [
-      group('ui-transform-turns', 'Turn and flip the grid', [...buttonsThat(true), undo]),
-      group('ui-transform-place', 'Place on the page', buttonsThat(false)), status,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const dialog = closeDialog({
+      label: 'Transform',
+      className: 'ui-transform',
+      children: [
+        group('ui-transform-turns', 'Turn and flip the grid', [...buttonsThat(true), undo]),
+        group('ui-transform-place', 'Place on the page', buttonsThat(false)), status
+      ]
+    })
 
     window.setterBar.onChoose('Transform', () => {
       status.textContent = ''

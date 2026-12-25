@@ -147,6 +147,24 @@ describe('the Setter page\'s New grid dialog', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
+  it('runs the create once however many times Enter and Create are pressed while it is running', async () => {
+    await press(page)
+    // A form of one field submits on Enter; one of several does not.
+    await choose(page, 'Grid type', 'iso')
+    await page.evaluate(() => {
+      window.creates = 0
+      engine.newGrid = () => { window.creates++; return new Promise(() => {}) }
+    })
+    const side = waInput(dialog(page), 'Side')
+    await side.press('Enter')
+    await settleTo(() => page.evaluate(() => window.creates), 1)
+    await side.press('Enter')
+    await dialog(page).getByRole('button', { name: 'Create' }).click({ force: true })
+    // Enter submits from a timeout, so the second press is waited out.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)))
+    assert.equal(await page.evaluate(() => window.creates), 1)
+  })
+
   it('makes a Kakuro with no white space after a puzzle that has some', async () => {
     await press(page)
     await choose(page, 'Grid type', 'square')
