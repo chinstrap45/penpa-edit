@@ -350,14 +350,15 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
   return url.slice(url.indexOf('#'))
 }
 
-// A columns x rows grid whose cells `ring` in from each side are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, above the first framed column (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row; `clues` is a list of `[row, column, digit]` givens in any cells.
+// A columns x rows grid whose cells `ring` in from each side (one number, or `{ top, bottom, left, right }`) are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, in column 1 (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row; `clues` is a list of `[row, column, digit]` givens in any cells.
 export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
   UserSettings.gridtype = 'square'
   create_newboard('square', { size1: columns, size2: rows, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 })
   // Penpa+ keeps two cells of canvas margin round the grid (PENPA_MARGIN_CELLS in engine_bridge.js).
   const margin = 2
   const cellId = (r, c) => (r + margin) * pu.nx0 + c + margin
-  const isFramed = (r, c) => r >= ring && r < rows - ring && c >= ring && c < columns - ring
+  const { top, bottom, left, right } = typeof ring === 'number' ? { top: ring, bottom: ring, left: ring, right: ring } : ring
+  const isFramed = (r, c) => r >= top && r < rows - bottom && c >= left && c < columns - right
   pu.centerlist = pu.centerlist.filter((id) => isFramed(Math.floor(id / pu.nx0) - margin, (id % pu.nx0) - margin))
   pu.make_frameline()
   if (hideLines) {

@@ -184,6 +184,21 @@ export const scrollThird = (page, read = stickOffsetsInPage) => page.evaluate((r
 
 const boardLinks = new Map()
 
+// A 9 x 9 grid inside a thick frame, in a canvas of 12 x 12 cells: the three rows above and the three columns to the left hold
+// outside clues, and are not in the frame.
+const FRAMED_GRID = {
+  columns: 12,
+  rows: 12,
+  ring: { top: 3, left: 3, bottom: 0, right: 0 },
+  clues: [[2, 3, '4'], [1, 6, '2'], [0, 9, '7'], [2, 11, '5'], [3, 2, '6'], [6, 1, '3'], [8, 0, '1'], [11, 2, '8']]
+}
+
+let framedLink
+export function framedGridLink (browser) {
+  framedLink ??= linkFromNewBoard(browser, insetFrameBoardInPage, FRAMED_GRID)
+  return framedLink
+}
+
 // Builds each distinct `options` once per file, as `newBoardSolveLink` does: a build loads a whole Penpa+ page.
 export function boardLinkOf (browser, options) {
   const key = JSON.stringify(options)

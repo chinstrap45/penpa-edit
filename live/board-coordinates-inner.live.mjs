@@ -6,8 +6,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
-import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -16,7 +15,7 @@ const drawnSides = async (page) => [...new Set((await page.evaluate(labelsInPage
 
 describe('"Number the inner grid only" on a grid inside a thick frame with outside clues around it (#348)', () => {
   it('numbers the whole canvas on all four sides when the option is off, the far labels outside the clue margin', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await flipSettingsSwitch(page, 'Number the inner grid only')
     const labels = await page.evaluate(labelsInPage)
@@ -30,7 +29,7 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
   })
 
   it('leaves the far labels off when "Labels on all four sides" is off, whichever way "Number the inner grid only" is set', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     await flipSettingsSwitch(page, FAR_SWITCH)
     assert.deepEqual(await drawnSides(page), ['start'], 'the grid numbered only: top and left')
@@ -40,7 +39,7 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
   })
 
   it('hides the coordinates\' sub-options while the coordinates are off and shows them when they are on', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     const visible = async () => {
       await openSettings(page)
       await showSection(page, 'Page')
@@ -64,7 +63,7 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
   })
 
   it('keeps the setting across a reload and refits the board when it is flipped', async () => {
-    const { context, page } = await openSolvePage(browser(), FRAMED_GRID_LINK, { served: true })
+    const { context, page } = await openSolvePage(browser(), await framedGridLink(browser()), { served: true })
     await flipSettingsSwitch(page, SWITCH)
     const gutters = () => page.evaluate(() => { const box = document.querySelector('.ui-card-board .ui-body > *.ui-coordinates-on'); const s = getComputedStyle(box); return { right: parseFloat(s.paddingRight), bottom: parseFloat(s.paddingBottom), four: box.classList.contains('ui-coordinates-four-sides') } })
     const before = await gutters()
