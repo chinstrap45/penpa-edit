@@ -1,4 +1,4 @@
-// The New grid reads the live files share: what each runs in a page.
+// In-page steps and reads of Penpa+'s own New grid dialog on `index.html`.
 
 // What Penpa+'s own New grid dialog makes on `index.html` for `{ type, boxes }`: the type picked in its list, which sets that type's boxes, then the
 // boxes by element id, as a person fills them in.

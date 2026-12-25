@@ -193,16 +193,12 @@ const FRAMED_GRID = {
   clues: [[2, 3, '4'], [1, 6, '2'], [0, 9, '7'], [2, 11, '5'], [3, 2, '6'], [6, 1, '3'], [8, 0, '1'], [11, 2, '8']]
 }
 
-let framedLink
-export function framedGridLink (browser) {
-  framedLink ??= linkFromNewBoard(browser, insetFrameBoardInPage, FRAMED_GRID)
-  return framedLink
-}
+export const framedGridLink = (browser) => boardLinkOf(browser, FRAMED_GRID, insetFrameBoardInPage)
 
 // Builds each distinct `options` once per file, as `newBoardSolveLink` does: a build loads a whole Penpa+ page.
-export function boardLinkOf (browser, options) {
-  const key = JSON.stringify(options)
-  if (!boardLinks.has(key)) boardLinks.set(key, linkFromNewBoard(browser, newBoardInPage, options))
+export function boardLinkOf (browser, options, build = newBoardInPage) {
+  const key = JSON.stringify([build.name, options])
+  if (!boardLinks.has(key)) boardLinks.set(key, linkFromNewBoard(browser, build, options))
   return boardLinks.get(key)
 }
 

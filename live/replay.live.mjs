@@ -14,11 +14,13 @@ import { jsRequest, shareOf, useBrowser, withPage } from './page.mjs'
 import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles } from './engine-replay-part.mjs'
 import { isSetterRecording, listRecordings, readExpected, readRecording } from './recordings.mjs'
 import { ANSWER_CELLS, CELL_ONLY_TOOLS, EDGE_DRAG, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
+import { FLOOR_MS } from './settle.mjs'
 import { UI_REPLAY_CALL, UI_REPLAY_PARTS, uiReplayPartIds } from './ui-replay-part.mjs'
 
 const browser = useBrowser()
 
-const HELD_MS = 1500
+// Longer than `settle` reads a board that does not change.
+const HELD_MS = FLOOR_MS * 1.5
 
 // Penpa+'s `load` reads a solve link's saved progress after the board exists: holds that read, then answers it with a cell shaded.
 function holdSavedProgressInPage () {
@@ -113,7 +115,6 @@ describe('the engine driver', () => {
 
   it('reads checkpoint 0 once the link has finished loading, however late its saved progress arrives', async () => {
     const setup = async (context) => {
-      // Longer than `settle` waits on a board that does not change, so a checkpoint read early has no saved progress on it.
       await context.exposeFunction('heldByTest', () => sleep(HELD_MS))
       await context.addInitScript(holdSavedProgressInPage)
     }

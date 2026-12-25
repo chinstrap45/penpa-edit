@@ -32,7 +32,7 @@ async function assertEachResolvesOnce (page, names) {
   assert.deepEqual(counts.filter(([, , count]) => count !== 1).map(([kind, name, count]) => `data-${kind}="${name}" matches ${count}`), [])
 }
 
-describe('the solve page public names', () => {
+describe('the public names on the solve page and the Setter page', () => {
   it('each resolves to exactly one element', async () => {
     const { page } = await openSolvePage(browser(), AKARI_SOLVE, { served: true })
     await assertEachResolvesOnce(page, namesFor(TAB_NAMES))

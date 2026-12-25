@@ -748,6 +748,20 @@ function handlerCallsOf (entries) {
   return calls
 }
 
+// Sets `replayBootEnded` once Penpa+'s `boot` has ended, loaded or failed. An init script's `load` listener runs before
+// main.js's `onload`, which calls it.
+function flagBootEndInPage () {
+  window.addEventListener('load', () => {
+    const boot = window.boot
+    window.boot = function (...args) {
+      const booting = boot.apply(this, args)
+      const ended = () => { window.replayBootEnded = true }
+      booting.then(ended, ended)
+      return booting
+    }
+  })
+}
+
 // Replays `recording` through `driver` (the engine driver unless given) in a fresh page and returns its checkpoints, the
 // first being step 0. With `expected` (as `readExpected` returns it, or another replay's checkpoints, named by
 // `against`) it stops at the first checkpoint that differs and returns the report of it. Under the engine driver, at
@@ -771,6 +785,7 @@ export async function replay (browser, recording, {
     contextOptions: CONTEXT_OPTIONS,
     setup: async (c) => {
       await pauseClock(c)
+      await c.addInitScript(flagBootEndInPage)
       await setup?.(c)
     }
   }
@@ -778,9 +793,6 @@ export async function replay (browser, recording, {
   const { context, page, errors } = await openPenpa(browser, recording.header.source, openOptions)
   // Started once the page has loaded, so it counts only what the steps call.
   if (coverage) await page.coverage.startJSCoverage({ resetOnNavigation: false })
-  // `pu` exists before the link has finished loading: `load` in general.js then reads a solve's saved progress, and sets
-  // the undo counter, which a new board starts at 0, as its last act.
-  await page.waitForFunction(() => pu.undoredo_counter > 0)
   const read = () => readPage(page)
   const apply = driver.start(page, recording.steps)
   const trips = roundTrips(browser, { ...openOptions, loadTimeout })
@@ -822,6 +834,9 @@ export async function replay (browser, recording, {
     return null
   }
   const run = async () => {
+    // `pu` exists before boot has finished: `load` in general.js then reads a solve's saved progress. A load that fails
+    // ends boot too, so its blank board is still compared.
+    await page.waitForFunction(() => window.replayBootEnded)
     const first = await checkpoint(0, [])
     if (first) return first
     let since = []
