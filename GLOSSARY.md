@@ -68,6 +68,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   Penpa+'s page keeps its own change in its own saved progress. Not "edge mode" or "border button".
 - **Reference band**: one of the equal strips, about 1.5 cells wide, that the board coordinates cut a non-square grid's bounding box into: letters
   A, B, C... across the top, and, on a grid not built of horizontal rows (#350), numbers 1, 2, 3... down the left. Independent of the puzzle's geometry, so "the cell at C4" is a place, not a cell id.
+- **Tab set family**: one of the seven headings the Setter page's Tab set dialog lists modes under (Shading, Lines,
+  Edges and walls, Numbers, Sudoku, Shapes and objects, Other). Not a Mode family or a Tool group.
 - **Mode family**: one of six groups of modes by what they place and how (Value, Paint, Path, Stamp, Genre tool, Move), from `research/penpa-mode-key-map.md`.
 - **Tool**: a mode with one of its sub-modes and, where it has them, one of its styles; what the solver picks and pins.
 - **Tool group**: one of the seven headings the Mode card files tools under, by what the tool puts on the board

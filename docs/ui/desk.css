@@ -739,8 +739,6 @@ wa-dialog.ui-share { --width: 560px; }
 wa-dialog.ui-tab-set { --width: 520px; }
 wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-tab-set-list { margin-top: 8px; }
-/* The rows are flex boxes, which would show a hidden one. */
-.ui-tab-set-list [hidden] { display: none; }
 .ui-tab-set-list .ui-trow { gap: 6px; }
 .ui-tab-set-list input { flex: none; margin: 0; cursor: pointer; }
 .ui-tab-set-list .ui-tgroup { margin-left: 20px; }

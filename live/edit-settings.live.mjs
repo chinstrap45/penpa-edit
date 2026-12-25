@@ -1,10 +1,9 @@
 // The Setter page's Tab set dialog and setter settings (#733, spec #723): the Tab set the solve link carries to a solver, the middle mouse
 // button's action on the board, and Penpa+'s "clear saved settings". Driven by clicks; the solve link is opened on `solve.html`.
-/* global axe -- the page defines it */
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { addContrastHelpers, animationsDone, setTheme, barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
-import { AXE_SOURCE, contrastViolations } from './contrast.mjs'
+import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
+import { contrastViolations, judgeShortText, openSetterIn } from './contrast.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -23,7 +22,7 @@ const familyBadge = (page, family) => tabDialog(page).locator(`.ui-tl1:has(.ui-t
 const tabSetting = (page) => page.evaluate(() => UserSettings.tab_settings)
 const boxState = (box) => box.evaluate((input) => ({ checked: input.checked, indeterminate: input.indeterminate }))
 const shownFamilies = (page) => tabDialog(page).locator('.ui-tab-toggle:visible').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
-const openFamilies = (page) => tabDialog(page).locator('.ui-tab-toggle[aria-expanded="true"]:visible').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+const expandedFamilies = (page) => tabDialog(page).locator('.ui-tab-toggle[aria-expanded="true"]:visible').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
 const shownTools = (page) => tabDialog(page).locator('.ui-tab-leaf:visible input').evaluateAll((all) => all.map((i) => i.getAttribute('aria-label')))
 const FAMILIES = ['Shading', 'Lines', 'Edges and walls', 'Numbers', 'Sudoku', 'Shapes and objects', 'Other']
 const LINES = ['Line Normal', 'Line Diagonal', 'Line Free', 'Line Middle', 'Line Helper']
@@ -33,17 +32,17 @@ async function openTabSetDialog (page) {
   await familyHeader(page, 'Shading').waitFor()
 }
 
-// Every family open, so a test can tick any tool.
-async function openFamiliesAll (page) {
+async function openEveryFamily (page) {
   for (const family of FAMILIES) {
     const header = familyHeader(page, family)
     if (await header.getAttribute('aria-expanded') === 'false') await header.click()
   }
 }
 
+// The dialog with every family open, so a test can tick any tool.
 async function openTabSet (page) {
   await openTabSetDialog(page)
-  await openFamiliesAll(page)
+  await openEveryFamily(page)
 }
 
 async function reload (page) {
@@ -117,7 +116,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     await openTabSetDialog(page)
     assert.deepEqual(await shownFamilies(page), FAMILIES)
     assert.deepEqual(await shownTools(page), [])
-    await openFamiliesAll(page)
+    await openEveryFamily(page)
     const every = await page.evaluate(() => engine.getTabChoices().map((c) => c.label))
     assert.deepEqual((await shownTools(page)).sort(), every.sort())
     const rowText = (name) => tabDialog(page).locator(`.ui-tab-leaf:has(input[aria-label="${name}"])`).textContent()
@@ -143,6 +142,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     assert.equal(await familyBadge(page, 'Lines').textContent(), '1')
     assert.equal(await familyBadge(page, 'Lines').getAttribute('title'), '1 of 5 on')
     await tabDialog(page).getByRole('button', { name: 'Untick all' }).click()
+    assert.deepEqual(await tabSetting(page), [])
     assert.deepEqual(await boxState(familyBox(page, 'Lines')), { checked: false, indeterminate: false })
     assert.equal(await familyBadge(page, 'Lines').isVisible(), false)
   })
@@ -153,50 +153,52 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     const search = tabDialog(page).getByRole('textbox', { name: 'Search tools' })
     await search.pressSequentially('num')
     assert.deepEqual(await shownFamilies(page), ['Numbers'])
-    assert.deepEqual(await openFamilies(page), ['Numbers'])
+    assert.deepEqual(await expandedFamilies(page), ['Numbers'])
     assert.equal((await shownTools(page)).length, 7)
     await familyHeader(page, 'Numbers').click()
-    assert.deepEqual(await openFamilies(page), ['Numbers'], 'a search holds its families open')
+    assert.deepEqual(await expandedFamilies(page), ['Numbers'], 'a search holds its families open')
     await search.fill('line normal')
     assert.deepEqual(await shownTools(page), ['Line Normal'])
     await search.fill('zzz')
     assert.deepEqual(await shownFamilies(page), [])
     await tabDialog(page).getByText('No tool matches.').waitFor()
     await search.fill('')
+    await tabDialog(page).getByText('No tool matches.').waitFor({ state: 'hidden' })
     assert.deepEqual(await shownFamilies(page), FAMILIES)
-    assert.deepEqual(await openFamilies(page), ['Lines'])
+    assert.deepEqual(await expandedFamilies(page), ['Lines'])
+    await search.fill('num')
+    await page.keyboard.press('Escape')
+    await search.waitFor({ state: 'hidden' })
+    await openTabSetDialog(page)
+    assert.equal(await search.inputValue(), '')
   })
 
   it('opens and closes a family with Enter or Space on its header, and Space on the family box only ticks it', async () => {
     await openTabSetDialog(page)
     await familyHeader(page, 'Numbers').focus()
     await page.keyboard.press('Enter')
-    assert.deepEqual(await openFamilies(page), ['Numbers'])
+    assert.deepEqual(await expandedFamilies(page), ['Numbers'])
     await page.keyboard.press('Space')
-    assert.deepEqual(await openFamilies(page), [])
+    assert.deepEqual(await expandedFamilies(page), [])
     await familyBox(page, 'Numbers').focus()
     await page.keyboard.press('Space')
     assert.equal(await familyBox(page, 'Numbers').isChecked(), true)
-    assert.deepEqual(await openFamilies(page), [])
+    assert.deepEqual(await expandedFamilies(page), [])
   })
 
   for (const theme of ['light', 'dark']) {
     it(`keeps the dialog's text and count badges at WCAG AA contrast in the ${theme} theme`, async () => {
-      await setTheme(page, theme)
-      await openTabSetDialog(page)
-      await familyBox(page, 'Lines').check()
-      await familyHeader(page, 'Lines').click()
-      await page.addScriptTag({ path: AXE_SOURCE })
-      await addContrastHelpers(page)
-      await page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
-      await animationsDone(page)
-      // The badge is one digit, which axe leaves unjudged unless told otherwise; `configure` replaces a check's options, so its
-      // own thresholds are carried over. Axe then reports it as overlapped text, which `contrastViolations` measures.
-      await page.evaluate(() => {
-        const { options } = axe._audit.checks['color-contrast']
-        axe.configure({ checks: [{ id: 'color-contrast', options: { ...options, ignoreLength: true } }] })
-      })
-      assert.deepEqual(await contrastViolations(page, 'wa-dialog.ui-tab-set'), [])
+      const setter = await openSetterIn(browser(), theme)
+      try {
+        await openTabSetDialog(setter.page)
+        await familyBox(setter.page, 'Lines').check()
+        await familyHeader(setter.page, 'Lines').click()
+        // The badge is one digit. Axe reports it as overlapped text, which `contrastViolations` measures.
+        await judgeShortText(setter.page)
+        assert.deepEqual(await contrastViolations(setter.page, 'wa-dialog.ui-tab-set'), [])
+      } finally {
+        await setter.context.close()
+      }
     })
   }
 

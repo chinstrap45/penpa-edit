@@ -55,6 +55,13 @@ async function violationsInPage ({ aaText, aaLargeText, scope }) {
   return { lines, measured: measured.length }
 }
 
+// Has axe judge one-character texts, which it otherwise leaves unjudged. `configure` replaces a check's options, so the check's
+// own thresholds are carried over.
+export const judgeShortText = (page) => page.evaluate(() => {
+  const { options } = axe._audit.checks['color-contrast']
+  axe.configure({ checks: [{ id: 'color-contrast', options: { ...options, ignoreLength: true } }] })
+})
+
 // Axe's first run after a dialog opens judges only some of its text; the second judges all, so the first is a warm-up.
 export const contrastViolations = async (page, scope) => {
   const run = () => page.evaluate(violationsInPage, { aaText: WCAG_AA_TEXT, aaLargeText: AA_LARGE_TEXT, scope })

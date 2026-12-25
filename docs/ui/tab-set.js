@@ -7,16 +7,16 @@
   const { el, onDeskReady } = window.uiKit
   const { searchWords, matchesSearch } = window.toolGuide
 
-  // A family: its title, the modes' names it takes, and the family word its rows leave out. The dialog writes only the modes it
-  // lists, so the last family takes every name the others leave.
+  // `drops` is the family word a row leaves out. The dialog writes only the modes it lists, so the last family takes every name
+  // the others leave.
   const FAMILIES = [
-    ['Shading', /^(Surface|Multicolor)$/],
-    ['Lines', /^Line /, 'Line '],
-    ['Edges and walls', /^(Edge |Wall$)/, 'Edge '],
-    ['Numbers', /^(Number |Candidates$)/],
-    ['Sudoku', /^Sudoku /, 'Sudoku '],
-    ['Shapes and objects', /^(Shape|Special|Thermo|Composite)$/],
-    ['Other', /./]
+    { title: 'Shading', names: /^(Surface|Multicolor)$/ },
+    { title: 'Lines', names: /^Line /, drops: 'Line ' },
+    { title: 'Edges and walls', names: /^(Edge |Wall$)/, drops: 'Edge ' },
+    { title: 'Numbers', names: /^(Number |Candidates$)/ },
+    { title: 'Sudoku', names: /^Sudoku /, drops: 'Sudoku ' },
+    { title: 'Shapes and objects', names: /^(Shape|Special|Thermo|Composite)$/ },
+    { title: 'Other', names: /./ }
   ]
 
   onDeskReady(({ bar }) => {
@@ -39,13 +39,12 @@
     const tools = () => families.flatMap((family) => family.tools)
     const write = () => engine.setTabSet(tools().filter(({ box }) => box.checked).map(({ box }) => box.value))
 
-    // Shows what the search and the open families leave on screen, and each family's box and count.
     function refresh () {
       const words = searchWords(search.value)
       const searching = words.length > 0
       const holds = (text) => matchesSearch(text.toLowerCase(), words)
       families.forEach(({ title, tools, box, count, toggle, group, node }) => {
-        tools.forEach((tool) => { tool.row.hidden = !(holds(title) || holds(`${title} ${tool.label}`)) })
+        tools.forEach((tool) => { tool.row.hidden = !holds(`${title} ${tool.label}`) })
         const on = tools.filter((tool) => tool.box.checked).length
         box.checked = on === tools.length
         box.indeterminate = on > 0 && on < tools.length
@@ -73,8 +72,8 @@
       return { label, box, row: el('label', { class: 'ui-trow ui-tab-leaf' }, [box, shown]) }
     }
 
-    function familyOf ([title, , prefix], choices, at) {
-      const tools = choices.map((choice) => toolRow(choice, prefix))
+    function familyOf ({ title, drops }, choices, at) {
+      const tools = choices.map((choice) => toolRow(choice, drops))
       const id = `ui-tab-family-${at}`
       const toggle = el('button', { type: 'button', class: 'ui-tchev ui-tab-toggle', 'aria-label': title, 'aria-controls': id }, ['▸'])
       const box = el('input', { type: 'checkbox', 'aria-label': `${title}, all` })
@@ -98,7 +97,7 @@
     function show () {
       let left = engine.getTabChoices()
       families = FAMILIES.map((family, at) => {
-        const [, names] = family
+        const { names } = family
         const choices = left.filter(({ name }) => names.test(name))
         left = left.filter(({ name }) => !names.test(name))
         return familyOf(family, choices, at)
