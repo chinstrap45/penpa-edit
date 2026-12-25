@@ -1,5 +1,5 @@
 // The cue that names the new tool on a change of pinned tool (#957): its words, its place in the white margin above the grid, its
-// life and its contrast, and the Board title bar chip that drops the family word.
+// life and its contrast, and the Board card's label that drops the family word.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, boardCanvasInPage, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool, WCAG_AA_TEXT } from './page.mjs'
@@ -284,7 +284,7 @@ describe('the tool cue', () => {
     await page.evaluate(() => window.boardView.fitBoard())
   })
 
-  it('leaves the title bar chip the tool word alone', async () => {
+  it('leaves the Board card\'s label the tool word alone', async () => {
     const { page } = opened
     const label = page.getByTestId('board-tool-name').locator('.ui-tool-text')
     await useTool(page, NORMAL)
