@@ -212,7 +212,7 @@ describe('Tab, Shift+Tab and Enter', () => {
   })
 })
 
-describe('Tab with fewer than two pins', () => {
+describe('Tab with one pin', () => {
   let opened
   before(async () => { opened = await openSolve(['Line Normal']) })
   after(async () => { await opened?.context.close() })

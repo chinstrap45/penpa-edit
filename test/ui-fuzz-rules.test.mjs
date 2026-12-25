@@ -151,6 +151,9 @@ describe('the UI fuzz rules', () => {
       assert.deepEqual(check('headings-on-one-line', { boardLabel: { text: 'Sudoku Normal', lines: 2 } }),
         ['the Board label "Sudoku Normal" takes 2 lines'])
     })
+    it('holds for the Board, which has no heading', () => {
+      assert.deepEqual(check('headings-on-one-line', { cards: [card('Board', 0, 0, 10, 10, { heading: null })] }), [])
+    })
     it('fails for a card heading on two lines, and leaves a closed card out', () => {
       const cards = [card('Pinned', 0, 0, 10, 10, { heading: { text: 'Pinned', lines: 2 } }), card('Mouse', 0, 0, 10, 10, { shown: false, heading: { text: 'Mouse', lines: 0 } })]
       assert.deepEqual(check('headings-on-one-line', { cards }), ['the Pinned heading takes 2 lines'])

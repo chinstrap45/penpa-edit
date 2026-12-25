@@ -45,28 +45,27 @@ describe('the desk', () => {
 
   const bodyFontSize = (name) => page.evaluate((n) => parseFloat(getComputedStyle(document.querySelector(`section[aria-label="${n}"] .ui-body`)).fontSize), name)
 
-  const assertNoBoardTitle = async (page) => {
+  const assertNoBoardTitle = async (page, titled) => {
     for (const theme of ['light', 'dark']) {
       await setTheme(page, theme)
       assert.doesNotMatch(await card(page, 'Board').locator('.ui-head').innerText(), /board/i, `${theme}: no title`)
-      for (const name of CARDS.filter((n) => n !== 'Board')) {
-        if (await card(page, name).count()) {
-          assert.equal(await card(page, name).getByRole('heading', { name }).isVisible(), true, `${theme}: ${name} keeps its title`)
-        }
+      for (const name of titled) {
+        assert.equal(await card(page, name).getByRole('heading', { name }).isVisible(), true, `${theme}: ${name} keeps its title`)
       }
       assert.equal(await card(page, 'Board').count(), 1, `${theme}: the region is still named Board`)
     }
   }
 
   it('has no visible Board title on the solve page, and the other cards keep theirs', async () => {
-    await assertNoBoardTitle(page)
+    // Not Recent, which an untouched page does not show.
+    await assertNoBoardTitle(page, CARDS.filter((name) => name !== 'Board' && name !== 'Recent'))
   })
 
   it('has no visible Board title on the Setter page', async (t) => {
     const setter = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
     t.after(() => setter.context.close())
     await waitForDesk(setter.page)
-    await assertNoBoardTitle(setter.page)
+    await assertNoBoardTitle(setter.page, ['Mouse', 'Pinned', 'Mode'])
   })
 
   it('steps the Rules text by its own buttons, stops at the ends, keeps the size over a reload and Reset layout restores it', async () => {

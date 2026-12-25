@@ -158,10 +158,20 @@
     // Whether the line is a delete's, which goes when the list closes and so cannot be reached by Tab: Ctrl+Z in the preset field undoes it.
     let clearOnListClose = false
 
-    function showUndo (message, label, action, { untilListCloses = false } = {}) {
+    // Whether the line is Unpin all's, which would be stale once something is pinned again.
+    let clearOnPin = false
+
+    function showUndo (message, label, action, { untilListCloses = false, untilPinned = false } = {}) {
       undoRow.show(message, label, action)
       clearOnListClose = untilListCloses
+      clearOnPin = untilPinned
     }
+    window.pinList.list.onChange(() => {
+      if (clearOnPin && window.pinList.list.length) {
+        clearOnPin = false
+        undoRow.clear()
+      }
+    })
 
     function toggleStar (preset) {
       const starred = starredKeys()

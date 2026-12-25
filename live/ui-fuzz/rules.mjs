@@ -10,7 +10,7 @@
 //   window            the window's { width, height }
 //   cards             one { name, column, folded, shown, rect: { x, y, width, height }, heading: { text, lines }, background }
 //                     per card, a side column's cards in its order, `column` its side ('left' or 'right', null for the Board),
-//                     `lines` the rows the heading's text takes and `background` the card's computed colour
+//                     `lines` the rows the heading's text takes (`heading` null on the Board, which has no title) and `background` the card's computed colour
 //   columns           per side column on the desk, `left` and `right`: { rect, scrollTop, scrollHeight, clientHeight }
 //   boardLabel        the Board card's tool label as { text, lines }
 //   toolName          the name the solve page gives the engine's current tool
@@ -154,7 +154,7 @@ export const RULES = [
     name: 'headings-on-one-line',
     check: ({ now }) => [
       ...(now.boardLabel.lines > 1 ? [`the Board label "${now.boardLabel.text}" takes ${now.boardLabel.lines} lines`] : []),
-      ...shownCards(now).filter((c) => c.heading.lines > 1).map((c) => `the ${c.name} heading takes ${c.heading.lines} lines`)
+      ...shownCards(now).filter((c) => c.heading?.lines > 1).map((c) => `the ${c.name} heading takes ${c.heading.lines} lines`)
     ]
   },
   {

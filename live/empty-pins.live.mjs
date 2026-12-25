@@ -1,6 +1,7 @@
-// The Pinned card with nothing pinned: one Next pin slot in place of the chips, a line in the header saying how to pin,
-// and no Unpin all button. Also the slot after one to five pins, the card's height with the pin count, Also what "Z, X, C, V, B and N shortcuts" off takes away: every Z X C V B N letter the page shows.
-// Found by role and accessible name; the slot, which is only a picture, are read by their boxes and computed styles.
+// The Pinned card's Next pin slot: alone with nothing pinned, beside the pins while a jump key is free. With nothing pinned
+// there is also a line in the header saying how to pin and no Unpin all button. Also the card's height with the pin count,
+// and what "Z, X, C, V, B and N shortcuts" off takes away: every Z X C V B N letter the page shows.
+// Found by role and accessible name; the slot, which is only a picture, is read by its box and computed styles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, afterChange, ANSWER_CELL, cardBodyButtons, computedColour, makeNumberSolveLink, openSolvePage, setShortcuts, setTheme, setTool, typedDigits, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
@@ -83,7 +84,7 @@ describe('the Pinned card with nothing pinned', () => {
 
   const chipTabs = (page) => pinChips(page).locator('.ui-chip-num').allInnerTexts().then((texts) => texts.map((t) => t.trim()))
 
-  for (const [pins, next] of [[0, 'Z'], [1, 'X'], [2, 'C'], [3, 'V'], [5, 'N'], [6, null], [7, null]]) {
+  for (const [pins, next] of [[0, 'Z'], [1, 'X'], [2, 'C'], [3, 'V'], [4, 'B'], [5, 'N'], [6, null], [7, null]]) {
     it(`with ${pins} pins the strip holds ${next ? `the ${next} slot` : 'no slot'}`, inPinnedPage(async (page) => {
       await pinFirst(page, pins)
       await settleTo(() => pinChips(page).count(), pins)

@@ -112,8 +112,8 @@
       applyPin(() => list.stepFrom(delta, engine.getTool()))
     }
 
-    // Enter does what Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
-    // gives Enter to the button before this runs. With no pins neither key is ours, so the browser keeps them; with one, Tab is the browser's too.
+    // Enter steps the pins as Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
+    // gives Enter to the button before this runs. With no pins neither key is ours, so the browser keeps them.
     window.uiKeys.add((e) => {
       if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey) {
         return
@@ -138,7 +138,7 @@
       }
     })
 
-    // The wheel anywhere on the page: down is Tab and up is Shift+Tab, and the page does not scroll under it. Where the pointer is over
+    // The wheel anywhere on the page: down steps forward through the pins and up goes back, and the page does not scroll under it. Where the pointer is over
     // an element that can scroll, or inside one, the wheel is the page's, so the Rules card, a long list and a board zoomed past its
     // card keep scrolling, and keep doing so at the end of their scroll. The body is `overflow: hidden`, so the page itself never scrolls.
     const wheel = createWheel()
@@ -177,7 +177,7 @@
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
-      list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo))
+      list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo, { untilPinned: true }))
     })
     unpinAll.node.classList.add('ui-unpin-all')
     // Assistive tech reads the words in the icon's place, and so does the tooltip, which has the line when it is cut.

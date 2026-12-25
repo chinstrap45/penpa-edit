@@ -258,6 +258,15 @@ describe('the Add or remove rows and columns dialog', () => {
     assert.equal(await dialog.locator('.ui-size-board').evaluate((node) => getComputedStyle(node).backgroundColor), await computedColour(page, 'oklch(0.268 0.0147 264.3)'))
   })
 
+  it('says why, with no size, when the grid under an open page stops being square', async (t) => {
+    const { context, page } = await openNumberBoard()
+    t.after(() => context.close())
+    await page.evaluate(() => { pu.grid_is_square = () => false })
+    const dialog = await openDialog(page)
+    await dialog.getByRole('status').getByText(/square cells/).waitFor()
+    assert.equal(await dialog.locator('.ui-size-board').textContent(), '')
+  })
+
   it('adds and removes a blank row with + and − on a side, shows the size, and refits the board', async (t) => {
     const { context, page, errors } = await openNumberBoard()
     t.after(() => context.close())

@@ -20,7 +20,8 @@
   const refusalOf = (changes, side, change) => changes.sides[side][kindOf(change)]
 
   onDeskReady(({ cards }) => {
-    // Only a grid of square cells can change size, and a page's grid never changes type.
+    // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it;
+    // `show` still says why nothing can change, for a New grid whose save failed and left the page up.
     if (engine.getSizeChanges().unavailable !== null) {
       return
     }
@@ -47,13 +48,13 @@
 
     function show (message = '') {
       const changes = engine.getSizeChanges()
-      size.textContent = `${changes.columns} \u00d7 ${changes.rows}`
+      size.textContent = changes.unavailable ? '' : `${changes.columns} \u00d7 ${changes.rows}`
       buttons.forEach(({ node, name, label, side, change }) => {
         const refusal = refusalOf(changes, side, change)
         node.toggleAttribute('data-refused', refusal !== null)
         name.textContent = refusal === null ? label : `${label}: ${refusal}`
       })
-      status.textContent = message
+      status.textContent = changes.unavailable ?? message
     }
 
     function press (side, change) {

@@ -460,22 +460,35 @@ describe('saving a preset', () => {
 
   it('has Save disabled until the name is typed, and Save pins disabled with nothing pinned', async () => {
     const { page } = opened
-    const host = (selector) => pinnedCard(page).locator(selector).evaluate((node) => node.disabled)
+    const isDisabled = (selector) => pinnedCard(page).locator(selector).evaluate((node) => node.disabled)
     const saveName = 'wa-button[variant="brand"]'
     await saveButton(page).click()
-    assert.equal(await host(saveName), true, 'the name is empty')
+    assert.equal(await isDisabled(saveName), true, 'the name is empty')
     await nameField(page).fill('  ')
-    assert.equal(await host(saveName), true, 'spaces are no name')
+    assert.equal(await isDisabled(saveName), true, 'spaces are no name')
+    await page.keyboard.press('Enter')
+    assert.equal(await savedSetting(page, 'pinPresets'), null, 'Enter stores nothing without a name')
     await nameField(page).fill('Pair')
-    assert.equal(await host(saveName), false)
-    await page.evaluate(() => window.pinList.list.replace([]))
-    await settleTo(() => host(saveName), true, 'nothing pinned')
     await page.keyboard.press('Escape')
-    assert.equal(await host('wa-button.ui-preset-save'), true)
+    await saveButton(page).click()
+    assert.equal(await isDisabled(saveName), true, 'a form opened again starts with an empty name')
+    await nameField(page).fill('Pair')
+    assert.equal(await isDisabled(saveName), false)
+    await page.evaluate(() => window.pinList.list.replace([]))
+    await settleTo(() => isDisabled(saveName), true, 'nothing pinned')
+    await page.keyboard.press('Escape')
+    assert.equal(await isDisabled('wa-button.ui-preset-save'), true)
     await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1', style: null }]))
-    await settleTo(() => host('wa-button.ui-preset-save'), false)
+    await settleTo(() => isDisabled('wa-button.ui-preset-save'), false)
     await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1', style: null }, { mode: 'sudoku', submode: '2', style: null }]))
   })
+
+  it('has Save pins disabled on a page that opens with nothing pinned', inPinnedPage(async (page) => {
+    await pinnedCard(page).getByRole('button', { name: 'Unpin all' }).click()
+    await page.reload()
+    await waitForDesk(page)
+    assert.equal(await pinnedCard(page).locator('wa-button.ui-preset-save').evaluate((node) => node.disabled), true)
+  }))
 
   it('survives a reload, is listed under Your presets and appears on another puzzle', async () => {
     const { page } = opened
@@ -719,6 +732,13 @@ describe('unpin undo', () => {
     assert.equal((await pinLabels(page)).length, 0)
     await undoButton(page).click()
     await settleTo(() => pinLabels(page), names)
+  }))
+
+  it('the Unpin all line goes once something is pinned again', inPinnedPage(async (page) => {
+    await pinnedCard(page).getByRole('button', { name: 'Unpin all' }).click()
+    await undoLine(page).getByText(/Unpinned all/).waitFor()
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'surface', submode: null, style: null }]))
+    await settleTo(() => undoLine(page).innerText(), '')
   }))
 
   it('the Mode card\'s pin button offers the same Undo', inPinnedPage(async (page) => {
