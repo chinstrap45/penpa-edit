@@ -66,8 +66,8 @@ describe('the board coordinates\' look', () => {
     const { context, page } = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 9, rows: 9 }), { served: true, look: 'new', contextOptions: { viewport: { width: 3840, height: 2160 } } })
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('size', 20))
-    await settleTo(async () => (await readLook(page)).fontSize, 30, '20 px at text scale 1.5')
-    assert.ok(Math.abs((await readLook(page)).gutter - 20 * 1.5 * 30 / 19) < 0.05, 'the gutter scales with it')
+    await settleTo(async () => (await readLook(page)).fontSize, 45, '20 px at text scale 2.25')
+    assert.ok(Math.abs((await readLook(page)).gutter - 20 * 2.25 * 30 / 19) < 0.05, 'the gutter scales with it')
     await context.close()
   })
 

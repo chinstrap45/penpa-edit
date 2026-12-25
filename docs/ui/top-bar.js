@@ -131,18 +131,22 @@
     const trialDepth = el('span', { class: 'ui-trial-depth' })
     const keep = textButton('Keep', 'End this trial and keep what you entered in it', () => keepStages(1))
     const discard = textButton('Discard', 'Undo everything entered since this trial began, and end it', () => discardStages(1))
-    const keepAll = textButton('Keep all', 'End every trial and keep everything', () => keepStages(trial.depth))
-    const discardAll = textButton('Discard all', 'Undo everything entered since the first trial began, and end every trial',
-      () => discardStages(trial.depth))
+    // Each "all" action is a button, and an item of the menu a narrow Board card has instead.
+    const all = [['Keep all', 'End every trial and keep everything', () => keepStages(trial.depth)],
+      ['Discard all', 'Undo everything entered since the first trial began, and end every trial', () => discardStages(trial.depth)]]
+    const [keepAll, discardAll] = all.map(([label, tooltip, run]) => textButton(label, tooltip, run))
     discard.node.classList.add('ui-trial-discard')
     discardAll.node.classList.add('ui-trial-discard')
     const allButtons = el('span', { class: 'ui-trial-all' }, [keepAll.node, discardAll.node])
     // Where the Board card is narrow, desk.css swaps the two "all" buttons for this menu.
+    const moreLabel = 'Keep all or discard all'
     const moreButton = el('wa-button', { slot: 'trigger', appearance: 'plain', size: 's' },
-      [el('span', { 'aria-hidden': 'true' }, ['\u25be']), el('span', { class: 'ui-sr-only' }, ['Keep all or discard all'])])
-    addTooltip(moreButton, 'Keep all or discard all')
-    const moreItems = [['Keep all', '', () => keepStages(trial.depth)], ['Discard all', 'ui-trial-discard', () => discardStages(trial.depth)]]
-      .map(([label, kind, run]) => ({ run, node: el('wa-dropdown-item', { class: kind, value: label }, [label]) }))
+      [el('span', { 'aria-hidden': 'true' }, ['\u25be']), el('span', { class: 'ui-sr-only' }, [moreLabel])])
+    addTooltip(moreButton, moreLabel)
+    const moreItems = [keepAll, discardAll].map((button, i) => {
+      const [label, , run] = all[i]
+      return { run, node: el('wa-dropdown-item', { class: button.node.className, value: label }, [label]) }
+    })
     const moreMenu = el('wa-dropdown', { class: 'ui-trial-more', placement: 'bottom-end' }, [moreButton, ...moreItems.map((item) => item.node)])
     moreMenu.addEventListener('wa-select', (e) => moreItems.find((item) => item.node === e.detail.item).run())
     const trialBox = el('div', { class: 'ui-trial', role: 'group', 'aria-label': 'Trial' }, [trialDepth, keep.node, discard.node, allButtons, moreMenu])

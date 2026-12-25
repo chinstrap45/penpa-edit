@@ -1,4 +1,4 @@
-// solve.html's desk on a fresh load at odd window shapes: a side column keeps to SIDE_COLUMN_MAX_PX, a tall narrow window
+// solve.html's desk on a fresh load at odd window shapes: a side column keeps to SIDE_COLUMN_MAX_PX (at the greatest text scale the right one to its measured least), a tall narrow window
 // gives the Board the width, and the board is whole in view with the page unscrolled. Read through the cards' boxes and the
 // document's scroll size. A saved layout is measured again in a window more than 20% wider or narrower than the one it was
 // measured or last saved in, read through the saved layout and the cards' boxes.

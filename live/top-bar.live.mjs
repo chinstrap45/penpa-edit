@@ -767,6 +767,35 @@ describe('the trial strip (#942)', () => {
     await settleTo(() => typedDigits(page), [], 'Discard all from the menu undid every trial entry')
   })
 
+  it('turns the menu off while the board is paused', async (t) => {
+    const page = await openNarrow(t)
+    await button(page, 'Pause').click()
+    await assertDisabled(page, 'Keep all or discard all', true, 'off while paused')
+  })
+
+  it('keeps a zoomed board at its zoom through a trial', async (t) => {
+    const { context, page } = await openSolve({ contextOptions: { viewport: LAPTOP } })
+    t.after(() => context.close())
+    await button(page, 'Zoom in').click()
+    const zoomed = await page.evaluate(() => window.boardView.zoomedCellPx())
+    assert.notEqual(zoomed, null, 'zoomed (the premise)')
+    for (const name of ['Try', 'Discard']) {
+      await button(page, name).click()
+      await steady(page, boardInPage)
+      assert.equal(await page.evaluate(() => window.boardView.zoomedCellPx()), zoomed, `after ${name}`)
+    }
+  })
+
+  it('cuts nothing off its strip on a narrowed Board card at 3840x2160', async (t) => {
+    const { context, page } = await openDeepTrial({ contextOptions: { viewport: { width: 3840, height: 2160 } } })
+    t.after(() => context.close())
+    for (const width of [900, 600, 300]) {
+      await page.evaluate((px) => { document.querySelector('.ui-card-board').style.flex = `0 0 ${px}px` }, width)
+      await steady(page, boardInPage)
+      assert.deepEqual((await page.evaluate(stripInPage)).filter((part) => part.endsWith('(clipped)')), [], `${width}px`)
+    }
+  })
+
   it('runs Keep all from the menu by keyboard, hands the keyboard back to the board, and opens again in a new trial', async (t) => {
     const page = await openNarrow(t)
     const digits = await typedDigits(page)

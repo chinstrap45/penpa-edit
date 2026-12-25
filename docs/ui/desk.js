@@ -63,11 +63,12 @@
   const SIDES = ['left', 'right']
   // Each side column's cards, top to bottom, until the solver moves one; an added card is last of its column.
   const DEFAULT_COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
-  // The least width of each side column, and of the Board.
+  // The least width of each side column.
   const COLUMN_MIN_WIDTH_PX = { wide: { left: 260, right: 280 }, narrow: { left: 200, right: 260 } }
   const columnMinPx = (side) => COLUMN_MIN_WIDTH_PX[isNarrowWindow() ? 'narrow' : 'wide'][side]
-  // A column whose shown cards are all folded is this wide at text scale 1: room for their title bars.
+  // A column whose shown cards are all folded is this wide at text scale 1, or as wide as its longest title bar needs.
   const FOLDED_COLUMN_WIDTH_PX = 150
+  // The least width of the Board.
   const BOARD_CARD_MIN_WIDTH_PX = 240
   // The sizes desk.css lays the desk out with, set on it as custom properties.
   const DESK_SIZES = {
@@ -249,7 +250,7 @@
     const hasShownCard = (side) => order[side].some(isShown)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
     const isTallDesk = () => desk.clientHeight > desk.clientWidth
-    const isAllFolded = (side) => hasShownCard(side) && order[side].filter(isShown).every((id) => folded.has(id))
+    const isAllFolded = (side) => hasShownCard(side) && !order[side].some(isOpen)
     // Measured under the bar at its unscaled height: the bar grows with this scale, so the desk's own height would feed back into it.
     const textScale = () => {
       const deskHeight = root.clientHeight - parseFloat(getComputedStyle(root).getPropertyValue('--ui-bar-base'))
@@ -305,15 +306,24 @@
     // width takes the room from the Board's blank beside its grid first, then from the side columns down to their least
     // widths, the one whose bar moved last after the other (Chris, 2026-12-05); what is still short the Board gives
     // (desk.css), and nothing narrowed is saved.
+    // What a card's title bar takes: its padding, borders and shown parts, and the gaps between them.
+    function titleBarWidth (id) {
+      const { head, node } = cards[id]
+      const style = getComputedStyle(head)
+      const parts = [...head.children].filter((part) => part.offsetWidth > 0)
+      return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + node.offsetWidth - node.clientWidth +
+        parts.reduce((sum, part) => sum + part.offsetWidth, 0) + Math.max(0, parts.length - 1) * parseFloat(style.columnGap)
+    }
+    const foldedWidth = (side) => Math.ceil(Math.max(FOLDED_COLUMN_WIDTH_PX * textScale(), ...order[side].filter(isShown).map(titleBarWidth)))
+
     function widthsToDraw () {
       const shown = SIDES.filter(hasShownCard)
-      const foldedWidth = Math.round(FOLDED_COLUMN_WIDTH_PX * textScale())
-      const drawn = Object.fromEntries(SIDES.map((side) => [side, isAllFolded(side) ? foldedWidth : Math.max(widthOf(side), columnMinPx(side))]))
+      const drawn = Object.fromEntries(SIDES.map((side) => [side, isAllFolded(side) ? foldedWidth(side) : Math.max(widthOf(side), columnMinPx(side))]))
       let short = shown.reduce((sum, side) => sum + drawn[side], board) - roomBeside(shown.length)
       if (short > 0) {
         short -= blankBesideGrid()
       }
-      for (const side of [...shown].filter((key) => !isAllFolded(key)).sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
+      for (const side of shown.filter((key) => !isAllFolded(key)).sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
         if (short <= 0) {
           break
         }
@@ -625,7 +635,9 @@
         return false
       }
       const ratio = desk.clientWidth / deskWidth
-      if (Math.abs(ratio - 1) <= REMEASURE_SHARE) {
+      // Crossing the narrow line changes the columns' least widths, however small the change of width.
+      const crossedNarrow = (deskWidth < NARROW_WINDOW_PX) !== isNarrowWindow()
+      if (Math.abs(ratio - 1) <= REMEASURE_SHARE && !crossedNarrow) {
         return false
       }
       SIDES.forEach((side) => {

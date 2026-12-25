@@ -91,7 +91,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   Board widens the column and narrows the Board or the reverse. The one between two shown cards of a side column sets the
   upper card's height: the cards below move with it and the column's bottom unfolded card takes or gives the difference,
   neither going under its smallest height, which for Pinned, Mode and Recent is the whole of its content. Under a folded
-  card, or with only folded cards below, it is a plain gap. What a Bar leaves is saved, until Reset layout. Not the top
+  card, or with only folded cards below, it is a plain gap, and so is the bar beside a column whose shown cards are all folded. What a Bar leaves is saved, until Reset layout. Not the top
   bar.
 - **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
   from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout; a
@@ -111,7 +111,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Tool card**: Pinned, Mode or Recent, the side cards that pick a tool. A short column never cuts one under its
   content: the reading cards give first, and past them the column scrolls (Chris, 2026-12-05).
 - **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
-  back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card. Folded cards are
+  back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card; with every shown card of a
+  column folded, the column narrows to their title bars and the Board takes the width. Folded cards are
   saved in the desk's layout; Reset layout unfolds every card. The title bar's buttons that act on the body (Rules' −/+, Pinned's
   Unpin all) are hidden while folded. The Board cannot fold. Not closing a card.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.

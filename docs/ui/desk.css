@@ -123,8 +123,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-bar::before, .ui-card-bar::after { top: 50%; transform: translate(-50%, -50%); }
 .ui-card-bar::before { bottom: auto; left: 50%; width: 100%; height: 2px; }
 .ui-card-bar::after { width: 36px; height: 4px; }
-/* Under a folded card, or with only folded cards below, there is no height to set. */
-.ui-card-bar.is-still { visibility: hidden; }
+/* Under a folded card, or with only folded cards below, there is no height to set; beside an all-folded column, no width. */
 .ui-resize-bar.is-still { visibility: hidden; }
 .ui-column:not(:has(> .ui-card:not([hidden]))) { display: none; }
 /* Each side card is as tall as its content or the height its bar set (desk.js), and the bottom shown one takes the rest of
@@ -152,7 +151,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
 .ui-card.is-folded .ui-body { display: none; }
 /* The title bar's buttons that act on the body go with it (Chris, 2026-12-05). */
-.ui-card.is-folded :is(.ui-rules-text, .ui-unpin-all) { display: none; }
+.ui-card.is-folded :is(.ui-rules-text, .ui-unpin-all, .ui-pins-hint) { display: none; }
 .ui-card.is-folded .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
 /* A side card moves by its title bar: desk.js lifts it and draws the line in the slot it would land in. */
 .ui-column .ui-head { cursor: grab; touch-action: none; }
@@ -278,7 +277,7 @@ wa-tooltip kbd { margin-left: 4px; }
     min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: var(--ui-radius-m); }
 .ui-tool-name > .ui-chip-num { width: calc(24px * var(--ui-text-scale)); font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-tool-name > .ui-chip-num[hidden] + .ui-tool-mark { margin-left: 10px; }
-.ui-tool-mark { display: flex; flex: none; align-items: center; }
+.ui-tool-mark { display: flex; flex: none; align-items: center; zoom: var(--ui-text-scale); }
 .ui-tool-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .ui-headline { font-size: calc(var(--ui-text-l) * var(--ui-text-scale)); font-weight: 700; line-height: 1.2; color: oklch(0.27 0.015 90); margin: 0 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -426,7 +425,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* The trial strip, across the top of the Board card (#942). */
 .ui-root { --ui-trial-fill: oklch(0.9517 0.0508 88.57); --ui-trial-ink: oklch(0.3795 0.0810 72.61); --ui-trial-red: oklch(0.4750 0.1737 30.85); }
 .ui-root.ui-dark { --ui-trial-fill: oklch(0.3137 0.0502 84.67); --ui-trial-ink: oklch(0.9006 0.1064 84.68); --ui-trial-red: oklch(0.7971 0.1164 27.02); }
-.ui-trial { flex: none; box-sizing: border-box; display: flex; align-items: center; gap: 4px; height: round(calc(26px * var(--ui-text-scale)), 1px); padding: 0 10px; white-space: nowrap; background: var(--ui-trial-fill); border-bottom: 1px solid color-mix(in oklch, var(--ui-trial-ink) 25%, transparent); }
+.ui-trial { flex: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-height: round(calc(26px * var(--ui-text-scale)), 1px); padding: 0 10px; white-space: nowrap; container: trial / inline-size; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); background: var(--ui-trial-fill); border-bottom: 1px solid color-mix(in oklch, var(--ui-trial-ink) 25%, transparent); }
 .ui-trial-all { display: inline-flex; align-items: center; gap: 4px; }
 .ui-trial wa-button { --wa-form-control-height: calc(22px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-trial wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-trial-ink); }
@@ -435,8 +434,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-trial-depth { font: 700 calc(var(--ui-text-xs) * var(--ui-text-scale)) var(--ui-font); letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; color: var(--ui-trial-ink); }
 .ui-trial-depth::after { content: ' \00b7'; }
 .ui-trial-more { display: none; margin-left: auto; }
-.ui-card-board { container: board / inline-size; }
-@container board (width < 480px) {
+/* A 480px Board card, at the strip's own text size: the buttons grow with the text, and so does the width they need. */
+@container trial (width < 36.75em) {
   .ui-trial-all { display: none; }
   .ui-trial-more { display: block; }
 }
@@ -683,7 +682,8 @@ body { overflow: hidden; }
 .boot-bar { left: 0; right: 0; top: 0; height: var(--ui-bar-height); background: var(--ui-bar-fill); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 .boot-card { border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-l); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-card-fill) 28px); }
 /* The docked desk's default shape at text scale 1: desk.js's margins and card gap, the left column at its measured width, the
-   right at its measured least, Pinned with two rows of slots and Mode down to the bottom. */
+   right at its measured least, Pinned with two rows of slots and Mode down to the bottom. The 1200px line and the narrow widths
+   copy desk.js's NARROW_WINDOW_PX and least widths: this is drawn before it runs. */
 .boot { --boot-left: 260px; --boot-right: 370px; --boot-top: calc(var(--ui-bar-height) + 12px); --boot-pins: 166px; }
 @media (width < 1200px) { .boot { --boot-left: 205px; --boot-right: 290px; } }
 .boot-card[data-card="mouse"] { left: 14px; top: var(--boot-top); bottom: 12px; width: var(--boot-left); }
