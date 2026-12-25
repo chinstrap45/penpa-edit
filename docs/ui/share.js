@@ -6,8 +6,8 @@
   const { copyByHand, copyLink, el, onDeskReady, textButton } = window.uiKit
 
   const LINKS = [
-    ['edit', 'Opens the puzzle for editing, to keep working on it.'],
     ['solve', 'For solvers. Has the answer check when one is set.'],
+    ['edit', 'Opens the puzzle for editing, to keep working on it.'],
     ['clone', 'Opens a copy to edit.'],
     ['contest', 'Penpa+\'s contest solve link.'],
     ['replay', 'Penpa+\'s replay link, with the Solution layer as the replay.']
@@ -83,6 +83,10 @@
     const beside = { solve: [forDiscord] }
     const rows = LINKS.map(([name, hint]) => {
       const buttons = [copyButton(`Copy ${name} link`, () => copy(name)), ...(beside[name] ?? [])]
+      // The solver's link is the one mostly sent, so its row is filled.
+      if (name === 'solve') {
+        buttons.forEach((button) => button.setAttribute('variant', 'brand'))
+      }
       return el('li', { class: 'ui-share-link' }, [...buttons, el('span', { class: 'ui-share-hint' }, [hint])])
     })
 
@@ -106,12 +110,17 @@
     }
     dialogTestSolve.addEventListener('click', testSolve)
 
+    const details = el('section', { class: 'ui-share-details' }, [
+      el('h3', { class: 'ui-sub' }, ['Details']),
+      el('div', { class: 'ui-share-pair' }, [title, author]),
+      source, rules.node, genre, message.node
+    ])
     const dialog = el('wa-dialog', { label: 'Share', class: 'ui-share' }, [
-      title, author, source, rules.node, genre, message.node,
       el('ul', { class: 'ui-share-links' }, rows),
       status, problem,
-      dialogTestSolve,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])
+      details,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']),
+      dialogTestSolve
     ])
 
     function openShare () {

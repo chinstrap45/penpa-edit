@@ -135,6 +135,31 @@ describe('the Setter page\'s Share dialog', () => {
     }
   })
 
+  it('shows every copy button without scrolling on a 1366x768 window, the solve links first and filled', async () => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    const dialog = shareDialog(page)
+    const buttons = dialog.locator('.ui-share-links wa-button')
+    assert.deepEqual(await buttons.allTextContents(), ['Copy solve link', 'Copy for Discord', 'Copy edit link', 'Copy clone link', 'Copy contest link', 'Copy replay link'])
+    assert.deepEqual(await buttons.evaluateAll((all) => all.map((node) => node.getAttribute('variant'))), ['brand', 'brand', 'neutral', 'neutral', 'neutral', 'neutral'])
+    await settleTo(() => dialog.evaluate((node) => {
+      const body = node.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
+      return [...node.querySelectorAll('.ui-share-links wa-button')].filter((button) => {
+        const box = button.getBoundingClientRect()
+        return box.top < body.top || box.bottom > Math.min(body.bottom, window.innerHeight)
+      }).map((button) => button.textContent)
+    }), [])
+  })
+
+  it('puts the details under their heading after the links, Title and Author side by side', async () => {
+    const dialog = shareDialog(page)
+    await dialog.getByRole('heading', { name: 'Details' }).waitFor({ timeout: 5000 })
+    const box = (label) => dialog.locator(`wa-input[label="${label}"]`).boundingBox()
+    const [title, author, links] = [await box('Title'), await box('Author'), await dialog.locator('.ui-share-links').boundingBox()]
+    assert.equal(title.y, author.y)
+    assert.ok(title.x < author.x, 'Title is left of Author')
+    assert.ok(links.y + links.height < title.y, 'the links come first')
+  })
+
   it('writes the genre picked, which the links carry', async () => {
     const dialog = shareDialog(page)
     await dialog.locator('wa-select[label="Genre"]').click()
