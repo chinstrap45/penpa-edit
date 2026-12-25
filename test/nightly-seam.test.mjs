@@ -2,7 +2,8 @@
 // issue naming it, and a green night comments on the open issue only, through a stub `gh`. The workflow's run on GitHub is proven only by a scheduled run.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -38,6 +39,33 @@ describe('the nightly seam issue', () => {
     const body = args[9]
     assert.match(body, /- `live\/fuzz\.live\.mjs:12:3` akari seed 3 keeps the invariants\n/)
     assert.match(body, new RegExp(`Run: ${RUN_URL}`))
+  })
+
+  it('names each failing test of a real node --test run by file, line and title, and not a todo test', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'failing-fixture-'))
+    writeFileSync(join(dir, 'fixture.test.mjs'), [
+      "import assert from 'node:assert/strict'",
+      "import { describe, it } from 'node:test'",
+      "describe('a suite', () => {",
+      "  it('passes', () => {})",
+      "  it('breaks here', () => { assert.equal(1, 2) })",
+      "  it('owed', { todo: '#9' }, () => { assert.equal(1, 2) })",
+      '})',
+      "it('breaks at top level', () => { assert.equal(3, 4) })",
+      ''
+    ].join('\n'))
+    // Piped, as in CI, so the runner prints its non-TTY report; without NODE_TEST_CONTEXT, which makes a child runner
+    // report to this one instead.
+    const { NODE_TEST_CONTEXT, ...env } = process.env
+    const run = spawnSync(process.execPath, ['--test', 'fixture.test.mjs'], { cwd: dir, env, encoding: 'utf8' })
+    assert.equal(run.status, 1, 'the fixture run should fail')
+    const { writes } = runReport({ 'live-1.log': run.stdout + run.stderr })
+    assert.match(writes[0][9], /## Failing tests\n\n- `fixture\.test\.mjs:5:3` breaks here\n- `fixture\.test\.mjs:8:1` breaks at top level\n\nRun: /)
+  })
+
+  it('says it found no failing test rather than naming nothing', () => {
+    const { writes } = runReport({ 'live-1.log': 'npm error code ERESOLVE\n' })
+    assert.match(writes[0][9], /## Failing tests\n\n- No failing test is named in the log; read the run\.\n/)
   })
 
   it('still files the issue, saying so, when no part left a log', () => {

@@ -1,6 +1,7 @@
 // The "Number the inner grid only" switch of the board coordinates: on a grid inside a thick frame with outside clues around it, and on a
 // thick frame inset in the grid by an unframed ring of cells. Label positions are read against the cells Penpa+ draws. The shared reads are in
-// board-coordinates.mjs.
+// board-coordinates.mjs. About half the file, its later `describe` blocks, tests Pick and Pick range (#696, #697): they stay here to keep
+// CI's live parts spread.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'

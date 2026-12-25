@@ -128,7 +128,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. Upstream's in-browser
   Mocha page stays as `npm run test:browser`; it is not part of the seam. Nor is `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`), run by hand. Nor is `npm run measure` (`live/measure.mjs`,
   #32), which replays the whole corpus with JS coverage on and hunts every plant. It is run by hand, and nothing
-  enforces when; its last tables are in `research/safety-net-measure-2026-11.md`. Nor is `npm run measure:selection -- run|report` (`live/measure-selection.mjs`, #864): one run of every live file but the engine side's with JS coverage on, and a report of what a per-script or per-function selection would have saved on the last merged PRs; run by hand, its note is `research/live-selection-savings-2026-12.md`. Nor is `npm run fuzz:ui` (`live/ui-fuzz/run.mjs`, #195: random action lists on `solve.html`; its header gives the flags).
+  enforces when; its last tables are in `research/safety-net-measure-2026-11.md`. Nor is `npm run fuzz:ui` (`live/ui-fuzz/run.mjs`, #195: random action lists on `solve.html`; its header gives the flags).
 - **Playwright** is an approved dev dependency (Chris, 2026-11-09).
 - **fast-check** is an approved dev dependency, for the solve.html UI fuzz (#195) (Chris, 2026-11-16).
 - **standard** is an approved dev dependency, for the lint (#396) (Chris, 2026-11-23). **shellcheck** is the system's, on PATH

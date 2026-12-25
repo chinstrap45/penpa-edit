@@ -80,7 +80,6 @@ test/ui-sandbox.mjs merge=ours
 test/board-view.test.mjs merge=ours
 test/pin-presets.test.mjs merge=ours
 test/desk-read-layout.test.mjs merge=ours
-test/selection-savings.test.mjs merge=ours
 test/chip-text.test.mjs merge=ours
 test/rules-card.test.mjs merge=ours
 test/trial.test.mjs merge=ours

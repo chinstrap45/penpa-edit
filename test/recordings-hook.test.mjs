@@ -102,7 +102,7 @@ describe('the recordings hook outside a worker session', () => {
   })
 })
 
-describe('.claude/settings.json', () => {
+describe('.claude/settings.json registers the recordings hook', () => {
   it('runs the hook before every file-writing tool and Bash', () => {
     const { hooks } = SETTINGS
     const entry = hooks.PreToolUse.find(({ hooks: h }) => h.some(({ command }) => command.includes(HOOK_PATH)))
