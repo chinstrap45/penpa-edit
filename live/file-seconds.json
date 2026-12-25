@@ -40,6 +40,7 @@
   "live/paste-link.live.mjs": 43,
   "live/edit-background.live.mjs": 40,
   "live/system-theme.live.mjs": 40,
+  "live/patch-redraw.live.mjs": 39,
   "live/tool-names.live.mjs": 38,
   "live/board-coordinates-text-look.live.mjs": 38,
   "live/new-grid-state.live.mjs": 38,

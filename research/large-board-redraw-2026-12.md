@@ -46,3 +46,31 @@ cover it all, and a clip made of many small pieces changes the smoothing on abou
 
 A real browser with a graphics card, Firefox, other grid types, a background image, a rotated or flipped board, cages, free
 lines, and large symbols that reach past 2 cells.
+
+## As built (#987, 2026-12-25)
+
+`docs/js/patch_redraw.js`. Headless Chromium without a graphics card, a filled square board (digits, some shading, circles,
+lines, thermometers), medians of 15 redraws including a one-pixel read, without the answer check, on a busy machine (load
+average about 19 of 32 cores). The size limit was lifted for the measurement.
+
+| Board | Whole board | One digit | Two far-apart digits | Nothing changed |
+| --- | --- | --- | --- | --- |
+| 10x10 | 2.8 ms | 0.8 ms | 1.4 ms | 0.2 ms |
+| 15x15 | 4.9 ms | 1.5 ms | 1.8 ms | 0.3 ms |
+| 20x20 | 12 ms | 2.2 ms | 2.1 ms | 0.3 ms |
+| 25x25 | 20 ms | 2.7 ms | 3.8 ms | 0.6 ms |
+| 30x30 | 28 ms | 3.1 ms | 3.4 ms | 0.9 ms |
+| 40x40 | 48 ms | 5.3 ms | 5.5 ms | 1.5 ms |
+| 60x60 | 105 ms | 9.3 ms | 9.3 ms | 3.2 ms |
+| 100x100 | 159 ms | 30 ms | 33 ms | 13 ms |
+
+- **The limit stays at 400 cells.** Patches are quicker from the smallest board, but a whole redraw of 400 cells fits in one
+  frame, so there is nothing to see below it, and ordinary puzzles keep the exact picture.
+- **Reach:** `darts` draws circles up to 4.5 cells from its point, and `sudokuetc` and `sudokumore` frames several cells.
+  Every other shape stays within one cell; `live/patch-redraw.live.mjs` measures each shape and value.
+- **The answer check's colouring** lists a digit for every cell of its row and column. Comparing all of them made a
+  conflict cover the board, so only cells holding a solver's mark are compared.
+- **Firefox:** the comparisons pass; the most seen was 614 pixels, by up to 15 steps of 255. Run by hand, since CI installs no
+  Firefox.
+- Only square, sudoku and kakuro grids are patched.
+

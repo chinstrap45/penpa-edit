@@ -2,6 +2,7 @@
 // What was drawn is kept per canvas: each layer of `pu_q`, `pu_a` and their `_col` twins, `frame`, the selection, the cursor and
 // the conflict cells, plus a signature of whatever affects the whole picture. A patch is the ordinary draw, clipped, over copies
 // of the keyed layers that hold only what is near a patch.
+// A layer the square grids' `draw()` starts to read goes on KEYED or LISTS; a shape drawn past one cell goes on FAR_SHAPES.
 const PatchRedraw = (function () {
   // A board of at most this many cells is drawn whole.
   const MIN_CELLS = 400
