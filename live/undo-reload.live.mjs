@@ -1,3 +1,4 @@
+/* global saveProgressNow -- progress_autosave.js defines it in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, shadeInPage, useBrowser, useCompositeInPage } from './page.mjs'
@@ -72,7 +73,7 @@ describe('undo after reopening saved progress', () => {
       for (const cell of SAVED_OBJECTS) await clickCell(first, cell)
       const saved = await objects(first)
       assert.equal(saved.length, SAVED_OBJECTS.length, 'each click placed one')
-      await first.evaluate(() => PenpaProgress.save())
+      assert.equal(await first.evaluate(() => saveProgressNow()), true, 'the save is stored before the page closes')
       await first.close()
 
       const second = await open()
