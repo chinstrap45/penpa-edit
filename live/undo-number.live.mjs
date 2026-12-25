@@ -93,7 +93,8 @@ const NEXT_STAR = 18
 
 const corners = (page) => page.evaluate((i) => {
   const first = 4 * (pu.centerlist[i] + pu.nx0 * pu.ny0)
-  return [0, 1, 2, 3].map((j) => pu.pu_q.numberS[first + j]?.[0]).filter(Boolean)
+  const side = 4 * (pu.centerlist[i] + 2 * pu.nx0 * pu.ny0)
+  return [first, side].flatMap((slot) => [0, 1, 2, 3].map((j) => pu[pu.mode.qa].numberS[slot + j]?.[0])).filter(Boolean)
 }, MARKED)
 
 // One undo and one redo, each reading the state after it.
@@ -105,21 +106,27 @@ async function undoRedo (page, read) {
 }
 
 describe('undo of one action that changes several things', () => {
-  it('brings back all of a cell\'s corner marks after Delete in Number mode', async (t) => {
+  // On the answer layer, whose replay records the deletion too.
+  it('brings back all of a cell\'s corner and side marks after Delete in Number mode', async (t) => {
     const { context, page } = await openPenpa(browser())
     t.after(() => context.close())
     await page.evaluate((i) => {
+      pu.mode.qa = 'pu_a'
       pu.mode_set('sudoku')
-      pu.mode.pu_q.sudoku[0] = '2'
+      pu.mode.pu_a.sudoku[0] = '2'
       pu.selection = [pu.centerlist[i]]
       pu.cursol = pu.centerlist[i]
-      for (const digit of ['1', '2', '3']) pu.key_number(digit)
+      for (const digit of ['1', '2', '3', '4', '5', '6']) pu.key_number(digit)
       pu.mode_set('number')
     }, MARKED)
     const marks = await corners(page)
-    assert.deepEqual(marks, ['1', '2', '3'], 'three corner marks and no digit')
+    assert.deepEqual(marks, ['1', '2', '3', '4', '5', '6'], 'four corner marks, two side marks and no digit')
+    const replayed = await page.evaluate(() => pu.pu_a.command_replay.__a.length)
     await page.keyboard.press('Delete')
     assert.deepEqual(await corners(page), [], 'Delete removed them')
+    const groups = await page.evaluate((from) => pu.pu_a.command_replay.__a.slice(from).map((entry) => entry[4]), replayed)
+    assert.equal(groups.length, 7, 'six marks and the digit slot are replayed')
+    assert.equal(new Set(groups).size, 1, `one group in the replay: ${groups}`)
     assert.deepEqual(await undoRedo(page, corners), { undone: marks, redone: [] })
   })
 
@@ -175,35 +182,37 @@ describe('undo of one action that changes several things', () => {
     })
   }
 
-  it('removes one star after a reload, not the one before it too', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { served: true })
-    t.after(() => context.close())
-    const origin = new URL(page.url()).origin + '/'
-    const link = await page.evaluate(() => pu.maketext_solve())
-    const open = async () => {
-      const opened = await context.newPage()
-      await opened.goto(origin + link.slice(link.indexOf('#')))
-      await opened.waitForFunction(() => typeof pu !== 'undefined')
-      await opened.evaluate(() => {
-        pu.mode_set('combi')
-        pu.mode.pu_a.combi[0] = 'star'
-      })
-      return opened
-    }
-    const stars = (p) => p.evaluate(() => Object.keys(pu.pu_a.symbol).sort())
+  for (const object of ['star', 'mines', 'doublemines']) {
+    it(`removes one ${object} after a reload, not the one before it too`, async (t) => {
+      const { context, page } = await openPenpa(browser(), '', { served: true })
+      t.after(() => context.close())
+      const origin = new URL(page.url()).origin + '/'
+      const link = await page.evaluate(() => pu.maketext_solve())
+      const open = async () => {
+        const opened = await context.newPage()
+        await opened.goto(origin + link.slice(link.indexOf('#')))
+        await opened.waitForFunction(() => typeof pu !== 'undefined')
+        await opened.evaluate((tool) => {
+          pu.mode_set('combi')
+          pu.mode.pu_a.combi[0] = tool
+        }, object)
+        return opened
+      }
+      const stars = (p) => p.evaluate(() => Object.keys(pu.pu_a.symbol).sort())
 
-    const first = await open()
-    for (const cell of STARS) await clickCell(first, cell)
-    const saved = await stars(first)
-    assert.equal(saved.length, STARS.length)
-    assert.equal(await first.evaluate(() => saveProgressNow()), true)
-    await first.close()
+      const first = await open()
+      for (const cell of STARS) await clickCell(first, cell)
+      const saved = await stars(first)
+      assert.equal(saved.length, STARS.length)
+      assert.equal(await first.evaluate(() => saveProgressNow()), true)
+      await first.close()
 
-    const second = await open()
-    assert.deepEqual(await settle(() => stars(second), saved), saved, 'the saved stars are restored')
-    await clickCell(second, NEXT_STAR)
-    const more = await stars(second)
-    assert.equal(more.length, STARS.length + 1)
-    assert.deepEqual(await undoRedo(second, stars), { undone: saved, redone: more })
-  })
+      const second = await open()
+      assert.deepEqual(await settle(() => stars(second), saved), saved, 'the saved stars are restored')
+      await clickCell(second, NEXT_STAR)
+      const more = await stars(second)
+      assert.equal(more.length, STARS.length + 1)
+      assert.deepEqual(await undoRedo(second, stars), { undone: saved, redone: more })
+    })
+  }
 })

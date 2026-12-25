@@ -1,3 +1,4 @@
+/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -891,7 +892,7 @@ export function shadeManyInPage (count) {
 }
 
 // In a page: every history stack of the puzzle, as text.
-export const historyStacksInPage = () => JSON.stringify(['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
+export const historyStacksInPage = () => JSON.stringify(HISTORY_LAYERS
   .map((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a)))
 
 // In a page: from here, counts the history entries each write to storage holds, in `window.entriesWritten`.
@@ -899,18 +900,22 @@ export function countWrittenEntriesInPage () {
   window.entriesWritten = 0
   const setItem = localforage.setItem.bind(localforage)
   localforage.setItem = (key, value) => {
-    const whole = Object.values(value?.history ?? {}).flatMap(Object.values)
-    for (const stack of Array.isArray(value) && key.startsWith('chinstrap-history-') ? [value] : whole) {
-      window.entriesWritten += stack.length
-    }
+    if (key.startsWith(HISTORY_CHUNK_PREFIX)) window.entriesWritten += value.length
+    for (const { tail } of Object.values(value?.stacks ?? {})) window.entriesWritten += tail.length
+    for (const stack of Object.values(value?.history ?? {}).flatMap(Object.values)) window.entriesWritten += stack.length
     return setItem(key, value)
   }
 }
 
-// The history chunks in storage that the head under `headKey` does not name, and the named ones that are gone.
+// The history blocks in storage that the head under `headKey` does not name, and the named ones that are gone.
 export const strayChunks = (page, headKey) => page.evaluate(async (key) => {
   const head = await localforage.getItem(key)
-  const named = Object.values(head?.chunks ?? {}).flat().map((id) => `chinstrap-history-v1:${key}:${id}`)
-  const stored = (await localforage.keys()).filter((name) => name.startsWith(`chinstrap-history-v1:${key}:`))
+  const prefix = `${HISTORY_CHUNK_PREFIX}${key}:`
+  const named = Object.values(head?.stacks ?? {}).flatMap(({ chunks }) => chunks).map((id) => prefix + id)
+  const stored = (await localforage.keys()).filter((name) => name.startsWith(prefix))
   return { unnamed: stored.filter((name) => !named.includes(name)), gone: named.filter((name) => !stored.includes(name)) }
 }, headKey)
+
+// The most history entries one save writes after one edit: the last, partial block of each of the twelve stacks in the head,
+// and a block of each of the four stacks an edit adds to, when it fills one.
+export const entriesPerEdit = (page) => page.evaluate(() => 16 * HISTORY_CHUNK)

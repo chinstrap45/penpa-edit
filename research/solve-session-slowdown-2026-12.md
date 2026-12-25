@@ -5,6 +5,8 @@ does not seem to help. What grows with session length?
 
 ## Verdict
 
+This and the sections up to "After" describe the code of 2026-12-23.
+
 **The autosave writes the whole undo, redo and replay history on every change, and nothing caps that history.** Keystroke
 latency rises with history length (about 8 ms plus one save), and a reload restores the full history, so the slowdown comes
 back after a reload. Heap, DOM nodes, event listeners and idle CPU stay flat: no leak, and no timer doing growing work at rest.
@@ -67,24 +69,26 @@ The onset Chris reports fits 2000-5000 actions of history (15-30 ms per key here
 
 ## After: a save writes only what changed (2026-12-25, #978)
 
-The history is now kept in chunks of 128 entries under keys of their own (`HistoryStore`, `docs/js/progress_autosave.js`), and a
-save writes only the chunks that changed. Before and after below are one driver on one box in one sitting, so compare them with
-each other and not with table 2: the box was at a load of 20-30, the edits are surface shadings on a blank 15x15 solve board (one
-undo and redo in eight, 4.5 stack entries per edit, so more history per edit than table 2), and "before" is the same checkout
-serving `progress_autosave.js` and `saved_puzzles.js` as they were. Save is the median of 15 `SolveProgress.write` calls, one
-edit each; key is the median of 15 digit presses until that press's save resolved, by the driver's clock; restore is the median
-of 5 reloads until the desk is ready.
+The history is now kept in full blocks of 64 entries under keys of their own, and the later entries in the puzzle's head
+(`HistoryStore`, `docs/js/progress_autosave.js`). A save writes the head, and a block only when one has filled or changed. The
+head names only blocks already stored and holds every later entry, so a save asks for its write without reading the storage
+first: one made as the tab closes still lands.
+
+Before and after below are one driver on one box in one sitting, so compare them with each other and not with table 2: the box
+was at a load of 26-30, the edits are surface shadings on a blank 15x15 solve board (one undo and redo in eight, 4.5 stack
+entries per edit, so more history per edit than table 2), and "before" is the same checkout serving `progress_autosave.js` and
+`saved_puzzles.js` as they were. Save is the median of 15 `SolveProgress.write` calls, one edit each; key is the median of 15
+digit presses until that press's save resolved, by the driver's clock; restore is the median of 5 reloads until the desk is ready.
 
 | edits | entries | save ms before | after | key ms before | after | restore ms before | after |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 120 | 2.5 | 7.2 | 13 | 24 | 400 | 525 |
-| 1000 | 4620 | 4.1 | 6.4 | 18 | 27 | 506 | 429 |
-| 4000 | 18120 | 10.2 | 7.2 | 26 | 25 | 565 | 547 |
-| 16000 | 72120 | 60.6 | 8.0 | 55 | 23 | 686 | 534 |
+| 0 | 120 | 2.9 | 3.8 | 18 | 19 | 599 | 504 |
+| 1000 | 4620 | 6.4 | 4.0 | 28 | 22 | 553 | 509 |
+| 4000 | 18120 | 14.6 | 4.1 | 31 | 21 | 648 | 485 |
+| 16000 | 72120 | 50.8 | 5.3 | 52 | 17 | 757 | 530 |
 
-A save and a key press now cost the same at any history length. At an empty history they cost more than before (a save reads
-the stored head and takes a Web Lock, then writes the chunks and the head). Restore still grows with history, since a load reads
-all of it: in this run it was no slower than before at 4000 and 16000 edits.
+A save and a key press now cost about the same at any history length. Restore still grows with history, since a load reads all
+of it: in this run it was no slower than before at any length, and the spread between runs on this box is as large as the growth.
 
 The first save of a puzzle stored the old way, or last saved by another tab, writes the whole history once.
 

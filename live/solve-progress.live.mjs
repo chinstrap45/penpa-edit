@@ -1,9 +1,9 @@
 // The solve page's progress (#790): an entry of its own, `{ link, history }`, which a reload opens with its undo and redo, a Penpa+ entry
 // it opens from when it has none, and Clear progress removing both.
-/* global SolveProgress -- progress_autosave.js defines it in the page */
+/* global HISTORY_CHUNK_PREFIX, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setTool, shadeInPage, shadeManyInPage, strayChunks, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -200,18 +200,18 @@ describe('Penpa+\'s close-time save', () => {
   })
 })
 
-// Past several chunks of HistoryStore's 128 entries.
+// Past several of HistoryStore's blocks.
 const LONG = 600
-// The most one save may write: the last chunk of each of the four stacks an edit touches.
-const CHUNKS_PER_EDIT = 4 * 128
 
 const stacks = (page) => page.evaluate(historyStacksInPage)
 const headKey = (page) => page.evaluate(() => SolveProgress.key(PenpaProgress.getHash(pu.url)))
 const NO_STRAYS = { unnamed: [], gone: [] }
 
+// Saved twice, so the second head names the blocks the first one wrote.
 async function openLong (t) {
   const page = await open(t)
   await page.evaluate(shadeManyInPage, LONG)
+  await saveNow(page)
   await saveNow(page)
   return page
 }
@@ -223,21 +223,22 @@ describe('the save of a long history', () => {
     await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
     const written = await page.evaluate(() => window.entriesWritten)
-    assert.equal(written > 0 && written <= CHUNKS_PER_EDIT, true, `${written} entries written`)
+    assert.equal(written > 0 && written <= await entriesPerEdit(page), true, `${written} entries written`)
   })
 
-  // The load itself saves, so this compares chunk ids across the reload instead of counting one save's writes.
-  it('keeps the chunks of a reloaded history that have not changed', async (t) => {
+  // The load itself saves, so this compares block ids across the reload instead of counting one save's writes.
+  it('keeps the blocks of a reloaded history that have not changed', async (t) => {
     const page = await openLong(t)
-    const chunkIds = async () => page.evaluate(async (key) => Object.values((await localforage.getItem(key)).chunks).flat(), await headKey(page))
-    const saved = await chunkIds()
+    const blockIds = async () => page.evaluate(async (key) => Object.values((await localforage.getItem(key)).stacks).flatMap(({ chunks }) => chunks), await headKey(page))
+    const saved = await blockIds()
+    assert.equal(saved.length > 4, true, `${saved.length} blocks named`)
     const before = await stacks(page)
     await reload(page)
     await settleTo(() => stacks(page), before)
     await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
-    const fresh = (await chunkIds()).filter((id) => !saved.includes(id))
-    assert.equal(fresh.length > 0 && fresh.length <= 4, true, `${fresh.length} of ${saved.length} chunks written again`)
+    const fresh = (await blockIds()).filter((id) => !saved.includes(id))
+    assert.equal(fresh.length <= 4, true, `${fresh.length} of ${saved.length} blocks written again`)
   })
 
   it('restores every stack entry for entry, after undo, redo and a new edit, twice over', async (t) => {
@@ -248,6 +249,7 @@ describe('the save of a long history', () => {
       await saveNow(page)
       await page.evaluate(shadeManyInPage, 140)
       await page.evaluate(() => { engine.undo(); engine.undo() })
+      await saveNow(page)
       await saveNow(page)
       assert.deepEqual(await strayChunks(page, await headKey(page)), NO_STRAYS)
       const before = await stacks(page)
@@ -279,11 +281,51 @@ describe('the save of a long history', () => {
     await second.evaluate(() => { UserSettings.save_current_puzzle = false })
     await page.evaluate(shadeManyInPage, 1)
     await saveNow(page)
+    await saveNow(page)
     assert.deepEqual(await strayChunks(page, await headKey(page)), NO_STRAYS)
     const before = await stacks(page)
     await second.close()
     await reload(page)
     await settleTo(() => stacks(page), before)
+  })
+
+  it('puts the history back with a puzzle removed from Unsolved puzzles and put back', async (t) => {
+    const page = await openLong(t)
+    const before = await stacks(page)
+    await page.evaluate(async () => {
+      UserSettings.save_current_puzzle = false
+      const putBack = await UnsolvedPuzzles.remove(PenpaProgress.getHash(pu.url))
+      await putBack()
+    })
+    await reload(page)
+    await settleTo(() => stacks(page), before)
+  })
+
+  it('keeps in the head a block the storage refused', async (t) => {
+    const page = await open(t)
+    await page.evaluate(() => {
+      const setItem = localforage.setItem.bind(localforage)
+      localforage.setItem = (key, value) => key.startsWith(HISTORY_CHUNK_PREFIX) ? Promise.reject(new Error('refused')) : setItem(key, value)
+    })
+    await page.evaluate(shadeManyInPage, LONG)
+    await saveNow(page)
+    await saveNow(page)
+    const before = await stacks(page)
+    await reload(page)
+    await settleTo(() => stacks(page), before)
+  })
+
+  it('restores no history, and says so, when a block of it is lost', async (t) => {
+    const page = await openLong(t)
+    const warnings = []
+    page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
+    await page.evaluate(async () => {
+      UserSettings.save_current_puzzle = false
+      await localforage.removeItem((await localforage.keys()).find((key) => key.startsWith(HISTORY_CHUNK_PREFIX)))
+    })
+    await reload(page)
+    await settleTo(() => warnings.some((text) => text.includes('could not restore the undo history')), true)
+    assert.equal(await page.evaluate(() => engine.getState().historyLength), 0)
   })
 
   it('leaves no chunk behind when the progress is cleared', async (t) => {
