@@ -7700,17 +7700,17 @@ class Puzzle {
 
                         for (var j = 0; j < 4; j++) {
                             if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                                this.record("numberS", corner_cursor + j);
+                                this.record("numberS", corner_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                                 delete this[this.mode.qa].numberS[corner_cursor + j];
-                                this.record_replay("numberS", corner_cursor + j);
+                                this.record_replay("numberS", corner_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                             }
                         }
 
                         for (var j = 0; j < 4; j++) {
                             if (this[this.mode.qa].numberS[side_cursor + j]) {
-                                this.record("numberS", side_cursor + j);
+                                this.record("numberS", side_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                                 delete this[this.mode.qa].numberS[side_cursor + j];
-                                this.record_replay("numberS", side_cursor + j);
+                                this.record_replay("numberS", side_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                             }
                         }
                         this.record("number", k, this.undoredo_counter);
@@ -8393,7 +8393,7 @@ class Puzzle {
                     this.drawing_mode = 0;
                 }
             } else if (this.drawing_mode === 0) { // to draw in a stretch
-                this.record(array, num);
+                this.record(array, num, group_counter); // caneff: a free-line erase is one undo step (#1010)
                 if (array === "deletelineE") {
                     delete this["pu_q"][array][num];
                 } else {
@@ -11444,11 +11444,7 @@ class Puzzle {
         let star_type = 2;
         if (this.point[num].type === 0) {
             if (!this[this.mode.qa].symbol[num]) {
-                if (this.undoredo_counter > 3) {
-                    this.undoredo_counter = 1;
-                } else {
-                    this.undoredo_counter = this.undoredo_counter + 1;
-                }
+                this.undoredo_counter = this.undoredo_counter + 1; // caneff: never reuses a group id (#1010)
                 let neighbors = this.get_neighbors(num);
                 for (let i = 0; i < neighbors.length; i++) {
                     if (this[this.mode.qa].symbol[neighbors[i]]) {
@@ -11475,11 +11471,7 @@ class Puzzle {
         switch (this.point[num].type) {
             case 0:
                 if (!this[this.mode.qa].symbol[num]) {
-                    if (this.undoredo_counter > 3) {
-                        this.undoredo_counter = 1;
-                    } else {
-                        this.undoredo_counter = this.undoredo_counter + 1;
-                    }
+                    this.undoredo_counter = this.undoredo_counter + 1; // caneff: never reuses a group id (#1010)
                     // Disabling dots clean up for ipad/mobile until better solution is figured
                     // let neighbors = this.get_neighbors(num);
                     // for (let i = 0; i < neighbors.length; i++) {
@@ -11575,11 +11567,7 @@ class Puzzle {
     re_combi_mines_reduced(num) {
         if (this.point[num].type === 0) {
             if (!this[this.mode.qa].symbol[num]) {
-                if (this.undoredo_counter > 3) {
-                    this.undoredo_counter = 1;
-                } else {
-                    this.undoredo_counter = this.undoredo_counter + 1;
-                }
+                this.undoredo_counter = this.undoredo_counter + 1; // caneff: never reuses a group id (#1010)
                 let neighbors = this.get_neighbors(num);
                 for (let i = 0; i < neighbors.length; i++) {
                     if (this[this.mode.qa].symbol[neighbors[i]]) {
@@ -11605,11 +11593,7 @@ class Puzzle {
         switch (this.point[num].type) {
             case 0:
                 if (!this[this.mode.qa].symbol[num]) {
-                    if (this.undoredo_counter > 3) {
-                        this.undoredo_counter = 1;
-                    } else {
-                        this.undoredo_counter = this.undoredo_counter + 1;
-                    }
+                    this.undoredo_counter = this.undoredo_counter + 1; // caneff: never reuses a group id (#1010)
                     let neighbors = this.get_neighbors(num);
                     for (let i = 0; i < neighbors.length; i++) {
                         if (this[this.mode.qa].symbol[neighbors[i]]) {
@@ -11655,11 +11639,7 @@ class Puzzle {
     re_combi_doublemines_reduced(num) {
         if (this.point[num].type === 0) {
             if (!this[this.mode.qa].symbol[num]) {
-                if (this.undoredo_counter > 3) {
-                    this.undoredo_counter = 1;
-                } else {
-                    this.undoredo_counter = this.undoredo_counter + 1;
-                }
+                this.undoredo_counter = this.undoredo_counter + 1; // caneff: never reuses a group id (#1010)
                 let neighbors = this.get_neighbors(num);
                 for (let i = 0; i < neighbors.length; i++) {
                     if (this[this.mode.qa].symbol[neighbors[i]]) {
@@ -11689,11 +11669,7 @@ class Puzzle {
         switch (this.point[num].type) {
             case 0:
                 if (!this[this.mode.qa].symbol[num]) {
-                    if (this.undoredo_counter > 3) {
-                        this.undoredo_counter = 1;
-                    } else {
-                        this.undoredo_counter = this.undoredo_counter + 1;
-                    }
+                    this.undoredo_counter = this.undoredo_counter + 1; // caneff: never reuses a group id (#1010)
                     let neighbors = this.get_neighbors(num);
                     for (let i = 0; i < neighbors.length; i++) {
                         if (this[this.mode.qa].symbol[neighbors[i]]) {
