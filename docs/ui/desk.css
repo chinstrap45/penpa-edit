@@ -289,7 +289,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-mrow { display: grid; grid-template-columns: calc(86px * var(--ui-text-scale)) 1fr; gap: 8px; align-items: baseline; padding: 5px 8px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
 .ui-mrow.is-more { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); padding: 2px 8px; color: oklch(0.45 0.015 90); }
 .ui-mg { font-weight: 700; }
-.ui-mg kbd:has(+ .ui-key-join) { margin-right: .3em; }
+/* A space in the "+"'s place, which the gesture's text does not hold: a line may break there, as at any space. */
+.ui-mg .ui-key-join::after { content: ' '; font-size: var(--ui-text-s); }
 .ui-mrow.is-more .ui-mg { font-weight: 600; color: oklch(0.45 0.02 90); }
 .ui-mg kbd, wa-tooltip kbd { font: 600 .9em/1.35 var(--ui-font); padding: 0 5px; border: 1px solid oklch(0.8 0.02 90); border-bottom-width: 2px; border-radius: var(--ui-radius-s); background: oklch(1 0 0); color: oklch(0.36 0.02 90); }
 .ui-keypad { display: grid; grid-template-columns: repeat(3, max-content); gap: 2px 12px; margin-top: 4px; font-family: monospace; }
