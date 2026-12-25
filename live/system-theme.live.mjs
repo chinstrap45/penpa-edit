@@ -152,6 +152,9 @@ describe('the Setter bar', () => {
     const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: { ...DESK_SIZE, colorScheme: 'dark' } })
     t.after(() => context.close())
     await waitForDesk(page)
-    await settleTo(() => page.evaluate(() => document.querySelector('.ui-root').classList.contains('ui-dark')), true)
+    // The bar reads the theme again at each change of the board.
+    await page.locator('.ui-card-board canvas').first().click()
+    await settleTo(() => page.evaluate(() => engine.getState().canUndo), true)
+    assert.equal(await page.evaluate(() => document.querySelector('.ui-root').classList.contains('ui-dark')), true)
   })
 })
