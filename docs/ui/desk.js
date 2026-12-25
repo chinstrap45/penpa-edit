@@ -105,7 +105,8 @@
   function newCard (id, kind = `ui-card-${id}`) {
     const title = CARD_TITLES[id]
     const body = el('div', { class: 'ui-body' })
-    const head = el('div', { class: 'ui-head' }, [el('h2', {}, [title])])
+    // The Board's header shows no title (Chris, 2026-12-23): the section keeps the name.
+    const head = el('div', { class: 'ui-head' }, id === 'board' ? [] : [el('h2', {}, [title])])
     return { body, head, node: el('section', { class: `ui-card ${kind}`, 'aria-label': title }, [head, body]) }
   }
 

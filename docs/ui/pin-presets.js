@@ -93,9 +93,20 @@
       pickRow.hidden = shown
     }
 
+    const nameIsEmpty = () => !(nameInput.value ?? '').trim()
+    // Each save button is off while it has nothing to save.
+    function showSavable () {
+      const noPins = window.pinList.list.length === 0
+      save.disabled = noPins
+      saveName.disabled = noPins || nameIsEmpty()
+    }
+    nameInput.addEventListener('input', showSavable)
+    window.pinList.list.onChange(showSavable)
+
     function openForm () {
       showForm(true)
       nameInput.value = ''
+      showSavable()
       nameInput.focus()
     }
 
@@ -109,7 +120,7 @@
 
     function saveFromForm () {
       const name = nameInput.value.trim()
-      if (!name) {
+      if (saveName.disabled) {
         return
       }
       const all = savedPresets()
@@ -126,6 +137,7 @@
       closeForm()
     }
 
+    showSavable()
     saveName.addEventListener('click', saveFromForm)
     cancelName.addEventListener('click', closeForm)
     nameInput.addEventListener('keydown', (e) => {
@@ -146,10 +158,20 @@
     // Whether the line is a delete's, which goes when the list closes and so cannot be reached by Tab: Ctrl+Z in the preset field undoes it.
     let clearOnListClose = false
 
-    function showUndo (message, label, action, { untilListCloses = false } = {}) {
+    // Whether the line is Unpin all's, which would be stale once something is pinned again.
+    let clearOnPin = false
+
+    function showUndo (message, label, action, { untilListCloses = false, untilPinned = false } = {}) {
       undoRow.show(message, label, action)
       clearOnListClose = untilListCloses
+      clearOnPin = untilPinned
     }
+    window.pinList.list.onChange(() => {
+      if (clearOnPin && window.pinList.list.length) {
+        clearOnPin = false
+        undoRow.clear()
+      }
+    })
 
     function toggleStar (preset) {
       const starred = starredKeys()

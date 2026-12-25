@@ -13,7 +13,6 @@
       list, none,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])
     ])
-    engine.ignoreChangesIn(dialog)
 
     const boxes = () => [...list.querySelectorAll('input')]
     const write = () => engine.setTabSet(boxes().filter((box) => box.checked).map((box) => box.value))

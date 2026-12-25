@@ -20,6 +20,11 @@
   const refusalOf = (changes, side, change) => changes.sides[side][kindOf(change)]
 
   onDeskReady(({ cards }) => {
+    // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it;
+    // `show` still says why nothing can change, for a New grid whose save failed and left the page up.
+    if (engine.getSizeChanges().unavailable !== null) {
+      return
+    }
     const size = el('div', { class: 'ui-size-board' })
     const status = el('p', { class: 'ui-size-note', role: 'status' })
     const buttons = []
@@ -39,8 +44,7 @@
       el('div', { class: 'ui-size-grid' }, [sideGroup('top'), sideGroup('left'), size, sideGroup('right'), sideGroup('bottom')]),
       status
     ])
-    engine.ignoreChangesIn(dialog)
-    document.body.append(dialog)
+    document.querySelector('.ui-root').append(dialog)
 
     function show (message = '') {
       const changes = engine.getSizeChanges()
@@ -65,13 +69,11 @@
     }
 
     // An icon, so the Board card's header keeps room for its tool name.
-    const { unavailable } = engine.getSizeChanges()
-    const open = iconButton(ICON, unavailable ? `${TITLE}: ${unavailable}` : TITLE, () => {
+    const open = iconButton(ICON, TITLE, () => {
       show()
       dialog.open = true
     })
     open.node.classList.add('ui-change-size')
-    open.node.toggleAttribute('data-refused', unavailable !== null)
-    cards.board.head.querySelector('h2').after(open.node)
+    cards.board.head.prepend(open.node)
   })
 })()

@@ -79,11 +79,14 @@
       relayout()
     })
 
+    // With one pin there is nothing to cycle, so Tab is the browser's and moves the focus.
+    const stepKeys = () => STEP_KEYS.filter((key) => key !== 'Tab' || list.length > 1)
+
     window.uiKeys.describe('Tools', () => (list.length
       ? [
-          { keys: STEP_KEYS.join(', '), text: 'Next pinned tool' },
-          { keys: STEP_KEYS.map((key) => `Shift+${key}`).join(', '), text: 'Previous pinned tool' },
-          { keys: 'Wheel anywhere without a scroll bar', text: 'Down steps the pins like Tab, up like Shift+Tab' },
+          { keys: stepKeys().join(', '), text: 'Next pinned tool' },
+          { keys: stepKeys().map((key) => `Shift+${key}`).join(', '), text: 'Previous pinned tool' },
+          { keys: 'Wheel anywhere without a scroll bar', text: 'Down steps forward through the pins, up goes back' },
           {
             keys: SHORTCUT_LABELS.join(' '),
             text: `Jump to pinned tool 1 to ${SHORTCUT_LABELS.length}, except in Number mode`,
@@ -109,14 +112,14 @@
       applyPin(() => list.stepFrom(delta, engine.getTool()))
     }
 
-    // Enter does what Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
+    // Enter steps the pins as Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
     // gives Enter to the button before this runs. With no pins neither key is ours, so the browser keeps them.
     window.uiKeys.add((e) => {
       if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey) {
         return
       }
       if (STEP_KEYS.includes(e.key)) {
-        if (!list.length) {
+        if (!list.length || !stepKeys().includes(e.key)) {
           return 'browser'
         }
         e.preventDefault()
@@ -135,7 +138,7 @@
       }
     })
 
-    // The wheel anywhere on the page: down is Tab and up is Shift+Tab, and the page does not scroll under it. Where the pointer is over
+    // The wheel anywhere on the page: down steps forward through the pins and up goes back, and the page does not scroll under it. Where the pointer is over
     // an element that can scroll, or inside one, the wheel is the page's, so the Rules card, a long list and a board zoomed past its
     // card keep scrolling, and keep doing so at the end of their scroll. The body is `overflow: hidden`, so the page itself never scrolls.
     const wheel = createWheel()
@@ -174,7 +177,7 @@
     }
 
     const unpinAll = iconButton(UNPIN_ALL_ICON, 'Unpin all', () => {
-      list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo))
+      list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo, { untilPinned: true }))
     })
     unpinAll.node.classList.add('ui-unpin-all')
     // Assistive tech reads the words in the icon's place, and so does the tooltip, which has the line when it is cut.
@@ -186,8 +189,9 @@
       hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
     cards.pins.head.append(hint, unpinAll.node)
 
-    // A picture of where the pins will go, one per shortcut key a pin has not taken: nothing to click, and nothing for assistive tech.
-    const emptySlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' }, [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? ''])])
+    // A picture of where the next pin will go, with the shortcut key it will take: nothing to click, and nothing for assistive tech.
+    const nextSlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' },
+      [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? '']), el('span', { class: 'ui-slot-text' }, ['Next pin goes here'])])
 
     let dragged = null
 
@@ -196,7 +200,7 @@
     const dropLine = el('div', { class: 'ui-drop-line is-pin', 'aria-hidden': 'true' })
     const hideDropLine = () => dropLine.remove()
 
-    // The line goes when the pointer is over no chip: a gap, an empty slot, or off the strip, where a release drops nothing. A chip's own
+    // The line goes when the pointer is over no chip: a gap, the Next pin slot, or off the strip, where a release drops nothing. A chip's own
     // handler, which runs first, has placed the line for a pointer over a chip. `dragenter` and `dragover` both come, as for a chip.
     const overNoChip = (e) => {
       if (dragged && !e.target.closest?.('.ui-chip')) {
@@ -432,9 +436,7 @@
       unpinAll.node.hidden = !list.length
       hint.hidden = list.length > 0
       chips = pins.map((pin, i) => chip(pin, i, i === index))
-      // Empty slots fill the keys the pins have not taken, so the card's height does not jump with the first pin (#716).
-      const emptySlots = SHORTCUT_LABELS.slice(chips.length).map((_, i) => emptySlot(chips.length + i))
-      strip.replaceChildren(...chips, ...emptySlots)
+      strip.replaceChildren(...chips, ...(chips.length < SHORTCUT_LABELS.length ? [nextSlot(chips.length)] : []))
       paintBoard(index >= 0 ? paintOf(pins[index]) : null)
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }

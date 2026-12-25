@@ -1,7 +1,7 @@
 // Each action is one step that leaves the mouse up, no key held and no list or dialog open, so a shrunk list reads as plain
 // steps and replays from its numbers. A list names its puzzle first, so its path replays on the same one.
 import fc from 'fast-check'
-import { cardBar, CARDS, columnBar, dragCardBar, dragColumnBar, liftCard, moveCard, readDeskInPage } from '../desk-layout.mjs'
+import { cardBar, CARDS, columnBar, dragCardBar, dragColumnBar, headPoint, liftCard, moveCard, readDeskInPage } from '../desk-layout.mjs'
 import { DRAG_REACH, pointsInPage } from '../fuzz.mjs'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, closeSettings, openCardsMenu, openSettings, showSection, waitForDesk } from '../page.mjs'
 import { choosePreset, closed, openList, pinnedCard, presetField, presetList, saveButton, savePreset } from '../pin-card.mjs'
@@ -124,10 +124,7 @@ const inOpenCard = (name, run) => async (page, arg) => {
 }
 
 async function headingCentre (page, name) {
-  const section = card(page, name)
-  if (!await section.isVisible()) return null
-  const box = await heading(page, name).boundingBox()
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  return await card(page, name).isVisible() ? headPoint(page, name) : null
 }
 
 async function mouseDrag (page, from, dx, dy, midway) {

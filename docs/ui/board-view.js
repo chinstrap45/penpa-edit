@@ -893,7 +893,7 @@
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
     pickLine = el('span', { class: 'ui-pick-line', role: 'status', hidden: '' })
-    body.previousElementSibling.querySelector('h2').after(pickLine)
+    body.previousElementSibling.prepend(pickLine)
     guardGutterBands()
     window.addEventListener('keydown', () => { isKeyboardInput = true }, true)
     window.addEventListener('pointerdown', () => { isKeyboardInput = false }, true)

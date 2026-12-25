@@ -345,7 +345,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
 
-.ui-card-board { outline: 5px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
+.ui-card-board { outline: 2px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
 @media (prefers-reduced-motion: no-preference) {
     .ui-root { --ui-colour-ease: 120ms; }
     .ui-card-board { transition: outline-color var(--ui-colour-ease); }
@@ -361,7 +361,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
 /* Recent is as tall as its chips, so its body has no minimum of its own. */
 .ui-card-recent .ui-body { min-height: 0; }
-/* An empty slot is as tall as a chip: the room the desk reserves under Pinned is measured off whichever the strip holds. */
+/* The Next pin slot is as tall as a chip, so the row it shares does not move with it. */
+/* `contain` keeps its words out of the strip's max-content columns, which pins.js measures a pin's name in. */
 .ui-chip, .ui-slot { min-height: calc(35px * var(--ui-text-scale)); border: 1px solid transparent; }
 .ui-chip { display: flex; align-items: stretch; min-width: 0; overflow: hidden; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 500; border: 1px solid oklch(0.8703 0.0184 89.37); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: var(--ui-chip-ink); white-space: nowrap; user-select: none; }
 .ui-recent .ui-chip { --ui-pin-colour: var(--ui-neutral-colour); }
@@ -369,8 +370,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-chip.is-current, .ui-tool-name { --ui-ring-colour: var(--ui-pin-ring, var(--ui-pin-colour)); border: 1px solid var(--ui-ring-colour); box-shadow: inset 0 0 0 1px var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 10%, oklch(1 0 0)); }
 .ui-chip button { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
 .ui-chip[draggable="true"] { cursor: grab; }
-.ui-slot { display: flex; overflow: hidden; border: 1px dashed oklch(0.82 0.018 90); border-radius: var(--ui-radius-m); }
-.ui-slot .ui-chip-num { background: oklch(0.93 0.01 90); color: oklch(0.48 0.015 90); }
+.ui-slot { --ui-slot-ink: oklch(0.48 0.015 90); contain: inline-size; display: flex; overflow: hidden; border: 1px dashed oklch(0.82 0.018 90); border-radius: var(--ui-radius-m); }
+.ui-slot .ui-chip-num { background: oklch(0.93 0.01 90); color: var(--ui-slot-ink); }
+.ui-slot-text { align-self: center; padding: 3px 4px 3px 0; color: var(--ui-slot-ink); font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); line-height: 1.15; }
 .ui-chip-main { display: flex; flex: 1; align-items: center; min-width: 0; padding: 0 4px 0 10px; text-align: left; }
 .ui-chip-main:has(.ui-chip-num) { padding-left: 0; }
 /* One width, lettered or blank, so the labels line up. */
@@ -476,8 +478,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, var(--ui-chip-ground)); }
 /* A white ring, so a style dot still shows on the dark label. */
 .ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
-.ui-dark .ui-slot { border-color: oklch(0.42 0.022 264); }
-.ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); color: oklch(0.72 0.015 264); }
+.ui-dark .ui-slot { --ui-slot-ink: oklch(0.72 0.015 264); border-color: oklch(0.42 0.022 264); }
+.ui-dark .ui-slot .ui-chip-num { background: oklch(0.29 0.015 264); }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
@@ -620,10 +622,10 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-size-side { display: flex; gap: 4px; }
 .ui-size-left, .ui-size-right { flex-direction: column-reverse; }
 /* A refused button stays pressable, to say why. */
-:is(.ui-size-side wa-button, .ui-change-size)[data-refused] { opacity: .45; }
+.ui-size-side wa-button[data-refused] { opacity: .45; }
 .ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
-.wa-dark .ui-size-board { border-color: #a9b0bd; background: #23262d; color: #e6e8ec; }
-.wa-dark .ui-size-note { color: #a9b0bd; }
+.ui-dark .ui-size-board { border-color: oklch(0.7554 0.0208 263.3); background: oklch(0.268 0.0147 264.3); color: oklch(0.9301 0.0057 264.5); }
+.ui-dark .ui-size-note { color: oklch(0.7554 0.0208 263.3); }
 .ui-help-sheet { --width: 44rem; }
 .ui-help-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
 .ui-help-tips { flex: 1; display: grid; gap: 8px; margin: 0; padding-left: 1.2em; }

@@ -165,14 +165,14 @@ describe('a Pinned chip', () => {
   })
 
   for (const [size, scale] of TEXT_SCALES) {
-    it(`has the same least height as every chip and empty slot at text scale ${scale}`, async () => {
+    it(`has the same least height as every chip and the Next pin slot at text scale ${scale}`, async () => {
       await onFreshDesk(size, async (page) => {
         const heights = () => page.evaluate(() => [...document.querySelectorAll('.ui-pins > *')].map((node) => node.offsetHeight))
         const least = CHIP_MIN_HEIGHT_PX * scale + CHIP_BORDERS_PX
         await pin(page, [])
-        assert.deepEqual(await heights(), Array(6).fill(least), 'the empty slots')
+        assert.deepEqual(await heights(), [least], 'the Next pin slot')
         await pin(page, [tool('surface'), SIX_WITH_MODE[1]])
-        assert.deepEqual(await heights(), Array(6).fill(least), 'a one-line chip, a two-line one and four empty slots')
+        assert.deepEqual(await heights(), Array(3).fill(least), 'a one-line chip, a two-line one and the slot')
       })
     })
   }

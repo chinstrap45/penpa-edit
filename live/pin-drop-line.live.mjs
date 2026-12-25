@@ -72,7 +72,7 @@ describe('the drop line of a dragged Pinned chip', () => {
     assert.deepEqual(await pinChipTexts(page), before)
   }))
 
-  it('goes over a gap between chips and over an empty slot, where a release drops nothing', inPinnedPage(async (page) => {
+  it('goes over a gap between chips and over the Next pin slot, where a release drops nothing', inPinnedPage(async (page) => {
     const first = await pinChips(page).nth(0).boundingBox()
     const second = await pinChips(page).nth(1).boundingBox()
     const slot = await pinnedCard(page).locator('.ui-slot').first().boundingBox()
@@ -83,7 +83,7 @@ describe('the drop line of a dragged Pinned chip', () => {
     await page.mouse.move(first.x + 4, first.y + first.height / 2, { steps: 3 })
     await lineIs(page, (box) => box !== null, 'a line over a chip again')
     await page.mouse.move(slot.x + slot.width / 2, slot.y + slot.height / 2, { steps: 3 })
-    await lineIs(page, (box) => box === null, 'over an empty slot')
+    await lineIs(page, (box) => box === null, 'over the slot')
     await page.mouse.up()
   }))
 
