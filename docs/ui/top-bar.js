@@ -146,6 +146,7 @@
     const moreMenu = el('wa-dropdown', { class: 'ui-trial-more', placement: 'bottom-end' }, [moreButton, ...moreItems.map((item) => item.node)])
     moreMenu.addEventListener('wa-select', (e) => moreItems.find((item) => item.node === e.detail.item).run())
     const trialBox = el('div', { class: 'ui-trial', role: 'group', 'aria-label': 'Trial' }, [trialDepth, keep.node, discard.node, allButtons, moreMenu])
+    trialBox.hidden = true
     const trialButtons = [tryButton.node, keep.node, discard.node, keepAll.node, discardAll.node, moreButton, ...moreItems.map((item) => item.node)]
 
     function keepStages (count) {
@@ -160,6 +161,19 @@
         engine.undoTo(start)
       }
       renderHistory()
+    }
+
+    // The strip takes its height from the Board's body and the grid slides down. Only a board that would then have to
+    // scroll is fitted again, and once the strip goes it gets its size back. A zoom is the solver's, and stays.
+    function showStrip (shown) {
+      if (shown !== trialBox.hidden) {
+        return
+      }
+      trialBox.hidden = !shown
+      const { body } = cards.board
+      if (window.boardView.zoomedCellPx() === null && (!shown || body.scrollHeight > body.clientHeight)) {
+        window.boardView.fitBoard()
+      }
     }
 
     const restartButton = iconButton(ICONS.restart, 'Restart', () => { restartDialog.open = true })
@@ -329,7 +343,7 @@
       const { covered } = engine.getTimer()
       undo.node.toggleAttribute('disabled', !canUndo || covered)
       redo.node.toggleAttribute('disabled', !canRedo || covered)
-      trialBox.hidden = !trial.depth
+      showStrip(Boolean(trial.depth))
       allButtons.hidden = moreMenu.hidden = trial.depth < 2
       const depthText = `Trial ${trial.depth}`
       if (trialDepth.textContent !== depthText) {

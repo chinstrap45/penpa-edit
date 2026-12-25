@@ -77,6 +77,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
 .ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
+/* Icons grow with the text (#946). */
+.ui-root .ui-icon-button svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
 .ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .5em; }
 .ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
@@ -107,8 +109,6 @@ wa-tooltip kbd { margin-left: 4px; }
 }
 /* Scrolls only once the tool cards, with the reading cards at their least, are taller than the desk. */
 .ui-column { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
-.ui-column-left { min-width: var(--ui-left-min-width); }
-.ui-column-right { min-width: var(--ui-right-min-width); }
 /* A thin strip with a grip mark, in the gap between a side column and the Board or between two cards of a column; the
    whole gap takes the pointer. */
 :root { --ui-split-line: oklch(0.8 0.018 90); --ui-split-grip: oklch(0.53 0.022 90); }
@@ -125,6 +125,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-bar::after { width: 36px; height: 4px; }
 /* Under a folded card, or with only folded cards below, there is no height to set. */
 .ui-card-bar.is-still { visibility: hidden; }
+.ui-resize-bar.is-still { visibility: hidden; }
 .ui-column:not(:has(> .ui-card:not([hidden]))) { display: none; }
 /* Each side card is as tall as its content or the height its bar set (desk.js), and the bottom shown one takes the rest of
    its column. Short of room, Rules and Mouse give and scroll inside, Rules first and down to 55% of the column (Chris,
@@ -272,10 +273,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-mode { font-size: .86em; opacity: .72; }
 
 /* The current pin's chip, 24px tall in the 28px header; a tool that is not pinned has the neutral colour and no keycap tab. */
-.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); --ui-pin-ink: var(--ui-tool-ink, oklch(1 0 0)); --ui-pin-ring: var(--ui-tool-ring, var(--ui-pin-colour)); display: flex; align-items: center; box-sizing: border-box; height: 24px; margin-left: auto; padding-right: 10px; font-size: var(--ui-text-m); line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
+.ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); --ui-pin-ink: var(--ui-tool-ink, oklch(1 0 0)); --ui-pin-ring: var(--ui-tool-ring, var(--ui-pin-colour)); display: flex; align-items: center; box-sizing: border-box; height: calc(24px * var(--ui-text-scale)); margin-left: auto; padding-right: 10px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
     /* One line with the whole name as its tooltip, so a long name never makes the header taller. */
     min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: var(--ui-radius-m); }
-.ui-tool-name > .ui-chip-num { width: 24px; font-size: var(--ui-text-s); }
+.ui-tool-name > .ui-chip-num { width: calc(24px * var(--ui-text-scale)); font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-tool-name > .ui-chip-num[hidden] + .ui-tool-mark { margin-left: 10px; }
 .ui-tool-mark { display: flex; flex: none; align-items: center; }
 .ui-tool-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -681,10 +682,14 @@ body { overflow: hidden; }
 .boot-link .boot > * { display: block; }
 .boot-bar { left: 0; right: 0; top: 0; height: var(--ui-bar-height); background: var(--ui-bar-fill); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 .boot-card { border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-l); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-card-fill) 28px); }
-.boot-card[data-card="mouse"] { left: 14px; top: 72px; bottom: 12px; width: 19%; }
-.boot-card[data-card="board"] { left: calc(19% + 26px); right: calc(30% + 26px); top: 70px; bottom: 12px; background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }
-.boot-card[data-card="pins"] { right: 14px; top: 72px; width: 30%; height: 112px; }
-.boot-card[data-card="mode"] { right: 14px; top: 318px; width: 30%; height: 188px; }
+/* The docked desk's default shape at text scale 1: desk.js's margins and card gap, the left column at its measured width, the
+   right at its measured least, Pinned with two rows of slots and Mode down to the bottom. */
+.boot { --boot-left: 260px; --boot-right: 370px; --boot-top: calc(var(--ui-bar-height) + 12px); --boot-pins: 166px; }
+@media (width < 1200px) { .boot { --boot-left: 205px; --boot-right: 290px; } }
+.boot-card[data-card="mouse"] { left: 14px; top: var(--boot-top); bottom: 12px; width: var(--boot-left); }
+.boot-card[data-card="board"] { left: calc(var(--boot-left) + 28px); right: calc(var(--boot-right) + 28px); top: var(--boot-top); bottom: 12px; background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }
+.boot-card[data-card="pins"] { right: 14px; top: var(--boot-top); width: var(--boot-right); height: var(--boot-pins); }
+.boot-card[data-card="mode"] { right: 14px; top: calc(var(--boot-top) + var(--boot-pins) + 10px); bottom: 12px; width: var(--boot-right); }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
 /* The kept-puzzle lists (Saved puzzles, Unsolved puzzles), and the Setter page's message under the bar. */
@@ -774,9 +779,10 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-coordinates-action:disabled { border-style: dashed; opacity: .5; cursor: not-allowed; }
 .ui-coordinates-why { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
 .ui-dark .ui-coordinates-picks { border-top-color: var(--ui-dark-edge); }
-/* Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
+/* The pick line all but keeps its width: the tool's name, with its tooltip, is cut first (#946).
+   Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
-.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ui-head .ui-pick-line { flex: 0 0.01 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-head .ui-pick-line[hidden] { display: none; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }

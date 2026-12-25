@@ -470,7 +470,7 @@ describe('the desk on a laptop screen', () => {
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    await page.setViewportSize({ width: 800, height: 720 })
+    await page.setViewportSize({ width: 750, height: 720 })
     const read = await deskSettled(page)
     assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')

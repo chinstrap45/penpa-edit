@@ -13,7 +13,7 @@ const browser = useBrowser()
 const SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]
 const LAPTOP = SIZES[1]
 // desk.js's text scale at each of those two.
-const TEXT_SCALES = [[LAPTOP, 1], [SIZES[3], TEXT_SCALE_MAX]]
+const TEXT_SCALES = [[LAPTOP, 1], [{ width: 3840, height: 2160 }, TEXT_SCALE_MAX]]
 // desk.css's least height of a chip, its two 1px borders outside it.
 const CHIP_MIN_HEIGHT_PX = 40
 const CHIP_BORDERS_PX = 2

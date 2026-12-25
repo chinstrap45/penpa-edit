@@ -44,14 +44,22 @@ export const BAR_PADDING_PX = 14
 export const CARD_PADDING_PX = 8
 // desk.js's widest a measure or a scaled hand-set width makes a side column.
 export const SIDE_COLUMN_MAX_PX = 640
-// desk.js's least width of each side column and of the Board, and its unmeasured right column.
+// desk.js's least width of each side column and of the Board, and its unmeasured right column. A window narrower than
+// NARROW_WINDOW_PX has the `_NARROW_` ones.
+export const NARROW_WINDOW_PX = 1200
 export const LEFT_COLUMN_MIN_PX = 260
 export const RIGHT_COLUMN_MIN_PX = 280
+export const LEFT_COLUMN_NARROW_MIN_PX = 200
+export const RIGHT_COLUMN_NARROW_MIN_PX = 260
+// desk.js's width of a column whose shown cards are all folded, at text scale 1.
+export const FOLDED_COLUMN_PX = 150
 export const BOARD_MIN_PX = 240
 export const RIGHT_COLUMN_UNMEASURED_PX = 410
-// desk.js's least measured right column at text scale 1, and its greatest text scale (reached at 2560x1440).
+// desk.js's least measured right column at text scale 1 (the `_NARROW_` one in a narrow window), and its greatest text scale
+// (reached at 3840x2160).
 export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
-export const TEXT_SCALE_MAX = 1.5
+export const RIGHT_COLUMN_NARROW_MEASURED_MIN_PX = 290
+export const TEXT_SCALE_MAX = 2.25
 
 // Each way a desk read by `readDeskInPage` is not docked: its shown columns and the Board side by side across it, each
 // column's shown cards in order down it, one gap apart.

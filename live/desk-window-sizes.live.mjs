@@ -5,7 +5,7 @@
 // Nightly tier (#973); one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
+import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, readDeskInPage, RIGHT_COLUMN_NARROW_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
 import { itShowsWholeBoard, readBoard, TYPICAL_WINDOW } from './sweep-cases.mjs'
@@ -64,8 +64,8 @@ describe('the desk on a fresh load at set window sizes', () => {
   it('keeps each side column at its least width, the right one at the uncut Pinned width, beside a grid that leaves blank at 1080x1920', async () => {
     const page = await open(TALL_NARROW, TALL_GRID_PUZZLE)
     const { cards, body, grid } = await readBoard(page)
-    assert.ok(Math.abs(cards.Mouse.w - LEFT_COLUMN_MIN_PX) <= SLACK_PX, `the left column is ${cards.Mouse.w}px wide`)
-    const least = Math.max(RIGHT_COLUMN_MEASURED_MIN_PX, await uncutPinned(page))
+    assert.ok(Math.abs(cards.Mouse.w - LEFT_COLUMN_NARROW_MIN_PX) <= SLACK_PX, `the left column is ${cards.Mouse.w}px wide`)
+    const least = Math.max(RIGHT_COLUMN_NARROW_MEASURED_MIN_PX, await uncutPinned(page))
     assert.ok(Math.abs(cards.Pinned.w - least) <= SLACK_PX, `the right column is ${cards.Pinned.w}px wide, not ${least}`)
     assert.ok(body.w - grid.w > 2 * CARD_PADDING_PX + 2 * SLACK_PX, `the Board keeps the width its grid cannot use: ${JSON.stringify([body, grid])}`)
   })

@@ -3,7 +3,7 @@
 // board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
+import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { FRAMED_GRID_LINK } from './framed-grid-link.mjs'
 import { SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openCoordinatesMenu, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
@@ -714,6 +714,14 @@ describe('Pick range, the labelled cells (#697)', () => {
         afterSizeButton: Boolean(head.querySelector('.ui-change-size').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(line.compareDocumentPosition(head.querySelector('.ui-zoom')) & Node.DOCUMENT_POSITION_FOLLOWING),
         insideHead: box.top >= head.getBoundingClientRect().top && box.bottom <= head.getBoundingClientRect().bottom
       }
+    })
+
+    it('is read whole at 1024 x 768, its Escape included, the tool\'s name giving way (#946)', async () => {
+      const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, { served: true, look: 'new', storage: ON, contextOptions: { viewport: { width: 1024, height: 768 } } })
+      await startRange(page)
+      const { text, cut, overlaps } = await lineOf(page)
+      assert.deepEqual({ text: text.endsWith('Escape'), cut, overlaps }, { text: true, cut: false, overlaps: [] })
+      await context.close()
     })
 
     it('fits the header at 1366 x 768 with the add-rows icon, the Surface button and the zoom group, wrapping nothing and covering no control', async () => {

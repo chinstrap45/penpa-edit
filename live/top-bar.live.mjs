@@ -6,7 +6,7 @@ import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CE
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { BAR_PADDING_PX, outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
+import { BAR_PADDING_PX, outside, overlapping, readBarInPage, steady, TEXT_SCALE_MAX, tryTwice } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -707,7 +707,35 @@ describe('the trial strip (#942)', () => {
     })
   }
 
+  // The drawn board's height and how far the Board card's body scrolls.
+  const boardInPage = () => {
+    const body = document.querySelector('.ui-card-board .ui-body')
+    return { height: body.firstElementChild.offsetHeight, scrolls: body.scrollHeight - body.clientHeight }
+  }
+
+  it('never makes a board fitted to the card\'s height scroll, and gives its size back when the trial ends', async (t) => {
+    const { context, page } = await openSolve({ contextOptions: { viewport: LAPTOP } })
+    t.after(() => context.close())
+    const before = await steady(page, boardInPage)
+    assert.equal(before.scrolls, 0, 'it starts with no scroll (the premise)')
+    await button(page, 'Try').click()
+    const during = await steady(page, boardInPage)
+    assert.deepEqual([during.scrolls, during.height < before.height], [0, true])
+    await button(page, 'Discard').click()
+    await settleTo(async () => (await steady(page, boardInPage)).height, before.height, 'the size it had')
+  })
+
   const NARROW_WINDOW = { width: 1024, height: 768 }
+
+  it('only slides the grid where the board has height to spare', async (t) => {
+    const { context, page } = await openSolve({ contextOptions: { viewport: NARROW_WINDOW } })
+    t.after(() => context.close())
+    const top = () => page.evaluate(() => document.querySelector('.ui-card-board .ui-body').firstElementChild.getBoundingClientRect().top)
+    const [before, at] = [await steady(page, boardInPage), await top()]
+    await button(page, 'Try').click()
+    assert.deepEqual(await steady(page, boardInPage), before)
+    assert.equal(await top() > at, true, 'the grid has moved down')
+  })
 
   // Each shown control of the strip, and whether it lies inside it.
   const stripInPage = () => {
@@ -787,10 +815,10 @@ describe('the top bar and the card headers on a big screen', () => {
       const big = await open(UHD, theme)
       t.after(() => big.context.close())
       const at1 = await sizes(small.page)
-      const at15 = await sizes(big.page)
+      const atMax = await sizes(big.page)
       assert.deepEqual({ bar: at1.bar, title: at1.title, head: at1.head, headHeight: at1.headHeight, button: at1.button }, { bar: 60, title: 22, head: 11, headHeight: 28, button: 38 })
       for (const key of ['bar', 'title', 'head', 'headHeight', 'button']) {
-        assert.equal(at15[key], at1[key] * 1.5, `${key} at 3840x2160 is 1.5 times its size at 1366x768`)
+        assert.equal(Math.abs(atMax[key] - at1[key] * TEXT_SCALE_MAX) <= 1, true, `${key} at 3840x2160 is ${TEXT_SCALE_MAX} times its size at 1366x768`)
       }
     })
   }
@@ -815,13 +843,13 @@ describe('the top bar and the card headers on a big screen', () => {
         })
       }
       const at1 = await trialSizes(small.page)
-      const at15 = await trialSizes(big.page)
-      assert.equal(at15.box.bottom - at15.box.top, (at1.box.bottom - at1.box.top) * 1.5, 'the strip is 1.5 times as tall')
-      assert.equal(at15.depth, at1.depth * 1.5, 'its depth label\'s text is 1.5 times as big')
-      assert.deepEqual(at15.buttons.map((b) => b.text), ['Keep', 'Discard'])
-      for (const button of at15.buttons) {
-        assert.ok(button.top >= at15.box.top && button.bottom <= at15.box.bottom && button.right <= at15.box.right,
-          `${button.text} is inside the strip: ${JSON.stringify([button, at15.box])}`)
+      const atMax = await trialSizes(big.page)
+      assert.equal(atMax.box.bottom - atMax.box.top, Math.round((at1.box.bottom - at1.box.top) * TEXT_SCALE_MAX), 'the strip grows with the text scale')
+      assert.equal(atMax.depth, at1.depth * TEXT_SCALE_MAX, 'and its depth label\'s text')
+      assert.deepEqual(atMax.buttons.map((b) => b.text), ['Keep', 'Discard'])
+      for (const button of atMax.buttons) {
+        assert.ok(button.top >= atMax.box.top && button.bottom <= atMax.box.bottom && button.right <= atMax.box.right,
+          `${button.text} is inside the strip: ${JSON.stringify([button, atMax.box])}`)
       }
     })
   }
@@ -854,20 +882,20 @@ describe('the top bar and the card headers on a big screen', () => {
       t.after(() => big.context.close())
       await small.page.locator('.ui-picker-row > .ui-pin-toggle').waitFor()
       const at1 = await bodyControlSizes(small.page)
-      const at15 = await bodyControlSizes(big.page)
+      const atMax = await bodyControlSizes(big.page)
       const names = at1.controls.map((c) => c.name)
       for (const name of ['Save pins…', 'Save', 'Cancel', 'Preset name']) {
         assert.ok(names.includes(name), `${name} is among the controls measured: ${names}`)
       }
-      assert.deepEqual(at15.controls.map((c) => c.name), names, 'the same controls are on show at both sizes')
+      assert.deepEqual(atMax.controls.map((c) => c.name), names, 'the same controls are on show at both sizes')
       at1.controls.forEach((control, i) => {
-        assert.equal(at15.controls[i].fontSize, control.fontSize * 1.5, `${control.name}'s text at 3840x2160 is 1.5 times its size at 1366x768`)
+        assert.equal(atMax.controls[i].fontSize, control.fontSize * TEXT_SCALE_MAX, `${control.name}'s text at 3840x2160 is ${TEXT_SCALE_MAX} times its size at 1366x768`)
       })
       assert.ok(at1.pins.length >= 1, 'a pin icon is on show')
-      assert.equal(at15.pins.length, at1.pins.length, 'the same pins are on show at both sizes')
+      assert.equal(atMax.pins.length, at1.pins.length, 'the same pins are on show at both sizes')
       at1.pins.forEach((pin, i) => {
-        assert.equal(at15.pins[i].icon, pin.icon * 1.5, `pin icon ${i} is 1.5 times as wide`)
-        assert.ok(at15.pins[i].pin.height > pin.pin.height, `pin button ${i} is taller`)
+        assert.equal(atMax.pins[i].icon, pin.icon * TEXT_SCALE_MAX, `pin icon ${i} is ${TEXT_SCALE_MAX} times as wide`)
+        assert.ok(atMax.pins[i].pin.height > pin.pin.height, `pin button ${i} is taller`)
       })
     })
   }
