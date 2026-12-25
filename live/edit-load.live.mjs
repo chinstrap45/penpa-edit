@@ -79,6 +79,20 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(new Set(stored.map((entry) => entry.id)).size, 2, 'the puzzle open before stays as its own entry')
   })
 
+  // The cell size is part of a link, so one taken from the window would make the same puzz.link link share differently.
+  it('loads a puzz.link link at the same cell size in any window', async (t) => {
+    const linkAt = async (viewport) => {
+      const sized = await openPenpa(browser(), '', { edit: true, contextOptions: { viewport } })
+      t.after(() => sized.context.close())
+      await waitForDesk(sized.page)
+      await submitLink(sized.page, NURIKABE_IMPORT)
+      await sized.page.waitForEvent('load')
+      await waitForDesk(sized.page)
+      return sized.page.evaluate(() => engine.getLinks().solve.replace(/^[^#]*/, ''))
+    }
+    assert.equal(await linkAt({ width: 1920, height: 1200 }), await linkAt({ width: 1100, height: 700 }))
+  })
+
   const UNREADABLE = {
     nothing: '',
     'text that is no link': 'not a link at all',

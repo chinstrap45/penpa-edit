@@ -1184,7 +1184,9 @@
 
   // Imports a puzz.link-style link into the open board: null when it did, else the message of Penpa+'s popup.
   function puzzlinkImportFailure (link) {
-    return import_puzzlink(link) ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
+    // The board is built at the display size, which is part of the link: a fixed one keeps the same link the same.
+    const imported = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => import_puzzlink(link))
+    return imported ? null : takePenpaError() || 'Penpa+ could not import this puzz.link link.'
   }
 
   // Opens the puzzle `text` holds, or returns what is wrong with it and leaves the open puzzle.
@@ -1477,8 +1479,7 @@
     // Source the link, no answer check, the same for the same link), or `{ message }` with the page as it was.
     // MVP gap: imports with Penpa+'s `import_puzzlink`, reading the message of its popup, and writes the link with `pu.maketext_solve()`.
     importPuzzlink (link) {
-      // The board is built at the display size, which is part of the link: a fixed one keeps the same link the same.
-      const failure = withFields(UserSettings, { _displaysize: PUZZLINK_CELL_SIZE }, () => puzzlinkImportFailure(link))
+      const failure = puzzlinkImportFailure(link)
       if (failure !== null) {
         // The Paste page has no board to keep.
         return { message: withoutBoardNote(failure) }
