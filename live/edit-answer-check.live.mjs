@@ -1,5 +1,5 @@
 // The Setter page's Answer check card (#726, spec #723): on the desk by default, the layers drawn on the Solution layer ticked once for each
-// puzzle, the first time the card shows it with something drawn and no answer check, the One answer / Several answers switch, each ticked layer's options, the two warnings and "Check what is drawn". Driven by clicks; the solve
+// puzzle, the first time the card shows it with something drawn and no answer check, the One answer / Several answers switch, each ticked layer's options, the two warnings, the status line, the folded layer list and "Tick drawn layers". Driven by clicks; the solve
 // link the page writes is opened on `solve.html` and solved right and wrong.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
@@ -13,6 +13,16 @@ const browser = useBrowser()
 const NUMBER_CELL = 1
 const SHADED_CELL = 3
 const card = (page) => page.getByRole('region', { name: 'Answer check' })
+const foldOf = (page) => card(page).locator('details.ui-answer-layers')
+const status = (page) => card(page).locator('.ui-answer-status > span')
+const tickDrawn = (page) => card(page).getByRole('button', { name: 'Tick drawn layers' })
+const isUnfolded = (page) => foldOf(page).evaluate((node) => node.open)
+// Unfolds the layer list unless it is open already, as a new warning leaves it.
+async function openLayers (page) {
+  if (!await isUnfolded(page)) {
+    await card(page).locator('summary').click()
+  }
+}
 const layerBox = (page, name) => card(page).getByRole('checkbox', { name, exact: true })
 const optionBox = (page, name) => card(page).getByRole('checkbox', { name })
 const ticked = (page) => page.evaluate(() => engine.getAnswerCheck().ticked.slice().sort())
@@ -56,6 +66,7 @@ describe('the Setter page\'s Answer check card', () => {
     await closeCard()
     await drawAnswer(page, options)
     await openCard()
+    await openLayers(page)
   }
 
   // The solve link as the page writes it, opened on solve.html; the solver enters `digit` in the number cell, or shades the cell.
@@ -83,6 +94,7 @@ describe('the Setter page\'s Answer check card', () => {
     await setTool(page, { mode: 'symbol', submode: 'math' })
     await clickCell(page, NUMBER_CELL)
     await page.keyboard.press('1')
+    await openLayers(page)
     await layerBox(page, 'Maths signs').waitFor()
   })
 
@@ -95,6 +107,7 @@ describe('the Setter page\'s Answer check card', () => {
   it('ticks the drawn layers only once for a puzzle, so a setter\'s unticking stays through a reload', async () => {
     await drawAnswer(page, { shade: false })
     await settleTo(() => ticked(page), ['sol_number'])
+    await openLayers(page)
     await layerBox(page, 'Numbers').uncheck()
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await page.reload()
@@ -108,6 +121,7 @@ describe('the Setter page\'s Answer check card', () => {
     await drawAnswer(page)
     assert.deepEqual(await ticked(page), [], 'nothing is ticked while the card is closed')
     await openCard()
+    await openLayers(page)
     assert.equal(await layerBox(page, 'Shading').isChecked(), true)
     assert.equal(await layerBox(page, 'Numbers').isChecked(), true)
     assert.equal(await layerBox(page, 'Lines').isChecked(), false)
@@ -184,16 +198,81 @@ describe('the Setter page\'s Answer check card', () => {
     await drawAnswer(page, { shade: false })
     await page.evaluate(() => engine.setAnswerCheck({ ticked: ['sol_surface_exact'] }))
     await openCard()
+    await openLayers(page)
     assert.equal(await layerBox(page, 'Shading').isChecked(), true)
     assert.equal(await optionBox(page, 'Match exact colours').isChecked(), true)
     assert.deepEqual(await ticked(page), ['sol_surface_exact'], 'opening the card left the check as it was')
   })
 
-  it('resets the ticks to the drawn layers with Check what is drawn', async () => {
+  it('shows the status and the folded list on a blank puzzle, with no Tick button', async () => {
+    assert.equal(await status(page).textContent(), 'No answer check. Nothing drawn on the Solution layer yet.')
+    assert.equal(await card(page).locator('summary').textContent(), 'All layers (15)')
+    assert.equal(await isUnfolded(page), false)
+    assert.equal(await layerBox(page, 'Shading').isVisible(), false)
+    assert.equal(await tickDrawn(page).count(), 0)
+  })
+
+  it('shows Tick drawn layers once one layer is drawn, and it ticks that layer', async () => {
+    await drawAnswer(page, { shade: false })
+    await tickDrawn(page).waitFor()
+    await settleTo(() => ticked(page), ['sol_number'])
+    await openLayers(page)
+    await layerBox(page, 'Numbers').uncheck()
+    assert.equal(await status(page).textContent(), 'No answer check.')
+    await tickDrawn(page).click()
+    assert.deepEqual(await ticked(page), ['sol_number'])
+    assert.equal(await status(page).textContent(), 'Checks 1 layer.')
+  })
+
+  it('keeps the list open once the setter unfolds it, through a redraw of the card', async () => {
+    await openLayers(page)
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.equal(await isUnfolded(page), true)
+  })
+
+  it('opens the list for a new warning after the setter folded it', async () => {
+    await openLayers(page)
+    await card(page).locator('summary').click()
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked', { patient: true })
+    await drawAnswer(page, { number: false })
+    await settleTo(() => isUnfolded(page), true)
+  })
+
+  it('keeps the list folded over a warning the setter folded away', async () => {
+    await drawAnswerUnseen({ shade: false })
+    await layerBox(page, 'Numbers').uncheck()
+    assert.equal(await isUnfolded(page), true)
+    await card(page).locator('summary').click()
+    await layerBox(page, 'Numbers').waitFor({ state: 'hidden' })
+    await card(page).getByRole('button', { name: 'Several answers' }).click()
+    assert.equal(await isUnfolded(page), false, 'the warning stands and the list stays folded')
+    await tickDrawn(page).click()
+    assert.equal(await isUnfolded(page), false)
+  })
+
+  it('opens the list by itself when a drawn layer is left unticked', async () => {
+    await drawAnswer(page, { shade: false })
+    await settleTo(() => ticked(page), ['sol_number'], 'the layer drawn first was ticked', { patient: true })
+    assert.equal(await isUnfolded(page), false)
+    await drawAnswer(page, { number: false })
+    await settleTo(() => isUnfolded(page), true)
+  })
+
+  it('shows the whole folded card at 1366x768 on a blank puzzle', async () => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    const fits = () => card(page).evaluate((node) => {
+      const body = node.querySelector('.ui-body')
+      return body.scrollHeight <= body.clientHeight && node.getBoundingClientRect().bottom <= window.innerHeight
+    })
+    await settleTo(fits, true)
+  })
+
+  it('resets the ticks to the drawn layers with Tick drawn layers', async () => {
     await drawAnswerUnseen()
     await layerBox(page, 'Numbers').uncheck()
     await layerBox(page, 'Walls').check()
-    await card(page).getByRole('button', { name: 'Check what is drawn' }).click()
+    await tickDrawn(page).click()
     assert.deepEqual(await ticked(page), ['sol_number', 'sol_surface'])
   })
 
@@ -205,6 +284,7 @@ describe('the Setter page\'s Answer check card', () => {
     try {
       await waitForDesk(again.page)
       await card(again.page).waitFor()
+      await openLayers(again.page)
       assert.deepEqual(await ticked(again.page), ['sol_number'])
       assert.equal(await layerBox(again.page, 'Shading').isChecked(), false)
     } finally {
