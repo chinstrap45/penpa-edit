@@ -1211,6 +1211,8 @@ class Puzzle {
         for (let i of pu_qa) {
             // Translate redo/undo/replay buffer
             for (let commandstack of ['command_redo', 'command_undo', 'command_replay']) {
+                // caneff: copies, since a save tells a changed entry by identity (#978)
+                this[i][commandstack].__a = this[i][commandstack].__a.map(a => a && [...a]);
                 for (let a of this[i][commandstack].__a) {
                     if (a && a.length >= 4) {
                         // ['line', '25,39', ... ]

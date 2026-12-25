@@ -3,12 +3,9 @@
 // The Puzzle layers a history holds the stacks of: the ones general.js's largest_undo_group reads.
 const HISTORY_LAYERS = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
 
-// A puzzle's stacks as plain data, `{ layer: { stack: entries } }`, for a link made without them.
+// Puts back stacks kept as plain data, `{ layer: { stack: entries } }`, apart from the puzzle's link.
+// eslint-disable-next-line no-unused-vars -- a global engine_bridge.js and saved_puzzles.js read
 const PuzzleHistory = {
-  // Copied, so a later change cannot reach a write under way.
-  of: (stackNames) => Object.fromEntries(HISTORY_LAYERS.map((layer) =>
-    [layer, Object.fromEntries(stackNames.map((name) => [name, [...pu[layer][name].__a]]))])),
-
   restore (saved, stackNames) {
     // Every stack is checked before one is put back, so a damaged history leaves all of them as they are.
     const restored = HISTORY_LAYERS.flatMap((layer) => stackNames.map((name) => {
@@ -28,10 +25,118 @@ const PuzzleHistory = {
   }
 }
 
+// A saved puzzle's history is kept in chunks under keys of their own, so a save writes only what changed since the last one (#978).
+// The puzzle's own key holds the head `{ link, chunks: { 'layer.stack': [chunk id] }, stamp }`. A chunk is never rewritten: a changed one
+// gets a new id, the head is written after it, and only then is the old one removed, so a save cut short leaves the head before it whole.
+const HISTORY_CHUNK = 128
+const HistoryStore = (function () {
+  // Per key, what this page knows the head of `stamp` holds: each stack's entries and chunk ids. Another head is written afresh.
+  const known = new Map()
+  const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  // Holds the puzzle's key, so what removes a puzzle by its hash (Penpa+'s Clear all) removes its chunks too.
+  const chunkKey = (key, id) => `chinstrap-history-v1:${key}:${id}`
+  const idsOf = (head) => Object.values(head?.chunks ?? {}).flat()
+  // One at a time per key across tabs: a write removes chunks that a read or another write of the head before it would still want.
+  const locked = (key, job) => navigator.locks.request(`chinstrap-history-v1:${key}`, job)
+
+  // Best effort: a chunk left behind is named by no head, so nothing reads it.
+  async function removeChunks (key, ids) {
+    try {
+      await Promise.all(ids.map((id) => localforage.removeItem(chunkKey(key, id))))
+    } catch (err) {
+      console.warn('some stored undo history stays:', err)
+    }
+  }
+
+  return {
+    // Writes the head of `key` with `linkOf()` and the named stacks of the open puzzle. Entries are told apart by identity, so
+    // code that changes one in place must put a new one in its stack.
+    write: (key, stackNames, linkOf) => locked(key, async () => {
+      const head = await localforage.getItem(key)
+      const base = head?.stamp && known.get(key)?.stamp === head.stamp ? known.get(key).stacks : {}
+      // From here to the first write is one task, so the link and every stack are of one moment.
+      const next = { link: linkOf(), chunks: {}, stamp: newId() }
+      const changes = []
+      const chunks = []
+      for (const layer of HISTORY_LAYERS) {
+        for (const name of stackNames) {
+          const entries = pu[layer][name].__a
+          const stack = `${layer}.${name}`
+          const was = base[stack] ?? { entries: [], ids: [] }
+          let same = 0
+          while (same < entries.length && entries[same] === was.entries[same]) {
+            same++
+          }
+          const unchanged = same === entries.length && same === was.entries.length
+          const ids = was.ids.slice(0, unchanged ? was.ids.length : Math.floor(same / HISTORY_CHUNK))
+          for (let start = ids.length * HISTORY_CHUNK; start < entries.length; start += HISTORY_CHUNK) {
+            const id = newId()
+            ids.push(id)
+            chunks.push([id, entries.slice(start, start + HISTORY_CHUNK)])
+          }
+          next.chunks[stack] = ids
+          changes.push({ stack, was, same, added: entries.slice(same), ids })
+        }
+      }
+      try {
+        await Promise.all(chunks.map(([id, value]) => localforage.setItem(chunkKey(key, id), value)))
+        await localforage.setItem(key, next)
+      } catch (err) {
+        await removeChunks(key, chunks.map(([id]) => id))
+        throw err
+      }
+      known.set(key, {
+        stamp: next.stamp,
+        stacks: Object.fromEntries(changes.map(({ stack, was, same, added, ids }) => {
+          was.entries.length = same
+          for (const entry of added) {
+            was.entries.push(entry)
+          }
+          return [stack, { entries: was.entries, ids }]
+        }))
+      })
+      const kept = new Set(idsOf(next))
+      await removeChunks(key, idsOf(head).filter((id) => !kept.has(id)))
+    }),
+
+    // What is stored under `key`, its chunks put back as `{ link, history }`. Anything else comes back as it is: null, a link, or a
+    // `{ link, history }` stored whole.
+    read: (key) => locked(key, async () => {
+      const head = await localforage.getItem(key)
+      if (!head?.chunks) {
+        return head
+      }
+      const history = {}
+      const stacks = {}
+      for (const [stack, ids] of Object.entries(head.chunks)) {
+        const parts = await Promise.all(ids.map((id) => localforage.getItem(chunkKey(key, id))))
+        const [layer, name] = stack.split('.')
+        // A lost chunk leaves the stack no list, which PuzzleHistory.restore refuses.
+        const entries = parts.every(Array.isArray) ? parts.flat(1) : null
+        history[layer] ??= {}
+        history[layer][name] = entries
+        if (entries) {
+          stacks[stack] = { entries: [...entries], ids }
+        }
+      }
+      // The entries are the ones a restore puts on the stacks, so the first save after it writes only what changed.
+      known.set(key, { stamp: head.stamp, stacks })
+      return { link: head.link, history }
+    }),
+
+    remove: (key) => locked(key, async () => {
+      const head = await localforage.getItem(key)
+      await localforage.removeItem(key)
+      known.delete(key)
+      await removeChunks(key, idsOf(head))
+    })
+  }
+})()
+
 // A solve's saved link, the text Penpa+'s own save stores.
 const savedSolveLink = () => pu.maketext_duplicate() + '&l=solvedup'
 
-// The solve page's progress, `{ link, history }` under a key of ours: Penpa+'s own entry, the link alone, drops redo, and a link that
+// The solve page's progress, `{ link, history }` (HistoryStore) under a key of ours: Penpa+'s own entry, the link alone, drops redo, and a link that
 // carries the history costs several ms per 1,000 entries to make. `hash` is PenpaProgress.getHash's, whose "penpa" lets Penpa+'s
 // Clear all remove ours too.
 const SolveProgress = {
@@ -39,25 +144,24 @@ const SolveProgress = {
   key: (hash) => `chinstrap-solve-progress-v1:${hash}`,
   // Null when there is none.
   async read (hash) {
-    return (await PenpaProgress.canSaveProgress()) ? localforage.getItem(this.key(hash)) : null
+    return (await PenpaProgress.canSaveProgress()) ? HistoryStore.read(this.key(hash)) : null
   },
   async remove (hash) {
     if (await PenpaProgress.canSaveProgress()) {
-      await localforage.removeItem(this.key(hash))
+      await HistoryStore.remove(this.key(hash))
     }
   },
-  async write (hash) {
-    const stacks = HISTORY_LAYERS.flatMap((layer) => this.stacks.map((name) => pu[layer][name]))
-    const history = PuzzleHistory.of(this.stacks)
-    const entries = stacks.map((stack) => stack.__a)
-    let link
-    try {
-      stacks.forEach((stack) => { stack.__a = [] })
-      link = savedSolveLink()
-    } finally {
-      stacks.forEach((stack, i) => { stack.__a = entries[i] })
-    }
-    await localforage.setItem(this.key(hash), { link, history })
+  write (hash) {
+    return HistoryStore.write(this.key(hash), this.stacks, () => {
+      const stacks = HISTORY_LAYERS.flatMap((layer) => this.stacks.map((name) => pu[layer][name]))
+      const entries = stacks.map((stack) => stack.__a)
+      try {
+        stacks.forEach((stack) => { stack.__a = [] })
+        return savedSolveLink()
+      } finally {
+        stacks.forEach((stack, i) => { stack.__a = entries[i] })
+      }
+    })
   }
 }
 
@@ -188,7 +292,7 @@ const UnsolvedPuzzles = (function () {
       const entry = (await readIndex()).find((kept) => kept.hash === hash)
       const held = {
         thumbnail: await localforage.getItem(UNSOLVED_THUMB_KEY(hash)),
-        progress: await localforage.getItem(SolveProgress.key(hash)),
+        progress: await SolveProgress.read(hash),
         penpa: await localforage.getItem(hash),
         legacy: localStorage.getItem(hash)
       }

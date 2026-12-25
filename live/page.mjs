@@ -879,3 +879,38 @@ export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.g
 export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])
 
 export const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
+
+// In a page: `count` shadings on the answer (the question on the Setter page), one undo step each.
+export function shadeManyInPage (count) {
+  pu.mode_set('surface')
+  for (let i = 0; i < count; i++) {
+    pu.undoredo_counter++
+    pu.set_surface(pu.centerlist[i % pu.centerlist.length], i % 2 ? 1 : 8)
+  }
+  pu.redraw()
+}
+
+// In a page: every history stack of the puzzle, as text.
+export const historyStacksInPage = () => JSON.stringify(['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
+  .map((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a)))
+
+// In a page: from here, counts the history entries each write to storage holds, in `window.entriesWritten`.
+export function countWrittenEntriesInPage () {
+  window.entriesWritten = 0
+  const setItem = localforage.setItem.bind(localforage)
+  localforage.setItem = (key, value) => {
+    const whole = Object.values(value?.history ?? {}).flatMap(Object.values)
+    for (const stack of Array.isArray(value) && key.startsWith('chinstrap-history-') ? [value] : whole) {
+      window.entriesWritten += stack.length
+    }
+    return setItem(key, value)
+  }
+}
+
+// The history chunks in storage that the head under `headKey` does not name, and the named ones that are gone.
+export const strayChunks = (page, headKey) => page.evaluate(async (key) => {
+  const head = await localforage.getItem(key)
+  const named = Object.values(head?.chunks ?? {}).flat().map((id) => `chinstrap-history-v1:${key}:${id}`)
+  const stored = (await localforage.keys()).filter((name) => name.startsWith(`chinstrap-history-v1:${key}:`))
+  return { unnamed: stored.filter((name) => !named.includes(name)), gone: named.filter((name) => !stored.includes(name)) }
+}, headKey)

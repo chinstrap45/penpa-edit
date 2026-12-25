@@ -3,7 +3,7 @@
 /* global SolveProgress -- progress_autosave.js defines it in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, openNumberBoard, setTool, shadeInPage, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setTool, shadeInPage, shadeManyInPage, strayChunks, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -197,5 +197,85 @@ describe('Penpa+\'s close-time save', () => {
       await PenpaProgress.save()
     })
     assert.deepEqual([await ownEntry(page), await penpaEntry(page)], [null, null])
+  })
+})
+
+// Past several chunks of HistoryStore's 128 entries.
+const LONG = 600
+// The most one save may write: the last chunk of each of the four stacks an edit touches.
+const CHUNKS_PER_EDIT = 4 * 128
+
+const stacks = (page) => page.evaluate(historyStacksInPage)
+const headKey = (page) => page.evaluate(() => SolveProgress.key(PenpaProgress.getHash(pu.url)))
+const NO_STRAYS = { unnamed: [], gone: [] }
+
+async function openLong (t) {
+  const page = await open(t)
+  await page.evaluate(shadeManyInPage, LONG)
+  await saveNow(page)
+  return page
+}
+
+describe('the save of a long history', () => {
+  it('writes only what changed since the save before', async (t) => {
+    const page = await openLong(t)
+    await page.evaluate(countWrittenEntriesInPage)
+    await page.evaluate(shadeManyInPage, 1)
+    await saveNow(page)
+    const written = await page.evaluate(() => window.entriesWritten)
+    assert.equal(written > 0 && written <= CHUNKS_PER_EDIT, true, `${written} entries written`)
+  })
+
+  it('restores every stack entry for entry, after undo, redo and a new edit, twice over', async (t) => {
+    const page = await openLong(t)
+    for (let round = 0; round < 2; round++) {
+      // A long walk back past a chunk or two, part of the way forward, a save, then an edit that drops the redo stack.
+      await page.evaluate(() => { for (let i = 0; i < 300; i++) engine.undo(); for (let i = 0; i < 20; i++) engine.redo() })
+      await saveNow(page)
+      await page.evaluate(shadeManyInPage, 140)
+      await page.evaluate(() => { engine.undo(); engine.undo() })
+      await saveNow(page)
+      assert.deepEqual(await strayChunks(page, await headKey(page)), NO_STRAYS)
+      const before = await stacks(page)
+      await reload(page)
+      await settleTo(() => stacks(page), before)
+    }
+  })
+
+  it('loads a progress stored whole, as `{ link, history }`', async (t) => {
+    const page = await openLong(t)
+    const before = await stacks(page)
+    await page.evaluate(async () => {
+      UserSettings.save_current_puzzle = false
+      const hash = PenpaProgress.getHash(pu.url)
+      await localforage.setItem(SolveProgress.key(hash), await SolveProgress.read(hash))
+    })
+    await reload(page)
+    await settleTo(() => stacks(page), before)
+  })
+
+  it('keeps the history whole when a second tab saved the same puzzle in between', async (t) => {
+    const page = await openLong(t)
+    const second = await page.context().newPage()
+    await second.goto(page.url())
+    await waitForDesk(second)
+    await second.evaluate(() => { for (let i = 0; i < 200; i++) engine.undo() })
+    await second.evaluate(shadeManyInPage, 1)
+    await saveNow(second)
+    await second.evaluate(() => { UserSettings.save_current_puzzle = false })
+    await page.evaluate(shadeManyInPage, 1)
+    await saveNow(page)
+    assert.deepEqual(await strayChunks(page, await headKey(page)), NO_STRAYS)
+    const before = await stacks(page)
+    await second.close()
+    await reload(page)
+    await settleTo(() => stacks(page), before)
+  })
+
+  it('leaves no chunk behind when the progress is cleared', async (t) => {
+    const page = await openLong(t)
+    const key = await headKey(page)
+    await page.evaluate(() => engine.clearSavedProgress())
+    assert.deepEqual(await page.evaluate((k) => localforage.keys().then((keys) => keys.filter((name) => name.includes(k))), key), [])
   })
 })

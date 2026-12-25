@@ -4,7 +4,7 @@
 /* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- saved_puzzles.js defines them in the page */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
+import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf } from './setter-page.mjs'
@@ -482,7 +482,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     const touched = await page.evaluate(() => window.touchedKeys)
     assert.ok(touched.length > 0, 'the page did use the storage')
     const indexKey = await page.evaluate(() => SAVED_INDEX_KEY)
-    assert.deepEqual(touched.filter((key) => !key.startsWith(indexKey)), [])
+    assert.deepEqual(touched.filter((key) => !key.startsWith(indexKey) && !key.startsWith(`chinstrap-history-v1:${indexKey}`)), [])
   })
 
   it('says so when the newest puzzle\'s data is gone, and opens a blank grid', async () => {
@@ -553,5 +553,41 @@ describe('the Setter page in two tabs', () => {
     assert.notEqual(copy, held.id, 'the copy has an id of its own')
     assert.deepEqual(await savedDataOf(second, copy), await savedDataOf(second, held.id), 'the copy is the same puzzle, history and all')
     assert.equal(await second.evaluate(() => engine.getState().canUndo), true)
+  })
+})
+
+describe('the Setter page\'s save of a long history', () => {
+  async function openLong (t) {
+    const link = await editLink()
+    const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await page.evaluate(shadeManyInPage, 600)
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    const id = await page.evaluate(() => engine.savedPuzzles.currentId())
+    return { page, id }
+  }
+  // The stacks an entry holds: each layer's undo and redo.
+  const inPage = async (page) => JSON.parse(await page.evaluate(historyStacksInPage)).map(([undo, redo]) => [undo, redo])
+  const stored = async (page, id) => {
+    const { history } = await savedDataOf(page, id)
+    // Through JSON as the page's stacks are, which reads a missing timestamp as null.
+    return JSON.parse(JSON.stringify(['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col'].map((layer) => [history[layer].command_undo, history[layer].command_redo])))
+  }
+
+  it('writes only what changed since the save before', async (t) => {
+    const { page } = await openLong(t)
+    await page.evaluate(countWrittenEntriesInPage)
+    await page.evaluate(shadeManyInPage, 1)
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    const written = await page.evaluate(() => window.entriesWritten)
+    assert.equal(written > 0 && written <= 4 * 128, true, `${written} entries written`)
+  })
+
+  it('stores the entries a change of board size renumbers', async (t) => {
+    const { page, id } = await openLong(t)
+    await page.evaluate(() => pu.resize_left(1, 'white'))
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    assert.deepEqual(await stored(page, id), await inPage(page))
   })
 })
