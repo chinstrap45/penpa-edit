@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, openPenpa, openSettings, closeSettings, flipSettingsSwitch, makeNumberSolveLink, openSolvePage, savedSetting, saveSetting, showSection, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, setterMenuItem } from './page.mjs'
+import { contrastViolations, judgeShortText, openSetterIn } from './contrast.mjs'
 import { cellPixel } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -15,10 +16,33 @@ const SWITCHES_LAYER = 'Switches Problem / Solution'
 
 const tabDialog = (page) => page.locator('wa-dialog.ui-tab-set')
 const tabBox = (page, name) => tabDialog(page).getByRole('checkbox', { name, exact: true })
+const familyBox = (page, family) => tabBox(page, `${family}, all`)
+const familyHeader = (page, family) => tabDialog(page).getByRole('button', { name: family, exact: true })
+const familyBadge = (page, family) => tabDialog(page).locator(`.ui-tl1:has(.ui-tab-toggle[aria-label="${family}"]) .ui-tab-count`)
+const tabSetting = (page) => page.evaluate(() => UserSettings.tab_settings)
+const boxState = (box) => box.evaluate((input) => ({ checked: input.checked, indeterminate: input.indeterminate }))
+const shownFamilies = (page) => tabDialog(page).locator('.ui-tab-toggle:visible').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+const expandedFamilies = (page) => tabDialog(page).locator('.ui-tab-toggle[aria-expanded="true"]:visible').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+const shownTools = (page) => tabDialog(page).locator('.ui-tab-leaf:visible input').evaluateAll((all) => all.map((i) => i.getAttribute('aria-label')))
+const FAMILIES = ['Shading', 'Lines', 'Edges and walls', 'Numbers', 'Sudoku', 'Shapes and objects', 'Other']
+const LINES = ['Line Normal', 'Line Diagonal', 'Line Free', 'Line Middle', 'Line Helper']
 
-async function openTabSet (page) {
+async function openTabSetDialog (page) {
   await chooseSetterItem(page, 'Tab set')
-  await tabBox(page, 'Surface').waitFor()
+  await familyHeader(page, 'Shading').waitFor()
+}
+
+async function openEveryFamily (page) {
+  for (const family of FAMILIES) {
+    const header = familyHeader(page, family)
+    if (await header.getAttribute('aria-expanded') === 'false') await header.click()
+  }
+}
+
+// The dialog with every family open, so a test can tick any tool.
+async function openTabSet (page) {
+  await openTabSetDialog(page)
+  await openEveryFamily(page)
 }
 
 async function reload (page) {
@@ -76,7 +100,7 @@ describe('the Setter page\'s Tab set and setter settings', () => {
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reload(page)
     await openTabSet(page)
-    const ticked = () => tabDialog(page).locator('label:has(input:checked)').allTextContents()
+    const ticked = () => tabDialog(page).locator('.ui-tab-leaf input:checked').evaluateAll((all) => all.map((i) => i.getAttribute('aria-label')))
     assert.deepEqual(await ticked(), CHOSEN)
     await tabBox(page, 'Number Normal').uncheck()
     const link = await page.evaluate(() => engine.getLinks().solve)
@@ -87,6 +111,96 @@ describe('the Setter page\'s Tab set and setter settings', () => {
       await solve.context.close()
     }
   })
+
+  it('offers every mode once, in families that start closed, with the family word left off Lines, Edges and Sudoku rows', async () => {
+    await openTabSetDialog(page)
+    assert.deepEqual(await shownFamilies(page), FAMILIES)
+    assert.deepEqual(await shownTools(page), [])
+    await openEveryFamily(page)
+    const every = await page.evaluate(() => engine.getTabChoices().map((c) => c.label))
+    assert.deepEqual((await shownTools(page)).sort(), every.sort())
+    const rowText = (name) => tabDialog(page).locator(`.ui-tab-leaf:has(input[aria-label="${name}"])`).textContent()
+    assert.equal(await rowText('Line Normal'), 'Normal')
+    assert.equal(await rowText('Edge Erase'), 'Erase')
+    assert.equal(await rowText('Sudoku Corner'), 'Corner')
+    assert.equal(await rowText('Number L'), 'Number L')
+  })
+
+  it('ticks and clears a whole family from its box, and shows a part-ticked family as indeterminate with its count', async () => {
+    await openTabSetDialog(page)
+    await familyBox(page, 'Lines').check()
+    assert.deepEqual(await tabSetting(page), LINES)
+    assert.equal(await familyBadge(page, 'Lines').textContent(), '5')
+    assert.equal(await familyBadge(page, 'Lines').getAttribute('title'), '5 of 5 on')
+    await familyBox(page, 'Lines').uncheck()
+    assert.deepEqual(await tabSetting(page), [])
+    assert.equal(await familyBadge(page, 'Lines').isVisible(), false, 'no badge at 0')
+    await familyHeader(page, 'Lines').click()
+    await tabBox(page, 'Line Free').check()
+    assert.deepEqual(await tabSetting(page), ['Line Free'])
+    assert.deepEqual(await boxState(familyBox(page, 'Lines')), { checked: false, indeterminate: true })
+    assert.equal(await familyBadge(page, 'Lines').textContent(), '1')
+    assert.equal(await familyBadge(page, 'Lines').getAttribute('title'), '1 of 5 on')
+    await tabDialog(page).getByRole('button', { name: 'Untick all' }).click()
+    assert.deepEqual(await tabSetting(page), [])
+    assert.deepEqual(await boxState(familyBox(page, 'Lines')), { checked: false, indeterminate: false })
+    assert.equal(await familyBadge(page, 'Lines').isVisible(), false)
+  })
+
+  it('searches the tools by their full names, opening the families that match, and restores what was open when cleared', async () => {
+    await openTabSetDialog(page)
+    await familyHeader(page, 'Lines').click()
+    const search = tabDialog(page).getByRole('textbox', { name: 'Search tools' })
+    await search.pressSequentially('num')
+    assert.deepEqual(await shownFamilies(page), ['Numbers'])
+    assert.deepEqual(await expandedFamilies(page), ['Numbers'])
+    assert.equal((await shownTools(page)).length, 7)
+    await familyHeader(page, 'Numbers').click()
+    assert.deepEqual(await expandedFamilies(page), ['Numbers'], 'a search holds its families open')
+    await search.fill('line normal')
+    assert.deepEqual(await shownTools(page), ['Line Normal'])
+    await search.fill('zzz')
+    assert.deepEqual(await shownFamilies(page), [])
+    await tabDialog(page).getByText('No tool matches.').waitFor()
+    await search.fill('')
+    await tabDialog(page).getByText('No tool matches.').waitFor({ state: 'hidden' })
+    assert.deepEqual(await shownFamilies(page), FAMILIES)
+    assert.deepEqual(await expandedFamilies(page), ['Lines'])
+    await search.fill('num')
+    await page.keyboard.press('Escape')
+    await search.waitFor({ state: 'hidden' })
+    await openTabSetDialog(page)
+    assert.equal(await search.inputValue(), '')
+  })
+
+  it('opens and closes a family with Enter or Space on its header, and Space on the family box only ticks it', async () => {
+    await openTabSetDialog(page)
+    await familyHeader(page, 'Numbers').focus()
+    await page.keyboard.press('Enter')
+    assert.deepEqual(await expandedFamilies(page), ['Numbers'])
+    await page.keyboard.press('Space')
+    assert.deepEqual(await expandedFamilies(page), [])
+    await familyBox(page, 'Numbers').focus()
+    await page.keyboard.press('Space')
+    assert.equal(await familyBox(page, 'Numbers').isChecked(), true)
+    assert.deepEqual(await expandedFamilies(page), [])
+  })
+
+  for (const theme of ['light', 'dark']) {
+    it(`keeps the dialog's text and count badges at WCAG AA contrast in the ${theme} theme`, async () => {
+      const setter = await openSetterIn(browser(), theme)
+      try {
+        await openTabSetDialog(setter.page)
+        await familyBox(setter.page, 'Lines').check()
+        await familyHeader(setter.page, 'Lines').click()
+        // The badge is one digit. Axe reports it as overlapped text, which `contrastViolations` measures.
+        await judgeShortText(setter.page)
+        assert.deepEqual(await contrastViolations(setter.page, 'wa-dialog.ui-tab-set'), [])
+      } finally {
+        await setter.context.close()
+      }
+    })
+  }
 
   it('switches Problem and Solution with a middle click on the board once Settings says so', async () => {
     await middleClickBoard(page)
