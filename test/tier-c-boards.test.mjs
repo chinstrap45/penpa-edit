@@ -1,7 +1,8 @@
 // Tier C's made-up boards: its solvers refuse a board that does not have exactly one answer.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { BOARDS, IMPORTS, solveSlitherlink, solveStarbattle, solveSudoku } from '../live/tier-c-puzzles.mjs'
+import { random } from '../live/fuzz.mjs'
+import { BOARDS, IMPORTS, killerCages, solveSlitherlink, solveStarbattle, solveSudoku } from '../live/tier-c-puzzles.mjs'
 
 describe("tier C's solvers", () => {
   it('refuse a sudoku with two answers', () => {
@@ -18,6 +19,11 @@ describe("tier C's solvers", () => {
 
   it('let no digit repeat in a killer cage', () => {
     assert.throws(() => solveSudoku(open, 4, [{ cells: [0, 9], sum: 4 }]), /the 4x4 killer sudoku has no solution/)
+  })
+
+  it('refuse killer cages that alone leave two answers', () => {
+    const grid = [1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1]
+    assert.throws(() => killerCages(grid, 4, random(1)), /the 4x4 killer sudoku has more than one solution/)
   })
 
   it('refuse a star battle with two answers', () => {

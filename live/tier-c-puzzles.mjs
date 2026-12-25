@@ -124,6 +124,8 @@ export function killerCages (grid, n, rand) {
     }
     cages.push(cells)
   }
+  // The cages and their sums alone, with no digit given, must leave one answer.
+  solveSudoku(Array(n * n).fill(0), n, cages.map((cells) => ({ cells, sum: cells.reduce((sum, i) => sum + grid[i], 0) })))
   return cages
 }
 
@@ -421,7 +423,7 @@ async function buildSlitherlink (page) {
   return { source, kind: 'edges', answer, edges, nums: [...corners, ...edges.map((e) => e.mid)] }
 }
 
-// A seed whose cages alone, with no digit given, leave one answer.
+// A seed whose cages `killerCages` accepts on the 9x9 board.
 const KILLER_SEED = 11
 
 async function buildKiller (page, open) {
@@ -433,7 +435,6 @@ async function buildKiller (page, open) {
   const board = { points: await page.evaluate(pointsInPage, nums) }
   const steps = [{ kind: 'mode', mode: 'cage', submode: '1', style: 10 }]
   const cages = killerCages(grid, n, random(KILLER_SEED))
-  solveSudoku(Array(n * n).fill(0), n, cages.map((cells) => ({ cells, sum: cells.reduce((sum, i) => sum + grid[i], 0) })))
   for (const cage of cages) steps.push(...(cage.length > 1 ? dragSteps(board, cage.map((i) => nums[i])) : pressSteps(board, nums[cage[0]])))
   steps.push({ kind: 'mode', mode: 'number', submode: '3', style: 1 })
   for (const cage of cages) {
