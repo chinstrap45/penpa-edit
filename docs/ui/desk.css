@@ -353,6 +353,14 @@ wa-tooltip kbd { margin-left: 4px; }
     .ui-tool-name > .ui-chip-num { transition: background-color var(--ui-colour-ease); }
 }
 
+/* The tool cue (#957): the title bar chip's box a size up, the pin's colour at 30% on the margin, gone inside a second. */
+.ui-cue { position: fixed; z-index: 20; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; gap: .3em; height: calc(34px * var(--ui-cue-scale)); padding: 0 calc(16px * var(--ui-cue-scale)); font-size: calc(18px * var(--ui-cue-scale)); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; color: #14171c; border: 1px solid color-mix(in srgb, var(--ui-pin-colour) 72%, black); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-pin-colour) 72%, black); border-radius: var(--ui-radius-m); background: color-mix(in srgb, var(--ui-pin-colour) 30%, var(--ui-cue-ground)); }
+.ui-cue .ui-mode { font-size: .78em; font-weight: 400; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .ui-cue { animation: ui-cue-out .3s ease-in .65s forwards; }
+}
+@keyframes ui-cue-out { to { opacity: 0; } }
+
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
 /* Two columns, or one where two would be narrower than a chip needs to keep its words whole (120px at 13px text; Chris, 2026-12-06, #716, so a one-column desk's card holds two chips a row); 3px is
    half the strip's gap. */

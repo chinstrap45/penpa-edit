@@ -74,21 +74,20 @@ describe('a tool\'s name on the page', () => {
     assert.equal(await region(page, 'Mode').getByRole('combobox', { name: 'Tool' }).inputValue(), 'Sudoku Corner')
   })
 
-  it('draws the mode smaller and muted on a chip, the Mouse heading and the Board label', async () => {
+  it('draws the mode smaller and muted on a chip and the Mouse heading, and leaves it off the Board label', async () => {
     const { page } = opened
     await pin(page, SIX)
     await useTool(page, UNPINNED)
     await useTool(page, SIX[1])
-    await settleTo(() => boardLabel(page).locator('.ui-tool-text').textContent(), 'Sudoku Corner')
-    const read = await page.evaluate(() => ['.ui-pins .ui-chip-label', '.ui-recent .ui-chip-label', '.ui-hname', '.ui-tool-text'].map((selector) => {
+    await settleTo(() => boardLabel(page).locator('.ui-tool-text').textContent(), 'Corner')
+    const read = await page.evaluate(() => ['.ui-pins .ui-chip-label', '.ui-recent .ui-chip-label', '.ui-hname'].map((selector) => {
       const mode = document.querySelector(`${selector} .ui-mode`)
       const style = getComputedStyle(mode)
       return { selector, em: Math.round(parseFloat(style.fontSize) / parseFloat(getComputedStyle(mode.parentElement).fontSize) * 100) / 100, opacity: style.opacity }
     }))
     assert.deepEqual(read.map((r) => [r.selector, r.em, r.opacity]), [
       // Pinned draws the mode as a line of its own, smaller still.
-      ['.ui-pins .ui-chip-label', 0.78, '0.72'], ['.ui-recent .ui-chip-label', 0.86, '0.72'], ['.ui-hname', 0.86, '0.72'],
-      ['.ui-tool-text', 0.86, '0.72']])
+      ['.ui-pins .ui-chip-label', 0.78, '0.72'], ['.ui-recent .ui-chip-label', 0.86, '0.72'], ['.ui-hname', 0.86, '0.72']])
   })
 
   it('leaves a one-part name whole', async () => {
@@ -187,15 +186,6 @@ describe('a chip\'s name', () => {
 
 // Runs in the page: the Board label as drawn, beside the current Pinned chip.
 const readLabel = () => {
-  // From the end of the mode's box to the start of the sub-mode's letters, in whole tenths of a pixel.
-  const gapOf = (name) => {
-    const [mode, rest] = [name.querySelector('.ui-mode'), name.querySelector('.ui-mode')?.nextSibling]
-    if (!mode) return null
-    const range = document.createRange()
-    range.setStart(rest, rest.textContent.search(/\S/))
-    range.setEnd(rest, rest.textContent.length)
-    return Math.round((range.getBoundingClientRect().left - mode.getBoundingClientRect().right) * 10) / 10
-  }
   const label = document.querySelector('[data-testid="board-tool-name"]')
   const tab = label.querySelector('.ui-chip-num')
   const chip = document.querySelector('.ui-pins .ui-chip.is-current')
@@ -210,8 +200,7 @@ const readLabel = () => {
     height: label.getBoundingClientRect().height,
     header: label.closest('.ui-head').getBoundingClientRect().height,
     text: label.querySelector('.ui-tool-text').textContent,
-    dotBeforeName: dot ? Boolean(dot.compareDocumentPosition(label.querySelector('.ui-tool-text')) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
-    gap: gapOf(label.querySelector('.ui-tool-text'))
+    dotBeforeName: dot ? Boolean(dot.compareDocumentPosition(label.querySelector('.ui-tool-text')) & Node.DOCUMENT_POSITION_FOLLOWING) : null
   }
 }
 
@@ -239,8 +228,7 @@ describe('the Board card\'s label', () => {
       const lettered = await withKeycapTab(page, 'X')
       assert.deepEqual(lettered.tab, lettered.chipTab, 'the pin\'s letter on its colour')
       assert.deepEqual(lettered.sameAsChip, [], 'ring, tint and ink')
-      assert.deepEqual([lettered.height, lettered.header, lettered.text, lettered.dotBeforeName], [LABEL_PX, HEADER_PX, 'Sudoku Corner', true])
-      assert.ok(lettered.gap > 0, `a gap between the words: ${lettered.gap}`)
+      assert.deepEqual([lettered.height, lettered.header, lettered.text, lettered.dotBeforeName], [LABEL_PX, HEADER_PX, 'Corner', true])
       await useTool(page, WALL)
       const blank = await withKeycapTab(page, '')
       assert.deepEqual(blank.tab, blank.chipTab, 'a pin past the keys has a blank keycap tab')
@@ -298,7 +286,7 @@ const readContrast = () => {
     return over([r, g, b, a * window.__opacityOf(node)], ground(node))
   }
   const where = (node) => `${node.closest('section').getAttribute('aria-label')} ${node.closest('.ui-chip, .ui-tool-name, .ui-headline').textContent}`
-  const muted = [...document.querySelectorAll('.ui-chip .ui-mode, .ui-tool-name .ui-mode, .ui-headline .ui-mode')]
+  const muted = [...document.querySelectorAll('.ui-chip .ui-mode, .ui-headline .ui-mode')]
     .map((node) => ({ what: `mode of ${where(node)}`, got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))
   const icons = [...document.querySelectorAll('.ui-chip:is(:hover, :focus-within) .ui-chip-unpin, .ui-chip .ui-pin-toggle')]
     .map((node) => ({ what: `icon of ${where(node)}`, minus: node.matches('.ui-chip-unpin'), got: ratio(inked(node, getComputedStyle(node).color), ground(node)) }))

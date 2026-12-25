@@ -14,6 +14,7 @@
 //   columns           per side column on the desk, `left` and `right`: { rect, scrollTop, scrollHeight, clientHeight }
 //   boardLabel        the Board card's tool label as { text, lines }
 //   toolName          the name the solve page gives the engine's current tool
+//   toolWord          that name without its family word, as the Board label reads
 //   boardScroll       the Board card body's { width, clientWidth, height, clientHeight }: scroll sizes and visible sizes
 //   pins, recent      the Pinned and Recent chips in order, each { shortcut, label, current }, `shortcut` null with no key
 //   undoLine          whether the Pinned card shows the line that offers to undo a preset load, save or delete, or an unpin
@@ -181,7 +182,7 @@ export const RULES = [
   },
   {
     name: 'board-label-names-tool',
-    check: ({ now }) => now.boardLabel.text === now.toolName ? [] : [`the Board label reads "${now.boardLabel.text}" but the tool is ${now.toolName}`]
+    check: ({ now }) => now.boardLabel.text === now.toolWord ? [] : [`the Board label reads "${now.boardLabel.text}" but the tool is ${now.toolName}`]
   },
   {
     name: 'undo-to-start',

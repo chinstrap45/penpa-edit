@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel, pinPaint } = window.pinList
-  const { el, iconButton, onDeskReady, readStored, toolNameNodes } = window.uiKit
+  const { el, iconButton, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   // The pins last saved on any page, which a puzzle with no pins of its own starts from (#848). Its name does not start with
@@ -25,6 +25,12 @@
 
   // The size grows with the text scale like the text beside the icon (#745), so the style names the size once and the attributes
   // are what shows before the stylesheet applies.
+  // The tool cue (#957): its full height and the least share of it, its clearance from the grid's ink and its whole life.
+  const CUE_PX = 34
+  const CUE_MIN_SCALE = 0.75
+  const CUE_GAP_PX = 3
+  const CUE_LIFE_MS = 950
+
   const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" style="width: calc(${size}px * var(--ui-text-scale)); height: calc(${size}px * var(--ui-text-scale))" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
         `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
@@ -95,6 +101,38 @@
         ]
       : []))
 
+    let cue = null
+    let cueTimer = null
+
+    // Names `pin`'s tool in the white margin above the grid, never over the grid's ink or the card's title bar; with no room
+    // under the title bar, as on a board scrolled past its card's top, there is no cue.
+    function showCue (pin) {
+      clearTimeout(cueTimer)
+      cue?.remove()
+      const { node: card, head, body } = cards.board
+      const grid = engine.getGridInkArea()
+      const bodyTop = body.getBoundingClientRect().top
+      // The dark theme's white is the board's own box, dimmed; the light theme's runs on up the card.
+      const dark = card.closest('.ui-dark') !== null
+      const whiteTop = dark ? Math.max(bodyTop, body.firstElementChild.getBoundingClientRect().top) : bodyTop
+      const margin = grid.top - whiteTop
+      const scale = clamp((margin - 2 * CUE_GAP_PX) / CUE_PX, CUE_MIN_SCALE, 1)
+      const height = CUE_PX * scale
+      const top = Math.floor(Math.min(whiteTop + (margin - height) / 2, grid.top - CUE_GAP_PX - height))
+      if (top < head.getBoundingClientRect().bottom) {
+        return
+      }
+      // Opaque: 30% of the pin over the margin's own colour, so it reads the same where the card's dark edge lies behind it.
+      const brightness = dark && body.classList.contains('ui-board-dimmed') ? body.style.getPropertyValue('--ui-board-brightness') : '100%'
+      cue = el('div', {
+        class: 'ui-cue',
+        'aria-hidden': 'true',
+        style: `--ui-pin-colour:${paintOf(pin).colour};--ui-cue-ground:color-mix(in srgb, white ${brightness}, black);--ui-cue-scale:${scale};top:${top}px;left:${(grid.left + grid.right) / 2}px`
+      }, toolNameNodes(nameParts(toolOf(pin))))
+      card.append(cue)
+      cueTimer = setTimeout(() => cue.remove(), CUE_LIFE_MS)
+    }
+
     const slotKey = (slot) => (engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined)
 
     const setPinTool = (pin) => engine.setTool(toolCall(pin))
@@ -103,7 +141,13 @@
     // then is the pin read: `pick()` gives the list's copy as it stands after that.
     function applyPin (pick) {
       followTool()
-      setPinTool(pick())
+      const pin = pick()
+      // A change to the tool in hand lands nowhere, so followTool shows no cue for it.
+      const same = toolKey(pin) === toolKey(engine.getTool())
+      setPinTool(pin)
+      if (same) {
+        showCue(pin)
+      }
     }
 
     // A hold lends the tool it shows; the step starts from the tool before it.
@@ -404,6 +448,9 @@
         return
       }
       const pin = list.at(index)
+      if (landed) {
+        showCue(pin)
+      }
       // Straight to the engine: `applyPin` would first take the style just landed with as the pin's own.
       if (landed && pin.style !== null && pin.style !== current.style) {
         setPinTool(pin)

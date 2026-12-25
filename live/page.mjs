@@ -770,7 +770,8 @@ export async function setTheme (page, theme) {
   await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('wa-dark')), dark, `the page is in the ${theme} theme`)
 }
 
-export const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+// A cancelled animation is done too: one whose node leaves the page, as the tool cue does, rejects its `finished`.
+export const animationsDone = (page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)))
 
 // Fails on 5 or more engine changes in one idle second: a redraw that wakes the next change loops every frame, about 60 a second. Not zero, since Penpa+'s own clock (h1#timer) rewrites its text once a second.
 export async function assertQuiet (page) {

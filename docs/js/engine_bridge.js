@@ -22,6 +22,9 @@
   // `cairo_pentagonal`, `iso`, `tetrakis_square`, `rhombitrihexagonal`, `deltoidal_trihexagonal`, ...) keeps map-style bands.
   const ROW_NUMBERED_GRIDS = Object.freeze(['hex', 'tri', 'pyramid', 'truncated_square'])
   const ROW_TOLERANCE_PX = 0.5
+  // A canvas pixel fainter or lighter than this is the board's paper.
+  const INK_ALPHA = 20
+  const PAPER_LEVEL = 235
 
   const FIT_TOLERANCE_PX = 0.5
   // A ring's depth in cells is measured in px, so a fraction this small is rounding, not part of a cell.
@@ -2413,6 +2416,30 @@
         bottom: origin.top + Math.max(...boxes.map((b) => b.bottom)),
         cellWidth: Math.sqrt(meanArea)
       }
+    },
+
+    // `getGridArea` with `top` raised to the first canvas row above the grid that holds drawn ink, such as the outer half of a thick
+    // border line or a clue outside the grid. A transparent or near-white pixel is paper.
+    getGridInkArea () {
+      const area = engine.getGridArea()
+      const canvas = boardCanvas()
+      const origin = canvas.getBoundingClientRect()
+      // Penpa+ draws at the screen's pixel ratio. The canvas's box clips a cropped ring, so no row above it is shown.
+      const scale = canvas.width / origin.width
+      const from = Math.max(0, Math.round((canvas.parentElement.getBoundingClientRect().top - origin.top) * scale))
+      const left = Math.max(0, Math.round((area.left - origin.left) * scale))
+      const width = Math.round((area.right - area.left) * scale)
+      const height = Math.round((area.top - origin.top) * scale) - from
+      if (width <= 0 || height <= 0) {
+        return area
+      }
+      const { data } = canvas.getContext('2d').getImageData(left, from, width, height)
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > INK_ALPHA && Math.min(data[i], data[i + 1], data[i + 2]) < PAPER_LEVEL) {
+          return { ...area, top: origin.top + (from + Math.floor(i / 4 / width)) / scale }
+        }
+      }
+      return area
     },
 
     // The y of each row of a grid built of horizontal rows of cells, in viewport px, top to bottom: the cells whose centres share

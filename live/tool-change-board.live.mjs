@@ -1,24 +1,28 @@
-// A change of tool on `solve.html`, made in each way below, draws nothing over the board.
+// A change of tool on `solve.html`, made in each way below, draws nothing over the grid or its border ink.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { afterChange, animationsDone, boardCanvasInPage, newBoardSolveLink, openSolvePage, recentCard, useBrowser, useTool, waitForTool } from './page.mjs'
+import { afterChange, animationsDone, newBoardSolveLink, openSolvePage, recentCard, useBrowser, useTool, waitForTool } from './page.mjs'
 
 const browser = useBrowser()
+
+// At least half the thick border line, which is drawn centred on the outer cells' edge.
+const BORDER_INK_PX = 3
 
 const LINE = { mode: 'line', submode: '1' }
 const CORNER = { mode: 'sudoku', submode: '2' }
 const NORMAL = { mode: 'sudoku', submode: '1' }
 const SURFACE = { mode: 'surface', submode: null }
 
-// Runs in the page: from now until `__stopWatch()`, notes in every frame each element drawn over the visible grid that was not
-// drawn there when the watch began. A frame is read, not the settled page, so something that fades out again is seen.
-function watchOverBoardInPage (canvas) {
+// Runs in the page: from now until `__stopWatch()`, notes in every frame each element drawn over the visible grid, its border
+// ink included, that was not drawn there when the watch began. A frame is read, not the settled page, so something that fades out
+// again is seen. The white margin round the grid is left to the tool cue (#957).
+function watchOverBoardInPage (inkPx) {
   const body = document.querySelector('section[aria-label="Board"] .ui-body')
   const drawnOver = () => {
     const view = body.getBoundingClientRect()
-    const grid = canvas.getBoundingClientRect()
-    const [left, right] = [Math.max(view.left, grid.left), Math.min(view.right, grid.right)]
-    const [top, bottom] = [Math.max(view.top, grid.top), Math.min(view.bottom, grid.bottom)]
+    const grid = engine.getGridArea()
+    const [left, right] = [Math.max(view.left, grid.left - inkPx), Math.min(view.right, grid.right + inkPx)]
+    const [top, bottom] = [Math.max(view.top, grid.top - inkPx), Math.min(view.bottom, grid.bottom + inkPx)]
     return [...document.body.querySelectorAll('*')].filter((node) => {
       const r = node.getBoundingClientRect()
       return r.width > 0 && r.height > 0 && r.left < right && r.right > left && r.top < bottom && r.bottom > top &&
@@ -48,7 +52,7 @@ describe('a tool change', () => {
 
   async function assertNothingDrawn (change, want) {
     const { page } = opened
-    await page.evaluate(watchOverBoardInPage, await page.evaluateHandle(boardCanvasInPage))
+    await page.evaluate(watchOverBoardInPage, BORDER_INK_PX)
     await change(page)
     await waitForTool(page, want)
     await afterChange(page)

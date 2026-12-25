@@ -544,7 +544,7 @@ describe('the Mouse card and the title bar', () => {
   it('gives the tool one name, in the card and in the title bar', async () => {
     await setTool(opened.page, { mode: 'line', submode: '4', style: 3 })
     await settleTo(() => headline().textContent(), 'Line Helper (x)')
-    await settleTo(() => titleBarTool().textContent(), 'Line Helper (x)')
+    await settleTo(() => titleBarTool().textContent(), 'Helper (x)')
     await setTool(opened.page, { mode: 'combi', submode: 'akari' })
     await settleTo(() => headline().textContent(), 'Akari')
     await settleTo(() => titleBarTool().textContent(), 'Akari')

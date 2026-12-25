@@ -66,9 +66,11 @@ describe('one name per tool', () => {
       for (const [i, tool] of tools.entries()) {
         await setTool(page, tool)
         const label = await labelOf(page, tool)
+        // The Board label drops the family word the others keep.
+        const word = await page.evaluate((t) => window.toolGuide.nameParts(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)).name, tool)
         const seen = await settle(async () => [await boardName(page).textContent(), await mouseName(page).textContent(), await modeName(page), await pickerName(page, tool)],
-          [label, label, label, label])
-        if (texts[i] !== label || label.includes(' > ') || seen.some((text) => text !== label)) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
+          [word, label, label, label])
+        if (texts[i] !== label || label.includes(' > ') || seen.some((text, k) => text !== (k === 0 ? word : label))) unequal.push({ tool, name: label, chip: texts[i], board: seen[0], mouse: seen[1], mode: seen[2], picker: seen[3] })
       }
       assert.deepEqual(unequal, [])
     })
