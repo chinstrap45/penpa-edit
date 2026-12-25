@@ -39,10 +39,11 @@
     const name = (text) => el('span', { class: 'ui-coordinates-name' }, [text])
     const showOn = chip('On')
     const showOff = chip('Off')
-    const show = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Show' }, [name('Show'), showOn, showOff])
+    const groupRow = (label, ...buttons) => el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': label }, [name(label), ...buttons])
+    const show = groupRow('Show', showOn, showOff)
     const twoSides = chip('2 sides')
     const fourSides = chip('4 sides')
-    const sides = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Sides' }, [name('Sides'), twoSides, fourSides])
+    const sides = groupRow('Sides', twoSides, fourSides)
 
     const swatch = el('input', { type: 'color', class: 'ui-coordinates-swatch', 'aria-label': 'Colour' })
     const slider = el('input', { type: 'range', class: 'ui-coordinates-slider', 'aria-label': 'Size', title: SIZE_HINT, min: SIZE_MIN, max: SIZE_MAX, step: SIZE_STEP })
@@ -56,12 +57,13 @@
     const why = el('p', { id: 'ui-coordinates-why', class: 'ui-coordinates-why', hidden: '' })
     const pick = action('Pick')
     const reset = action('Reset')
-    const origin = el('div', { class: 'ui-coordinates-row ui-coordinates-picks', role: 'group', 'aria-label': 'Row 1, column 1' }, [name('Row 1, column 1'), pick, reset])
+    const origin = groupRow('Row 1, column 1', pick, reset)
+    origin.classList.add('ui-coordinates-picks')
 
     // The range's buttons are named apart (Pick range, Reset range) for assistive tech, since the row above has a Pick and a Reset.
     const pickRange = action('Pick range')
     const resetRangeButton = action('Reset', { 'aria-label': 'Reset range' })
-    const labelled = el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': 'Labelled cells' }, [name('Labelled cells'), pickRange, resetRangeButton])
+    const labelled = groupRow('Labelled cells', pickRange, resetRangeButton)
 
     const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
     const menu = el('wa-dropdown', { class: 'ui-coordinates-menu', placement: 'bottom-end' }, [arrow, panel])
@@ -72,25 +74,23 @@
     const focusFirstOnShow = () => menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
 
     function showMenu () {
-      const on = isWanted('coordinates')
-      showOn.setAttribute('aria-pressed', String(on))
-      showOff.setAttribute('aria-pressed', String(!on))
-      const far = isWanted('farLabels')
-      twoSides.setAttribute('aria-pressed', String(!far))
-      fourSides.setAttribute('aria-pressed', String(far))
+      const press = (first, second, isFirst) => {
+        first.setAttribute('aria-pressed', String(isFirst))
+        second.setAttribute('aria-pressed', String(!isFirst))
+      }
+      press(showOn, showOff, isWanted('coordinates'))
+      press(twoSides, fourSides, !isWanted('farLabels'))
       slider.value = String(getLook('size'))
       readout.textContent = `${slider.value} px`
       swatch.value = pickerColour('ink')
       // The swatch says which value is in effect, as Settings' field does.
       swatch.title = `Colour: ${lookStateName('ink')}. The default colour is set in More settings.`
-      // The picks and their Resets say why they are off, under the rows and on each button and its row.
+      // The picks and their Resets say why they are off, under the rows and on each button.
       const refusal = pickRefusal()
       for (const button of [pick, reset, pickRange, resetRangeButton]) {
         button.disabled = refusal !== null
         button.title = refusal ?? ''
       }
-      origin.title = refusal ?? ''
-      labelled.title = refusal ?? ''
       why.textContent = refusal ?? ''
       why.hidden = refusal === null
     }
@@ -213,7 +213,7 @@
       window.uiSettings.open({ section: SETTINGS_SECTION, show: SETTINGS_SWITCH })
     })
 
-    // Up and Down move between the controls, and Left and Right between the two chips; on the slider Left and Right step it.
+    // Up and Down move between the controls, and Left and Right between the chips of one row; on the slider Left and Right step it.
     panel.addEventListener('keydown', (e) => {
       const all = controls()
       const from = e.composedPath().find((node) => all.includes(node))

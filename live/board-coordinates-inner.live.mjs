@@ -202,6 +202,42 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     })
   }
 
+  // The Long rules board with the coordinates on, opened at 1366x768.
+  const openLongRules = async (storage = {}) => {
+    const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, outsideClues: [1, 2, 3, 4, 5, 6, 7, 8] })
+    return openSolvePage(browser(), link, { served: true, look: 'new', storage: { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1', ...storage }, contextOptions: { viewport: { width: 1366, height: 768 } } })
+  }
+  const topGap = async (page) => (await gapsToFrame(page)).top
+
+  it('keeps the labels of a blank margin at the board\'s edge when they number it: "Number the inner grid only" off, or a pick (#939)', async () => {
+    const { context, page } = await openLongRules()
+    assert.ok(await topGap(page) <= 8, 'against the frame first')
+    await flipSettingsSwitch(page, 'Number the inner grid only')
+    assert.ok(await topGap(page) > 30, `inner grid only off: the top labels are ${await topGap(page)} px from the frame`)
+    await flipSettingsSwitch(page, 'Number the inner grid only')
+    await settleTo(async () => await topGap(page) <= 8, true, 'back against the frame')
+    await startPick(page)
+    await pressOf(cellOf(10))(page, 3, 3)
+    await settleTo(async () => await topGap(page) > 30, true, 'a pick: the labels are at the edge')
+    await context.close()
+  })
+
+  it('never leaves a label straddling the board\'s edge, where the margin is narrower than the gutter (#939)', async () => {
+    const { context, page } = await openLongRules()
+    await saveSetting(page, 'coordinatesSize', 24)
+    await page.reload()
+    await waitForDesk(page)
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' })
+    for (let i = 0; i < 12 && await zoomOut.isEnabled(); i++) await zoomOut.click()
+    const { shown } = await page.evaluate(boardBoxesInPage)
+    for (const l of await page.evaluate(labelsInPage)) {
+      const inside = l.left >= shown.left && l.right <= shown.right && l.top >= shown.top && l.bottom <= shown.bottom
+      const outside = l.left >= shown.right || l.right <= shown.left || l.top >= shown.bottom || l.bottom <= shown.top
+      assert.ok(inside || outside, `${l.axis} ${l.text} straddles the edge: ${JSON.stringify([l, shown])}`)
+    }
+    await context.close()
+  })
+
   it('keeps "Crop a blank border" off across a reload, and turning it on crops again (#508)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     await flipSettingsSwitch(page, CROP_SWITCH)

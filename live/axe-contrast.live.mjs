@@ -117,10 +117,14 @@ describe('WCAG AA contrast, the Mode list', () => {
   it('holds with a search typed, light theme (#940)', async (t) => {
     const { context, page } = await openIn(browser(), 'light')
     t.after(() => context.close())
-    await page.getByRole('region', { name: 'Mode' }).getByRole('combobox').fill('lineox')
-    await page.locator('.ui-tmatch:not([hidden])').first().waitFor()
-    await animationsDone(page)
-    assert.deepEqual(await contrastViolations(page, '.ui-list:not([hidden])'), [])
+    const search = page.getByRole('region', { name: 'Mode' }).getByRole('combobox')
+    // 'lineox' draws a hint beside its row; 'line' draws group counts of two figures, which axe judges (it leaves a one-character count).
+    for (const [words, drawn] of [['lineox', '.ui-tmatch:not([hidden])'], ['line', '.ui-tcount']]) {
+      await search.fill(words)
+      await page.locator(drawn).first().waitFor()
+      await animationsDone(page)
+      assert.deepEqual(await contrastViolations(page, '.ui-list:not([hidden])'), [], words)
+    }
   })
 })
 

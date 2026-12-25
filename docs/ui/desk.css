@@ -238,9 +238,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Labels moved in onto the canvas, which stays white in dark, take the light theme's inks. */
 .ui-dark .ui-grid-on-canvas { --ui-gutter-ground: var(--ui-coord-band, oklch(1 0 0)); }
 .ui-dark .ui-grid-on-canvas :is(.ui-grid-coordinate, .ui-grid-corner-name) { color: var(--ui-coord-ink-light); }
-.ui-dark .ui-grid-on-canvas .ui-gutter-divider { background: oklch(0 0 0 / .06); }
-.ui-dark .ui-grid-on-canvas .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
-.ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
+.ui-gutter-divider, .ui-dark .ui-grid-on-canvas .ui-gutter-divider { position: absolute; background: oklch(0 0 0 / .06); pointer-events: none; }
 .ui-dark .ui-gutter-divider { background: oklch(1 0 0 / .06); }
 .ui-gutter-divider[data-axis="column"] { top: 0; width: 1px; height: var(--ui-coordinates-gutter); transform: translateY(var(--ui-stick-y, 0px)); }
 .ui-gutter-divider[data-axis="row"] { left: 0; height: 1px; width: var(--ui-coordinates-gutter); transform: translateX(var(--ui-stick-x, 0px)); }
@@ -263,7 +261,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
 /* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
    its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
-.ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
+.ui-grid-coordinate-selected::before, .ui-dark .ui-grid-on-canvas .ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
 .ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }
 .ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
 /* A list item's marker is its own flex item, so a wrapped line hangs under the text. */
@@ -470,7 +468,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-undo-btn { color: var(--ui-accent-pale); }
 .ui-dark .ui-undo-bar { background: oklch(0.3 0.02 264); }
 .ui-dark .ui-entry[aria-selected="true"], .ui-dark .ui-searching .ui-trow.ui-tbest { background: var(--ui-accent-shade); }
-.ui-dark .ui-group-title, .ui-dark .ui-entry-note { color: oklch(0.7557 0.0202 262.99); }
+.ui-dark .ui-group-title, .ui-dark .ui-entry-note, .ui-dark .ui-coordinates-why { color: oklch(0.7557 0.0202 262.99); }
 .ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); background: oklch(0.3615 0.0616 262.88); }
 .ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
@@ -755,16 +753,16 @@ wa-dialog.ui-tab-set { --width: 520px; }
 .ui-coordinates-panel { display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; min-width: 260px; padding: 10px 12px; font-size: var(--ui-text-s); }
 .ui-coordinates-row { display: flex; align-items: center; gap: 8px; }
 .ui-coordinates-name { margin-right: auto; }
-.ui-coordinates-chip { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ui-coordinates-chip, .ui-coordinates-action { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ui-coordinates-action { border-radius: var(--ui-radius-m); }
 .ui-coordinates-chip[aria-pressed="true"] { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
 .ui-coordinates-swatch { flex: none; width: 28px; height: 24px; padding: 0; border: 1px solid var(--ui-card-edge); border-radius: 4px; background: none; cursor: pointer; }
-.ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ui-coordinates-slider { flex: 1 1 auto; min-width: 0; margin: 0; accent-color: var(--ui-accent); }
+.ui-dark .ui-coordinates-slider { accent-color: auto; }
 .ui-coordinates-readout { flex: none; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
 .ui-coordinates-picks { margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--ui-field-edge); }
-.ui-coordinates-action { padding: 3px 10px; border: 1px solid currentColor; border-radius: var(--ui-radius-m); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .ui-coordinates-action:disabled { border-style: dashed; opacity: .5; cursor: not-allowed; }
 .ui-coordinates-why { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
-.ui-dark .ui-coordinates-why { color: oklch(0.7557 0.0202 262.99); }
 .ui-dark .ui-coordinates-picks { border-top-color: var(--ui-dark-edge); }
 /* Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
