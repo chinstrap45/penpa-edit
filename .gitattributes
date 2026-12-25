@@ -96,3 +96,4 @@ test/puzzle-calls.test.mjs merge=ours
 .out-of-scope/** merge=ours
 /perf-baseline.json merge=ours
 test/perf-baseline.test.mjs merge=ours
+test/tier-c-boards.test.mjs merge=ours

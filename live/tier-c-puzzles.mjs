@@ -16,6 +16,22 @@ export const IMPORTS = {
 }
 const STARS = 2
 
+// Tier C's boards, made up for these tests: each drawn at random from a seed, then thinned while the solvers below
+// still found one answer.
+export const BOARDS = {
+  'sudoku-9x9': 'https://puzz.link/p?sudoku/9/9/h5l3g72468h2i5h7h64k18m77h5g12h913i46g4g86j9k47h',
+  'sudoku-6x6': 'https://puzz.link/p?sudoku/6/6/m3g1i2g65i1h2g6h3i2g16',
+  starbattle: 'https://puzz.link/p?starbattle/10/10/2/0o24aacv3q6mlfem2c0mug70as40h608gha0',
+  slitherlink: 'https://puzz.link/p?slither/5/5/gb517ch7ai17'
+}
+
+// The one of `solutions` (a solver stops at two) of a board that has exactly one.
+function only (solutions, isSolution, what) {
+  if (!solutions.length || !isSolution(solutions[0])) throw new Error(`${what} has no solution`)
+  if (solutions.length > 1) throw new Error(`${what} has more than one solution`)
+  return solutions[0]
+}
+
 function boxShape (n) {
   if (n === 6) return [2, 3]
   const side = Math.sqrt(n)
@@ -42,14 +58,15 @@ function isSudokuSolution (grid, givens, n) {
   return sudokuUnits(n).every((unit) => unit.map((i) => grid[i]).sort((a, b) => a - b).join() === all)
 }
 
-function solveSudoku (givens, n) {
+export function solveSudoku (givens, n) {
   const units = sudokuUnits(n)
   const unitsOf = givens.map((_, i) => units.filter((u) => u.includes(i)))
   const grid = [...givens]
   const fits = (i, d) => unitsOf[i].every((u) => u.every((j) => grid[j] !== d))
+  const found = []
   const fill = (i) => {
     while (i < grid.length && grid[i]) i++
-    if (i === grid.length) return true
+    if (i === grid.length) return found.push([...grid]) > 1
     for (let d = 1; d <= n; d++) {
       if (!fits(i, d)) continue
       grid[i] = d
@@ -58,8 +75,8 @@ function solveSudoku (givens, n) {
     grid[i] = 0
     return false
   }
-  if (!fill(0) || !isSudokuSolution(grid, givens, n)) throw new Error(`the ${n}x${n} sudoku has no solution`)
-  return grid
+  fill(0)
+  return only(found, (full) => isSudokuSolution(full, givens, n), `the ${n}x${n} sudoku`)
 }
 
 function killerCages (grid, n, rand) {
@@ -104,7 +121,7 @@ function isStarbattleSolution (stars, regions, n, k) {
     exactly(count((s) => regions[s]), new Set(regions).size)
 }
 
-function solveStarbattle (regions, n, k) {
+export function solveStarbattle (regions, n, k) {
   const lastRow = new Map()
   regions.forEach((r, i) => lastRow.set(r, Math.floor(i / n)))
   const colCount = Array(n).fill(0)
@@ -116,8 +133,9 @@ function solveStarbattle (regions, n, k) {
     for (let c = from; c < n; c++) choose(c + 2, [...picked, c])
   }
   choose(0, [])
+  const found = []
   const place = (row) => {
-    if (row === n) return true
+    if (row === n) return found.push([...stars]) > 1
     const above = new Set(stars.filter((s) => Math.floor(s / n) === row - 1).map((s) => s % n))
     for (const cols of choices) {
       if (cols.some((c) => above.has(c - 1) || above.has(c) || above.has(c + 1) || colCount[c] === k)) continue
@@ -133,8 +151,8 @@ function solveStarbattle (regions, n, k) {
     }
     return false
   }
-  if (!place(0) || !isStarbattleSolution(stars, regions, n, k)) throw new Error(`the ${n}x${n} star battle has no solution`)
-  return stars
+  place(0)
+  return only(found, (placed) => isStarbattleSolution(placed, regions, n, k), `the ${n}x${n} star battle`)
 }
 
 // Runs in the page: each cell's region, numbered by a flood fill that crosses no border the puzzle draws between two
@@ -208,7 +226,7 @@ function isSlitherlinkSolution (on, clues, rows, cols) {
   return seen.size === degree.size
 }
 
-function solveSlitherlink (clues, rows, cols) {
+export function solveSlitherlink (clues, rows, cols) {
   const edges = slitherlinkEdges(rows, cols)
   const state = Array(edges.length).fill(null)
   const edgesAt = new Map()
@@ -228,8 +246,9 @@ function solveSlitherlink (clues, rows, cols) {
     return on <= clues[c] && on + states.filter((x) => x === null).length >= clues[c]
   })
   const on = () => state.flatMap((x, i) => (x ? [i] : []))
+  const found = []
   const assign = (i) => {
-    if (i === edges.length) return isSlitherlinkSolution(on(), clues, rows, cols)
+    if (i === edges.length) return isSlitherlinkSolution(on(), clues, rows, cols) && found.push(on()) > 1
     for (const value of [true, false]) {
       state[i] = value
       if (fits(i) && assign(i + 1)) return true
@@ -237,8 +256,8 @@ function solveSlitherlink (clues, rows, cols) {
     state[i] = null
     return false
   }
-  if (!assign(0)) throw new Error(`the ${rows}x${cols} slitherlink has no solution`)
-  return on()
+  assign(0)
+  return only(found, (loop) => isSlitherlinkSolution(loop, clues, rows, cols), `the ${rows}x${cols} slitherlink`)
 }
 
 // Runs in the page: the board's rows and columns, each cell's clue (a number, or null) row by row, and each corner's
@@ -344,8 +363,8 @@ const STAR = [2, 'star', 2]
 const LINE = 3
 
 const BUILDERS = {
-  'sudoku-9x9': (page, open) => buildSudoku(page, IMPORTS['sudoku-9x9'], open),
-  'sudoku-6x6': (page, open) => buildSudoku(page, IMPORTS['sudoku-6x6'], open),
+  'sudoku-9x9': (page, open) => buildSudoku(page, BOARDS['sudoku-9x9'], open),
+  'sudoku-6x6': (page, open) => buildSudoku(page, BOARDS['sudoku-6x6'], open),
   killer: buildKiller,
   starbattle: buildStarbattle,
   slitherlink: buildSlitherlink,
@@ -373,7 +392,7 @@ async function buildOrShading (page) {
 }
 
 async function buildSlitherlink (page) {
-  await page.evaluate((u) => import_url(u), IMPORTS.slitherlink)
+  await page.evaluate((u) => import_url(u), BOARDS.slitherlink)
   const { rows, cols, clues, edges, corners } = await slitherlinkBoard(page)
   const answer = solveSlitherlink(clues, rows, cols).map((i) => edges[i])
   const writes = answer.map(({ a, b }) => ['lineE', `${a},${b}`, LINE])
@@ -384,7 +403,7 @@ async function buildSlitherlink (page) {
 const KILLER_SEED = 1
 
 async function buildKiller (page, open) {
-  await page.evaluate((u) => import_url(u), IMPORTS['sudoku-9x9'])
+  await page.evaluate((u) => import_url(u), BOARDS['sudoku-9x9'])
   const cells = await page.evaluate(cellsInPage)
   const n = Math.sqrt(cells.length)
   const grid = solveSudoku(cells.map((c) => c.given), n)
@@ -412,7 +431,7 @@ async function buildKiller (page, open) {
 }
 
 async function buildStarbattle (page) {
-  await page.evaluate((u) => import_url(u), IMPORTS.starbattle)
+  await page.evaluate((u) => import_url(u), BOARDS.starbattle)
   const { cells, n, regions } = await starbattleBoard(page)
   const answer = solveStarbattle(regions, n, STARS).map((i) => ({ num: cells[i] }))
   const writes = answer.map(({ num }) => ['symbol', num, STAR])
