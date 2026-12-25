@@ -8,6 +8,18 @@ describe("tier C's solvers", () => {
     assert.throws(() => solveSudoku(Array(36).fill(0), 6), /the 6x6 sudoku has more than one solution/)
   })
 
+  // Rows 0 and 2 of this 4x4 can trade the digits of columns 0 and 1.
+  const open = [0, 0, 3, 4, 3, 4, 1, 2, 0, 0, 4, 3, 4, 3, 2, 1]
+
+  it("settle a sudoku by a killer cage's sum", () => {
+    assert.throws(() => solveSudoku(open, 4), /more than one solution/)
+    assert.deepEqual(solveSudoku(open, 4, [{ cells: [0, 4], sum: 4 }]).slice(0, 2), [1, 2])
+  })
+
+  it('let no digit repeat in a killer cage', () => {
+    assert.throws(() => solveSudoku(open, 4, [{ cells: [0, 9], sum: 4 }]), /the 4x4 killer sudoku has no solution/)
+  })
+
   it('refuse a star battle with two answers', () => {
     const rows = Array.from({ length: 16 }, (_, i) => Math.floor(i / 4))
     assert.throws(() => solveStarbattle(rows, 4, 1), /the 4x4 star battle has more than one solution/)

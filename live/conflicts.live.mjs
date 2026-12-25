@@ -228,9 +228,9 @@ const SUDOKUS = {
     size: 9,
     digit: '5',
     cells: [[3, 1], [6, 1]],
-    corner: { cell: [1, 0], digits: '158' },
-    centre: { cell: [3, 2], digits: '125' },
-    want: { pink: [[3, 1], [6, 1], [3, 5]], red: [[[1, 0], '15'], [[3, 2], '25']] }
+    corner: { cell: [1, 0], digits: '128' },
+    centre: { cell: [3, 2], digits: '123' },
+    want: { pink: [[3, 1], [6, 1], [3, 5]], red: [[[1, 0], '12'], [[3, 2], '23']] }
   }
 }
 

@@ -57,28 +57,50 @@ function isSudokuSolution (grid, givens, n) {
   return sudokuUnits(n).every((unit) => unit.map((i) => grid[i]).sort((a, b) => a - b).join() === all)
 }
 
-export function solveSudoku (givens, n) {
+// `cages` (killer: cell indices and their sum) hold different digits adding up to the sum.
+export function solveSudoku (givens, n, cages = []) {
   const units = sudokuUnits(n)
   const unitsOf = givens.map((_, i) => units.filter((u) => u.includes(i)))
+  const cageOf = []
+  for (const cage of cages) for (const i of cage.cells) cageOf[i] = cage
   const grid = [...givens]
-  const fits = (i, d) => unitsOf[i].every((u) => u.every((j) => grid[j] !== d))
+  const fitsCage = (i, d) => {
+    const cage = cageOf[i]
+    if (!cage) return true
+    const others = cage.cells.filter((j) => j !== i).map((j) => grid[j])
+    if (others.includes(d)) return false
+    const open = others.filter((x) => !x).length
+    // The least and the most the cells still open could add, each digit used once.
+    const free = [...Array(n).keys()].map((k) => k + 1).filter((k) => k !== d && !others.includes(k))
+    const left = cage.sum - d - others.reduce((a, b) => a + b, 0)
+    const total = (list) => list.reduce((a, b) => a + b, 0)
+    return left >= total(free.slice(0, open)) && left <= total(free.slice(free.length - open))
+  }
+  const fits = (i, d) => unitsOf[i].every((u) => u.every((j) => grid[j] !== d)) && fitsCage(i, d)
   const found = []
-  const fill = (i) => {
-    while (i < grid.length && grid[i]) i++
-    if (i === grid.length) return found.push([...grid]) > 1
-    for (let d = 1; d <= n; d++) {
-      if (!fits(i, d)) continue
-      grid[i] = d
-      if (fill(i + 1)) return true
+  // The open cell with the fewest digits that fit is filled first.
+  const fill = () => {
+    let best = -1
+    let digits
+    for (let i = 0; i < grid.length; i++) {
+      if (grid[i]) continue
+      const fitting = [...Array(n).keys()].map((k) => k + 1).filter((d) => fits(i, d))
+      if (best === -1 || fitting.length < digits.length) [best, digits] = [i, fitting]
+      if (!digits.length) break
     }
-    grid[i] = 0
+    if (best === -1) return found.push([...grid]) > 1
+    for (const d of digits) {
+      grid[best] = d
+      if (fill()) return true
+    }
+    grid[best] = 0
     return false
   }
-  fill(0)
-  return only(found, (full) => isSudokuSolution(full, givens, n), `the ${n}x${n} sudoku`)
+  fill()
+  return only(found, (full) => isSudokuSolution(full, givens, n), `the ${n}x${n} ${cages.length ? 'killer ' : ''}sudoku`)
 }
 
-function killerCages (grid, n, rand) {
+export function killerCages (grid, n, rand) {
   const cage = Array(grid.length).fill(-1)
   const cages = []
   const order = [...grid.keys()].map((i) => [rand(), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i)
@@ -399,7 +421,8 @@ async function buildSlitherlink (page) {
   return { source, kind: 'edges', answer, edges, nums: [...corners, ...edges.map((e) => e.mid)] }
 }
 
-const KILLER_SEED = 1
+// A seed whose cages alone, with no digit given, leave one answer.
+const KILLER_SEED = 11
 
 async function buildKiller (page, open) {
   await page.evaluate((u) => import_url(u), BOARDS['sudoku-9x9'])
@@ -410,6 +433,7 @@ async function buildKiller (page, open) {
   const board = { points: await page.evaluate(pointsInPage, nums) }
   const steps = [{ kind: 'mode', mode: 'cage', submode: '1', style: 10 }]
   const cages = killerCages(grid, n, random(KILLER_SEED))
+  solveSudoku(Array(n * n).fill(0), n, cages.map((cells) => ({ cells, sum: cells.reduce((sum, i) => sum + grid[i], 0) })))
   for (const cage of cages) steps.push(...(cage.length > 1 ? dragSteps(board, cage.map((i) => nums[i])) : pressSteps(board, nums[cage[0]])))
   steps.push({ kind: 'mode', mode: 'number', submode: '3', style: 1 })
   for (const cage of cages) {
