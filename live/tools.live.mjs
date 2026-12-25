@@ -559,8 +559,8 @@ describe('the Mouse card and the title bar', () => {
       ['Left click', 'colour in the cell → clear'], ['Right click', 'second colour in the cell → clear'],
       ['Drag', 'colour on many cells; starting on a coloured cell: clear many'], ['Digit', 'pick that colour (0–9)'],
       ['Right drag', 'second colour on many cells; starting on one: clear many'],
-      ['Alt drag', 'colour in a rectangle; starting on the colour: clear it'],
-      ['Alt right drag', 'second colour in a rectangle']]],
+      ['Alt+drag', 'colour in a rectangle; starting on the colour: clear it'],
+      ['Alt+right drag', 'second colour in a rectangle']]],
     [{ mode: 'line', submode: '1' }, 'Line Normal', [['Drag', 'line through cell centres; starting on a line: clear it']]],
     [{ mode: 'lineE', submode: '4' }, 'Edge Helper (x)', [['Left click', '× on the grid line → clear']]],
     [{ mode: 'wall' }, 'Wall', [['Drag', 'from the middle of an edge, across cells: a straight wall through their centres; it does not turn within a drag; starting on a wall: clear it']]],
@@ -584,18 +584,18 @@ describe('the Mouse card and the title bar', () => {
         'starting on a line with a same-way arrowhead: clear them; ' +
         'from a cell toward an edge: arrowhead on that edge pointing that way → clear (same way)']]],
     [{ mode: 'number', submode: '7' }, 'Number Candidates', [['Left click', 'only that cell selected'],
-      ['Drag', 'many cells selected'], ['Digit', 'candidate in the selected cells, again: removed'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],
-      ['Alt drag', 'rectangle of cells selected'],
+      ['Drag', 'many cells selected'], ['Digit', 'candidate in the selected cells, again: removed'], ['Ctrl/Shift+click', 'cell added to the selection, again: removed'],
+      ['Alt+drag', 'rectangle of cells selected'],
       ['Double click', 'every cell with the same number selected; on candidates: only that cell selected']]],
     [{ mode: 'sudoku', submode: '1' }, 'Sudoku Normal', [['Left click', 'only that cell selected'],
-      ['Drag', 'many cells selected'], ['Digit', 'digit in the selected cells'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],
-      ['Ctrl/Shift drag', 'from a selected cell: those cells leave the selection'],
-      ['Alt drag', 'rectangle of cells selected'], ['Double click', 'every cell with the same digit selected'],
-      ['Shift digit', 'corner mark in the selected cells'], ['Ctrl digit', 'centre mark in the selected cells']]],
+      ['Drag', 'many cells selected'], ['Digit', 'digit in the selected cells'], ['Ctrl/Shift+click', 'cell added to the selection, again: removed'],
+      ['Ctrl/Shift+drag', 'from a selected cell: those cells leave the selection'],
+      ['Alt+drag', 'rectangle of cells selected'], ['Double click', 'every cell with the same digit selected'],
+      ['Shift+digit', 'corner mark in the selected cells'], ['Ctrl+digit', 'centre mark in the selected cells']]],
     [{ mode: 'sudoku', submode: '2' }, 'Sudoku Corner', [['Left click', 'only that cell selected'],
-      ['Drag', 'many cells selected'], ['Digit', 'corner mark in the selected cells'], ['Ctrl/Shift click', 'cell added to the selection, again: removed'],
-      ['Ctrl/Shift drag', 'from a selected cell: those cells leave the selection'],
-      ['Alt drag', 'rectangle of cells selected'], ['Double click', 'every cell with the same digit selected; on corner marks only: selection cleared']]]
+      ['Drag', 'many cells selected'], ['Digit', 'corner mark in the selected cells'], ['Ctrl/Shift+click', 'cell added to the selection, again: removed'],
+      ['Ctrl/Shift+drag', 'from a selected cell: those cells leave the selection'],
+      ['Alt+drag', 'rectangle of cells selected'], ['Double click', 'every cell with the same digit selected; on corner marks only: selection cleared']]]
   ]
 
   for (const [tool, name, expected] of WORDING) {
@@ -765,7 +765,7 @@ describe('the Mouse card reads at a glance (#203)', () => {
     for (const style of [2, 5]) {
       await opened.page.evaluate((style) => engine.setSetting('secondcolor', style), style)
       const colour = await swatchOf(style)
-      const expected = [['Right click', colour], ['Right drag', colour], ['Alt right drag', colour]]
+      const expected = [['Right click', colour], ['Right drag', colour], ['Alt+right drag', colour]]
       await settleTo(dotsOf, expected)
     }
   })
