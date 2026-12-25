@@ -2,7 +2,7 @@
 // life and its contrast, and the Board title bar chip that drops the family word.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { boardCanvasInPage, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool, WCAG_AA_TEXT } from './page.mjs'
+import { addContrastHelpers, afterChange, boardCanvasInPage, openSolvePage, setTheme, setTool, useBrowser, useTool, waitForTool, WCAG_AA_TEXT } from './page.mjs'
 import { readRecording } from './recordings.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -49,12 +49,8 @@ function watchCuesInPage (canvas) {
         }
       }
     }
-    const paint = (colour) => {
-      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-      c.fillStyle = colour
-      c.fillRect(0, 0, 1, 1)
-      return [...c.getImageData(0, 0, 1, 1).data]
-    }
+    const { parse, ratio } = window.__helpers()
+    const labels = [...document.querySelectorAll('.ui-grid-coordinate[data-axis="column"]')].map((label) => label.getBoundingClientRect())
     window.__cues.push({
       text: node.textContent,
       family: family?.textContent ?? null,
@@ -63,8 +59,15 @@ function watchCuesInPage (canvas) {
       familyOpacity: family && getComputedStyle(family).opacity,
       weight: style.fontWeight,
       size: parseFloat(style.fontSize),
-      ink: paint(style.color),
-      fill: paint(style.backgroundColor),
+      ink: parse(style.color),
+      fill: parse(style.backgroundColor),
+      contrast: ratio(parse(style.color), parse(style.backgroundColor)),
+      overLabels: labels.filter((l) => l.left < box.right && l.right > box.left && l.top < box.bottom && l.bottom > box.top).length,
+      labelCount: labels.length,
+      left: box.left,
+      right: box.right,
+      viewLeft: body.left,
+      viewRight: body.right,
       animation: style.animationName,
       lifeS: parseFloat(style.animationDelay) + parseFloat(style.animationDuration),
       top: box.top,
@@ -88,6 +91,7 @@ const cues = (page) => page.evaluate(() => window.__cues)
 async function open (recording, contextOptions) {
   const { source } = (await readRecording(recording)).header
   const opened = await openSolvePage(browser(), source, { contextOptions })
+  await addContrastHelpers(opened.page)
   await opened.page.evaluate(watchCuesInPage, await opened.page.evaluateHandle(boardCanvasInPage))
   await opened.page.evaluate((pins) => window.pinList.list.replace(pins), PINS.map((t) => ({ ...t, style: null })))
   return opened
@@ -107,7 +111,6 @@ async function cueOf (page, from, want, change) {
   await change(page)
   await waitForTool(page, want)
   await page.waitForFunction(() => window.__cues.length > 0)
-  assert.equal(await cueCount(page) <= 1, true)
   const all = await cues(page)
   assert.equal(all.length, 1, 'one change, one cue')
   return all[0]
@@ -138,7 +141,7 @@ for (const { name, recording, short } of CASES) {
 
     for (const theme of ['light', 'dark']) {
       for (const [way, { want, words, change }] of Object.entries(WAYS)) {
-        it(`by ${way} names the tool in the white margin, then goes, in the ${theme} theme`, async () => {
+        it(`by ${way} names the tool above the grid, then goes, in the ${theme} theme`, async () => {
           const { page } = opened
           await setTheme(page, theme)
           const cue = await cueOf(page, LINE, want, change)
@@ -199,7 +202,7 @@ describe('the tool cue', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`holds ${WCAG_AA_TEXT}:1 with near-black text for every pin colour in the ${theme} theme`, async () => {
+    it(`holds ${WCAG_AA_TEXT}:1 with near-black text for the first pin colours in the ${theme} theme`, async () => {
       const { page } = opened
       await setTheme(page, theme)
       const tools = await page.evaluate((n) => engine.listTools().slice(0, n).map(({ mode, submode }) => ({ mode, submode })), PIN_HUES)
@@ -212,14 +215,11 @@ describe('the tool cue', () => {
           await setTool(page, tool)
           await waitForTool(page, tool)
           await page.waitForFunction(() => window.__cues.length > 0)
-          const { ink, fill } = (await cues(page)).at(-1)
+          const { ink, fill, contrast } = (await cues(page)).at(-1)
           assert.equal(fill[3], 255, 'the fill is drawn over the margin\'s own colour')
           assert.deepEqual(ink.slice(0, 3), [20, 23, 28])
-          const lum = (rgb) => rgb.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-            .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
-          const ratio = (lum(fill) + 0.05) / (lum(ink) + 0.05)
           fills.add(fill.join())
-          if (ratio < WCAG_AA_TEXT) low.push(`${tool.mode} ${tool.submode}: ${ratio.toFixed(2)}`)
+          if (contrast < WCAG_AA_TEXT) low.push(`${tool.mode} ${tool.submode}: ${contrast.toFixed(2)}`)
         }
         assert.deepEqual(low, [])
         assert.ok(fills.size >= PIN_HUES / 2, `the pins' own colours: ${fills.size}`)
@@ -228,6 +228,59 @@ describe('the tool cue', () => {
       }
     })
   }
+
+  // The Mode list and every other pick of a pinned tool change the tool this way.
+  it('shows for a landing on a pin that no pin control made', async () => {
+    const cue = await cueOf(opened.page, LINE, SURFACE, (p) => setTool(p, SURFACE))
+    assert.equal(cue.text, 'Surface')
+  })
+
+  // In one page task each, so the cue cannot have expired on its own between the two changes.
+  it('goes with its tool on a change to an unpinned one', async () => {
+    const { page } = opened
+    await rest(page, LINE)
+    const counts = await page.evaluate(async ([pinned, loose]) => {
+      const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const seen = []
+      for (const tool of [pinned, loose]) {
+        engine.setTool(tool)
+        await frames()
+        seen.push(document.querySelectorAll('.ui-cue').length)
+      }
+      return seen
+    }, [CORNER, { mode: 'sudoku', submode: '3' }])
+    assert.deepEqual(counts, [1, 0])
+  })
+
+  it('dims its ground with the dark theme\'s board', async () => {
+    const { page } = opened
+    await setTheme(page, 'dark')
+    const fills = []
+    for (const percent of [100, 76]) {
+      await page.evaluate((value) => window.boardView.setBrightness(value), percent)
+      fills.push((await cueOf(page, LINE, CORNER, (p) => p.keyboard.press('z'))).fill)
+    }
+    await page.evaluate(() => window.boardView.setBrightness(92))
+    await setTheme(page, 'light')
+    // 70% of the fill is the ground, which is 24% of white darker at 76%.
+    assert.ok(fills[0][2] - fills[1][2] > 35, `${fills[0]} then ${fills[1]}`)
+  })
+
+  it('stays inside the Board card on a zoomed board, and off a grid scrolled past its top', async () => {
+    const { page } = opened
+    await page.evaluate(() => window.boardView.zoomBoardTo(140))
+    const scrollTo = (top) => page.locator('section[aria-label="Board"] .ui-body').evaluate((body, y) => { body.scrollTop = y; body.scrollLeft = 0 }, top)
+    await scrollTo(0)
+    const cue = await cueOf(page, LINE, CORNER, (p) => p.keyboard.press('z'))
+    assert.ok(cue.left >= cue.viewLeft && cue.right <= cue.viewRight, `${cue.left}-${cue.right} in ${cue.viewLeft}-${cue.viewRight}`)
+    await rest(page, LINE)
+    await scrollTo(600)
+    await page.keyboard.press('z')
+    await waitForTool(page, CORNER)
+    await afterChange(page)
+    assert.deepEqual(await cues(page), [])
+    await page.evaluate(() => window.boardView.fitBoard())
+  })
 
   it('leaves the title bar chip the tool word alone', async () => {
     const { page } = opened
@@ -238,6 +291,29 @@ describe('the tool cue', () => {
     await settleTo(() => label.textContent(), 'Surface')
   })
 })
+
+for (const { name, recording } of CASES) {
+  describe(`the tool cue on ${name} with coordinates on`, () => {
+    let opened
+    before(async () => {
+      opened = await open(recording)
+      await opened.page.evaluate(() => window.boardView.setWanted('coordinates', true))
+    })
+    after(async () => { await opened?.context.close() })
+
+    for (const theme of ['light', 'dark']) {
+      it(`covers no column label and stays clear of the ink in the ${theme} theme`, async () => {
+        const { page } = opened
+        await setTheme(page, theme)
+        const cue = await cueOf(page, LINE, CORNER, (p) => p.keyboard.press('z'))
+        assert.ok(cue.labelCount > 0, 'the columns are labelled')
+        assert.equal(cue.overLabels, 0)
+        assert.ok(cue.bottom <= cue.inkTop - GAP_PX, `${cue.inkTop - cue.bottom}px clear of the border ink`)
+        assert.ok(cue.top >= cue.headBottom, 'under the title bar')
+      })
+    }
+  })
+}
 
 describe('the tool cue with reduced motion', () => {
   let opened

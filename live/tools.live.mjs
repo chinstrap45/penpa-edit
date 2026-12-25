@@ -541,7 +541,7 @@ describe('the Mouse card and the title bar', () => {
   const headline = () => opened.page.getByRole('region', { name: 'Mouse' }).getByRole('heading', { level: 3 })
   const titleBarTool = () => opened.page.getByTestId('board-tool-name').locator('.ui-tool-text')
 
-  it('gives the tool one name, in the card and in the title bar', async () => {
+  it('names the tool in the card, and in the title bar without its family word', async () => {
     await setTool(opened.page, { mode: 'line', submode: '4', style: 3 })
     await settleTo(() => headline().textContent(), 'Line Helper (x)')
     await settleTo(() => titleBarTool().textContent(), 'Helper (x)')

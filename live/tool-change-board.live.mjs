@@ -92,7 +92,7 @@ describe('a tool change', () => {
   }
 
   for (const [name, { want, change, ready }] of Object.entries(WAYS)) {
-    it(`by ${name} draws nothing over the board`, async () => {
+    it(`by ${name} draws nothing over the grid`, async () => {
       await start()
       await ready?.(opened.page)
       await assertNothingDrawn(change, want)

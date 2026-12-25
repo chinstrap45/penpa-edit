@@ -256,9 +256,10 @@ describe('the Board card\'s label', () => {
     await withKeycapTab(page, null)
   })
 
-  it('is counted by the UI fuzz as one line, its smaller mode included, and as two once wrapped', async () => {
+  it('is counted by the UI fuzz as one line, and as two once wrapped', async () => {
     const { page } = opened
-    await useTool(page, SIX[1])
+    // A two-word name, so there is somewhere to wrap: line's Helper (x).
+    await useTool(page, tool('line', '4'))
     const lines = async () => (await readPageState(page, [])).boardLabel.lines
     assert.equal(await lines(), 1)
     const text = boardLabel(page).locator('.ui-tool-text')
@@ -269,7 +270,7 @@ describe('the Board card\'s label', () => {
 
   it('stays one header tall for the longest name', async () => {
     const { page } = opened
-    const longest = await page.evaluate(() => engine.listTools().reduce((a, b) => (window.toolGuide.chipLabel(b).length > window.toolGuide.chipLabel(a).length ? b : a)))
+    const longest = await page.evaluate(() => engine.listTools().reduce((a, b) => (window.toolGuide.nameParts(b).name.length > window.toolGuide.nameParts(a).name.length ? b : a)))
     await page.setViewportSize({ width: 1366, height: 768 })
     await useTool(page, { mode: longest.mode, submode: longest.submode })
     const read = await label(page)

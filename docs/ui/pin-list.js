@@ -243,5 +243,5 @@
     return list
   }
 
-  window.pinList = { createPinList, createWheel, pinPaint, list: null }
+  window.pinList = { createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()

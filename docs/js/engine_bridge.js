@@ -2418,28 +2418,27 @@
       }
     },
 
-    // `getGridArea` with `top` raised to the first canvas row above the grid that holds drawn ink, such as the outer half of a thick
-    // border line or a clue outside the grid. A transparent or near-white pixel is paper.
-    getGridInkArea () {
+    // The y, in viewport px, of the first canvas row at or above the grid's top that holds drawn ink, such as the outer half of a
+    // thick border line or a clue outside the grid; the grid's top with none. A transparent or near-white pixel is paper.
+    getGridInkTop () {
       const area = engine.getGridArea()
       const canvas = boardCanvas()
       const origin = canvas.getBoundingClientRect()
-      // Penpa+ draws at the screen's pixel ratio. The canvas's box clips a cropped ring, so no row above it is shown.
+      // Penpa+ draws at the screen's pixel ratio.
       const scale = canvas.width / origin.width
-      const from = Math.max(0, Math.round((canvas.parentElement.getBoundingClientRect().top - origin.top) * scale))
       const left = Math.max(0, Math.round((area.left - origin.left) * scale))
       const width = Math.round((area.right - area.left) * scale)
-      const height = Math.round((area.top - origin.top) * scale) - from
+      const height = Math.round((area.top - origin.top) * scale)
       if (width <= 0 || height <= 0) {
-        return area
+        return area.top
       }
-      const { data } = canvas.getContext('2d').getImageData(left, from, width, height)
+      const { data } = canvas.getContext('2d').getImageData(left, 0, width, height)
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] > INK_ALPHA && Math.min(data[i], data[i + 1], data[i + 2]) < PAPER_LEVEL) {
-          return { ...area, top: origin.top + (from + Math.floor(i / 4 / width)) / scale }
+          return origin.top + Math.floor(i / 4 / width) / scale
         }
       }
-      return area
+      return area.top
     },
 
     // The y of each row of a grid built of horizontal rows of cells, in viewport px, top to bottom: the cells whose centres share

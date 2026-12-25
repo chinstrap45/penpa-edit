@@ -31,6 +31,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Keycap tab**: the strip in a pin's colour at the start of its Pinned chip, and of the Board card's label while that
   pin is current, holding its jump key, blank for a pin with none and for every pin with the Z X C V B N shortcuts off. Not
   the Tab key, nor the Tab set or Tab cycle.
+- **Tool cue**: the short-lived box in the white margin above the grid that names a pinned tool on a change to it.
 - **Next pin slot**: the dashed outline the Pinned card draws after its pins while a jump key is free (under six pins), with
   the keycap tab the next pin will take and "Next pin goes here". Only a picture: not a pin, and not clickable.
 - **Keycap**: a key's name drawn as a key (`<kbd>`): a modifier in a Mouse card gesture, or each key of a tooltip's

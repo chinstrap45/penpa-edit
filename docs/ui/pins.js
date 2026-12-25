@@ -3,7 +3,7 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { createPinList, createWheel, pinPaint } = window.pinList
+  const { createPinList, createWheel, pinPaint, DARK_LETTER } = window.pinList
   const { el, iconButton, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
@@ -23,14 +23,14 @@
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
         'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
 
-  // The size grows with the text scale like the text beside the icon (#745), so the style names the size once and the attributes
-  // are what shows before the stylesheet applies.
   // The tool cue (#957): its full height and the least share of it, its clearance from the grid's ink and its whole life.
   const CUE_PX = 34
   const CUE_MIN_SCALE = 0.75
   const CUE_GAP_PX = 3
   const CUE_LIFE_MS = 950
 
+  // The size grows with the text scale like the text beside the icon (#745), so the style names the size once and the attributes
+  // are what shows before the stylesheet applies.
   const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" style="width: calc(${size}px * var(--ui-text-scale)); height: calc(${size}px * var(--ui-text-scale))" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
         `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
@@ -102,35 +102,61 @@
       : []))
 
     let cue = null
+    let cueKey = null
     let cueTimer = null
+
+    function dismissCue () {
+      clearTimeout(cueTimer)
+      cue?.remove()
+      cue = cueKey = null
+    }
 
     // Names `pin`'s tool in the white margin above the grid, never over the grid's ink or the card's title bar; with no room
     // under the title bar, as on a board scrolled past its card's top, there is no cue.
     function showCue (pin) {
-      clearTimeout(cueTimer)
-      cue?.remove()
-      const { node: card, head, body } = cards.board
-      const grid = engine.getGridInkArea()
-      const bodyTop = body.getBoundingClientRect().top
-      // The dark theme's white is the board's own box, dimmed; the light theme's runs on up the card.
+      dismissCue()
+      const { node: card, body } = cards.board
+      const box = body.firstElementChild
+      const view = body.getBoundingClientRect()
+      const area = engine.getGridArea()
+      const ink = engine.getGridInkTop()
+      // The light theme's white runs on up the card. The dark theme's, and the white under a coordinate gutter, is the canvas.
       const dark = card.closest('.ui-dark') !== null
-      const whiteTop = dark ? Math.max(bodyTop, body.firstElementChild.getBoundingClientRect().top) : bodyTop
-      const margin = grid.top - whiteTop
+      const gutter = parseFloat(getComputedStyle(box).paddingTop)
+      const whiteTop = dark || gutter ? Math.max(view.top, box.getBoundingClientRect().top + gutter) : view.top
+      const margin = ink - whiteTop
       const scale = clamp((margin - 2 * CUE_GAP_PX) / CUE_PX, CUE_MIN_SCALE, 1)
       const height = CUE_PX * scale
-      const top = Math.floor(Math.min(whiteTop + (margin - height) / 2, grid.top - CUE_GAP_PX - height))
-      if (top < head.getBoundingClientRect().bottom) {
+      let top = Math.floor(Math.min(whiteTop + (margin - height) / 2, ink - CUE_GAP_PX - height))
+      // A cue too tall for the margin under the column labels goes above them, where there is room.
+      const labels = [...body.querySelectorAll('.ui-grid-coordinate[data-axis="column"][data-side="start"]')].map((label) => label.getBoundingClientRect())
+      if (labels.some((label) => top < label.bottom)) {
+        const above = Math.floor(Math.min(...labels.map((label) => label.top)) - CUE_GAP_PX - height)
+        top = above >= view.top ? above : top
+      }
+      if (top < view.top) {
         return
       }
       // Opaque: 30% of the pin over the margin's own colour, so it reads the same where the card's dark edge lies behind it.
-      const brightness = dark && body.classList.contains('ui-board-dimmed') ? body.style.getPropertyValue('--ui-board-brightness') : '100%'
-      cue = el('div', {
-        class: 'ui-cue',
-        'aria-hidden': 'true',
-        style: `--ui-pin-colour:${paintOf(pin).colour};--ui-cue-ground:color-mix(in srgb, white ${brightness}, black);--ui-cue-scale:${scale};top:${top}px;left:${(grid.left + grid.right) / 2}px`
-      }, toolNameNodes(nameParts(toolOf(pin))))
+      const brightness = dark ? window.boardView.getBrightness() : 100
+      const style = {
+        '--ui-pin-colour': paintOf(pin).colour,
+        '--ui-cue-ink': DARK_LETTER,
+        '--ui-cue-ground': `color-mix(in srgb, white ${brightness}%, black)`,
+        '--ui-cue-scale': scale,
+        '--ui-cue-height': `${height}px`,
+        '--ui-cue-life': `${CUE_LIFE_MS}ms`,
+        top: `${top}px`
+      }
+      cue = el('div', { class: 'ui-cue', 'aria-hidden': 'true', style: Object.entries(style).map((entry) => entry.join(':')).join(';') },
+        toolNameNodes(nameParts(toolOf(pin))))
+      cueKey = toolKey(pin)
       card.append(cue)
-      cueTimer = setTimeout(() => cue.remove(), CUE_LIFE_MS)
+      // Centred on the part of the grid the card shows, and kept inside the card.
+      const half = cue.offsetWidth / 2
+      const middle = (Math.max(area.left, view.left) + Math.min(area.right, view.right)) / 2
+      cue.style.left = `${clamp(middle, view.left + half, view.right - half)}px`
+      cueTimer = setTimeout(dismissCue, CUE_LIFE_MS)
     }
 
     const slotKey = (slot) => (engine.getSettings().shortcuts_enabled ? SHORTCUT_LABELS[slot] : undefined)
@@ -142,12 +168,9 @@
     function applyPin (pick) {
       followTool()
       const pin = pick()
-      // A change to the tool in hand lands nowhere, so followTool shows no cue for it.
-      const same = toolKey(pin) === toolKey(engine.getTool())
       setPinTool(pin)
-      if (same) {
-        showCue(pin)
-      }
+      // Here as well as on landing, so a change to the tool in hand shows its cue again.
+      showCue(pin)
     }
 
     // A hold lends the tool it shows; the step starts from the tool before it.
@@ -436,6 +459,10 @@
     // A tool that was just landed on, by a pin or by a pick that matches one, comes back with that pin's style; while it
     // stays current a style change is the pin's new one.
     function followTool () {
+      // A cue never outlives the tool it names, a held tool's change included.
+      if (cue && toolKey(engine.getTool()) !== cueKey) {
+        dismissCue()
+      }
       // A tool a hold lends is no landing: it changes no pin.
       if (engine.getState().held) {
         return
@@ -448,7 +475,7 @@
         return
       }
       const pin = list.at(index)
-      if (landed) {
+      if (landed && cueKey !== lastKey) {
         showCue(pin)
       }
       // Straight to the engine: `applyPin` would first take the style just landed with as the pin's own.

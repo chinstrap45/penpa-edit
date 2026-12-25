@@ -54,7 +54,7 @@ describe('one name per tool', () => {
 
   // Each share of the tools is its own test, so the loop over every tool stays inside the per-test timeout.
   for (let share = 0; share < BOARD_SHARES; share++) {
-    it(`reads the same on the Board label, the Mouse headline, the Mode card, the picker row Penpa+ name and the Pinned chip, for every tool (share ${share + 1} of ${BOARD_SHARES})`, async () => {
+    it(`reads the same on the Board label (less its family word), the Mouse headline, the Mode card, the picker row Penpa+ name and the Pinned chip, for every tool (share ${share + 1} of ${BOARD_SHARES})`, async () => {
       const { page } = opened
       const tools = shareOf(await listedTools(page), share, BOARD_SHARES)
       assert.ok(tools.length > 0, 'the share holds tools')
@@ -134,7 +134,7 @@ describe('one name per tool', () => {
     await pin(page, [{ mode: 'line', submode: '1', style: null }])
     await setTool(page, { mode: 'line', submode: '1' })
     await settleTo(async () => (await chipTexts(region(page, 'Pinned')))[0], 'Line Normal')
-    await settleTo(() => boardName(page).textContent(), 'Line Normal')
+    await settleTo(() => boardName(page).textContent(), 'Normal')
   })
 
   it('keeps a hand name for the Number sub-modes whose Penpa+ label is an icon', async () => {
