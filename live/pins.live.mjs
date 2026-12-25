@@ -212,6 +212,32 @@ describe('Tab, Shift+Tab and Enter', () => {
   })
 })
 
+describe('Tab with fewer than two pins', () => {
+  let opened
+  before(async () => { opened = await openSolve(['Line Normal']) })
+  after(async () => { await opened?.context.close() })
+
+  it('moves the focus and leaves the tool, and steps once a second pin is there', async () => {
+    const { page } = opened
+    await setTool(page, { mode: 'surface', submode: null })
+    await page.evaluate(() => document.activeElement.blur())
+    // The first Tab after a blur lands nowhere; the second reaches the bar's first button.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Try')
+    await afterChange(page)
+    assert.equal((await currentTool(page)).mode, 'surface')
+    await page.evaluate(() => {
+      document.activeElement.blur()
+      window.pinList.list.replace([{ mode: 'line', submode: '1', style: null }, { mode: 'surface', submode: null, style: null }])
+    })
+    await settleTo(() => chipNames(page), ['Line Normal', 'Surface'])
+    await page.keyboard.press('Tab')
+    await waitForTool(page, { mode: 'line', submode: '1' })
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'the focus stayed')
+  })
+})
+
 const BOARD_BODY = 'section[aria-label="Board"] .ui-body'
 const PINNED_BODY = 'section[aria-label="Pinned"] .ui-body'
 const RULES_BODY = 'section[aria-label="Rules"] .ui-body'

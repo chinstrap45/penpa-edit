@@ -117,8 +117,11 @@ async function dragFrom (page, point, dx, dy) {
 
 const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
-// The middle of a card's heading.
-export const headPoint = async (page, name) => centre(await page.getByRole('region', { name }).getByRole('heading', { name }).boundingBox())
+// The middle of a card's heading; the Board has none, so its header's middle.
+export const headPoint = async (page, name) => {
+  const region = page.getByRole('region', { name })
+  return centre(await (name === 'Board' ? region.locator('.ui-head') : region.getByRole('heading', { name })).boundingBox())
+}
 
 const MAX_TABS = 40
 

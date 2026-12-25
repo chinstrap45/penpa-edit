@@ -423,7 +423,7 @@ describe('the save form', () => {
       t.after(async () => { if (await nameField(page).isVisible()) await cancel(page).click() })
       await setTheme(page, theme)
       await saveButton(page).click()
-      await nameField(page).waitFor()
+      await nameField(page).fill('Pair')
       // Off the button, whose hover fill is not the one asked for.
       await page.mouse.move(0, 0)
       await animationsDone(page)
@@ -456,6 +456,25 @@ describe('saving a preset', () => {
     await saveButton(page).click()
     assert.equal(await nameField(page).getAttribute('placeholder'), 'Name this pin set')
     await page.keyboard.press('Escape')
+  })
+
+  it('has Save disabled until the name is typed, and Save pins disabled with nothing pinned', async () => {
+    const { page } = opened
+    const host = (selector) => pinnedCard(page).locator(selector).evaluate((node) => node.disabled)
+    const saveName = 'wa-button[variant="brand"]'
+    await saveButton(page).click()
+    assert.equal(await host(saveName), true, 'the name is empty')
+    await nameField(page).fill('  ')
+    assert.equal(await host(saveName), true, 'spaces are no name')
+    await nameField(page).fill('Pair')
+    assert.equal(await host(saveName), false)
+    await page.evaluate(() => window.pinList.list.replace([]))
+    await settleTo(() => host(saveName), true, 'nothing pinned')
+    await page.keyboard.press('Escape')
+    assert.equal(await host('wa-button.ui-preset-save'), true)
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1', style: null }]))
+    await settleTo(() => host('wa-button.ui-preset-save'), false)
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'line', submode: '1', style: null }, { mode: 'sudoku', submode: '2', style: null }]))
   })
 
   it('survives a reload, is listed under Your presets and appears on another puzzle', async () => {

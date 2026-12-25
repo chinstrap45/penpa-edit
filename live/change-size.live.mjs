@@ -1,7 +1,7 @@
 // Adding and removing rows and columns on solve.html: a removal that would take a given or an entry with it is refused, as is any change on a grid that is not square.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize } from './page.mjs'
+import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -226,28 +226,36 @@ const openDialog = async (page) => {
 const sideHost = (dialog, label) => dialog.locator('wa-button').filter({ hasText: label })
 
 describe('the Add or remove rows and columns dialog', () => {
-  it('opens from a button beside the Board title, first for Tab in the header, outside the zoom group', async (t) => {
+  it('opens from a button that starts the Board header, first for Tab in it, outside the zoom group', async (t) => {
     const { context, page } = await openNumberBoard()
     t.after(() => context.close())
     const read = await page.locator(`${BOARD} .ui-head`).evaluate((head) => {
-      const title = head.querySelector('h2').getBoundingClientRect()
       const button = head.querySelector('.ui-change-size')
       const box = button.getBoundingClientRect()
       return {
-        afterTitle: button.previousElementSibling.tagName,
-        gap: box.left - title.right,
+        isFirst: head.firstElementChild === button,
+        gap: box.left - head.getBoundingClientRect().left,
         inZoom: Boolean(button.closest('.ui-zoom')),
         zoomLeft: head.querySelector('.ui-zoom').getBoundingClientRect().left - box.right
       }
     })
-    assert.deepEqual([read.afterTitle, read.inZoom], ['H2', false])
-    assert.equal(read.gap >= 0 && read.gap <= 12, true, `${read.gap}px after the title`)
+    assert.deepEqual([read.isFirst, read.inZoom], [true, false])
+    assert.equal(read.gap >= 0 && read.gap <= 12, true, `${read.gap}px from the header's edge`)
     assert.equal(read.zoomLeft > 0, true, 'the zoom group is to its right')
     const entry = page.locator(BOARD).getByRole('button', { name: DIALOG })
     await entry.focus()
     assert.equal(await page.locator(`wa-tooltip[for="${await page.locator(`${BOARD} .ui-change-size`).getAttribute('id')}"]`).textContent(), DIALOG)
     await page.keyboard.press('Tab')
     assert.equal(await page.evaluate(() => document.activeElement.textContent.trim().endsWith('Zoom out')), true, 'Tab goes on to the zoom group')
+  })
+
+  it('is mounted inside .ui-root, and takes the dark colours there', async (t) => {
+    const { context, page } = await openNumberBoard()
+    t.after(() => context.close())
+    const dialog = await openDialog(page)
+    assert.equal(await dialog.evaluate((node) => Boolean(node.closest('.ui-root'))), true)
+    await setTheme(page, 'dark')
+    assert.equal(await dialog.locator('.ui-size-board').evaluate((node) => getComputedStyle(node).backgroundColor), await computedColour(page, 'oklch(0.268 0.0147 264.3)'))
   })
 
   it('adds and removes a blank row with + and − on a side, shows the size, and refits the board', async (t) => {
@@ -282,20 +290,11 @@ describe('the Add or remove rows and columns dialog', () => {
     assert.deepEqual(await shape(page), START)
   })
 
-  it('on a grid that is not square, dims its button, says why and refuses every side', async (t) => {
+  it('has no button on a grid that is not square', async (t) => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
     t.after(() => context.close())
-    const entry = page.locator(`${BOARD} wa-button.ui-change-size`)
-    assert.equal(await entry.getAttribute('data-refused'), '', 'the button is dimmed')
-    assert.equal(await page.locator(`wa-tooltip[for="${await entry.getAttribute('id')}"]`).textContent(), `${DIALOG}: Only a grid of square cells can change size.`)
-    const dialog = await openDialog(page)
-    await dialog.getByRole('status').getByText(/square cells/).waitFor()
-    const sides = dialog.locator('wa-button').filter({ hasText: /^(\u2212|\+)(Add|Remove) / })
-    assert.equal(await sides.count(), 8)
-    for (const button of await sides.all()) {
-      assert.equal(await button.getAttribute('data-refused'), '')
-      assert.match(await button.textContent(), /: Only a grid of square cells can change size\.$/)
-    }
+    assert.equal(await page.locator(`${BOARD} .ui-change-size`).count(), 0)
+    assert.equal(await page.locator(`${BOARD} .ui-zoom`).count(), 1, 'the header is up')
   })
 })
 

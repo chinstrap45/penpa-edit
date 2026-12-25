@@ -20,6 +20,10 @@
   const refusalOf = (changes, side, change) => changes.sides[side][kindOf(change)]
 
   onDeskReady(({ cards }) => {
+    // Only a grid of square cells can change size, and a page's grid never changes type.
+    if (engine.getSizeChanges().unavailable !== null) {
+      return
+    }
     const size = el('div', { class: 'ui-size-board' })
     const status = el('p', { class: 'ui-size-note', role: 'status' })
     const buttons = []
@@ -39,18 +43,17 @@
       el('div', { class: 'ui-size-grid' }, [sideGroup('top'), sideGroup('left'), size, sideGroup('right'), sideGroup('bottom')]),
       status
     ])
-    engine.ignoreChangesIn(dialog)
-    document.body.append(dialog)
+    document.querySelector('.ui-root').append(dialog)
 
     function show (message = '') {
       const changes = engine.getSizeChanges()
-      size.textContent = changes.unavailable ? '' : `${changes.columns} \u00d7 ${changes.rows}`
+      size.textContent = `${changes.columns} \u00d7 ${changes.rows}`
       buttons.forEach(({ node, name, label, side, change }) => {
         const refusal = refusalOf(changes, side, change)
         node.toggleAttribute('data-refused', refusal !== null)
         name.textContent = refusal === null ? label : `${label}: ${refusal}`
       })
-      status.textContent = changes.unavailable ?? message
+      status.textContent = message
     }
 
     function press (side, change) {
@@ -65,13 +68,11 @@
     }
 
     // An icon, so the Board card's header keeps room for its tool name.
-    const { unavailable } = engine.getSizeChanges()
-    const open = iconButton(ICON, unavailable ? `${TITLE}: ${unavailable}` : TITLE, () => {
+    const open = iconButton(ICON, TITLE, () => {
       show()
       dialog.open = true
     })
     open.node.classList.add('ui-change-size')
-    open.node.toggleAttribute('data-refused', unavailable !== null)
-    cards.board.head.querySelector('h2').after(open.node)
+    cards.board.head.prepend(open.node)
   })
 })()

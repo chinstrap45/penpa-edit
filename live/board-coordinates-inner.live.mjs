@@ -657,7 +657,7 @@ describe('Pick range, the labelled cells (#697)', () => {
         cut: line.scrollWidth > line.clientWidth,
         covers: [...document.querySelectorAll('.ui-grid-coordinate')].filter((n) => { const r = n.getBoundingClientRect(); return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top }).length,
         overlaps: kids.filter((n) => { const r = n.getBoundingClientRect(); return r.left < box.right - 0.5 && r.right > box.left + 0.5 }).map((n) => n.tagName),
-        afterTitle: Boolean(head.querySelector('h2').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(line.compareDocumentPosition(head.querySelector('.ui-zoom')) & Node.DOCUMENT_POSITION_FOLLOWING),
+        afterSizeButton: Boolean(head.querySelector('.ui-change-size').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(line.compareDocumentPosition(head.querySelector('.ui-zoom')) & Node.DOCUMENT_POSITION_FOLLOWING),
         insideHead: box.top >= head.getBoundingClientRect().top && box.bottom <= head.getBoundingClientRect().bottom
       }
     })
@@ -690,7 +690,7 @@ describe('Pick range, the labelled cells (#697)', () => {
         for (const text of expected) {
           const line = await lineOf(page)
           assert.equal(line.text, text)
-          assert.equal(line.afterTitle, true, 'between the BOARD title and the zoom buttons')
+          assert.equal(line.afterSizeButton, true, 'between the Change size button and the zoom buttons')
           assert.equal(line.insideHead, true)
           assert.equal(line.covers, 0, 'no label span is covered')
           assert.deepEqual(line.overlaps, [], 'no control is covered')

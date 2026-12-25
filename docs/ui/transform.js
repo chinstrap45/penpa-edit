@@ -27,7 +27,6 @@
     const dialog = el('wa-dialog', { label: 'Transform', class: 'ui-transform' }, [
       el('div', { class: 'ui-transform-actions' }, [...buttons, undo]), status,
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
-    engine.ignoreChangesIn(dialog)
 
     window.setterBar.onChoose('Transform', () => {
       status.textContent = ''

@@ -31,14 +31,15 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Keycap tab**: the strip in a pin's colour at the start of its Pinned chip, and of the Board card's label while that
   pin is current, holding its jump key, blank for a pin with none and for every pin with the Z X C V B N shortcuts off. Not
   the Tab key, nor the Tab set or Tab cycle.
-- **Empty slot**: one of the dashed outlines the Pinned card draws after its pins, up to one per jump key (six), with a
-  keycap tab of its own. Only a picture: not a pin, and not clickable.
+- **Next pin slot**: the dashed outline the Pinned card draws after its pins while a jump key is free (under six pins), with
+  the keycap tab the next pin will take and "Next pin goes here". Only a picture: not a pin, and not clickable.
 - **Keycap**: a key's name drawn as a key (`<kbd>`): a modifier in a Mouse card gesture, or each key of a tooltip's
   shortcut. Not the Keycap tab.
 - **Genre group**: one of the headings the Pinned card's preset list files its built-in presets under (Number placement,
   Loops and paths, Shading, Regions, Objects and placement); each preset is the pins for one genre, or for the genres its name
   lists, which are solved with the same tools. Not a Mode family or a Tool group.
-- **Tab cycle**: Tab and Shift+Tab stepping through the pins in the new solve UI. Not the Tab set, which only seeds them at first.
+- **Tab cycle**: Tab and Shift+Tab stepping through two or more pins in the new solve UI; with fewer, Tab is the browser's.
+  Not the Tab set, which only seeds them at first.
 - **Review page**: `docs/gallery.html` (the file keeps the name "gallery"): a list of representative puzzles, each opened in `solve.html` inside an iframe at a size the reviewer picks, for going through the solve page and the Setter page by hand. A puzzle built in the page can be opened in the Setter page instead.
 - **Upstream**: `swaroopg92/penpa-edit`, the Penpa+ this repo forks.
 - **The fork**: this repo, served at `https://chinstrap45.github.io/penpa-edit/`. Its pages name themselves `Penpa (chinstrap45 fork)`; the naming rules are `AGENTS.md`'s.

@@ -93,9 +93,20 @@
       pickRow.hidden = shown
     }
 
+    const nameIsEmpty = () => !(nameInput.value ?? '').trim()
+    // Each save button is off while it has nothing to save.
+    function showSavable () {
+      const noPins = window.pinList.list.length === 0
+      save.disabled = noPins
+      saveName.disabled = noPins || nameIsEmpty()
+    }
+    nameInput.addEventListener('input', showSavable)
+    window.pinList.list.onChange(showSavable)
+
     function openForm () {
       showForm(true)
       nameInput.value = ''
+      showSavable()
       nameInput.focus()
     }
 
@@ -109,7 +120,7 @@
 
     function saveFromForm () {
       const name = nameInput.value.trim()
-      if (!name) {
+      if (saveName.disabled) {
         return
       }
       const all = savedPresets()
@@ -126,6 +137,7 @@
       closeForm()
     }
 
+    showSavable()
     saveName.addEventListener('click', saveFromForm)
     cancelName.addEventListener('click', closeForm)
     nameInput.addEventListener('keydown', (e) => {

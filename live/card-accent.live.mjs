@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, showSection, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
-import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, saveButton, savePreset } from './pin-card.mjs'
+import { choosePreset, closed, openList, pinnedCard, presetList, PIN_TAB_SET, saveButton, savePreset, nameField } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -76,6 +76,7 @@ for (const theme of ['light', 'dark']) {
     it('fills the preset name form\'s Save in the accent', async (t) => {
       const page = await open(t, theme)
       await saveButton(page).click()
+      await nameField(page).fill('Pair')
       const save = pinnedCard(page).locator('wa-button[variant="brand"]')
       await save.waitFor()
       await animationsDone(page)
@@ -188,6 +189,11 @@ describe('the preset list', () => {
 describe('the cards\' sizes and grounds', () => {
   const radius = async (locator) => (await styleOf(locator, ['borderTopLeftRadius'])).borderTopLeftRadius
   const size = async (locator) => (await styleOf(locator, ['fontSize'])).fontSize
+
+  it('draw the Board\'s frame 2px wide', async (t) => {
+    const page = await open(t, 'light')
+    assert.equal((await styleOf(page.locator('.ui-card-board'), ['outlineWidth'])).outlineWidth, '2px')
+  })
 
   it('use the shared text sizes and corners', async (t) => {
     const page = await open(t, 'light')

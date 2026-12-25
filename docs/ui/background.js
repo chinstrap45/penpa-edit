@@ -33,7 +33,6 @@
       buttons: [remove],
       submit: () => set(typed())
     })
-    engine.ignoreChangesIn(dialog)
 
     // The newest call's number: an image still loading must not mark a dialog a later change has moved on from.
     let latest = 0
