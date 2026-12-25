@@ -226,6 +226,18 @@ describe('the save of a long history', () => {
     assert.equal(written > 0 && written <= CHUNKS_PER_EDIT, true, `${written} entries written`)
   })
 
+  it('writes only what changed on the first save after a reload', async (t) => {
+    const page = await openLong(t)
+    const before = await stacks(page)
+    await reload(page)
+    await settleTo(() => stacks(page), before)
+    await page.evaluate(countWrittenEntriesInPage)
+    await page.evaluate(shadeManyInPage, 1)
+    await saveNow(page)
+    const written = await page.evaluate(() => window.entriesWritten)
+    assert.equal(written > 0 && written <= CHUNKS_PER_EDIT, true, `${written} entries written`)
+  })
+
   it('restores every stack entry for entry, after undo, redo and a new edit, twice over', async (t) => {
     const page = await openLong(t)
     for (let round = 0; round < 2; round++) {
