@@ -196,3 +196,33 @@ describe('the Setter page\'s bar', () => {
     })
   }
 })
+
+// The footer's buttons, left to right as drawn.
+const footerOrder = (dialog) => dialog.locator(':scope > wa-button[slot="footer"]').evaluateAll((all) =>
+  all.map((node) => ({ text: node.textContent.trim(), left: node.getBoundingClientRect().left })).sort((a, b) => a.left - b.left).map(({ text }) => text))
+
+describe('the Setter page\'s dialog footers', () => {
+  let opened
+  let page
+  beforeEach(async () => {
+    opened = await openEditPage(await editLink())
+    page = opened.page
+  })
+  afterEach(async () => { await opened?.context.close() })
+
+  const item = (name) => (p) => chooseSetterItem(p, name)
+  const DIALOGS = [
+    [item('Load'), 'ui-load', ['Close', 'Load']],
+    [item('New grid'), 'ui-new-grid', ['Close', 'Create']],
+    [item('Background'), 'ui-background', ['Close', 'Remove image']],
+    [item('Tab set'), 'ui-tab-set', ['Close', 'Untick all']],
+    [item('Transform'), 'ui-transform', ['Close']],
+    [(p) => barButton(p, 'Share').click(), 'ui-share', ['Close', 'Test solve']]
+  ]
+  for (const [open, name, order] of DIALOGS) {
+    it(`has Close on the left: ${name}`, async () => {
+      await open(page)
+      await settleTo(() => footerOrder(page.locator(`wa-dialog.${name}`)), order)
+    })
+  }
+})

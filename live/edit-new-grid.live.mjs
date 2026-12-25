@@ -188,6 +188,25 @@ describe('the Setter page\'s New grid dialog', () => {
     assert.deepEqual(await dialog(page).locator('wa-select[label="Grid type"] wa-option').evaluateAll((all) => all.map((option) => option.value)), expected)
   })
 
+  it('fits every type\'s dialog on a 768 high window without scrolling', async () => {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await press(page)
+    for (const type of ['square', 'sudoku', 'kakuro', ...Object.keys(FIELDS)]) {
+      await choose(page, 'Grid type', type)
+      await settleTo(() => dialog(page).evaluate((node) => {
+        const body = node.shadowRoot.querySelector('[part~="body"]')
+        return body.scrollHeight - body.clientHeight
+      }), 0, type)
+    }
+  })
+
+  it('sets two fields side by side', async () => {
+    await press(page)
+    const box = (label) => dialog(page).locator(`wa-input[label="${label}"]`).boundingBox()
+    await settleTo(async () => (await box('Columns'))?.y === (await box('Rows'))?.y, true)
+    assert.ok((await box('Columns')).x < (await box('Rows')).x)
+  })
+
   it('shows each type only its own fields', async () => {
     await press(page)
     for (const [type, fields] of Object.entries(FIELDS)) {

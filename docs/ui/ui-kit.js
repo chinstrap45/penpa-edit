@@ -111,7 +111,7 @@
     return { node, show }
   }
 
-  // A dialog that is a form: `fields` over the line that says what is wrong, `buttons` and Close in its footer. Enter in a field runs `submit`.
+  // A dialog that is a form: `fields` over the line that says what is wrong, Close and then `buttons` in its footer. Enter in a field runs `submit`.
   // `say(message)` shows a message on that line; `say(null)` hides it.
   function formDialog ({ label, className, fields, buttons, submit }) {
     const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
@@ -120,8 +120,8 @@
       event.preventDefault()
       submit()
     })
-    const dialog = el('wa-dialog', { label, class: className }, [form, ...buttons,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])])
+    const dialog = el('wa-dialog', { label, class: className }, [form,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
     const say = (message) => {
       problem.textContent = message ?? ''
       problem.hidden = message === null

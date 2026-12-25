@@ -10,8 +10,9 @@
     const none = el('wa-button', { slot: 'footer', appearance: 'filled', variant: 'neutral' }, ['Untick all'])
     const dialog = el('wa-dialog', { label: 'Tab set', class: 'ui-tab-set' }, [
       el('p', { class: 'ui-share-hint' }, ['The tools solvers get with the puzzle: Penpa+ offers them only these, and the solve page pins these first. With none ticked, solvers get every tool.']),
-      list, none,
-      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close'])
+      list,
+      el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']),
+      none
     ])
 
     const boxes = () => [...list.querySelectorAll('input')]

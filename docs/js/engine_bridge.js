@@ -1334,13 +1334,14 @@
   }
 
   // The Setter page's background image's fields, by the Bridge's names; a toggle's value is its key in `pu.bg_image_data`.
+  // px are board units at `pu.link_size`: `draw_bg_image` scales them by `pu.size / pu.link_size`.
   const BACKGROUND_NUMBERS = {
-    x: { label: 'From the left', min: -Infinity, max: Infinity, blank: false },
-    y: { label: 'From the top', min: -Infinity, max: Infinity, blank: false },
-    width: { label: 'Width', min: 1, max: Infinity, blank: true },
-    height: { label: 'Height', min: 1, max: Infinity, blank: true },
-    opacity: { label: 'Opacity', min: 0, max: 100, blank: false },
-    threshold: { label: 'White above', min: 0, max: 255, blank: false }
+    x: { label: 'From the left', unit: 'px', min: -Infinity, max: Infinity, blank: false },
+    y: { label: 'From the top', unit: 'px', min: -Infinity, max: Infinity, blank: false },
+    width: { label: 'Width', unit: 'px', min: 1, max: Infinity, blank: true },
+    height: { label: 'Height', unit: 'px', min: 1, max: Infinity, blank: true },
+    opacity: { label: 'Opacity', unit: '%', min: 0, max: 100, blank: false },
+    threshold: { label: 'White above', unit: '0 to 255', min: 0, max: 255, blank: false }
   }
   const BACKGROUND_TOGGLES = { foreground: 'foreground', maskWhite: 'mask_white' }
   // What Penpa+'s dialog shows before an image is set: its boxes' own values, with both checkboxes clear.
@@ -1385,7 +1386,6 @@
     flipHorizontal: { label: 'Flip left and right', inverse: 'flipHorizontal', run: () => pu.rotate_LR() },
     flipVertical: { label: 'Flip top and bottom', inverse: 'flipVertical', run: () => pu.rotate_UD() },
     center: { label: 'Move board to the middle', run: () => pu.rotate_center() },
-    fit: { label: 'Fit window to board', run: () => pu.rotate_size() },
     reset: { label: 'Reset the board\'s place and size', run: () => pu.rotate_reset() }
   }
   // The turns and flips made on this page and not yet undone, newest last. They are not in Penpa+'s undo, which never records them.
@@ -1534,9 +1534,9 @@
       return await SavedPuzzles.openAsNew() ? { created: true } : { created: false, message: 'The grid was made, but could not be kept in Saved puzzles.' }
     },
 
-    // The Setter page's Transform actions, each `{ action, label }` in Penpa+'s order.
+    // The Setter page's Transform actions, each `{ action, label, turns }` in Penpa+'s order; `turns` is whether it turns or flips the grid.
     listTransforms () {
-      return Object.entries(TRANSFORMS).map(([action, { label }]) => ({ action, label }))
+      return Object.entries(TRANSFORMS).map(([action, { label, inverse }]) => ({ action, label, turns: inverse !== undefined }))
     },
 
     // The Setter page's Transform: does `action` (a name `listTransforms` gives) as Penpa+'s Transform dialog's button does.
@@ -1564,6 +1564,11 @@
       }
       turnOrFlip(TRANSFORMS[transformsDone.pop()].inverse)
       return true
+    },
+
+    // The numbers of `getBackground()`'s result, each `{ key, label, unit, blank }`; a blank one may be null.
+    listBackgroundNumbers () {
+      return Object.entries(BACKGROUND_NUMBERS).map(([key, { label, unit, blank }]) => ({ key, label, unit, blank }))
     },
 
     // The Setter page's background image: `{ url, x, y, width, height, opacity, threshold, foreground, maskWhite }`, `url` '' with none set and

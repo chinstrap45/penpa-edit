@@ -95,6 +95,17 @@ describe('the Setter page\'s Transform dialog', () => {
     assert.deepEqual(await reloaded(), turned)
   })
 
+  it('groups the turns and flips with Undo apart from the board\'s place, and offers no Fit', async () => {
+    const groups = await dialog(page).locator('[role="group"]').evaluateAll((all) => all.map((group) => ({
+      name: document.getElementById(group.getAttribute('aria-labelledby')).textContent,
+      buttons: [...group.querySelectorAll('wa-button')].map((button) => button.textContent)
+    })))
+    assert.deepEqual(groups, [
+      { name: 'Turn and flip the grid', buttons: ['Rotate left', 'Rotate right', 'Flip left and right', 'Flip top and bottom', 'Undo'] },
+      { name: 'Place on the page', buttons: ['Move board to the middle', 'Reset the board\'s place and size'] }
+    ])
+  })
+
   it('says there is nothing to undo, and leaves the puzzle, when nothing was turned', async () => {
     const start = await page.evaluate(orientationInPage)
     await press(page, 'Undo')
