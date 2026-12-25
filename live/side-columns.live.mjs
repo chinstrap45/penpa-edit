@@ -3,12 +3,14 @@
 // Nightly tier (#973); one puzzle at one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { CARDS, LEFT_COLUMN_MIN_PX, overlappingCards, RIGHT_COLUMN_MEASURED_MIN_PX, sameBox, TEXT_SCALE_MAX } from './desk-layout.mjs'
-import { cellSize, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { CARDS, columnBar, DESK_MARGIN_PX, FOLDED_COLUMN_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, NARROW_WINDOW_PX, overlappingCards, RIGHT_COLUMN_MEASURED_MIN_PX, RIGHT_COLUMN_NARROW_MEASURED_MIN_PX, sameBox, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { cellSize, openPenpa, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 import { CELL_FLOORS, HUGE, itFitsSideColumns, LAPTOP, openGallery, readDesk, SIDE_SIZES, TYPICAL_SIDE } from './sweep-cases.mjs'
 
+const UHD = { width: 3840, height: 2160 }
 const browser = useBrowser()
 
 const open = (id, viewport) => openGallery(browser(), id, viewport)
@@ -60,11 +62,11 @@ describe('the right column of a desk with no saved layout', () => {
   })
 
   it('grows its least width with the text, so no swatch of Mode is cut with nothing pinned', async () => {
-    const { context, page } = await open('no-rules', HUGE)
+    const { context, page } = await open('no-rules', UHD)
     try {
       await page.evaluate(() => window.pinList.list.replace([]))
       await resetLayoutInSettings(page)
-      assert.equal((await readDesk(page)).cards.Pinned.w, RIGHT_COLUMN_MEASURED_MIN_PX * TEXT_SCALE_MAX)
+      assert.equal((await readDesk(page)).cards.Pinned.w, Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * TEXT_SCALE_MAX))
       const cut = await page.evaluate(() => {
         const card = document.querySelector('section[aria-label="Mode"]').getBoundingClientRect()
         return [...document.querySelectorAll('section[aria-label="Mode"] .ui-stylebtn')]
@@ -134,6 +136,138 @@ describe('the right column of a desk with no saved layout', () => {
       for (const name of CARDS.filter((card) => first[card])) {
         assert.ok(sameBox(first[name], second[name]), `${name}: ${JSON.stringify(first[name])} then ${JSON.stringify(second[name])}`)
       }
+    } finally {
+      await context.close()
+    }
+  })
+})
+
+describe('the desk at the small and large ends (#946)', () => {
+  const SMALL = { width: 1024, height: 768 }
+  const region = (page, name) => page.getByRole('region', { name, exact: true })
+  const press = (page, name) => page.getByRole('button', { name, exact: true }).click()
+  // The Board's width beside two side columns this wide.
+  const boardBeside = (desk, left, right) => desk.w - 4 * DESK_MARGIN_PX - left - right
+
+  it(`lets the side columns under ${NARROW_WINDOW_PX}px go below their wide least widths, so the Board grows`, async () => {
+    const { context, page } = await open('no-rules', SMALL)
+    try {
+      await page.evaluate(() => window.pinList.list.replace([]))
+      await resetLayoutInSettings(page)
+      const { desk, cards } = await readDesk(page)
+      assert.equal(cards.Pinned.w, RIGHT_COLUMN_NARROW_MEASURED_MIN_PX)
+      const before = boardBeside(desk, LEFT_COLUMN_MIN_PX, RIGHT_COLUMN_MEASURED_MIN_PX)
+      assert.equal(cards.Board.w > before, true, `the Board is ${cards.Board.w}px, and was ${before}px`)
+
+      await columnBar(page, 'left').focus()
+      for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowLeft')
+      assert.equal((await readDesk(page)).cards.Mouse.w, LEFT_COLUMN_NARROW_MIN_PX, 'the left column goes down to its narrow least')
+
+      await page.setViewportSize({ width: NARROW_WINDOW_PX, height: 768 })
+      assert.equal((await readDesk(page)).cards.Mouse.w, LEFT_COLUMN_MIN_PX, 'and has the wide one back at the line')
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('scales the text to 2.25 at 3840x2160, the icons and the Board header\'s tool pill with it', async () => {
+    const sizes = async (viewport) => {
+      const { context, page } = await open('no-rules', viewport)
+      try {
+        await page.evaluate(() => window.pinList.list.replace([]))
+        await resetLayoutInSettings(page)
+        const { desk, cards } = await readDesk(page)
+        const parts = await page.evaluate(() => {
+          const height = (selector) => document.querySelector(selector).getBoundingClientRect().height
+          return { toolMark: height('.ui-tool-mark > *'), barIcon: height('.ui-bar .ui-icon-button svg'), foldIcon: height('.ui-head .ui-fold svg'), headButton: height('.ui-card-board .ui-zoom wa-button'), pill: height('.ui-tool-name') }
+        })
+        return { desk, cards, parts }
+      } finally {
+        await context.close()
+      }
+    }
+    const [at1, big] = [await sizes(LAPTOP), await sizes(UHD)]
+    for (const [name, size] of Object.entries(at1.parts)) {
+      assert.equal(Math.abs(big.parts[name] - size * TEXT_SCALE_MAX) <= 1, true, `${name} is ${big.parts[name]}px, ${size}px at 1366x768`)
+    }
+    const right = Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * TEXT_SCALE_MAX)
+    assert.equal(big.cards.Pinned.w, right)
+    // Before #946 the text scale stopped at 1.5, which left the Board this much.
+    const before = boardBeside(big.desk, big.cards.Mouse.w, RIGHT_COLUMN_MEASURED_MIN_PX * 1.5)
+    assert.equal(big.cards.Board.w < before, true, `the Board is ${big.cards.Board.w}px, and was ${before}px`)
+    assert.equal(Math.abs(big.cards.Board.w - boardBeside(big.desk, big.cards.Mouse.w, right)) <= 1, true, `the Board is ${big.cards.Board.w}px`)
+  })
+
+  it('measures the columns again when the window crosses the narrow line', async () => {
+    const { context, page } = await open('no-rules', { width: 1240, height: 768 })
+    try {
+      await page.evaluate(() => window.pinList.list.replace([]))
+      await resetLayoutInSettings(page)
+      for (const [width, right] of [[1150, RIGHT_COLUMN_NARROW_MEASURED_MIN_PX], [1240, RIGHT_COLUMN_MEASURED_MIN_PX]]) {
+        await page.setViewportSize({ width, height: 768 })
+        await settleTo(async () => (await readDesk(page)).cards.Pinned.w, right, `the right column at ${width}px`)
+      }
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('keeps a folded column\'s width while the other column\'s bar moves', async () => {
+    const { context, page } = await open('long-rules', LAPTOP)
+    try {
+      const before = (await readDesk(page)).cards
+      for (const card of ['Pinned', 'Mode', 'Recent']) {
+        const fold = page.getByRole('button', { name: `Fold the ${card} card`, exact: true })
+        if (await fold.isVisible()) await fold.click()
+      }
+      await columnBar(page, 'left').focus()
+      await page.keyboard.press('ArrowRight')
+      await press(page, 'Unfold the Pinned card')
+      assert.equal((await readDesk(page)).cards.Pinned.w, before.Pinned.w)
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('holds every title bar of a folded column on the Setter page', async () => {
+    const { context, page } = await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 6 }), { edit: true, contextOptions: { viewport: LAPTOP } })
+    try {
+      await waitForDesk(page)
+      await press(page, 'Fold the Mouse card')
+      await press(page, 'Fold the Answer check card')
+      await readDesk(page)
+      const out = await page.locator('.ui-column-left .ui-head wa-button:visible').evaluateAll((buttons) => buttons
+        .filter((button) => button.getBoundingClientRect().right > button.closest('.ui-card').getBoundingClientRect().right)
+        .map((button) => button.textContent))
+      assert.deepEqual(out, [])
+    } finally {
+      await context.close()
+    }
+  })
+
+  it('narrows a column whose cards are all folded to their title bars, and the Board takes the room', async () => {
+    const { context, page } = await open('long-rules', LAPTOP)
+    try {
+      const before = (await readDesk(page)).cards
+      await press(page, 'Fold the Rules card')
+      const one = (await readDesk(page)).cards
+      assert.deepEqual([one.Rules.w, one.Board.w], [before.Rules.w, before.Board.w], 'one folded card of two narrows nothing')
+
+      await press(page, 'Fold the Mouse card')
+      const folded = (await readDesk(page)).cards
+      assert.equal(folded.Rules.w, FOLDED_COLUMN_PX)
+      assert.equal(folded.Board.w, before.Board.w + before.Rules.w - FOLDED_COLUMN_PX)
+      assert.equal(await columnBar(page, 'left').count(), 0, 'its width is not the solver\'s to set while it is folded')
+      const titles = await region(page, 'Rules').locator('.ui-head, .ui-head h2, .ui-head wa-button:visible').evaluateAll(([head, ...parts]) =>
+        parts.filter((part) => part.getBoundingClientRect().right > head.getBoundingClientRect().right).map((part) => part.textContent))
+      assert.deepEqual(titles, [], 'the title bar holds its title and buttons')
+
+      await page.reload()
+      await waitForDesk(page)
+      assert.equal((await readDesk(page)).cards.Rules.w, FOLDED_COLUMN_PX, 'a reload keeps it narrow')
+      await press(page, 'Unfold the Rules card')
+      const back = (await readDesk(page)).cards
+      assert.deepEqual([back.Rules.w, back.Board.w], [before.Rules.w, before.Board.w], 'unfolding gives the widths back')
     } finally {
       await context.close()
     }

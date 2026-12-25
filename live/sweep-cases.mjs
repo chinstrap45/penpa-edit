@@ -2,7 +2,7 @@
 // (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { CARDS, overlappingCards, overlaps, readDeskInPage, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
+import { CARDS, overlappingCards, overlaps, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage } from './page.mjs'
 import { cutPins } from './pin-card.mjs'
@@ -89,10 +89,14 @@ export const readBoard = async (page) => ({ ...await readDesk(page), ...await pa
 
 // `open(viewport)` gives a solve page on a fresh load: the whole board in view, the side columns within the cap, no scroll.
 export function itShowsWholeBoard (open, viewport) {
-  it(`shows the whole board, side columns within ${SIDE_COLUMN_MAX_PX}px and no scroll at ${viewport.width}x${viewport.height}`, async () => {
+  // The right column's least width grows with the text scale (desk.js), and past the cap at the greatest scales.
+  const scale = Math.min(TEXT_SCALE_MAX, Math.max(1, Math.min(viewport.width / 1600, (viewport.height - 60) / 900)))
+  const rightCap = Math.max(SIDE_COLUMN_MAX_PX, Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * scale))
+  it(`shows the whole board, side columns within ${SIDE_COLUMN_MAX_PX}px (the right one within ${rightCap}px) and no scroll at ${viewport.width}x${viewport.height}`, async () => {
     const { cards, grid, scroll, inner } = await readBoard(await open(viewport))
-    for (const name of ['Mouse', 'Pinned']) {
-      assert.ok(cards[name].w <= SIDE_COLUMN_MAX_PX + SLACK_PX, `${name} is ${cards[name].w}px wide`)
+    const caps = { Mouse: SIDE_COLUMN_MAX_PX, Pinned: rightCap }
+    for (const [name, cap] of Object.entries(caps)) {
+      assert.ok(cards[name].w <= cap + SLACK_PX, `${name} is ${cards[name].w}px wide`)
     }
     assert.ok(grid.x >= -SLACK_PX && grid.y >= -SLACK_PX, 'the grid starts in view')
     assert.ok(grid.x + grid.w <= inner.w + SLACK_PX && grid.y + grid.h <= inner.h + SLACK_PX, 'the grid ends in view')

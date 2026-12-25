@@ -90,6 +90,9 @@ async function openHeld (t, query, how, { holds = UI_SCRIPT_REQUEST, ready = bri
   return { page, errors, release }
 }
 
+// How far a loaded card may lie from its outline.
+const SKELETON_SLACK_PX = 5
+
 function loadingLookInPage () {
   const boot = document.querySelector('.boot')
   const box = (node) => {
@@ -159,10 +162,10 @@ describe('solve.html while it loads', () => {
       assert.equal(look.ground, ground)
       assert.deepEqual(look.bar, [[[0, 0, 1400, 60], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
-        ['mouse', [14, 72, 266, 816], band],
-        ['board', [292, 70, 662, 818], boardBand],
-        ['pins', [966, 72, 420, 112], band],
-        ['mode', [966, 318, 420, 188], band]
+        ['mouse', [14, 72, 260, 816], band],
+        ['board', [288, 72, 714, 816], boardBand],
+        ['pins', [1016, 72, 370, 166], band],
+        ['mode', [1016, 248, 370, 640], band]
       ])
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
@@ -188,6 +191,28 @@ describe('solve.html while it loads', () => {
       assert.equal(await page.locator('.ui-paste-page').evaluate((n) => getComputedStyle(n).backgroundColor), COLOURS[theme].ground)
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       assert.deepEqual(errors, [])
+    })
+  }
+
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }]) {
+    it(`draws its card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
+      const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+      await page.setViewportSize(viewport)
+      const outlines = (await page.evaluate(loadingLookInPage)).cards.map(([name, box]) => [name, box])
+      await release()
+      await page.getByRole('region', { name: 'Board' }).waitFor()
+      await page.evaluate(() => engine.ready)
+      const landed = async () => Object.fromEntries(await Promise.all(Object.entries({ mouse: 'Mouse', board: 'Board', pins: 'Pinned', mode: 'Mode' }).map(async ([name, card]) => {
+        const { x, y, width, height } = await page.getByRole('region', { name: card, exact: true }).boundingBox()
+        return [name, [x, y, width, height]]
+      })))
+      // The outlines' own places that are more than a few px from where the card is.
+      const astray = async () => {
+        const cards = await landed()
+        return outlines.filter(([name, box]) => box.some((edge, i) => Math.abs(edge - cards[name][i]) > SKELETON_SLACK_PX))
+          .map(([name, box]) => `${name}: ${box} then ${cards[name].map(Math.round)}`)
+      }
+      await settleTo(astray, [], 'every outline lies where its card landed')
     })
   }
 

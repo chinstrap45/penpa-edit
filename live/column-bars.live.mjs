@@ -2,7 +2,7 @@
 // what a narrow window does with it. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -297,7 +297,7 @@ describe('the bars between the columns', () => {
     await page.setViewportSize(TOO_NARROW)
     const { cards } = await readDesk(page)
     const uncut = await uncutPinned(page)
-    near(cards.Mouse.w, LEFT_COLUMN_MIN_PX, 'the left column')
+    near(cards.Mouse.w, LEFT_COLUMN_NARROW_MIN_PX, 'the left column')
     near(cards.Board.w, BOARD_MIN_PX, 'the Board')
     near(cards.Pinned.w, uncut, 'the right column')
     assert.deepEqual(await cutPins(page), [])

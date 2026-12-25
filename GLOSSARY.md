@@ -91,7 +91,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   Board widens the column and narrows the Board or the reverse. The one between two shown cards of a side column sets the
   upper card's height: the cards below move with it and the column's bottom unfolded card takes or gives the difference,
   neither going under its smallest height, which for Pinned, Mode and Recent is the whole of its content. Under a folded
-  card, or with only folded cards below, it is a plain gap. What a Bar leaves is saved, until Reset layout. Not the top
+  card, or with only folded cards below, it is a plain gap, and so is the bar beside a column whose shown cards are all folded. What a Bar leaves is saved, until Reset layout. Not the top
   bar.
 - **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
   from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout; a
@@ -111,7 +111,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Tool card**: Pinned, Mode or Recent, the side cards that pick a tool. A short column never cuts one under its
   content: the reading cards give first, and past them the column scrolls (Chris, 2026-12-05).
 - **Fold**: shrinking a side card to its title bar, by the ▾ arrow at the bar's left or a double-click on its title, and
-  back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card. Folded cards are
+  back. A folded card keeps its slot, and the room it gave up goes to its column's bottom unfolded card; with every shown card of a
+  column folded, the column narrows to their title bars and the Board takes the width. Folded cards are
   saved in the desk's layout; Reset layout unfolds every card. The title bar's buttons that act on the body (Rules' −/+, Pinned's
   Unpin all) are hidden while folded. The Board cannot fold. Not closing a card.
 - **Cards menu**: the top bar's menu that shows or hides each card but the Board, one checkbox per card, with Reset layout as its last item. A card hidden for having nothing to show (**Card**) has its checkbox disabled and unticked.
@@ -125,8 +126,8 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Trial**: the solve page's way to guess (#258): Try marks the undo history, and Keep or Discard later keeps or undoes
   everything entered since. Trials nest; puzz.link calls it trial mode. `docs/ui/trial.js` is its model (try, keep, discard, sync to the
   history length, depth); Discard takes the history back with the Bridge's `undoTo`.
-- **Stage**: one Try's mark in a trial, ended by Keep, Discard, Restart, or an undo by hand to before it; the top bar
-  shows how many are on as "Trial <n>". The Trial model holds each Stage as the history length its Try was pressed at:
+- **Stage**: one Try's mark in a trial, ended by Keep, Discard, Restart, or an undo by hand to before it; the trial strip at the top of the
+  Board card shows how many are on as "Trial <n>". The Trial model holds each Stage as the history length its Try was pressed at:
   Discard undoes to that length with `undoTo`, and an undo by hand to below it ends the Stage.
 - **Hold**: a held Shift or Ctrl lending Sudoku's Corner or Centre tool until the key comes up; the solve page always
   ends it (key-up, a lost window, a hidden tab, a dialog, Tab or a tool picked).

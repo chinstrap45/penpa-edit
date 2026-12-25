@@ -12,8 +12,11 @@
   const CARD_GAP_PX = 10
   // A side column's width until it is measured.
   const UNMEASURED_WIDTH_PX = { left: 380, right: 410 }
+  // A window narrower than this gives the side columns lower least widths, so the Board grows (#946).
+  const NARROW_WINDOW_PX = 1200
+  const isNarrowWindow = () => window.innerWidth < NARROW_WINDOW_PX
   // The measured right column's least width at text scale 1, whatever is pinned and with Pinned closed too (Chris, 2026-12-04).
-  const RIGHT_COLUMN_MEASURED_MIN_PX = 370
+  const rightMeasuredMinPx = () => (isNarrowWindow() ? 290 : 370)
   // The room a measure leaves the Board before the side columns take their widest.
   const MEASURED_BOARD_ROOM_PX = 300
   const LEFT_WIDTH_STEP_PX = 8
@@ -36,7 +39,7 @@
   const RESIZE_SETTLE_MS = 200
   // A wide but short desk has no height for bigger text, so the tighter of width and height sets the scale.
   const TEXT_SCALE_FROM = { w: 1600, h: 900 }
-  const TEXT_SCALE_MAX = 1.5
+  const TEXT_SCALE_MAX = 2.25
   // One layout for every puzzle: `left` and `right`, each side column's width, once measured or dragged; `board`, the Board's
   // width beside those two in the window they were set in; `lastBar`, the side whose bar moved last; `cards`, each side
   // column's card ids top to bottom, once a card has moved; `heights`, the height of each card a bar has set; and `folded`,
@@ -60,16 +63,18 @@
   const SIDES = ['left', 'right']
   // Each side column's cards, top to bottom, until the solver moves one; an added card is last of its column.
   const DEFAULT_COLUMNS = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
-  // The least width of each side column and of the Board.
-  const COLUMN_MIN_WIDTH_PX = { left: 260, right: 280 }
+  // The least width of each side column.
+  const COLUMN_MIN_WIDTH_PX = { wide: { left: 260, right: 280 }, narrow: { left: 200, right: 260 } }
+  const columnMinPx = (side) => COLUMN_MIN_WIDTH_PX[isNarrowWindow() ? 'narrow' : 'wide'][side]
+  // A column whose shown cards are all folded is this wide at text scale 1, or as wide as its longest title bar needs.
+  const FOLDED_COLUMN_WIDTH_PX = 150
+  // The least width of the Board.
   const BOARD_CARD_MIN_WIDTH_PX = 240
   // The sizes desk.css lays the desk out with, set on it as custom properties.
   const DESK_SIZES = {
     '--ui-desk-margin': DESK_MARGIN_PX,
     '--ui-desk-top-margin': TOP_MARGIN_PX,
     '--ui-card-gap': CARD_GAP_PX,
-    '--ui-left-min-width': COLUMN_MIN_WIDTH_PX.left,
-    '--ui-right-min-width': COLUMN_MIN_WIDTH_PX.right,
     '--ui-board-min-width': BOARD_CARD_MIN_WIDTH_PX,
     '--ui-rules-min-height': READING_MIN_HEIGHT_PX.rules,
     '--ui-mouse-min-height': READING_MIN_HEIGHT_PX.mouse,
@@ -245,6 +250,7 @@
     const hasShownCard = (side) => order[side].some(isShown)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
     const isTallDesk = () => desk.clientHeight > desk.clientWidth
+    const isAllFolded = (side) => hasShownCard(side) && !order[side].some(isOpen)
     // Measured under the bar at its unscaled height: the bar grows with this scale, so the desk's own height would feed back into it.
     const textScale = () => {
       const deskHeight = root.clientHeight - parseFloat(getComputedStyle(root).getPropertyValue('--ui-bar-base'))
@@ -293,21 +299,31 @@
     function leastWidth (side, width) {
       const hasPins = isShownIn(side, 'pins') && !folded.has('pins')
       const uncut = !hasPins ? 0 : fit.pinsCardWidthUncut ? fit.pinsCardWidthUncut() : width
-      return Math.min(width, Math.max(COLUMN_MIN_WIDTH_PX[side], uncut))
+      return Math.min(width, Math.max(columnMinPx(side), uncut))
     }
 
     // Each side column's width as this window draws it. A window too narrow for the kept widths beside the Board's kept
     // width takes the room from the Board's blank beside its grid first, then from the side columns down to their least
     // widths, the one whose bar moved last after the other (Chris, 2026-12-05); what is still short the Board gives
     // (desk.css), and nothing narrowed is saved.
+    // What a card's title bar takes: its padding, borders and shown parts, and the gaps between them.
+    function titleBarWidth (id) {
+      const { head, node } = cards[id]
+      const style = getComputedStyle(head)
+      const parts = [...head.children].filter((part) => part.offsetWidth > 0)
+      return parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + node.offsetWidth - node.clientWidth +
+        parts.reduce((sum, part) => sum + part.offsetWidth, 0) + Math.max(0, parts.length - 1) * parseFloat(style.columnGap)
+    }
+    const foldedWidth = (side) => Math.ceil(Math.max(FOLDED_COLUMN_WIDTH_PX * textScale(), ...order[side].filter(isShown).map(titleBarWidth)))
+
     function widthsToDraw () {
       const shown = SIDES.filter(hasShownCard)
-      const drawn = Object.fromEntries(SIDES.map((side) => [side, Math.max(widthOf(side), COLUMN_MIN_WIDTH_PX[side])]))
+      const drawn = Object.fromEntries(SIDES.map((side) => [side, isAllFolded(side) ? foldedWidth(side) : Math.max(widthOf(side), columnMinPx(side))]))
       let short = shown.reduce((sum, side) => sum + drawn[side], board) - roomBeside(shown.length)
       if (short > 0) {
         short -= blankBesideGrid()
       }
-      for (const side of [...shown].sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
+      for (const side of shown.filter((key) => !isAllFolded(key)).sort((a, b) => Number(a === lastBar) - Number(b === lastBar))) {
         if (short <= 0) {
           break
         }
@@ -327,6 +343,7 @@
       drawnWidths = widthsToDraw()
       Object.entries(drawnWidths).forEach(([side, width]) => {
         columns[side].style.width = `${width}px`
+        columns[side].style.minWidth = `${isAllFolded(side) ? width : columnMinPx(side)}px`
       })
       // Finding the grid's width fits the board in another card, which a card left at its size would not undo.
       if (fit.mouseCardHeight && boardView.zoomedCellPx() === null) {
@@ -357,16 +374,21 @@
     // The widest a column can be drawn now: what it has and what the Board can still give.
     const roomFor = (side) => columns[side].offsetWidth + cards.board.node.offsetWidth - BOARD_CARD_MIN_WIDTH_PX
 
-    const showBars = () => Object.entries(columnBars).forEach(([side, bar]) => { bar.hidden = !hasShownCard(side) })
+    // A folded column's width is not the solver's to set: its bar keeps the gap and takes no pointer or key.
+    const showBars = () => Object.entries(columnBars).forEach(([side, bar]) => {
+      bar.hidden = !hasShownCard(side)
+      bar.classList.toggle('is-still', isAllFolded(side))
+    })
     // What assistive tech reads off a focusable separator, from the columns as drawn.
-    const describeColumnBars = () => Object.entries(columnBars).filter(([, bar]) => !bar.hidden)
-      .forEach(([side, bar]) => describeBar(bar, COLUMN_MIN_WIDTH_PX[side], roomFor(side), columns[side].offsetWidth))
+    const describeColumnBars = () => Object.entries(columnBars).filter(([, bar]) => !bar.hidden && !bar.matches('.is-still'))
+      .forEach(([side, bar]) => describeBar(bar, columnMinPx(side), roomFor(side), columns[side].offsetWidth))
 
     // A move starts from the column as drawn and trades width with the Board alone. The other column's kept width stays,
     // drawn as it was: it gives room before the column whose bar this now is.
     function grabColumnBar (side) {
-      const least = COLUMN_MIN_WIDTH_PX[side]
-      const drawn = { ...drawnWidths }
+      const least = columnMinPx(side)
+      // A folded column is drawn narrow, and the Board's width is kept beside the width it unfolds to.
+      const drawn = Object.fromEntries(SIDES.map((key) => [key, isAllFolded(key) ? widthOf(key) : drawnWidths[key]]))
       const from = drawn[side]
       const most = Math.max(from, roomFor(side))
       const widens = side === 'left' ? 1 : -1
@@ -514,8 +536,8 @@
       const hasLeft = hasShownCard('left')
       const hasRight = hasShownCard('right')
       const gaps = (2 + Number(hasLeft) + Number(hasRight)) * DESK_MARGIN_PX
-      const leftMin = hasLeft ? COLUMN_MIN_WIDTH_PX.left : 0
-      let rightWidth = hasRight ? Math.max(columnWidthFor(width, UNMEASURED_WIDTH_PX.right), COLUMN_MIN_WIDTH_PX.right) : 0
+      const leftMin = hasLeft ? columnMinPx('left') : 0
+      let rightWidth = hasRight ? Math.max(columnWidthFor(width, UNMEASURED_WIDTH_PX.right), columnMinPx('right')) : 0
 
       const boardMax = Math.max(MEASURED_BOARD_ROOM_PX, width - gaps - leftMin - rightWidth)
       const boardWidth = Math.min(boardMax, fittedAt(boardMax))
@@ -554,7 +576,7 @@
 
       if (hasRight) {
         // The cards' text grows with the desk, so the column's least width does too.
-        const least = Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * textScale())
+        const least = Math.round(rightMeasuredMinPx() * textScale())
         const wanted = clamp(fit.pinsCardWidthUncut(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
         const measured = Math.min(wanted, width - gaps - boardWidth - leftMin)
         const givenUp = rightWidth - measured
@@ -613,14 +635,16 @@
         return false
       }
       const ratio = desk.clientWidth / deskWidth
-      if (Math.abs(ratio - 1) <= REMEASURE_SHARE) {
+      // Crossing the narrow line changes the columns' least widths, however small the change of width.
+      const crossedNarrow = (deskWidth < NARROW_WINDOW_PX) !== isNarrowWindow()
+      if (Math.abs(ratio - 1) <= REMEASURE_SHARE && !crossedNarrow) {
         return false
       }
       SIDES.forEach((side) => {
         if (!byHand.has(side)) {
           delete widths[side]
         } else if (widths[side] !== undefined) {
-          widths[side] = Math.round(clamp(widths[side] * ratio, COLUMN_MIN_WIDTH_PX[side], SIDE_COLUMN_MAX_PX))
+          widths[side] = Math.round(clamp(widths[side] * ratio, columnMinPx(side), SIDE_COLUMN_MAX_PX))
         }
       })
       heights = {}
@@ -855,47 +879,27 @@
     })
   }
 
-  function outerWidth (node) {
-    const { marginLeft, marginRight } = getComputedStyle(node)
-    return node.getBoundingClientRect().width + parseFloat(marginLeft) + parseFloat(marginRight)
-  }
-
   // At the left end, else without the answer check's words, else beside smaller buttons, and only then cut to
-  // the room left of the first control. The words also go, and then the buttons shrink, where a two-deep trial box would
-  // find no free room. Both are decided as if no trial box were open, so a trial never resizes or moves a button: the
-  // heading yields to it.
+  // the room left of the first control.
   function placeHeading (bar, tooltip) {
     const heading = bar.querySelector('.ui-heading')
     const title = heading.querySelector('h1')
     const author = heading.querySelector('.ui-author')
     // Read afresh at each use: a class set here can take a control out of the bar.
     const controls = () => [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.offsetWidth > 0)
-    const withoutTrial = () => controls().filter((node) => !node.matches('.ui-trial'))
-    const room = (beside = controls()) => Math.min(...beside.map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
+    const room = () => Math.min(...controls().map((node) => node.getBoundingClientRect().left)) - HEADING_GAP_PX -
             heading.getBoundingClientRect().left
-    const isClear = (beside) => heading.getBoundingClientRect().width <= room(beside)
+    const isClear = () => heading.getBoundingClientRect().width <= room()
     bar.classList.remove('is-answer-gone', 'is-compact')
     heading.classList.remove('is-cut', 'is-author-gone')
     heading.style.removeProperty('max-width')
-    // Out of the flow while sizing, and drawn at its two-deep width: where the bar has no free room left, a trial box
-    // pushes the controls along.
-    bar.classList.add('is-sizing')
-    const trialBox = bar.querySelector('.ui-trial')
     for (const step of ['is-answer-gone', 'is-compact']) {
-      if (!trialBox || bar.querySelector('.ui-spacer').getBoundingClientRect().width >= outerWidth(trialBox)) {
+      if (isClear()) {
         break
       }
       bar.classList.add(step)
     }
-    for (const step of ['is-answer-gone', 'is-compact']) {
-      if (isClear(withoutTrial())) {
-        break
-      }
-      bar.classList.add(step)
-    }
-    bar.classList.remove('is-sizing')
-    const cut = !isClear()
-    if (cut) {
+    if (!isClear()) {
       heading.style.maxWidth = `${Math.max(0, room())}px`
       heading.classList.add('is-cut')
       heading.classList.toggle('is-author-gone', author.getBoundingClientRect().width < MIN_AUTHOR_PX)
