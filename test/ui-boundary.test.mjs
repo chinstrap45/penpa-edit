@@ -189,7 +189,7 @@ const SOLVE_FILES_READING_PU = [
   'live/tool-colour.live.mjs',
   'live/tool-reload.live.mjs',
   'live/tools.live.mjs',
-  'live/top-bar.live.mjs',
+  'live/controls.live.mjs',
   // The modules a solve-page live file imports, each with why it reads `pu.`.
   'live/board-coordinates.mjs', // the cells Penpa+ draws, which the board coordinates' labels are checked against
   'live/check-live.mjs', // the deploy check reads the board each served page opened

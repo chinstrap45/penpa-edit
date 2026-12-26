@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, writeErrorsOut } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, writeErrorsOut } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -78,13 +78,13 @@ const UI_SCRIPT_REQUEST = /\/ui\/.*\.js(\?|$)/
 const bridgeRanInPage = () => window.engine && window.framesLooked > 2
 
 // `how` is `watchedContext`'s.
-async function openHeld (t, query, how, { holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
+async function openHeld (t, query, how, { file = 'solve.html', holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
   const context = await watchedContext(t, how)
   const held = []
   let holding = true
   await context.route(holds, (route) => holding ? held.push(route) : route.fallback())
   const { page, errors } = await pageWithErrors(context)
-  await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
+  await page.goto(`${PENPA_ORIGIN}/${file}${query}`, { waitUntil: 'commit' })
   await page.waitForFunction(ready)
   const release = async () => {
     holding = false
@@ -105,7 +105,7 @@ function loadingLookInPage () {
   const shown = (selector) => [...boot.querySelectorAll(selector)].filter((node) => node.checkVisibility())
   return {
     ground: getComputedStyle(boot).backgroundColor,
-    bar: shown('.boot-bar').map((node) => [box(node), getComputedStyle(node).backgroundColor]),
+    corners: shown('.boot-corner').map((node) => [node.dataset.side, box(node), getComputedStyle(node).backgroundColor]),
     cards: shown('.boot-card').map((node) => [node.dataset.card, box(node), getComputedStyle(node).backgroundImage])
   }
 }
@@ -155,20 +155,21 @@ describe('solve.html while it loads', () => {
     [theme, 'saved', { saved: theme, colorScheme: otherTheme(theme) }],
     [theme, 'system\'s', { colorScheme: theme }]
   ])) {
-    it(`shows our ground, bar and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async (t) => {
+    it(`shows our ground, corner and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async (t) => {
       const { page, errors, release } = await openHeld(t, AKARI_SOLVE, how)
       const { ground, card, head } = COLOURS[theme]
-      const band = `linear-gradient(${head} 28px, ${card} 28px)`
-      const boardBand = theme === 'light' ? `linear-gradient(${head} 28px, oklch(1 0 0) 28px)` : band
+      const band = `linear-gradient(${head} 22px, ${card} 22px)`
+      const boardBand = `linear-gradient(${head} 28px, ${theme === 'light' ? 'oklch(1 0 0)' : card} 28px)`
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'the page under it gives no scrollbar')
       const look = await page.evaluate(loadingLookInPage)
       assert.equal(look.ground, ground)
-      assert.deepEqual(look.bar, [[[0, 0, 1400, 60], 'rgb(43, 47, 56)']])
+      assert.deepEqual(look.corners, [['right', [1016, 6, 370, 29], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
-        ['mouse', [14, 72, 260, 816], band],
-        ['board', [288, 72, 714, 816], boardBand],
-        ['pins', [1016, 72, 370, 166], band],
-        ['mode', [1016, 248, 370, 640], band]
+        ['rules', [14, 6, 260, 44], 'none'],
+        ['mouse', [14, 60, 260, 834], band],
+        ['board', [288, 6, 714, 888], boardBand],
+        ['pins', [1016, 40, 370, 160], band],
+        ['mode', [1016, 210, 370, 684], band]
       ])
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
@@ -186,7 +187,7 @@ describe('solve.html while it loads', () => {
     it(`shows only the ${from} ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
       const { page, errors, release } = await openHeld(t, '?fbclid=x', how)
       const look = await page.evaluate(loadingLookInPage)
-      assert.deepEqual(look, { ground: COLOURS[theme].ground, bar: [], cards: [] })
+      assert.deepEqual(look, { ground: COLOURS[theme].ground, corners: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
       await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
@@ -198,14 +199,15 @@ describe('solve.html while it loads', () => {
   }
 
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }]) {
-    it(`draws its card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
-      const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+    it(`draws a titled puzzle's card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
+      const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, title: 'Made up', author: '', rules: '' })
+      const { page, release } = await openHeld(t, link, { colorScheme: 'light' })
       await page.setViewportSize(viewport)
       const outlines = (await page.evaluate(loadingLookInPage)).cards.map(([name, box]) => [name, box])
       await release()
       await page.getByRole('region', { name: 'Board' }).waitFor()
       await page.evaluate(() => engine.ready)
-      const landed = async () => Object.fromEntries(await Promise.all(Object.entries({ mouse: 'Mouse', board: 'Board', pins: 'Pinned', mode: 'Mode' }).map(async ([name, card]) => {
+      const landed = async () => Object.fromEntries(await Promise.all(Object.entries({ rules: 'Rules', mouse: 'Mouse', board: 'Board', pins: 'Pinned', mode: 'Mode' }).map(async ([name, card]) => {
         const { x, y, width, height } = await page.getByRole('region', { name: card, exact: true }).boundingBox()
         return [name, [x, y, width, height]]
       })))
@@ -414,6 +416,20 @@ async function contrasts (page) {
   return Promise.all(nodes.map(textRatio))
 }
 
+describe('edit.html while it loads', () => {
+  it('draws the outline of a new grid\'s Rules header where the header then lands', async (t) => {
+    const { page, release } = await openHeld(t, '', { colorScheme: 'light' }, { file: 'edit.html' })
+    const outline = (await page.evaluate(loadingLookInPage)).cards.find(([name]) => name === 'rules')[1]
+    await release()
+    const rules = page.getByRole('region', { name: 'Rules', exact: true })
+    await rules.waitFor()
+    await settleTo(async () => {
+      const { y, height } = await rules.boundingBox()
+      return Math.abs(y - outline[1]) + Math.abs(height - outline[3]) <= SKELETON_SLACK_PX
+    }, true, `the outline ${outline}`)
+  })
+})
+
 describe('edit.html when the desk cannot be built', () => {
   it('says to open the puzzle on the Penpa+ page, not to solve it', async (t) => {
     const context = await watchedContext(t, { saved: 'light' })
@@ -595,7 +611,7 @@ describe('solve.html when the desk cannot be built', () => {
     // A sleep, since the check is that nothing happens in this long.
     await page.waitForTimeout(SLOW_MS)
     const look = await page.evaluate(loadingLookInPage)
-    assert.deepEqual(look.cards.map(([card]) => card), ['mouse', 'board', 'pins', 'mode'])
+    assert.deepEqual(look.cards.map(([card]) => card), ['rules', 'mouse', 'board', 'pins', 'mode'])
     assert.equal(await heading(page).isVisible(), false)
     assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
     await release()

@@ -73,13 +73,33 @@
     }))
   }
 
-  function height ({ node, body }, cardWidth) {
+  // The puzzle's title and author head the card in place of its name. The title stays the page's one `h1` when it is not shown.
+  function heading ({ title, author }, textButtons) {
+    const name = title
+      ? [el('h1', { class: 'ui-title' }, [title])]
+      : [el('h1', { class: 'ui-title ui-sr-only' }, [Identity.untitled]), el('h2', {}, ['Rules'])]
+    return el('div', { class: 'ui-heading' }, [...name,
+      ...(author ? [el('span', { class: 'ui-author' }, [`by ${author}`])] : []),
+      el('span', { class: 'ui-rules-text' }, textButtons)])
+  }
+
+  // The whole card's height with its body gone. The title wraps, so it depends on the width.
+  function headHeight ({ node, head }, cardWidth) {
+    const borders = node.offsetWidth - node.clientWidth
+    head.style.width = `${cardWidth - borders}px`
+    const needed = head.offsetHeight + borders
+    head.style.width = ''
+    return needed
+  }
+
+  function height (card, cardWidth) {
+    const { node, body } = card
     const probe = el('div', { class: body.className })
     probe.append(...[...body.childNodes].map((child) => child.cloneNode(true)))
     probe.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;box-sizing:border-box;height:auto;max-height:none;' +
             `width:${cardWidth - (node.offsetWidth - body.offsetWidth)}px;font-size:${getComputedStyle(body).fontSize};`
     node.append(probe)
-    const needed = probe.offsetHeight + node.offsetHeight - body.offsetHeight
+    const needed = probe.offsetHeight + headHeight(card, cardWidth)
     probe.remove()
     return needed
   }
@@ -104,5 +124,5 @@
 
   const forgetTextSize = () => settingsStore.set('rulesText', undefined)
 
-  window.rulesCard = { parseRules, hasRules, show, height, showTextSize, stepTextSize, forgetTextSize }
+  window.rulesCard = { parseRules, hasRules, heading, show, headHeight, height, showTextSize, stepTextSize, forgetTextSize }
 })()

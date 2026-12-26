@@ -6,7 +6,8 @@
   const EDGE_GAP = 8
 
   function floatList (field, list, spanOf = () => field) {
-    const barBottom = () => document.querySelector('.ui-bar')?.getBoundingClientRect().bottom ?? 0
+    // The page's controls over the field's column stay in reach.
+    const cornerBottom = () => field.closest('.ui-side')?.querySelector('.ui-corner')?.getBoundingClientRect().bottom ?? 0
 
     const markMore = () => list.classList.toggle('has-more', list.scrollHeight - list.clientHeight - list.scrollTop >= 1)
     list.addEventListener('scroll', markMore)
@@ -19,7 +20,7 @@
       list.style.maxHeight = ''
       const at = field.getBoundingClientRect()
       const natural = list.scrollHeight + list.offsetHeight - list.clientHeight
-      const topLimit = barBottom() + EDGE_GAP
+      const topLimit = cornerBottom() + EDGE_GAP
       const bottomLimit = window.innerHeight - EDGE_GAP
       const below = bottomLimit - at.bottom - FIELD_GAP
       const above = at.top - FIELD_GAP - topLimit

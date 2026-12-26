@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util'
 import { runInNewContext } from 'node:vm'
 import { chromium } from 'playwright'
 import { listedPuzzles } from './gallery-puzzles.mjs'
-import { barButton, settingsEntry } from './page.mjs'
+import { settingsEntry } from './page.mjs'
 import { settle } from './settle.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -143,8 +143,9 @@ async function newPage (browser, entries, setup) {
   return { context, page, errors }
 }
 
+// Prod can be a promotion behind this checkout, so the parts looked for here are ones both layouts have.
 const opened = (page, seconds) =>
-  page.waitForFunction(() => window.pinList?.list && document.querySelector('.ui-bar'), null, { timeout: seconds * 1000 })
+  page.waitForFunction(() => window.pinList?.list && document.querySelector('.ui-try'), null, { timeout: seconds * 1000 })
 
 const firstLine = (error) => error.message.split('\n')[0]
 
@@ -184,7 +185,7 @@ async function typeAndReload (page, openSeconds) {
   const open = await page.evaluate(() => [...Array(pu.nx).keys()].find((x) => !pu.pu_q.number[pu.conflicts.xy_to_index(x, 0)]))
   await page.mouse.click(axes.columns[open], axes.rows[0])
   await page.keyboard.press('2')
-  const undo = await barButton(page, 'Undo').elementHandle()
+  const undo = await page.locator('wa-button', { has: page.locator('.ui-sr-only', { hasText: /^Undo$/ }) }).first().elementHandle()
   await named('Undo stayed off after a digit', page.waitForFunction((button) => !button.disabled, undo))
   const saved = await settle(() => page.evaluate(async () =>
     (await SolveProgress.read(PenpaProgress.getHash(pu.url)))?.history.pu_a.command_undo.length > 0), true, { patient: true })

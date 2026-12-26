@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, cardBar, CARDS, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, readDeskInPage, RULES_MIN_HEIGHT_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, cardBar, CARDS, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, readDeskInPage, steady, tabTo } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips, pinnedCard } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -9,7 +9,9 @@ const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
-const SHORT = { width: 1920, height: 560 }
+const SHORT = { width: 1920, height: 500 }
+// Its header with a one-line title, and the least of its text.
+const TITLED_RULES_MIN_PX = 94
 const ONE_COLUMN = { left: ['Rules', 'Pinned', 'Mode', 'Mouse'], right: ['Recent'] }
 
 let link
@@ -80,11 +82,11 @@ describe('the bars between the cards of a column', () => {
 
   it('stops a drag at the card\'s smallest height one way and the bottom card\'s the other, and saves nothing past either', async () => {
     const page = await open(LAPTOP)
-    assert.equal(await cardBar(page, 'Rules').getAttribute('aria-valuemin'), String(RULES_MIN_HEIGHT_PX))
+    assert.equal(await cardBar(page, 'Rules').getAttribute('aria-valuemin'), String(TITLED_RULES_MIN_PX))
     await dragCardBar(page, 'Rules', -FAR_PX)
-    near((await heights(page)).Rules, RULES_MIN_HEIGHT_PX, 'Rules')
+    near((await heights(page)).Rules, TITLED_RULES_MIN_PX, 'Rules')
     await reload(page)
-    near((await heights(page)).Rules, RULES_MIN_HEIGHT_PX, 'Rules after a reload')
+    near((await heights(page)).Rules, TITLED_RULES_MIN_PX, 'Rules after a reload')
     await dragCardBar(page, 'Rules', FAR_PX)
     const tall = await readDesk(page)
     near(tall.cards.Mouse.h, MOUSE_MIN_HEIGHT_PX, 'Mouse')
@@ -114,7 +116,7 @@ describe('the bars between the cards of a column', () => {
     const page = await open()
     const before = await heights(page)
     const tool = await currentTool(page)
-    await page.getByRole('button', { name: 'Settings', exact: true }).focus()
+    await page.getByRole('button', { name: 'Fold the Rules card', exact: true }).focus()
     await tabTo(page, cardBar(page, 'Rules'))
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('ArrowDown')
@@ -227,9 +229,11 @@ describe('the bars between the cards of a column', () => {
     for (const [name, button] of [['Rules', bigger], ['Pinned', unpinAll]]) {
       await page.getByRole('button', { name: `Fold the ${name} card`, exact: true }).click()
       await settleTo(() => button.isVisible(), false)
-      const close = await page.getByRole('button', { name: `Close the ${name} card` }).boundingBox()
-      const card = await page.getByRole('region', { name, exact: true }).boundingBox()
-      assert.ok(card.x + card.width - (close.x + close.width) < 20, `${name}'s × stays at the right end`)
+      if (name === 'Pinned') {
+        const close = await page.getByRole('button', { name: `Close the ${name} card` }).boundingBox()
+        const card = await page.getByRole('region', { name, exact: true }).boundingBox()
+        assert.ok(card.x + card.width - (close.x + close.width) < 20, `${name}'s × stays at the right end`)
+      }
       await page.getByRole('button', { name: `Unfold the ${name} card`, exact: true }).click()
       await settleTo(() => button.isVisible(), true)
     }

@@ -10,7 +10,7 @@
     ['maskWhite', 'Remove the white from the image']
   ]
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root }) => {
     const url = el('wa-input', { label: 'Image address', placeholder: 'https://…', autocomplete: 'off', spellcheck: 'false' })
     const numbers = engine.listBackgroundNumbers().map(({ key, label, unit, blank }) => ({
       key, node: el('wa-input', { label: `${label} (${unit})`, type: 'number', placeholder: blank ? 'The image\'s own' : undefined })
@@ -80,6 +80,6 @@
       show()
       dialog.open = true
     })
-    bar.after(dialog)
+    root.append(dialog)
   })
 })()

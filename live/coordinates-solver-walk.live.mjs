@@ -1,7 +1,7 @@
 // Each feature has its own file; this one guards them working together.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openSolvePage, useBrowser, flipSettingsSwitch, useTool, waitForDesk } from './page.mjs'
+import { openSolvePage, useBrowser, flipSettingsSwitch, useTool, waitForDesk, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { CORNER_SWITCH, LETTERS_SWITCH, boardLinkOf } from './board-coordinates.mjs'
 
@@ -17,7 +17,7 @@ const cellAt = async (page, column, row) => ({ x: await centreOf(page, 'column',
 const pressAt = async (page, { x, y }) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up() }
 const button = (page) => page.locator('.ui-coordinates-toggle')
 const pressed = (page) => page.evaluate(() => document.querySelector('.ui-coordinates-toggle').shadowRoot.querySelector('button').getAttribute('aria-pressed'))
-const openMenu = async (page) => { await button(page).click({ button: 'right' }); await page.getByRole('button', { name: 'Pick', exact: true }).waitFor() }
+const openMenu = async (page) => { await openView(page); await button(page).click({ button: 'right' }); await page.getByRole('button', { name: 'Pick', exact: true }).waitFor() }
 const labelLook = (page) => page.evaluate(() => { const s = getComputedStyle(document.querySelector('.ui-grid-coordinate')); return { size: parseFloat(s.fontSize), color: s.color, weight: s.fontWeight } })
 const cornerName = (page) => page.evaluate(() => document.querySelector('.ui-grid-corner-name')?.textContent ?? null)
 const boardState = (page) => page.evaluate(() => JSON.stringify({ history: engine.getState().historyLength, selection: readEngineState().selection }))
@@ -25,11 +25,12 @@ const drag = async (page, from, to) => { await page.mouse.move(from.x, from.y); 
 const numbers = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => String(from + i))
 
 describe('board coordinates, one solver\'s walk', () => {
-  it('a new solver turns the labels on from the top bar, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps the sides, the pick and the range through a reload', async () => {
+  it('a new solver turns the labels on from the View menu, picks row 1, column 1, cuts a range, reads letters and the corner name, and keeps the sides, the pick and the range through a reload', async () => {
     const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
     const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
 
     assert.equal(await pressed(page), 'false')
+    await openView(page)
     await button(page).click()
     await settleTo(() => pressed(page), 'true', 'the button shows pressed')
     await settleTo(() => texts(page, 'column'), numbers(1, 9), 'top labels 1 to 9')

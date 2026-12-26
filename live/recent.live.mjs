@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { CARDS, overlappingCards, readDeskInPage, steady } from './desk-layout.mjs'
 import { pinChips } from './pin-card.mjs'
-import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool, useUnpinnedTool } from './page.mjs'
+import { afterChange, cardBodyButtons, newBoardSolveLink, openSolvePage, setTool, useBrowser, waitForTool, recentCard, useTool, useUnpinnedTool, chooseMore } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -228,7 +228,7 @@ describe('a held key in Sudoku', () => {
     await setTool(page, { mode: 'sudoku', submode: '1' })
     await page.keyboard.down('Shift')
     await waitForTool(page, { mode: 'sudoku', submode: '2' })
-    await page.getByRole('button', { name: 'Restart', exact: true }).click()
+    await chooseMore(page, 'Restart')
     const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
     await dialog.waitFor()
     await page.keyboard.up('Shift')

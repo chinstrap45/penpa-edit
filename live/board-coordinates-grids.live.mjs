@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS } from './page.mjs'
+import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS, pressInView } from './page.mjs'
 import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPage, GUTTER_PX, GUTTER_TINT_CSS, showTheme, zoomIn, stickOffsetsInPage, scrollThird, assertAligned, switchChecked, bandNames, assertRowNumbers, setSize, assertNumbersPenpasLines, own } from './board-coordinates.mjs'
 
 const browser = useBrowser()
@@ -136,10 +136,10 @@ describe('board coordinates on a grid that is not square', () => {
       const check = byRow ? () => assertRowNumbers(page, columns, rows) : () => assertBands(page, columns, rows)
       await flipSettingsSwitch(page, SWITCH)
       await check()
-      await page.getByRole('button', { name: 'Zoom in' }).click()
-      await page.getByRole('button', { name: 'Zoom in' }).click()
+      await pressInView(page, 'Zoom in')
+      await pressInView(page, 'Zoom in')
       await check()
-      await page.getByRole('button', { name: 'Fit', exact: true }).click()
+      await pressInView(page, 'Fit')
       await check()
       await context.close()
     })

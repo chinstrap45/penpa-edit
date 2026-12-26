@@ -142,7 +142,7 @@ test('a reload that does not open is named with the file that failed', async (t)
 const planted = async (file, code) => ({ [file]: `${await readFile(new URL(file, DOCS), 'utf8')}\n;${code}` })
 
 const afterOpened = (code) => planted('ui/welcome.js', `const wait = setInterval(() => {
-  if (!window.pinList?.list || !document.querySelector('.ui-bar')) return
+  if (!window.pinList?.list || !document.querySelector('.ui-try')) return
   clearInterval(wait)
   setTimeout(() => { ${code} }, 100)
 }, 10)`)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT, pointerAway } from './page.mjs'
+import { AKARI_SOLVE, addContrastHelpers, animationsDone, controlButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT, openView, pointerAway } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { button, isOpen, openMenuByArrow } from './board-coordinates.mjs'
 import { inFirefox } from './firefox.mjs'
@@ -17,8 +17,6 @@ const KEYCAP_COLOURS = {
   dark: { ground: 'oklch(0.32 0.016 264)', ink: 'oklch(0.9 0.008 264)', edge: 'oklch(0.46 0.02 264)' }
 }
 const MAX_WIDTH_PX = 260
-// 100 characters of title and 30 of author: more than one line of the widest tooltip.
-const LONG_HEADING = { title: 'The extraordinarily long and winding title of a small puzzle that goes on and on past any tooltip', author: 'Bartholomew Featherstonehaugh3' }
 
 async function open (t, options) {
   const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, options)
@@ -92,13 +90,13 @@ describe('the solve page\'s tooltips', () => {
       const page = await open(t)
       await setTheme(page, theme)
       await addContrastHelpers(page)
-      const tooltip = await hoverTooltip(page, barButton(page, 'Try'))
+      const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))
       const { width, height, ground, ink, edge, shadow, ...look } = await tooltip.evaluate(lookInPage)
       assert.deepEqual(look, { fontSize: '13px', padding: '4px 8px', radius: '6px', border: '1px solid', arrow: false })
       assert.ok(width <= MAX_WIDTH_PX, `${width}px wide`)
       assert.deepEqual({ ground, ink, edge }, await computedColours(page, COLOURS[theme]))
       assert.notEqual(shadow, 'none')
-      const keyed = await hoverTooltip(page, barButton(page, 'Undo'))
+      const keyed = await hoverTooltip(page, controlButton(page, 'Undo'))
       const cap = await computedColours(page, KEYCAP_COLOURS[theme])
       assert.deepEqual(await keyed.evaluate(keycapsInPage), { caps: [cap, cap], joins: [0] })
       for (const ratio of await keyed.evaluate(contrastsInPage)) assert.ok(ratio >= WCAG_AA_TEXT, `contrast ${ratio.toFixed(2)}`)
@@ -109,7 +107,7 @@ describe('the solve page\'s tooltips', () => {
     const page = await open(t)
     const buttons = [['Undo', ['Ctrl', 'Z'], 'Undo Ctrl+Z'], ['Redo', ['Ctrl', 'Y'], 'Redo Ctrl+Y'], ['Pause', ['F4'], 'Pause F4']]
     for (const [name, keys, spoken] of buttons) {
-      const host = barButton(page, name)
+      const host = controlButton(page, name)
       const tooltip = page.locator(`wa-tooltip[for="${await host.getAttribute('id')}"]`)
       assert.deepEqual(await tooltip.locator('kbd').allTextContents(), keys, name)
       assert.equal(await tooltip.textContent(), spoken, name)
@@ -120,7 +118,7 @@ describe('the solve page\'s tooltips', () => {
     }
   })
 
-  // Each closes with the focus handed back to a bar button and the pointer on it.
+  // Each closes with the focus handed back to a control and the pointer on it.
   const CLOSED = {
     'the Settings dialog': async (page) => {
       await openSettings(page)
@@ -144,13 +142,23 @@ describe('the solve page\'s tooltips', () => {
     it(`shows no tooltip once ${name} has closed`, async (t) => {
       const page = await open(t)
       // A tooltip that does show proves the page is past the welcome's quiet window.
-      await hoverTooltip(page, barButton(page, 'Try'))
+      await hoverTooltip(page, controlButton(page, 'Try'))
       await openAndClose(page)
       // A "nothing happened" check.
       await new Promise((resolve) => setTimeout(resolve, NO_TOOLTIP_MS))
       assert.equal(await page.locator('wa-tooltip[open]').count(), 0)
     })
   }
+
+  it('shows no tooltip for the button View focuses as it opens', async (t) => {
+    const page = await open(t)
+    await hoverTooltip(page, controlButton(page, 'Try'))
+    await page.mouse.move(0, 0)
+    await openView(page)
+    // A "nothing happened" check.
+    await new Promise((resolve) => setTimeout(resolve, NO_TOOLTIP_MS))
+    assert.equal(await page.locator('wa-tooltip[open]').count(), 0)
+  })
 
   it('shows a tooltip again on a hover after the dialog has closed', async (t) => {
     const page = await open(t)
@@ -159,27 +167,13 @@ describe('the solve page\'s tooltips', () => {
     await page.mouse.move(0, 0)
     // The quiet window is the rule under test, so it is waited out and then hovered once. Load only makes the wait longer.
     await new Promise((resolve) => setTimeout(resolve, NO_TOOLTIP_MS))
-    await barButton(page, 'Try').hover()
+    await controlButton(page, 'Try').hover()
     await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   })
 
   it('says what Try does', async (t) => {
     const page = await open(t)
-    const tooltip = await hoverTooltip(page, barButton(page, 'Try'))
+    const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))
     assert.equal(await tooltip.textContent(), 'Enter a guess you can keep or discard')
-  })
-
-  it('wraps a long heading within the same width', async (t) => {
-    const page = await open(t, { contextOptions: { viewport: { width: 900, height: 700 } } })
-    await page.evaluate(({ title, author }) => {
-      document.querySelector('.ui-heading h1').classList.remove('ui-sr-only')
-      document.querySelector('.ui-heading h1').textContent = title
-      document.querySelector('.ui-author').textContent = `by ${author}`
-    }, LONG_HEADING)
-    await settleTo(() => page.locator('.ui-heading.is-cut').count(), 1)
-    const tooltip = await hoverTooltip(page, page.locator('.ui-heading'))
-    const { width, height } = await tooltip.evaluate(lookInPage)
-    assert.equal(width, MAX_WIDTH_PX, 'a wrapped heading fills the width')
-    assert.ok(height > 40, `${height}px high: the heading takes more than one line`)
   })
 })

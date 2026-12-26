@@ -2,9 +2,9 @@
 // (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { CARDS, overlappingCards, overlaps, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { CARDS, overlappingCards, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
-import { cellSize, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage } from './page.mjs'
+import { cellSize, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage } from './page.mjs'
 import { cutPins } from './pin-card.mjs'
 
 export const SIDE_SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1440, height: 900 },
@@ -18,7 +18,7 @@ export const TYPICAL_SIDE = { id: 'sudoku-9x9', size: LAPTOP }
 
 // The floor of each gallery puzzle's cell size, per size above. A row is the size drawn while the right column was never narrower than
 // unfitted, except `large`'s, which is the size the fitted columns drew when it joined: it catches a later shrink only.
-// The 1920x1080 and 2560x1440 entries are lower than they were: at those sizes the text scale is above 1, and the top bar and the card headers grow with it.
+// The 1920x1080 and 2560x1440 entries are lower than they were: at those sizes the text scale is above 1, and the card headers grow with it.
 export const CELL_FLOORS = {
   'sudoku-9x9': [53, 62, 69, 93, 126],
   'sudoku-6x6': [76, 88, 99, 133, 180],
@@ -87,7 +87,7 @@ export const readBoard = async (page) => ({ ...await readDesk(page), ...await pa
 // `open(viewport)` gives a solve page on a fresh load: the whole board in view, the side columns within the cap, no scroll.
 export function itShowsWholeBoard (open, viewport) {
   // The right column's least width grows with the text scale (desk.js), and past the cap at the greatest scales.
-  const scale = Math.min(TEXT_SCALE_MAX, Math.max(1, Math.min(viewport.width / 1600, (viewport.height - 60) / 900)))
+  const scale = Math.min(TEXT_SCALE_MAX, Math.max(1, Math.min(viewport.width / 1600, viewport.height / 960)))
   const rightCap = Math.max(SIDE_COLUMN_MAX_PX, Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * scale))
   it(`shows the whole board, side columns within ${SIDE_COLUMN_MAX_PX}px (the right one within ${rightCap}px) and no scroll at ${viewport.width}x${viewport.height}`, async () => {
     const { cards, grid, scroll, inner } = await readBoard(await open(viewport))
@@ -101,46 +101,9 @@ export function itShowsWholeBoard (open, viewport) {
   })
 }
 
-// The fixture's title is short; a heading this long reaches the first control at 1366 with the buttons at full size.
-export const LONG_HEADING = { ...LONG_RULES_PUZZLE, title: 'Long rules (lorem ipsum)', author: 'Placeholder' }
-
-// Runs in the page: the top bar's, its heading's and each control's boxes, and what of the heading is cut.
-export function readBarInPage () {
-  const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
-  const bar = document.querySelector('.ui-bar')
-  const heading = bar.querySelector('.ui-heading')
-  const title = heading.querySelector('.ui-title')
-  const author = heading.querySelector('.ui-author')
-  const controls = [...bar.children].filter((node) => node !== heading && !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
-  return {
-    bar: rect(bar),
-    heading: rect(heading),
-    titleCut: title.scrollWidth > title.clientWidth,
-    titleWidth: title.getBoundingClientRect().width,
-    authorCut: author.scrollWidth > author.clientWidth,
-    authorWidth: author.getBoundingClientRect().width,
-    // The clock goes by its role: its digits change every second, so two reads of an unmoved bar would differ.
-    controls: controls.map((node) => ({ name: node.getAttribute('role') === 'timer' ? 'timer' : node.textContent.trim(), ...rect(node) })),
-    buttonHeight: Math.max(...controls.filter((node) => node.matches('wa-button')).map((node) => node.getBoundingClientRect().height))
-  }
-}
-
-export const overlapping = (read) => read.controls.filter((c) => overlaps(read.heading, c)).map((c) => c.name || `control at ${c.x}`)
-
 const links = new Map()
 export function linkFor (browser, puzzle) {
   const key = JSON.stringify(puzzle)
   if (!links.has(key)) links.set(key, linkFromNewBoard(browser, puzzleSolveLinkInPage, puzzle))
   return links.get(key)
-}
-
-// `open(puzzle, viewport)` gives a solve page: the whole title and author, clear of every control of the top bar.
-export function itKeepsControlsClearOfHeading (open, viewport) {
-  it(`keeps every control clear of the whole title and author at ${viewport.width}x${viewport.height}`, async () => {
-    const page = await open(LONG_HEADING, viewport)
-    await page.setViewportSize(viewport)
-    const read = await steady(page, readBarInPage)
-    assert.deepEqual(overlapping(read), [])
-    assert.equal(read.titleCut, false, 'the title is whole')
-  })
 }

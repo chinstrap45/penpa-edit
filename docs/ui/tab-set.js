@@ -17,7 +17,7 @@
     { title: 'Other', names: /./ }
   ]
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root }) => {
     const search = el('input', { type: 'text', class: 'ui-search', 'aria-label': 'Search tools', placeholder: 'Search tools…', spellcheck: 'false', autocomplete: 'off' })
     const list = el('div', { class: 'ui-tab-set-list' })
     const empty = el('div', { class: 'ui-none', hidden: '' }, ['No tool matches.'])
@@ -109,6 +109,6 @@
       show()
       dialog.open = true
     })
-    bar.after(dialog)
+    root.append(dialog)
   })
 })()

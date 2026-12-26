@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, allowClipboard, readClipboard } from './page.mjs'
+import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore, allowClipboard, readClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -30,7 +30,10 @@ async function open (t, link) {
   return opened
 }
 
-const openMenu = (page) => page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+const openMenu = async (page) => {
+  await openView(page)
+  await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+}
 
 async function pickCell (page, { row, col }) {
   await openMenu(page)
@@ -43,9 +46,9 @@ async function pickCell (page, { row, col }) {
   await settleTo(() => pickKeys(page).then((keys) => keys.length), 1, 'the pick is saved')
 }
 
-async function copied (page, button) {
+async function copied (page, press) {
   await page.evaluate(() => navigator.clipboard.writeText(''))
-  await button.click()
+  await press()
   await settleTo(() => readClipboard(page).then((text) => text !== ''), true, 'the clipboard is written')
   return readClipboard(page)
 }
@@ -55,7 +58,7 @@ const steady = (link) => link.replace(/&[qr]=[^&]*/g, '')
 
 async function copiedReplay ({ context, page }) {
   await allowClipboard(context)
-  return copied(page, barButton(page, 'Copy replay link'))
+  return copied(page, () => chooseMore(page, 'Copy replay link'))
 }
 
 describe('a solve link with `o`', () => {
@@ -143,16 +146,16 @@ describe('the Setter page\'s links', () => {
   }
 
   const shareDialog = (page) => page.locator('wa-dialog.ui-share')
-  const copyLinkOf = (page, name) => copied(page, shareDialog(page).getByRole('button', { name: `Copy ${name} link` }))
+  const copyLinkOf = (page, name) => copied(page, () => shareDialog(page).getByRole('button', { name: `Copy ${name} link` }).click())
 
   async function written ({ context, page }) {
-    await barButton(page, 'Share').click()
+    await controlButton(page, 'Share').click()
     const own = await page.evaluate(() => engine.getLinks())
     const links = {}
     for (const name of LINKS) {
       links[name] = await copyLinkOf(page, name)
     }
-    const discord = await copied(page, shareDialog(page).getByRole('button', { name: 'Copy for Discord' }))
+    const discord = await copied(page, () => shareDialog(page).getByRole('button', { name: 'Copy for Discord' }).click())
     const [tab] = await Promise.all([context.waitForEvent('page'), shareDialog(page).getByRole('button', { name: 'Test solve' }).click()])
     await tab.waitForLoadState()
     const testSolve = tab.url()
@@ -185,7 +188,7 @@ describe('the Setter page\'s links', () => {
     const setter = await openSetter(t, await editLinkOfNewBoard(browser(), { columns: SIDE }))
     await pickCell(setter.page, PICK)
     await settleTo(() => labelsOf(setter.page), LABELS, 'the setter\'s labels')
-    await barButton(setter.page, 'Share').click()
+    await controlButton(setter.page, 'Share').click()
     const solve = await copyLinkOf(setter.page, 'solve')
     const edit = await copyLinkOf(setter.page, 'edit')
 
@@ -197,7 +200,7 @@ describe('the Setter page\'s links', () => {
     const other = await openSetter(t, hashOf(edit))
     await settleTo(() => labelsOf(other.page), LABELS, 'the labels of the edit link')
     assert.deepEqual(await pickKeys(other.page), [])
-    await barButton(other.page, 'Share').click()
+    await controlButton(other.page, 'Share').click()
     assert.match(await copyLinkOf(other.page, 'edit'), new RegExp(`${O}$`), 'the link\'s origin is carried on')
   })
 })

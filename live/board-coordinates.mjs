@@ -1,6 +1,6 @@
 // Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
-import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT, insetFrameBoardInPage, openSolvePage, openSettings, showSection, closeSettings, afterChange, useTool, flipSettingsSwitch } from './page.mjs'
+import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT, insetFrameBoardInPage, openSolvePage, openSettings, showSection, closeSettings, afterChange, useTool, flipSettingsSwitch, closeView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { pointPixel } from './replay.mjs'
 
@@ -142,8 +142,10 @@ export async function assertLabelsReadable (page) {
 }
 
 export async function zoomIn (page) {
+  await openView(page)
   const button = page.getByRole('button', { name: 'Zoom in' })
-  for (let i = 0; i < 8 && await button.isEnabled(); i++) await button.click()
+  for (let i = 0; i < 10 && await button.isEnabled(); i++) await button.click()
+  await closeView(page)
   const view = await page.evaluate(bodyViewInPage)
   assert.ok(view.scrollsX > 100 && view.scrollsY > 100, `the zoomed board scrolls both ways (${view.scrollsX} x ${view.scrollsY})`)
 }
@@ -427,6 +429,7 @@ export const BUTTON = 'Board coordinates'
 
 const ARROW = 'Board coordinates options'
 
+// Both are in the View menu, so only `openView` puts them on show.
 export const button = (page) => page.getByRole('button', { name: BUTTON, exact: true })
 
 export const arrow = (page) => page.getByRole('button', { name: ARROW, exact: true })
@@ -435,13 +438,15 @@ export const menu = (page) => page.locator('.ui-coordinates-menu')
 
 export const isOpen = (page) => menu(page).evaluate((node) => node.open)
 
-export const pressed = (page) => button(page).getAttribute('aria-pressed')
+// Read from the node, which a closed View menu hides from a role locator.
+export const pressed = (page) => page.locator('.ui-coordinates-toggle').evaluate((node) => node.shadowRoot.querySelector('button').getAttribute('aria-pressed'))
 
 export const sidesOf = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('.ui-grid-coordinate')].map((l) => l.dataset.side))].sort())
 
 export const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: SWITCH })
 
 export const openMenuByArrow = async (page) => {
+  await openView(page)
   // The menu grows as it opens, so a press aimed before the end can miss its control.
   await menu(page).evaluate((node) => {
     window.menuShown = false

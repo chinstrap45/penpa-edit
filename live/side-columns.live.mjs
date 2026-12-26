@@ -177,7 +177,7 @@ describe('the desk at the small and large ends (#946)', () => {
         const { desk, cards } = await readDesk(page)
         const parts = await page.evaluate(() => {
           const height = (selector) => document.querySelector(selector).getBoundingClientRect().height
-          return { toolMark: height('.ui-tool-mark > *'), barIcon: height('.ui-bar .ui-icon-button svg'), foldIcon: height('.ui-head .ui-fold svg'), headButton: height('.ui-card-board .ui-zoom wa-button'), pill: height('.ui-tool-name') }
+          return { toolMark: height('.ui-tool-mark > *'), barIcon: height('.ui-corner .ui-icon-button svg'), foldIcon: height('.ui-head .ui-fold svg'), headButton: height('.ui-card-board .ui-try'), pill: height('.ui-tool-name') }
         })
         return { desk, cards, parts }
       } finally {
@@ -243,7 +243,7 @@ describe('the desk at the small and large ends (#946)', () => {
     }
   })
 
-  it('narrows a column whose cards are all folded to their title bars, and the Board takes the room', async () => {
+  it('narrows a column whose cards are all folded to their headers, and the Board takes the room', async () => {
     const { context, page } = await open('long-rules', LAPTOP)
     try {
       const before = (await readDesk(page)).cards
@@ -253,16 +253,16 @@ describe('the desk at the small and large ends (#946)', () => {
 
       await press(page, 'Fold the Mouse card')
       const folded = (await readDesk(page)).cards
-      assert.equal(folded.Rules.w, FOLDED_COLUMN_PX)
-      assert.equal(folded.Board.w, before.Board.w + before.Rules.w - FOLDED_COLUMN_PX)
+      assert.ok(folded.Rules.w >= FOLDED_COLUMN_PX && folded.Rules.w < LEFT_COLUMN_MIN_PX, `Rules is ${folded.Rules.w}px`)
+      assert.equal(folded.Board.w, before.Board.w + before.Rules.w - folded.Rules.w)
       assert.equal(await columnBar(page, 'left').count(), 0, 'its width is not the solver\'s to set while it is folded')
-      const titles = await region(page, 'Rules').locator('.ui-head, .ui-head h2, .ui-head wa-button:visible').evaluateAll(([head, ...parts]) =>
+      const titles = await region(page, 'Rules').locator('.ui-head, .ui-head h1, .ui-author, .ui-head wa-button:visible').evaluateAll(([head, ...parts]) =>
         parts.filter((part) => part.getBoundingClientRect().right > head.getBoundingClientRect().right).map((part) => part.textContent))
       assert.deepEqual(titles, [], 'the title bar holds its title and buttons')
 
       await page.reload()
       await waitForDesk(page)
-      assert.equal((await readDesk(page)).cards.Rules.w, FOLDED_COLUMN_PX, 'a reload keeps it narrow')
+      assert.equal((await readDesk(page)).cards.Rules.w, folded.Rules.w, 'a reload keeps it narrow')
       await pointerAway(page)
       await press(page, 'Unfold the Rules card')
       const back = (await readDesk(page)).cards

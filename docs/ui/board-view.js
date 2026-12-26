@@ -34,7 +34,7 @@
   }
   // `pickerStart`: as near desk.css's default as a #rrggbb comes, not the colour drawn.
   const UNSET_NAME = 'default'
-  // Sent on the window so other controls that show an option (the top bar's coordinates button) follow it.
+  // Sent on the window so other controls that show an option (the View menu's coordinates button) follow it.
   const OPTION_EVENT = 'ui-board-option'
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92
@@ -567,7 +567,7 @@
     return { columns: keep(labels.columns, full.columns, range.col1, range.col2), rows: keep(labels.rows, full.rows, range.row1, range.row2) }
   }
 
-  // Only a point on the card's body counts: a zoomed board's hidden cells lie under the header, the bar and the other cards.
+  // Only a point on the card's body counts: a zoomed board's hidden cells lie under the header and the other cards.
   function cellAtPoint (x, y, target) {
     const axes = engine.getGridAxes()
     if (!axes || !(target instanceof Element) || !body.contains(target) || target.closest('.ui-grid-coordinate, .ui-gutter-band')) {
@@ -874,7 +874,8 @@
     }
   }
 
-  function mount (boardBody) {
+  // `promptPlace` is where a pick's prompt shows.
+  function mount (boardBody, promptPlace) {
     body = boardBody
     showBrightness(getBrightness())
     showLook()
@@ -884,7 +885,7 @@
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
     pickLine = el('span', { class: 'ui-pick-line', role: 'status', hidden: '' })
-    body.previousElementSibling.prepend(pickLine)
+    promptPlace.prepend(pickLine)
     guardGutterBands()
     window.addEventListener('keydown', () => { isKeyboardInput = true }, true)
     window.addEventListener('pointerdown', () => { isKeyboardInput = false }, true)
