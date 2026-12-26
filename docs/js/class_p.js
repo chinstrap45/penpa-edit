@@ -4706,17 +4706,15 @@ class Puzzle {
   // symbol
   /// ///////////////////////
 
+  // Shape name -> the digit a click places. On the class, so it outlives a new board.
+  static chosenVersions = new Map()
+
   mouse_symbol (x, y, num) {
     if (this.mouse_mode === 'down_left') {
       this.cursol = num
-      if (this.panel_shown && !this.onoff_symbolmode_list[this.mode[this.mode.qa].symbol[0]]) {
-        if (panel_pu.edit_num >= 0 && panel_pu.edit_num <= 8) {
-          this.key_number((panel_pu.edit_num + 1).toString())
-        } else if (panel_pu.edit_num === 9) {
-          this.key_number((panel_pu.edit_num - 9).toString())
-        } else if (panel_pu.edit_num === 11) {
-          this.key_space()
-        }
+      const shape = this.mode[this.mode.qa].symbol[0]
+      if (this.panel_shown && !this.onoff_symbolmode_list[shape]) {
+        this.key_number(String(Puzzle.chosenVersions.get(shape) ?? 1))
       }
       this.redraw()
     } else if (this.mouse_mode === 'down_right') {

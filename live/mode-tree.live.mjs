@@ -224,7 +224,7 @@ describe('the Mode card tree', () => {
     await reopen()
     await search().fill('notched')
     assert.deepEqual(await tree().locator('[role=treeitem][data-mode]:visible .ui-tname').allTextContents(), ['Arrow, thin black', 'Arrow, thin grey', 'Arrow, thin white'])
-    assert.equal(await tree().locator('[role=treeitem][data-submode=arrow_N_G]:visible').getAttribute('title'), 'Notched arrow: shape at the cursor; digits pick its variant.')
+    assert.equal(await tree().locator('[role=treeitem][data-submode=arrow_N_G]:visible').getAttribute('title'), 'Notched arrow: shape at the cursor; a digit or a picture picks its version.')
     await opened.page.keyboard.press('Escape')
   })
 

@@ -76,9 +76,9 @@ describe('engine.listTools', () => {
       return [submode, { left: toolGuide.mouseRows(tool).left, description: toolGuide.placeTool(tool).description }]
     })))
     assert.equal(words.cross.left, 'cursor on the cell')
-    assert.match(words.circle_L.left, /^the shape's first variant/)
+    assert.match(words.circle_L.left, /^the chosen version/)
     assert.equal(words.cross.description, 'Shape at the cursor; digits switch its parts on and off.')
-    assert.equal(words.circle_L.description, 'Shape at the cursor; digits pick its variant.')
+    assert.equal(words.circle_L.description, 'Shape at the cursor; a digit or a picture picks its version.')
   })
 
   it('lists sub-modes, Composite tools and Shapes, each tool once', async () => {
@@ -563,8 +563,8 @@ describe('the Mouse card and the title bar', () => {
       ['Drag', 'thermometer from the bulb cell through cells, diagonals too; drag back to undo a step']]],
     [{ mode: 'cage', submode: '2' }, 'Cage Free', [['Drag', 'cage line through points a quarter cell in from the corners; starting on a cage line: clear it']]],
     [{ mode: 'move', submode: '2' }, 'Move Numbers', [['Drag', 'a number you entered, moved to an empty cell']]],
-    [{ mode: 'symbol', submode: 'circle_L' }, 'Circle L', [['Left click', 'the shape\'s first variant → clear; on another variant: the first variant'],
-      ['Right click', 'cursor on the cell'], ['Digit', 'that variant (1–9) at the cursor → clear (same digit)']]],
+    [{ mode: 'symbol', submode: 'circle_L' }, 'Circle L', [['Left click', 'the chosen version → clear; on another version: the chosen version'],
+      ['Right click', 'cursor on the cell'], ['Digit', 'the version with that digit at the cursor → clear (same digit)']]],
     [{ mode: 'symbol', submode: 'cross' }, 'Cross arms', [['Left click', 'cursor on the cell'], ['Right click', 'cursor on the cell'],
       ['Digit', 'that part (1–9) of the shape added at the cursor, again: removed']]],
     // The rows past Left click, Right click and Drag which the agreed table's check does not read.
