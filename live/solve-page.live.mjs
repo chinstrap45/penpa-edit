@@ -320,7 +320,7 @@ describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
   it('makes engine.onKey throw', async (t) => {
     const renamed = readFileSync(new URL('../docs/js/main.js', import.meta.url), 'utf8').replaceAll('onKeyUp', 'onKeyRelease')
     const setup = (context) => context.route(jsRequest('main.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: renamed }))
-    const { context, page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, setup })
+    const { context, page, errors } = await openPenpa(browser(), AKARI_SOLVE, { solve: true, served: true, setup })
     t.after(() => context.close())
     const message = await page.evaluate(() => engine.ready.then(() => {
       try {
@@ -344,7 +344,7 @@ describe('a solve link that opens in another mode', () => {
     const forced = general.replace('await load(urlParam);', 'await load(urlParam); pu.mmode = \'edit\';')
     assert.notEqual(forced, general, 'the planted line found its place')
     const setup = (context) => context.route(jsRequest('general.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: forced }))
-    const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { setup })
+    const { context, page } = await openPastePage(browser(), AKARI_SOLVE, { served: true, setup })
     t.after(() => context.close())
     assert.equal(await page.getByRole('heading', { name: "This link didn't open" }).count(), 1)
     // The paste page came with the rejection, so `ready` has settled by the next task unless the rejection never came.

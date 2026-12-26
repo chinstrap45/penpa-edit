@@ -2,10 +2,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage, writeErrorsOut } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
+
+// What the console or the request says of a script the test blocked, in Chromium or Firefox.
+const BLOCKED = /ERR_FAILED|NS_ERROR_FAILURE/
 
 const VIEWPORT = { width: 1400, height: 900 }
 const CUT_LINK = AKARI_SOLVE.slice(0, -40)
@@ -43,6 +46,7 @@ async function servedContext (t, { colorScheme = 'light' } = {}) {
   t.after(() => context.close())
   await context.route(/^https?:\/\//, (route) => route.fulfill({ status: 200, body: '' }))
   await serveDocs(context, PENPA_ORIGIN)
+  await writeErrorsOut(context)
   return context
 }
 
@@ -51,6 +55,8 @@ async function pageWithErrors (context) {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.stack || String(e)))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  // Firefox's own report of a blocked script does not reach Playwright's console, as Chromium's `ERR_FAILED` does.
+  if (context.browser().browserType().name() === 'firefox') page.on('requestfailed', (r) => errors.push(r.failure().errorText))
   return { page, errors }
 }
 
@@ -243,6 +249,8 @@ async function openWatched (t, query, setup) {
 // Runs in the page before its scripts: raises a popup of Penpa+'s own as the page loads, ahead of the link's failure.
 function popupWhileLoadingInPage () {
   window.addEventListener('load', () => {
+    // Firefox runs an init script in the blank document before the page too.
+    if (location.protocol === 'about:') return
     window.infoMsg('raised while loading')
     window.popupRaised = document.querySelector('.swal2-popup') !== null
   })
@@ -436,11 +444,11 @@ describe('edit.html when the desk cannot be built', () => {
 describe('solve.html when the desk cannot be built', () => {
   for (const theme of ['light', 'dark']) {
     for (const [why, setup, failure] of [
-      ['a ui script is blocked', block('ui/pins.js'), /ERR_FAILED/],
-      ['Web Awesome is blocked', block('ui/vendor/webawesome/webawesome.iife.js'), /ERR_FAILED/],
-      ['the script that builds the desk is blocked', block('ui/desk.js'), /ERR_FAILED/],
-      ['an engine script is blocked', block('js/engine_bridge.js'), /ERR_FAILED/],
-      ['an engine script whose absence raises a popup is blocked', block('js/class_p.js'), /ERR_FAILED/],
+      ['a ui script is blocked', block('ui/pins.js'), BLOCKED],
+      ['Web Awesome is blocked', block('ui/vendor/webawesome/webawesome.iife.js'), BLOCKED],
+      ['the script that builds the desk is blocked', block('ui/desk.js'), BLOCKED],
+      ['an engine script is blocked', block('js/engine_bridge.js'), BLOCKED],
+      ['an engine script whose absence raises a popup is blocked', block('js/class_p.js'), BLOCKED],
       ['the desk build throws', throwFrom('mount'), /planted desk build failure/],
       ['the desk build throws with the desk half built', throwFrom('watch'), /planted desk build failure/]
     ]) {

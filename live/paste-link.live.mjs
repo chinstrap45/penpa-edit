@@ -291,7 +291,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     await pasteAndOpen(bare, 'https://puzz.link/p?nosuchgenre/5/5/x')
     await bare.error.getByRole('link').waitFor()
     await pasteAndOpen(bare, 'hello')
-    assert.equal(await bare.error.getByRole('link').count(), 0)
+    await settleTo(() => bare.error.getByRole('link').count(), 0)
     assert.match(await bare.error.textContent(), /^That is not a puzzle link/)
   })
 

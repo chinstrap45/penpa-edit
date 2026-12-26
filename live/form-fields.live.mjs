@@ -23,10 +23,11 @@ function linkWithTabsInPage (tabs) {
 
 const SCENARIOS = {
   'a puzzle of its own starts unchecked': () => onSetterPage(async (page) => {
-    await page.evaluate(() => {
+    // The new grid reloads the page, which Firefox can do before an awaited call's answer is back.
+    await Promise.all([page.waitForEvent('load'), page.evaluate(() => {
       pu.answer_check.add('sol_number')
-      return engine.newGrid('square', { columns: 5, rows: 5 })
-    })
+      engine.newGrid('square', { columns: 5, rows: 5 })
+    })])
     await page.waitForFunction(() => typeof pu !== 'undefined' && pu.nx === 5 && window.engine?.hasPuzzle)
     assert.deepEqual(await page.evaluate(() => engine.getAnswerCheck().ticked), [])
   }),

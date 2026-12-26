@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, firefox } from 'playwright'
 import { PNG } from 'pngjs'
+import { inFirefoxRun } from './firefox.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -36,13 +37,19 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-// One Chromium per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
+export const browserUnderTest = (name) => inFirefoxRun(name) ? firefox : chromium
+
+// Without it Firefox can hold a read of the clipboard for a paste button no test presses, and the test times out.
+const FIREFOX_PREFS = { 'dom.events.testing.asyncClipboard': true }
+
+// One browser per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
 // if a page raised an error or logged a `console.error`. That check is registered inside a `t.after`, which node runs last, so an error a test's
 // own `t.after` (the context's close) raises is caught too; an `afterEach` runs before those. Read `browser()` in a `describe`'s hooks or tests,
 // never in a top-level `before`.
 export function useBrowser () {
   let browser
-  before(async () => { browser = await chromium.launch() })
+  const type = browserUnderTest()
+  before(async () => { browser = await type.launch(type === firefox ? { firefoxUserPrefs: FIREFOX_PREFS } : {}) })
   beforeEach((t) => {
     const open = new Set(browser.contexts())
     t.after(() => Promise.all(browser.contexts().filter((context) => !open.has(context)).map((context) => context.close())))
@@ -161,7 +168,8 @@ function closeWelcomeInPage () {
   }
   if (close()) return
   const watcher = new MutationObserver(() => { if (close()) watcher.disconnect() })
-  watcher.observe(document.body, { childList: true, subtree: true })
+  // Not `document.body`, which Firefox may not have yet on a page that is on its way elsewhere.
+  watcher.observe(document, { childList: true, subtree: true })
 }
 
 // No request leaves the box.
@@ -171,6 +179,7 @@ async function penpaContext (browser, { served, setup, contextOptions, forward }
   // The solve page's default theme is the system's: light here unless a test asks otherwise, whatever the machine's.
   const context = await browser.newContext({ colorScheme: 'light', ...contextOptions })
   await stubNetwork(context)
+  await writeErrorsOut(context)
   if (served) {
     await serveDocs(context, PENPA_ORIGIN, { forward })
   }
@@ -187,6 +196,36 @@ function penpaAddress (served, solve = false, edit = false) {
 function onErrors (page, add) {
   page.on('pageerror', (e) => add(e?.stack || String(e)))
   page.on('console', (m) => { if (m.type() === 'error') add(`console.error: ${m.text()}`) })
+}
+
+// Firefox reports an error object a page logs as `JSHandle@object`, where Chromium gives its name and message.
+// This makes a Firefox page hand such an object to the console already written out.
+export async function writeErrorsOut (context) {
+  if (context.browser().browserType().name() === 'firefox') await context.addInitScript(writeErrorsOutInPage)
+}
+
+function writeErrorsOutInPage () {
+  for (const level of ['error', 'warn']) {
+    const log = console[level].bind(console)
+    console[level] = (...args) => log(...args.map((a) => a instanceof Error ? `${a.name}: ${a.message}\n${a.stack}` : a))
+  }
+}
+
+// Moves the pointer off the page's controls and waits for their tooltips to close: one left open can cover the next control to click.
+export async function pointerAway (page) {
+  await page.mouse.move(0, 0)
+  await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
+}
+
+// The clipboard's text, '' while it holds none: Firefox refuses a read of an empty clipboard, where Chromium gives ''.
+export const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText().catch((e) => {
+  if (e.name === 'NotAllowedError') return ''
+  throw e
+}))
+
+export async function allowClipboard (context) {
+  // Firefox has no such permission: `FIREFOX_PREFS` lets a page read the clipboard.
+  if (context.browser().browserType().name() === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 }
 
 export function shadeInPage (cell) {
@@ -546,9 +585,10 @@ export async function waitForDesk (page) {
 
 // The solve page where `query` ends on the paste page (no link, or one that does not load), so no desk and no welcome are waited for; a board
 // opened from it afterwards finds the welcome seen.
-export async function openPastePage (browser, query, { setup, contextOptions } = {}) {
+export async function openPastePage (browser, query, { served, setup, contextOptions } = {}) {
   const opened = await openPenpa(browser, query, {
     solve: true,
+    served,
     welcome: true,
     contextOptions,
     setup: async (context) => {
@@ -715,8 +755,12 @@ export async function readCardsMenu (page) {
 }
 
 export async function closeCardsMenu (page) {
-  await page.keyboard.press('Escape')
-  await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor({ state: 'hidden' })
+  const item = cardsMenuItem(page, CLOSEABLE_CARDS[0])
+  // Escape again while the menu is still there: one pressed as it opens can be lost, seen in Firefox on a slow runner.
+  await settleTo(async () => {
+    if (await item.isVisible()) await page.keyboard.press('Escape')
+    return item.isVisible()
+  }, false, 'the Cards menu closes', { patient: true })
 }
 
 export async function toggleInCardsMenu (page, name) {

@@ -21,8 +21,34 @@ jobs:
       issues: read
       pull-requests: write
 
+  # The live files again in Firefox, so a bug only it shows is seen; PRs run Chromium only. What is left out is in `live/firefox.mjs`.
+  firefox:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      # The live tests that open Penpa+ as upstream ships it read the upstream/master ref.
+      - run: git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git master:refs/remotes/upstream/master
+      - uses: ./.github/actions/setup-tests
+        with:
+          browser: firefox
+      - shell: bash
+        env:
+          PENPA_BROWSER: firefox
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs"
+          node live/run-live.mjs --part ${{ matrix.part }}/${{ strategy.job-total }} 2>&1 | tee "$RUNNER_TEMP/logs/firefox-${{ matrix.part }}.log"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-log-firefox-${{ matrix.part }}
+          path: ${{ runner.temp }}/logs
+
   report:
-    needs: seam
+    needs: [seam, firefox]
     if: success() || failure()
     runs-on: ubuntu-latest
     permissions:
@@ -37,7 +63,7 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/nightly-seam-issue.sh "$RUNNER_TEMP/logs" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${{ needs.seam.result }}"
+        run: bash .github/scripts/nightly-seam-issue.sh "$RUNNER_TEMP/logs" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "${{ needs.seam.result }}" "${{ needs.firefox.result }}"
 
   ui-corpus-ran:
     runs-on: ubuntu-latest

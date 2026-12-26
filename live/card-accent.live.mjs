@@ -29,10 +29,10 @@ const styleOf = (locator, props, part) => locator.evaluate((node, [keys, name]) 
 
 // The ring is judged against the element's own ground when drawn inside it, its parent's when drawn outside.
 async function assertRing (page, locator, want, name, part) {
-  await page.keyboard.press('Shift')
   // A control not yet drawn takes no focus, so focus is tried until it lands. One the page then takes away is not given back.
   await settleTo(async () => {
-    await locator.focus()
+    // Firefox draws no keyboard ring on a checkbox a script focused, unless asked.
+    await locator.evaluate((node) => node.focus({ focusVisible: true }))
     return locator.evaluate((node) => node.matches(':focus-within'))
   }, true, `${name} takes focus`, { patient: true })
   let ring
