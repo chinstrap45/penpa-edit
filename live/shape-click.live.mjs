@@ -90,6 +90,19 @@ for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
       await settleTo(() => starVersion(page, 2).getAttribute('aria-pressed'), 'true', 'version 2 is chosen')
     })
 
+    it('draws the pictures in the colour chosen for the tool', async () => {
+      const { page } = opened
+      await page.evaluate(() => engine.setSetting('custom_colors_on', true))
+      await pickShape(page, 'circle_L')
+      const picture = () => starVersion(page, 2).locator('img').getAttribute('src')
+      const before = await page.evaluate(() => engine.listVersions('circle_L')[1].picture)
+      await settleTo(picture, before, 'the picker shows the shape picked')
+      await page.evaluate(() => engine.setToolColour('#cc0000'))
+      await settleTo(async () => await picture() !== before, true, 'the picture is drawn again')
+      await page.evaluate(() => engine.setSetting('custom_colors_on', false))
+      await settleTo(picture, before, 'the shape\'s own colour again')
+    })
+
     it('switches a part of a shape built from parts on and off at the cursor', async () => {
       const { page } = opened
       await pickShape(page, 'dice')
@@ -157,8 +170,9 @@ describe('the versions the picker lists', () => {
     await page.setViewportSize({ width: 1366, height: 768 })
     for (const submode of ['star', 'dice', 'ox_B']) {
       await pickShape(page, submode)
-      const count = await page.evaluate((submode) => engine.listVersions(submode).length, submode)
-      await settleTo(() => page.locator('.ui-versions button').count(), count, `${submode}'s pictures are shown`)
+      const pictures = await page.evaluate((submode) => engine.listVersions(submode).map((version) => version.picture), submode)
+      const shown = () => page.locator('.ui-versions img').evaluateAll((images) => images.map((image) => image.getAttribute('src')))
+      await settleTo(shown, pictures, `${submode}'s pictures are shown`)
       const last = page.locator('.ui-versions button').last()
       const [button, body] = await Promise.all([last.boundingBox(), page.locator('.ui-versions').locator('xpath=ancestor::div[contains(@class,"ui-body")]').boundingBox()])
       assert.ok(button.y + button.height <= body.y + body.height + 1, `${submode}: the last picture is inside the Mode card`)
