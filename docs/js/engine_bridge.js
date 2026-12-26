@@ -682,12 +682,81 @@
     }
   }
 
-  // MVP gap: Penpa+'s left click with a Shape tool places the panel's selected variant (the first, as these pages have
-  // no panel to click) only while `panel_shown` is on, and otherwise just moves the cursor. The raw field is set, not the
-  // setter, so no panel or toggle on the page changes.
+  // MVP gap: Penpa+'s left click with a Shape tool places the chosen version only while `panel_shown` is on, and otherwise
+  // just moves the cursor. The raw field is set, not the setter, so no panel or toggle on the page changes.
   const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
   Puzzle.prototype.mouse_symbol = function () {
     return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
+  }
+
+  // ---- A Shape's versions, each drawn by the engine's own symbol drawing.
+
+  const PICTURE_CELL = 36
+  // Room round the cell for the shapes that draw on its edges.
+  const PICTURE_SIDE = PICTURE_CELL * 1.2
+  const FAR_SIDE = PICTURE_CELL * 14
+  const FAINT_ABOVE = 235
+  const versionLists = new Map()
+
+  // The colour a digit would be entered in, as `key_number` picks it: none for the shape's own.
+  function shapeColour (submode) {
+    const colour = UserSettings.custom_colors_on && pu.get_customcolor()
+    return colour && !tinycolor.equals(colour, CustomColor.default_symbol_color(submode)) ? colour : undefined
+  }
+
+  // The shape drawn alone, its cell `size` px, in the middle of a canvas `side` px square: `reach` is how far from the middle
+  // it draws, in canvas px (-1: nothing), and `faint` says it is all white or nearly.
+  function drawAlone (side, size, submode, value, colour) {
+    const canvas = document.createElement('canvas')
+    const width = canvas.width = canvas.height = Math.round(side * pu.resol)
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.scale(pu.resol, pu.resol)
+    // `size` sets the drawing's scale.
+    withFields(pu, { size }, () => pu.draw_symbol_select_ccolor(ctx, side / 2, side / 2, value, submode, 'panel', colour))
+    const { data } = ctx.getImageData(0, 0, width, width)
+    let reach = -1
+    let faint = true
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3]) {
+        const x = (i / 4) % width
+        const y = Math.floor(i / 4 / width)
+        reach = Math.max(reach, Math.abs(x + 0.5 - width / 2), Math.abs(y + 0.5 - width / 2))
+        faint &&= data[i] > FAINT_ABOVE && data[i + 1] > FAINT_ABOVE && data[i + 2] > FAINT_ABOVE
+      }
+    }
+    return { canvas, reach, faint }
+  }
+
+  // `{ picture, faint }`, the picture a data URL, or null where the version draws nothing. A drawing that reaches past the
+  // picture (Darts' rings) is drawn at a smaller size, which keeps its lines as thick.
+  function versionPicture (submode, value, colour) {
+    const half = PICTURE_SIDE * pu.resol / 2
+    let drawn = drawAlone(PICTURE_SIDE, PICTURE_CELL, submode, value, colour)
+    // Nothing inside the picture, or ink on its edge: measured again on a wide canvas.
+    if (drawn.reach < 0 || drawn.reach >= drawn.canvas.width / 2 - 1) {
+      const { reach } = drawAlone(FAR_SIDE, PICTURE_CELL, submode, value, colour)
+      if (reach > half) {
+        drawn = drawAlone(PICTURE_SIDE, PICTURE_CELL * half / reach, submode, value, colour)
+      }
+    }
+    return drawn.reach < 0 ? null : { picture: drawn.canvas.toDataURL(), faint: drawn.faint }
+  }
+
+  // The same array until something a picture shows changes, so a caller can tell by identity.
+  function versionsOf (submode) {
+    const colour = shapeColour(submode)
+    const key = [pu.gridtype, submode, colour, pu.theta, pu.reflect, pu.resol].join('/')
+    if (!versionLists.has(key)) {
+      const parts = pu.onoff_symbolmode_list[submode]
+      const digits = Array.from({ length: parts || 10 }, (_, i) => (i + 1) % 10)
+      const list = digits.flatMap((digit) => {
+        const value = parts ? Array.from({ length: parts }, (_, i) => Number(i === digit - 1)) : digit
+        const drawn = versionPicture(submode, value, colour)
+        return drawn ? [Object.freeze({ digit, ...drawn })] : []
+      })
+      versionLists.set(key, Object.freeze(list))
+    }
+    return versionLists.get(key)
   }
 
   const PUBLIC_PART_IDS = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
@@ -1912,6 +1981,43 @@
 
     // The directions Number mode writes in that the grid offers: `R` is the usual left to right, and the rest turn the text (`U` up,
     // `UL` up and left, and so on).
+    // What each digit draws with Shape `submode`, in the style and colour a digit would use: `{ digit, picture, faint }`,
+    // the picture a data URL, `faint` where it is too near white to read on white. A digit that draws nothing is left out. On a shape built from parts, a digit's picture is its part.
+    listVersions (submode) {
+      boardCanvas()
+      requireTool('symbol', submode)
+      return versionsOf(submode)
+    },
+
+    // The digit a board click places with the tool in use; null where a click places none.
+    getVersion () {
+      const { mode, submode } = engine.getTool()
+      return mode !== 'symbol' || pu.onoff_symbolmode_list[submode] ? null : Puzzle.chosenVersions.get(submode) ?? 1
+    },
+
+    // With a Shape tool: chooses the version a click places, or, on a shape built from parts, switches that part at the
+    // cursor as its digit does. Returns false, changing nothing, while the solver's pause covers the board.
+    pickVersion (digit) {
+      boardCanvas()
+      if (engine.getTimer().covered) {
+        return false
+      }
+      const { mode, submode } = engine.getTool()
+      if (mode !== 'symbol') {
+        throw new Error(`engine.pickVersion: the tool is ${mode}, not symbol`)
+      }
+      if (!versionsOf(submode).some((version) => version.digit === digit)) {
+        throw new RangeError(`engine.pickVersion: ${submode} has no version ${JSON.stringify(digit)}`)
+      }
+      if (pu.onoff_symbolmode_list[submode]) {
+        pu.key_number(String(digit))
+      } else {
+        Puzzle.chosenVersions.set(submode, digit)
+        queueChange()
+      }
+      return true
+    },
+
     listOrientations () {
       const offered = penpa_modes[pu.gridtype].rot
       return Puzzle.ORIENTATIONS.filter((direction) => offered.includes(direction))

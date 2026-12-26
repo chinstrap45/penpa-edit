@@ -95,7 +95,7 @@
       const plainName = capitalised(submodeLabel(tool))
       const use = tool.onOff
         ? 'shape at the cursor; digits switch its parts on and off.'
-        : 'shape at the cursor; digits pick its variant.'
+        : 'shape at the cursor; a digit or a picture picks its version.'
       const description = capitalised([SHAPE_NOTES[tool.submode], use].filter(Boolean).join(': '))
       return { group: 'symbols', plainName, description }
     }
@@ -395,17 +395,17 @@
   // Which set a shape gets is the tool's `onOff`, Penpa+'s `onoff_symbolmode_list`.
   const SHAPE_ROWS = {
     variants: {
-      left: `the shape's first variant → ${CYCLE_END}; on another variant: the first variant`,
+      left: `the chosen version → ${CYCLE_END}; on another version: the chosen version`,
       right: 'cursor on the cell',
       drag: AS_A_CLICK,
-      digit: `that variant (1–9) at the cursor → ${CYCLE_END} (same digit)`,
+      digit: `the version with that digit at the cursor → ${CYCLE_END} (same digit)`,
       more: []
     },
     onOff: {
       left: 'cursor on the cell',
       right: 'cursor on the cell',
       drag: AS_A_CLICK,
-      digit: 'that part (1–9) of the shape added at the cursor, again: removed',
+      digit: 'the part with that digit added at the cursor, again: removed',
       more: []
     }
   }

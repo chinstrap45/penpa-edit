@@ -312,6 +312,28 @@
       return [el('div', { class: 'ui-sub' }, [colourTool ? 'Colour' : 'Style']), group]
     }
 
+    function versionGroup (tool, versions, chosen) {
+      const noun = tool.onOff ? 'Part' : 'Version'
+      const group = el('div', { role: 'group', 'aria-label': `${noun}s`, class: 'ui-styles ui-versions' })
+      versions.forEach(({ digit, picture, faint }) => {
+        const name = `${noun} ${digit}`
+        const button = el('button', {
+          type: 'button',
+          class: 'ui-stylebtn ui-versionbtn',
+          'aria-label': name,
+          title: name,
+          // A part's button acts on the cell at the cursor, so it has no pressed state.
+          ...(tool.onOff ? {} : { 'aria-pressed': String(digit === chosen) })
+        }, [el('img', { src: picture, alt: '', ...(faint ? { class: 'is-faint' } : {}) }), el('span', { 'aria-hidden': 'true' }, [String(digit)])])
+        button.addEventListener('click', () => {
+          engine.pickVersion(digit)
+          button.blur()
+        })
+        group.append(button)
+      })
+      return [el('div', { class: 'ui-sub' }, [`${noun}s`]), group]
+    }
+
     function orientationGroup (current) {
       const group = el('div', { role: 'group', 'aria-label': 'Orientation', class: 'ui-styles' })
       engine.listOrientations().forEach((direction) => {
@@ -340,8 +362,8 @@
       return [el('div', { class: 'ui-sub' }, ['Colour']), picker]
     }
 
-    function renderToolOptions (target, tool, { style, orientation, edges, colour }) {
-      const parts = [...(tool.styles.length ? styleGroup(tool, style) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
+    function renderToolOptions (target, tool, { style, orientation, edges, colour, versions, version }) {
+      const parts = [...(versions ? versionGroup(tool, versions, version) : []), ...(tool.styles.length ? styleGroup(tool, style) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
         ...(tool.drawsOnEdges ? drawEdgesGroup(edges) : [])]
       target.replaceChildren(...parts)
       target.hidden = parts.length === 0
@@ -355,6 +377,13 @@
         }
         renderToolOptions(toolOptions, tool, shown)
       },
+      // In place: a redraw would close a colour picker that is open.
+      showPictures (versions) {
+        toolOptions.querySelectorAll('.ui-versionbtn img').forEach((img, i) => {
+          img.src = versions[i].picture
+          img.classList.toggle('is-faint', versions[i].faint)
+        })
+      },
       measure (sized, width) {
         return tallestOf(modeHeights, sized, `${width}/${getComputedStyle(body).fontSize}`, (unseen) => {
           const probe = probeOf(body, width)
@@ -363,7 +392,8 @@
           const heights = unseen.map((tool) => {
             // Number is the one tool with an orientation; which direction is picked changes no height.
             const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
-            renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation, edges: false, colour: engine.toolTakesColour(tool) ? '#000000' : null })
+            const versions = tool.mode === 'symbol' ? engine.listVersions(tool.submode) : null
+            renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation, edges: false, colour: engine.toolTakesColour(tool) ? '#000000' : null, versions, version: null })
             return probe.offsetHeight
           })
           probe.remove()
@@ -404,6 +434,7 @@
     // `change` fires on every write Penpa+ makes to its page, the timer's tick included; most find the same tool, so those are not
     // redrawn. (The UI's own writes fire none: `desk.js` has the engine ignore its root.)
     let drawn = ''
+    let drawnVersions = null
     function render () {
       const current = engine.getTool()
       const held = engine.getState().held
@@ -411,16 +442,23 @@
       const settings = engine.getSettings()
       const toolColour = engine.getToolColour()
       const secondColour = styleColour(surfaceTool, settings.secondcolor)
-      const now = `${toolKey(current)}/${current.style}/${orientation}/${held}/${secondColour}/${settings.draw_edges}/${toolColour !== null}`
+      const version = engine.getVersion()
+      const versions = current.mode === 'symbol' ? engine.listVersions(current.submode) : null
+      const now = `${toolKey(current)}/${current.style}/${orientation}/${held}/${secondColour}/${settings.draw_edges}/${toolColour !== null}/${version}`
       // A pick keeps its control, whose native picker a redraw would close; any other change of colour is shown in place.
       const picker = cards.mode.body.querySelector('.ui-toolcolour')
       if (picker && toolColour !== null && picker.value !== toolColour) {
         picker.value = toolColour
       }
       if (now === drawn) {
+        if (versions !== drawnVersions) {
+          drawnVersions = versions
+          mode.showPictures(versions)
+        }
         return
       }
       drawn = now
+      drawnVersions = versions
       const tool = toolFor(current)
       renderMouse(cards.mouse.body, tool, current.style, held, secondColour)
       const mark = styleMark(tool, current.style, true)
@@ -429,7 +467,7 @@
       titleBarText.replaceChildren(nameParts(tool).name)
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
-      mode.render(tool, { style: current.style, orientation, edges: settings.draw_edges, colour: toolColour })
+      mode.render(tool, { style: current.style, orientation, edges: settings.draw_edges, colour: toolColour, versions, version })
     }
 
     render()

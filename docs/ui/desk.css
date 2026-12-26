@@ -365,6 +365,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-edgebtn { box-sizing: border-box; height: calc(24px * var(--ui-text-scale)); padding: 0 10px; font: inherit; border: 0; border-radius: var(--ui-radius-m); background: transparent; color: oklch(0.42 0.015 90); cursor: pointer; }
 .ui-edgebtn[aria-pressed="true"] { font-weight: 600; background: oklch(1 0 0); color: oklch(0.27 0.015 90); box-shadow: 0 1px 2px oklch(0.3 0.02 90 / .3); }
 .ui-stylebtn:focus-visible, .ui-edgebtn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
+.ui-stylebtn.ui-versionbtn { display: flex; flex-direction: column; align-items: center; height: auto; width: calc(36px * var(--ui-text-scale)); padding: 2px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.1; }
+.ui-versionbtn img { display: block; width: 100%; aspect-ratio: 1; }
+/* A white shape shows only on a ground. */
+.ui-versionbtn img.is-faint { background: oklch(0.72 0.012 264); border-radius: var(--ui-radius-m); }
 
 .ui-card-board { outline: 2px solid var(--ui-tool-colour, var(--ui-neutral-colour)); outline-offset: -1px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -510,6 +514,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-group-title, .ui-dark .ui-entry-note, .ui-dark .ui-coordinates-why { color: oklch(0.7557 0.0202 262.99); }
 .ui-dark .ui-stylebtn { background: oklch(0.3213 0.0187 268.10); color: oklch(0.9548 0.0058 264.53); border-color: var(--ui-dark-edge); }
 .ui-dark .ui-stylebtn[aria-pressed="true"] { border-color: var(--ui-accent-ring); background: oklch(0.3615 0.0616 262.88); }
+/* White in both themes, as the board is: the engine draws its shapes in black. */
+.ui-dark .ui-stylebtn.ui-versionbtn { background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); }
+.ui-dark .ui-stylebtn.ui-versionbtn[aria-pressed="true"] { background: oklch(0.9633 0.0144 264.50); }
 .ui-dark .ui-edges { background: oklch(0.2 0.012 264); }
 .ui-dark .ui-edgebtn { color: oklch(0.76 0.012 264); }
 .ui-dark .ui-edgebtn[aria-pressed="true"] { background: oklch(0.42 0.02 264); color: oklch(0.96 0.006 264); box-shadow: none; }
