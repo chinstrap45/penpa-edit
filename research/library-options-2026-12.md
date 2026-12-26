@@ -28,3 +28,28 @@ Asked by Chris. Web Awesome's own components are in `web-awesome-component-audit
 - **TypeScript as a checker of our JavaScript**: a trial of 7.0.2 on `docs/ui/` and eight of our `docs/js/` files gave 828 errors.
   814 were undeclared globals or unknown properties. None of the ones read looked like a real bug; not all were read.
   Reconsider with #819 (native modules), which removes most of the globals.
+
+## Noqx against grid-hunts' solvers (2026-12-26)
+
+Chris asked which performs better. **grid-hunts, by 12 to 59 times on five Fillomino boards, and over 300 times on the sixth.** Same
+six made-up 9x9 boards (`caneff/grid-hunts`, `docs/research/2026-10-13-uniqueness-engine-timing/fixtures`); grid-hunts' PySAT
+lazy-cut engine run natively with regions up to 20 cells, Noqx on its public site in headless Chromium. One run each, one
+thread each, machine load 22 to 30. Seconds, solver only:
+
+| Board | grid-hunts | Noqx, exact | Noqx, Fast Mode (its default) |
+| --- | --- | --- | --- |
+| seed03 | 0.07 | 0.98 | 0.52 |
+| seed04 | 0.36 | 8.0 | 2.6 |
+| seed04-drop1 (several answers) | 0.17 | 9.8 | 2.5 |
+| seed08-drop1 (several answers) | 0.08 | not done at 26 | 0.78 |
+| seed10 | 0.06 | 0.68 | 0.51 |
+| shipped-gen | 0.06 | 1.02 | 0.54 |
+
+- Verdicts agreed wherever both finished. On the boards with several answers Noqx looks for 10 and grid-hunts for 2.
+- Fast Mode lets a region with no clue have at most 5 cells (`solver/fillomino.py`, `numberx(R, C, 1..5)`), so its "one
+  answer" is not a proof.
+- In the browser Noqx runs clingo with fixed options (`--trans-ext=dynamic --eq=1 --models=10`), one configuration for every
+  puzzle type, and `app.js` sets no time limit there: a hard board runs until Reset.
+- The gap mixes two things not separated here: the rules' encoding, and native code against WebAssembly.
+- One built-in example each of Sudoku, Slitherlink, Heyawake, Yajilin, Masyu and Nurikabe took 0.5 to 1.2 s with the page's overhead.
+- grid-hunts already has a bridge from a Penpa+ setting page to its solvers (`finders/penpa_bridge/`), today for U-Bahn only.
