@@ -322,25 +322,45 @@
             return { version: VERSION, settings }
           }
 
-          // The last unreadable value warned about, so it is said once.
-          let warned = null
-
-          // The store as it is now, another tab's writes included. An unreadable one reads as empty, and the next write replaces it.
-          function read () {
+          // The stored text and what it parses to: null when nothing is stored, or it does not parse, which sets `why`.
+          function stored () {
             const raw = localStorage.getItem(KEY)
-            if (raw === null) {
-              return { version: VERSION, settings: {} }
-            }
-            let store = null
-            let why = 'it is not a settings store this page reads'
             try {
-              store = upgrade(JSON.parse(raw))
+              return { raw, value: JSON.parse(raw) }
             } catch (e) {
               if (!(e instanceof SyntaxError)) {
                 throw e
               }
-              why = e.message
+              return { raw, value: null, why: e.message }
             }
+          }
+
+          // A later version may change the shape, so its number alone tells.
+          const isNewer = (value) => isObject(value) && Number.isInteger(value.version) && value.version > VERSION
+          const hasNewerStore = () => isNewer(stored().value)
+
+          const emptyStore = () => ({ version: VERSION, settings: {} })
+          // Over a newer store, what this page holds in its place until it reloads: JSON, as storage would hold it.
+          let held = JSON.stringify(emptyStore())
+          let warnedNewer = false
+          // The last unreadable value warned about, so it is said once.
+          let warned = null
+
+          // The store as it is now, another tab's writes included. An unreadable one reads as empty, and the next write replaces it.
+          // A newer version's is left as it is.
+          function read () {
+            const { raw, value, why = 'it is not a settings store this page reads' } = stored()
+            if (raw === null) {
+              return emptyStore()
+            }
+            if (isNewer(value)) {
+              if (!warnedNewer) {
+                warnedNewer = true
+                console.warn(`${KEY} is from a newer version of this page: it is left as it is, and a choice made here lasts until the page reloads.`)
+              }
+              return JSON.parse(held)
+            }
+            const store = upgrade(value)
             if (store) {
               return store
             }
@@ -348,10 +368,16 @@
               warned = raw
               console.warn(`${KEY} is unreadable (${why}): every setting is at its default, and the next change replaces it.`)
             }
-            return { version: VERSION, settings: {} }
+            return emptyStore()
           }
 
-          const write = (store) => localStorage.setItem(KEY, JSON.stringify(store))
+          function write (store) {
+            if (hasNewerStore()) {
+              held = JSON.stringify(store)
+            } else {
+              localStorage.setItem(KEY, JSON.stringify(store))
+            }
+          }
 
           const get = (name) => read().settings[name]
 
@@ -495,15 +521,16 @@
           const SETTING_OF_COOKIE = { chinstrap_outline_text: 'outline_text' }
 
           // The store's own value wins. The store is written before the cookies expire, so a write that fails loses nothing.
+          // A newer version's store takes no value, so the cookies stay.
           function readCookiesIn () {
-            const held = document.cookie.split('; ')
+            const cookies = document.cookie.split('; ')
               .map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)])
               .filter(([cookie]) => Object.hasOwn(COOKIES, cookie))
-            if (!held.length) {
+            if (!cookies.length || hasNewerStore()) {
               return
             }
             const store = read()
-            for (const [cookie, text] of held) {
+            for (const [cookie, text] of cookies) {
               const name = SETTING_OF_COOKIE[cookie] ?? cookie
               try {
                 store.settings[name] ??= COOKIES[cookie](text)
@@ -515,10 +542,10 @@
               }
             }
             write(store)
-            held.forEach(([cookie]) => { document.cookie = `${cookie}=;path=/;SameSite=Lax;expires=Thu, 01 Jan 1970 00:00:00 GMT` })
+            cookies.forEach(([cookie]) => { document.cookie = `${cookie}=;path=/;SameSite=Lax;expires=Thu, 01 Jan 1970 00:00:00 GMT` })
           }
 
-          window.settingsStore = { read, write, upgrade, get, set, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
+          window.settingsStore = { read, write, upgrade, get, set, hasNewerStore, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
 
           // Once: written before the old keys go, so a write that fails loses nothing.
           if (localStorage.getItem(KEY) === null) {

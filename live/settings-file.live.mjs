@@ -156,6 +156,16 @@ describe('the Settings file (#845)', () => {
     })
   }
 
+  it('refuses an import over settings saved by a newer version, and leaves them (#1004)', async () => {
+    const newer = '{"version":2,"settings":{"theme":"dark"}}'
+    const { context, page, errors } = await open({ [SETTINGS_KEY]: newer })
+    await importFile(page, JSON.stringify({ file: TAG, version: 1, settings: {} }), { reloads: false })
+    await page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: /newer version/ }).waitFor()
+    assert.equal((await entries(page))[SETTINGS_KEY], newer)
+    assert.deepEqual(errors, [])
+    await context.close()
+  })
+
   it('drops a refused file\'s message when Settings is opened again', async () => {
     const { context, page } = await open()
     await importFile(page, '{', { reloads: false })

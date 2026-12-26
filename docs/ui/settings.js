@@ -295,7 +295,11 @@
         return
       }
       try {
-        settingsStore.write(readSettingsFile(await file.text()))
+        const imported = readSettingsFile(await file.text())
+        if (settingsStore.hasNewerStore()) {
+          throw new Error('The settings saved in this browser are from a newer version of this page, so they were not replaced. Reload to update the page, then import again.')
+        }
+        settingsStore.write(imported)
       } catch (e) {
         fileProblem.textContent = e.message
         fileProblem.hidden = false
