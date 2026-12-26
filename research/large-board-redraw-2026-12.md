@@ -44,14 +44,14 @@ cover it all, and a clip made of many small pieces changes the smoothing on abou
 
 ## Not tested
 
-A real browser with a graphics card, Firefox, other grid types, a background image, a rotated or flipped board, cages, free
-lines, and large symbols that reach past 2 cells.
+A real browser with a graphics card. Grid types other than square, sudoku and kakuro are drawn whole.
 
 ## As built (#987, 2026-12-25)
 
 `docs/js/patch_redraw.js`. Headless Chromium without a graphics card, a filled square board (digits, some shading, circles,
 lines, thermometers), medians of 15 redraws including a one-pixel read, without the answer check, on a busy machine (load
-average about 19 of 32 cores). The size limit was lifted for the measurement.
+average about 19 of 32 cores). The size limit was lifted for the measurement. Cells are 38 px, but 20 px on the 100x100 board,
+so that row does not compare with the others.
 
 | Board | Whole board | One digit | Two far-apart digits | Nothing changed |
 | --- | --- | --- | --- | --- |
@@ -67,10 +67,14 @@ average about 19 of 32 cores). The size limit was lifted for the measurement.
 - **The limit stays at 400 cells.** Patches are quicker from the smallest board, but a whole redraw of 400 cells fits in one
   frame, so there is nothing to see below it, and ordinary puzzles keep the exact picture.
 - **Reach:** `darts` draws circles up to 4.5 cells from its point, and `sudokuetc` and `sudokumore` frames several cells.
-  Every other shape stays within one cell; `live/patch-redraw.live.mjs` measures each shape and value.
+  A `darts` spoke grows with the
+  digit typed, so its reach does too. Every other shape stays within one cell; `live/patch-redraw-sweep.live.mjs` (nightly)
+  measures each shape and value.
 - **The answer check's colouring** lists a digit for every cell of its row and column. Comparing all of them made a
   conflict cover the board, so only cells holding a solver's mark are compared.
-- **Firefox:** the comparisons pass; the most seen was 614 pixels, by up to 15 steps of 255. Run by hand, since CI installs no
-  Firefox.
+- **Smoothing:** long diagonal lines crossing a patch moved the most pixels, 1,060 by up to 29 steps of 255 in Chromium.
+- **Canvas state:** a patch skips earlier strokes, so a `draw_*` that leaves a setting unset inherits another one there. The
+  free-line preview inherited its line cap and now sets it.
+- **Firefox:** the comparisons pass. Run by hand, since CI installs no Firefox.
 - Only square, sudoku and kakuro grids are patched.
 

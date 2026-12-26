@@ -2,35 +2,27 @@
 // What was drawn is kept per canvas: each layer of `pu_q`, `pu_a` and their `_col` twins, `frame`, the selection, the cursor and
 // the conflict cells, plus a signature of whatever affects the whole picture. A patch is the ordinary draw, clipped, over copies
 // of the keyed layers that hold only what is near a patch.
-// A layer the square grids' `draw()` starts to read goes on KEYED or LISTS; a shape drawn past one cell goes on FAR_SHAPES.
+// A layer the square grids' `draw()` starts to read goes on KEYED or LISTS; a shape drawn past one cell goes into `reachOf`.
 const PatchRedraw = (function () {
   // A board of at most this many cells is drawn whole.
-  const MIN_CELLS = 400
+  const MAX_WHOLE_CELLS = 400
   // More patches than this, more changes than this, or patches over this share of the canvas cost more than a whole draw.
   const MAX_PATCHES = 6
   const MAX_CHANGES = 200
   const MAX_PATCHED_SHARE = 0.5
   // How far, in cells, what is drawn for an entry reaches from its points; the shapes drawn over several cells reach farther.
   const REACH = 1
-  const FAR_SHAPES = { sudokuetc: 3, sudokumore: 3, darts: 5 }
+  const FRAME_SHAPES = { sudokuetc: 3, sudokumore: 3 }
 
   const SIDES = ['pu_q', 'pu_a']
   // Kept by key, one or two point ids: a copy can leave entries out.
   const KEYED = ['surface', 'number', 'numberS', 'symbol', 'line', 'lineE', 'wall', 'cage', 'deletelineE']
   // Lists, whose colours are matched by position: always drawn whole.
-  const LISTS = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe', 'polygon', 'killercages']
+  const LISTS = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe', 'polygon']
 
   const drawn = new WeakMap()
-  const ids = new WeakMap()
-  let nextId = 0
   let fontsLoaded = 0
   document.fonts.addEventListener('loadingdone', () => { fontsLoaded++ })
-
-  const identity = (object) => {
-    if (!object) return 0
-    if (!ids.has(object)) ids.set(object, ++nextId)
-    return ids.get(object)
-  }
 
   // Everything that changes the look of more than the entries that changed. `mode` holds the tool and the layer.
   function signature (pu) {
@@ -39,7 +31,7 @@ const PatchRedraw = (function () {
       pu.canvas.width, pu.canvas.height, pu.size, pu.theta, pu.reflect, pu.gridtype, pu.nx0, pu.ny0,
       pu.centerlist, corner(pu.centerlist[0]), corner(pu.centerlist[pu.centerlist.length - 1]),
       pu.mode, UserSettings, pu.custom_colors, pu.number_multi_enabled(), pu.selection_fill, fontsLoaded,
-      pu.bg_image_data, pu.link_size, identity(pu.bg_image), pu.bg_image?.width, identity(pu.bg_image_canvas)
+      pu.bg_image_data, pu.link_size, pu.bg_image?.width
     ])
   }
 
@@ -76,7 +68,12 @@ const PatchRedraw = (function () {
     return layers
   }
 
-  const reachOf = (shape) => FAR_SHAPES[shape] ?? REACH
+  // Of a shape entry, `[value, name, ...]`. A `darts` spoke ends `(2 * value - 1) / √2` cells out, whatever digit was typed.
+  const reachOf = (entry) => {
+    const [value, name] = entry ?? []
+    if (name === 'darts' && typeof value === 'number') return Math.max(REACH, Math.ceil(Math.SQRT1_2 * (2 * value - 1)) + 1)
+    return FRAME_SHAPES[name] ?? REACH
+  }
   const isLongText = (entry) => entry?.[2] === '8'
 
   // The points an entry is drawn at, and the extra reach it has, from its layer, its key and one of its stamps.
@@ -88,8 +85,8 @@ const PatchRedraw = (function () {
       return { points: Array.isArray(value) ? value.flat().filter((v) => typeof v === 'number') : [], reach: REACH }
     }
     return {
-      points: key.split(',').map((part) => parseInt(part, 10)),
-      reach: layer === 'symbol' ? reachOf(unstamp(s)?.[1]) : REACH
+      points: pointsOf(key),
+      reach: layer === 'symbol' ? reachOf(unstamp(s)) : REACH
     }
   }
 
@@ -108,6 +105,14 @@ const PatchRedraw = (function () {
   }
 
   const overlaps = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
+
+  // The points a layer's key names: one, or a line's two ends. `parseInt` reads the `E` of an entry written over another as its point.
+  const pointsOf = (key) => key.split(',').map((part) => parseInt(part, 10))
+
+  const nearAny = (pu, key, boxes) => {
+    const box = boxOf(pu, pointsOf(key))
+    return box !== null && boxes.some((patch) => overlaps(box, patch))
+  }
 
   // The boxes to repaint, in device pixels and merged where they touch, or null to draw the whole board.
   function patchesOf (pu, before, after, scale) {
@@ -152,10 +157,9 @@ const PatchRedraw = (function () {
       const near = (key) => {
         // A far-reaching shape is kept wherever it is: it shows far from its point, and a `sudokumore` sum also changes how the
         // arrows that start in it are drawn.
-        if (layer === 'symbol' && reachOf(values[key]?.[1]) > REACH) return true
+        if (layer === 'symbol' && reachOf(values[key]) > REACH) return true
         if (layer === 'number' && isLongText(values[key])) return true
-        const box = boxOf(pu, key.split(',').map((part) => parseInt(part, 10)))
-        return box !== null && boxes.some((patch) => overlaps(box, patch))
+        return nearAny(pu, key, boxes)
       }
       // In the layer's own order, which is the order it is drawn in.
       const copy = (from) => {
@@ -185,10 +189,7 @@ const PatchRedraw = (function () {
         pu[side] = main
         pu[side + '_col'] = colours
       }
-      pu.frame = Object.fromEntries(Object.entries(real.frame).filter(([key]) => {
-        const box = boxOf(pu, key.split(',').map(Number))
-        return box !== null && boxes.some((patch) => overlaps(box, patch))
-      }))
+      pu.frame = Object.fromEntries(Object.entries(real.frame).filter(([key]) => nearAny(pu, key, boxes)))
       // Each patch is clipped on its own: one clip of many pieces changes the edge smoothing on far more pixels.
       for (const [left, top, right, bottom] of patches) {
         const transform = pu.ctx.getTransform()
@@ -220,13 +221,14 @@ const PatchRedraw = (function () {
     // Kept again only once the draw is through, so one that throws is followed by a whole one.
     drawn.delete(pu.canvas)
     // The other grids' draws have not been compared patch by patch.
-    if (pu.whole_draws_only || !(pu instanceof Puzzle_square) || pu.centerlist.length <= MIN_CELLS) {
+    if (pu.whole_draws_only || !(pu instanceof Puzzle_square) || pu.centerlist.length <= MAX_WHOLE_CELLS) {
       whole(pu, false)
       return 'whole'
     }
-    const now = { pu, signature: signature(pu), picture: picture(pu) }
+    const now = { pu, signature: signature(pu), image: pu.bg_image, imageCanvas: pu.bg_image_canvas, picture: picture(pu) }
     const scale = pu.ctx.getTransform().a
-    const patches = last?.pu === pu && last.signature === now.signature ? patchesOf(pu, last.picture, now.picture, scale) : null
+    const same = last && ['pu', 'signature', 'image', 'imageCanvas'].every((part) => last[part] === now[part])
+    const patches = same ? patchesOf(pu, last.picture, now.picture, scale) : null
     if (!patches) whole(pu, false)
     else if (patches.length) paintPatches(pu, patches, scale)
     drawn.set(pu.canvas, now)
@@ -239,6 +241,6 @@ const PatchRedraw = (function () {
     drawn.delete(canvas)
   }
 
-  return { MIN_CELLS, reachOf, paint, forget }
+  return { MAX_WHOLE_CELLS, reachOf, paint, forget }
 })()
 window.PatchRedraw = PatchRedraw

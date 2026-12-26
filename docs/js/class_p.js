@@ -264,6 +264,7 @@ class Puzzle {
         this.conflict_cells = [];
         this.conflict_cell_values = [];
         this.url = [];
+        this.whole_draws_only = false; // caneff: set while every redraw must draw the whole board (#987)
         this.ignored_line_types = {
             2: 1, // Black color
             5: 1, // Grey Color
@@ -12390,6 +12391,7 @@ class Puzzle {
                 this.ctx.strokeStyle = Color.BLUE_LIGHT;
             }
             this.ctx.lineWidth = 4;
+            this.ctx.lineCap = "round"; // caneff: not whatever was drawn last, which a patch may not draw (#987)
             let i1 = this.freelinecircle_g[0];
             let i2 = this.freelinecircle_g[1];
             if (i1 != -1) {
