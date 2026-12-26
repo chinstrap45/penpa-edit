@@ -1,4 +1,3 @@
-// Adding and removing rows and columns on solve.html: a removal that would take a given or an entry with it is refused, as is any change on a grid that is not square.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour } from './page.mjs'
@@ -51,7 +50,6 @@ function boardLinkInPage ({ columns, rows, gridtype = 'square', space = 0, topCl
   for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = space
   create_newboard()
   pu.pu_q.number[pu.centerlist[0]] = [1, 1, '1']
-  // Penpa+'s cells are `i + j * nx0`, the board's first row at j = 2 and its first column at i = 2.
   for (let k = 0; k < topClues; k++) pu.pu_q.number[2 + k + 2 * pu.nx0] = [String(k + 1), 1, '1']
   const [second, third] = [3 + 2 * pu.nx0, 4 + 2 * pu.nx0]
   if (topLine === 'thermo') pu.pu_q.thermo.push([second, third])
@@ -135,7 +133,6 @@ describe('engine.changeSize on a square-cell board', () => {
     const { context, page } = await openNumberBoard()
     t.after(() => context.close())
     await page.evaluate(() => engine.changeSize('top', 1))
-    // Penpa+'s board starts at column 2 and row 2 of its point ids.
     await page.evaluate(() => { pu.pu_a.number[2 + 2 * pu.nx0] = ['5', 2, '1'] })
     assert.match(await refusal(page, 'top', -1), /holds an entry/)
     const after = await layout(page)

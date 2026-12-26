@@ -1,5 +1,3 @@
-// A new grid's size and options live on Puzzle, not in Penpa+'s New grid boxes (#917): every link kind carries them, and
-// what reads them afterwards reads the puzzle. Each of `NEW_GRID_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { LINK_KINDS, ROUND_TRIP_KINDS, linkTextInPage, useBrowser } from './page.mjs'
@@ -7,7 +5,7 @@ import { NEW_GRID_PLANTS, withPlanted } from './plants.mjs'
 
 const browser = useBrowser()
 
-// A grid of each shape the New grid options reach, the grid lines Penpa+'s dialog offers with it, and what it then holds.
+// Each: [type, New grid form, grid line choices, what the puzzle then holds].
 const GRIDS = {
   'a Square grid with white space and dashed lines': ['square', { size1: 7, size2: 5, space: [1, 0, 2, 0] }, [['grid', '2'], ['out', '2']], { nx: 7, ny: 5, space: [1, 0, 2, 0], grid: ['2', '2', '2'] }],
   'a 6x6 Sudoku with outside clues and both diagonals': ['sudoku', { sudoku: [1, 1, 0, 1], sudoku_size: 6 }, [['lat', '1']], { nx: 8, ny: 8, space: [1, 1, 1, 1], sudoku: [1, 1, 0, 1] }],
@@ -20,7 +18,6 @@ const GRIDS = {
   'a Penrose grid': ['penrose_P3', { size1: 5, size2: 7, rotational: 2, variation: 0.35 }, [], { nx: 5, ny: 7, sudoku: [2, 0.35, 0, 0] }]
 }
 
-// Runs in the page: the grid `type` of `form`, with the grid line choices, the same way the Bridge makes it.
 function makeGridInPage ([type, form, lines]) {
   UserSettings.gridtype = type
   if (form.sudoku_size === 8) {
@@ -35,7 +32,7 @@ function makeGridInPage ([type, form, lines]) {
   for (const [part, value] of lines) pu.mode_grid(part, value)
 }
 
-// The New grid state of the puzzle on the page. A Triangle reads its cut corners into its cells and keeps only the border.
+// A Triangle reads its cut corners into its cells and keeps only the border.
 const stateInPage = () => ({
   gridtype: pu.gridtype,
   nx: pu.nx,
@@ -66,7 +63,6 @@ async function roundTrip (plant, grid, kind) {
   assert.deepEqual(await onPage(plant, solving ? link + '&l=solvedup' : link, (page) => page.evaluate(stateInPage)), state, `${grid}, ${kind}`)
 }
 
-// The board a puzz.link skyscraper link makes, its white space on the outside clues.
 const SKYSCRAPER = 'https://puzz.link/p?skyscrapers/4/4/h1h2h'
 
 const roundTrips = Object.fromEntries(Object.keys(GRIDS).map((grid) => [`${grid} round trip`, async (plant) => {

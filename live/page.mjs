@@ -15,17 +15,13 @@ const EDIT_URL = new URL('../docs/edit.html', import.meta.url).href
 
 export const PENPA_ORIGIN = 'https://penpa.test'
 
-// The solve page's Penpa+ mark and the function that adds it, so a test marks a link as the page does.
 const penpaLink = readPenpaLink()
 export const PENPA_MARK = penpaLink.MARK
 
-// The address the Penpa+ button goes to: upstream's page.
 export const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
 
-// Upstream's page, as an address and as a pattern of one: where the Penpa+ button, Copy replay link and a phone go.
 export const UPSTREAM_SITE = 'https://swaroopg92.github.io/penpa-edit/'
 
-// Leaves a page of the served docs for the fork's own `index.html` with the same link.
 export async function goToIndexPage (page) {
   const { search, hash } = new URL(page.url())
   await page.goto(new URL('/index.html' + search + hash, page.url()).href)
@@ -40,11 +36,9 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-// Launches one Chromium before a file's tests and closes it after them, closes any context a test opened and left open
-// (one made in a `before` hook is older than the test and stays), and fails any test during which a page
-// it opened raised a page error or logged a `console.error`. The check is registered inside an `after` hook, which node
-// runs last, so an error a test's own `t.after` hook (the context's close) raises is caught too; an `afterEach` runs before those.
-// The hooks run with the file's other top-level hooks, so a test reads `browser()` in a `describe`'s hooks or tests,
+// One Chromium per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
+// if a page raised an error or logged a `console.error`. That check is registered inside a `t.after`, which node runs last, so an error a test's
+// own `t.after` (the context's close) raises is caught too; an `afterEach` runs before those. Read `browser()` in a `describe`'s hooks or tests,
 // never in a top-level `before`.
 export function useBrowser () {
   let browser
@@ -60,9 +54,8 @@ export function useBrowser () {
   return () => browser
 }
 
-// Serves `docs/` at `base`. A page's forward (`forwardSolveLink`, `forwardPhone`: they leave index.html for solve.html or upstream's
-// site, and a touch-first screen's page for upstream's) is cut out of the page served, so a test opens the page it names whatever its screen or
-// link; `forward: true` keeps it, for the tests of the forward.
+// Serves `docs/` at `base` with each page's forward (`forwardSolveLink`, `forwardPhone`) cut out, so a test opens the page it names whatever its
+// screen or link; `forward: true` keeps it, for the tests of the forward.
 export function serveDocs (context, base, { forward = false } = {}) {
   const prefix = new URL(base).pathname.replace(/\/$/, '')
   return context.route(`${base.replace(/\/$/, '')}/**`, (route) => {
@@ -85,15 +78,11 @@ export function jsRequest (file) {
   return new RegExp(`/js/${RegExp.escape(file)}(\\?|$)`)
 }
 
-// Opens Penpa+ with `query` (such as `#m=solve&p=...`) in a context of its own and returns once `pu` exists.
-// `cookies` (as `context.cookies()` returns them) start in the context; Chromium keeps no cookie for `file://`, so a
-// cookie test passes `served: true` to be served `docs/` from `https://penpa.test/`, answered from this checkout.
-// `url` opens that address (plus `query`) instead of the checkout's page, `solve: true` opens `solve.html` in place of the
-// default page, `edit: true` opens `edit.html` the same way, `ready` is the page function that says the page is up (default: `pu` exists), `forward: true` keeps the page's forward (`serveDocs`), and `setup(context)` runs
-// before the page opens.
-// `contextOptions` go to `browser.newContext`. solve.html's welcome dialog is closed on every page of the context as it shows,
-// unless `welcome` is true. `dialogs` holds the message of every native dialog the page opened, each dismissed, and `errors` every page
-// error and `console.error` so far.
+// Opens Penpa+ with `query` (such as `#m=solve&p=...`) in a context of its own and returns once `ready` holds (default: `pu` exists).
+// `served: true` serves `docs/` from `https://penpa.test/`: Chromium keeps no cookie for `file://`, so a cookie test needs it. `url` replaces the
+// checkout's page, `setup(context)` runs before the page opens, and `forward: true` keeps the page's forward (`serveDocs`). solve.html's welcome
+// dialog is closed on every page of the context unless `welcome` is true. `dialogs` holds the message of every native dialog, each dismissed, and
+// `errors` every page error and `console.error` so far.
 export async function openPenpa (browser, query = '', { cookies = [], served = false, solve = false, edit = false, url, ready = () => typeof pu !== 'undefined', setup, contextOptions, welcome = false, forward = false } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions, forward })
   if (!welcome) context.on('page', closeWelcomeOnEveryLoad)
@@ -114,11 +103,9 @@ export async function openPenpa (browser, query = '', { cookies = [], served = f
 export const waitForSettingsLoaded = (page) =>
   page.waitForFunction(() => typeof UserSettings !== 'undefined' && UserSettings._settingsLoaded)
 
-// Opens one page that boots Penpa+ afresh for every link it loads, cheaper than a page of its own context for each:
-// each load is a navigation, so the page's globals start over, and its storage and cookies start empty, as a new
-// context's do. `served`, `setup` and `contextOptions` are `openPenpa`'s, but `setup` runs once, on the context, and any
-// cookie or storage it leaves is cleared before each load like the rest. `load(query)` returns the page once `pu`
-// exists and the errors raised since that load began (`loadTimeout` ms to wait for it, Playwright's default when unset); `close()` closes the page's context.
+// One page that boots Penpa+ afresh for every link, cheaper than a context each: every load is a navigation, so the page's globals start over,
+// and its storage and cookies are emptied first, whatever `setup` left included (`setup` runs once, on the context). `load(query)` returns the
+// page once `pu` exists and the errors raised since that load began.
 export async function openReloader (browser, { served = false, setup, contextOptions, loadTimeout } = {}) {
   const context = await penpaContext(browser, { served, setup, contextOptions })
   await context.addInitScript(wipeStorageInPage)
@@ -140,10 +127,9 @@ export async function openReloader (browser, { served = false, setup, contextOpt
   }
 }
 
-// Runs in the page, before any of its scripts: empties the storage Penpa+ keeps between visits. `PenpaProgress` keeps a
-// puzzle's progress in localforage's IndexedDB database (named `localforage` by default) and reads it back at boot, so
-// a progress saved by the page before would load in place of the link. The delete is queued ahead of the page's own
-// open of the database, which IndexedDB runs in order.
+// Runs before any of the page's scripts. `PenpaProgress` keeps progress in localforage's IndexedDB database (named `localforage` by default) and
+// reads it back at boot, so a progress saved before would load in place of the link. The delete is queued ahead of the page's own open of the
+// database, which IndexedDB runs in order.
 function wipeStorageInPage () {
   // The blank page between loads has no origin to keep storage for.
   if (location.protocol === 'about:') return
@@ -178,7 +164,7 @@ function closeWelcomeInPage () {
   watcher.observe(document.body, { childList: true, subtree: true })
 }
 
-// Answers every request `match` takes with an empty page, so none leaves the box.
+// No request leaves the box.
 export const stubNetwork = (context, match = /^https?:\/\//) => context.route(match, (route) => route.fulfill({ status: 200, body: '' }))
 
 async function penpaContext (browser, { served, setup, contextOptions, forward }) {
@@ -248,7 +234,6 @@ export const DIGIT_CELL = 12
 export const MARK_CELL = 13
 export const SHADED_CELL = 14
 
-// Opens Penpa+ at `query` on a page of its own, returns what `act(page)` returns and closes the page's context.
 export async function withPage (browser, query, act) {
   const { context, page } = await openPenpa(browser, query)
   try {
@@ -271,7 +256,6 @@ export const solveLinkOfImport = (browser, url) => linkFromNewBoard(browser, asy
   return solve.slice(solve.indexOf('#'))
 }, url)
 
-// A placeholder puzzle with long lorem ipsum rules and the tabs the layout tests measure, on a 10x10 board.
 export const LONG_RULES_PUZZLE = {
   title: 'Long rules',
   author: '',
@@ -282,19 +266,16 @@ export const LONG_RULES_PUZZLE = {
   tabs: ['Surface', 'Line Normal', 'Composite']
 }
 
-// The `pu.maketext*` method that writes each link kind, and every kind a round trip reopens: a solve clone is the clone a
-// solve page writes, marked `solvedup`.
+// A solve clone is the clone a solve page writes, marked `solvedup`.
 export const LINK_KINDS = { edit: 'maketext', solve: 'maketext_solve_solution', clone: 'maketext_duplicate', contest: 'maketext_compsolve', replay: 'maketext_replay' }
 export const ROUND_TRIP_KINDS = [...Object.keys(LINK_KINDS), 'solve clone']
 
-// In a page: the text a Penpa+ link's `p` holds, decompressed.
 export function linkTextInPage (url) {
   let text = decrypt_data(url.slice(url.indexOf('p=') + 2).split('&')[0])
   for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
   return text
 }
 
-// In a page: the solve link of a new board carrying the genre `tags`.
 export function taggedSolveLinkInPage ({ tags }) {
   create_newboard()
   pu.user_tags = tags
@@ -302,14 +283,13 @@ export function taggedSolveLinkInPage ({ tags }) {
   return url.slice(url.indexOf('#'))
 }
 
-// In a page: the competitive solve link of a new board.
 export function competitiveLinkInPage () {
   create_newboard()
   const url = pu.maketext_compsolve()
   return url.slice(url.indexOf('#'))
 }
 
-// In a page: the replay link of a new board with one cell shaded, without the mark that sends it to upstream's site.
+// `&ui=penpa` is the mark that sends a replay link to upstream's site.
 export function unmarkedReplayLinkInPage () {
   create_newboard()
   pu.mode_qa('pu_a')
@@ -318,7 +298,7 @@ export function unmarkedReplayLinkInPage () {
   return url.slice(url.indexOf('#')).replace(/&ui=penpa/, '')
 }
 
-// In a page: shades the first cell as a move of the solver's own, one Undo step.
+// `undoredo_counter++` makes it one Undo step of the solver's own.
 export function shadeFirstCellInPage () {
   pu.undoredo_counter++
   pu.set_surface(pu.centerlist[0], 1)
@@ -328,10 +308,9 @@ export function shadeFirstCellInPage () {
 export const shadedCellsInPage = () => Object.keys(pu.pu_a.surface).length
 export const userTagsInPage = () => pu.user_tags
 export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
-// In a page: whether it opened its link as a replay.
 export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
 
-// In a page: makes the Composite tool `submode` the tool, by Penpa+'s own calls (index.html has no Engine API).
+// By Penpa+'s own calls: index.html has no Engine API.
 export function useCompositeInPage (submode) {
   pu.mode_set('combi')
   pu.subcombimode(submode)
@@ -351,7 +330,9 @@ export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, 
   return url.slice(url.indexOf('#'))
 }
 
-// A columns x rows grid whose cells `ring` in from each side (one number, or `{ top, bottom, left, right }`) are the only ones in its cell list, so Penpa+ draws the thick frame round them; `clue` puts a given in the ring's top row, in column 1 (or in the ring cell `[row, column]` when it is a pair), and `hideLines` hides the grid lines of that row; `clues` is a list of `[row, column, digit]` givens in any cells.
+// A columns x rows grid whose cell list holds only the cells `ring` in from each side (one number, or `{ top, bottom, left, right }`), so
+// Penpa+ draws the thick frame round them. `clue` puts a given in the ring's top row, in column 1 (or at `[row, column]`), `hideLines`
+// hides that row's grid lines, and `clues` are `[row, column, digit]` givens.
 export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hideLines = false, clues = [] }) {
   UserSettings.gridtype = 'square'
   create_newboard('square', { size1: columns, size2: rows, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9 })
@@ -374,7 +355,6 @@ export function insetFrameBoardInPage ({ columns, rows, ring, clue = false, hide
   return url.slice(url.indexOf('#'))
 }
 
-// Runs in the page: every board coordinate label, with its text, axis, side and box.
 export function labelsInPage () {
   return [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => {
     const r = node.getBoundingClientRect()
@@ -390,7 +370,6 @@ export function buildNumberBoardInPage ({ given, answer }) {
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
 }
 
-// A solve link of the number board with a title and an author, built as `buildNumberBoardInPage` builds the board.
 export const titledNumberLink = (browser, title, author) => withPage(browser, '', (page) => page.evaluate(({ given, answer, title, author }) => {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
@@ -416,7 +395,7 @@ export function typeDigitInPage ({ index, digit }) {
   pu.redraw()
 }
 
-// Run in the page: what a live file on the solve page reads or writes of the Share fields, which `engine` has no call for.
+// The Share fields, which `engine` has no call for.
 export const sourceInPage = () => pu.share_info.source
 export function retitleInPage (title) {
   pu.share_info.title = title
@@ -426,8 +405,7 @@ export function retitleInPage (title) {
 
 export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
 
-// Runs in the page: presses a save-dialog button's handler (`savetext_solve`, `savetext_clone`, ...) with link
-// shortening off, which writes the link to the textarea at once, and returns the `#` part of what it wrote.
+// A save-dialog button's handler (`savetext_solve`, `savetext_clone`, ...) writes the link to the textarea at once only with link shortening off.
 export function linkOfButtonInPage (handler) {
   UserSettings.shorten_links = false
   window[handler]()
@@ -444,15 +422,14 @@ export async function makeNumberSolveLink (browser) {
   return numberLink
 }
 
-// The solve page on the number board, the Number 1 tool picked. `options` are openSolvePage's.
 export async function openNumberBoard (browser, options) {
   const opened = await openSolvePage(browser, await makeNumberSolveLink(browser), options)
   await setTool(opened.page, { mode: 'number', submode: '1' })
   return opened
 }
 
-// A screenshot of `page`, read in Node: `page.screenshot`'s options (`clip`, `fullPage`, ...) give the region, and the answer is its
-// `width` and `height` and `pixel(x, y)`, the `[r, g, b, a]` at a point, all in CSS pixels. A point outside the shot throws.
+// A screenshot of `page` read in Node: `options` are `page.screenshot`'s, and `width`, `height` and `pixel(x, y)` (an `[r, g, b, a]`) are in CSS
+// pixels. A point outside the shot throws.
 export async function screenshotPixels (page, options = {}) {
   const scale = await page.evaluate(() => window.devicePixelRatio)
   const png = PNG.sync.read(await page.screenshot(options))
@@ -468,7 +445,7 @@ export async function screenshotPixels (page, options = {}) {
   return { width, height, pixel }
 }
 
-// Runs in the page. The board's canvas in the Board card: the drawn one, since Penpa+ keeps a hidden pause canvas beside it.
+// The drawn canvas: Penpa+ keeps a hidden pause canvas beside it.
 export function boardCanvasInPage () {
   const canvases = [...document.querySelectorAll('section[aria-label="Board"] canvas')]
   return canvases.find((c) => c.getBoundingClientRect().width > 0)
@@ -513,8 +490,8 @@ export async function waitForDesk (page) {
   await page.evaluate(() => engine.ready)
 }
 
-// The solve page at `query` where it ends on the paste page (no link, or one that does not load), so no desk and no
-// welcome are waited for; a board opened from it afterwards finds the welcome seen. `setup` is `openPenpa`'s.
+// The solve page where `query` ends on the paste page (no link, or one that does not load), so no desk and no welcome are waited for; a board
+// opened from it afterwards finds the welcome seen.
 export async function openPastePage (browser, query, { setup, contextOptions } = {}) {
   const opened = await openPenpa(browser, query, {
     solve: true,
@@ -537,7 +514,7 @@ export async function loadLink (page, link) {
   await waitForDesk(page)
 }
 
-// The board coordinates' keys from before the settings store, which a first load still reads, named once for the live files.
+// The board coordinates' keys from before the settings store, which a first load still reads.
 export const COORDINATE_KEYS = {
   coordinates: 'chinstrap-solve-grid-numbers-v1',
   sidesV1: 'chinstrap-solve-labels-all-sides-v1',
@@ -553,10 +530,9 @@ export const COORDINATE_KEYS = {
 // The light theme's coordinate gutter as the old look saved it.
 export const OLD_GUTTER_TINT = '#e4e1d8'
 
-// What a browser that had the coordinates on before the look was adjustable saw, under the keys it had before the settings store. Most
-// coordinate checks were written against it; `look: 'new'` opens a browser at the quiet defaults instead. `storage` is more
-// localStorage to start with. Both go in the context's storage state, as an init script on a context loses kept state over a
-// reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
+// What a browser that had the coordinates on before the look was adjustable saw, under its pre-settings-store keys. Most coordinate checks were
+// written against it; `look: 'new'` opens at the quiet defaults instead. It goes in the context's storage state, since an init script loses kept
+// state over a reload under load (see `closeWelcomeOnEveryLoad`); a page not `served` has no origin to hold it, so it starts empty.
 export const OLD_COORDINATE_LOOK = {
   [COORDINATE_KEYS.size]: '19',
   [COORDINATE_KEYS.ink]: '"page-text"',
@@ -578,10 +554,9 @@ export async function openSolvePage (browser, query, { look = 'old', storage = {
   return opened
 }
 
-// Waits out the first visit's welcome dialog, which the harness closes (`closeWelcomeInPage`): its closing animation would
-// otherwise overlap the test's first steps. `solveWelcome` is set in the task that opens the dialog, so once it is there the
-// dialog is already in the page, or never will be. The paste page (no link, or one that failed) builds no desk and so no
-// welcome. A page with neither fails the test on this wait, at Playwright's default timeout.
+// Waits out the first visit's welcome dialog, which the harness closes: its closing animation would otherwise overlap the test's first steps.
+// `solveWelcome` is set in the task that opens the dialog, so once it is there the dialog is in the page or never will be. The paste page builds
+// no desk and so no welcome; a page with neither fails the test on this wait.
 const PASTE_PAGE = '.ui-paste-page'
 async function welcomeClosed (page) {
   const built = await page.waitForFunction((pastePage) => window.solveWelcome !== undefined || document.querySelector(pastePage) !== null, PASTE_PAGE)
@@ -590,21 +565,18 @@ async function welcomeClosed (page) {
   await page.waitForFunction(() => !document.querySelector('.ui-welcome'))
 }
 
-// Opens Settings and returns the open dialog. Its rows are the host's children, outside the shadow DOM's inner `dialog`
-// that holds the role.
+// Returns the `wa-dialog` host, not the role's inner `dialog` (see `footerButton`).
 export async function openSettings (page) {
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
   await page.getByRole('dialog', { name: 'Settings' }).waitFor()
   return page.locator('wa-dialog[open]')
 }
 
-// Chooses the section `name` of the open Settings dialog and returns its panel.
 export async function showSection (page, name) {
   await page.getByRole('tab', { name, exact: true }).click()
   return page.getByRole('tabpanel', { name, exact: true })
 }
 
-// Chooses the section of the open Settings dialog that holds `control`.
 export async function showSectionOf (page, control) {
   const tab = await control.evaluate((node) => node.closest('[role="tabpanel"]').getAttribute('aria-labelledby'))
   await page.locator(`#${tab}`).click()
@@ -648,7 +620,6 @@ export async function closeSettings (page) {
   await page.getByRole('dialog', { name: 'Settings' }).waitFor({ state: 'hidden' })
 }
 
-// Opens Settings, flips the switch named `name` and closes the dialog.
 export async function flipSettingsSwitch (page, name) {
   await openSettings(page)
   await flipSwitch(page, name)
@@ -671,7 +642,7 @@ export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize
 
 export const recentCard = (page) => page.getByRole('region', { name: 'Recent' })
 
-// The cards the solver can close, in the Cards menu's order.
+// In the Cards menu's order.
 export const CLOSEABLE_CARDS = ['Rules', 'Mouse', 'Pinned', 'Mode', 'Recent']
 
 export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', { name, exact: true })
@@ -681,7 +652,6 @@ export async function openCardsMenu (page) {
   await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
 }
 
-// Every item of the Cards menu as it reads when opened; the menu is closed again.
 export async function readCardsMenu (page) {
   await openCardsMenu(page)
   const items = await page.locator('wa-dropdown[open] wa-dropdown-item').evaluateAll((nodes) =>
@@ -703,8 +673,7 @@ export async function toggleInCardsMenu (page, name) {
 
 export const cardBodyButtons = (page, name, options) => page.getByRole('region', { name }).locator('.ui-body').getByRole('button', options)
 
-// A chip's text is its shortcut key (Z, X, C, V, B or N) and then the tool's name; a later chip has no key.
-// A soft hyphen in a Pinned name is a break point, not a letter (#716).
+// A chip's text is its shortcut key (Z X C V B N, if it has one) then the tool's name; a soft hyphen in the name is a break point, not a letter.
 export const chipName = (text) => text.replaceAll('\u00AD', '').replace(/\s+/g, ' ').trim().replace(/^[ZXCVBN] /, '')
 
 export const currentTool = (page) => page.evaluate(() => engine.getTool())
@@ -715,7 +684,6 @@ export const shareOf = (items, index, count) => items.filter((_, i) => i % count
 
 export const setTool = (page, tool) => page.evaluate((t) => engine.setTool(t), tool)
 
-// A CSS colour as computed styles report it.
 export const computedColour = (page, css) => page.evaluate((value) => {
   const probe = document.body.appendChild(document.createElement('i'))
   probe.style.color = value
@@ -736,15 +704,14 @@ export async function waitForTool (page, want, message = 'the tool settles') {
 // Two animation frames: the bridge's `change` fires in the first, and the UI has drawn it by the second. A ResizeObserver also runs in a frame, so this waits for a layout change the page reacts to.
 export const afterChange = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 
-// Makes `tool` the engine's tool and returns once the page has drawn it.
 export async function useTool (page, tool) {
   await setTool(page, tool)
   await waitForTool(page, tool)
   await afterChange(page)
 }
 
-// Leaves the page on the link's first tool that is neither pinned nor current, with the Recent card listing it: Recent
-// stays hidden until it has listed a tool to switch to, so the tool is used, left and used again.
+// Leaves the page on the link's first tool that is neither pinned nor current. Recent stays hidden until it has listed a tool to switch to, so
+// the tool is used, left and used again.
 export async function useUnpinnedTool (page) {
   const { opening, unpinned } = await page.evaluate(() => {
     const { toolKey } = window.toolGuide
@@ -756,7 +723,6 @@ export async function useUnpinnedTool (page) {
   for (const tool of [unpinned, opening, unpinned]) await useTool(page, tool)
 }
 
-// The Recent card on the desk, and the tool in use as it was.
 export async function showRecent (page) {
   const { mode, submode } = await currentTool(page)
   await useUnpinnedTool(page)
@@ -792,10 +758,9 @@ export const board = (page) => page.evaluate(() => {
   return { entered, selection: state.selection, mode: state.mode }
 })
 
-// The hash the open puzzle's progress is kept under.
 export const progressHash = (page) => page.evaluate(() => PenpaProgress.getHash(pu.url))
 
-// The solve page's saved progress, `{ link, history }`, or null.
+// `{ link, history }`, or null.
 export const storedSolveProgress = (page) => page.evaluate(() => SolveProgress.read(PenpaProgress.getHash(pu.url)))
 
 // What localStorage holds, but the name of the last progress save's writer, which each save changes.
@@ -804,7 +769,6 @@ export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object
 
 export const typedDigits = async (page) => Object.values((await board(page)).entered.number ?? {}).map(([digit]) => digit)
 
-// WCAG AA's least contrast for a graphic that is no text.
 export const WCAG_GRAPHIC = 3
 
 // The ring and tint of a tool that is not pinned, as desk.css's `--ui-neutral-colour` has it.
@@ -813,7 +777,7 @@ export const NEUTRAL_COLOUR = '#585d68'
 // The board selection's blue, which is also the page's accent.
 export const SELECTION_BLUE = 'oklch(0.55 0.13 255)'
 
-// A node's text colour against the ground under it; the page needs `addContrastHelpers`.
+// The page needs `addContrastHelpers`.
 export const textRatio = (locator) => locator.evaluate((node) => {
   const { parse, over, ratio } = window.__helpers()
   const ground = window.__groundOf(node, parse, over)
@@ -860,22 +824,20 @@ export function groundOfInPage (node, parse, over) {
   return layers.reduceRight((under, top) => over(top, under), [255, 255, 255, 255])
 }
 
-// Puts `contrastHelpersInPage`, `groundOfInPage` and `opacityOfInPage` on the page's `window`.
 export const addContrastHelpers = (page) => page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}` })
 
-// Runs in the page, so it names nothing outside itself. Makes `document.hidden` and `visibilityState` (which Penpa+'s own listener reads) say `hidden`.
+// Penpa+'s own listener reads `visibilityState`, so both are faked.
 export const pretendHidden = (hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
 }
 
-// Hides or shows the page as a tab switch does: `pretendHidden` and the event in one task, so no redraw falls between.
+// `pretendHidden` and the event run in one task, so no redraw falls between.
 export async function setPageHidden (page, hidden) {
   await page.evaluate(`(${pretendHidden})(${hidden}); document.dispatchEvent(new Event('visibilitychange'))`)
 }
 
-// The one localStorage key every fork setting is kept under (docs/js/settings_store.js), and the setting `name` as it is
-// saved there: null when it is left out, so at its default.
+// The one localStorage key every fork setting is kept under (docs/js/settings_store.js). `savedSetting` gives null for a setting left at its default.
 export const SETTINGS_KEY = 'chinstrap-settings'
 export const settingsEntry = (settings) => [SETTINGS_KEY, JSON.stringify({ version: 1, settings })]
 export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.get(n) ?? null, name)

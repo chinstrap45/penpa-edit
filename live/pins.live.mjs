@@ -1,7 +1,3 @@
-// The pins and the Tab cycle of `solve.html`: the engine reports the link's Tab set, the Pinned card seeds from it once
-// per puzzle (or from the last pins used, #848) and keeps it across reloads, Tab, Shift+Tab, Enter and Z/X/C/V step or jump between pins, a pin remembers its
-// style, and the board's frame tells the pins apart; a pin keeps its colour, the chips are labelled with their keys and tooltips, and Settings has no Reset pins button. The UI is found by role and accessible name, the board by what Penpa+
-// would save (`readEngineState`, defined by recorder.js); the keys are real key presses.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf } from './page.mjs'
@@ -14,7 +10,6 @@ import { chipColours, undoLine, withPinnedPage, pinLabels, pinChips, pinnedCard,
 const browser = useBrowser()
 const inPinnedPage = (body) => withPinnedPage(browser, body)
 
-// Index in `pu.centerlist` of a cell clear of the board's edges.
 const CELL = 12
 
 const openSolve = async (tabSet) => openSolvePage(browser(), await newBoardSolveLink(browser(), tabSet))
@@ -245,7 +240,7 @@ const overCentre = async (page, selector) => {
   const box = await page.locator(selector).boundingBox()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
-// Records every wheel event's `defaultPrevented` from now, read after every handler has run; `true` means the page's own scrolling was stopped.
+// Records each wheel event's `defaultPrevented` once every handler has run: `true` means the page's own scrolling was stopped.
 const watchPrevented = (page) => page.evaluate(() => {
   const first = window.wheelPrevented === undefined
   window.wheelPrevented = []
@@ -611,8 +606,8 @@ describe('the pin toggles', () => {
   })
 })
 
-// #848: the givens a setter draws change the puzzle's id, so the Setter page keeps one pin set, and a puzzle with no pins of its
-// own starts from the last pins used.
+// The givens a setter draws change the puzzle's id, so the Setter page keeps one pin set, and a puzzle with no pins of its own starts from the
+// last pins used.
 describe('the pins across puzzles', () => {
   it('stay the same on the Setter page when it opens a puzzle with other givens, and across a reload', async () => {
     const link = await editLinkOfNewBoard(browser(), { columns: 4 })
@@ -652,7 +647,6 @@ describe('the pins across puzzles', () => {
       await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the last pins, not this link\'s Tab set')
       await page.getByRole('button', { name: 'Unpin Sudoku Corner' }).click()
       await settleTo(() => chipNames(page), [])
-      // The last pins are now none, and the first puzzle's own are not.
       await reopen(page, solveAddress + await newBoardSolveLink(browser(), firstTabSet))
       await settleTo(() => chipNames(page), ['Sudoku Corner'], 'the puzzle\'s own pins, not the last used')
     } finally {
@@ -669,7 +663,6 @@ describe('the pins across puzzles', () => {
       const editAddress = page.url().split(/[?#]/)[0].replace('solve.html', 'edit.html')
       await reopen(page, editAddress + await editLinkOfNewBoard(browser(), { columns: 4 }))
       await settleTo(() => chipNames(page), [])
-      // Opening the Setter page leaves the solve page's last pins alone.
       const solveAddress = editAddress.replace('edit.html', 'solve.html')
       const other = await linkFromNewBoard(browser(), newBoardSolveLinkInPage, { names: ['Surface', 'Special'], size: 5 })
       await reopen(page, solveAddress + other)
@@ -741,7 +734,6 @@ describe('Settings', () => {
 
 describe('a pin chip\'s tooltip', () => {
   const titles = (page) => pinChips(page).locator('.ui-chip-main').evaluateAll((nodes) => nodes.map((n) => n.title))
-  // The titles of PIN_TAB_SET's chips with no key to name: each shows its full name, so the plain name alone.
   const TITLES = ['Line', 'Corner marks', 'Shade cells']
 
   it('names the jump key with shortcuts on, and the hold key of a Sudoku tool', inPinnedPage(async (page) => {

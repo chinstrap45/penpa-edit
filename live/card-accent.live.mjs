@@ -1,5 +1,3 @@
-// The solve page's cards: one accent blue, shared text and corner sizes, a preset list as wide as its row with a fade
-// while there is more to scroll, and a white Board card in the light theme.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, computedColour, newBoardSolveLink, openCardsMenu, openSettings, showSection, openSolvePage, SELECTION_BLUE, setTheme, textRatio, useBrowser, WCAG_AA_TEXT, WCAG_GRAPHIC, SITE_NAME } from './page.mjs'
@@ -29,8 +27,7 @@ const styleOf = (locator, props, part) => locator.evaluate((node, [keys, name]) 
   return Object.fromEntries(keys.map((k) => [k, getComputedStyle(target)[k]]))
 }, [props, part])
 
-// Focuses `locator` as a keyboard does, and waits for its ring in `want`, at a graphic's contrast against what it is drawn
-// on: the element's own ground for a ring drawn inside it, its parent's for one drawn outside.
+// The ring is judged against the element's own ground when drawn inside it, its parent's when drawn outside.
 async function assertRing (page, locator, want, name, part) {
   await page.keyboard.press('Shift')
   // A control not yet drawn takes no focus, so focus is tried until it lands. One the page then takes away is not given back.

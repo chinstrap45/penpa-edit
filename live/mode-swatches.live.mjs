@@ -1,7 +1,3 @@
-// The Mode card's colour swatches: every swatch's digit reads against its fill at 1366x768 in both themes, and the swatches
-// grow with the desk-wide text scale from 1366x768 to 2560x1440. Colours are read from the page's computed styles.
-// The swatches show the key that picks each, and the key picks it.
-// A page that opens in a saved dark theme draws swatches even when the theme's stylesheet arrives after the tools are read.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { afterChange, contrastHelpersInPage, newBoardSolveLink, openSolvePage, setTool, THEME_KEY, useBrowser, WCAG_AA_TEXT, setTheme, waitForTool } from './page.mjs'
@@ -103,7 +99,6 @@ describe('swatches', () => {
     await swatchGroup(page).first().waitFor()
     const texts = await swatchGroup(page).evaluateAll((nodes) => nodes.map((n) => n.textContent.trim()))
     assert.deepEqual(texts, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '11', '12'])
-    // The card lays out after the swatches appear, so the rows are read until they settle at six and six.
     const rowCounts = () => swatchGroup(page).evaluateAll((nodes) => {
       const rows = {}
       for (const n of nodes) { const top = Math.round(n.getBoundingClientRect().top); rows[top] = (rows[top] ?? 0) + 1 }

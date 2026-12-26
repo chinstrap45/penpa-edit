@@ -1,4 +1,3 @@
-// `screenshotPixels` (page.mjs): a screenshot's pixels read in Node, addressed in CSS pixels.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { animationsDone, DESK_SIZE, makeNumberSolveLink, openSolvePage, screenshotPixels, useBrowser } from './page.mjs'

@@ -16,8 +16,7 @@
     const divider = el('wa-divider')
     const menu = el('wa-dropdown', {}, [trigger.node, ...items, divider,
       el('wa-dropdown-item', { value: RESET_VALUE }, ['Reset layout'])])
-    // A card with nothing to show is greyed out and unticked, whether or not the solver has closed it; read as the menu
-    // opens, since Recent gains and loses its chips while it is shut.
+    // Read as the menu opens, since Recent gains and loses its chips while it is shut.
     menu.addEventListener('wa-show', () => items.forEach((item) => {
       item.disabled = isCardEmpty(item.value)
       item.checked = !item.disabled && !isCardClosed(item.value)
@@ -28,21 +27,19 @@
         resetLayout()
         return
       }
-      // Web Awesome has already flipped the box. The menu stays open, so several cards are shown or hidden in one visit.
+      // Web Awesome has already flipped the box. preventDefault keeps the menu open, for several cards in one visit.
       e.preventDefault()
       setCardClosed(item.value, !item.checked)
     })
 
     const watchClose = (id, button) => button.addEventListener('click', (e) => {
       setCardClosed(id, true)
-      // A key press closed it, so the keyboard user stands on the control that brings it back; a mouse click hands the
-      // keyboard back to the board (keys.js).
+      // detail 0 is a key press: the keyboard user lands on the control that brings the card back.
       if (e.detail === 0) {
         trigger.node.focus()
       }
     })
     Object.entries(closeButtons).forEach(([id, button]) => watchClose(id, button))
-    // A card another script adds goes last of the cards, above Reset layout.
     onCardAdded(([id, title], button) => {
       const item = newItem([id, title])
       items.push(item)

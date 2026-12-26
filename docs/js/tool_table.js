@@ -1,7 +1,6 @@
-// The Engine's table of tools: every mode, sub-mode and style Penpa+'s menus offer, with their labels, as data, so the
-// Bridge lists tools, and the engine knows which choices exist, without reading the page. `docs/index.html`'s menus are the source of truth for what Penpa+ offers,
-// and `test/tool-table.test.mjs` fails when the table and they differ, so a row is added or moved here with its menu entry.
-// Which rows a grid type offers is `penpa_modes`' (modes.js); the Bridge applies it.
+// Every mode, sub-mode and style Penpa+'s menus offer, as data, so the engine knows which choices exist without reading the page.
+// `docs/index.html`'s menus are the source of truth, and `test/tool-table.test.mjs` fails when the table and they differ, so a
+// row is added or moved here with its menu entry. Which rows a grid type offers is `penpa_modes`' (modes.js); the Bridge applies it.
 
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const TOOL_TABLE = (() => {
@@ -26,8 +25,7 @@ const TOOL_TABLE = (() => {
   }
 
   // A mode: `label` is its Penpa+ name, `styles` the style list its tools pick from, and `subs` its sub-mode radios as
-  // `[sub-mode, label, name]`, `name` only where Penpa+'s label is an icon with no words. Shape and Composite list their
-  // sub-modes below.
+  // `[sub-mode, label, name]`, `name` only where Penpa+'s label is an icon with no words.
   const modes = {
     surface: { label: 'Surface', styles: 'surface' },
     multicolor: { label: 'Multicolor', styles: 'surface' },
@@ -57,7 +55,7 @@ const TOOL_TABLE = (() => {
     move: { label: 'Move', subs: [['1', 'All'], ['2', 'Numbers'], ['3', 'Shapes']] }
   }
 
-  // The Composite tools. `styles` is the style list the tool picks from (Penpa+'s `subcombimode` shows that box).
+  // `styles` is the style box Penpa+'s `subcombimode` shows for the tool.
   const composites = [
     { submode: 'blpo', label: 'Black / dot' },
     { submode: 'blwh', label: 'Yin-Yang' },

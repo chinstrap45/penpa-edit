@@ -1,11 +1,8 @@
-// Writes tier C's recordings (`live/tier-c.mjs`) under `live/recordings/solve/`, each with its expected file from a
-// replay. Not a check itself, so `live/**/*.live.mjs` skips it.
-//   node live/generate-tier-c.mjs [<puzzle> ...]
-//     one generated solve per puzzle named (all of TIER_C_PUZZLES when none is), made with RECORDING_SEED, as
-//     `solve/<puzzle>`, of only KEPT_OPEN_CELLS's count of open cells where it names one; the header's `generated`
-//     names the puzzle, the seed and any such count.
-// The header's `tier` is `C`. A solve that fails its answer run, or a recording whose replay is refused, leaves no
-// expected file, any earlier one removed, and fails the command.
+// Writes tier C's recordings (`live/tier-c.mjs`) under `live/recordings/solve/`, each with its expected file from a replay. Not a check itself,
+// so `live/**/*.live.mjs` skips it.
+//   node live/generate-tier-c.mjs [<puzzle> ...]   (all of TIER_C_PUZZLES when none is named)
+// The header's `tier` is `C`, and its `generated` names the puzzle, the seed and any KEPT_OPEN_CELLS count. A solve that fails its answer run, or a
+// recording whose replay is refused, leaves no expected file, any earlier one removed, and fails the command.
 import { chromium } from 'playwright'
 import { removeExpected, writeRecording } from './recordings.mjs'
 import { engineCommit, settleExpected } from './replay.mjs'

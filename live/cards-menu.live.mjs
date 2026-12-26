@@ -1,7 +1,3 @@
-// Every card but the Board closes by its header × and reopens from the top bar's Cards menu: its column stays docked and
-// filled, it stays closed through a reload, and it comes back to its place. An emptied column gives the Board its width,
-// and the pins and the Help sheet keep working with cards closed. Read through the cards' bounding boxes; the clicks
-// are real.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool, toggleInCardsMenu, useBrowser, waitForDesk, waitForTool, SETTINGS_KEY, saveSetting } from './page.mjs'
@@ -57,7 +53,6 @@ const resetFromMenu = async (page) => {
   await closeCardsMenu(page)
 }
 
-// Everything the page keeps but what Reset layout is there to forget.
 const keptApartFromLayout = (page) => page.evaluate((key) => {
   const { [key]: store, ...others } = Object.fromEntries(Object.entries(localStorage))
   const { layout, closedCards, ...settings } = JSON.parse(store).settings

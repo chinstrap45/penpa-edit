@@ -1,5 +1,5 @@
-// The solve page's welcome dialog (GLOSSARY.md **Welcome**): one dialog on a first visit. Escape or Start solving closes it, and after either it does not show again, across reloads, until Help
-// replays it. It is found by role and name, as a solver sees it.
+// The solve page's welcome dialog (GLOSSARY.md **Welcome**): shown on a first visit, marked seen as it opens, and not shown again
+// until Help replays it. It is found by role and name, as a solver sees it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'

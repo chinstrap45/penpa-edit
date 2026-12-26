@@ -1,4 +1,3 @@
-// The Shift and Ctrl holds of `solve.html`: the hold always ends, on key-up wherever focus is, on a lost window, a hidden tab, a dialog opening, Tab and any tool picked.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool } from './page.mjs'
@@ -94,7 +93,6 @@ describe('a held Shift or Ctrl', () => {
     await setTool(page, NORMAL)
     await page.keyboard.down('Shift')
     await waitForTool(page, CORNER)
-    // Shift is down, so this is Shift+Tab: from Corner it would step back to Normal.
     await page.keyboard.press('Tab')
     await waitForTool(page, CORNER, 'Shift+Tab from Normal lands on the pin before it, Corner')
     await page.keyboard.up('Shift')
@@ -104,8 +102,8 @@ describe('a held Shift or Ctrl', () => {
   })
 })
 
-// A page of its own, as below. Penpa+ resets its hold counters only on a key-up in Sudoku, so a tool picked away from Sudoku
-// mid-hold must end the hold first, or the next hold starts nothing.
+// Penpa+ resets its hold counters only on a key-up in Sudoku, so a tool picked away from Sudoku mid-hold must end the hold first, or the next
+// hold starts nothing.
 describe('a tool picked while Shift is held', () => {
   let opened
   before(async () => { opened = await openSolve(['Sudoku Normal', 'Sudoku Corner', 'Line Normal']) })
@@ -138,8 +136,7 @@ describe('a tool picked while Shift is held', () => {
   })
 })
 
-// A page of its own, as below. The UI answers a key-up for itself while focus is in a text field, and Penpa+ ignores one
-// aimed at a field, yet the hold ends.
+// Penpa+ ignores a key-up aimed at a field, so the UI must end the hold itself.
 describe('a Shift let go while focus is in a text field', () => {
   let opened
   before(async () => { opened = await openSolve(['Sudoku Normal', 'Sudoku Corner']) })
@@ -164,8 +161,8 @@ describe('a Shift let go while focus is in a text field', () => {
   })
 })
 
-// A page of its own. Penpa+ reads a key pressed within 15 ms of a Shift's key-up in Sudoku as Shift still held, and turns
-// Corner on in whatever mode is current then (main.js onKeyDown); a hold the UI ends is no such key-up.
+// Penpa+ reads a key pressed within 15 ms of a Shift's key-up in Sudoku as Shift still held, and turns Corner on in whatever mode is current
+// then (main.js onKeyDown); a hold the UI ends is no such key-up.
 describe('a Shift hold ended by Shift+Tab to a Line pin', () => {
   let opened
   before(async () => { opened = await openSolve(['Sudoku Normal', 'Line Normal']) })
@@ -190,8 +187,7 @@ describe('a Shift hold ended by Shift+Tab to a Line pin', () => {
   })
 })
 
-// A page of its own: Penpa+ treats a key pressed within 15 ms of a Shift release as a Shift press, which a Ctrl hold right after the
-// Shift tests would trip.
+// A page of its own: a Ctrl hold right after the Shift tests would fall inside Penpa+'s 15 ms.
 describe('a held Ctrl', () => {
   let opened
   before(async () => { opened = await openSolve(['Sudoku Normal', 'Sudoku Corner']) })
@@ -243,7 +239,6 @@ function hexSolveLinkInPage (names) {
   return url.slice(url.indexOf('#'))
 }
 
-// A page of its own, as above: Penpa+ treats a key pressed within 15 ms of a Shift release as a Shift press.
 describe('a held Shift or Ctrl on a hex grid, which has centre marks but no corner marks', () => {
   let opened
   before(async () => {

@@ -1,5 +1,4 @@
-// The dimmed board of the dark theme and its Settings choice, "Board brightness in the dark theme" (#629). What is drawn is read
-// from screenshots: the dimming is a CSS filter, so no canvas pixel holds it.
+// Read from screenshots: the dimming is a CSS filter, so no canvas pixel holds it.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardCanvasInPage, closeSettings, DESK_SIZE, flipSettingsSwitch, openSettings, openSolvePage, showSection, useBrowser, waitForDesk, WCAG_AA_TEXT, saveSetting } from './page.mjs'
@@ -22,7 +21,6 @@ async function open (t, { colorScheme = 'light', theme } = {}) {
   return page
 }
 
-// A point of the board's own white margin, outside the grid: 4px in from the canvas's top left corner.
 async function marginPoint (page) {
   const box = await page.evaluate(() => {
     const { left, top } = document.querySelector('section[aria-label="Board"] .ui-body > *').getBoundingClientRect()
@@ -31,10 +29,9 @@ async function marginPoint (page) {
   return { x: Math.ceil(box.left) + 4, y: Math.ceil(box.top) + 4 }
 }
 
-// The red channel drawn at `point`; every ground read here is grey.
+// Red alone: every ground read here is grey.
 const drawnAt = async (page, { x, y }) => (await screenshotPixels(page, { x, y, width: 1, height: 1 }))[0][0]
 
-// Waits until the board's white is drawn at `percent` of white.
 async function assertBoardAt (page, percent, message) {
   const point = await marginPoint(page)
   const want = Math.round(WHITE * percent / 100)

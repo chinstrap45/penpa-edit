@@ -1,5 +1,3 @@
-// The link's origin, `o=<row>,<col>` (#828): every link the fork writes for a puzzle with a Row 1, column 1 carries it, and a page
-// opening such a link numbers the board from it until the viewer picks their own.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
@@ -13,7 +11,6 @@ const boardInPage = () => JSON.parse(JSON.stringify([pu.gridtype, pu.nx, pu.ny, 
 
 const SIDE = 7
 const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
-// The cell at row 2, column 3 (from 0) is label 1, so the columns count from -2 and the rows from -1.
 const PICK = { row: 2, col: 3 }
 const O = '&o=2,3'
 const LABELS = { columns: ['-2', '-1', '0', '1', '2', '3', '4'], rows: ['-1', '0', '1', '2', '3', '4', '5'] }
@@ -148,7 +145,6 @@ describe('the Setter page\'s links', () => {
   const shareDialog = (page) => page.locator('wa-dialog.ui-share')
   const copyLinkOf = (page, name) => copied(page, shareDialog(page).getByRole('button', { name: `Copy ${name} link` }))
 
-  // Every link the Share dialog writes, the Discord text and the address Test solve opens, and the engine's own links to compare with.
   async function written ({ context, page }) {
     await barButton(page, 'Share').click()
     const own = await page.evaluate(() => engine.getLinks())

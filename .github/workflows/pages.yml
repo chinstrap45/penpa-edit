@@ -1,7 +1,7 @@
 name: Pages
 
-# One Pages site from two branches (spec #887): main is prod, at the root, and dev is under /dev/. live/build-site.mjs writes both
-# from the two checkouts. The github-pages environment must allow both branches.
+# One Pages site from two branches: main is prod, at the root, and dev is under /dev/. The github-pages environment must allow both
+# branches.
 on:
   push:
     branches: [main, dev]

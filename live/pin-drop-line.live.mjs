@@ -1,5 +1,3 @@
-// While a Pinned chip is dragged over the card, a drop line shows where it will land: worked out by the rule the drop uses, so
-// the line and the drop agree. Read mid-drag with the mouse held, the way a solver sees it. A drag that ends moves the chip, and the order survives a reload.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTheme, useBrowser, waitForDesk, waitForTool } from './page.mjs'
@@ -18,10 +16,10 @@ const line = (page) => pinnedCard(page).locator('.ui-pins .ui-drop-line')
 const lineBox = async (page) => (await line(page).isVisible()) ? await line(page).boundingBox() : null
 const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
-// Waits for the line, as the page draws it a dragover after the pointer moved, to satisfy `test` (given its box, or null when hidden).
+// The page draws the line a dragover after the pointer moved, so `test` (given its box, or null when hidden) is waited for.
 const lineIs = (page, test, message) => settleTo(async () => test(await lineBox(page)), true, async () => `${message}: ${JSON.stringify(await lineBox(page))}`)
 
-// Presses on the chip, moves to a point (twice, as a drag needs a first move to start) and leaves the mouse held.
+// Moves twice, as a drag needs a first move to start, and leaves the mouse held.
 async function dragOver (page, from, at) {
   const start = centre(await pinChips(page).nth(from).boundingBox())
   await page.mouse.move(start.x, start.y)
@@ -36,11 +34,9 @@ describe('the drop line of a dragged Pinned chip', () => {
     const first = await pinChips(page).nth(0).boundingBox()
     const second = await pinChips(page).nth(1).boundingBox()
     assert.ok(second.x > first.x + first.width / 2, 'two chips share a row')
-    // Third chip over the left half of the first: the line stands at the first chip's left edge, as tall as the chip.
     await dragOver(page, 2, { x: first.x + 4, y: first.y + first.height / 2 })
     const strip = await pinnedCard(page).locator('.ui-pins').boundingBox()
     await lineIs(page, (box) => box && box.height >= first.height - 2 && box.width <= 6 && box.x >= strip.x - 0.5 && box.x <= first.x + 3, 'an upright line at the first chip\'s left edge, inside the strip')
-    // The right half of the first chip: the line moves into the gap between the first and the second.
     await page.mouse.move(first.x + first.width - 4, first.y + first.height / 2, { steps: 3 })
     await lineIs(page, (box) => box && box.x > first.x + first.width - 2 && box.x + box.width < second.x + 2, 'in the gap between the first and the second')
     await page.mouse.move(first.x + 4, first.y + first.height / 2, { steps: 3 })

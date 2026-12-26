@@ -21,9 +21,7 @@ const PLANT_SEED = 1
 const PLANT_STEPS = 40
 const AFTER_DRAW = /(\r?\n +PatchRedraw\.paint\(this, svgcall\)[^\n]*\n)/
 
-// Each plant: a source change to `class_p.js` that breaks one invariant, the failure the fuzz must report, and what the
-// saved recording's replay on the planted page must show: its report (null when it reaches the board the fuzz failed
-// on) or the step it threw at. A plant that logs an error on purpose names it in `raises`, and the test takes it.
+// `raises` names an error a plant logs on purpose, which the test takes.
 const PLANTS = [
   {
     invariant: 'no page error, from a step that throws',
@@ -79,8 +77,7 @@ const PLANTS = [
     from: /(\n {2}maketext_duplicate \(\) \{\n)/,
     to: '$1        if (this.pu_a.command_undo.__a.length > 2) { this.pu_a.command_undo.__a.pop(); }\n',
     failure: /^step \d+ \(.*\): the save\/load round trip changed the state:\n/,
-    // The engine driver's own round trip catches the same loss at the recording's last step, which it always checks,
-    // when the fuzz reported its earliest failing round trip.
+    // The engine driver round-trips only at the recording's last step, so it reports the same loss there.
     replays: ({ report }, recording) => {
       assert.match(report ?? 'no report', /: its duplicate link loads a different board\n/)
       assert.equal(report.match(/^planted: step (\d+) /)?.[1], String(recording.steps.length))

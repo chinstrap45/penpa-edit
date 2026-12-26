@@ -1,5 +1,3 @@
-// `edit.html` is tinted amber while the Solution layer is drawn (#783): the desk, the top bar, the cards and their title bars. The board
-// keeps its fill, and `solve.html` is never tinted.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, newBoardSolveLink, openPenpa, openSolvePage, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
@@ -9,7 +7,7 @@ import { editLinkOfNewBoard, reopen, savedIndexOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
-// The values Chris approved (#783), each surface's plain colour mixed with the amber.
+// The tint values Chris approved.
 const AMBER = 'oklch(0.75 0.15 70)'
 const mix = (colour, percent) => `color-mix(in oklch, ${colour} ${percent}%, ${AMBER})`
 const TINTED = {
@@ -23,7 +21,6 @@ const PLAIN = {
 
 const SURFACES = { desk: '.ui-desk', card: '.ui-card-mouse', head: '.ui-card-mouse .ui-head', bar: '.ui-bar', board: '.ui-card-board', filled: '.ui-layer[aria-checked="true"]' }
 
-// The surfaces whose painted background is not `want`'s colour, each as `name: got`. One 8-bit step of rounding is allowed.
 const wrongSurfaces = (page, want) => page.evaluate(({ surfaces, want }) => {
   const { parse } = window.__helpers()
   return Object.entries(want).flatMap(([name, colour]) => {

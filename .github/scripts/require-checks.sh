@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# The admin role bypasses the ruleset, so caneff's own direct pushes still land. The rule is not strict (#970): a PR
-# whose base is older than dev reads mergeable once its checks pass, and merging one PR does not make every other open PR
-# run its tests again. The backstop for two merged changes that clash is the push run on dev (the full set) and
-# nightly.yml; revert is the undo. Run by Chris; an existing ruleset of the same name is updated, not duplicated.
+# The admin role bypasses the ruleset, so caneff's own direct pushes still land. The rule is not strict: a PR whose base is older than
+# dev reads mergeable once its checks pass, so merging one PR does not make every other open PR run its tests again. The backstop for
+# two merged changes that clash is the push run on dev and nightly.yml. Run by Chris; an existing ruleset of the same name is updated.
 set -euo pipefail
 name='dev: safety-net checks'
 ruleset=$(cat <<EOF_JSON

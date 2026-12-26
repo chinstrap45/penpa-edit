@@ -1,5 +1,4 @@
-// The Rules card: parsing a puzzle's rules text, showing it, its text-size buttons and its height. parseRules needs no DOM:
-// test/rules-card.test.mjs loads this file in Node.
+// parseRules needs no DOM: test/rules-card.test.mjs loads this file in Node.
 (function () {
   'use strict'
 
@@ -23,7 +22,6 @@
     return trimmed
   }
 
-  // `[{ text }]` or `[{ url }]` per piece: a link is its trimmed URL, and what the trimming left off stays text.
   function splitLinks (text) {
     const parts = []
     let last = 0
@@ -38,7 +36,6 @@
 
   const hasRules = (rules) => Boolean(rules?.trim())
 
-  // One `{ marker, parts }` per line; `marker` is the list marker with its spacing, or null for a plain line.
   function parseRules (rules) {
     return rules.split('\n').map((text) => {
       const [, marker, rest] = text.match(MARKER) || []
@@ -76,7 +73,6 @@
     }))
   }
 
-  // The height the card needs at `cardWidth`, measured on a hidden copy of its text.
   function height ({ node, body }, cardWidth) {
     const probe = el('div', { class: body.className })
     probe.append(...[...body.childNodes].map((child) => child.cloneNode(true)))

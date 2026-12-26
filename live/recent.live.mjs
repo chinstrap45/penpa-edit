@@ -1,6 +1,3 @@
-// The Recent card of `solve.html`: the last five tools the solver used that are not pinned, newest first, as pin chips without a shortcut key or ×,
-// outside the Tab cycle but in the page's Tab order; a click on one makes it current and gives the keys back to the board. The UI is found by role and
-// accessible name, the tool by `engine.getTool()`; the keys and clicks are real.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { CARDS, overlappingCards, readDeskInPage, steady } from './desk-layout.mjs'
@@ -17,7 +14,7 @@ const openSolve = async (tabSet) => openSolvePage(browser(), await newBoardSolve
 const recentChips = (page) => cardBodyButtons(page, 'Recent', { name: /^(?!Pin |Unpin )/ })
 const recentNames = async (page) => (await recentChips(page).allInnerTexts()).map((text) => text.trim())
 
-// Tools of the tests, with the text of each one's Recent chip: six to overflow five, and one more.
+// Six to overflow Recent's five, and one more.
 const TOOLS = [
   { tool: { mode: 'line', submode: '1' }, name: 'Line Normal' },
   { tool: { mode: 'line', submode: '2' }, name: 'Line Diagonal' },

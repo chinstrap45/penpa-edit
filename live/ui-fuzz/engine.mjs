@@ -1,7 +1,5 @@
-// The UI fuzz's engine, modelled on `sudokupad-scripts/live/fuzz/engine.mjs`: fast-check generates action lists
-// (`actions.mjs`), each list runs on a page of its own, the crash signals and the rules (`rules.mjs`) are read after every
-// action and once more after the last, and a failing list is shrunk and reported with the puzzle and path that replay it.
-// It knows no browser: the page comes from `openTarget(puzzle)` (`target.mjs`). Not a check itself.
+// The UI fuzz's engine, modelled on `sudokupad-scripts/live/fuzz/engine.mjs`. It knows no browser: the page comes from `openTarget(puzzle)`
+// (`target.mjs`). Not a check itself.
 import { setTimeout as sleep } from 'node:timers/promises'
 import fc from 'fast-check'
 import { actionList, REPLAY_PATH } from './actions.mjs'
@@ -31,9 +29,8 @@ function assertClean (snapshot, rules, when, step) {
   if (broken.length) throw failure(`${broken.length === 1 ? 'rule broken' : 'rules broken'} ${when}: ${broken.join('; ')}`, step)
 }
 
-// Runs `actions` (a hunted list, or a hand-written `scriptedList`) on a page of `puzzle` of its own, and
-// rejects on the first crash signal or broken rule. A page is never reused between lists, so a list's run depends on no
-// other's and replays alone.
+// Rejects on the first crash signal or broken rule. A page is never reused between lists, so a list's run depends on no other's and replays
+// alone.
 export async function runActionList ({ openTarget, puzzle, actions }) {
   const target = await openTarget(puzzle)
   try {

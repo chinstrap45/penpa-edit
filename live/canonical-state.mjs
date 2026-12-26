@@ -1,5 +1,3 @@
-// Canonical state (GLOSSARY.md): the engine state written the same way every time, so two replays compare line by line.
-
 // The boards written out, each `_col` twin holding each entry's custom color. A solve's state has only the answer's.
 const BOARDS = ['pu_q', 'pu_q_col', 'pu_a', 'pu_a_col']
 const DEPTH_STACKS = ['command_undo', 'command_redo']
@@ -20,7 +18,6 @@ function byKey ([a], [b]) {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
-// A replay entry with its timer reading replaced, since the timer runs on whatever the clock says.
 function scrubTimestamp (entry) {
   if (entry.length <= REPLAY_TIMESTAMP) return entry
   const scrubbed = [...entry]

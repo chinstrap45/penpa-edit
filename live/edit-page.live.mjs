@@ -1,5 +1,3 @@
-// `edit.html`, the Setter page: an edit link stays in Edit mode, a Problem / Solution switch picks the layer a drawing lands in, and the
-// setter-only tools are on the Mode card. Driven by clicks and read against `pu`;
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, barButton, chooseSetterItem, setterMenuItem } from './page.mjs'
@@ -116,7 +114,7 @@ describe('the Setter page with no link', () => {
     }
   })
 
-  // On the blank grid: a board loaded from a link is never cropped here either way, so only this one can show the difference.
+  // A board loaded from a link is never cropped here either way, so only the blank grid can show the difference.
   it('leaves the blank ring of a framed board uncropped, even when the crop is asked for', async () => {
     const { context, page } = await openPenpa(browser(), '', { edit: true, contextOptions: DESK_SIZE })
     try {

@@ -1,11 +1,8 @@
-// `npm run measure`: how well the recordings guard the engine. Replays every recording with JS coverage on and
-// prints, as Markdown, the calls of each `mouse_*` and `key_*` handler of `class_p.js`, then hunts each planted bug of
-// `live/plants.mjs` and prints whether a recording caught it. A handler plant is hunted only over the recordings that
-// called its handler, since no other replay runs the planted line. Exits 1 when the bar is not met: a handler a solve
-// mode can reach that no recording calls, or an audit plant no recording catches. Other plants are reported, not
-// failing, as is a plant whose line is no longer in its file or whose hunt a harness error stopped. Progress goes to
-// stderr, one line per recording and per plant. Run by hand, not by the seam. Not a check itself, so
-// `live/**/*.live.mjs` skips it.
+// `npm run measure`: how well the recordings guard the engine. Replays every recording with JS coverage on and prints, as Markdown, the calls of
+// each `mouse_*` and `key_*` handler of `class_p.js`, then hunts each planted bug of `live/plants.mjs` (a handler plant only over the recordings
+// that called its handler) and prints whether a recording caught it. Exits 1 when a handler a solve mode can reach has no recording calling it, or
+// an audit plant goes uncaught. Other plants are reported, not failing, as is a plant whose line is no longer in its file or whose hunt a harness
+// error stopped. Progress goes to stderr. Run by hand, not by the seam; not a check itself, so `live/**/*.live.mjs` skips it.
 import { chromium } from 'playwright'
 import { hunt, inLanes, PLANTS } from './plants.mjs'
 import { listRecordings, readExpected, readRecording } from './recordings.mjs'

@@ -45,7 +45,6 @@ export const openGallery = async (browser, id, viewport) => openSolvePage(browse
 
 export const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
-// Gallery puzzles that open with nothing pinned.
 const NOTHING_PINNED = ['hex', 'triangle', 'no-rules', 'large']
 
 const readHintInPage = () => {
@@ -72,7 +71,6 @@ export function itFitsSideColumns (browser, id, size, floor) {
   })
 }
 
-// Runs in the page: the Board card body's box and its grid's, the document's scroll size and the window's.
 function gridInPage () {
   const box = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
   const body = document.querySelector('.ui-card-board .ui-body')
@@ -84,7 +82,6 @@ function gridInPage () {
   }
 }
 
-// Read once the desk has settled; the grid's box is read after it.
 export const readBoard = async (page) => ({ ...await readDesk(page), ...await page.evaluate(gridInPage) })
 
 // `open(viewport)` gives a solve page on a fresh load: the whole board in view, the side columns within the cap, no scroll.

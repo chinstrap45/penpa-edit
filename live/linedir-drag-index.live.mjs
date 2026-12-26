@@ -1,5 +1,3 @@
-// Line + direction marks (combi/linedir) on index.html, which has no engine bridge, so the tool, undo and the answer check
-// are Penpa+'s own calls; the right-drag cases are live/linedir-drag.mjs's. Also: a touch drag still draws a plain line.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
@@ -25,17 +23,14 @@ linedirAngledCases('index.html', browser, {
   undo: (page) => page.evaluate(() => pu.undo())
 })
 
-// Touch input's code path: zwegner's change was reverted for breaking mobile (swaroopg92/penpa-edit#184), so a touch drag
-// must still draw a plain line. The user agent only makes Penpa+ take its touch path (ondown_key); nothing here checks
-// the page at a phone's size.
+// Upstream reverted zwegner's change for breaking mobile (swaroopg92/penpa-edit#184), so a touch drag must still draw a plain line. The user
+// agent only makes Penpa+ take its touch path (ondown_key); nothing here checks the page at a phone's size.
 describe('Line + direction marks under a touch drag on index.html', () => {
   const TOUCH_PATH = {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
     hasTouch: true
   }
 
-  // A touch drag through `cells` (indexes into the centre list, or a function of the page that gives them) on the board at `query`; the page after it.
-  // `fromEdge` starts the touch on the edge the first two cells share, in place of the first cell's centre.
   async function touchDrag (t, query, cellsOf, { fromEdge } = {}) {
     const { context, page } = await openPenpa(browser(), query, { contextOptions: TOUCH_PATH })
     t.after(() => context.close())

@@ -50,7 +50,6 @@
     }
     previous.disabled = current === 0
     next.disabled = current === GALLERY_PUZZLES.length - 1
-    // The picker, the address and the frame always name the same page.
     if (!puzzle.editLink) pageName = SOLVE
     setterOption.disabled = !puzzle.editLink
     // A disabled option shows no tooltip of its own, so the picker carries it.

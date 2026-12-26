@@ -1,6 +1,3 @@
-// The Setter page's Share dialog (#725, spec #723): the fields the links carry, the five links it copies, each opened on `index.html`
-// and `solve.html` to see it is the puzzle that was set, and the text it copies for Discord.
-// Driven by clicks; the answer check is ticked in the page, since its own setup is a later slice.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput } from './page.mjs'
@@ -27,13 +24,11 @@ function setPuzzleInPage ({ given, answer }) {
   pu.answer_check.add('sol_number')
 }
 
-// What a page holds of the puzzle, to compare across pages.
 const puzzleInPage = () => ({
   given: pu.pu_q.number,
   answers: Object.keys(pu.pu_a.number).length,
   gridtype: pu.gridtype,
   solveMode: pu.mmode === 'solve',
-  // The answer check: the ticked boxes, and whether the page holds an answer to check against.
   checks: [...pu.answer_check],
   hasSolution: Boolean(pu.solution)
 })

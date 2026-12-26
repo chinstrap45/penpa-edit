@@ -1,31 +1,11 @@
-// Planted bugs that measure the recordings: each plant is a one-line change to a file of `docs/js/`, served in
-// place of the real file while recordings replay, so the files on disk never hold a bug. A plant is caught when a
-// replay of some recording fails on it. Not a check itself, so `live/**/*.live.mjs` skips it.
+// Planted bugs that measure the recordings: each plant is a one-line change to a file of `docs/js/`, served in place of the real file while
+// recordings replay, so the files on disk never hold a bug. A plant is caught when a replay of some recording fails on it. Not a check itself, so
+// `live/**/*.live.mjs` skips it.
 //
-// Each plant has an `id`, the `bug` in words, its `file` under `docs/js/`, and a `find` and `replace` of one line's
-// text. `handler`, when given, names the method of `class_p.js` the change is in, and `find` is searched for in that
-// method alone. `audit` names the finding of `research/fork-audit-2026-11.md` whose fix the plant undoes.
-//
-// `SHARE_PLANTS`, for the readers of the Share fields, are caught by `live/share-fields.live.mjs`.
-//
-// `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
-//
-// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `test/engine-make-solution.test.mjs`, and the
-// one marked `drawn` by `live/make-solution.live.mjs`.
-//
-// `STACK_PLANTS`, for the history stacks a link holds, are caught by `test/engine-link-stacks.test.mjs`.
-//
-// `NEW_GRID_PLANTS`, for the readers of the New grid state on Puzzle, are caught by `live/new-grid-state.live.mjs`.
-//
-// `MODE_PLANTS`, for the calls that pick a sub-mode or style, are caught by `live/mode-values*.live.mjs`.
-//
-// `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
-//
-// `SETTING_PLANTS`, for the reads of the settings handed to Puzzle and for what the page supplies the engine, are caught by
-// `live/handed-settings.live.mjs`. `nth` picks one of several same `find`s in a scope.
-//
-// `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
-// rather than by a recording, so `npm run measure` does not hunt them.
+// Each plant has an `id`, the `bug` in words, its `file` under `docs/js/`, and a `find` and `replace` of one line's text. `handler`, when given,
+// names the method of `class_p.js` the change is in, and `find` is searched for in that method alone. `audit` names the finding of
+// `research/fork-audit-2026-11.md` whose fix the plant undoes. The lists below `PLANTS` are each caught by the check their own comment names,
+// not by a recording, so `npm run measure` does not hunt them.
 import { readFile } from 'node:fs/promises'
 import { Script } from 'node:vm'
 import { jsRequest, openPenpa } from './page.mjs'
@@ -466,10 +446,10 @@ function scopeOf (source, plant) {
   return { start, end: start + close }
 }
 
-// `source`, the text of `plant.file`, with the plant's change made. Throws unless `find` occurs exactly once in its
-// scope, or, with `nth` given, at least `nth + 1` times (the plant then changes that one, counted from 0, and is not
-// refused when another such line is added before it), so a plant whose line upstream changed is refused rather than run as a plant that changes nothing, and unless
-// the planted file still parses, since a file that does not parse fails every replay whatever the plant meant.
+// Throws unless `find` occurs exactly once in its scope, or, with `nth` given, at least `nth + 1` times (the plant then changes that one,
+// counted from 0, and is not refused when another such line is added before it), so a plant whose line upstream changed is refused rather
+// than run as a plant that changes nothing, and unless the planted file still parses, since a file that does not parse fails every replay
+// whatever the plant meant.
 export function plantIn (source, plant) {
   const { start, end } = scopeOf(source, plant)
   const scope = source.slice(start, end)
@@ -490,7 +470,6 @@ export function plantIn (source, plant) {
   return planted
 }
 
-// What `act` does on a page opened on `query`, with `plant` in place of its file if one is given.
 export async function withPlanted (browser, plant, query, act, options = {}) {
   const { context, page } = await openPenpa(browser, query, { served: true, setup: plant && await plantSetup(plant), ...options })
   try {
@@ -528,12 +507,10 @@ export async function inLanes (items, lanes, work, stop = () => false) {
 // (a page that never loaded, a closed browser) is the harness's.
 const STEP_THREW = /^.*: step \d+ \(.*\) could not be replayed: /
 
-// Replays the recordings `ids` with `plant` in, in `huntOrder`, `lanes` at once, until one is caught: its replay
-// differs from its expected file, fails its round trip or its final board, throws at a step, or raises a page error.
-// Returns `caught`, that recording's id (null when none was caught), `why`, the first line of its report, page error
-// or throw, `error`, the first line of a harness error that stopped the hunt (null when none did), and `replayed`, how
-// many replays ran. A recording with no expected file rejects the hunt, never counts as a catch. `read` swaps the two file
-// reads, so a test can make one settle before the other.
+// Replays the recordings `ids` with `plant` in, in `huntOrder`, `lanes` at once, until one is caught: its replay differs from its expected file,
+// fails its round trip or its final board, throws at a step, or raises a page error. `why` is the first line of that failure; `error` is the first
+// line of a harness error that stopped the hunt. A recording with no expected file rejects the hunt, never counts as a catch. `read` swaps the two
+// file reads, so a test can make one settle before the other.
 export async function hunt (browser, plant, ids, { lanes = 1, read = { recording: readRecording, expected: readExpected } } = {}) {
   const setup = await plantSetup(plant)
   let replayed = 0
@@ -564,8 +541,7 @@ export async function hunt (browser, plant, ids, { lanes = 1, read = { recording
   return { caught, why, error, replayed }
 }
 
-// Planted bugs in the readers of the Share fields on Puzzle, each caught by the `scenario` of `live/share-fields.live.mjs`
-// it names rather than by a recording, so `npm run measure` does not hunt them.
+// For the readers of the Share fields on Puzzle; each is caught by the `scenario` of `live/share-fields.live.mjs` it names.
 export const SHARE_PLANTS = [
   {
     id: 'file-name-ignores-the-title',
@@ -617,8 +593,8 @@ export const SHARE_PLANTS = [
   }
 ]
 
-// Planted bugs in the calls that pick a mode's sub-mode and style, each caught by the `scenario` of
-// `live/mode-values.live.mjs` or `mode-values-engine.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
+// For the calls that pick a mode's sub-mode and style; each is caught by the `scenario` of `live/mode-values.live.mjs` or
+// `mode-values-engine.live.mjs` it names.
 export const MODE_PLANTS = [
   {
     id: 'mode-set-forgets-the-sub-mode',
@@ -865,8 +841,7 @@ export const MODE_PLANTS = [
   }
 ]
 
-// Planted bugs in the tool list built from the tool table, each caught by the `scenario` of `live/tool-table.live.mjs`
-// it names rather than by a recording, so `npm run measure` does not hunt them.
+// For the tool list built from the tool table; each is caught by the `scenario` of `live/tool-table.live.mjs` it names.
 export const TABLE_PLANTS = [
   {
     id: 'grid-keeps-every-shape-group',
@@ -926,8 +901,8 @@ export const TABLE_PLANTS = [
   }
 ]
 
-// Planted bugs in the readers of the answer check, the background, the orientation and the Tab set on Puzzle, each caught by the
-// `scenario` of `live/form-fields.live.mjs` it names rather than by a recording, so `npm run measure` does not hunt them.
+// For the readers of the answer check, the background, the orientation and the Tab set on Puzzle; each is caught by the `scenario` of
+// `live/form-fields.live.mjs` it names.
 export const FIELD_PLANTS = [
   {
     id: 'a-new-board-drops-the-answer-check',
@@ -1251,7 +1226,7 @@ export const FIELD_PLANTS = [
   }
 ]
 
-// Planted bugs in `make_solution`, each caught by `test/engine-make-solution.test.mjs` or, `drawn`, `live/make-solution.live.mjs`.
+// For `make_solution`; caught by `test/engine-make-solution.test.mjs` or, `drawn`, `live/make-solution.live.mjs`.
 export const SOLUTION_PLANTS = [
   {
     id: 'several-answers-read-the-given-lines',
@@ -1319,7 +1294,7 @@ export const SOLUTION_PLANTS = [
   }
 ]
 
-// Planted bugs in the stack handling of the link writers, each caught by the `case` of `test/engine-link-stacks.test.mjs` it names.
+// For the stack handling of the link writers; each is caught by the `case` of `test/engine-link-stacks.test.mjs` it names.
 export const STACK_PLANTS = [
   {
     id: 'no-stack-is-emptied',
@@ -1355,7 +1330,7 @@ export const STACK_PLANTS = [
   }
 ]
 
-// Planted bugs in the readers of the New grid state on Puzzle, each caught by the `scenario` of `live/new-grid-state.live.mjs` it names.
+// For the readers of the New grid state on Puzzle; each is caught by the `scenario` of `live/new-grid-state.live.mjs` it names.
 export const NEW_GRID_PLANTS = [
   {
     id: 'a-link-loses-the-white-space',
@@ -1511,7 +1486,7 @@ export const NEW_GRID_PLANTS = [
   }
 ]
 
-// The paths only a page built without Penpa+'s controls takes (#923), caught by `built-page.live.mjs`.
+// For the paths only a page built without Penpa+'s controls takes; caught by `built-page.live.mjs`.
 export const BUILT_PAGE_PLANTS = [
   {
     id: 'a-replay-link-reads-the-controls',
@@ -1592,6 +1567,8 @@ const read = (handler, setting, value, scenario, { nth } = {}) => ({
   scenario
 })
 
+// For the reads of the settings handed to Puzzle and for what the page supplies the engine; caught by `live/handed-settings.live.mjs`.
+// `nth` picks one of several same `find`s in a scope.
 export const SETTING_PLANTS = [
   {
     id: 'a-restored-puzzle-keeps-old-settings',

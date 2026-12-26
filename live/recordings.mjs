@@ -1,16 +1,14 @@
-// Recordings as files (GLOSSARY.md; the format is described at the top of `live/replay.mjs`): their paths, how they are
-// read and written, and the helpers that put two canonical states side by side. It imports no browser library, so the
-// expected-file gate (`.github/scripts/expected-gate.mjs`) loads no Playwright.
+// Recordings as files (GLOSSARY.md; the format is at the top of `live/replay.mjs`). It imports no browser library, so the expected-file gate
+// (`.github/scripts/expected-gate.mjs`) loads no Playwright.
 import { execFileSync } from 'node:child_process'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readPenpaLink } from './penpa-link.mjs'
 
-// The one spelling of where recordings live. It stays a `new URL('...', import.meta.url)` of a string, which
-// `live/run-live.mjs` reads to count the directory among the engine side's inputs. `RECORDINGS_DIR` is the same place
-// from the repository root, ending in a slash. Every other file takes the directory from here, and `test/recordings.test.mjs` fails when
-// another file spells it.
+// The one spelling of where recordings live: `test/recordings.test.mjs` fails when another file spells it. It stays a
+// `new URL('...', import.meta.url)` of a string, which `live/run-live.mjs` reads to count the directory among the engine side's inputs.
+// `RECORDINGS_DIR` is the same place from the repository root, ending in a slash.
 export const RECORDINGS = new URL('./recordings/', import.meta.url)
 export const RECORDINGS_DIR = relative(fileURLToPath(new URL('../', import.meta.url)), fileURLToPath(RECORDINGS)) + '/'
 export const STEPS_SUFFIX = '.steps.json'
@@ -18,9 +16,8 @@ export const EXPECTED_SUFFIX = '.expected.json'
 
 const GIT_STATUS = { A: 'added', M: 'modified', D: 'deleted' }
 
-// Every expected file that differs between `base` and `head` (the PR gate's two shas, the nightly's `HEAD^1` and
-// `HEAD`), as `{ id, path, status }` with `status` `added`, `modified` or `deleted`, run in `cwd`'s git repository.
-// The one answer to which expected files changed, so a move of the files moves every check that asks with them.
+// Every expected file that differs between `base` and `head`, in `cwd`'s git repository: the one answer to which expected files changed, so a
+// move of the files moves every check that asks.
 export function changedExpectedFiles (base, head, cwd = process.cwd()) {
   const lines = execFileSync('git', [
     '-c', 'core.quotePath=false', 'diff', '--name-status', '--no-renames', `${base}...${head}`, '--',
@@ -41,8 +38,6 @@ export function recordingText ({ header, final, steps }) {
     ',\n"steps": [\n' + steps.map((s) => JSON.stringify(s)).join(',\n') + '\n]}\n'
 }
 
-// Writes the steps file of recording `id` under `root` (its folder made if need be) in the recorder's layout; returns
-// the file's path.
 export async function writeRecording (id, recording, root = RECORDINGS) {
   const file = new URL(id + STEPS_SUFFIX, root)
   await mkdir(dirname(fileURLToPath(file)), { recursive: true })
@@ -50,7 +45,6 @@ export async function writeRecording (id, recording, root = RECORDINGS) {
   return fileURLToPath(file)
 }
 
-// The id of every recording under `live/recordings/`, sorted.
 export async function listRecordings () {
   const files = await readdir(RECORDINGS, { recursive: true })
   return files.filter((f) => f.endsWith(STEPS_SUFFIX)).map((f) => f.slice(0, -STEPS_SUFFIX.length)).sort()
@@ -60,7 +54,6 @@ export async function readRecording (id) {
   return JSON.parse(await readFile(new URL(id + STEPS_SUFFIX, RECORDINGS), 'utf8'))
 }
 
-// The expected file as JSON reads it, or null when the recording has none.
 export async function readExpectedFile (id, root = RECORDINGS) {
   try {
     return JSON.parse(await readFile(new URL(id + EXPECTED_SUFFIX, root), 'utf8'))
@@ -70,7 +63,7 @@ export async function readExpectedFile (id, root = RECORDINGS) {
   }
 }
 
-// The expected checkpoints, each state back as the string `canonicalState` writes.
+// Each state comes back as the string `canonicalState` writes.
 export async function readExpected (id, root = RECORDINGS) {
   const file = await readExpectedFile(id, root)
   if (!file) throw new Error(`${id} has no expected file: once the replay is right, run npm run recordings:approve -- ${id}`)
@@ -93,7 +86,6 @@ export const removeExpected = (id, root = RECORDINGS) => rm(new URL(id + EXPECTE
 const penpaLink = readPenpaLink()
 export const isSetterRecording = ({ header }) => penpaLink.isEditLink(header.source)
 
-// A step in words, for a failure report.
 export function stepWords (step) {
   switch (step.kind) {
     case 'pointer':
@@ -109,7 +101,6 @@ export function stepWords (step) {
   }
 }
 
-// Step 0 is no input: its checkpoint is the board the link loads.
 export function checkpointWords (steps, n) {
   return n === 0 ? 'the board the link loads' : stepWords(steps[n - 1])
 }
@@ -127,7 +118,7 @@ export function changedKeys (want, got) {
   return [...new Set([...want.keys(), ...got.keys()])].filter((k) => want.get(k) !== got.get(k))
 }
 
-// One changed key as `key: want → got`, a side that lacks it as `absent`; `want` and `got` are `entries` maps.
+// `want` and `got` are `entries` maps.
 export function diffLine (key, want, got) {
   return `${key}: ${want.get(key) ?? 'absent'} → ${got.get(key) ?? 'absent'}`
 }

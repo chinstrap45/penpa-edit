@@ -1,16 +1,10 @@
-// Generates the corpus of recordings (GLOSSARY.md) with the recorder, by real mouse and keyboard on a `?record=1` page,
-// and writes each one's expected file from a replay: `node live/generate-recordings.mjs [<id prefix> ...]`, every
-// recording whose id starts with a prefix given, or all of them. A recording whose replay is refused is written with
-// no expected file, any earlier one removed, and named at the end, so it fails the seam until it is ruled on. Not a check itself, so
-// `live/**/*.live.mjs` skips it. The design is `research/agentic-legacy-migration.md` § Corpus:
-// - tier A, every solve mode's sub-modes, Composite tools and Shape's two key paths on one small square puzzle, the
-//   clearing keys in Number, Shape and Multicolor, and a solve link saved in Number Arrow;
-// - tier B, the smallest of upstream's puzz.link imports per genre in the mode the import opens in, and a Penpa+ board
-//   of each grid class no import builds. A genre whose smallest import does not record (its solve link does not boot)
-//   takes its next smallest, and the header's `import` names the one taken;
-// - tier S, a setting session on a new board of each of Penpa+'s grid types, from its edit link: givens on the Problem
-//   layer, the setter-only tools the grid offers, and an answer on the Solution layer.
-// The header's `tier` (`A`, `B` or `S`) marks a recording as generated.
+// Generates the corpus of recordings (GLOSSARY.md) with the recorder, by real mouse and keyboard on a `?record=1` page, and writes each one's
+// expected file from a replay: `node live/generate-recordings.mjs [<id prefix> ...]`, every recording whose id starts with a prefix given, or all of them.
+// A recording whose replay is refused is written with no expected file, any earlier one removed, and named at the end, so it fails the seam until it
+// is ruled on. Not a check itself, so `live/**/*.live.mjs` skips it. Tiers A and B are in `research/agentic-legacy-migration.md` § Corpus; a tier B
+// genre whose smallest import does not record (its solve link does not boot) takes its next smallest, and the header's `import` names the one taken.
+// Tier S is a setting session on a new board of each of Penpa+'s grid types, from its edit link: givens on the Problem layer, the setter-only
+// tools the grid offers, and an answer on the Solution layer. The header's `tier` (`A`, `B` or `S`) marks a recording as generated.
 import { chromium } from 'playwright'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { penpaGridTypesInPage } from './edit-new-grid.mjs'
@@ -24,11 +18,10 @@ import { stable } from './settle.mjs'
 
 const COMMIT = engineCommit()
 
-// Indices in `pu.centerlist`, taken modulo its length, of the cells each gesture starts at, none of them tier A's
-// ANSWER_CELLS, so a gesture does not shade the answer whole.
+// Indices in `pu.centerlist`, modulo its length; none is one of ANSWER_CELLS, so no gesture shades the answer whole.
 const CELLS = { click: 0, drag: 4, corners: 8, edges: 12, right: 2, ctrl: 13 }
-// `pu.point` types, each a list in order of preference: a cell's centre, a cell's corner, and the middle of a cell's
-// edge, which Wall draws along (on a square board type 3, top and bottom edges; a uniform board has only type 2).
+// `pu.point` types in order of preference: 0 a cell's centre, 1 its corner, and an edge's middle, which Wall draws along (type 3 on a square
+// board, its top and bottom edges; a uniform board has only type 2).
 const CENTRE = [0]
 const CORNER = [1]
 const EDGE = [3, 2]
@@ -49,9 +42,7 @@ const FOLDER = {
 }
 // One Shape tool on each of `key_number`'s two paths: a plain variant number, and one from `onoff_symbolmode_list`.
 const SHAPE_TOOLS = ['circle_L', 'cross']
-// The modes the clearing keys are recorded in, which the gesture set does not press: Number on a cell and on a
-// corner, whose Backspace deletes one character, Shape, whose Ctrl+Space clears a shape, and Multicolor, whose
-// Delete clears a colour.
+// The clearing keys, which the gesture set does not press: Number's Backspace on a cell and on a corner, Shape's Ctrl+Space and Multicolor's Delete.
 const CLEAR_KEY_PAIRS = [
   { mode: 'number', sub: '1', name: 'Normal' },
   { mode: 'number', sub: '3', name: 'sub 3' },
@@ -60,10 +51,9 @@ const CLEAR_KEY_PAIRS = [
 ]
 const GRID_BOARDS = { hex: 2, tri: 3, pyramid: 3, uniform: 2 }
 const UNIFORM_TILING = 'truncated_square'
-// The side given to each new board of tier S whose size Penpa+'s New grid asks for; a Sudoku keeps its 9, Penrose P3 its other boxes.
 const SETTER_SIDE = 4
-// The given a setting session moves one cell to the right: on a 4x4 Square or Kakuro both cells are inside the top row
-// and left column, where a Kakuro keeps its clue symbols, which Move does not move onto.
+// On a 4x4 Square or Kakuro this cell and the one to its right are inside the top row and left column, where a Kakuro keeps its clue symbols,
+// which Move does not move onto.
 const MOVED_GIVEN = 5
 // Number's sub-modes Solve mode hides: Arrow, Tapa and Killer.
 const SETTER_NUMBER_SUBS = ['2', '4', '11']
@@ -89,8 +79,7 @@ function runInPage ({ cell, types, length }) {
     if (!next) break
     run.push(next)
   }
-  // The key panel Shape mode opens floats over the board, and a click on it never reaches the board; a solver drags
-  // it aside. Still open, so `UserSettings.panel_shown` stays as the engine set it.
+  // Shape mode's key panel floats over the board and takes its clicks. Moved, not closed, so `UserSettings.panel_shown` stays as the engine set it.
   document.getElementById('float-key').style.left = '-10000px'
   return run.map((p) => p.num)
 }
@@ -220,8 +209,7 @@ async function tierA (browser) {
   ]
 }
 
-// Runs in the page: a new board whose solve layer is in Number Arrow. Solve mode hides Arrow's button, but a solve link
-// opens in the mode it was saved in, so this is the one way a solver's click reaches `mouse_number`.
+// Solve mode hides Arrow's button, but a solve link opens in the mode it was saved in: the one way a solver's click reaches `mouse_number`.
 function arrowBoardInPage () {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
@@ -267,14 +255,12 @@ function importsPerGenre () {
   return [...byGenre].map(([genre, imports]) => ({ genre, imports: imports.sort((a, b) => a.cells - b.cells) }))
 }
 
-// The `#` part of a solve link to the board `build(page)` makes on a page of its own, since a new board keeps the last
-// one's modes (`create_newboard`).
+// On a page of its own: a new board keeps the last one's modes (`create_newboard`).
 const solveLink = (browser, build) => withPage(browser, '', async (page) => {
   await build(page)
   return linkHash(await page.evaluate(solveLinkInPage))
 })
 
-// Runs in the page: the edit link of a new board of `gridtype`, made as Penpa+'s New grid dialog makes one.
 function newEditLinkInPage ({ gridtype, side }) {
   document.getElementById('gridtype').value = gridtype
   changetype()
@@ -287,7 +273,6 @@ function newEditLinkInPage ({ gridtype, side }) {
   return pu.maketext()
 }
 
-// Runs in the page: the modes the grid offers, and Number's sub-modes.
 function setterToolsInPage () {
   const shown = (id) => document.getElementById(id)?.offsetParent != null
   const modes = [...document.querySelectorAll('[id^="mo_"][id$="_lb"]')].filter((l) => shown(l.id)).map((l) => l.id.slice(3, -3))
@@ -302,8 +287,7 @@ async function clickAt (page, cell, ...keys) {
   for (const key of keys) await page.keyboard.press(key)
 }
 
-// A setting session: givens and shading on the Problem layer, each setter-only tool the grid offers, then the answer on
-// the Solution layer. Box comes last on the Problem layer, since a cell it removes renumbers the ones after it.
+// Box comes last on the Problem layer: a cell it removes renumbers the ones after it.
 async function setting (page, { modes, numberSubs }) {
   await chooseMode(page, { mode: 'number', sub: '1' })
   await clickAt(page, MOVED_GIVEN, '1')

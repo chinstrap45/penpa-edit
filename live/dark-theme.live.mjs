@@ -1,6 +1,3 @@
-// The solve page in both themes: the board's ground is dark in the dark theme, the Board label and every card's text
-// meet WCAG AA (4.5:1), and the top-bar buttons keep a findable icon, disabled ones included, and a hover change. Colours are read from the
-// page's computed styles and the board's pixels, so a CSS change that looks wrong fails here.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { animationsDone, boardCanvasInPage, computedColour, contrastHelpersInPage, groundOfInPage, makeNumberSolveLink, opacityOfInPage, openSolvePage, useBrowser, showSection, useTool, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, setTheme, textRatio } from './page.mjs'
@@ -21,7 +18,6 @@ async function openIn (theme) {
   const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
   await opened.page.addScriptTag({ content: `window.__helpers = ${contrastHelpersInPage}; window.__groundOf = ${groundOfInPage}; window.__opacityOf = ${opacityOfInPage}; window.__boardCanvas = ${boardCanvasInPage}` })
   await setTheme(opened.page, theme)
-  // The colours ease to the new theme's; read them only once the easing is over.
   await animationsDone(opened.page)
   return opened
 }
@@ -87,7 +83,6 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(theme)
       await page.addScriptTag({ content: `window.__lowContrast = ${lowContrastTextInPage}` })
       const lowContrast = async () => {
-        // The Board label eases to a new tool's colour; its text is read once it has arrived.
         await animationsDone(page)
         return settle(() => page.evaluate((min) => window.__lowContrast(min), WCAG_AA_TEXT), [])
       }

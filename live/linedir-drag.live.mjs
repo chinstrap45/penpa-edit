@@ -1,5 +1,3 @@
-// Line + direction marks (combi/linedir) on the solve page: a right-button drag through cell centres draws the line and an
-// arrowhead the way of the drag on each edge it crosses, in one stroke (#717); the cases are live/linedir-drag.mjs's.
 import { openSolvePage, setTool, useBrowser } from './page.mjs'
 import { linedirAngledCases, linedirDragCases } from './linedir-drag.mjs'
 

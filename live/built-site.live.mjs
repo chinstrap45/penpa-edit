@@ -1,6 +1,3 @@
-// The folder Pages deploys, built by live/build-site.mjs from this checkout as both branches, opened in a browser at the
-// site's real address: its dev pages run from there, and the built dev Redirect script, running at document start, lands
-// Penpa+ links and the fork's prod links on them. What each address shows and saves is live/dev-site.live.mjs's.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'

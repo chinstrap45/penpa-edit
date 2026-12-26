@@ -1,10 +1,9 @@
-// The Settings file (#845): Settings' Export settings and Import settings move the settings store (#826) between browsers.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, closeSettings, openSettings, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, showSection, useBrowser, waitForDesk } from './page.mjs'
 
-// The `file` field of a Settings file (#845).
+// The `file` field of a Settings file.
 const TAG = 'Penpa (chinstrap45 fork) settings'
 
 const browser = useBrowser()

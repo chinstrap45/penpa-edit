@@ -1,4 +1,3 @@
-// A side card of the docked desk moved to another slot by its title bar. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARDS, DESK_MARGIN_PX, dockedFaults, headPoint, liftCard, moveCard, readDeskInPage, slotPoint, steady } from './desk-layout.mjs'
@@ -17,7 +16,6 @@ const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
 const dropLine = (page) => page.locator('.ui-drop-line')
 
-// The drop line's contrast against what it lies on, as the desk is drawn.
 const lineRatio = (page) => dropLine(page).evaluate((node) => {
   const { parse, over, ratio } = window.__helpers()
   const ground = parse(getComputedStyle(document.querySelector('.ui-desk')).backgroundColor)

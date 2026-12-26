@@ -1,7 +1,5 @@
-// `solve.html` opens a Penpa+ link on the desk: the board fits its card, and the title, author and rules show in the UI.
-// The engine API holds what it promises: its state, its theme kept apart from Penpa+'s, its key gate and its boot.
-// The UI is read by role and accessible name and the state through `engine`; Penpa+'s own state and DOM are read only
-// where the check is about Penpa+ (the mode a link opened in, its theme cookie).
+// The UI is read by role and accessible name and the state through `engine`; Penpa+'s own state and DOM are read only where the check is about
+// Penpa+ (the mode a link opened in, its theme cookie).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
@@ -297,7 +295,6 @@ describe('Multicolor', () => {
   })
 })
 
-// Penpa+'s `color_theme` cookie is left alone; solve.html keeps the UI's own choice, the system's by default.
 describe('the theme', () => {
   const PENPA_DARK = { name: 'color_theme', value: '2', url: 'https://penpa.test/' }
   const themeCookie = async (context) => (await context.cookies()).find((c) => c.name === 'color_theme')?.value ?? null
@@ -343,7 +340,6 @@ describe('the key gate with one of Penpa+\'s key handlers renamed', () => {
   })
 })
 
-// A solve link that did not open in solve mode is not the Setter page's: the bridge stops and says so.
 describe('a solve link that opens in another mode', () => {
   it('rejects engine.ready and ends on the paste page', async (t) => {
     const general = readFileSync(new URL('../docs/js/general.js', import.meta.url), 'utf8')

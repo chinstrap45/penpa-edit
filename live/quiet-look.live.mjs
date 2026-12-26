@@ -1,5 +1,3 @@
-// The solve page's quiet look (#614): card header buttons, a pin's minus, the one frame round the board, the Mouse card's
-// greys and keycaps, the title, the soft colour change, the joined On/Off and the timer. Colours are read as computed.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, addContrastHelpers, animationsDone, boardCanvasInPage, computedColour, newBoardSolveLink, openSolvePage, setTheme, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
@@ -57,7 +55,6 @@ const coloursOf = async (page, theme) => {
 
 const open = async (drawEdges) => openSolvePage(browser(), await newBoardSolveLink(browser(), ['Sudoku Normal', 'Line Normal'], 'Put a digit in every cell.', drawEdges))
 
-// The drawn box of a head button: its shadow `base` part.
 const partLook = (button) => button.evaluate((node) => {
   const style = getComputedStyle(node.shadowRoot.querySelector('[part~="base"]'))
   return { colour: style.color, ground: style.backgroundColor, edges: [style.borderLeftColor, style.borderTopColor] }
@@ -68,7 +65,6 @@ const away = async (page) => {
   await page.evaluate(() => document.activeElement?.blur())
 }
 
-// Runs in the page: the contrast of each faint header icon against what is behind it, as drawn.
 const faintIconContrast = () => {
   const { parse, over, ratio } = window.__helpers()
   return [...document.querySelectorAll('.ui-head wa-button:not([disabled]):not([data-refused])')]
@@ -82,7 +78,6 @@ const faintIconContrast = () => {
     })
 }
 
-// Runs in the page: the contrast of every piece of text in the Mouse card.
 const mouseTextContrast = () => {
   const { parse, over, ratio } = window.__helpers()
   return [...document.querySelectorAll('section[aria-label="Mouse"] :is(.ui-headline, .ui-headline .ui-mode, .ui-mg, .ui-md, .ui-mg kbd)')].map((node) => {
@@ -299,7 +294,6 @@ describe('the quiet look in either theme', () => {
       ['outline-color', '0.12s'],
       ['background-color, border-color, box-shadow', '0.12s'],
       ['background-color', '0.12s']])
-    // Which of the three start a transition as the tool changes between two pins of different colours.
     await page.evaluate((tools) => window.pinList.list.replace(tools), [{ ...SUDOKU, style: null }, { ...LINE, style: null }])
     await useTool(page, SUDOKU)
     await page.evaluate(() => {

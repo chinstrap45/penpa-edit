@@ -15,11 +15,10 @@
     // Every tool used is kept, since a pinned one comes back here when unpinned.
     let entries = []
     let drawn = ''
-    // Whether Recent has listed a tool to switch to. Until then a list of the current tool alone is nothing to show; from
-    // then on the card stays while it lists anything, so it never vanishes under a click.
+    // Until a tool to switch to has been listed, the current tool alone is nothing to show; after that the card stays, so it never
+    // vanishes under a click.
     let hasOffered = false
 
-    // A tool a hold lends is not one the solver chose.
     function noteCurrentTool () {
       const current = engine.getTool()
       if (engine.getState().held || !toolOf(current)) {

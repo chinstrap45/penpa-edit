@@ -1,7 +1,5 @@
-// The UI driver on `solve.html`: a recording replays on the solve page through real mouse and keyboard, mode
-// changes through the Mode card (the recordings do, in `live/ui-replay-<k>.live.mjs`), and a planted wrong tool in
-// the Mode card fails it. The solve page is checked against the engine driver on Penpa+'s page, so a difference is the
-// new page's. A drag in Edge/X is also checked at a cell size the recordings were not made at.
+// The UI driver on `solve.html`; the recordings replay there in `live/ui-replay-<k>.live.mjs`. The solve page is checked against the engine driver
+// on Penpa+'s page, so a difference is the new page's.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
@@ -20,7 +18,7 @@ const SUDOKU_ID = 'value/audit-c7-alphabet-digit'
 // Drags from recordings made in Edge/X, on boards whose links open in that tool: `[num, x, y]` through cell centres and
 // edge midpoints in the recording's board units, then on to two corners, whose edge shows the board took the drag. At
 // the recording's 38 px the first part takes cells alone and draws nothing.
-// 95 px is the size whose pixels drew an extra edge on slitherlink (#622). 38 does not divide 63 in floats, so there the
+// 95 px is the size whose pixels drew an extra edge on slitherlink. 38 does not divide 63 in floats, so there the
 // tie also breaks if the wanted pick is made on the scaled point.
 const EDGE_DRAGS = [
   {

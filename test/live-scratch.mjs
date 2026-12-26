@@ -1,4 +1,3 @@
-// Every directory made here is removed when the test process exits.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { strict as assert } from 'node:assert'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,8 +13,6 @@ export const PINS = 'live/pins.live.mjs'
 // this one instead.
 export const { NODE_TEST_CONTEXT, ...ENV } = process.env
 
-// Runs `script --list ...args` in `dir`, the way both live runners take it, and returns what it printed one line each, with
-// what it said on stderr.
 export function listedBy (script, dir, ...args) {
   const out = spawnSync(process.execPath, [script, '--list', ...args], { cwd: dir, env: ENV, encoding: 'utf8' })
   assert.equal(out.status, 0, out.stderr)
@@ -35,7 +32,6 @@ export function tree (files) {
   return dir
 }
 
-// A git repo in a scratch directory with `files` committed as `base`, and the git runner for it.
 export function committedTree (files) {
   const dir = tree(files)
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })

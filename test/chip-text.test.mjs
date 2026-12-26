@@ -1,4 +1,3 @@
-// A tool's name and what its chip says beside it (docs/ui/tool-guide.js), run in Node with no page.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -39,7 +38,6 @@ describe('a tool\'s name', () => {
 })
 
 describe('a symbol named by its colour or weight alone', () => {
-  // Names as `engine.listTools()` gives them.
   const symbol = (submode, submodeName) => tool('symbol', submode, 'Shape', submodeName)
 
   it('names the shape first, and spells grey one way', () => {

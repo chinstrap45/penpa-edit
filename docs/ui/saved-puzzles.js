@@ -1,5 +1,4 @@
-// The Setter page's Saved puzzles (#727): a Puzzle menu item opening the list of kept puzzles, newest first, each opened or deleted, and the
-// message shown when keeping one failed or the oldest was dropped. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 

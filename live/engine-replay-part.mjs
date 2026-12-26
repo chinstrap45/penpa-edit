@@ -1,5 +1,4 @@
-// The engine driver's per-recording tests (`live/replay.live.mjs` holds the rest), split into REPLAY_PARTS files that
-// node's test workers run side by side: the recording at position `i` in the sorted ids belongs to part `i % REPLAY_PARTS`.
+// The engine driver's per-recording tests (`live/replay.live.mjs` holds the rest), split into REPLAY_PARTS files that node's test workers run side by side.
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
@@ -19,8 +18,7 @@ export async function assertPartFiles (stem, parts, call, idsOf, ids) {
   assert.deepEqual(taken.sort(), ids)
 }
 
-// The call every `engine-replay-<k>.live.mjs` makes: `fileUrl` is its `import.meta.url`, and `k` comes from its name, so a
-// file cannot replay another file's part.
+// The call every `engine-replay-<k>.live.mjs` makes: `k` comes from the file's name, so a file cannot replay another's part.
 export const REPLAY_CALL = 'await replayPart(import.meta.url)'
 
 export async function replayPart (fileUrl) {

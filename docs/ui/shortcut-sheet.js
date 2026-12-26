@@ -1,5 +1,4 @@
 // The Help sheet, which the bar's ? button and the `?` key open: its tips, the welcome, and every keyboard shortcut.
-// Its rows come from `window.uiKeys.describe`, which the files that own keys call, so no list is kept here.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -50,8 +49,8 @@
     button.setAttribute('data-button', 'help')
     window.shortcutSheet = { open, button }
 
-    // Answers `?` on the board, where Penpa+ would open a sheet of its own (or type a ? in Number mode), with any modifier (Ctrl
-    // and Alt lend one to a ? typed with AltGr, and Penpa+ ignores modifiers); a text field never gets here, so it types one.
+    // Penpa+ would open a sheet of its own on `?` (or type one in Number mode). Any modifier counts: AltGr types `?` with Ctrl and Alt,
+    // and Penpa+ ignores modifiers. A text field never gets here, so it types one.
     window.uiKeys.add((e) => {
       if (e.key !== SHEET_KEY) {
         return

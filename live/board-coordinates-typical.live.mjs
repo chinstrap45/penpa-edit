@@ -21,7 +21,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
 
   it('has its bands in place as the scroll and the zoom move them, before another frame', async () => {
     const { context, page } = await openZoomed()
-    // Read as the scroll event ends, before the next frame redraws the labels.
     const atScroll = await scrollThird(page, bandsInPage)
     assertBandsMatch(atScroll, await page.evaluate(bodyViewInPage), 'as the scroll event ends')
     const zoomOut = await page.getByRole('button', { name: 'Zoom out' }).elementHandle()
@@ -57,7 +56,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     const { context, page } = await openZoomed()
     await useTool(page, SELECT_TOOL)
     await scrollBoard(page, 0.5, 0.5)
-    // Scrolled back until a cell ends a few px short of the card's far side.
     const view = await page.evaluate(bodyViewInPage)
     const ends = Object.values((await readCells(page)).cells).map((c) => c[far]).filter((end) => end < view[far])
     await page.evaluate((by) => { document.querySelector('section[aria-label="Board"] .ui-body').scrollTop += by }, Math.max(...ends) - view[far] + 5)
@@ -201,7 +199,7 @@ describe('"Crop a blank border" (#502, #508)', () => {
 describe('Pick, a chosen cell as row 1, column 1 (#696, #698)', () => {
   const PICK_ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
   const withLetters = { ...PICK_ON, 'chinstrap-solve-coordinates-letters-v1': '1' }
-  // A 7 x 7 grid with a framed 5 x 5 inside it and a clue on its ring, so the ring is not cropped away.
+  // A clue on the ring, so the ring is not cropped away.
   const open = (options = {}, storage = PICK_ON) => openInsetBoard(browser(), { columns: 7, rows: 7, ring: 1, clue: true, ...options }, storage)
   const press = pressOf(cellOf(7))
   const texts = textsOf
@@ -210,7 +208,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696, #698)', () => {
     assert.deepEqual(await texts(page, 'column'), range(1, 5), 'the inner grid is numbered 1 to 5 before the pick')
     await startPick(page)
     await press(page, 4, 3)
-    // The framed 5 x 5 is rows and columns 1 to 5 of the 7 x 7: the pick at row 4, column 3 (from 0) is label 1.
     await settleTo(() => texts(page, 'column'), range(-2, 7), 'columns count from the picked column, the ring included')
     assert.deepEqual(await texts(page, 'row'), range(-3, 7), 'rows count from the picked row')
     await context.close()
@@ -227,7 +224,7 @@ describe('Pick, a chosen cell as row 1, column 1 (#696, #698)', () => {
 })
 
 describe('Pick range, the labelled cells (#697)', () => {
-  // Every label on every side, the inner grid's rule off, so the labels are the grid's own columns and rows.
+  // The inner grid's rule off, so the labels are the grid's own columns and rows.
   const RANGE_ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1', 'chinstrap-solve-number-grid-only-v1': 'all', [KEYS.sides]: '1' }
   const open = () => openInsetBoard(browser(), { columns: 12, rows: 9, ring: 0, clue: false }, RANGE_ON)
   const press = pressOf(cellOf(12))

@@ -1,6 +1,3 @@
-// Keyboard reach on `solve.html`: from a control, Tab reaches every top-bar and card control in one stable order, Enter
-// and Space press a focused card button, and the board's own keys still reach Penpa+. Real key presses; focus is read as the
-// page's `document.activeElement` (a Web Awesome control is its host element).
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { board, currentTool, openSolvePage, setTool, solveLinkOfImport, useBrowser, useTool } from './page.mjs'
@@ -15,9 +12,7 @@ const UNPINNED_TOOLS = [{ mode: 'sudoku', submode: '2' }, { mode: 'sudoku', subm
 const NORMAL_TOOL = { mode: 'sudoku', submode: '1' }
 const CORNER_TOOL = { mode: 'sudoku', submode: '2' }
 
-// Runs in the page. The visible, enabled controls of the top bar and the cards, in page order, kept on `window` so a later call
-// can say which of them has focus. The Mode card's tree and an open picker list answer their own arrow keys, so of the tree only
-// the row Tab stops on counts.
+// The Mode tree and an open picker list answer their own arrow keys, so of the tree only the row Tab stops on counts.
 function listControlsInPage () {
   const CONTROL = 'button, wa-button, input, a[href], [role=treeitem]'
   window.reachControls = [...document.querySelectorAll(`.ui-bar :is(${CONTROL}), .ui-card :is(${CONTROL})`)].filter((c) =>

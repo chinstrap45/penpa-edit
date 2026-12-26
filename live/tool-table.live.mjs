@@ -1,6 +1,4 @@
-// `engine.listTools()` lists from the tool table (`docs/js/tool_table.js`, #913): on every grid type it lists what
-// Penpa+'s own menus, as the page has hidden them for that grid, offer, and it reads no element to do it. Each of
-// `TABLE_PLANTS` (`live/plants.mjs`) turns one of its checks red.
+// Each of `TABLE_PLANTS` (`live/plants.mjs`) turns one of its checks red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { penpaBoardLinksInPage, penpaGridTypeInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'

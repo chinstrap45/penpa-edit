@@ -1,7 +1,5 @@
-// Dev, under /penpa-edit/dev/, keeps its own saved data (#888): it and prod share one origin, so on
-// dev every localStorage and sessionStorage key, cookie name, Web Lock name and IndexedDB database name (localforage's,
-// which holds Solve progress and Saved puzzles) gets PREFIX. On prod nothing changes. It runs before every other script,
-// so nothing holds the unprefixed stores.
+// Dev (/penpa-edit/dev/) shares prod's origin, so there every localStorage and sessionStorage key, cookie, Web Lock and
+// IndexedDB database name gets PREFIX. Must run before every other script, so none holds the unprefixed stores.
 (function () {
   'use strict'
 
@@ -15,7 +13,6 @@
     return
   }
 
-  // A Storage that sees only PREFIX's keys, under their names without it: by method, by property and by Object.keys.
   function scoped (store) {
     const own = (name) => PREFIX + name
     const names = () => Array.from({ length: store.length }, (_, i) => store.key(i))
@@ -69,7 +66,6 @@
     set: (text) => cookie.set.call(document, PREFIX + String(text).trimStart())
   })
 
-  // Each takes the name first.
   const prefixNameOf = (object, method) => {
     const native = object[method].bind(object)
     object[method] = (name, ...rest) => native(PREFIX + name, ...rest)

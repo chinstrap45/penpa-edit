@@ -1,5 +1,3 @@
-// The Mode card's "Draw on edges" control: it sets Penpa+'s Draw on Edges option, shows only for the tools the option
-// changes, opens with the link's value, and keeps a flip for the visit only, whatever index.html saved.
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 import { afterChange, board, DIGIT_CELL, newBoardSolveLink, openPenpa, openSolvePage, PENPA_ORIGIN, setTool, typeDigitInPage, useBrowser, withPage } from './page.mjs'
@@ -99,10 +97,9 @@ describe('the Draw on edges control', () => {
   })
 })
 
-// The header field that holds Draw on Edges.
 const DRAW_EDGES_FIELD = 19
 
-// Runs in the page: the link with the header's Draw on Edges field cut off, as links from before the field are.
+// The link with its header cut before Draw on Edges, as links from before that field are.
 function withoutDrawEdgesField ({ hash, field }) {
   let text = decrypt_data(/(?:^|&)p=([^&]*)/.exec(hash.slice(1))[1])
   for (let i = COMPRESS_SUB.length - 1; i >= 0; i--) text = text.split(COMPRESS_SUB[i][1]).join(COMPRESS_SUB[i][0])
@@ -113,7 +110,6 @@ function withoutDrawEdgesField ({ hash, field }) {
   return '#m=solve&p=' + encrypt_data(out)
 }
 
-// The Draw on Edges value in the page's saved progress text: true, false, or null when nothing is saved or the text has no field.
 const storedDrawEdges = (page, link) => page.evaluate(async ({ field, puzzle }) => {
   const hash = PenpaProgress.getHash(puzzle)
   // solve.html keeps an entry of its own; index.html's is the text itself.
@@ -127,7 +123,6 @@ describe('the Draw on edges value index.html saved', () => {
   const contexts = []
   after(async () => { await Promise.all(contexts.map((context) => context.close())) })
 
-  // Opens `link` on index.html, flips Draw on Edges with its button, makes a move so the autosave writes, then opens the link on solve.html.
   async function solveAfterIndexFlip (link) {
     const { context, page } = await openPenpa(browser(), link, { served: true })
     contexts.push(context)

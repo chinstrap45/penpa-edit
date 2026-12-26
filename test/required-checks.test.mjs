@@ -1,5 +1,5 @@
-// The ruleset that makes the safety-net checks required on dev (`.github/scripts/require-checks.sh`), read
-// from its dry run: it requires exactly CI's jobs. Applying it is Chris's, once.
+// The ruleset that makes the safety-net checks required on dev (`.github/scripts/require-checks.sh`), read from its dry run.
+// Applying it is Chris's, once.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -10,15 +10,12 @@ const path = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url))
 const ruleset = JSON.parse(execFileSync('bash', [path('.github/scripts/require-checks.sh'), '--dry-run'], { encoding: 'utf8' }))
 const required = ruleset.rules.find((r) => r.type === 'required_status_checks').parameters.required_status_checks.map((c) => c.context).sort()
 
-// The job ids under `jobs:` in a workflow file, each a check context of its own, less each part another job `needs`:
-// the job that waits on its parts is the check.
 function checkIds (file) {
   const jobs = readFileSync(path(file), 'utf8').split(/^jobs:\n/m)[1]
   const parts = [...jobs.matchAll(/^ {4}needs: \[([\w, -]+)\]$/gm)].flatMap((m) => m[1].split(/,\s*/))
   return [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]).filter((id) => !parts.includes(id)).sort()
 }
 
-// The text of ci.yml's job `<id>`, up to the next job.
 const ciJob = (id) => readFileSync(path('.github/workflows/ci.yml'), 'utf8').match(new RegExp(`^ {2}${id}:\n[\\s\\S]*?(?=^ {2}[\\w#-]|(?![\\s\\S]))`, 'm'))?.[0] ?? ''
 
 describe('the dev ruleset', () => {

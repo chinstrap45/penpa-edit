@@ -13,8 +13,7 @@ describe('stale 1/4 selection', () => {
   before(async () => { opened = await openPenpa(browser()) })
   after(async () => { await opened?.context.close() })
 
-  // Presses a cell's own index in Number 1/4, then runs `leave` in the page; returns the selection's non-point indices
-  // before and after it. A `draw_selection` TypeError fails the test through `useBrowser`.
+  // Returns the selection's non-point indices after `leave`. A `draw_selection` TypeError fails the test through `useBrowser`.
   async function staleAfter (leave) {
     const { page } = opened
     await page.evaluate((u) => import_url(u), SUDOKU)

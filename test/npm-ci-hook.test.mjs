@@ -1,6 +1,3 @@
-// The PreToolUse hook that refuses `npm ci` while `node_modules` is a symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`),
-// spawned with the JSON Claude Code sends it on real scratch directories, and its registration in `.claude/settings.json`.
-// Why: workers link the primary checkout's `node_modules`, and `npm ci` through the link empties the primary's.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
@@ -14,7 +11,6 @@ const HOOK = fileURLToPath(new URL(`../${HOOK_PATH}`, import.meta.url))
 const ROOT = mkdtempSync(join(tmpdir(), 'npm-ci-hook-'))
 after(() => rmSync(ROOT, { recursive: true, force: true }))
 
-// Three directories: `linked` holds a symlinked node_modules, `real` a real one, `bare` none.
 const real = join(ROOT, 'real')
 const linked = join(ROOT, 'linked')
 const bare = join(ROOT, 'bare')
@@ -24,7 +20,6 @@ mkdirSync(linked)
 symlinkSync(join(ROOT, 'primary/node_modules'), join(linked, 'node_modules'))
 mkdirSync(bare)
 
-// The hook's decision and reason as Claude Code reads its output (no output means allow); `stdin` replaces the call's JSON.
 function decide (command, cwd, { stdin } = {}) {
   const { status, stdout, stderr } = spawnSync('node', [HOOK], {
     input: stdin ?? JSON.stringify({ hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } }),

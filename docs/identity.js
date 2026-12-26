@@ -1,7 +1,6 @@
 // The popup titles and the name the pages speak in, and the mark of the dev copy (#892): "(dev)" in the title and a strip linking
 // the same address on prod.
 const Identity = {
-  // The site's name, as its pages say it
   appOwner: 'Penpa (chinstrap45 fork)',
   // For dismissing popups
   okButtonText: 'OK',
@@ -16,7 +15,6 @@ const Identity = {
 
   incorrectMessage: 'Keep trying.',
 
-  // What dev says about itself (#892)
   devTitleSuffix: ' (dev)',
   devStripText: 'This is dev, for testing.',
   devStripLinkText: 'Open this page on prod',
@@ -42,8 +40,6 @@ const Identity = {
   }
 })()
 
-// Dev (dev_storage.js's check) says so (#892): its title ends with the suffix and a strip
-// at the top links the same address on prod.
 ;(function () {
   if (!window.devStorage.isDev) {
     return
@@ -85,7 +81,7 @@ const Identity = {
   strip.setAttribute('role', 'note')
   const link = document.createElement('a')
   link.textContent = Identity.devStripLinkText
-  // A page rewrites its own address (a loaded link, the review page's picks), so the link is read again as it is reached.
+  // A page rewrites its own address, so the link is set again as it is reached.
   const pointAtProd = () => { link.href = location.href.replace(window.devStorage.devPath, window.devStorage.prodPath) }
   pointAtProd()
   for (const type of ['pointerover', 'pointerdown', 'focus']) {
@@ -103,7 +99,7 @@ const Identity = {
   chip.textContent = Identity.devChipText
   chip.setAttribute('aria-label', Identity.devChipLabel)
 
-  // The collapsed state is a fork setting; index.html and gallery.html load no settings store, so there it lasts until the page does.
+  // gallery.html loads no settings store, so there the collapsed state lasts only until the page does.
   const COLLAPSED = 'devStripCollapsed'
   const root = document.documentElement
   const collapse = (collapsed) => {
@@ -114,7 +110,6 @@ const Identity = {
   close.addEventListener('click', () => collapse(true))
   chip.addEventListener('click', () => collapse(false))
 
-  // This script can run before the body is parsed.
   const addStrip = () => document.body.prepend(strip, chip)
   if (document.body) {
     addStrip()

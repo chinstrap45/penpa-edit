@@ -1,6 +1,5 @@
-// Upstream's puzz.link import snapshots, run once in headless Chromium over file://. The puzzle list and the
-// snapshot's shape are upstream's (`test/public/puzz_link_parser.js`), read from that file so an upstream merge that
-// adds a puzzle adds its test here. A snapshot is never written: a missing file fails its test.
+// The puzzle list and the snapshot's shape are upstream's (`test/public/puzz_link_parser.js`), read from that file so an upstream
+// merge that adds a puzzle adds its test here. A snapshot is never written: a missing file fails its test.
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { before, describe, it } from 'node:test'

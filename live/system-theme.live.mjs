@@ -1,5 +1,4 @@
-// The third theme choice, "Same as my system", which is what a page with no saved theme has (#642). The loading screen's
-// first frames are `solve-loading.live.mjs`'s.
+// The loading screen's first frames are `solve-loading.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, afterChange, animationsDone, closeSettings, DESK_SIZE, openPastePage, openPenpa, openSettings, openSolvePage, showSection, THEME_KEY, useBrowser, waitForDesk, saveSetting } from './page.mjs'
@@ -24,7 +23,6 @@ async function open (t, system, saved) {
   return page
 }
 
-// The theme the desk is drawn in and the one Penpa+ draws the board in.
 const shown = (page) => page.evaluate(() => ({
   desk: document.documentElement.classList.contains('wa-dark') ? 'dark' : 'light',
   board: engine.getSettings().theme
@@ -114,7 +112,6 @@ describe('the theme "Same as my system"', () => {
   })
 })
 
-// Runs in the page, on the Theme field's host: how much of its shown choice does not fit.
 function cutOffInPage (host) {
   const input = host.shadowRoot.querySelector('[part~="display-input"]')
   return { shown: input.value, cut: Math.max(0, input.scrollWidth - input.clientWidth) }

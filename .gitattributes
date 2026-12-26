@@ -1,8 +1,6 @@
-# Files we own, one line each: the record of what is ours (a comment here or the file's header explains one that needs it). The
-# lint reads this file for its scope, and a hand merge of upstream keeps our
-# side of one that both sides changed. A directory needs "/**",
-# since a trailing-slash pattern sets no attribute on the files inside it. A root file takes a leading "/", or a file
-# of that name in any directory (and, with core.ignorecase, docs/agents.md for AGENTS.md) would match too.
+# The files we own, one line each. The lint reads this file for its scope, and a hand merge of upstream keeps our side of these.
+# A directory needs "/**": a trailing-slash pattern sets no attribute on the files inside it. A root file takes a leading "/", or a
+# file of that name in any directory (and, with core.ignorecase, docs/agents.md for AGENTS.md) would match too.
 /.gitattributes merge=ours
 /AGENTS.md merge=ours
 /CLAUDE.md merge=ours

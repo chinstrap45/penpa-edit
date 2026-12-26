@@ -1,5 +1,4 @@
-// The puzzles a UI fuzz list runs on: tier C's, each opened by the link its kept recording was made on, and Akari.
-// A list names its puzzle, so a replay opens the same one. Not a check itself.
+// Tier C's puzzles, each opened by the link its kept recording was made on, and Akari. Not a check itself.
 import { AKARI_SOLVE } from '../page.mjs'
 import { readRecording } from '../recordings.mjs'
 import { TIER_C_FOLDER } from '../tier-c.mjs'

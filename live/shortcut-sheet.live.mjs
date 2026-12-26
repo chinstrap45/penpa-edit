@@ -1,6 +1,3 @@
-// The Help sheet of `solve.html`, with every keyboard shortcut: `?`, the bar's ? button or Settings → Keyboard opens it, Escape closes it and hands the keyboard back,
-// its Z X C V B N row says whether the setting is on, and each group's keys do what the sheet says. Real key presses; the sheet is
-// read by role and accessible name, the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings, SITE_NAME, barButton } from './page.mjs'

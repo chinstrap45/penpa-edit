@@ -1,6 +1,5 @@
-// The top bar's Board coordinates button and its menu: a click on the button toggles the labels, and the corner arrow, a right-click or
-// a hold opens the menu: Show; Sides; Colour; Size; Row 1, column 1 (Pick, Reset); Labelled cells (Pick range, Reset); More settings. The menu is a wa-dropdown, as the Cards menu is, but with controls in place of items,
-// so every way of opening it is ours. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// The menu is a wa-dropdown with controls in place of items, so every way of opening it is ours.
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
@@ -60,7 +59,7 @@
     const origin = groupRow('Row 1, column 1', pick, reset)
     origin.classList.add('ui-coordinates-picks')
 
-    // The range's buttons are named apart (Pick range, Reset range) for assistive tech, since the row above has a Pick and a Reset.
+    // Named apart for assistive tech: the row above has a Pick and a Reset.
     const pickRange = action('Pick range')
     const resetRangeButton = action('Reset', { 'aria-label': 'Reset range' })
     const labelled = groupRow('Labelled cells', pickRange, resetRangeButton)
@@ -83,7 +82,6 @@
       slider.value = String(getLook('size'))
       readout.textContent = `${slider.value} px`
       swatch.value = pickerColour('ink')
-      // The swatch says which value is in effect, as Settings' field does.
       swatch.title = `Colour: ${lookStateName('ink')}. The default colour is set in More settings.`
       // The picks and their Resets say why they are off, under the rows and on each button.
       const refusal = pickRefusal()
@@ -104,8 +102,8 @@
       toggle.node.classList.toggle('is-on', on)
     }
 
-    // A hold that opened the menu and is released on the button also ends in a click, which is not a press on the button. Released anywhere
-    // else it brings no click, so the flag is cleared once the release's own click, if any, has gone by.
+    // A hold released on the button still ends in a click, which must not toggle. Released elsewhere it brings none, so the flag
+    // clears after the release's own click, if any.
     let held = false
     let holdTimer = null
     let lastPressWasOnBoard = false
@@ -149,7 +147,7 @@
         openMenu(true)
       }
     })
-    // The arrow's own click toggles the menu (Web Awesome's trigger rule); a key press on it, which clicks with no pointer, also takes the focus in.
+    // Web Awesome toggles the menu on the arrow's click; a key press (detail 0) also takes the focus in.
     arrow.addEventListener('click', (e) => {
       if (!menu.open) {
         showMenu()
@@ -173,7 +171,6 @@
       showMenu()
     }
 
-    // Each step draws and refits; the value is saved when the drag ends (a key's step ends at once, so it saves at once).
     slider.addEventListener('input', () => {
       const px = Number(slider.value)
       readout.textContent = `${px} px`
@@ -213,7 +210,6 @@
       window.uiSettings.open({ section: SETTINGS_SECTION, show: SETTINGS_SWITCH })
     })
 
-    // Up and Down move between the controls, and Left and Right between the chips of one row; on the slider Left and Right step it.
     panel.addEventListener('keydown', (e) => {
       const all = controls()
       const from = e.composedPath().find((node) => all.includes(node))
@@ -228,7 +224,7 @@
       ;(sideways || all[(all.indexOf(from) + vertical + all.length) % all.length]).focus()
     })
 
-    // A lost focus closes it: a focus that moves to something outside, not a blur to the page, which the slider's release is.
+    // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.
     menu.addEventListener('focusout', (e) => {
       if (e.relatedTarget && !menu.contains(e.relatedTarget)) {
         menu.open = false

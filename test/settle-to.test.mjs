@@ -1,4 +1,3 @@
-// `settleTo` waits for a value and asserts it arrived, and `steady` for two reads of a page to agree.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'

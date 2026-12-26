@@ -1,9 +1,7 @@
-// `npm run recordings:approve -- <id> ...`: replays each named recording on this checkout, prints what changes in
-// its `<id>.expected.json` in plain words, then writes the file. Named ids only, each a recording's id as
-// `live/replay.mjs` names it: there is no "update all", so a glob, a folder or an unknown id is refused before
-// anything runs. A replay that does not end on the recording's final board writes nothing and fails. Run by the
-// controller for the ids its ticket listed, or by Chris; implement-lane workers are denied it
-// (`.claude/hooks/deny-recording-writes.mjs`). Not a check itself, so `live/**/*.live.mjs` skips it.
+// `npm run recordings:approve -- <id> ...`: replays each named recording on this checkout, prints what changes in its
+// `<id>.expected.json` in plain words, then writes the file. There is no "update all": a glob, a folder or an unknown id is refused
+// before anything runs, and a replay that does not end on the recording's final board writes nothing and fails. Run by the controller
+// for the ids its ticket listed, or by Chris; implement-lane workers are denied it (`.claude/hooks/deny-recording-writes.mjs`).
 import { chromium } from 'playwright'
 import { expectedDiff } from './expected-diff.mjs'
 import { expectedFile, listRecordings, readRecording } from './recordings.mjs'

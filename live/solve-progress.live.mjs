@@ -1,5 +1,3 @@
-// The solve page's progress (#790): an entry of its own, `{ link, history }`, which a reload opens with its undo and redo, a Penpa+ entry
-// it opens from when it has none, and Clear progress removing both.
 /* global HISTORY_CHUNK_PREFIX, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -57,7 +55,6 @@ describe('solve progress across a reload', () => {
     await page.evaluate(shadeInPage, SHADED)
     await typeDigit(page, OTHER_CELL, '8')
     await page.evaluate(() => { engine.undo(); engine.undo(); engine.redo() })
-    // Redoes to the end, undoes to the start, then returns to where it began.
     const walkAll = async () => {
       const redone = await walk(page, 'redo')
       const undone = await walk(page, 'undo')

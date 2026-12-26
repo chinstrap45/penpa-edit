@@ -1,6 +1,3 @@
-// The cards' heights on solve.html's docked desk: Mode and Mouse are sized for the tallest of the pinned tools and the
-// current tool, so stepping through the pins never changes their height, and the bottom card of each side column ends at
-// the Board's bottom. Read through the cards' bounding boxes and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'

@@ -1,4 +1,3 @@
-// The script the nightly workflows file their issues with.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'

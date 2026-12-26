@@ -1,6 +1,5 @@
-// `.gitattributes` is the record of what is ours, and the lint's scope: a line dropped from it shrinks the lint in
-// silence. Upstream's file list is read from the `upstream/master` ref, which CI's `unit` job fetches (`git fetch
-// --depth=1`, ci.yml) and a clone has as a remote.
+// `.gitattributes` is the record of what is ours, and the lint's scope: a line dropped from it shrinks the lint in silence.
+// Upstream's file list is read from the `upstream/master` ref, which CI's `unit` job fetches (ci.yml) and a clone has as a remote.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -12,9 +11,7 @@ import { describe, it } from 'node:test'
 const git = (dir, ...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
-// `.gitattributes` is the record of what is ours: each `<pattern> merge=ours` line is one owned path. A directory (`dir/**`)
-// becomes `dir/`, and it is probed by a made-up file name in it. Read from that file, these tests check only that each
-// pattern matches what it names; the two below it check the file against sources of their own.
+// Each `<pattern> merge=ours` line is one owned path. A directory (`dir/**`) becomes `dir/`, and is probed by a made-up file name in it.
 const OWNED_PATHS = readFileSync(join(REPO_ROOT, '.gitattributes'), 'utf8').split('\n')
   .filter((line) => line.endsWith(' merge=ours'))
   .map((line) => line.slice(0, -' merge=ours'.length).replace(/^\//, '').replace(/\*\*$/, ''))

@@ -1,11 +1,7 @@
-// PreToolUse hook: an implement-lane worker cannot write the recordings directory, so a worker whose replay goes red can
-// only change code or stop and report; the controller, or Chris, runs `npm run recordings:approve` after reading the
-// diff. A worker is a session whose project is a workspace under `.claude/worktrees/`, or a call whose `cwd` is under one: a
-// subagent's call carries its worktree as `cwd` and the primary checkout as the project (#1012). Bash is read for the common
-// write forms aimed at it (a redirection, `tee`, `cp`, `rm`, `sed -i`, a `git checkout` or `git restore`
-// of it or a directory above it), following `cd`, and for a run of the approve command; anything subtler, such as a
-// script that writes the files itself, is not seen, and CI's expected-file gate still fails the change. The generator
-// and the test runs, which write recordings as their job, are allowed. A call the hook cannot read is denied.
+// PreToolUse hook: denies an implement-lane worker's writes to the recordings directory (REASON). A worker is a session whose
+// project is under `.claude/worktrees/`, or a call whose `cwd` is: a subagent's call carries its worktree as `cwd` and the primary
+// checkout as the project. Only the common Bash write forms are read: a script that writes the files itself is not seen, and CI's
+// expected-file gate still fails that change. The generator and the test runs, which write recordings as their job, are allowed.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { RECORDINGS_DIR } from '../../live/recordings.mjs'
@@ -18,7 +14,7 @@ const WRITERS = new Set(['cp', 'mv', 'rm', 'touch', 'truncate', 'ln', 'install',
 const GIT_WRITERS = new Set(['checkout', 'restore', 'rm', 'mv'])
 // The workspace a directory is in, if it is in one.
 const workspaceOf = (dir) => dir?.match(/^.*?\/\.claude\/worktrees\/[^/]+/)?.[0]
-// Whether `path` is under the recordings directory, or, when `above` is set, a directory that holds it.
+// `above`: also true for a directory that holds the recordings.
 function touches (cwd, recordings, path, above = false) {
   const at = resolve(cwd, path)
   return `${at}/`.includes(`/${RECORDINGS_DIR}`) || (above && `${recordings}/`.startsWith(`${at}/`))

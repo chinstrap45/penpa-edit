@@ -8,7 +8,6 @@ const browser = useBrowser()
 
 const FORK_ADDRESS = 'https://chinstrap45.github.io/penpa-edit/'
 const PAGES = [['index.html', { solve: false }], ['solve.html', { solve: true }]]
-// What each page names itself: its own address and title (#954); index.html keeps the site root's.
 const SELF = { 'index.html': [FORK_ADDRESS, SITE_NAME], 'solve.html': [`${FORK_ADDRESS}solve.html`, SITE_NAME], 'edit.html': [`${FORK_ADDRESS}edit.html`, `Setter - ${SITE_NAME}`] }
 
 function headIdentity () {

@@ -1,6 +1,6 @@
 // caneff: saves a solve's progress after each change, edit or tool, because Penpa+'s own save as the page unloads is not awaited.
 
-// The Puzzle layers a history holds the stacks of: the ones general.js's largest_undo_group reads.
+// The layers general.js's largest_undo_group reads.
 const HISTORY_LAYERS = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
 
 // Puts back stacks kept as plain data, `{ layer: { stack: entries } }`, apart from the puzzle's link.
@@ -181,7 +181,7 @@ const HistoryStore = (function () {
   }
 })()
 
-// A solve's saved link, the text Penpa+'s own save stores.
+// The text Penpa+'s own save stores.
 const savedSolveLink = () => pu.maketext_duplicate() + '&l=solvedup'
 
 // The solve page's progress, `{ link, history }` (HistoryStore) under a key of ours: Penpa+'s own entry, the link alone, drops redo, and a link that
@@ -190,7 +190,6 @@ const savedSolveLink = () => pu.maketext_duplicate() + '&l=solvedup'
 const SolveProgress = {
   stacks: ['command_undo', 'command_redo', 'command_replay'],
   key: (hash) => `chinstrap-solve-progress-v1:${hash}`,
-  // Null when there is none.
   async read (hash) {
     return (await PenpaProgress.canSaveProgress()) ? HistoryStore.read(this.key(hash)) : null
   },
@@ -213,12 +212,12 @@ const SolveProgress = {
   }
 }
 
-// The key a puzzle seen solved is marked under in localStorage, per original puzzle id.
+// Keyed on the original puzzle id.
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js reads
 const solvedMarkKey = (puzzleId) => `chinstrap-solved-v1-${puzzleId}`
 
-// A thumbnail of the open puzzle's board, a data URL. Its longer side is BOARD_THUMB_PX px at up to 2 device px each, twice the 48px box
-// desk.css shows it in, so it stays sharp. Penpa+ fills its canvas white in both themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
+// Twice the 48px box desk.css shows it in, at up to 2 device px each, so it stays sharp. Penpa+ fills its canvas white in both
+// themes. A browser that cannot encode WebP gives a PNG from `toDataURL`.
 const BOARD_THUMB_PX = 96
 function boardThumbnail () {
   const board = pu.canvas
@@ -232,7 +231,6 @@ function boardThumbnail () {
   return small.toDataURL('image/webp')
 }
 
-// The thumbnail under `key`, or null when there is none. Rejects when it cannot be read or what is stored is not an image.
 async function readThumbnailAt (key) {
   const stored = await localforage.getItem(key)
   if (stored !== null && !String(stored).startsWith('data:image/')) {
@@ -294,10 +292,10 @@ function keepThumbnailNow () {
   return thumbnailWritten
 }
 
-// The Paste page's Unsolved puzzles (#611): the index of the puzzles this browser holds solve progress for, newest first, under keys of the
-// fork's own. Each save of a solve's progress keeps `{ hash, data, title, author, changed, puzzleId }`: `hash` is the progress's, `data` the
-// address data the page opened on (query and `#`), and `puzzleId` the original puzzle id its solved mark is kept under. A thumbnail is kept
-// under a key of its own. The index lists at most UNSOLVED_LIMIT; the 101st drops the oldest from the list only.
+// The Paste page's Unsolved puzzles: the index of the puzzles this browser holds solve progress for, newest first. An entry is
+// `{ hash, data, title, author, changed, puzzleId }`: `hash` is the progress's, `data` the address data the page opened on
+// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under. Past UNSOLVED_LIMIT the oldest leaves the
+// list only: its progress stays.
 const UNSOLVED_LIMIT = 100
 const UNSOLVED_INDEX_KEY = 'chinstrap-unsolved-v1'
 // Holds the hash, so Penpa+'s Clear all (which removes every key with "penpa") removes the thumbnail with the progress.
@@ -313,7 +311,7 @@ const UnsolvedPuzzles = (function () {
     return done
   }
 
-  // A stored value that is not a list is damaged: saving starts a new list over it, and showing the list reports it (`strict`).
+  // `strict` is for showing the list, which reports a damaged one; saving starts a new list over it.
   async function readIndex ({ strict = false } = {}) {
     const stored = await localforage.getItem(UNSOLVED_INDEX_KEY)
     if (stored !== null && !Array.isArray(stored)) {
@@ -341,7 +339,6 @@ const UnsolvedPuzzles = (function () {
       keepThumbnailLater(UNSOLVED_THUMB_KEY(hash), () => !isSolved(puzzleId))
     },
 
-    // Keeps the open puzzle as the newest entry; a puzzle seen solved is left out.
     keep (hash) {
       const { title, author } = engine.getInfo()
       const entry = { hash, data: OPENED_DATA, title: title.trim(), author: author.trim(), changed: Date.now(), puzzleId: engine.getOriginalPuzzleId() }
@@ -358,8 +355,7 @@ const UnsolvedPuzzles = (function () {
       })
     },
 
-    // The entries to show, newest first: those whose progress is still stored (Penpa+'s Clear all removes the progress, not our index) and
-    // whose puzzle was not seen solved.
+    // Penpa+'s Clear all removes the progress, not our index, so entries without stored progress are left out.
     async list () {
       if (!(await PenpaProgress.canSaveProgress())) {
         return []
@@ -408,9 +404,9 @@ const UnsolvedPuzzles = (function () {
 // Whether this page keeps progress at all.
 const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle && pu.mmode === 'solve' && !pu.replay)
 
-// Resolves false, saving no progress, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
-// does not wait for its write, so this repeats its conditions and its stored text and awaits the write.
-// MVP gap: a second copy of PenpaProgress.save's conditions, until the engine API owns saving.
+// Resolves false, saving no progress, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry.
+// MVP gap: PenpaProgress.save does not wait for its write, so this is a second copy of its conditions and stored text that
+// awaits the write, until the engine API owns saving.
 async function saveProgressNow () {
   if (!progressWanted()) {
     return false
@@ -466,10 +462,9 @@ function onLeave (act) {
   })
 }
 
-// A save follows each call kind the PuzzleCalls hook reports (tool_calls.js): an edit (`record`), an undo or redo, a restart (`reset_board`, which
-// clears the log without calling `record`) and a tool change, alone or inside a press. The tool and its orientation are part of the saved text,
-// and a reload restores them only from a save made after they changed. The save waits one task so the change's own call has finished, and
-// several changes in that task make one save.
+// A restart (`reset_board`) clears the log without calling `record`, so it is its own kind. A tool change saves too: the tool
+// and its orientation are part of the saved text. The save waits one task, so the change's own call has finished and several
+// changes make one save.
 const AUTOSAVE_KINDS = ['edit', 'undo', 'restart', 'tool']
 function startProgressAutosave () {
   let saveQueued = false

@@ -1,15 +1,12 @@
-// Picking blurs the field, which is how focus returns to the board: nothing else on the page takes keys.
+// Picking blurs the field, which hands the keys back to the board.
 (function () {
   'use strict'
 
   const { el } = window.uiKit
 
-  // `groups()` gives the groups in display order as `{ title, entries }`, an entry being `{ key, haystack, attrs? }` with a `key`
-  // that is stable between calls and a lowercase `haystack` the typed words are looked for in. `renderEntry(entry)` gives the
-  // nodes inside an entry's option, and `rowButtons(entry)` the buttons beside it (none when absent). The
-  // field is empty while the list is closed. `onPick(entry)` is a pick; `onKey(e, entry)` may answer a key for the highlighted
-  // entry (`entry` is undefined when none is) and returns true when it did. `onClose()` runs each time the list closes. The list is as wide
-  // as the element `listSpan()` returns, the field when absent.
+  // `groups()` gives `{ title, entries }` in display order; an entry is `{ key, haystack, attrs? }`, its `key` stable between calls and
+  // its `haystack` lowercase. `rowButtons(entry)` gives the buttons beside an option. `onKey(e, entry)` returns true when it answered
+  // the key (`entry` is undefined when none is highlighted). The list is as wide as the element `listSpan()` returns, the field when absent.
   function createCombobox ({ idPrefix, label, listLabel, placeholder, noMatch, groups, renderEntry, rowButtons, onPick, onKey, onClose, listSpan }) {
     const listId = `${idPrefix}-listbox`
     const input = el('input', {
@@ -24,8 +21,7 @@
       class: 'ui-search',
       placeholder
     })
-    // Out of the Tab order: Chromium makes a scrolling list a Tab stop, and Tab into it leaves the field, which hides the list
-    // and drops focus to the page.
+    // tabindex -1: Chromium makes a scrolling list a Tab stop, and Tab into it would leave the field and hide the list.
     const list = el('div', { role: 'listbox', id: listId, 'aria-label': listLabel, class: 'ui-list', tabindex: '-1', hidden: '' })
     const node = el('div', { class: 'ui-picker' }, [input, list])
     window.floatList(input, list, listSpan)

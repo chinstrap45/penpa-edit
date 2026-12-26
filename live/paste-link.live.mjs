@@ -1,5 +1,3 @@
-// A bare `solve.html` (no puzzle data) asks for a Penpa+ link, or a puzz.link, pzv.jp or pzprxs link (#648), and opens `solve.html` on that link's puzzle data, from its `?` or its `#`.
-// The box is read by role and accessible name; the board it opens is read through `engine`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, DIGIT_CELL, openPenpa, openSolvePage, setTool, typedDigits, useBrowser, SITE_NAME, saveSetting, sourceInPage } from './page.mjs'
@@ -198,7 +196,6 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
   const sourceOf = (page) => page.evaluate(sourceInPage)
   const solveLinkOf = (page) => page.evaluate(() => location.hash)
 
-  // Types a 7 in the board's middle cell and saves the progress.
   async function typeSevenAndSave (page) {
     await setTool(page, { mode: 'number', submode: '1' })
     await clickCell(page, DIGIT_CELL)
@@ -328,7 +325,6 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
         assert.equal(await own.getAttribute('target'), '_blank')
       }
       assert.equal(await bare.page.evaluate(() => location.hash), '')
-      // The box takes the next paste.
       await pasteLink(bare, NURIKABE)
       assert.equal(await bare.page.evaluate(() => engine.getInfo().title), 'Nurikabe 5×5')
     })

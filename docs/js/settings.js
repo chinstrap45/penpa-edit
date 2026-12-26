@@ -1,4 +1,3 @@
-/* Penpa+'s settings. */
 /* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans, tinycolor, Color, PenpaText */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). The engine's files touch
@@ -31,7 +30,7 @@ const STAR_DOTS_HIGH = 1
 const STAR_DOTS_LOW = 2
 const STAR_DOTS_DISABLED = 3
 /* eslint-enable no-unused-vars */
-const CONFLICT_OFF_ALL = 3 // caneff: the one conflict_detection value that is saved
+const CONFLICT_OFF_ALL = 3
 
 /**
  * Helper that attempts to parse the value as a boolean flag (true/false) to make the settings
@@ -321,9 +320,9 @@ const UserSettings = {
     return this._gridtype
   },
 
-  // caneff: the Tab set this browser's user chose, which the settings keep; a link's own set is not one (#920)
+  // caneff: the Tab set this browser's user chose, which the settings keep; a link's own set is not one
   chosen_tab_set: [],
-  // caneff: the Tab set is the open puzzle's, on Puzzle (#920); this name reads and writes it there.
+  // caneff: the Tab set is the open puzzle's, on Puzzle.
   set tab_settings (newValue) {
     pu.tab_set = newValue || []
   },
@@ -416,7 +415,7 @@ const UserSettings = {
 
   _shorten_links: false,
   set shorten_links (newValue) {
-    this._shorten_links = parseBooleanish(newValue) // caneff: upstream PR 229 parsed the value but never stored it
+    this._shorten_links = parseBooleanish(newValue)
     setControl('shorten_links_dropdown', 'value', this._shorten_links ? 1 : 0)
     setControl('auto_shorten_chk', 'checked', this._shorten_links ? 'checked' : null)
     this.attemptSave('shorten_links')
@@ -438,7 +437,7 @@ const UserSettings = {
     this._warn_long_links = parseBooleanish(newValue)
     setControl('warn_long_links_dropdown', 'value', this._warn_long_links ? 1 : 0)
     setControl('warn_long_links_chk', 'checked', this._warn_long_links ? 'checked' : null)
-    this.attemptSave('warn_long_links') // caneff: upstream PR 229 never saved this setting, so OFF was lost on reload
+    this.attemptSave('warn_long_links')
   },
   get warn_long_links () {
     return this._warn_long_links
@@ -527,26 +526,26 @@ const UserSettings = {
     }
   },
 
-  // caneff: the one save path, into the fork's settings store (#914). One setting at a time, so another tab's choices stay.
+  // caneff: one setting at a time, so another tab's choices stay.
   save: function (name) {
     const store = settingsStore.read()
     if ([...this.can_save, 'shortcuts_enabled'].includes(name)) {
       // "Off for this puzzle" lasts no longer than the puzzle, so only "off for all" is kept.
       store.settings[name] = name === 'conflict_detection' && this[name] !== CONFLICT_OFF_ALL ? undefined : this[name]
     }
-    // As Penpa+ does, the open puzzle's grid type, cell size and Tab set go with every save.
+    // As Penpa+ does, the open puzzle's grid type and cell size go with every save.
     if (this._settingsLoaded) {
       this.gridtype_size.forEach((setting) => {
         store.settings[setting] = this[setting]
       })
-      // caneff: the set chosen here, not the open link's (#920)
+      // caneff: the set chosen here, not the open link's
       store.settings.tab_settings = this.chosen_tab_set
     }
     settingsStore.write(store)
   },
 
   loadFromCookies: function (load = 'others') {
-    // caneff: upstream's name; the values come from the settings store (#914).
+    // caneff: upstream's name; the values come from the settings store.
     const saved = settingsStore.read().settings
     const restore = function (setting) {
       if (saved[setting] !== undefined) {

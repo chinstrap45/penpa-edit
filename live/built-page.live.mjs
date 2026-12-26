@@ -1,6 +1,3 @@
-// The engine on a page built without Penpa+'s controls (#923): the keys and link fields it used to read off a control
-// now come from the tool table and the puzzle. Driven on the built pages with real keys. Each of `BUILT_PAGE_PLANTS`
-// (`live/plants.mjs`) turns one of the checks red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {

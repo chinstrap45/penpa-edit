@@ -1,4 +1,3 @@
-// The two locators page.mjs gives a screenshot script for a Web Awesome dialog's text fields and footer buttons.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { footerButton, openPenpa, openSettings, showSection, useBrowser, waInput, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'

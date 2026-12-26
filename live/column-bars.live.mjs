@@ -1,5 +1,3 @@
-// The bars between `solve.html`'s side columns and its Board: dragged or moved with the arrow keys, the width kept, and
-// what a narrow window does with it. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
@@ -13,14 +11,12 @@ const DESKTOP = { width: 1920, height: 1000 }
 const LAPTOP_NARROW = { width: 1280, height: 800 }
 // Narrower than `DESKTOP` by less than one side column widened to `WIDE_COLUMN_PX` can give.
 const MIDDLE = { width: 1700, height: 950 }
-// Chris's laptop window and two smaller ones, all narrower than `SAVED_AT`.
 const SAVED_AT = { width: 1920, height: 950 }
 const LAPTOP_WIDE = { width: 1600, height: 900 }
 const LAPTOP = { width: 1366, height: 768 }
 // A window the narrower ones above are less than 20% narrower than, so a layout saved in it is squeezed there, not measured again.
 const SAVED_WIDE = { width: 1500, height: 950 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
-// The window a layout of wide columns is written for before TOO_NARROW squeezes it.
 const SEEDED = { width: 900, height: 700 }
 // The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
 const SQUEEZED = { left: 426, right: 280 }
@@ -38,7 +34,6 @@ const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 const columns = ({ cards }) => ({ left: cards.Mouse.w, board: cards.Board.w, right: cards.Pinned.w })
 const readColumns = async (page) => columns(await readDesk(page))
 
-// Runs in the page. The Board card's blank width beside its grid, and how far the grid reaches past the card.
 const readGridInPage = () => {
   const body = document.querySelector('section[aria-label="Board"] .ui-body')
   const style = getComputedStyle(body)
@@ -51,14 +46,12 @@ const assertNoBlank = async (page) => {
   const grid = await readGrid(page)
   assert.ok(grid.blank < GRID_STEP_PX && grid.cut === 0, JSON.stringify(grid))
 }
-// The least a narrow window leaves the column with the default pins: the width that wraps none of their names.
 const uncutPinned = async (page) => {
   const uncut = await page.evaluate(() => window.deskReady.then((desk) => desk.fit.pinsCardWidthUncut()))
   assert.ok(uncut > RIGHT_COLUMN_MIN_PX, `the uncut Pinned width is ${uncut}`)
   return uncut
 }
 
-// Both side columns dragged to `WIDE_COLUMN_PX`.
 async function widenBoth (page) {
   const now = await readColumns(page)
   await dragColumnBar(page, 'left', WIDE_COLUMN_PX - now.left)
@@ -81,7 +74,7 @@ describe('the bars between the columns', () => {
   async function open (viewport = DESKTOP) {
     link ??= await linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
     opened = await openSolvePage(browser(), link, { contextOptions: { viewport } })
-    // The default pins' names fit in less than the column's least width (Chris, 2026-12-06, #716), so one name longer than them
+    // The default pins' names fit in less than the column's least width (Chris, 2026-12-06), so one name longer than them
     // is pinned for the fit to measure.
     await opened.page.evaluate(() => {
       const tool = engine.listTools().find((t) => window.toolGuide.chipLabel(t) === 'Minesweeper')
@@ -315,7 +308,6 @@ describe('the bars between the columns', () => {
     await waitForDesk(page)
     near((await readColumns(page)).right, await uncutPinned(page), 'the right column')
     await page.evaluate((tool) => window.pinList.list.replace([...window.pinList.list.snapshot(), tool]), SHORT_CARDS_PIN)
-    // As wide as the longer name needs, or the saved width where that is less.
     near((await readColumns(page)).right, Math.min(saved.right, await uncutPinned(page)), 'the right column')
   })
 

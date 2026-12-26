@@ -1,5 +1,3 @@
-// The Mode card's picker as a collapsible tree of `solve.html`: groups, modes and sub-modes (Symbols and marks one level
-// deeper), each branch folding on its own. Driven by role and accessible name, with the mouse and with the keyboard.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, currentTool, newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
@@ -26,8 +24,7 @@ describe('the Mode card tree', () => {
   })))
   const visibleNames = async () => (await outline()).filter((row) => !row.hidden).map((row) => row.name)
 
-  // Opens the picker with every branch folded except the one holding `tool`: the open state outlives one opening, so the
-  // folds of an earlier test are cleared first.
+  // The picker's open state outlives one opening, so the folds of an earlier test are cleared first.
   async function reopen (tool = { mode: 'surface' }) {
     await opened.page.keyboard.press('Escape')
     await search().click()

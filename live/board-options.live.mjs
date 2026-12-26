@@ -1,5 +1,3 @@
-// The board's eight display options: each is a setting of its own name, left out at its default, and a reload keeps it.
-// `isWanted` and `setWanted` read and write them by name.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { solveLinkOfImport, openSolvePage, useBrowser, waitForDesk, openSettings, flipSettingsSwitch, closeSettings, showSection, savedSetting } from './page.mjs'
@@ -8,7 +6,6 @@ import { SWITCH, CORNER_SWITCH, LETTERS_SWITCH, boardLinkOf } from './board-coor
 
 const browser = useBrowser()
 
-// Each option with what a visitor who never touched it gets.
 const OPTIONS = [
   { name: 'coordinates', wantedAtFirst: false },
   { name: 'crop', wantedAtFirst: true },

@@ -1,5 +1,3 @@
-// What the live tests of `solve.html` share for the Pinned card's preset picker: its field, list and name form, found by role and
-// accessible name. Not a check itself, so `live/**/*.live.mjs` skips it.
 import { chipName, newBoardSolveLink, openSolvePage } from './page.mjs'
 
 export const pinnedCard = (page) => page.getByRole('region', { name: 'Pinned' })
@@ -13,7 +11,6 @@ export const openList = async (page) => {
   await presetField(page).click()
   await presetList(page).waitFor()
 }
-// Every preset the list offers, each as its group, its name and the tool keys it pins; Escape closes the list.
 export const readPresets = async (page) => {
   await openList(page)
   const presets = await presetList(page).locator('[role=option][data-tools]').evaluateAll((options) =>
@@ -70,7 +67,6 @@ const readPinNamesInPage = () => [...document.querySelectorAll('section[aria-lab
   return { chip: chip.querySelector('.ui-chip-main').getAttribute('aria-label'), shown, overflows: label.scrollWidth > label.clientWidth }
 })
 
-// The pins that show less than their whole name: overflowing, or shortened.
 export const cutPins = async (page) => (await page.evaluate(readPinNamesInPage))
   .filter(({ chip, shown, overflows }) => overflows || shown.replace(/\s+/g, '') !== chipName(chip).replace(/\s+/g, ''))
   .map(({ chip, shown }) => `${chipName(chip)}: ${shown}`)

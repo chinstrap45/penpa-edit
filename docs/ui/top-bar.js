@@ -82,7 +82,6 @@
       return { layer, node }
     })
     const group = el('div', { class: 'ui-layer-switch', role: 'radiogroup', 'aria-label': 'Layer' }, choices.map((c) => c.node))
-    // A radio group takes the arrows to move between its radios, as the browser's own does.
     group.addEventListener('keydown', (event) => {
       const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key]
       if (step) {
@@ -187,9 +186,8 @@
     ])
     const pause = iconButton(ICONS.pause, 'Pause', () => (engine.getTimer().covered ? engine.startTimer() : engine.pauseTimer()), PAUSE_KEY)
 
-    // The link carries the solver's entries, as upstream's site has no access to this one's progress. The save must still finish before the
-    // page is left, for the way back: saving on unload alone loses the race with the navigation. The link is marked so the Redirect script
-    // leaves it on upstream's site.
+    // The link carries the solver's entries, since upstream's site cannot read this one's progress. The save still finishes before the page
+    // is left: saving on unload alone loses the race with the navigation. upstreamAddress marks the link so the Redirect script leaves it.
     const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getCloneLink()) }
     const openInPenpa = textButton('Penpa+', 'Open this puzzle in Penpa+', async () => {
       if (await engine.saveProgress()) {
@@ -263,7 +261,6 @@
     cards.board.node.insertBefore(trialBox, cards.board.body)
     cards.board.node.append(cover)
 
-    // The setter's words, shown as text, under the time the solve took.
     const solvedTitle = el('div', { class: 'ui-solved-title' })
     const solvedTime = el('div', { class: 'ui-solved-time' })
     const solvedMessage = el('div', { class: 'ui-solved-message' })
@@ -337,7 +334,6 @@
         renderHistory()
       }
       pause.show(covered ? ICONS.resume : ICONS.pause, covered ? 'Resume' : 'Pause')
-      // A solved clock never runs again, so there is nothing to pause.
       pause.node.hidden = solved
     }
 

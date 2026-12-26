@@ -101,12 +101,12 @@ COMPRESS_SUB = [
   ['null', 'zO']
 ]
 
-const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet (#768)
+const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
 // eslint-disable-next-line no-unused-vars -- a global of the page
 class Puzzle {
-  // caneff: the boxes of the answer check, `sol_*` for One answer and `sol_or_*` for Several answers, in the order of Penpa+'s table,
-  // which a link's JSON and a Several answers solution follow (#916)
+  // caneff: the answer check's boxes (`sol_or_*` are Several answers') in the order of Penpa+'s table,
+  // which a link's JSON and a Several answers solution follow
   static ANSWER_CHECK_BOXES = [
     'sol_surface_exact', 'sol_or_surface_exact', 'sol_surface', 'sol_or_surface', 'sol_number', 'sol_or_number',
     'sol_loopline_exact', 'sol_loopline', 'sol_ignoreloopline', 'sol_or_loopline_exact', 'sol_or_loopline',
@@ -116,9 +116,9 @@ class Puzzle {
     'sol_tent', 'sol_or_tent', 'sol_star', 'sol_or_star', 'sol_akari', 'sol_or_akari', 'sol_mine', 'sol_or_mine'
   ]
 
-  static HISTORY = ['command_redo', 'command_undo'] // caneff: a layer's undo history (#922)
+  static HISTORY = ['command_redo', 'command_undo']
 
-  // caneff: the symbols an answer reads: its box, Penpa+'s name, the values that count and the letter One answer tags it with (#921)
+  // caneff: the symbols an answer reads: box, Penpa+'s name, the values that count, One answer's tag letter
   static ANSWER_SYMBOLS = [
     ['circle', 'circle_M', v => v >= 1 && v <= 2, 'A'],
     ['tri', 'tri', v => v >= 1 && v <= 4, 'B'],
@@ -164,7 +164,7 @@ class Puzzle {
     this.bg_image_canvas = null
     // caneff: the settings the engine reads and the board canvas become fields here, and the page's listeners are added (#1002, #924)
     Puzzle.host.connect(this)
-    // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in (#874, #883)
+    // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in
     this.link_size = Number(this.displaysize)
 
     // Drawing position
@@ -237,11 +237,10 @@ class Puzzle {
     this.undoredo_counter = 0
     this.loop_counter = false
     this.rules = ''
-    // caneff: the Share fields' text (#915); a new puzzle keeps the last one's, since a new board is the same page
+    // caneff: a new board is the same page, so it keeps the Share fields, the answer check's ticks and the Tab set
     this.share_info = { title: '', author: '', source: '', rules: '', message: '', solver: '', ...globalThis.pu?.share_info }
-    // caneff: the ticked boxes of the answer check (#916), which a new board keeps as it does the Share fields
     this.answer_check = new Set(globalThis.pu?.answer_check)
-    // caneff: the Tab set the links carry, by Penpa+'s English mode names (#920), which a new board keeps too
+    // caneff: by Penpa+'s English mode names
     this.tab_set = globalThis.pu?.tab_set ?? []
     this.gridmax = {
       square: 100,
@@ -537,8 +536,7 @@ class Puzzle {
         }
         // Sort the distance, and find the best matches
         // caneff: an edge on its vertices' line is off it only by rounding, which differs with the cell size; counted as 0,
-        // the stable sort keeps the order the edges were found in, so a cell's edges, and so a cage's history keys, are in
-        // the same order at every cell size (#137)
+        // the stable sort keeps the order the edges were found in, so a cage's history keys are the same at every cell size
         const onLine = (delta) => (delta.diff < 0.001 ? 0 : delta.diff)
         deltas.sort((a, b) => onLine(a) - onLine(b))
         const edges = []
@@ -1218,17 +1216,17 @@ class Puzzle {
           const sol_id = id.slice(7)
           switch (sol_id) {
             case 'surface':
-            case 'surface_exact': // caneff: entries are [cell, color...]
+            case 'surface_exact':
             case 'number':
-            case 'math': // caneff: "cell,value" like number
+            case 'math':
               for (const i in sol[sol_count]) {
                 sol[sol_count][i] = translate_solution_cell(sol[sol_count][i])
               }
               break
             case 'loopline':
-            case 'loopline_exact': // caneff: exact answers hold "a,b,style" like loopline
+            case 'loopline_exact':
             case 'loopedge':
-            case 'loopedge_exact': // caneff: exact answers hold "a,b,style" like loopedge
+            case 'loopedge_exact':
             case 'wall':
               for (const i in sol[sol_count]) {
                 const parts = sol[sol_count][i].split(',')
@@ -1366,9 +1364,9 @@ class Puzzle {
   mode_set (mode, loadtype = 'new', skipredraw = false) {
     this.drop_stale_selection()
     this.mode[this.mode.qa].edit_mode = mode
-    Puzzle.host.showModeRows(mode) // caneff: the sub-mode and style rows are index.html's (#923, #924)
-    setControl('mo_' + mode, 'checked', true) // caneff: a button of index.html's (#923)
-    this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end (#52)
+    Puzzle.host.showModeRows(mode)
+    setControl('mo_' + mode, 'checked', true)
+    this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end
     if (mode === 'symbol' && !this.panelflag) {
       // Show the panel on the first time landing and then respect user's choice
       Puzzle.host.showPanel(true)
@@ -1393,28 +1391,28 @@ class Puzzle {
       this.set_orientation(dir)
     }
     if (this.custom_colors_on && penpa_modes[this.gridtype].customcolor.includes(mode)) {
-      // caneff: the colour this tool remembers or starts at, never the last tool's (#866). A loaded link carries the
+      // caneff: the colour this tool remembers or starts at, never the last tool's. A loaded link carries the
       // one colour last picked, which its tool takes up again.
       if (loadtype === 'url' && this.mode[this.mode.qa][mode][2]) { this.custom_colors[this.tool_colour_key()] = this.mode[this.mode.qa][mode][2] }
       const cc = this.tool_colour() || this.mode[this.mode.qa][mode][2]
       if (cc) {
-        Puzzle.host.pickColour(cc) // caneff: #923
+        Puzzle.host.pickColour(cc)
       }
-      setControlDisplay('style_special', 'inline') // caneff: #923
+      setControlDisplay('style_special', 'inline')
     } else {
-      setControlDisplay('style_special', 'none') // caneff: #923
+      setControlDisplay('style_special', 'none')
     }
 
     // If panel is ON, show Mode info on header
-    setControl('float-key-header-lb', 'innerHTML', 'Mode: ' + mode_names[mode]) // caneff: #923
+    setControl('float-key-header-lb', 'innerHTML', 'Mode: ' + mode_names[mode])
 
     if (mode === 'number') {
       // Update cursolS after mode switch, because it is not set in all modes.
       pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0)
       const isNumberS = ['3', '9', '11'].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
       const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-      setControl('closeBtn_input3', 'disabled', !enableLoadButton) // caneff: #923
-      setControlDisplay('orientation_button', 'block') // caneff: #923
+      setControl('closeBtn_input3', 'disabled', !enableLoadButton)
+      setControlDisplay('orientation_button', 'block')
     }
 
     if (!skipredraw) { this.redraw() }
@@ -1430,19 +1428,18 @@ class Puzzle {
     if (this.custom_colors_on) {
       // set the custom color to default
       let cc = this.custom_colors[name]
-      if (cc === undefined) { cc = CustomColor.default_stylemode_color(name) || CustomColor.default_specialmode_color(name) } // caneff: a Special tool starts at its own default (#866)
+      if (cc === undefined) { cc = CustomColor.default_stylemode_color(name) || CustomColor.default_specialmode_color(name) }
       if (cc) {
-        Puzzle.host.pickColour(cc) // caneff: #923
+        Puzzle.host.pickColour(cc)
       }
     }
   }
 
-  // The sub-mode goes to the mode in use; `mode` names whose list `submode` is from, and a choice with no button leaves
-  // it as it is. The button is pressed for the code that still reads it.
+  // Writes to the mode in use; `mode` only names whose list `submode` is from. The button is set for code that still reads it.
   submode_check (mode, submode, skipredraw = false) {
     this.drop_stale_selection()
-    const name = 'sub_' + mode + submode // the choice's button, and the key of its custom colour
-    // caneff: whether there is such a choice comes from the tool table, as a page with no buttons has it too (#923)
+    const name = 'sub_' + mode + submode
+    // caneff: the tool table says whether the choice exists, as a page with no buttons has it too
     if (TOOL_TABLE.modes[mode]?.subs?.some(([value]) => value === String(submode))) {
       setControl(name, 'checked', true)
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode)
@@ -1451,7 +1448,7 @@ class Puzzle {
       if (pu.mode[pu.mode.qa].edit_mode === 'number') {
         const isNumberS = ['3', '9', '11'].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
         const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-        setControl('closeBtn_input3', 'disabled', !enableLoadButton) // caneff: #923
+        setControl('closeBtn_input3', 'disabled', !enableLoadButton)
       }
       if (!skipredraw) { this.redraw() } // Board cursor update
     }
@@ -1459,8 +1456,6 @@ class Puzzle {
     this.set_custom_color(name)
   }
 
-  // The sub-mode a held Shift or Ctrl lends, or gives back: the board is redrawn only if the switch moved the cursor or
-  // dropped a selection (#989).
   submode_hold (mode, submode) {
     const shown = () => [this.cursol, this.cursolS, this.selection.length].join()
     const before = shown()
@@ -1475,10 +1470,9 @@ class Puzzle {
 
   }
 
-  // The same for the style. Multicolor takes Surface's set and Composite takes Line's or Edge's (`lineE`).
+  // `styleSet`: Multicolor takes Surface's and Composite takes Line's or Edge's (`lineE`).
   stylemode_check (styleSet, style) {
     const name = 'st_' + styleSet + style
-    // caneff: as submode_check (#923)
     if (TOOL_TABLE.styles[styleSet]?.some(([value]) => value === Number(style))) {
       setControl(name, 'checked', true)
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10)
@@ -1487,7 +1481,7 @@ class Puzzle {
     this.set_custom_color(name)
   }
 
-  // caneff: the directions Number mode can write in, in the order of Penpa+'s Orientation buttons (#919)
+  // caneff: in the order of Penpa+'s Orientation buttons
   static ORIENTATIONS = ['R', 'UR', 'U', 'UL', 'L', 'DL', 'D', 'DR']
 
   set_orientation (direction) {
@@ -1498,12 +1492,11 @@ class Puzzle {
 
   subsymbolmode (mode, skipredraw = false) {
     this.mode[this.mode.qa].symbol[0] = mode
-    // caneff: textContent, since a link's saved mode name is untrusted (#11).
-    setControl('symmode_content', 'textContent', mode) // caneff: #923
+    // caneff: textContent, since a link's saved mode name is untrusted
+    setControl('symmode_content', 'textContent', mode)
     if (this.custom_colors_on) {
-      // set the custom color to the shape's own pick, else its default (#866)
-      const cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode) // caneff: #866
-      Puzzle.host.pickColour(cc) // caneff: #923
+      const cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode)
+      Puzzle.host.pickColour(cc)
     }
     panel_pu.draw_panel()
     if (!skipredraw) { this.redraw() }
@@ -1511,16 +1504,15 @@ class Puzzle {
 
   subcombimode (mode, skipredraw = false) {
     this.mode[this.mode.qa].combi[0] = mode
-    // caneff: textContent, since a link's saved mode name is untrusted (#11).
-    setControl('combimode_content', 'textContent', mode) // caneff: #923
+    setControl('combimode_content', 'textContent', mode)
 
     // Display line/edge style selector for appropriate modes
     let line_style = 'none'
     let edge_style = 'none'
     if (mode === 'linex' || mode === 'lineox' || mode === 'linedir' || mode === 'yajilin' ||
             mode === 'rassisillai' || mode === 'tents') { line_style = 'inline-block' } else if (mode === 'edgex' || mode === 'edgexoi') { edge_style = 'inline-block' }
-    setControlDisplay('style_line', line_style) // caneff: #923
-    setControlDisplay('style_lineE', edge_style) // caneff: #923
+    setControlDisplay('style_line', line_style)
+    setControlDisplay('style_lineE', edge_style)
 
     // Set default style for line/edge for older puzzle data
     if (this.mode[this.mode.qa].combi[1] === '') {
@@ -1536,20 +1528,20 @@ class Puzzle {
     if (this.custom_colors_on) {
       // set the custom color to default
       const cc = CustomColor.default_combimode_color(mode)
-      Puzzle.host.pickColour(cc) // caneff: #923
+      Puzzle.host.pickColour(cc)
     }
     this.type = this.type_set()
     if (!skipredraw) { this.redraw() }
   }
 
   mode_qa (mode) {
-    setControl(mode, 'checked', true) // caneff: #923
+    setControl(mode, 'checked', true)
     this.mode.qa = mode
     this.mode_set(this.mode[this.mode.qa].edit_mode) // includes redraw
     this.redraw() // cursol
   }
 
-  // caneff: `part` is the grid line style, the grid points or the outside frame, `value` the number Penpa+ gives each choice (#917)
+  // caneff: `part` is the line style (grid), the points (lat) or the frame (out); `value` is Penpa+'s number for the choice
   mode_grid (part, value) {
     const at = ['grid', 'lat', 'out'].indexOf(part)
     if (at !== -1) {
@@ -1681,18 +1673,18 @@ class Puzzle {
 
     // Puzzle title
     const titleinfo = this.share_info.title
-    text += ',' + 'Title: ' + HEADER_TEXT.line.encode(titleinfo) // caneff: header text escapes live in header_text.js (#21)
+    text += ',' + 'Title: ' + HEADER_TEXT.line.encode(titleinfo)
 
     // Puzzle author
     const authorinfo = this.share_info.author
-    text += ',' + 'Author: ' + HEADER_TEXT.line.encode(authorinfo) // caneff: header text escapes live in header_text.js (#21)
+    text += ',' + 'Author: ' + HEADER_TEXT.line.encode(authorinfo)
 
     // Puzzle Source
-    text += ',' + HEADER_TEXT.line.encode(this.share_info.source) // caneff: a comma shifts the header, so Source is escaped too (#21)
+    text += ',' + HEADER_TEXT.line.encode(this.share_info.source) // caneff: a comma shifts the header, so Source is escaped too
 
     // Puzzle Rules
     const ruleinfo = this.share_info.rules
-    text += ',' + HEADER_TEXT.rules.encode(ruleinfo) // caneff: header text escapes live in header_text.js (#21)
+    text += ',' + HEADER_TEXT.rules.encode(ruleinfo)
 
     // Border button status
     const border_status = this.draw_edges ? 'ON' : 'OFF'
@@ -1702,7 +1694,7 @@ class Puzzle {
     text += ',' + multisolution
 
     // Background image
-    text += ',' + encrypt_data(JSON.stringify(this.bg_image_data_at_size())) // caneff: the image's numbers at this size (#874)
+    text += ',' + encrypt_data(JSON.stringify(this.bg_image_data_at_size()))
 
     return text + '\n'
   }
@@ -1762,7 +1754,7 @@ class Puzzle {
     let text = JSON.stringify(this.__get_answer_settings('_or')) + '\n'
 
     // Save genre tags
-    text += JSON.stringify(this.user_tags) // caneff: the puzzle's tags, which a picker keeps in step (#923)
+    text += JSON.stringify(this.user_tags)
 
     return text
   }
@@ -1776,7 +1768,7 @@ class Puzzle {
     // Replace base URL with canonical github url if shortening, so links are still valid externally
     if (this.shorten_links &&
             (location.href.startsWith('http://localhost') || location.href.startsWith('file://'))) {
-      return 'https://chinstrap45.github.io/penpa-edit/' // caneff: share links point at the fork
+      return 'https://chinstrap45.github.io/penpa-edit/'
     } else if (location.hash) {
       // This is to account for old links and new links together
       return location.href.split('#')[0]
@@ -1785,7 +1777,6 @@ class Puzzle {
     }
   }
 
-  // caneff: a layer's line of a link, written with the named history stacks empty; the open puzzle keeps them (#922)
   __layer_without (layer, stacks) {
     const kept = stacks.map(name => this[layer][name].__a)
     stacks.forEach(name => { this[layer][name].__a = [] })
@@ -1801,8 +1792,7 @@ class Puzzle {
     text += JSON.stringify(this.mode) + '\n'
 
     // No need to save replay information in edit link
-    // caneff: the old code left the live replay emptied after making the link (#22)
-    const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY // caneff: #923, #924
+    const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY
     text += this.__layer_without('pu_q', history) + '\n'
     text += this.__layer_without('pu_a', [...history, 'command_replay']) + '\n'
 
@@ -1810,7 +1800,6 @@ class Puzzle {
     text += this.__export_solcheck_shared()
     text += this.__export_version_shared()
 
-    // caneff: the colour replay went into the link and was never emptied (#22)
     text += this.__layer_without('pu_q_col', history) + '\n'
     text += this.__layer_without('pu_a_col', [...history, 'command_replay']) + '\n'
 
@@ -2001,7 +1990,6 @@ class Puzzle {
     return text_head + '&q=' + puzzle_info + '&r=' + replay
   }
 
-  // caneff: the boxes of one column of the answer check, `or` the Several answers one (#916)
   answer_check_boxes (or) {
     return Puzzle.ANSWER_CHECK_BOXES.filter(id => id.startsWith('sol_or_') === or)
   }
@@ -2010,13 +1998,11 @@ class Puzzle {
     return this.answer_check_boxes(or).filter(id => this.answer_check.has(id))
   }
 
-  // caneff: sets one column as a link's JSON says it, a box it does not name being unticked (#916)
   load_answer_check (or, ticked) {
     this.answer_check_boxes(or).forEach(id => ticked[id] ? this.answer_check.add(id) : this.answer_check.delete(id))
   }
 
   checkall_status () {
-    // See if user selected any particular setting; a "OR" one counts for multisolution only while no "AND" one is ticked
     const none_and = this.answer_check_ticked(false).length === 0
     this.multisolution = none_and && this.answer_check_ticked(true).length > 0
     return none_and && !this.multisolution
@@ -2156,11 +2142,11 @@ class Puzzle {
 
     for (var i in pu.lineE) { check_edge(i, 'lineE') }
 
-    const found = this.user_tags.some(r => this.surface_2_edge_types.includes(r)) // caneff: #923
+    const found = this.user_tags.some(r => this.surface_2_edge_types.includes(r))
     if (found && this.gridtype === 'square') {
       // find out the grid position using the frame data
       // Note this section of code will work only if thick border frame exists
-      // caneff: always measured; the cached bounds went stale once the board was resized
+      // caneff: measured every time; cached bounds go stale when the board is resized
       {
         // Find top left corner and bottom right corner
         let topleft = 9999
@@ -2224,12 +2210,11 @@ class Puzzle {
     return [...new Set(solution)]
   }
 
-  // caneff: the numbers an answer reads, for both answer kinds (#921)
   get_number_solution () {
     const output = []
     const entered = (number) => number[1] === 2 || number[1] === 8 || number[1] === 9 || number[1] === 10 // Green, light blue, dark blue or red
     const normal = (number) => number[2] === '1' || number[2] === '5' || number[2] === '6' || number[2] === '10' // Normal, M, S or L
-    const tags = this.user_tags // caneff: the puzzle's tags, which the picker keeps in step (#923)
+    const tags = this.user_tags
     for (const i in this.pu_a.number) {
       const given = this.pu_q.number[i]
       // (Black) and (Normal or L) in Problem mode are ignored
@@ -2277,7 +2262,6 @@ class Puzzle {
     return Object.keys(this.pu_a.symbol).filter(i => this.pu_a.symbol[i][0] === 2 && this.pu_a.symbol[i][1] === 'square_LL')
   }
 
-  // caneff: the symbols of the boxes `asks` answers true for, each written by `entry` (#921)
   get_symbol_solution (asks, entry) {
     const output = []
     for (const i in this.pu_a.symbol) {
@@ -2289,8 +2273,8 @@ class Puzzle {
     return output
   }
 
-  // caneff: One answer collects six lists (shading, line, edge, wall, number, symbol) from the ticked boxes, or from every layer when
-  // none is ticked; Several answers collects one list per ticked box. The two count symbols, lines and shading differently (#722).
+  // caneff: One answer returns six lists (shading, line, edge, wall, number, symbol), from every layer when no box is ticked;
+  // Several answers returns one list per ticked box. The two count symbols, lines and shading differently.
   make_solution () {
     const checkall = this.checkall_status()
     const has = (box) => this.answer_check.has('sol_' + box)
@@ -2320,7 +2304,6 @@ class Puzzle {
     }
 
     if (this.multisolution) {
-      // A Several answers box is its One answer box's id with "or_" in it, and always ignores the given lines and edges
       return this.answer_check_ticked(true).map(id => collect(id.slice('sol_or_'.length), true).sort())
     }
 
@@ -2352,7 +2335,7 @@ class Puzzle {
   }
 
   getregiondata (row_size, col_size, mode = 'pu_q', alphabetical = true) {
-    // caneff: "full" mode counts rows and columns from the grid's corner, inside any blank margin, not from the board's (#637).
+    // caneff: "full" mode counts rows and columns from the grid's corner, inside any blank margin, not from the board's
     const [margin_top, , margin_left] = mode === 'full' ? this.space : [0, 0, 0]
     // Regions
     let counter = 0
@@ -2392,7 +2375,7 @@ class Puzzle {
           pointA = Number(points[0]) - (this.nx0 * this.ny0)
           pointA_x = (pointA % this.nx0) - margin_left // column
           pointA_y = parseInt(pointA / this.nx0) - margin_top // row
-          if (mode === 'full' && !right_matrix[pointA_y - 1]) continue // caneff: no such row to write to; a column outside the grid is never read
+          if (mode === 'full' && !right_matrix[pointA_y - 1]) continue
           if ((Number(points[1]) - Number(points[0])) === 1) {
             // data for up matrix
             up_matrix[pointA_y - 1][pointA_x - 1] = 1
@@ -2766,7 +2749,6 @@ class Puzzle {
     const answer = pu_mode !== 'pu_q'
     const stacks = this[pu_mode]
     const stacks_col = this[pu_mode + '_col']
-    // The answer layer's entries always carry the group and a timestamp slot; the question layer's carry a group only when there is one.
     const group = (answer || groupcounter !== 0) ? [groupcounter] : []
     const timestamp = answer ? [null] : []
     const push = (a1, a2, a2_col, store, group_of_entry = group) => {
@@ -2807,9 +2789,9 @@ class Puzzle {
         this.pu_a.command_replay.push([arr, num[0], num[1], this.mode.qa, groupcounter, timestamp]) // num[0]:start_point num[1]:to_point
         this.pu_a_col.command_replay.push([arr, num[0], num[1], this.mode.qa + '_col', groupcounter]) // num[0]:start_point num[1]:to_point
       } else if (arr === 'deletelineE') {
-        if (this.pu_q[arr][num]) { // caneff: deletelineE lives in pu_q
+        if (this.pu_q[arr][num]) {
           this.pu_a.command_replay.push([arr, num, JSON.stringify(this.pu_q[arr][num]), 'pu_q', groupcounter, timestamp]) // Array is also recorded in JSON
-          this.pu_a_col.command_replay.push([arr, num, JSON.stringify(this.pu_q[arr][num]), 'pu_q_col', groupcounter]) // Array is also recorded in JSON // caneff: the group id is part of the entry
+          this.pu_a_col.command_replay.push([arr, num, JSON.stringify(this.pu_q[arr][num]), 'pu_q_col', groupcounter]) // Array is also recorded in JSON
         } else {
           this.pu_a.command_replay.push([arr, num, null, 'pu_q', groupcounter, timestamp])
           this.pu_a_col.command_replay.push([arr, num, null, 'pu_q_col', groupcounter])
@@ -2896,7 +2878,6 @@ class Puzzle {
 
     // Triangular grid
     if (this.gridtype === 'tri') {
-      // caneff: sort by row and column so selection[0] is the base
       this.selection.sort((a, b) => this.tri_point_order(a, b))
       const base_point = this.point[this.selection[0]];
       [base_x, base_y] = base_point.index
@@ -2910,7 +2891,7 @@ class Puzzle {
       }
     } else if (this.gridtype === 'hex') {
       // Hexagonal grid
-      this.selection.sort((a, b) => a - b) // caneff: a boolean comparator never sorts
+      this.selection.sort((a, b) => a - b)
       const base_point = this.point[this.selection[0]];
       [base_x, base_y] = base_point.index
 
@@ -2922,7 +2903,7 @@ class Puzzle {
       }
     } else if (this.grid_is_square()) {
       // Square grid
-      this.selection.sort((a, b) => a - b) // caneff: a boolean comparator never sorts
+      this.selection.sort((a, b) => a - b)
       const base_point = this.point[this.selection[0]];
       [base_x, base_y] = base_point.index
 
@@ -3190,7 +3171,6 @@ class Puzzle {
     // var str_replace = ["+-=*", "＋－＝＊"];
     // if (str_replace[0].indexOf(key) != -1) { key = str_replace[1][str_replace[0].indexOf(key)]; }
     if (edit_mode === 'number') {
-      // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
       this.undoredo_counter = this.undoredo_counter + 1
       let cells = null
       if (this.number_multi_enabled()) { cells = this.selection } else {
@@ -3372,7 +3352,6 @@ class Puzzle {
       switch (submode[0]) {
         case '1': // Normal mode
           if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
-            // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
             this.undoredo_counter = this.undoredo_counter + 1
             for (var k of this.selection) {
               if (((this.mode.qa === 'pu_a') &&
@@ -3472,7 +3451,6 @@ class Puzzle {
         case '2': // Corner mode
           if (this.grid_is_square()) {
             if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
-              // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
               this.undoredo_counter = this.undoredo_counter + 1
 
               // if the selected cell is on the edge then do not proceed
@@ -3482,8 +3460,8 @@ class Puzzle {
               const j_start = 0
               const length_limit = 8
 
-              // caneff (#140): marks always start top-left and a cell holds 8 (Chris's ruling, 2026-11-16), so the upstream
-              // case that started at slot 1 and held 6 when the puzzle had a small given number is gone.
+              // caneff: marks always start top-left and a cell holds 8 (Chris, 2026-11-16); upstream started at slot 1 and held 6 beside
+              // a small given number.
 
               // First step: go through all cells in the selection that don't have a main single digit, and
               // collect the digits that are in the corner of each
@@ -3530,7 +3508,7 @@ class Puzzle {
                     con += this[this.mode.qa].numberS[side_cursor + j][0]
                   }
                 }
-                // caneff (#142): a gap before a mark means an old save started at slot 1; such a cell is repacked below
+                // caneff: a gap before a mark means an old save started at slot 1; such a cell is repacked below
                 var gapped = false
                 let seen_empty = false
                 for (var j = 0; j < 8; j++) {
@@ -3555,7 +3533,6 @@ class Puzzle {
                 var corner_cursor = 4 * (k + this.nx0 * this.ny0)
                 var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
                 if (gapped) {
-                  // caneff (#142): write the cell's marks back in order from top-left, touching only the slots that change
                   if (remove) {
                     con = con.replace(key, '')
                   } else if (con.indexOf(key) === -1 && con.length < length_limit) {
@@ -3611,7 +3588,6 @@ class Puzzle {
           break
         case '3': // Centre mode
           if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
-            // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
             this.undoredo_counter = this.undoredo_counter + 1
             // First step: go through all cells in the selection that don't have a main single digit, and
             // collect the digits that are in the center of each
@@ -3763,7 +3739,6 @@ class Puzzle {
     if (this.mode[this.mode.qa].edit_mode === 'number') {
       const submode = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]
       if (this.selection.length > 0) {
-        // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
         this.undoredo_counter = this.undoredo_counter + 1
         let cells = null
         if (this.number_multi_enabled()) { cells = this.selection } else {
@@ -3817,7 +3792,6 @@ class Puzzle {
       }
       this.record_replay('symbol', this.cursol)
     } else if (this.mode[this.mode.qa].edit_mode === 'sudoku') {
-      // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
       this.undoredo_counter = this.undoredo_counter + 1
       if (keypressed === 46 || keypressed === 8 || this.ondown_key === 'touchstart') {
         if (this.selection.length > 0) {
@@ -4132,7 +4106,7 @@ class Puzzle {
           if (pu.mouse_mode === 'down_left') {
             const isNumberS = ['3', '9', '11'].includes(submode)
             const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-            setControl('closeBtn_input3', 'disabled', !enableLoadButton) // caneff: #923
+            setControl('closeBtn_input3', 'disabled', !enableLoadButton)
           }
           break
         case 'symbol':
@@ -4855,7 +4829,7 @@ class Puzzle {
       }
       this.redraw()
     } else if (this.mouse_mode === 'move') {
-      const selected = this.selection.length // this branch only adds or only takes off (#988)
+      const selected = this.selection.length // this branch only adds or only takes off
       // if the first selected position is edge then do not consider move
       if (this.cursol && this.cursol >= this.nx0 * this.ny0 &&
                 this.gridtype !== 'iso' && this.gridtype !== 'tetrakis_square' && this.gridtype !== 'truncated_square' &&
@@ -5372,24 +5346,22 @@ class Puzzle {
             this.re_specialup(num, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0])
           }
         }
-        this.re_specialend(this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) // caneff: #847
+        this.re_specialend(this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0])
         this.drawing = false
         this.last = -1
         this.redraw()
       }
     } else if (this.mouse_mode === 'out') {
       this.re_specialup(this.last, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0])
-      this.re_specialend(this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]) // caneff: #847
+      this.re_specialend(this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0])
       this.drawing = false
       this.last = -1
       this.redraw()
     }
   }
 
-  // caneff: a press on the tip or the bulb of a thermometer of 2 or more cells picks it up: the drag then shortens or
-  // lengthens that one thermometer from that end, and the stroke is one undo step (#847, #867). A bulb press that never
-  // moves is a click, which clears the thermometer on release. A cell that is a bulb is picked up by the bulb, also when it
-  // is another thermometer's tip.
+  // caneff: a press on the tip or bulb of a thermometer of 2+ cells picks it up; the drag edits that one from that end, as one
+  // undo step. A bulb press that never moves is a click, which clears it on release. A bulb wins over another thermometer's tip.
   re_specialpickup (num, arr) {
     if (arr !== 'thermo' && arr !== 'nobulbthermo') {
       return null
@@ -5411,7 +5383,6 @@ class Puzzle {
     return null
   }
 
-  // caneff: ends a stroke that picked a thermometer up (#847); a stroke that changed no cell leaves no undo step
   re_specialend (arr) {
     const edit = this.special_edit
     this.special_edit = null
@@ -5427,8 +5398,8 @@ class Puzzle {
     }
   }
 
-  // caneff: the history entry and the copy of the picked thermometer's list, so no other history entry shares it (#847). A
-  // bulb press waits for the first move to do it: until then it is a click, which runs the old path, #867.
+  // caneff: records the step, then copies the picked thermometer's list so no history entry shares it. A bulb press waits for
+  // its first move: until then it is a click.
   re_specialcopy (arr) {
     const edit = this.special_edit
     this.record(arr, edit.index)
@@ -5438,9 +5409,9 @@ class Puzzle {
   }
 
   re_specialdown (num, arr) {
-    this.special_edit = null // caneff: #847
+    this.special_edit = null
     const pickup = this.re_specialpickup(num, arr)
-    if (pickup) { // caneff: pick the thermometer up (#847, #867)
+    if (pickup) {
       this.special_edit = { index: pickup.index, bulb: pickup.bulb, pending: pickup.bulb }
       if (!pickup.bulb) {
         this.re_specialcopy(arr)
@@ -5457,14 +5428,14 @@ class Puzzle {
   }
 
   re_special (num, arr) {
-    const picked = this.special_edit // caneff: the stroke picked a thermometer up, which keeps its colour and 2 cells (#847)
+    const picked = this.special_edit // caneff: a picked-up thermometer keeps its colour and at least 2 cells
     const adjacent = this.point[num].adjacent.indexOf(parseInt(this.last)) != -1 || this.point[num].adjacent_dia.indexOf(parseInt(this.last)) != -1
-    if (picked && picked.pending && adjacent) { // caneff: #867
+    if (picked && picked.pending && adjacent) {
       this.re_specialcopy(arr)
     }
     const cells = picked ? this[this.mode.qa][arr][picked.index] : this[this.mode.qa][arr].slice(-1)[0]
     if (adjacent) { // If they are adjacent
-      if (picked && picked.bulb) { // caneff: a bulb pick-up edits the front (#867)
+      if (picked && picked.bulb) {
         if (cells[1] === num) {
           if (cells.length <= 2) {
             return
@@ -5474,7 +5445,7 @@ class Puzzle {
           cells.unshift(num)
         }
       } else if (cells.slice(-2)[0] === num) {
-        if (picked && cells.length <= 2) { // caneff: #847
+        if (picked && cells.length <= 2) {
           return
         }
         cells.pop()
@@ -5483,7 +5454,7 @@ class Puzzle {
       }
       this.last = num
     }
-    if (!picked && cells && cells.length > 1) { // caneff: #847
+    if (!picked && cells && cells.length > 1) {
       if (this.custom_colors_on) {
         const cc = this.get_customcolor()
         const cc_idx = this[this.mode.qa][arr].length - 1
@@ -5498,13 +5469,13 @@ class Puzzle {
   }
 
   re_specialup (num, arr) {
-    if (this.special_edit && this.special_edit.pending) { // caneff: a bulb press that never moved is a click: clear as before (#867)
+    if (this.special_edit && this.special_edit.pending) { // caneff: a bulb press that never moved is a click, so the plain press path clears it
       this.special_edit = null
       this.record(arr, -1)
       this[this.mode.qa][arr].push([this.last])
       this.record_replay(arr, -1)
     }
-    if (this.special_edit) { // caneff: #847
+    if (this.special_edit) {
       return
     }
     if (this[this.mode.qa][arr].slice(-1)[0] && this[this.mode.qa][arr].slice(-1)[0].length === 1) {
@@ -5646,7 +5617,7 @@ class Puzzle {
       this.re_movedown(num)
     } else if (this.mouse_mode === 'move') {
       if (this.drawing) {
-        this.re_movemove(num) // redraws if the item moved (#988)
+        this.re_movemove(num) // redraws if the item moved
       }
     } else if (this.mouse_mode === 'up') {
       if (this.last != -1) {
@@ -6310,7 +6281,7 @@ class Puzzle {
   }
 
   re_combi_linedir_get_arrow_side (num, dir, to) {
-    if (!this.grid_is_square()) return [this.re_combi_linedir_arrow_toward(num, to), this.re_combi_linedir_edge_between(num, to)] // caneff: hex and tri, by angle (#721)
+    if (!this.grid_is_square()) return [this.re_combi_linedir_arrow_toward(num, to), this.re_combi_linedir_edge_between(num, to)]
     // up down left right
     const dirs = [
       [6, 'inequality', 2],
@@ -6325,11 +6296,9 @@ class Puzzle {
     return [arrowdir, side]
   }
 
-  // caneff: Line + direction marks on hex and triangle grids (#721). `inequality` 1-6 are arrowheads 60 degrees apart, number n
-  // with its tip at (n - 1) * 60 + 180 degrees on a hex grid and + 210 on a triangle one (draw_inequality in class_hex.js and
-  // class_tri.js), turned by rotate_theta when drawn. The points are already turned and mirrored, so the step's angle on the
-  // screen goes back through rotate_theta's steps in reverse before the nearest arrowhead is chosen: it is then drawn
-  // pointing the way of the step, on a rotated or flipped board too.
+  // caneff: `inequality` 1-6 are arrowheads 60 degrees apart, number n with its tip at (n - 1) * 60 + 180 degrees on a hex
+  // grid and + 210 on a triangle one (draw_inequality), turned by rotate_theta when drawn. The points are already turned
+  // and mirrored, so the step's angle goes back through rotate_theta's steps in reverse before the nearest one is chosen.
   re_combi_linedir_arrow_toward (from, to) {
     let angle = Math.atan2(this.point[to].y - this.point[from].y, this.point[to].x - this.point[from].x) * 180 / Math.PI
     if (this.reflect[1] === -1) angle = (360 - angle + 360) % 360
@@ -6339,35 +6308,32 @@ class Puzzle {
     return [(((Math.round((angle - zero) / 60) % 6) + 6) % 6) + 1, 'inequality', 2]
   }
 
-  // caneff: whether a hex or triangle grid's point is one of the edges (types 2-4) a cell has, which carry the marks (#721)
+  // caneff: point types 2-4 are a hex or triangle cell's edges, which carry the marks
   re_combi_linedir_is_edge (num) {
     return this.point[num].type >= 2 && this.point[num].type <= 4
   }
 
-  // caneff: the edge two neighbouring cells share: one of a's edges that lists b among its two cells
   re_combi_linedir_edge_between (a, b) {
     return this.point[a].neighbor.find((edge) => this.point[edge].neighbor.includes(b))
   }
 
-  // caneff: an edge's two arrowheads, one way across it and the other, from its first cell to its second and back
   re_combi_linedir_edge_arrows (edge) {
     const [a, b] = this.point[edge].neighbor
     return [this.re_combi_linedir_arrow_toward(a, b), this.re_combi_linedir_arrow_toward(b, a)]
   }
 
-  // caneff: a right-drag from a cell centre ends at the edge of the cell that lies nearest the drag's direction; [arrowhead, edge]
+  // caneff: the cell's edge nearest the drag's direction, as [arrowhead, edge]
   re_combi_linedir_toward_drag (cell, dx, dy) {
     const from = this.point[cell]
-    // the edge's direction from the centre, as a share of the drag (the drag's own length is the same for every edge)
+    // not divided by the drag's length, which is the same for every edge
     const alignment = (edge) => ((this.point[edge].x - from.x) * dx + (this.point[edge].y - from.y) * dy) / Math.hypot(this.point[edge].x - from.x, this.point[edge].y - from.y)
     const edge = this.point[cell].neighbor.reduce((best, e) => (alignment(e) > alignment(best) ? e : best))
     return [this.re_combi_linedir_arrow_toward(cell, this.point[edge].neighbor.find((c) => c !== cell)), edge]
   }
 
-  // caneff: a move after a right press on an edge (#768). The centre of a cell beside the edge turns it into a right drag
-  // from the cell on the other side; a frame edge has none on the board there, so it never does. A move with no right
-  // button down is a Ctrl + left drag (mouseevent turns its press into a right one), which steps the edge at once, as
-  // upstream's press does (downright steps when mouse_mode is not down_right).
+  // caneff: a move after a right press on an edge. Reaching the centre of a cell beside it starts a right drag from the cell
+  // on the other side (a frame edge has none, so never does). With no right button down it is a Ctrl + left drag (mouseevent
+  // turns its press into a right one), which steps the edge at once, as upstream's press does.
   re_combi_linedir_edge_pressed_move (num) {
     if (this.mouse_click !== 2) {
       this.re_combi_linedir_downright(0, 0, this.last)
@@ -6380,18 +6346,18 @@ class Puzzle {
     }
   }
 
-  // caneff: a right-button drag through cell centres draws the line and its arrowheads in one stroke (#717). Upstream
-  // dropped this for breaking touch (swaroopg92/penpa-edit#184): main.js sets mouse_click 2 during a move only for a held
-  // right button, so a touch never comes here. It records under the press's undo group, which make_arrow does not, so
-  // one undo takes back the stroke. Until a segment is drawn, drawing_mode stays 100 and this.last the pressed cell, so
-  // a drag from a centre that reaches no neighbouring one still gets re_combi_linedir_up's one arrowhead.
+  // caneff: a right-button drag through cell centres draws the line and its arrowheads in one stroke. Upstream dropped this
+  // for breaking touch (swaroopg92/penpa-edit#184); main.js sets mouse_click 2 in a move only for a held right button, so a
+  // touch never comes here. It records under the press's undo group, which make_arrow does not, so one undo takes back the
+  // stroke. Until a segment is drawn, drawing_mode stays 100 and this.last the pressed cell, so a drag that reaches no
+  // neighbouring centre still gets re_combi_linedir_up's one arrowhead.
   re_combi_linedir_right_drag (num) {
     const line_style = 3
     if (this.mouse_click !== 2 || ![100, line_style, 0].includes(this.drawing_mode) || this.point[num].type !== 0) {
       return false
     }
     // On a square grid pu.point[k].adjacent lists up, left, right, down and get_arrow_side takes up, down, left, right;
-    // on a hex or tri grid it ignores the direction (#721)
+    // on a hex or tri grid it ignores the direction
     const step = this.last === -1 ? -1 : this.point[this.last].adjacent.indexOf(num)
     if (step === -1 && this.drawing_mode === 100) {
       return true
@@ -6399,7 +6365,7 @@ class Puzzle {
     if (step !== -1) {
       const qa = this[this.mode.qa]
       const key = this.line_key(num, this.last)
-      const [arrow, side] = this.re_combi_linedir_get_arrow_side(this.last, [0, 2, 3, 1][step], num) // caneff: `num` is the cell the drag reached (#721)
+      const [arrow, side] = this.re_combi_linedir_get_arrow_side(this.last, [0, 2, 3, 1][step], num)
       const has_line = qa.line[key] !== undefined
       if (this.drawing_mode === 100) {
         const same_way = has_line && JSON.stringify(qa.symbol[side]) === JSON.stringify(arrow)
@@ -6421,12 +6387,12 @@ class Puzzle {
   }
 
   re_combi_linedir_move (x, y, num) {
-    if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_edge_pressed_move(num) // caneff: a right press on an edge is still undecided between a click and a stroke (#768)
-    if (this.re_combi_linedir_right_drag(num)) return // caneff: a right-button drag through cell centres (#717)
+    if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_edge_pressed_move(num)
+    if (this.re_combi_linedir_right_drag(num)) return
     let horizontal = (this.point[num].type === 2)
     const vertical = (this.point[num].type === 3)
     const center = (this.point[num].type === 0)
-    if (!this.grid_is_square()) horizontal = this.re_combi_linedir_is_edge(num) // caneff: every edge of a hex or tri cell (#721)
+    if (!this.grid_is_square()) horizontal = this.re_combi_linedir_is_edge(num) // caneff: on hex and tri, `horizontal` stands for any edge
 
     if (this.drawing_mode != -1 &&
             this.mouse_click !== 2 &&
@@ -6471,7 +6437,7 @@ class Puzzle {
   }
 
   re_combi_linedir_downright (x, y, num) {
-    // caneff: a right press on an edge may start a drag, so it does not step the edge; the release, or a Ctrl + left drag's first move, calls this again to step it. A touch arrives as down_left (#768)
+    // caneff: a right press on an edge may start a drag, so it does not step the edge; the release, or a Ctrl + left drag's first move, calls this again to step it. A touch arrives as down_left
     if (this.mouse_mode === 'down_right' && this.re_combi_linedir_is_edge(num)) {
       this.drawing_mode = LINEDIR_EDGE_PRESSED
       this.last = num
@@ -6483,7 +6449,7 @@ class Puzzle {
     let downdir = [8, 'inequality', 2]
     let horizontal = (this.point[num].type === 2)
     let vertical = (this.point[num].type === 3)
-    if (!this.grid_is_square() && this.re_combi_linedir_is_edge(num)) [updir, downdir, horizontal, vertical] = [...this.re_combi_linedir_edge_arrows(num), true, false] // caneff: every edge cycles its two arrowheads across it (#721)
+    if (!this.grid_is_square() && this.re_combi_linedir_is_edge(num)) [updir, downdir, horizontal, vertical] = [...this.re_combi_linedir_edge_arrows(num), true, false] // caneff: every edge cycles its two arrowheads across it
 
     if (horizontal) {
       if (!this[this.mode.qa].line[num] && !this[this.mode.qa].symbol[num]) { // Insert cross
@@ -6546,7 +6512,7 @@ class Puzzle {
   }
 
   re_combi_linedir_up (x, y, num) {
-    if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_downright(x, y, this.last) // caneff: no stroke, so the click steps the edge; mouse_mode is "up" here (#768)
+    if (this.drawing_mode === LINEDIR_EDGE_PRESSED) this.re_combi_linedir_downright(x, y, this.last) // caneff: no stroke, so the click steps the edge; mouse_mode is "up" here
     // This feature is only for laptop
     // Right click drag from center of cell in the direction and will put a directed symbol on the edge
     if (this.drawing_mode == 100 &&
@@ -6563,7 +6529,7 @@ class Puzzle {
 
       // get direction of the mouse drag/move
       if ((x - this.lastx) ** 2 + (y - this.lasty) ** 2 > (0.3 * this.size) ** 2) {
-        arrowdirection = this.grid_is_square() ? this.direction_loop4(x, y, this.lastx, this.lasty) : 0 // caneff: direction_loop4 is the square grid's; 0 only says the drag was long enough, the hex or tri override below picks the edge (#721)
+        arrowdirection = this.grid_is_square() ? this.direction_loop4(x, y, this.lastx, this.lasty) : 0 // caneff: direction_loop4 is the square grid's; 0 only says the drag was long enough, the hex or tri override below picks the edge
       }
 
       // 3 - right
@@ -6588,7 +6554,7 @@ class Puzzle {
             arrowdir = rightdir
             break
         }
-        if (!this.grid_is_square()) [arrowdir, side] = this.re_combi_linedir_toward_drag(this.last, x - this.lastx, y - this.lasty) // caneff: hex and tri, by angle (#721)
+        if (!this.grid_is_square()) [arrowdir, side] = this.re_combi_linedir_toward_drag(this.last, x - this.lastx, y - this.lasty)
         if (!this[this.mode.qa].line[side] && !this[this.mode.qa].symbol[side]) { // Insert symbol
           this.record('symbol', side)
           this[this.mode.qa].symbol[side] = arrowdir
@@ -8001,7 +7967,6 @@ class Puzzle {
     }
   }
 
-  // caneff: `values` are the Background form's, as its boxes hold them: a number that does not parse is left out of the data (#918)
   update_bg_image_attrs (values) {
     for (const v of ['x', 'y', 'width', 'height', 'opacity', 'threshold']) {
       const value = parseInt(values[v])
@@ -8013,13 +7978,11 @@ class Puzzle {
     this.extract_bg_image_pixels()
   }
 
-  // caneff: how many times the image's numbers are drawn larger than they are written, as the cell size has changed since (#874, #883)
   bg_image_scale () {
     return this.size / this.link_size
   }
 
-  // caneff: bg_image_data with its place and size in the current cell size, which is what a link says the size is (#874); the fork's
-  // pages write the link's own size, so there it changes nothing (#883), and index.html's Display size still does
+  // caneff: bg_image_data in the current cell size, which is the size a link states
   bg_image_data_at_size () {
     const data = Object.assign({}, this.bg_image_data)
     const scale = this.bg_image_scale()
@@ -8037,7 +8000,7 @@ class Puzzle {
   draw_bg_image () {
     if (this.bg_image && this.bg_image_canvas) {
       const data = this.bg_image_data
-      const scale = this.bg_image_scale() // caneff: (#874)
+      const scale = this.bg_image_scale()
 
       // Take the width/height from the given parameters or from the given image if not
       let width = data.width
@@ -8049,7 +8012,7 @@ class Puzzle {
         } else { width = (this.bg_image.width / this.bg_image.height) * height }
       } else if (!height) { height = (this.bg_image.height / this.bg_image.width) * width }
 
-      this.ctx.drawImage(this.bg_image_canvas, data.x * scale, data.y * scale, width * scale, height * scale) // caneff: scaled with the cell size (#874)
+      this.ctx.drawImage(this.bg_image_canvas, data.x * scale, data.y * scale, width * scale, height * scale)
     }
   }
 
@@ -8075,8 +8038,8 @@ class Puzzle {
   }
 
   set_redoundocolor () {
-    setControl('tb_redo', 'disabled', (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : '') // caneff: #923
-    setControl('tb_undo', 'disabled', (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : '') // caneff: #923
+    setControl('tb_redo', 'disabled', (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : '')
+    setControl('tb_undo', 'disabled', (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : '')
   }
 
   flushcanvas (svgcall) {
@@ -8420,7 +8383,7 @@ class Puzzle {
               cell.y * (1 - radius) + this.point[cell.surround[j + 1]].y * radius)
           }
           this.ctx.closePath()
-          if (this.selection_fill) { // caneff: the solve page fills a selected cell (#200); engine_bridge.js sets the colour
+          if (this.selection_fill) { // caneff: engine_bridge.js sets it, to fill a selected cell
             const outline_shadow = this.ctx.shadowColor // the shadow set for the outline's glow would tint the fill
             this.ctx.shadowColor = Color.TRANSPARENTBLACK
             this.ctx.fillStyle = this.selection_fill
@@ -8825,7 +8788,7 @@ class Puzzle {
     return output
   }
 
-  // caneff: shows no popup (#911). `newly_solved` is true only for the call that solved the board.
+  // caneff: shows no popup. `newly_solved` is true only for the call that solved the board.
   check_solution () {
     let newly_solved = false
     if (!this.multisolution) {
@@ -8843,16 +8806,15 @@ class Puzzle {
             this.sol_flag = 0
           }
         } else if (this.sol_flag === 1) {
-          // caneff: a conflict on a solved board leaves it unsolved (#64)
           this.sol_flag = 0
         }
-        // caneff: no redraw here, so the board is drawn once per redraw (#23)
+        // caneff: no redraw here, so the board is drawn once per redraw
       }
     } else {
       var text = this.make_solution()
       for (let i = 0; i < this.solution.length; i++) {
         const author_sol = JSON.stringify(this.solution[i])
-        // caneff: an empty author category equals the solver's empty grid, so it would count as solved (#13)
+        // caneff: an empty author category equals the solver's empty grid, so it would count as solved
         if (author_sol && this.solution[i].length > 0) {
           for (let j = 0; j < text.length; j++) {
             const user_sol = JSON.stringify(text[j])
@@ -8885,7 +8847,7 @@ class Puzzle {
     return { solved: this.sol_flag === 1, newly_solved, title: Identity.solveTitle || '', message }
   }
 
-  // caneff: the engine API listens for a solve by replacing this (#911).
+  // caneff: the engine API listens for a solve by replacing this.
   solved_notice (verdict) {
   }
 
@@ -8923,7 +8885,7 @@ class Puzzle {
   }
 
   get_customcolor () {
-    const customcolor = Puzzle.host.pickedColour() // caneff: #923
+    const customcolor = Puzzle.host.pickedColour()
     if (!customcolor) return customcolor
     return 'rgba(' + Math.round(customcolor._r) + ',' + Math.round(customcolor._g) + ',' + Math.round(customcolor._b) + ',' + customcolor._a + ')'
   }
@@ -8975,8 +8937,6 @@ class Puzzle {
     }
   }
 
-  // caneff: the key a tool's colour is kept under in custom_colors: a Special tool or a Shape has one per sub-mode,
-  // every other mode one per style (#866).
   colour_key (mode, submode, style) {
     if (mode === 'special' || mode === 'symbol') { return 'sub_' + mode + submode }
     if (mode === 'multicolor') { mode = 'surface' }
@@ -8989,7 +8949,6 @@ class Puzzle {
     return this.colour_key(mode, submode, style)
   }
 
-  // caneff: the colour the next shape of the current tool gets, or undefined where the tool has no default (#866).
   tool_colour () {
     const mode = this.mode[this.mode.qa].edit_mode
     const [submode, style] = this.mode[this.mode.qa][mode]
@@ -9006,11 +8965,11 @@ class Puzzle {
 
     // Save custom color for this submode
     const [submode, style] = this.mode[this.mode.qa][mode]
-    const name = this.colour_key(mode, submode, style) // caneff: a Special tool or a Shape keeps its own (#866)
+    const name = this.colour_key(mode, submode, style)
     if (mode === 'multicolor') { mode = 'surface' }
     if (color === null) { delete this.custom_colors[name] } else { this.custom_colors[name] = color }
 
-    if (mode === 'surface') { setControl('st_surface' + style + '_lb', 'style', 'background-color: ' + color) } // caneff: #923
+    if (mode === 'surface') { setControl('st_surface' + style + '_lb', 'style', 'background-color: ' + color) }
 
     panel_pu.draw_panel()
   }

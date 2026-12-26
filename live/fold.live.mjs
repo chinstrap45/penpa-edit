@@ -1,4 +1,3 @@
-// Folding a side card of `solve.html`'s docked desk to its title bar. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear, CARDS, dockedFaults, headPoint, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
@@ -41,7 +40,7 @@ describe('a folded card', () => {
     assert.deepEqual(dockedFaults(folded), [])
     await page.reload()
     await waitForDesk(page)
-    // Recent's chips last the visit, so after a reload Pinned is the bottom unfolded card, above the folded Mode.
+    // Recent's chips last only the visit, so after a reload Pinned is the bottom unfolded card.
     const reloaded = await readDesk(page)
     assert.equal(reloaded.cards.Recent, null)
     assertNear(reloaded.cards.Mode.h, FOLDED_HEIGHT_PX, 'Mode\'s height after a reload')
@@ -114,7 +113,6 @@ describe('a folded card', () => {
     const page = await open(DESKTOP)
     await page.evaluate((pin) => window.pinList.list.replace([...window.pinList.list.snapshot(), pin]), LONG_NAMED_PIN)
     const firstShownWidth = async (folded) => {
-      // As a first visit with the left cards closed: no saved layout.
       await saveSetting(page, 'layout', undefined)
       await saveSetting(page, 'closedCards', LEFT_CARDS.map((name) => name.toLowerCase()))
       await page.reload()

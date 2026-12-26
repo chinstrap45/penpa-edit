@@ -1,6 +1,3 @@
-// The PreToolUse hook that keeps implement-lane workers off `live/recordings/**`
-// (`.claude/hooks/deny-recording-writes.mjs`), spawned with the JSON Claude Code sends it, and its registration in
-// `.claude/settings.json`, whose `permissions` block (the one `npm ci` allow rule) is checked here too.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -13,7 +10,6 @@ const HOOK = fileURLToPath(new URL(`../${HOOK_PATH}`, import.meta.url))
 const WORKER = '/home/u/src/penpa-edit/.claude/worktrees/implement-40'
 const PRIMARY = '/home/u/src/penpa-edit'
 
-// 'deny' or 'allow', read off the hook's output as Claude Code reads it; `stdin` replaces the call's JSON.
 function decide (toolName, toolInput, { project = WORKER, cwd = project, stdin } = {}) {
   const { status, stdout, stderr } = spawnSync('node', [HOOK], {
     input: stdin ?? JSON.stringify({ hook_event_name: 'PreToolUse', cwd, tool_name: toolName, tool_input: toolInput }),

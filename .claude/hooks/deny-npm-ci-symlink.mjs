@@ -1,7 +1,5 @@
-// PreToolUse hook: `npm ci` is allowed without a prompt, but a worker's `node_modules` is a symlink to the
-// primary checkout's, and `npm ci` through the link removes it and empties the primary's, which every worktree shares.
-// So a Bash call that runs `npm ci` in a directory whose `node_modules` is a symlink is denied. The directory is the
-// cwd, followed through `cd`, or the `--prefix` value. Other forms of the same wipe (a script that runs npm itself) are not seen.
+// PreToolUse hook: `npm ci` is allowed without a prompt, so the wipe REASON describes is denied here. A script that runs npm itself
+// is not seen.
 import { lstatSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseCall, someSegment, writeDeny } from './command-parser.mjs'
@@ -11,7 +9,6 @@ const REASON = '`npm ci` through a symlinked node_modules empties the primary ch
   '(the link only, never rm -r), then npm ci.'
 const CI = new Set(['ci', 'clean-install', 'ic', 'install-clean', 'isntall-clean'])
 
-// False only when `path` is known not to be a link: absent, or read and found not to be one.
 function mayBeSymlink (path) {
   try {
     return lstatSync(path).isSymbolicLink()
@@ -32,7 +29,7 @@ function wipesLink (startCwd, command) {
 
 function denied (raw) {
   const call = parseCall(raw)
-  if (!call) return true // a call this hook cannot read is denied, not let through
+  if (!call) return true
   return call.tool === 'Bash' && wipesLink(call.cwd, call.args.command ?? '')
 }
 

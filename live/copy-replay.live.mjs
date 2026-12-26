@@ -1,4 +1,3 @@
-// Copy replay link on the solve page (#825): the copied link names upstream's site (#907) and opens Penpa+'s replay player there on the solve so far.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, serveDocs, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, UPSTREAM_SITE, useBrowser, waitForDesk } from './page.mjs'
@@ -30,7 +29,6 @@ async function copyLink (page) {
 
 // The player on upstream's site is served from this checkout's `docs/`: the network is stubbed.
 
-// The solver's digits after each step of the player, from its empty start to its last move.
 async function playback (t, link) {
   const { context, page } = await openPenpa(browser(), '', { url: link, setup: (context) => serveDocs(context, UPSTREAM_SITE.replace(/\/$/, '')) })
   t.after(() => context.close())
@@ -44,7 +42,6 @@ async function playback (t, link) {
   return seen
 }
 
-// What the player must show: the digits as the solve page held them after each of `moves`, starting empty.
 async function statesWhileEntering (page, moves, from) {
   const seen = from ? [...from] : [await readSolverDigits(page)]
   for (const move of moves) {

@@ -18,7 +18,6 @@ const FULL_SIZE_FONT_PER_CELL = 0.55
 const FULL_CELL = 5
 const CORNER_CELL = 6
 const CENTRE_CELL = 9
-// The Sudoku tool's sub-modes for a full-size digit, a corner mark and a centre mark.
 const MARKS = [
   { name: 'full', tool: { mode: 'sudoku', submode: '1' }, index: FULL_CELL, digit: '5' },
   { name: 'corner', tool: { mode: 'sudoku', submode: '2' }, index: CORNER_CELL, digit: '6' },
@@ -43,7 +42,6 @@ async function shadeGiven (page) {
   await page.evaluate(shadeInPage, { index: GIVEN_CELL, style: BLACK_SURFACE })
 }
 
-// Runs in the page: types `digit` into the cell with the tool in use.
 function markCellInPage ({ index, digit }) {
   pu.cursol = pu.centerlist[index]
   pu.selection = [pu.cursol]

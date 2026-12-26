@@ -1,5 +1,3 @@
-// The Trial model (docs/ui/trial.js), run in Node with no page: its stages are history lengths, and a discard names the one
-// length the history goes back to.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'

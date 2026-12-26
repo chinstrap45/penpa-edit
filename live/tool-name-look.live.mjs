@@ -1,5 +1,3 @@
-// How a tool's name is drawn on `solve.html`: no " > ", the mode part smaller and muted, a chip's full name wherever it fits,
-// the Board card's label in the current pin's chip's colours, on one line, the style mark beside it, the Mouse headline on one line, and the contrast of all of it in both themes.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, computedColour, contrastHelpersInPage, DESK_SIZE, groundOfInPage, labelOf, NEUTRAL_COLOUR, newBoardSolveLink, openSolvePage, setTheme, setTool, useBrowser, useTool, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
@@ -32,7 +30,7 @@ const pin = async (page, tools) => {
 
 const open = async () => openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal']), { contextOptions: DESK_SIZE })
 
-// What a chip's label draws: its text, whether the ellipsis cuts it, and the sizes of its two parts.
+// `cut`: whether the ellipsis cuts the text.
 const readChips = (page, card) => mains(page, card).evaluateAll((nodes, slack) => nodes.map((main) => {
   const label = main.querySelector('.ui-chip-label')
   const mode = label.querySelector('.ui-mode')
@@ -184,7 +182,6 @@ describe('a chip\'s name', () => {
   })
 })
 
-// Runs in the page: the Board label as drawn, beside the current Pinned chip.
 const readLabel = () => {
   const label = document.querySelector('[data-testid="board-tool-name"]')
   const tab = label.querySelector('.ui-chip-num')
@@ -278,7 +275,6 @@ describe('the Board card\'s label', () => {
   })
 })
 
-// Runs in the page. The contrast of every muted mode name, drawn chip icon and current ring on the page against what is behind it.
 const readContrast = () => {
   const { parse, over, ratio } = window.__helpers()
   const ground = (node) => window.__groundOf(node, parse, over)

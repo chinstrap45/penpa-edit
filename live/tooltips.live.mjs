@@ -1,5 +1,3 @@
-// The solve page's tooltips: the cards' look in both themes, and a shortcut drawn as keycaps that assistive tech still reads
-// as the keys' names joined by "+" (#629).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
@@ -26,7 +24,6 @@ async function open (t, options) {
   return page
 }
 
-// Hovers `target` and returns once its tooltip is the one open and has faded in.
 async function hoverTooltip (page, target) {
   await page.mouse.move(0, 0)
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
@@ -36,7 +33,6 @@ async function hoverTooltip (page, target) {
   return page.locator('wa-tooltip[open]')
 }
 
-// Runs in the page, on a wa-tooltip: what its box is drawn as.
 function lookInPage (host) {
   const body = host.shadowRoot.querySelector('[part~="body"]')
   const style = getComputedStyle(body)
@@ -57,7 +53,6 @@ function lookInPage (host) {
   }
 }
 
-// Runs in the page, on a wa-tooltip: how each keycap is coloured, and how wide each "+" between them is drawn.
 function keycapsInPage (host) {
   return {
     caps: [...host.querySelectorAll('kbd')].map((node) => {
@@ -71,7 +66,6 @@ function keycapsInPage (host) {
 const computedColours = async (page, colours) => Object.fromEntries(await Promise.all(
   Object.entries(colours).map(async ([part, colour]) => [part, await computedColour(page, colour)])))
 
-// Runs in the page: the contrast of each tooltip text against the ground it is drawn on.
 function contrastsInPage (host) {
   const { parse, over, ratio } = window.__helpers()
   const body = host.shadowRoot.querySelector('[part~="body"]')
@@ -84,7 +78,6 @@ function contrastsInPage (host) {
   })
 }
 
-// Every name Chromium's accessibility tree gives a node it does not ignore.
 async function spokenNames (page) {
   const session = await page.context().newCDPSession(page)
   const { nodes } = await session.send('Accessibility.getFullAXTree')

@@ -1,6 +1,4 @@
-// The Setter page's New grid dialog (#728): a grid type and its fields, read from `engine.listGridTypes()` so a type the engine adds needs no change
-// here, made as a new Saved puzzles entry. A refused value shows its message and leaves the open puzzle. Reaches Penpa+ only through `engine`
-// (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 

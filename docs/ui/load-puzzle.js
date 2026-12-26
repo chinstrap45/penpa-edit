@@ -1,5 +1,4 @@
-// The Setter page's Load dialog (#730): a Penpa+ edit link or a puzz.link link, opened as a new Saved puzzles entry; a link that cannot be read
-// shows its message and leaves the open puzzle. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 

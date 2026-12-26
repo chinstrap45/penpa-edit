@@ -10,9 +10,8 @@
   // UPGRADES[n] turns a version n store's settings into version n + 1's.
   const UPGRADES = {}
 
-  // A board coordinate label's font size in px at text scale 1.
+  // At text scale 1.
   const LABEL_SIZES_PX = Array.from({ length: 17 }, (_, i) => 8 + i)
-  // The saved label ink that follows the theme's page text colour.
   const PAGE_TEXT_INK = 'page-text'
 
   const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -20,7 +19,6 @@
   // A later version may change the shape, so its number alone tells.
   const isNewer = (value) => isObject(value) && Number.isInteger(value.version) && value.version > VERSION
 
-  // `store` brought up to VERSION, or null when it is not a store this version reads.
   function upgrade (store) {
     if (!isObject(store) || !isObject(store.settings) || !Number.isInteger(store.version) || store.version < 1 || isNewer(store)) {
       return null
@@ -50,7 +48,6 @@
   // Over a newer store, what this page holds in its place until it reloads: JSON, as storage would hold it.
   let held = JSON.stringify(emptyStore())
   let warnedNewer = false
-  // The last unreadable value warned about, so it is said once.
   let warned = null
 
   // The store as it is now, another tab's writes included. An unreadable one reads as empty, and the next write replaces it.
@@ -93,8 +90,6 @@
     store.settings[name] = value
     write(store)
   }
-
-  // --- The keys each setting had before the store ---
 
   const CLOSEABLE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
   const closedKey = (id) => `chinstrap-solve-${id}-closed-v1`
@@ -192,8 +187,6 @@
     return settings
   }
 
-  // --- Penpa+'s settings, which were cookies ---
-
   const asBoolean = (text) => !['false', '0', ''].includes(text)
   const asText = (text) => text
   // How each cookie's text reads; JSON.parse throws on a number or list that is neither. Penpa+'s `color_theme` and
@@ -223,7 +216,6 @@
     shortcuts_enabled: asBoolean,
     chinstrap_outline_text: asBoolean
   }
-  // The one cookie whose setting is not named as it is.
   const SETTING_OF_COOKIE = { chinstrap_outline_text: 'outline_text' }
 
   // The store's own value wins. The store is written before the cookies expire, so a write that fails loses nothing.

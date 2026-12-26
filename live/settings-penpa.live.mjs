@@ -1,4 +1,3 @@
-// Penpa+'s own settings are kept in the settings store (#914), not in cookies: the cookies a browser already had are read in once.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { NO_M_LINK } from './setter-page.mjs'
@@ -167,7 +166,6 @@ describe('engine.setSetting', () => {
   })
 })
 
-// The context's storage, in a browser started again.
 const restarted = async (context, query) => {
   const storageState = await context.storageState()
   await context.close()

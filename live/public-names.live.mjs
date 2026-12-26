@@ -1,4 +1,4 @@
-// The public names (GLOSSARY.md, Public names): each `data-*` name an outside script reads the solve page or the Setter page by resolves to exactly one element.
+// The public names (GLOSSARY.md, Public names) are the `data-*` names outside scripts read the solve page and the Setter page by.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, linkFromNewBoard, openPenpa, openSettings, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
@@ -11,7 +11,6 @@ const PART_NAMES = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-con
 
 const TEXT = { title: 'Lamps', author: 'Chris', rules: 'Place lamps.\nSecond line' }
 
-// What the boxes an outside script reads hold.
 const boxesInPage = () => Object.fromEntries(Object.entries({
   title: '[data-part="saveinfotitle"]', author: '#saveinfoauthor', rules: '[data-part="saveinforules"]'
 }).map(([key, selector]) => [key, document.querySelector(selector).value]))

@@ -4,13 +4,11 @@
 
   const { DIALOG, el, openAfterReload, puzzleRow, setDark, undoBar } = window.uiKit
 
-  // Opens a puzzle as pasting its link does: the address data it was opened on, then a reload.
   function openData (data) {
     history.pushState(null, '', location.pathname + data)
     location.reload()
   }
 
-  // The Unsolved puzzles (#611) under the paste box, newest first; nothing is shown while there are none.
   function showUnsolved (column) {
     const unsolved = engine.unsolvedPuzzles
     const section = el('section', { class: 'ui-unsolved', 'aria-labelledby': 'unsolved-heading', hidden: '' })
@@ -42,7 +40,6 @@
       }
     })
 
-    // Shown while it lists a puzzle, holds the Undo notice or reports a problem; the paste box stands alone otherwise.
     function hideWhenEmpty () {
       section.hidden = rows.childElementCount === 0 && !undoRow.isShown() && problem.hidden
     }
@@ -54,7 +51,6 @@
       hideWhenEmpty()
     }
 
-    // Runs `job`, which tells what failed rather than leaving an unhandled rejection.
     async function attempt (what, job) {
       try {
         await job()
@@ -166,7 +162,6 @@
       }
       let data
       if (engine.isPuzzlink(text)) {
-        // An import the page cannot read keeps the box, with the reason and the link to open on its own site.
         const imported = engine.importPuzzlink(text)
         data = imported.data
         if (data === undefined) {

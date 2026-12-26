@@ -1,5 +1,3 @@
-// The history stacks each link writer leaves out of a puzzle's layers, and keeps in the open puzzle (#922). Each of
-// `STACK_PLANTS` (`live/plants.mjs`) turns it red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { linkTextInPage } from '../live/page.mjs'
@@ -8,9 +6,6 @@ import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global create_newboard, pu */
 
-// Runs in the engine: one entry, named after its place, in every history stack of every layer, then the link `method` writes
-// (on a solve page if `solving`, keeping undo history if `saveUndo`). Returns the link and whether the open puzzle still
-// holds all twelve.
 function stacksInEngine ({ method, solving, saveUndo }) {
   create_newboard('square', { size1: 4, size2: 4, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
   const layers = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
@@ -26,7 +21,6 @@ function stacksInEngine ({ method, solving, saveUndo }) {
   return { url, kept }
 }
 
-// Runs in the engine: the stacks each layer line of the link's text holds.
 function writtenStacksInEngine (text) {
   return text.split('\n').filter((line) => line.startsWith('{') && line.includes('"command_redo"'))
     .map((line) => ['command_redo', 'command_undo', 'command_replay'].flatMap((stack) => JSON.parse(line)[stack].__a))
@@ -35,7 +29,6 @@ function writtenStacksInEngine (text) {
 const q = (layer, ...stacks) => stacks.map((stack) => `${layer}:${stack}`)
 const ALL = ['redo', 'undo', 'replay']
 
-// The link each case writes, and the stacks its layer lines hold, in the link's order.
 const CASES = {
   'an edit link without the undo history': {
     given: { method: 'maketext', saveUndo: false },

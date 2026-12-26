@@ -40,7 +40,6 @@ function markUsableInPage ({ welcomeKey, seen }) {
   wait()
 }
 
-// Seconds from `start` until the page function says yes, polled on each animation frame.
 async function secondsUntil (page, start, until, arg) {
   await page.waitForFunction(until, arg, { polling: 'raf' })
   return now() - start

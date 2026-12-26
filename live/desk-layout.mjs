@@ -1,4 +1,4 @@
-// The layout constants and reads the live tests of solve.html's desk share. Not a check itself, so `live/**/*.live.mjs` skips it.
+// Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { afterChange } from './page.mjs'
 import { settleTo } from './settle.mjs'
@@ -9,10 +9,10 @@ export const SLACK_PX = 1
 export const CARD_GAP_PX = 10
 export const DESK_MARGIN_PX = 14
 export const TOP_MARGIN_PX = 12
-// desk.js's Mouse body slack for its borders, and rounding.
+// tool-cards.js's MOUSE_BODY_SLACK_PX, and 1 px of rounding.
 export const MOUSE_SLACK_PX = 3
 export const MODE_MIN_HEIGHT_PX = 170
-// desk.js's least height of each reading card, and the share of the left column Rules stops at when Mouse needs the rest
+// desk.js's least height of each reading card. RULES_SHARE is desk.css's: where Rules stops giving way to Mouse
 // (Chris, 2026-11-17).
 export const RULES_MIN_HEIGHT_PX = 80
 export const MOUSE_MIN_HEIGHT_PX = 140
@@ -28,7 +28,6 @@ export const LONG_NAMED_PIN = { mode: 'symbol', submode: 'arrow_GP_C', style: nu
 
 // The desk's cards, by name, in the order the fuzz's card actions index them.
 export const CARDS = ['Board', 'Mouse', 'Rules', 'Pinned', 'Mode', 'Recent']
-// Each side column's cards, top to bottom.
 export const LEFT_CARDS = ['Rules', 'Mouse']
 export const RIGHT_CARDS = ['Pinned', 'Mode', 'Recent']
 
@@ -60,8 +59,6 @@ export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
 export const RIGHT_COLUMN_NARROW_MEASURED_MIN_PX = 290
 export const TEXT_SCALE_MAX = 2.25
 
-// Each way a desk read by `readDeskInPage` is not docked: its shown columns and the Board side by side across it, each
-// column's shown cards in order down it, one gap apart.
 export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
   const columns = [left, ['Board'], right].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
   const faults = []
@@ -82,15 +79,14 @@ export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGH
   return faults
 }
 
-// Each pair of the cards (name to box, null for one not shown) that meet.
 export function overlappingCards (cards) {
   const shown = Object.keys(cards).filter((name) => cards[name])
   return shown.flatMap((a, i) => shown.slice(i + 1).filter((b) => overlaps(cards[a], cards[b])).map((b) => `${a} over ${b}`))
 }
 
-// Reads until two reads in a row agree. Each read follows two rendered frames, since a ResizeObserver runs only in a
-// frame and two reads can both land before the frame that moves the page. The wait is `patient`: `settle` sees only
-// whether the last two reads agree, so a page still moving looks to it like a value that has stopped at `false`.
+// Each read follows two rendered frames, since a ResizeObserver runs only in a frame and two reads can both land before the frame that
+// moves the page. The wait is `patient`: `settle` sees only whether the last two reads agree, so a page still moving looks to it like a
+// value that has stopped at `false`.
 export async function steady (page, inPage, arg) {
   let last = null
   await settleTo(async () => {
@@ -103,7 +99,6 @@ export async function steady (page, inPage, arg) {
   return JSON.parse(last)
 }
 
-// Runs in the page. The desk's box and each named card's, null for a card that is not shown.
 export function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
   return {
@@ -132,7 +127,6 @@ export const headPoint = async (page, name) => {
 
 const MAX_TABS = 40
 
-// Presses Tab until `target` has the focus.
 export async function tabTo (page, target) {
   for (let i = 0; i < MAX_TABS; i++) {
     await page.keyboard.press('Tab')
@@ -141,14 +135,12 @@ export async function tabTo (page, target) {
   assert.fail(`Tab did not reach the target in ${MAX_TABS} presses`)
 }
 
-// The bar between a side column and the Board, by the side's name.
 export const columnBar = (page, side) => page.getByRole('separator', { name: `Resize the ${side} column` })
 
 export async function dragColumnBar (page, side, dx) {
   await dragFrom(page, centre(await columnBar(page, side).boundingBox()), dx, 0)
 }
 
-// The bar under a side card, by the card's name.
 export const cardBar = (page, name) => page.getByRole('separator', { name: `Resize the ${name} card` })
 
 export async function dragCardBar (page, name, dy) {
@@ -165,7 +157,6 @@ export async function liftCard (page, name, to) {
   await page.mouse.move(to.x, to.y, { steps: 5 })
 }
 
-// A point in the upper or lower half of a shown card: the slot above it or below it.
 export async function slotPoint (page, name, where) {
   const box = await region(page, name).boundingBox()
   return { x: box.x + box.width / 2, y: box.y + box.height * (where === 'above' ? 0.25 : 0.75) }
@@ -176,7 +167,6 @@ export async function moveCard (page, name, where, target) {
   await page.mouse.up()
 }
 
-// The top bar of `solve.html`, one box for each control and the heading shown in it.
 export function readBarInPage () {
   const bar = document.querySelector('.ui-bar')
   const outer = bar.getBoundingClientRect()

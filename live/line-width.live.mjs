@@ -1,5 +1,3 @@
-// Line widths on solve.html grow with the cell size past Penpa+'s normal 38 px a cell: read as the run of line pixels
-// across a solver's line on the board's canvas, and as the width Penpa+'s line setter leaves on a context.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, useBrowser } from './page.mjs'
@@ -18,14 +16,11 @@ const ZOOMED = 76
 const MIDDLE_CELL = 40
 const RIGHT_OF_MIDDLE = 41
 const ROW_START = 36
-// Where each line is measured: across the solver's line a quarter cell right of the middle cell's centre, across the grid line
-// between the middle cell and its neighbour, and across the outer frame at the row's left end; each a quarter cell off the
-// lines that cross it.
+// Each scan is a quarter cell off the lines that cross it.
 const ACROSS_SOLVER_LINE = { cell: MIDDLE_CELL, dx: 0.25, dy: 0, scan: 'down' }
 const ACROSS_GRID_LINE = { cell: MIDDLE_CELL, dx: 0.5, dy: 0.25, scan: 'right' }
 const ACROSS_FRAME = { cell: ROW_START, dx: -0.5, dy: 0.25, scan: 'right' }
-// How much wider the solver's line and the grid and frame draw at ZOOMED px a cell than at NORMAL (Chris, 2026-11-18): the
-// grid and frame grow half as much.
+// Growth from NORMAL to ZOOMED px a cell (Chris, 2026-11-18): the grid and frame grow half as much as the solver's line.
 const SOLVER_LINE_GROWTH = 2
 const FRAME_GROWTH = 1.5
 const GROWTH_TOLERANCE = 0.25

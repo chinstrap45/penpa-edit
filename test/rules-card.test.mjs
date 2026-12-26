@@ -1,4 +1,3 @@
-// The Rules card's parse (docs/ui/rules-card.js), run in Node with no page.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'

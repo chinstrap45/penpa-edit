@@ -1,8 +1,5 @@
-// The post-deploy check (`npm run check:live`): that GitHub Pages serves prod (`origin/main`) at the root and dev (`origin/dev`)
-// under `dev/`, and that both served solve pages open. What each should serve is built here from those two branches, as the
-// Pages workflow builds it. In turn: every file the built pages load, and dev's Redirect script, is compared byte for byte,
-// waiting for the deploy; then on each site the first gallery puzzle is reloaded 60 times and every gallery puzzle is opened
-// in both themes. It exits 1 on any failure.
+// The post-deploy check (`npm run check:live`): GitHub Pages serves prod (`origin/main`) at the root and dev (`origin/dev`) under `dev/`,
+// byte for byte what the Pages workflow builds from those branches, and every gallery puzzle opens on both. Exits 1 on any failure.
 // Usage: node live/check-live.mjs [--url <site>] [--wait <seconds>] [--repo <checkout>]   (from a current checkout of dev:
 // the bytes are the two branches' own, the passes over the pages are this checkout's code)
 import { spawnSync } from 'node:child_process'
@@ -22,7 +19,6 @@ import { settle } from './settle.mjs'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DOCS = new URL('../docs/', import.meta.url)
 const SITE = 'https://chinstrap45.github.io/penpa-edit/'
-// The branch each site serves. The builder is dev's, as in `.github/workflows/pages.yml`.
 const BRANCHES = ['main', 'dev']
 const DEV_SCRIPT = 'penpa-redirect.user.js'
 // A setting written before the page's scripts run has to carry dev's key prefix there, so dev's host, path and prefix are
@@ -39,9 +35,7 @@ const FETCH_MS = 30000
 const LATE_ERROR_MS = 500
 // A quoted `./` path: a `src`, an `href`, or an entry of the solve page's script list.
 const LOADED = /["']\.\/([^"'?#\s]+\.\w+)(?:\?[^"']*)?["']/g
-// A `url(...)` of a style sheet that names a file.
 const STYLED = /url\(\s*["']?(?!data:)([^"')?#]+)/g
-// The puzzle of the gallery that also takes a digit, a reload and a trial.
 const TYPED_PUZZLE = 'sudoku-9x9'
 
 export async function siteFiles (docs = DOCS) {
@@ -95,13 +89,12 @@ export async function expectedSite (repo, out) {
   return commits
 }
 
-// Which branch is no longer at the commit `expectedSite` built, or null.
 export function movedBranches (repo, commits) {
   const moved = fetchBranches(repo).flatMap((commit, i) => commit === commits[i] ? [] : [`origin/${BRANCHES[i]}`])
   return moved.length ? `${moved.join(' and ')} moved while the deploy was waited for: rerun` : null
 }
 
-// The two sites under `url`, each with the folder of `built` (a `file:` URL) it should serve.
+// `built` is a `file:` URL.
 export function sitesOf (url, built) {
   return [
     { name: 'prod', url, docs: built },
@@ -124,7 +117,7 @@ async function compare ({ name, url, docs }, file) {
 const filesOf = async (sites) =>
   (await Promise.all(sites.map(async (site) => [...await siteFiles(site.docs), ...site.also ?? []].map((file) => [site, file])))).flat()
 
-// The files that still differ after `waitSeconds`: GitHub Pages takes a few minutes to serve a merge.
+// GitHub Pages takes a few minutes to serve a merge.
 export async function checkFiles ({ sites, waitSeconds = 600, retrySeconds = 15, log = () => {} }) {
   const files = await filesOf(sites)
   const end = Date.now() + waitSeconds * 1000

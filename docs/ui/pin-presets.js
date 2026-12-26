@@ -19,11 +19,9 @@
 
   const SUDOKU = ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/']
 
-  // [genreGroup, name, tools as 'mode/submode' ('mode/' for a mode with none)], the genre groups in the order the list shows them.
-  // Genres solved with the same tools share one row, whose name lists them, so typing any of them finds it. No two rows hold the
-  // same tools, and no tool in a row stores only what another in it stores (research/pin-presets-audit-2026-12.md). A preset holds
-  // the tools a solver uses while solving, not the ones a setter draws a Sudoku's clues with (thermometers, cages, dots, arrows).
-  // A tool a puzzle's grid lacks is left out on load.
+  // [genreGroup, name, tools as 'mode/submode' ('mode/' for a mode with none)], groups in the order the list shows them. Genres solved
+  // with the same tools share one row, whose name lists them. No two rows hold the same tools, and no tool in a row stores only what
+  // another in it stores (research/pin-presets-audit-2026-12.md). A preset holds a solver's tools, not the ones a setter draws clues with.
   const BUILT_IN = [
     ['Number placement', 'Sudoku, Kakuro, Skyscrapers', SUDOKU],
     ['Number placement', 'Sudoku with lines and marks', [...SUDOKU, 'combi/linex']],
@@ -81,10 +79,9 @@
     const saveName = el('wa-button', { variant: 'brand', size: 's' }, ['Save'])
     const cancelName = el('wa-button', { appearance: 'plain', variant: 'neutral', size: 's' }, ['Cancel'])
     const nameForm = el('div', { class: 'ui-preset-row ui-preset-name-row', hidden: '' }, [nameInput, saveName, cancelName])
-    // A text button, so saving your own pins is not mistaken for saving the preset in the field; Web Awesome's small size (s), to sit level with it.
+    // A text button, so saving your own pins is not mistaken for saving the preset in the field.
     const save = el('wa-button', { class: 'ui-preset-save', appearance: 'outlined', variant: 'neutral', size: 's' }, [SAVE_LABEL])
     save.addEventListener('click', openForm)
-    // The preset field goes in front of the button once it is made.
     const pickRow = el('div', { class: 'ui-preset-row' }, [save])
 
     // The name form takes the preset row's place, so the card keeps its height.
@@ -110,7 +107,7 @@
       nameInput.focus()
     }
 
-    // However it closes, the focus leaves the form (a hidden control can keep it), so the next key goes to the board and not to the save icon.
+    // A hidden control can keep the focus, so it is blurred and the next key goes to the board.
     function closeForm () {
       showForm(false)
       if (nameForm.contains(document.activeElement)) {
@@ -146,7 +143,7 @@
         saveFromForm()
       }
     })
-    // Escape anywhere in the form closes it; stopPropagation keeps it from also reaching the key handlers that treat Escape as a board key.
+    // stopPropagation keeps Escape from the handlers that treat it as a board key.
     nameForm.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -207,7 +204,7 @@
       picker.redraw()
     }
 
-    // The entry that resets the pins to the Tab set; its description stays out of the haystack, or a partial genre name ("pen", "li") would match it and Enter would load it.
+    // The description stays out of the haystack, or a partial genre name ("pen", "li") would match it and Enter would load it.
     const puzzleDefaults = {
       key: 'puzzle-defaults',
       preset: { name: PUZZLE_DEFAULTS, isPuzzleDefaults: true },
@@ -238,7 +235,6 @@
       listLabel: 'Presets',
       placeholder: 'Load a preset…',
       noMatch: 'No preset matches.',
-      // As wide as the whole row, Save pins included.
       listSpan: () => picker.node.parentElement,
       groups,
       renderEntry: ({ preset }) => preset.isPuzzleDefaults

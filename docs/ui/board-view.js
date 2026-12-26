@@ -11,7 +11,6 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
-  // The eight display options, by name, each with what it is when the settings store leaves it out.
   const OPTIONS = {
     coordinates: { byDefault: false, redo: 'refit' },
     crop: { byDefault: true, redo: 'crop' },
@@ -22,10 +21,8 @@
     cornerName: { byDefault: false, redo: 'refit' },
     letters: { byDefault: false, redo: 'refit' }
   }
-  // The coordinate labels' look, each its own setting.
   // desk.css multiplies a label's size by the page's text scale.
   const SIZE_HINT = 'Label size at normal page size'
-  // Saved ink: a #rrggbb colour (both themes), PAGE_TEXT_INK (the colour the labels had before the look was adjustable, which follows the theme), or nothing (the quiet default).
   const QUIET_INK = { light: '#8a8a8a', dark: '#f3f4f6' }
   const TEXT_INK = { light: '#111827', dark: '#f3f4f6' }
   const isColour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
@@ -35,21 +32,18 @@
     band: { setting: 'coordinatesBand', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#ffffff' },
     highlight: { setting: 'coordinatesHighlight', fallback: null, isValid: isColour, what: 'a #rrggbb colour', pickerStart: '#e5e7eb' }
   }
-  // A colour control's words while its colour is unset. The `pickerStart` of the band and the highlight is the #rrggbb a colour picker
-  // shows then: desk.css's default (the white board fill, the translucent selection tint) as near as a #rrggbb comes, not what is drawn.
+  // `pickerStart`: as near desk.css's default as a #rrggbb comes, not the colour drawn.
   const UNSET_NAME = 'default'
-  // Sent on the window when an option changes, so other controls that show it (the top bar's coordinates button) follow it.
+  // Sent on the window so other controls that show an option (the top bar's coordinates button) follow it.
   const OPTION_EVENT = 'ui-board-option'
-  // How bright the dark theme draws the board, in percent of its own colours (desk.css).
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92
   const FULL_BRIGHTNESS = 100
-  // The pick of row 1, column 1, per puzzle: `{ row, col }`, the picked cell's own row and column counted from 0 in the uncropped grid.
-  // The index lists the puzzles that have one, the newest last.
+  // Per puzzle: `{ row, col }`, counted from 0 in the uncropped grid. The index lists the puzzles that have one, newest last.
   const PICK_KEY_PREFIX = 'chinstrap-solve-coordinates-pick-v1-'
   const PICK_INDEX_KEY = 'chinstrap-solve-coordinates-pick-index-v1'
   const PICK_KEPT = 50
-  // The labelled range, per puzzle: `{ row1, col1, row2, col2 }`, the two corner cells' own rows and columns counted as the pick's are, the first no later than the last.
+  // Per puzzle: `{ row1, col1, row2, col2 }`, counted as the pick's are, the first corner no later than the last.
   const RANGE_KEY_PREFIX = 'chinstrap-solve-coordinates-range-v1-'
   const RANGE_INDEX_KEY = 'chinstrap-solve-coordinates-range-index-v1'
   const PICK_PROMPTS = {
@@ -59,11 +53,9 @@
   }
   // Read now, since the Setter page takes the link out of its address once it has loaded it.
   const linkOrigin = window.penpaLink.originOf(location.search + location.hash)
-  // How far a label's centre may lie from its row or column's, which both come from the same cell centres.
   const LABEL_MATCH_PX = 1
 
   let body = null
-  // The pick mode's instruction, in the Board card's header.
   let pickLine = null
 
   function getLook (name) {
@@ -71,25 +63,20 @@
     return readSetting(setting, isValid, fallback, what)
   }
 
-  // The label colour in force in `theme`: the saved colour, the theme's page text colour, or the quiet default.
   function inkColour (theme) {
     const ink = getLook('ink')
     return ink === null ? QUIET_INK[theme] : ink === PAGE_TEXT_INK ? TEXT_INK[theme] : ink
   }
 
-  // The #rrggbb a colour picker shows for the look `name`: the ink in force on the page's theme, else the saved colour or its picker start.
   const pickerColour = (name) => (name === 'ink' ? inkColour(engine.getShownTheme()) : getLook(name) ?? LOOK[name].pickerStart)
 
-  // What a colour control calls the state of the look `name`: unset, the page's text colour, or the saved colour.
   function lookStateName (name) {
     const value = getLook(name)
     return value === null ? UNSET_NAME : value === PAGE_TEXT_INK ? 'page text colour' : value
   }
 
-  // A size the size slider is dragging through, drawn but not yet saved.
   let sizePreview = null
 
-  // On the card's body, as the brightness is. An unset band or highlight colour leaves desk.css's own.
   function showLook () {
     body.style.setProperty('--ui-coord-size', `${sizePreview ?? getLook('size')}px`)
     for (const theme of ['light', 'dark']) {
@@ -106,7 +93,7 @@
     }
   }
 
-  // A value at its default is not saved. The gutter follows the size, so a size change refits the board.
+  // The gutter follows the size, so a size change refits the board.
   function setLook (name, value) {
     const { setting, fallback } = LOOK[name]
     if (name === 'size') {
@@ -119,7 +106,6 @@
     }
   }
 
-  // Draws the labels at `px` and refits, without saving it: the slider's step, until its release saves.
   function previewSize (px) {
     sizePreview = px
     showLook()
@@ -129,11 +115,10 @@
   const resetLook = (name) => setLook(name, LOOK[name].fallback)
 
   let cellPx = null
-  // True from the solver's first - or + until Fit (or a layout reset) refits the board.
   let isZoomed = false
   let zoomButtons = null
-  // The cursor's cell as the last change saw it (read when the desk opens, so the starting cell is not a move), and
-  // whether it has moved since (until it has, the cursor is Penpa+'s starting cell, not a place the solver chose).
+  // Read when the desk opens, so the starting cell is not a move. Until the cursor has moved it is Penpa+'s starting cell, not a place
+  // the solver chose.
   let cursorCell = null
   let hasCursorMoved = false
   let isKeyboardInput = false
@@ -141,7 +126,6 @@
   let boardBox = null
   let coordinatesLayer = null
   let drawnLabels = []
-  // The plain grounds behind the labels of the edges that have them, shown while those labels are slid over the board.
   let gutterBands = []
   let hasSquareLabels = false
   let markedLabels = []
@@ -185,10 +169,8 @@
     return { columns: numbered(axes.columns), rows: numbered(axes.rows) }
   }
 
-  // Every row and column the board shows, counted from the pick: the ones before it read 0, -1 and so on. `cropped` is how many
-  // rows and columns the crop hides before the first one shown.
-  // With Letters on and a label below 0 on an axis, every label before 1 on it, 0 included, is a letter, the lowest being A (a ring of -1 and 0 reads A, B);
-  // a lone 0 stays 0. An axis is decided over every label it has, before the labelled range cuts any.
+  // With Letters on, labels before 1 become letters from A only when one is below 0: a lone 0 stays 0.
+  // Decided over every label the axis has, before the labelled range cuts any.
   function pickedLabels (axes, pick, cropped) {
     const letters = isWanted('letters')
     const count = (ats, from) => {
@@ -199,7 +181,6 @@
     return { columns: count(axes.columns, pick.col), rows: count(axes.rows, pick.row) }
   }
 
-  // Puts one label per column and row in a gutter outside the board, which is the cropped board when a blank ring has been cropped, or against the frame when a blank ring is left on the canvas (a scrolled board slides them over its cells, see stickCoordinates): numbers on a square-cell grid, numbers down and letters across on a grid of horizontal rows, bands on any other.
   function drawCoordinates () {
     const wanted = isWanted('coordinates')
     boardBox.classList.toggle('ui-coordinates-on', wanted)
@@ -218,14 +199,14 @@
       const axes = engine.getGridAxes({ framedOnly: !pick && isWanted('innerGridOnly') })
       const rows = axes ? null : engine.getGridRows()
       const labels = axes ? (pick ? pickedLabels(axes, pick, engine.getState().croppedCells) : numberLabels(axes)) : rows ? rowLabels(rows, engine.getGridArea()) : bandLabels(engine.getGridArea())
-      // The labelled range cuts labels, not the gutter: the bands are laid out from every label the grid has. The range is the saved one through
-      // both presses of Pick range too, so the labels change once, when the second press saves.
+      // The range cuts labels, not the gutter, which is laid out from every label.
+      // Mid-pick it is still the saved range, so the labels change once.
       return { axes, rows, labels, drawn: axes ? withinRange(labels, savedRangeInGrid()) : labels }
     }
     let { axes, rows, labels, drawn } = read()
     const widest = axes && isWanted('cornerName') ? widestCellName(drawn) : null
-    // A pick's preview relabels under the pointer, where a gutter that moved would pull the cells from under it, so the gutter waits for the press.
-    // The labels' places are the cells' places on screen, which a gutter of another width moves.
+    // While picking, the gutter keeps its width: a resize would pull the cells from under the pointer.
+    // A gutter of another width moves the cells, so the labels are read again.
     if (!isPicking && showCornerRoom(widest)) {
       ({ axes, rows, labels, drawn } = read())
     }
@@ -238,7 +219,6 @@
     const gap = frameGap >= gutter ? frameGap : 0
     coordinatesLayer.style.inset = gap ? `${gap}px` : ''
     coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
-    // The layer's own box, which the labels' offsets are measured from.
     const box = coordinatesLayer.getBoundingClientRect()
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
@@ -248,7 +228,6 @@
       return node
     }
     const sides = [['start', 0]]
-    // The far sides repeat the labels of a square-cell grid or a grid of rows; the bands of any other grid are not repeated.
     if (isNumbered && isWanted('farLabels')) {
       sides.push(['end', 1])
     }
@@ -273,8 +252,6 @@
     showCornerName(widest)
   }
 
-  // The two lines of the corner name of the cells the board marks, in the labels' own numbers: `r3c5` for one cell, the count over `cells` for more, and nothing
-  // for none. A cell outside the labelled range has no label and is left out.
   function cornerNameOf (cells, box) {
     const own = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start')
     const labelAt = (axis, px) => own(axis).find((l) => Math.abs(l.at + (axis === 'column' ? box.left : box.top) - px) <= LABEL_MATCH_PX)
@@ -286,13 +263,11 @@
     return [named.length ? `r${named[0].row.text}c${named[0].column.text}` : '', '']
   }
 
-  // The smallest size a corner name is drawn at, before the text scale. The gutter widens to hold the board's widest one-cell name at it.
   const CORNER_NAME_MIN_PX = 10
   // Room left in the corner square for what text measuring rounds off.
   const CORNER_NAME_SLACK_PX = 1
   const cornerNameMinPx = () => CORNER_NAME_MIN_PX * parseFloat(getComputedStyle(body).getPropertyValue('--ui-text-scale'))
 
-  // Each text's width in the corner name's type, at a size in px.
   function cornerTextWidths (texts, size) {
     const lines = texts.map((text) => el('span', {}, [text]))
     const probe = el('span', { class: 'ui-grid-corner-name', style: `font-size:${size}px` }, lines)
@@ -302,7 +277,7 @@
     return widths
   }
 
-  // The longest name any one cell of this board has, which the size and the gutter are fitted to, so neither changes with the selection.
+  // Fitted to the board's widest one-cell name, so size and gutter do not change with the selection.
   function widestCellName (labels) {
     const widest = (texts) => {
       const widths = cornerTextWidths(texts, CORNER_NAME_MIN_PX)
@@ -311,7 +286,6 @@
     return `r${widest(labels.rows.map((l) => String(l.text)))}c${widest(labels.columns.map((l) => String(l.text)))}`
   }
 
-  // Sets the least width the gutter has for the corner name, none without a name, and says whether the gutter changed.
   function showCornerRoom (widest) {
     const before = coordinatesGutter()
     if (widest === null) {
@@ -332,7 +306,6 @@
     const [name, unit] = cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())
     const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [el('span', {}, [name]), el('span', { class: 'ui-grid-corner-unit' }, [unit])])
     coordinatesLayer.append(node)
-    // desk.css gives 62% of the label size.
     const size = parseFloat(getComputedStyle(node).fontSize)
     const [width] = cornerTextWidths([widest], size)
     node.style.fontSize = `${Math.min(Math.max(cornerNameMinPx(), size), (size * (gutter - CORNER_NAME_SLACK_PX)) / width)}px`
@@ -362,13 +335,9 @@
     snapSelectionBands()
   }
 
-  // How near two neighbouring labels' ink may come, as a share of the font size, before a faint divider is drawn between them.
   const DIVIDER_CROWD = 0.25
 
-  // Draws a hairline at every boundary between two neighbouring labels, on both axes and every side drawn, when the labels of either axis crowd: crowding is
-  // decided once per board, so a board with one crowded axis is divided on both. Behind the labels, so the selection band paints over them.
-  // The boundary is halfway between the two labels' centres, which are the cell centres, so it lies on the grid's own cell boundary.
-  // Each axis is judged from its start side's labels, which the far side repeats.
+  // Before the labels, so the selection band paints over the lines.
   function drawDividers () {
     const ownOf = (axis) => drawnLabels.filter((l) => l.axis === axis && l.side === 'start').sort((a, b) => a.at - b.at)
     const isCrowded = (axis) => {
@@ -424,12 +393,9 @@
     hideCorneredLabels(box)
   }
 
-  // A corner of a banded edge belongs to neither edge's labels: one left there would lie on the other edge's label, or
-  // alone in the band beside nothing it names. So a label whose box reaches into the gutter of an edge across it is hidden
-  // when either of the two edges is slid.
+  // A label in a slid edge's corner would lie on the other edge's label or name nothing, so it is hidden.
   function hideCorneredLabels (box) {
     const gutter = coordinatesGutter()
-    // Each labelled edge's gutter along the axis it crosses, in viewport px: slid, or at rest on the layer's own edge.
     const gutters = {
       top: [box.top + slides.y, box.top + slides.y + gutter],
       left: [box.left + slides.x, box.left + slides.x + gutter],
@@ -447,12 +413,8 @@
     }
   }
 
-  // --- The pick of row 1, column 1 ---
-
   let isPicking = false
-  // The cell the pointer is over in pick mode, as a pick, or null off the grid.
   let pointed = null
-  // Whether pick mode is for the labelled range (two presses) and not for row 1, column 1 (one), and the range's first corner once pressed.
   let isPickingRange = false
   let rangeFirst = null
 
@@ -460,13 +422,11 @@
   const isPickShape = (v) => v !== null && typeof v === 'object' && isWholeNumber(v.row) && isWholeNumber(v.col)
   const isRangeShape = (v) => v !== null && typeof v === 'object' && [v.row1, v.col1, v.row2, v.col2].every(isWholeNumber) && v.row1 <= v.row2 && v.col1 <= v.col2
 
-  // A setting kept per puzzle in this browser under `prefix` + the puzzle's id, with an index (`indexKey`) of the newest PICK_KEPT puzzles that have one.
   function perPuzzle (prefix, indexKey, isShape, what) {
     let saved = null
     let isRead = false
     const key = () => prefix + engine.getOriginalPuzzleId()
     const index = () => readStored(indexKey, (v) => Array.isArray(v) && v.every((id) => typeof id === 'string'), [], 'a list of puzzle ids')
-    // The puzzle's id goes to the newest end of the index, and the oldest puzzles past the kept number lose their value.
     function touch () {
       const id = engine.getOriginalPuzzleId()
       const ids = [...index().filter((other) => other !== id), id]
@@ -475,7 +435,6 @@
       }
       localStorage.setItem(indexKey, JSON.stringify(ids))
     }
-    // The value last warned about, so a value outside the grid warns once.
     let warned = null
     return {
       key,
@@ -513,14 +472,12 @@
   const originStore = perPuzzle(PICK_KEY_PREFIX, PICK_INDEX_KEY, isPickShape, 'a row and column of whole numbers')
   const rangeStore = perPuzzle(RANGE_KEY_PREFIX, RANGE_INDEX_KEY, isRangeShape, 'two corner cells, rows and columns of whole numbers')
 
-  // How many rows and columns the grid has, the cropped ones included, from the axes of the whole grid.
   function gridSize () {
     const axes = engine.getGridAxes()
     const hidden = 2 * engine.getState().croppedCells
     return axes ? { rows: axes.rows.length + hidden, columns: axes.columns.length + hidden } : null
   }
 
-  // The store's saved value, or none for one outside the grid the puzzle has now (which warns once).
   function savedInGrid (store, fits, says, none) {
     const value = store.read()
     const size = value ? gridSize() : null
@@ -537,30 +494,26 @@
   const savedPickInGrid = () => savedInGrid(originStore, (p, size) => p.row < size.rows && p.col < size.columns, (p) => `row ${p.row}, column ${p.col}`, 'no pick')
   const savedRangeInGrid = () => savedInGrid(rangeStore, (r, size) => r.row2 < size.rows && r.col2 < size.columns, (r) => `rows ${r.row1} to ${r.row2}, columns ${r.col1} to ${r.col2}`, 'no range')
 
-  // The link's origin, or none off a square-cell grid or outside the grid. Never saved.
   function linkOriginInGrid () {
     const size = linkOrigin ? gridSize() : null
     return size && linkOrigin.row < size.rows && linkOrigin.col < size.columns ? linkOrigin : null
   }
 
-  // Row 1, column 1 as this puzzle has it: the solver's saved pick, else the open link's.
   const originInForce = () => savedPickInGrid() ?? linkOriginInGrid()
 
   const withOrigin = (link) => window.penpaLink.withOrigin(link, originInForce())
 
-  // The pick the labels count from: the cell the pointer is over in pick mode, else the one in force. The range's pick mode leaves the count alone.
   const shownPick = () => (isPicking && !isPickingRange && pointed) || originInForce()
 
   const rangeBetween = (a, b) => ({ row1: Math.min(a.row, b.row), col1: Math.min(a.col, b.col), row2: Math.max(a.row, b.row), col2: Math.max(a.col, b.col) })
 
-  // The labels of the rows and columns inside the range, numbered as they were: a cut label leaves the others where they are.
   function withinRange (labels, range) {
     if (!range) {
       return labels
     }
     const full = engine.getGridAxes()
     const cropped = engine.getState().croppedCells
-    // A label's `at` is the viewport px of its row or column, as the whole grid's axes give them (the inner-grid axes are a subset of those).
+    // A label's `at` is viewport px, matched against the whole grid's axes (the inner-grid axes are a subset).
     const keep = (list, ats, from, to) => list.filter(({ at }) => {
       const i = ats.findIndex((v) => Math.abs(v - at) <= LABEL_MATCH_PX)
       return i >= 0 && cropped + i >= from && cropped + i <= to
@@ -568,8 +521,7 @@
     return { columns: keep(labels.columns, full.columns, range.col1, range.col2), rows: keep(labels.rows, full.rows, range.row1, range.row2) }
   }
 
-  // The cell at a viewport point as a pick, or null for a point off the board's visible cells: outside the Board card's body (the header, the
-  // top bar, another card, where a zoomed board's hidden cells lie), or on its margin, a label or a band.
+  // Only a point on the card's body counts: a zoomed board's hidden cells lie under the header, the bar and the other cards.
   function cellAtPoint (x, y, target) {
     const axes = engine.getGridAxes()
     if (!axes || !(target instanceof Element) || !body.contains(target) || target.closest('.ui-grid-coordinate, .ui-gutter-band')) {
@@ -587,13 +539,11 @@
 
   const pickPrompt = () => PICK_PROMPTS[isPickingRange ? (rangeFirst ? 'last' : 'first') : 'origin']
 
-  // The prompt sits in the Board card's header, between its title and its buttons, so it covers nothing of the board or its labels.
   function showPickLine () {
     pickLine.hidden = !isPicking
     pickLine.textContent = isPicking ? pickPrompt() : ''
   }
 
-  // The fill: the pointed cell, or in the range's pick mode the rectangle from the first press to the pointer.
   function pickLayer (box) {
     const from = isPickingRange ? (rangeFirst ?? pointed) : pointed
     if (!from) {
@@ -617,8 +567,7 @@
     }
   }
 
-  // The press that picks, and the mouse events and click it would otherwise bring, never reach Penpa+. The click is dropped only
-  // until the press's release is handled, so a click a key makes later is left alone.
+  // Keeps the picking press's mouse events and click from Penpa+. The click is dropped only until the release, so a later key-made click passes.
   function swallowPress () {
     const swallow = (e) => e.stopImmediatePropagation()
     const types = ['mousedown', 'mouseup', 'click']
@@ -643,7 +592,6 @@
     swallowPress()
     const cell = e.button === 0 ? cellAtPoint(e.clientX, e.clientY, e.target) : null
     if (cell && isPickingRange && !rangeFirst) {
-      // The range's first press: its cell stays filled, and the next press ends the mode.
       rangeFirst = cell
       drawCoordinates()
       return
@@ -706,7 +654,6 @@
     redrawAndRefit()
   }
 
-  // Forgets this puzzle's pick: label 1 goes back to the open link's origin if any, else to where "Number the inner grid only" puts it.
   function resetPick () {
     originStore.forget()
     redrawAndRefit()
@@ -717,13 +664,11 @@
     redrawAndRefit()
   }
 
-  // Forgets this puzzle's labelled range, and only it: every row and column is labelled again.
   function resetRange () {
     rangeStore.forget()
     redrawAndRefit()
   }
 
-  // Draws the labels again and refits the board to their gutter (its width follows the size and the widest label), unless the solver zoomed.
   function redrawAndRefit () {
     drawCoordinates()
     if (!isZoomed) {
@@ -731,7 +676,6 @@
     }
   }
 
-  // Why the picks and their Resets are unavailable now, or null when they are available.
   function pickRefusal () {
     if (!isWanted('coordinates')) {
       return 'Turn the board coordinates on to pick.'
@@ -760,7 +704,7 @@
 
   const getBrightness = () => readSetting('boardBrightness', (value) => BRIGHTNESS_CHOICES.includes(value), DEFAULT_BRIGHTNESS, 'a board brightness')
 
-  // On the card's body, whose attributes Penpa+ never writes. At full brightness the class is off, so the board has no filter.
+  // On the card's body, whose attributes Penpa+ never writes.
   function showBrightness (percent) {
     body.classList.toggle('ui-board-dimmed', percent !== FULL_BRIGHTNESS)
     body.style.setProperty('--ui-board-brightness', `${percent}%`)
@@ -785,8 +729,7 @@
     zoomButtons.in.disabled = cellPx >= max
   }
 
-  // Redrawing the board can change the room it has (a scrollbar going, the layout settling), so the fit repeats until
-  // the room it was made for is the room that is left, at most FIT_PASSES times.
+  // Redrawing can change the room (a scrollbar going, the layout settling), so the fit repeats until the room holds still.
   function fitBoard () {
     isZoomed = false
     fittedCells = engine.getState().croppedCells
@@ -810,7 +753,6 @@
     drawCoordinates()
   }
 
-  // The card's visible area less the gutter on each edge a band can cover.
   function clearOfBands () {
     const area = visibleBox(body)
     const gutter = coordinatesGutter()
@@ -826,8 +768,7 @@
     if (!focus) {
       return
     }
-    // A pointer is on a cell it can see, so only a key's move keeps the cell out from under a band: a press on the showing part
-    // of a cell, or a drag over a band, would else jump the board.
+    // Only a key's move keeps the cell clear of the bands: a press on a half-covered cell or a drag over a band would jump the board.
     const visible = isKeyboardInput ? clearOfBands() : visibleBox(body)
     const isInside = focus.left >= visible.left && focus.right <= visible.right && focus.top >= visible.top && focus.bottom <= visible.bottom
     if (isInside && !centre) {
@@ -867,8 +808,8 @@
     }
   }
 
-  // A gutter band takes the pointer, so a press on it never reaches the cell under it. While a button that went down on the
-  // board is held it lets the pointer through, or Penpa+ would end the drag as the pointer left its canvas.
+  // A band takes the pointer, so a press on it never reaches the cell beneath. During a drag begun on the board it lets the
+  // pointer through, or Penpa+ would end the drag as the pointer left its canvas.
   function guardGutterBands () {
     const hold = (held) => boardBox.classList.toggle('ui-board-held', held)
     boardBox.addEventListener('pointerdown', (e) => hold(e.target instanceof HTMLCanvasElement), true)
@@ -913,7 +854,7 @@
     zoom.in.addEventListener('click', () => zoomBoard(1))
     zoom.fit.addEventListener('click', fitBoard)
     cursorCell = engine.getFocusRect()?.cell ?? null
-    // A change can make a ring blank or not (a solver's entry in it, an undo), which crops the board or grows it back: a refit, unless the solver zoomed.
+    // A change can blank or fill a ring, which changes the crop: refit, unless the solver zoomed.
     engine.on('change', () => {
       followCursor()
       if (engine.getState().croppedCells !== fittedCells && !isZoomed) {
@@ -922,9 +863,7 @@
         drawCoordinates()
       }
     })
-    // Fires once on observe, which is the first fit, and again whenever the card changes size: a refit, unless the solver
-    // zoomed, which only Fit or a layout reset drops. The card is watched, not its body, since a scrollbar appearing
-    // narrows the body and would undo the zoom at once.
+    // Observing fires once, which is the first fit. The card is watched, not its body, which a scrollbar appearing narrows.
     new ResizeObserver(() => {
       if (!isZoomed) {
         fitBoard()

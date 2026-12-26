@@ -1,5 +1,5 @@
-// The rows are built once and afterwards only shown, hidden, marked and, as the search text changes, reordered, so no rebuild lands
-// between a mouse press and its release.
+// The rows are built once and afterwards only shown, hidden, marked and reordered, so no rebuild lands between a mouse press and
+// its release.
 (function () {
   'use strict'
 
@@ -51,7 +51,7 @@
         made.text = fields.join(' ').toLowerCase()
         made.looseText = looseText(fields)
         made.shownNames = [label, place.plainName]
-        // Penpa+'s menu names the row may not show. The mode's name is left out: every sub-mode shares it.
+        // The mode's name is left out: every sub-mode shares it.
         made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
         made.subgroupNames = ancestors.slice(0, -1)
         made.groupName = ancestors.at(-1)
@@ -82,8 +82,8 @@
 
     const tree = el('div', { role: 'tree', 'aria-label': 'Tools', id: TREE_ID, class: 'ui-tree' })
 
-    // A press on the row's pin toggle pins and neither picks the tool nor reaches the row. The stop sits on the slot, not a test of
-    // `e.target`, since the toggle redraws its icon inside the click and the target is gone from the row by then.
+    // The stop sits on the slot, not a test of `e.target`: the toggle redraws its icon inside the click, so the target is gone from the
+    // row by then.
     function pinSlot () {
       const slot = el('span', { class: PIN_SLOT })
       slot.addEventListener('click', (e) => e.stopPropagation())
@@ -159,13 +159,12 @@
       return tier < 0 ? tiers.length : tier
     }
 
-    // Moves rows only when their order changes, so a refresh outside a search leaves every row where it is.
+    // Only when the order changes, so a refresh outside a search leaves every row where it is.
     function arrange (container, nodes) {
       if (nodes.some((node, i) => container.children[i] !== node.wrap)) {
         container.append(...nodes.map((node) => node.wrap))
       }
     }
-    // A branch ranks as its best leaf; equal ranks keep the tree's order, which an unsearched tree has throughout.
     const byScore = (nodes) => (words.length ? [...nodes].sort((a, b) => a.score - b.score) : nodes)
 
     function refresh () {
@@ -196,7 +195,6 @@
       arrange(tree, orderedRoots)
       levels.hidden = searching
       tree.classList.toggle('ui-searching', searching)
-      // The sort puts the best match above every other leaf.
       highlight(searching ? visibleLeaves()[0] ?? null : null)
       if (focusable?.row.closest('[hidden]')) {
         setFocusable(null)
@@ -207,7 +205,6 @@
       return matches.length
     }
 
-    // The one row that looks lit while searching, which Enter picks; it is also the tree's tab stop.
     function highlight (node) {
       highlighted?.row.classList.remove('ui-tbest')
       highlighted = node
@@ -250,7 +247,6 @@
 
     const pinButtonOf = (node) => node.row.querySelector(`.${PIN_SLOT} button`)
 
-    // True when the key is the pin shortcut on a row with a pin toggle. A held key repeats: only the press pins.
     function pinsOn (node, e) {
       const button = e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey ? pinButtonOf(node) : null
       if (button && !e.repeat) {
@@ -264,7 +260,6 @@
       if (!node) {
         return
       }
-      // A search holds every branch open and has only its tools to move between.
       const rows = words.length ? visibleLeaves() : visibleRows()
       const at = rows.indexOf(node)
       const isOpen = !node.tool && node.row.getAttribute('aria-expanded') === 'true'
@@ -350,7 +345,6 @@
       searching () {
         return words.length > 0
       },
-      // Stops at either end.
       moveHighlight (by) {
         const leaves = visibleLeaves()
         const node = leaves[leaves.indexOf(highlighted) + by]

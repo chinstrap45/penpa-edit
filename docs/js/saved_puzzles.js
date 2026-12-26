@@ -1,29 +1,24 @@
-// caneff: the Setter page's Saved puzzles (#727): the open puzzle is kept after each change, so closing the tab loses nothing, and a list of
-// up to SAVED_LIMIT puzzles is kept to go back to. Only edit.html loads this file. It stores through localforage under keys of its own, never the
-// ones PenpaProgress keeps a solve's progress under. The change hook is PuzzleCalls (tool_calls.js), as progress_autosave.js uses it.
+// The Setter page's Saved puzzles: the open puzzle is kept after each change, and up to SAVED_LIMIT are listed to go back to.
+// Only edit.html loads this file. Its localforage keys are its own, never the ones PenpaProgress keeps a solve's progress under.
 // A tab holds a Web Lock named for the puzzle it has open, so a second tab opens a copy of it rather than write over it.
 const SAVED_LIMIT = 100
 const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
 // A puzzle's entry, `{ link, history }` as HistoryStore keeps it (an older one is the link data alone), and the name of the lock on it.
 const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
-// A thumbnail of the puzzle's board, a data URL (boardThumbnail, progress_autosave.js).
 const SAVED_THUMB_KEY = (id) => `${SAVED_PUZZLE_KEY(id)}:thumb`
-// sessionStorage: the id of the puzzle a click on the list asked to open, read once by the reload that follows.
 const SAVED_OPEN_KEY = 'chinstrap-edit-open-v1'
 const SAVED_KINDS = ['edit', 'undo', 'restart']
-// The stacks of each layer an entry's `history` holds.
 const SAVED_HISTORY_STACKS = ['command_undo', 'command_redo']
 
-// The id, title and change time of each saved puzzle, newest first, are the index; each puzzle's entry and thumbnail are under keys of their own.
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js reads
 const SavedPuzzles = (function () {
   const changeListeners = new Set()
   const noticeListeners = new Set()
   let index = []
   let currentId = null
-  // Whether the open puzzle is in the index. A blank grid is not until its first change; a puzzle from a link is, at once.
+  // A blank grid is not saved until its first change; a puzzle from a link is, at once.
   let currentSaved = false
-  // The history of the entry being opened, until the puzzle has loaded. Undefined when there is none to put back: a plain link, or no entry.
+  // Undefined when there is none to put back: a plain link, or no entry.
   let storedHistory
   // Writes run one after another, since each reads and rewrites the index.
   let writing = Promise.resolve()
@@ -40,7 +35,7 @@ const SavedPuzzles = (function () {
   }
   const hashOfLink = (url) => url.slice(url.indexOf('#') + 1)
 
-  // A list that is not one is told once and started again, so the next save can still keep the open puzzle.
+  // A damaged list is told once and started again, so the next save can still keep the open puzzle.
   let damagedIndexTold = false
   async function readIndex () {
     const stored = await localforage.getItem(SAVED_INDEX_KEY)
@@ -54,7 +49,7 @@ const SavedPuzzles = (function () {
     return []
   }
 
-  // Holds the lock on puzzle `id` in place of the one held before; resolves whether no other tab held it.
+  // Resolves whether this tab got the lock; the one held before is released.
   let releaseLock = () => {}
   function hold (id) {
     releaseLock()
@@ -84,7 +79,7 @@ const SavedPuzzles = (function () {
   }
   onLeave(keepThumbnailNow)
 
-  // Keeps the open puzzle: its link and history under its own key, under one head so they never differ, then the index with it first.
+  // The link and history go under one head, so they never differ.
   async function saveNow () {
     thumbnailLater()
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
@@ -116,7 +111,6 @@ const SavedPuzzles = (function () {
     return writing
   }
 
-  // The save a change has asked for and not yet begun, or null.
   let queuedSave = null
   PuzzleCalls.subscribe({
     after: (call) => {
@@ -162,9 +156,9 @@ const SavedPuzzles = (function () {
   }
 
   return {
-    // Before the page boots: gives the page its puzzle's id. A link in the address is a new puzzle; with none, the puzzle a click on the list
-    // asked for, else the newest saved one, is put in the address for boot() to load, as a copy under a new id when another tab has it open.
-    // A failed read, or a puzzle whose data is gone, is reported and leaves the blank grid.
+    // Before the page boots. A link in the address is a new puzzle; with none, the puzzle a click on the list asked for, else the
+    // newest saved one, is put in the address for boot() to load, as a copy under a new id when another tab has it open. A failed
+    // read, or a puzzle whose data is gone, is reported and leaves the blank grid.
     async beforeBoot () {
       const openId = sessionStorage.getItem(SAVED_OPEN_KEY)
       sessionStorage.removeItem(SAVED_OPEN_KEY)
@@ -202,8 +196,8 @@ const SavedPuzzles = (function () {
       }
     },
 
-    // Once the puzzle has loaded: its link leaves the address, since the saved copy is what a reload opens, its history is put back, and a puzzle
-    // not yet in the list (from a link, or a copy) is saved.
+    // Once the puzzle has loaded. Its link leaves the address, since the saved copy is what a reload opens; a puzzle not yet in
+    // the list (from a link, or a copy) is saved.
     afterLoad () {
       history.replaceState(null, '', location.pathname)
       if (storedHistory !== undefined) {
@@ -228,7 +222,6 @@ const SavedPuzzles = (function () {
       return readThumbnailAt(SAVED_THUMB_KEY(id))
     },
 
-    // The open puzzle's id: a puzzle opened again from the list keeps it.
     currentId: () => currentId,
 
     // Keeps the open puzzle as a new entry, so the puzzle open before stays as its own, and reloads on it. False, with the notice told, when the write failed.
@@ -243,7 +236,6 @@ const SavedPuzzles = (function () {
       return true
     },
 
-    // Reloads the page on the puzzle `id`, once the writes under way have finished.
     async open (id) {
       await whenWritten()
       sessionStorage.setItem(SAVED_OPEN_KEY, id)
@@ -281,7 +273,6 @@ const SavedPuzzles = (function () {
     },
 
     onChange (listener) { changeListeners.add(listener) },
-    // `listener(text)` hears every notice, those already given first.
     onNotice (listener) {
       noticeListeners.add(listener)
       notices.forEach(listener)

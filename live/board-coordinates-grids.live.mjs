@@ -1,8 +1,3 @@
-// Board coordinates on the grids Penpa+ draws: a square-cell grid gets row and column numbers 1..N aligned to the cell centres; a hex, tri,
-// pyramid or truncated-square grid gets one number per row of cells; every other shape gets reference bands, letters A, B, C... across the top
-// and numbers 1, 2, 3... down the left, equal bands over the grid's bounding box. Also their sliding to the card's
-// edges when the board is zoomed past its card and scrolled, and a grid whose cells reach into its blank space (#702). Label positions are read against the cells Penpa+ draws. The shared reads are in
-// board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { computedColour, boardCanvasInPage, labelsInPage, openSolvePage, useBrowser, flipSettingsSwitch, COORDINATE_KEYS } from './page.mjs'
@@ -11,8 +6,7 @@ import { SWITCH, SLACK_PX, DRAWN_SLACK_PX, boardLinkOf, readCells, bodyViewInPag
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
 
-// Runs in the page, given the board canvas: the box (viewport px) round everything drawn on it, read from its pixels (anything that is
-// neither transparent nor near white), and where the canvas lies. Not Penpa+'s point list, which the engine's own reading uses.
+// Read from pixels and not Penpa+'s point list, which the engine's own reading uses.
 function drawnBoxInPage (canvas) {
   const origin = canvas.getBoundingClientRect()
   const scale = canvas.width / origin.width
@@ -95,7 +89,6 @@ describe('board coordinates on a square-cell grid', () => {
   it('keep clear of an outside-clue band', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 7, rows: 7, space: 1 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    // The band takes one column and one row of the grid's size.
     await assertAligned(page, 6, 6)
     await context.close()
   })
@@ -118,8 +111,8 @@ describe('board coordinates on a square-cell grid', () => {
   })
 })
 
-// Band counts for a 6 x 6 board of each shape, and a 20-side hexagon wide enough to run past Z. A band is about 1.5 cells wide, so columns is the
-// width over 1.5 cells, rounded; rows counts rows of cells on a grid numbered by row, else row bands.
+// A band is about 1.5 cells wide, so `columns` is the width over 1.5 cells, rounded; `rows` counts rows of cells on a grid numbered by
+// row, else row bands. The 20-side hexagon is wide enough to run past Z.
 const SHAPES = [
   { gridtype: 'hex', size: 6, columns: 8, rows: 11, byRow: true },
   { gridtype: 'tri', size: 6, columns: 6, rows: 6, byRow: true },
@@ -205,7 +198,6 @@ describe('board coordinates when the board is zoomed past its card and scrolled'
   }
 })
 
-// The faint dividers between labels that crowd (#706): a hairline on every boundary between two neighbouring labels of an axis, square-cell grids only.
 const dividersInPage = () => [...document.querySelectorAll('.ui-gutter-divider')].map((node) => {
   const r = node.getBoundingClientRect()
   const style = getComputedStyle(node)
@@ -276,7 +268,7 @@ describe('board coordinates dividers', () => {
   it('are decided once for the board at every size, even where only the columns crowd', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 36, rows: 36 }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
-    // Measured from the labels' boxes, not the code's own helper: whether the gap between two neighbours' boxes is under a quarter of the font size.
+    // Measured from the labels' boxes, not the code's own helper.
     const crowds = () => page.evaluate(() => {
       const gap = (axis) => {
         const own = [...document.querySelectorAll(`.ui-grid-coordinate[data-axis="${axis}"][data-side="start"]`)].map((n) => n.getBoundingClientRect())
@@ -300,7 +292,6 @@ describe('board coordinates dividers', () => {
   })
 })
 
-// Cells Box mode put back into the blank space round the grid, which a saved puzzle keeps (#702).
 const GRID = { columns: 7, rows: 8 }
 const BLANK_LINES = 2
 

@@ -29,8 +29,8 @@
     const status = el('p', { class: 'ui-size-note', role: 'status' })
     const buttons = []
 
-    // A refused button stays pressable, so pressing it can say why; it is dimmed (`data-refused`) and its name to screen
-    // readers ends with the reason, since wa-button keeps `aria-disabled` off the button inside it.
+    // A refused button stays pressable, so a press can say why. Its screen-reader name ends with the reason, since wa-button
+    // keeps `aria-disabled` off the button inside it.
     function sideButton (side, change, content) {
       const name = el('span', { class: 'ui-sr-only' })
       const node = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', { 'aria-hidden': 'true' }, [content]), name])

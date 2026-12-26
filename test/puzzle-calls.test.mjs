@@ -1,5 +1,3 @@
-// The PuzzleCalls hook (docs/js/tool_calls.js), run in Node against a stand-in Puzzle with no page: which kind each call reports as,
-// the outermost-call rule, and Penpa+'s own replay (`undo(true)`).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, it } from 'node:test'
@@ -7,12 +5,9 @@ import vm from 'node:vm'
 
 const source = readFileSync(new URL('../docs/js/tool_calls.js', import.meta.url), 'utf8')
 
-// The hooked call names, read from the hook's own table in a context with no Puzzle methods to hook.
 const HOOKED = Object.keys(vm.runInContext(`${source}; PUZZLE_CALL_KINDS`, vm.createContext({ Puzzle: class {}, console })))
-// OWN_METHOD_CLASSES as the file writes it: the names in its array literal, nothing else of the file.
 const OWN_METHOD_CLASSES = source.match(/const OWN_METHOD_CLASSES = \[([^\]]*)\]/)[1].match(/'(\w+)'/g).map((name) => name.slice(1, -1))
 
-// A Puzzle whose hooked methods log their calls and run `inside[name]` when one is set, to make a nested call.
 function makeWorld () {
   const log = []
   const inside = {}

@@ -5,7 +5,6 @@ scripts=$(dirname "$0")
 title='UI corpus failed'
 log=$1 result=$2 url=$3
 body=$(mktemp)
-# The corpus test's title, from the one function the test is named by.
 title_pattern=$(node "$scripts/../../live/ui-corpus-title.mjs")
 
 compared=0

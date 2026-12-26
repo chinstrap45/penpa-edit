@@ -1,12 +1,12 @@
-// caneff: the one list of the Puzzle calls that change the tool, and the one hook on the Puzzle calls that change what a page shows.
-// The bridge's change notice, the progress autosave and the recorder subscribe to the hook; none of them patches `Puzzle`'s own
-// methods for it. It lives here and not in engine_bridge.js because index.html runs the autosave and the recorder without the bridge.
+// The one list of the Puzzle calls that change the tool, and the one hook on the Puzzle calls that change what a page shows:
+// subscribe to it and never patch `Puzzle`'s methods for that. It lives here and not in engine_bridge.js because index.html
+// runs the autosave and the recorder without the bridge.
 // `subsymbolmode` and `subcombimode` keep the Shape or Composite tool where other modes keep their sub-mode.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const TOOL_CALLS = ['mode_set', 'submode_check', 'stylemode_check', 'subsymbolmode', 'subcombimode', 'set_orientation']
 
-// The hooked calls by kind. `edit` is the log write every edit makes; `undo` holds redo too; `restart` clears the log without calling
-// `record`; `press` is the solver's pointer and key input; `redraw` is only for a subscriber that asks for replay.
+// `edit` is the log write every edit makes; `restart` clears the log without calling `record`; `redraw` is only for a subscriber
+// that asks for replay.
 const PUZZLE_CALL_KINDS = Object.freeze({
   record: 'edit',
   undo: 'undo',
@@ -24,9 +24,9 @@ const PUZZLE_CALL_KINDS = Object.freeze({
 })
 
 // A subscriber is `{ before, after, replay }`: `before(call)` runs ahead of an outermost call and `after(call)` once it has ended, even by a
-// throw. A call is `{ kind, name, args, puzzle, kinds }`, `kinds` being every kind of call made inside it too, its own included, so a press
-// that wrote an edit says so. A call the engine makes from inside another is part of the outermost one and is never reported alone, and
-// Penpa+'s own replay (`undo(true)`, `redo(true)`, or any call while `puzzle.replay` is on) is reported only to a subscriber with `replay: true`.
+// throw. A call is `{ kind, name, args, puzzle, kinds }`; `kinds` holds the kind of every call made inside it too, so a press that wrote an
+// edit says so. A call made from inside another is never reported alone, and Penpa+'s own replay (`undo(true)`, `redo(true)`, or any call
+// while `puzzle.replay` is on) is reported only to a subscriber with `replay: true`.
 // MVP gap: patches Puzzle's methods until the engine API reports changes.
 // eslint-disable-next-line no-unused-vars -- a global the page's scripts read
 const PuzzleCalls = (function () {

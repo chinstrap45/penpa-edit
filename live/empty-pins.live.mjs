@@ -1,7 +1,3 @@
-// The Pinned card's Next pin slot: alone with nothing pinned, beside the pins while a jump key is free. With nothing pinned
-// there is also a line in the header saying how to pin and no Unpin all button. Also the card's height with the pin count,
-// and what "Z, X, C, V, B and N shortcuts" off takes away: every Z X C V B N letter the page shows.
-// Found by role and accessible name; the slot, which is only a picture, is read by its box and computed styles.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, animationsDone, afterChange, ANSWER_CELL, cardBodyButtons, computedColour, makeNumberSolveLink, openSolvePage, setShortcuts, setTheme, setTool, typedDigits, useBrowser, useTool, WCAG_AA_TEXT, recentCard } from './page.mjs'
@@ -251,7 +247,6 @@ describe('the B and N keys, slots 5 and 6', () => {
 describe('typing b on the board while shortcuts are on', () => {
   const SUDOKU = { mode: 'sudoku', submode: '1' }
   const NUMBER = { mode: 'number', submode: '1' }
-  // Opens a number board with six pins, selects its answer cell in `mode`, presses `key`, and reads what the cell holds and the tool in use.
   const press = async (mode, key) => {
     const opened = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
     try {

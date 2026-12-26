@@ -6,7 +6,6 @@ import { openPenpa, openSolvePage } from './page.mjs'
 const GALLERY_URL = new URL('../docs/gallery.html', import.meta.url).href
 
 export const IDS = ['sudoku-9x9', 'sudoku-6x6', 'killer', 'starbattle', 'slitherlink', 'or-shading', 'long-rules', 'outside-clues', 'rectangle', 'hex', 'triangle', 'no-rules', 'large']
-// Longer than a board takes to draw on a loaded box.
 const BOARD_MS = 15000
 const WINDOW = { viewport: { width: 1600, height: 900 } }
 
@@ -29,8 +28,7 @@ export async function boardFrame (page, id) {
 
 const puzzleOf = (frame) => frame.evaluate(() => ({ nx: pu.nx, ny: pu.ny, setter: JSON.stringify(pu.pu_q) }))
 
-// The puzzle `entry`'s link opens on `solve.html` by itself, outside the review page, so a puzzle of the same grid type
-// opened in its place does not pass.
+// Read outside the review page, so a puzzle of the same grid type opened in its place does not pass.
 async function directPuzzle (browser, entry) {
   const { context, page } = await openSolvePage(browser, entry.link)
   try {

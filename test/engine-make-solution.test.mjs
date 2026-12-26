@@ -1,6 +1,3 @@
-// What `make_solution` collects for each answer check, One answer and Several answers (#921), against
-// `make-solution.expected.json`. Each of `SOLUTION_PLANTS` (`live/plants.mjs`) but the drawn-layers one, which needs the
-// Setter page (`live/make-solution.live.mjs`), turns it red.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -11,9 +8,7 @@ import { inEngine, loadEngine } from './engine-node.mjs'
 
 const EXPECTED = JSON.parse(readFileSync(new URL('./make-solution.expected.json', import.meta.url), 'utf8'))
 
-// Runs in the engine: a board with every mark the answer reads, in and out of each range, then what `make_solution` returns
-// with nothing ticked, every One answer box alone, all of them, every Several answers box alone and all of them. The
-// line, edge and surface readers answer with the flags they were given, since those flags are what differs by kind.
+// The line, edge and surface readers are stubbed to answer with the flags they were given: the flags are what differs by kind.
 function solutionsInEngine ({ tags, version }) {
   create_newboard('square', { size1: 8, size2: 8, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
   if (version) pu.version = version

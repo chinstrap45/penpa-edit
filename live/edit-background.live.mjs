@@ -1,6 +1,3 @@
-// The Setter page's Background dialog and "Show Solution" box (#732, spec #723): an image behind or in front of the grid, drawn and kept in the
-// edit link as Penpa+'s Edit Background does, and Penpa+'s Visibility, which hides the Solution layer while the Problem is drawn.
-// Driven by clicks; the board is read from the canvas's own pixels, and the edit link is reopened on `index.html`.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
@@ -9,10 +6,8 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-// Penpa+'s own cell size, which a link made without one says.
 const PENPA_NORMAL_CELL_SIZE = 38
 
-// A cell of the 6×6 board, shaded black on the Problem layer, so the image has something of the grid to be behind or in front of.
 const GIVEN_AT = 7
 const ANSWER_AT = 14
 
@@ -27,7 +22,6 @@ function boardLinkInPage (given) {
   return url.slice(url.indexOf('#'))
 }
 
-// The same board made at another cell size, which a link of it then holds.
 function boardLinkAtSizeInPage ({ given, size }) {
   UserSettings.displaysize = size
   document.getElementById('nb_size1').value = 6
@@ -40,7 +34,6 @@ function boardLinkAtSizeInPage ({ given, size }) {
   return url.slice(url.indexOf('#'))
 }
 
-// A solid red square.
 function redImageInPage () {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 10
@@ -50,7 +43,7 @@ function redImageInPage () {
   return canvas.toDataURL()
 }
 
-// The canvas's colour at a point in the board's own units, which an image's place and size are given in; the canvas holds more pixels than that.
+// `{ x, y }` is in the board's units, as an image's place and size are; the canvas holds more pixels.
 const pixelInPage = ({ x, y }) => {
   const scale = pu.canvas.width / pu.canvasx
   return [...pu.canvas.getContext('2d').getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3)
@@ -68,7 +61,7 @@ const CORNER = { x: 5, y: 5 }
 const dialog = (page) => page.locator('wa-dialog.ui-background')
 const field = (page, name) => dialog(page).getByLabel(name, { exact: true })
 const toggle = (page, name) => dialog(page).locator('wa-switch', { hasText: name })
-// The dialog stays open once opened, so a test that opened it already does not open the menu behind it.
+// Once open, the dialog covers the menu behind it.
 const openDialog = async (page) => {
   if (!await dialog(page).evaluate((node) => node.open)) {
     await chooseSetterItem(page, 'Background')
@@ -93,7 +86,7 @@ async function enter (page, name, value) {
   await field(page, name).blur()
 }
 
-// How much larger the page draws than the link's numbers say: the numbers are in the cell size the puzzle came with, and the page fits its window.
+// The link's numbers are in the cell size the puzzle came with; the page draws at its window's fit.
 const drawnScale = (page) => page.evaluate(() => pu.size / pu.link_size)
 
 const PLACED = { 'From the left (px)': 0, 'From the top (px)': 0, 'Width (px)': 200, 'Height (px)': 200 }
@@ -153,7 +146,6 @@ describe('the Setter page\'s Background dialog', () => {
     const penpa = await openPenpa(browser(), link.slice(link.indexOf('#')))
     try {
       await settleTo(async () => isPink(await pixel(penpa.page, CORNER)), true)
-      // The link is written at the cell size the puzzle came with, so its numbers are the ones the dialog holds (#883).
       assert.deepEqual(await backgroundData(penpa.page), kept)
     } finally {
       await penpa.context.close()
@@ -268,7 +260,6 @@ describe('the Setter page\'s Background dialog', () => {
 })
 
 describe('the Setter page\'s Background image at another cell size', () => {
-  // The image's drawn corner points, a few pixels in and out, for numbers drawn `r` times larger than they are written.
   async function checkEdges (page, { x, y, width, height }, r) {
     const inside = { x: x * r + 3, y: y * r + 3 }
     await settleTo(async () => isRed(await pixel(page, inside)), true)
@@ -311,7 +302,6 @@ describe('the Setter page\'s Background image at another cell size', () => {
     assert.notEqual(r, 1, 'the page is not at the size the link was written at')
     await checkEdges(second.page, numbers, r)
 
-    // The link this page writes puts the image at the same place against the grid when Penpa+ opens it.
     const again = await second.page.evaluate(() => engine.getLinks().edit)
     const third = await open(again)
     assert.equal(await cellSize(third.page), PENPA_NORMAL_CELL_SIZE, 'Penpa+ opens it at the size the link came with')
@@ -353,8 +343,7 @@ describe('the Setter page\'s Background image at another cell size', () => {
   })
 
   it('writes Penpa+\'s own cell size for a grid made on the page', async () => {
-    // The page reloads on the new grid: wait for its `load` (listened for before the call starts it), not for a read that can land between documents.
-    // `pu` is still made after `load`, so the read waits for it.
+    // newGrid reloads the page: `load` is listened for before the call, and `pu` is made only after `load`.
     const reloaded = first.page.waitForEvent('load')
     await first.page.evaluate(() => engine.newGrid('square', { columns: 5, rows: 5 }))
     await reloaded
@@ -382,8 +371,7 @@ describe('the Setter page\'s Background image at another cell size', () => {
     const second = await open(withImage, { edit: true, contextOptions: DESK_SIZE })
     await waitForDesk(second.page)
     const numbers = numbersOf(await second.page.evaluate(() => engine.getBackground()))
-    const OWN = 10 // the picture's width and height
-    // The link holds no size for it, so Penpa+ draws it as it is, and each page draws the picture at its own size in the link's cell size.
+    const OWN = 10
     await checkEdges(second.page, { ...numbers, width: OWN, height: OWN }, await drawnScale(second.page))
   })
 })

@@ -1,7 +1,3 @@
-// The Settings dialog of `solve.html`: `engine.getSettings` / `setSetting` over the fixed list, the dialog's sections, every change
-// saved at once, conflict detection off for one puzzle only, Clear saved progress, and the keys. The UI is found by role and
-// accessible name, the board by what Penpa+ would save (`readEngineState`, defined by recorder.js). Every page is served over
-// https://penpa.test/.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { AKARI_SOLVE, board, boardCanvasInPage, linkFromNewBoard, makeNumberSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, typedDigits, useBrowser, waitForDesk, openSettings, closeSettings, flipSwitch, cellSize, showSection, setTheme, animationsDone, dialogAtRest, addContrastHelpers, WCAG_AA_TEXT, storedSolveProgress } from './page.mjs'
@@ -147,7 +143,6 @@ function dialogBoxInPage () {
   }
 }
 
-// The top and bottom border widths of each row shown in the chosen section.
 const rowLines = (page) => page.evaluate(() => [...document.querySelectorAll('wa-dialog[open] [role="tabpanel"]:not([hidden]) .ui-setting:not([hidden])')]
   .map((row) => [getComputedStyle(row).borderTopWidth, getComputedStyle(row).borderBottomWidth]))
 
@@ -484,7 +479,6 @@ describe('the Settings dialog is readable', () => {
 })
 
 describe('conflict detection off for this puzzle only', () => {
-  // The Bridge keeps it: the dialog is never opened here.
   it('survives a reload when set through the Bridge alone, under the existing key', async (t) => {
     const { context, page } = await openSolve(AKARI_SOLVE)
     t.after(() => context.close())

@@ -1,6 +1,5 @@
 // The solve UI (docs/ui/) reaches Penpa+ only through `engine`: no UI file may name Penpa+'s puzzle object, its settings, its
-// timer, its popup library or an element id of its page. The shipped page also holds no stream fit code. A Node check, since
-// only a grep can see a name that does nothing in silence.
+// timer, its popup library or an element id of its page. A Node check, since only a grep can see a name that does nothing in silence.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -11,7 +10,6 @@ import { importChain } from '../live/import-chain.mjs'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const UI_DIR = join(ROOT, 'docs/ui')
 const UI_EXTENSIONS = /\.(js|css|html)$/
-// Web Awesome's bundle is not ours to check.
 const VENDOR_DIR = 'vendor'
 
 const INTERNAL_NAMES = ['pu', 'UserSettings', 'sw_timer', 'Swal']
@@ -22,8 +20,8 @@ function legacyIds (indexHtml) {
 
 const escapeForRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// The forbidden names `text` uses, one `{ line, name }` each. An id counts when used as one: `getElementById`, a
-// `#id` selector, an `id="..."` attribute or `[id=...]`, so a plain word that happens to equal an id is not flagged.
+// An id counts when used as one: `getElementById`, a `#id` selector, an `id="..."` attribute or `[id=...]`, so a plain word that
+// happens to equal an id is not flagged.
 function findViolations (text, ids) {
   const found = []
   const idUse = new RegExp(`(^|[^\\w&])#(${[...ids].map(escapeForRegExp).join('|')})(?![\\w-])|\\bid\\s*=\\s*["']?(${[...ids].map(escapeForRegExp).join('|')})(?![\\w-])|getElementById\\(`)
@@ -56,7 +54,7 @@ describe('the solve UI files', () => {
   })
 })
 
-// No streamer setup code ships. Each part is a name a return of it would bring back, with a line that only that part catches.
+// Each part is a name a return of the streamer setup code would bring back, with a line that only that part catches.
 const STREAM_FIT_PARTS = [
   { name: 'a stream-fit message type, marker or file', pattern: /stream-?fit/i, planted: ["'chinstrap:stream-fit-ready'", 'document.documentElement.dataset.streamFit = READY_MARKER', '"./ui/stream-fit.js"'] },
   { name: 'the stream card class', pattern: /\bis-stream\b/, planted: ['node.classList.add("is-stream")'] },
@@ -130,7 +128,6 @@ describe('window.uiKit', () => {
     assert.deepEqual(jsFiles.filter((file) => /window\.uiKit\s*=/.test(read(file))), [UI_KIT_FILE])
   })
 
-  // The Setter page's own cards and dialogs load only on edit.html.
   it('is loaded before every UI file that reads it, by each page that loads it, and some page loads each', () => {
     const orders = ['solve.html', 'edit.html'].map((page) => [...read(`docs/${page}`).matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`))
     for (const order of orders) {
@@ -145,8 +142,8 @@ describe('window.uiKit', () => {
 })
 
 // The files under `live/` that read Penpa+'s `pu.` and are a live file whose text opens `solve.html` or `edit.html`, or a module
-// one imports, directly or through others. The solve UI is rebuilt against the engine API, so a new file must not reach into the
-// engine's internals. This list may only shrink: take a file off it when it stops reading `pu.`, never put one on.
+// one imports, directly or through others. A new file must not reach into the engine's internals, so this list may only
+// shrink: take a file off when it stops reading `pu.`, never put one on.
 const SOLVE_FILES_READING_PU = [
   'live/answer-check.live.mjs',
   'live/answer-label.live.mjs',

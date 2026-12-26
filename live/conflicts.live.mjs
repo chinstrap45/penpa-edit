@@ -6,8 +6,7 @@ import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
 
-// What the page marks, each cell as [column, row] from the sudoku's own corner: the pink cells, and the red digits in `pencilled`
-// cells, read off the text calls of one redraw.
+// Red digits are read off the text calls of one redraw. Cells are [column, row] from the sudoku's own corner.
 function marksInPage (pencilled) {
   const nearest = (x, y) => pu.centerlist.reduce((best, id) => {
     const far = (i) => Math.hypot(pu.point[i].x - x, pu.point[i].y - y)
@@ -38,7 +37,6 @@ function marksInPage (pencilled) {
   }
 }
 
-// `digit` goes in `cells`, and pencil marks in two more empty cells. Every cell is [column, row].
 const SUDOKUS = {
   'solve/sudoku-9x9': {
     size: 9,

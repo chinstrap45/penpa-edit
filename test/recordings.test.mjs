@@ -1,5 +1,3 @@
-// `live/recordings.mjs`: reading and writing recordings with no browser library, and the helpers the replay, the
-// fuzz and the expected-file gate share. The import chains of the gate, the fuzz nightly's did-not-run filer and the site builder are walked for packages.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -84,8 +82,6 @@ describe('writing recordings', () => {
 })
 
 describe('changedExpectedFiles', () => {
-  // A scratch repo with recordings `genre/box` and `genre/gone`, each with a steps and an expected file, then a commit
-  // that modifies box's, deletes gone's, adds new's, and changes things that are no expected file.
   function changedRepo () {
     const root = mkdtempSync(resolve(tmpdir(), 'changed-'))
     const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: root, encoding: 'utf8' })

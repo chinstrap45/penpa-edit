@@ -1,5 +1,4 @@
-// The cases of Line + direction marks' one-stroke right drag (#717), run on each page by its live file with that page's
-// own way to choose the tool, undo and read the answer check: Penpa+'s calls on index.html, the engine API on the solve page.
+// The cases of Line + direction marks' one-stroke right drag, run on each page by its live file through that page's own calls.
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 import { board, linkFromNewBoard } from './page.mjs'
@@ -12,12 +11,10 @@ export const at = (row, column) => (row - 1) * SIZE + (column - 1)
 export const STROKE = [at(1, 1), at(1, 2), at(1, 3), at(2, 3)]
 const SQUARE = [at(1, 1), at(1, 2), at(2, 2), at(2, 1), at(1, 1)]
 
-// Penpa+'s arrowheads on an edge, by the way they point.
 const RIGHT = [7, 'inequality', 2]
 const LEFT = [5, 'inequality', 2]
 const DOWN = [8, 'inequality', 2]
 
-// A 4x4 board whose answer is the line round the 2x2 square at its top left, checked as a loop line.
 function squareAnswerLinkInPage ({ size, square }) {
   document.getElementById('nb_size1').value = size
   document.getElementById('nb_size2').value = size
@@ -32,7 +29,6 @@ function squareAnswerLinkInPage ({ size, square }) {
 let query
 export const squareAnswerLink = async (browser) => { query ??= linkFromNewBoard(browser, squareAnswerLinkInPage, { size: SIZE, square: SQUARE }); return query }
 
-// The point halfway between two cells' centres: the edge they share.
 const edgeBetween = (page, a, b) => page.evaluate(([a, b]) => {
   const [p, q] = [pu.point[pu.centerlist[a]], pu.point[pu.centerlist[b]]]
   return pu.point.findIndex((point) => point && point.type > 1 && Math.abs(point.x - (p.x + q.x) / 2) < 1e-6 && Math.abs(point.y - (p.y + q.y) / 2) < 1e-6)
@@ -40,7 +36,6 @@ const edgeBetween = (page, a, b) => page.evaluate(([a, b]) => {
 
 const lineKey = (page, a, b) => page.evaluate(([a, b]) => pu.line_key(pu.centerlist[a], pu.centerlist[b]), [a, b])
 
-// A drag through the centres of `cells`, in `steps` moves to each, pressed on the first of them or on the point `from`.
 async function drag (page, cells, button, { from, steps = 8 } = {}) {
   const first = from === undefined ? await cellPixel(page, cells[0]) : await pointPixel(page, from)
   await page.mouse.move(first.x, first.y)
@@ -59,7 +54,6 @@ async function rightClickAt (page, point) {
 
 const ROW = [at(1, 1), at(1, 2), at(1, 3)]
 
-// The lines and edge marks entered, keyed as Penpa+ keys them.
 export async function marks (page) {
   const { entered } = await board(page)
   return { line: entered.line, symbol: entered.symbol }
@@ -255,12 +249,11 @@ export function linedirDragCases (name, browser, driver) {
   })
 }
 
-// Hex and triangle grids (#721). `inequality` 1-6 are arrowheads 60 degrees apart; number n has its tip at (n - 1) * 60 + ARROW_ZERO
-// degrees before the board's rotation and flip, read off draw_inequality in class_hex.js and class_tri.js.
+// `inequality` 1-6 are arrowheads 60 degrees apart: number n has its tip at (n - 1) * 60 + ARROW_ZERO degrees before the board's rotation and
+// flip, read off draw_inequality in class_hex.js and class_tri.js.
 const ARROW_ZERO = { hex: 180, tri: 210 }
 
-// The arrowhead that is drawn pointing from one point to another on the page as it is now: the one whose tip, turned by
-// Penpa+'s own rotate_theta as drawing turns it, lies along the step. Not the engine's formula.
+// The arrowhead drawn pointing from one point to another: its tip is turned by Penpa+'s own rotate_theta, as drawing turns it. Not the engine's formula.
 const drawnArrow = (page, gridtype, from, to) => page.evaluate(([zero, from, to]) => {
   const want = Math.atan2(to.y - from.y, to.x - from.x)
   for (let n = 1; n <= 6; n++) {
@@ -270,8 +263,6 @@ const drawnArrow = (page, gridtype, from, to) => page.evaluate(([zero, from, to]
   return null
 }, [ARROW_ZERO[gridtype], from, to])
 
-// Three cells in a row of neighbours near the middle of the board, as indexes into the centre list: the first, one beside it,
-// and one beside that which is not the first. Each cell's centre, as Penpa+ keeps it, comes with them.
 export const strokeInPage = () => {
   const centres = pu.centerlist
   const near = (id) => pu.point[id].adjacent.filter((a) => centres.includes(a))
@@ -284,7 +275,6 @@ export const strokeInPage = () => {
 
 export const angledLink = (browser, gridtype) => boardLinkOf(browser, { columns: 5, rows: 5, gridtype })
 
-// How the board is turned or mirrored before a case, run in the page.
 const VARIANTS = {
   'as made': () => {},
   'rotated 30 degrees': () => pu.rotate_grid(30),
@@ -294,8 +284,7 @@ const VARIANTS = {
   'rotated 60 degrees and flipped left to right': () => { pu.rotate_grid(60); pu.rotate_LR() }
 }
 
-// `driver` as in linedirDragCases, but `open` takes the link of an empty board and `offered(page)` says whether Composite offers
-// the tool (a yes or no read on that page's own tool list).
+// `driver` as in linedirDragCases, but `open` takes the link of an empty board and `offered(page)` says whether Composite offers the tool.
 export function linedirAngledCases (name, browser, driver) {
   for (const gridtype of ['hex', 'tri']) {
     describe(`Line + direction marks on a ${gridtype} grid on ${name}`, () => {
@@ -353,7 +342,6 @@ export function linedirAngledCases (name, browser, driver) {
         it('points the arrowhead down for a drag to the cell below', async () => {
           const page = await fresh()
           const cells = await page.evaluate(() => {
-            // the cell nearest the middle of the list whose third neighbour, adjacent[2], is on the board and straight below it
             const below = (id) => pu.point[id].adjacent[2]
             const order = pu.centerlist.slice().sort((a, b) => Math.abs(pu.centerlist.indexOf(a) - pu.centerlist.length / 2) - Math.abs(pu.centerlist.indexOf(b) - pu.centerlist.length / 2))
             const upper = order.find((id) => pu.centerlist.includes(below(id)) && pu.point[below(id)].x === pu.point[id].x && pu.point[below(id)].y > pu.point[id].y)

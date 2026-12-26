@@ -1,4 +1,3 @@
-// The top bar's words for whether the page can tell the puzzle is solved (#647).
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
@@ -64,7 +63,6 @@ const numberLinkWithoutAnswer = (browser) => withPage(browser, '', async (page) 
   return page.evaluate(linkOfButtonInPage, 'savetext_solve')
 })
 
-// Enters the digit that completes the number board's answer.
 async function enterAnswer (page) {
   await page.evaluate(() => engine.setTool({ mode: 'number', submode: '1' }))
   await clickCell(page, ANSWER_CELL)
@@ -134,7 +132,6 @@ describe('the answer check label', () => {
     })
   })
 
-  // The built entries have no recording: `large` is the answered one, and its answer is entered below.
   describe('on the answered recorded gallery puzzles', () => {
     it('there are some (the premise)', () => assert.notEqual(ANSWERED.length, 0))
 
@@ -196,7 +193,6 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const BUTTONS = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Help', 'Settings']
 const places = ({ items }) => items.filter((item) => BUTTONS.some((name) => item.name.startsWith(name)))
 
-// At each width, reads the bar with no trial and two deep, and checks the words, the buttons' size and their places stay.
 // Returns whether the words showed at some width and not at another.
 async function assertTrialMovesNothing (page, widths) {
   const seen = new Set()

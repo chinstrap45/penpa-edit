@@ -1,5 +1,5 @@
-// Dev keeps its own saved data (#888, docs/js/dev_storage.js) and says it is dev (#892, docs/identity.js): one browser context is served `docs/` at both the prod and the `/dev/` address, so the two
-// share an origin, as on GitHub Pages.
+// One browser context is served `docs/` at both the prod and the `/dev/` address, so the two share an origin, as on
+// GitHub Pages.
 /* global SavedPuzzles, SolveProgress, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, axe -- the page defines them */
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -202,7 +202,7 @@ describe('the dev mark', () => {
     const page = await openEdit(open, DEV)
     const links = await page.evaluate(() => Object.values(engine.getLinks()))
     assert.equal(links.length, 5)
-    // The replay link names upstream's site (#907).
+    // The replay link names upstream's site.
     for (const link of links.filter((link) => !link.startsWith(UPSTREAM_SITE))) {
       assert.ok(link.startsWith(DEV), link)
     }
