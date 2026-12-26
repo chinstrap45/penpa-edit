@@ -430,7 +430,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-entry-star[aria-pressed="true"] { color: #b8860b; }
 .ui-entry-star[aria-pressed="true"] svg { fill: currentColor; }
 /* Above the open preset list, which floats over this line, so a delete can still be undone while the list is open. */
-.ui-undo-bar { position: relative; z-index: 5; margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
+.ui-undo-bar.is-over-list { position: relative; z-index: 5; }
+.ui-undo-bar { margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
 .ui-undo-bar:empty { display: none; }
 .ui-undo-btn { margin-left: 6px; border: 0; background: transparent; color: var(--ui-accent-deep); text-decoration: underline; cursor: pointer; font: inherit; }
 .ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
