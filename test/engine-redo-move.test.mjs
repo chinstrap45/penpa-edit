@@ -9,7 +9,7 @@ const TO = 22
 
 // Draws a number at FROM, records a Move of it to TO as the Move tool does (the history entry with the start point of each array, then the cell moved)
 // and returns where the number stood after the undo and after the redo.
-function undoRedoMoveInPage ({ layer, from, to }) {
+function undoRedoMoveInEngine ({ layer, from, to }) {
   pu.mode.qa = layer
   const start = pu.centerlist[from]
   const end = pu.centerlist[to]
@@ -27,7 +27,7 @@ function undoRedoMoveInPage ({ layer, from, to }) {
 describe('redo of a Move', () => {
   for (const layer of ['pu_q', 'pu_a']) {
     it(`puts the number back at the cell it was moved to: ${layer}`, () => {
-      const { undone, redone } = inEngine(loadEngine(), undoRedoMoveInPage, { layer, from: FROM, to: TO })
+      const { undone, redone } = inEngine(loadEngine(), undoRedoMoveInEngine, { layer, from: FROM, to: TO })
       assert.deepEqual(undone, { atStart: true, atEnd: false })
       assert.deepEqual(redone, { atStart: false, atEnd: true })
     })

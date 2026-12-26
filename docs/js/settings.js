@@ -683,7 +683,6 @@ const puzzleHost = {
   pickColour: (colour) => pickColour(colour),
   pickedColour: () => hasPenpaControls() ? $('#colorpicker_special').spectrum('get') : colourPicked,
   showModeRows,
-  genreTags: () => $('#genre_tags_opt').select2('val'),
   // A page with no "Save Undo" box leaves the history out of an edit link, as the box starts (#923).
-  keepsUndoOut: () => Boolean(document.getElementById('save_undo')?.checked)
+  keepsUndoInLink: () => Boolean(document.getElementById('save_undo')?.checked)
 }

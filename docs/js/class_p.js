@@ -133,8 +133,11 @@ class Puzzle {
     ['mine', 'sun_moon', v => v === 4 || v === 5, 'I']
   ]
 
-  // caneff: what a page supplies the engine (#1002): `connect(puzzle)` sets the settings' fields on a new puzzle and listens for
-  // its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle that is put back; `newCanvas()`; `showPanel(shown)`. The settings code keeps the open puzzle's fields up to date.
+  // caneff: what a page supplies the engine (#1002, #924): `connect(puzzle)` gives a new puzzle its `canvas`, `ctx` and `obj`, sets
+  // the settings' fields on it and listens for its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle
+  // that is put back, and the settings code keeps the open puzzle's up to date; `newCanvas()`; `showPanel(shown)`;
+  // `pickColour(colour)` and `pickedColour()`, the colour a new shape takes; `showModeRows(mode)`, the page's controls for a mode;
+  // `keepsUndoInLink()`, whether an edit link carries the undo history.
   static host = null
 
   constructor (gridtype) {
@@ -318,78 +321,6 @@ class Puzzle {
   reset_board () {
     this.reset_puzzle(this.mode.qa)
     this.reset_puzzle(this.mode.qa + '_col')
-  }
-
-  reset_arr () {
-    switch (this.mode[this.mode.qa].edit_mode) {
-      case 'surface':
-      case 'multicolor':
-        this[this.mode.qa].surface = {}
-        this[this.mode.qa + '_col'].surface = {}
-        break
-      case 'line':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '4') {
-          this[this.mode.qa].line = {}
-          this[this.mode.qa + '_col'].line = {}
-        } else {
-          for (var i in this[this.mode.qa].line) {
-            if (this[this.mode.qa].line[i] === 98) {
-              delete this[this.mode.qa].line[i]
-            }
-          }
-          for (var i in this[this.mode.qa + '_col'].line) {
-            if (this[this.mode.qa + '_col'].line[i] === 98) {
-              delete this[this.mode.qa + '_col'].line[i]
-            }
-          }
-        }
-        break
-      case 'lineE':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '4') {
-          for (var i in this[this.mode.qa].lineE) {
-            if (this[this.mode.qa].lineE[i] === 98) {
-              delete this[this.mode.qa].lineE[i]
-            }
-          }
-          for (var i in this[this.mode.qa + '_col'].lineE) {
-            if (this[this.mode.qa + '_col'].lineE[i] === 98) {
-              delete this[this.mode.qa + '_col'].lineE[i]
-            }
-          }
-        } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '5') {
-          this[this.mode.qa].deletelineE = {}
-          this[this.mode.qa + '_col'].deletelineE = {}
-        } else {
-          this[this.mode.qa].lineE = {}
-          this[this.mode.qa + '_col'].lineE = {}
-        }
-        break
-      case 'wall':
-        this[this.mode.qa].wall = {}
-        this[this.mode.qa + '_col'].wall = {}
-        break
-      case 'number':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '3') {
-          this[this.mode.qa].number = {}
-          this[this.mode.qa + '_col'].number = {}
-        } else {
-          this[this.mode.qa].numberS = {}
-          this[this.mode.qa + '_col'].numberS = {}
-        }
-        break
-      case 'symbol':
-        this[this.mode.qa].symbol = {}
-        this[this.mode.qa + '_col'].symbol = {}
-        break
-      case 'cage':
-        this[this.mode.qa].cage = {}
-        this[this.mode.qa + '_col'].cage = {}
-        break
-      case 'special':
-        this[this.mode.qa][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = []
-        break
-    }
-    this.redraw()
   }
 
   reset_frame_newgrid () {
@@ -1735,8 +1666,8 @@ class Puzzle {
     this.redraw()
   }
 
-  update_genre_tags (callid = 'none') {
-    this.user_tags = Puzzle.host.genreTags() // caneff: #924
+  update_genre_tags (tags, callid = 'none') {
+    this.user_tags = tags // caneff: the page reads its picker (#924)
     if (callid === 'none') { this.redraw() }
   }
 
@@ -1871,7 +1802,7 @@ class Puzzle {
 
     // No need to save replay information in edit link
     // caneff: the old code left the live replay emptied after making the link (#22)
-    const history = Puzzle.host.keepsUndoOut() ? [] : Puzzle.HISTORY // caneff: #923, #924
+    const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY // caneff: #923, #924
     text += this.__layer_without('pu_q', history) + '\n'
     text += this.__layer_without('pu_a', [...history, 'command_replay']) + '\n'
 
@@ -3828,38 +3759,6 @@ class Puzzle {
     return data
   }
 
-  check_neighbors (k) {
-    const corner_cursor = 4 * (k + this.nx0 * this.ny0)
-    const side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-    const edge_cursor = this.get_neighbors(k, 'edges')
-    let clean_flag = false
-
-    // if even one element exist to be cleaned then return true
-    for (var j = 0; j < 4; j++) {
-      if (this[this.mode.qa].numberS[corner_cursor + j]) {
-        clean_flag = true
-        return clean_flag
-      }
-    }
-
-    for (var j = 0; j < 4; j++) {
-      if (this[this.mode.qa].numberS[side_cursor + j]) {
-        clean_flag = true
-        return clean_flag
-      }
-    }
-
-    for (var j = 0; j < 4; j++) {
-      if (this[this.mode.qa].number[edge_cursor[j]]) {
-        clean_flag = true
-        return clean_flag
-      }
-    }
-
-    // if no element exist then it will reach here
-    return clean_flag
-  }
-
   key_space (keypressed = 0, shift_key = false, ctrl_key = false) {
     if (this.mode[this.mode.qa].edit_mode === 'number') {
       const submode = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]
@@ -4441,35 +4340,6 @@ class Puzzle {
           this.redraw()
         }
       }
-    }
-  }
-
-  get_rgbcolor (choice) {
-    switch (choice) {
-      case 1:
-        return Color.GREY_DARK_VERY
-      case 8:
-        return Color.GREY
-      case 3:
-        return Color.GREY_LIGHT
-      case 4:
-        return Color.BLACK
-      case 2:
-        return Color.GREEN_LIGHT_VERY
-      case 5:
-        return Color.BLUE_LIGHT_VERY
-      case 6:
-        return Color.RED_LIGHT
-      case 7:
-        return Color.YELLOW
-      case 9:
-        return Color.PINK_LIGHT
-      case 10:
-        return Color.ORANGE_LIGHT
-      case 11:
-        return Color.PURPLE_LIGHT
-      case 12:
-        return Color.BROWN_LIGHT
     }
   }
 
@@ -6492,32 +6362,6 @@ class Puzzle {
     const alignment = (edge) => ((this.point[edge].x - from.x) * dx + (this.point[edge].y - from.y) * dy) / Math.hypot(this.point[edge].x - from.x, this.point[edge].y - from.y)
     const edge = this.point[cell].neighbor.reduce((best, e) => (alignment(e) > alignment(best) ? e : best))
     return [this.re_combi_linedir_arrow_toward(cell, this.point[edge].neighbor.find((c) => c !== cell)), edge]
-  }
-
-  re_combi_linedir_make_arrow (num, dir) {
-    const [arrowdir, side] = this.re_combi_linedir_get_arrow_side(num, dir)
-
-    if (this.drawing_mode === 0) { // In delete mode
-      if (this[this.mode.qa].line[side]) { this.remove_value('line', side) }
-      if (this[this.mode.qa].symbol[side]) { this.remove_value('symbol', side) }
-    } else if (!this[this.mode.qa].line[side] && !this[this.mode.qa].symbol[side]) { // Insert symbol
-      this.record('symbol', side)
-      this[this.mode.qa].symbol[side] = arrowdir
-      this.record_replay('symbol', side)
-    } else if (this[this.mode.qa].line[side]) { // If cross, delete cross and insert symbol
-      this.record('line', side)
-      delete this[this.mode.qa].line[side]
-      this.record_replay('line', side)
-      this.record('symbol', side)
-      this[this.mode.qa].symbol[side] = arrowdir
-      this.record_replay('symbol', side)
-    } else if (this[this.mode.qa].symbol[side]) { // If symbol in wrong direction, update symbol
-      if (this[this.mode.qa].symbol[side][0] !== arrowdir[0]) {
-        this.record('symbol', side)
-        this[this.mode.qa].symbol[side] = arrowdir
-        this.record_replay('symbol', side)
-      }
-    }
   }
 
   // caneff: a move after a right press on an edge (#768). The centre of a cell beside the edge turns it into a right drag
@@ -9195,9 +9039,5 @@ class Puzzle {
     if (this.version[1] > minor) return true
     if (this.version[1] < minor) return false
     return this.version[2] > revision
-  }
-
-  version_le (major, minor, revision) {
-    return !this.version_gt(major, minor, revision)
   }
 }

@@ -410,6 +410,15 @@ const HOST_ROWS = {
   'the page\'s copy reaches the puzzle': pageEvent('copy', 'copy_handler'),
   'the page\'s cut reaches the puzzle': pageEvent('cut', 'cut_handler'),
   'the page\'s paste reaches the puzzle': pageEvent('paste', 'paste_handler'),
+  'a ticked Save Undo box keeps the history in an edit link': `(() => {
+    T.board()
+    pu.pu_q.command_undo.__a = ['kept']
+    const box = document.getElementById('save_undo')
+    const link = (ticked) => { box.checked = ticked; return pu.maketext() }
+    const [without, withHistory] = [link(false), link(true)]
+    box.checked = false
+    return withHistory !== without
+  })()`,
   'a background image is read through a canvas of the page\'s': `new Promise((resolve) => {
     T.board()
     const image = document.createElement('canvas')

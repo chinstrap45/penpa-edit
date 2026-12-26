@@ -4,6 +4,7 @@
 // live file.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { plantIn } from '../live/plants.mjs'
 
 const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
   'class_p.js', 'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'general.js']
@@ -18,7 +19,6 @@ function setUpHost () {
   const canvas = () => ({ width: 0, height: 0, style: {}, getContext: draw })
   globalThis.UserSettings = { gridtype: 'square', displaysize: 38, conflict_detection: 1, custom_colors_on: false, draw_edges: false, shorten_links: false, show_conflicts: false, panel_shown: false, starbattle_dots: 2, secondcolor: 2, color_theme: 1, shortcuts_enabled: true, sudoku_centre_size: 1, ignore_line_style: false }
   Puzzle.host = {
-    genreTags: () => globalThis.pageTags,
     handSettings: (puzzle) => Object.assign(puzzle, UserSettings),
     connect (puzzle) {
       puzzle.canvas = canvas()
@@ -31,7 +31,7 @@ function setUpHost () {
     showModeRows: () => {},
     pickColour: () => {},
     pickedColour: () => null,
-    keepsUndoOut: () => Boolean(globalThis.saveUndo)
+    keepsUndoInLink: () => Boolean(globalThis.saveUndo)
   }
 }
 
@@ -40,6 +40,7 @@ const PAGE = `
   var window = globalThis
   var location = { href: 'https://penpa.test/', hash: '' }
   var hasPenpaControls = () => false
+  var getSelection = () => ''
   var setControl = () => {}
   var setControlDisplay = () => {}
   var panel_pu = { draw_panel () {} }
@@ -54,15 +55,20 @@ const PAGE = `
   var pu
 `
 
-// A fresh engine context. `plant(file, text)` gives the text to run for a script, its own unless a test plants a bug.
+// The settings the engine reads, by the names `settings.js` hands them under: a new one must get a value above.
+const HANDED = [...source('settings.js').match(/const ENGINE_SETTINGS = Object\.freeze\(\{([^}]*)\}/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+
+// A fresh engine context. `plant`, an entry of `live/plants.mjs`, runs its file with the bug in it.
 export function loadEngine ({ plant } = {}) {
   const context = vm.createContext({ console, TextEncoder, TextDecoder, btoa, atob, structuredClone })
   vm.runInContext(PAGE, context)
   for (const file of SCRIPTS) {
-    const planted = plant?.file === file ? new vm.Script(plant.source(source(file)), { filename: file }) : script(file)
+    const planted = plant?.file === file ? new vm.Script(plantIn(source(file), plant), { filename: file }) : script(file)
     planted.runInContext(context)
   }
   vm.runInContext(`(${setUpHost})(); var errorMsg = (text) => { throw new Error(text) }`, context)
+  const unset = HANDED.filter((name) => vm.runInContext(`UserSettings.${name}`, context) === undefined)
+  if (unset.length) throw new Error(`the stub UserSettings has no ${unset.join(', ')}`)
   // Page boot's board, which `create_newboard` takes the mode state from.
   vm.runInContext("pu = make_class('square', { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] }); pu.reset_frame()", context)
   return context

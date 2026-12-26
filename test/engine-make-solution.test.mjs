@@ -4,17 +4,17 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { plantIn, SOLUTION_PLANTS } from '../live/plants.mjs'
+import { SOLUTION_PLANTS } from '../live/plants.mjs'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global create_newboard, pu, Puzzle */
 
 const EXPECTED = JSON.parse(readFileSync(new URL('./make-solution.expected.json', import.meta.url), 'utf8'))
 
-// Runs in the page: a board with every mark the answer reads, in and out of each range, then what `make_solution` returns
+// Runs in the engine: a board with every mark the answer reads, in and out of each range, then what `make_solution` returns
 // with nothing ticked, every One answer box alone, all of them, every Several answers box alone and all of them. The
 // line, edge and surface readers answer with the flags they were given, since those flags are what differs by kind.
-function solutionsInPage ({ tags, version }) {
+function solutionsInEngine ({ tags, version }) {
   create_newboard('square', { size1: 8, size2: 8, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
   if (version) pu.version = version
   pu.get_surface_solution = (exact) => [`surface ${exact}`, String(pu.centerlist[0])]
@@ -60,8 +60,8 @@ const CASES = {
 
 function matches (plant) {
   for (const [name, given] of Object.entries(CASES)) {
-    const engine = loadEngine({ plant: plant && { file: plant.file, source: (text) => plantIn(text, plant) } })
-    assert.deepEqual(inEngine(engine, solutionsInPage, given), EXPECTED[name], name)
+    const engine = loadEngine({ plant })
+    assert.deepEqual(inEngine(engine, solutionsInEngine, given), EXPECTED[name], name)
   }
 }
 

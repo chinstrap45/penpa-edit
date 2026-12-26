@@ -1341,7 +1341,7 @@ export const STACK_PLANTS = [
     id: 'an-edit-link-drops-kept-history',
     bug: 'an edit link that keeps history writes none',
     file: 'class_p.js',
-    find: 'const history = Puzzle.host.keepsUndoOut() ? [] : Puzzle.HISTORY',
+    find: 'const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY',
     replace: 'const history = Puzzle.HISTORY',
     case: 'an edit link with the undo history'
   },
@@ -1708,6 +1708,14 @@ export const SETTING_PLANTS = [
     find: 'Puzzle.host.newCanvas()',
     replace: 'this.canvas',
     scenario: "a background image is read through a canvas of the page's"
+  },
+  {
+    id: 'the-save-undo-box-is-ignored',
+    bug: 'a ticked Save Undo box leaves the history out of an edit link',
+    file: 'settings.js',
+    find: "Boolean(document.getElementById('save_undo')?.checked)",
+    replace: 'false',
+    scenario: 'a ticked Save Undo box keeps the history in an edit link'
   },
   {
     id: 'the-page-drops-copy',

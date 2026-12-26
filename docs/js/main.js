@@ -60,7 +60,7 @@ onload = function() {
     // caneff: the genre picker and the colour picker are controls of index.html's (#923)
     if (hasPenpaControls()) {
     $('#genre_tags_opt').on('change', function(event, callid) {
-        pu.update_genre_tags(callid);
+        pu.update_genre_tags($(this).select2('val'), callid);
     });
 
     // Declare custom color picker

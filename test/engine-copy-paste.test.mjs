@@ -1,12 +1,14 @@
+// A selection copied and pasted on the square, hex and triangle grids lands where it was copied from.
 import assert from 'node:assert/strict'
-import { after, before, describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { describe, it } from 'node:test'
+import { inEngine, loadEngine } from './engine-node.mjs'
 
-const browser = useBrowser()
+/* global UserSettings, make_class, newgrid_form, pu:writable */
 
 // Selects the `target` cells in reverse order; the first target is the corner pasting must use. Cells are
 // [dx, dy, t, value], `t` a triangle grid's up or down orientation, 0 elsewhere.
-function copyPasteInPage ({ gridtype, base, source, selectionOrder, target }) {
+// Runs in the engine.
+function copyPasteInEngine ({ gridtype, base, source, selectionOrder, target }) {
   UserSettings.gridtype = gridtype
   pu = make_class(gridtype, newgrid_form())
   pu.reset_frame()
@@ -41,17 +43,15 @@ const SELECTION_ORDERS = { 'top left': [0, 1, 2, 3], 'bottom right': [3, 2, 1, 0
 const block = (rowGap) => [[0, 0, 0, 1], [1, 0, 0, 2], [0, rowGap, 0, 3], [1, rowGap, 0, 4]]
 
 describe('copy and paste', () => {
-  let opened
-  before(async () => { opened = await openPenpa(browser()) })
-  after(async () => { await opened?.context.close() })
-  const run = (args) => opened.page.evaluate(copyPasteInPage, args)
+  const engine = loadEngine()
+  const run = (args) => inEngine(engine, copyPasteInEngine, args)
 
   for (const [gridtype, base, rowGap, target] of [['square', [3, 3], 1, [[4, 3, 0]]], ['hex', [14, 8], 2, [[0, 6, 0]]]]) {
     describe(`on a ${gridtype} grid`, () => {
       for (const [corner, selectionOrder] of Object.entries(SELECTION_ORDERS)) {
-        it(`pastes a selection started from the ${corner} where it was copied from`, async () => {
+        it(`pastes a selection started from the ${corner} where it was copied from`, () => {
           const source = block(rowGap)
-          assert.deepEqual(await run({ gridtype, base, source, selectionOrder, target }), source.map(([dx, dy, t, v]) => [dx, dy, t, v]))
+          assert.deepEqual(run({ gridtype, base, source, selectionOrder, target }), source.map(([dx, dy, t, v]) => [dx, dy, t, v]))
         })
       }
     })
@@ -64,8 +64,8 @@ describe('copy and paste', () => {
     const target = [[1, -2, 0], [2, -2, 1]]
 
     for (const [name, selectionOrder] of Object.entries({ forwards: [0, 1, 2, 3], backwards: [3, 2, 1, 0] })) {
-      it(`copies a selection ordered ${name} without an error and pastes it where it was copied from`, async () => {
-        assert.deepEqual(await run({ gridtype: 'tri', base, source, selectionOrder, target }), source)
+      it(`copies a selection ordered ${name} without an error and pastes it where it was copied from`, () => {
+        assert.deepEqual(run({ gridtype: 'tri', base, source, selectionOrder, target }), source)
       })
     }
   })

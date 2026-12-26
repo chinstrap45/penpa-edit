@@ -3,15 +3,15 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { linkTextInPage } from '../live/page.mjs'
-import { plantIn, STACK_PLANTS } from '../live/plants.mjs'
+import { STACK_PLANTS } from '../live/plants.mjs'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global create_newboard, pu */
 
-// Runs in the page: one entry, named after its place, in every history stack of every layer, then the link `method` writes
+// Runs in the engine: one entry, named after its place, in every history stack of every layer, then the link `method` writes
 // (on a solve page if `solving`, keeping undo history if `saveUndo`). Returns the link and whether the open puzzle still
 // holds all twelve.
-function stacksInPage ({ method, solving, saveUndo }) {
+function stacksInEngine ({ method, solving, saveUndo }) {
   create_newboard('square', { size1: 4, size2: 4, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
   const layers = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
   const stacks = ['command_redo', 'command_undo', 'command_replay']
@@ -26,8 +26,8 @@ function stacksInPage ({ method, solving, saveUndo }) {
   return { url, kept }
 }
 
-// In a page: the stacks each layer line of the link's text holds.
-function writtenStacksInPage (text) {
+// Runs in the engine: the stacks each layer line of the link's text holds.
+function writtenStacksInEngine (text) {
   return text.split('\n').filter((line) => line.startsWith('{') && line.includes('"command_redo"'))
     .map((line) => ['command_redo', 'command_undo', 'command_replay'].flatMap((stack) => JSON.parse(line)[stack].__a))
 }
@@ -64,10 +64,10 @@ const CASES = {
 }
 
 function check (plant, { given, written }) {
-  const engine = loadEngine({ plant: plant && { file: plant.file, source: (text) => plantIn(text, plant) } })
-  const { url, kept } = inEngine(engine, stacksInPage, given)
+  const engine = loadEngine({ plant })
+  const { url, kept } = inEngine(engine, stacksInEngine, given)
   const text = inEngine(engine, linkTextInPage, url)
-  assert.deepEqual({ written: inEngine(engine, writtenStacksInPage, text), kept }, { written, kept: true })
+  assert.deepEqual({ written: inEngine(engine, writtenStacksInEngine, text), kept }, { written, kept: true })
 }
 
 describe('the history stacks in a link', () => {

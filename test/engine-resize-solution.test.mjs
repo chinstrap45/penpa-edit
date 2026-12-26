@@ -53,7 +53,7 @@ function defineHelpers ({ gridSize }) {
   }
 }
 
-function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] }) {
+function resizeInEngine ({ tag, names, marksSource, boxes, resize: [method, sign] }) {
   newBoard(tag)
   const cell = (x, y) => pu.conflicts.xy_to_index(x, y)
   const edge = (x, y) => `${pu.point[cell(x, y)].surround[1]},${pu.point[cell(x, y)].surround[2]}`
@@ -69,7 +69,7 @@ function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] 
   return { blank, planted: JSON.stringify(first), stored: pu.solution, made: pu.multisolution ? made : JSON.stringify(made) }
 }
 
-function edgesAfterResizeInPage ({ tag, resize: [method, sign] }) {
+function edgesAfterResizeInEngine ({ tag, resize: [method, sign] }) {
   newBoard(tag)
   pu.answer_check.add('sol_loopedge')
   pu.make_solution()
@@ -90,7 +90,7 @@ describe('the answer after a resize', () => {
     engine = loadEngine()
     inEngine(engine, defineHelpers, { gridSize: GRID_SIZE })
   })
-  const run = (args) => inEngine(engine, resizeInPage, { tag: EDGE_GENRE, marksSource: MARKS_SOURCE, ...args })
+  const run = (args) => inEngine(engine, resizeInEngine, { tag: EDGE_GENRE, marksSource: MARKS_SOURCE, ...args })
 
   for (const [method, sign] of RESIZES) {
     describe(`${method}(${sign})`, () => {
@@ -115,7 +115,7 @@ describe('the answer after a resize', () => {
   // Shading the far end of the resized board needs the edge answer to measure the board's bounds again, not keep its first read.
   for (const [method, sign] of RESIZES.filter(([, sign]) => sign === 1)) {
     it(`${method}(${sign}) counts the edges at the far end of the resized board`, () => {
-      const edges = inEngine(engine, edgesAfterResizeInPage, { tag: EDGE_GENRE, resize: [method, sign] })
+      const edges = inEngine(engine, edgesAfterResizeInEngine, { tag: EDGE_GENRE, resize: [method, sign] })
       assert.equal(edges.length, 2)
     })
   }
