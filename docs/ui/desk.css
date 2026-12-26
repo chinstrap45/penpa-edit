@@ -201,7 +201,6 @@ wa-tooltip kbd { margin-left: 4px; }
     .ui-card-board .ui-head :is(.ui-board-left, .ui-view) wa-button { --wa-form-control-padding-inline: .1em; }
     .ui-card-board .ui-head :is(.ui-timer, .ui-layer-switch) { margin: 0; }
     .ui-card-board .ui-head .ui-layer { padding-inline: 2px; }
-    .ui-card-board .ui-head :is(.ui-board-left, .ui-view) wa-button { min-width: 24px; }
 }
 /* Rules is headed by the puzzle's title and author. The size buttons end the last line, on one of their own where it is full. */
 .ui-card-rules .ui-head { height: auto; min-height: var(--ui-side-head-height); }
