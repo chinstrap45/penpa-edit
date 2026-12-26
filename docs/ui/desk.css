@@ -75,7 +75,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-corner wa-button { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(25px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
 /* Icons grow with the text (#946). */
 .ui-root .ui-icon-button svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
-.ui-head-divider { flex: none; width: 1px; height: calc(14px * var(--ui-text-scale)); margin: 0 6px; background: var(--ui-head-faint); opacity: .5; }
+.ui-head-divider { flex: none; width: 1px; height: calc(14px * var(--ui-text-scale)); margin: 0 calc(9px * var(--ui-text-scale)); background: var(--ui-head-faint); opacity: .5; }
 .ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-head-faint); border-radius: 6px; overflow: hidden; }
 .ui-layer { min-height: calc(24px * var(--ui-text-scale)); padding: 1px 8px; border: 0; background: transparent; color: var(--ui-head-ink); font: inherit; cursor: pointer; }
 .ui-layer:hover { background: var(--ui-head-ground); }
@@ -171,10 +171,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-board-left, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
 /* The left group is spaced between what is drawn, so a control with little padding of its own takes a margin. */
 .ui-board-left .ui-icon-button { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
-.ui-board-left .ui-head-divider { margin: 0 calc(9px * var(--ui-text-scale)); }
 .ui-board-left .ui-try { --wa-form-control-padding-inline: calc(6px * var(--ui-text-scale)); margin: 0 calc(-2px * var(--ui-text-scale)); }
-.ui-board-left .ui-layer-switch { margin-left: calc(5px * var(--ui-text-scale)); }
-.ui-board-left .ui-timer { margin-left: calc(5px * var(--ui-text-scale)); }
+.ui-board-left :is(.ui-layer-switch, .ui-timer) { margin-left: calc(5px * var(--ui-text-scale)); }
 .ui-view > wa-button::part(caret) { margin-inline-start: calc(5px * var(--ui-text-scale)); }
 .ui-board-right { gap: calc(8px * var(--ui-text-scale)); }
 .ui-board-tool { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
@@ -189,8 +187,6 @@ wa-tooltip kbd { margin-left: 4px; }
 @container (max-width: 30em) {
     .ui-board-left .ui-head-divider, :root:not(.ui-picking) .ui-board-tool { display: none; }
     .ui-board-left .ui-try { margin: 0; }
-    /* The prompt needs View's room too; Escape, which it names, ends the pick. */
-    .ui-picking .ui-view > wa-button { display: none; }
     .ui-card-board .ui-head .ui-pick-line { white-space: normal; line-height: 1.15; padding-block: 0; }
     .ui-board-right { justify-content: flex-end; }
 }
@@ -200,7 +196,7 @@ wa-tooltip kbd { margin-left: 4px; }
     .ui-view > wa-button::part(caret) { margin-inline-start: 0; }
     .ui-card-board .ui-head :is(.ui-board-left, .ui-view) wa-button { --wa-form-control-padding-inline: .1em; }
     .ui-card-board .ui-head :is(.ui-timer, .ui-layer-switch) { margin: 0; }
-    .ui-card-board .ui-head .ui-layer { padding-inline: 2px; }
+    .ui-card-board .ui-head .ui-layer { padding-inline: 1px; }
 }
 /* Rules is headed by the puzzle's title and author. The size buttons end the last line, on one of their own where it is full. */
 .ui-card-rules .ui-head { height: auto; min-height: var(--ui-side-head-height); }

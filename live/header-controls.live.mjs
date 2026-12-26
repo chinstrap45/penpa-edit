@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
   controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
-  openCardsMenu, openMore, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, useBrowser, viewIsOpen, waitForDesk
+  openCardsMenu, openMore, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, shadeManyInPage, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
 import { assertNear, dragColumnBar, FAR_PX, outside, overlapping, readHeaderInPage, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
@@ -94,6 +94,21 @@ describe('the page\'s controls', () => {
     assert.deepEqual([overlapping(read), outside(read)], [[], []], when)
   }
 
+  async function assertPickPromptFits (page) {
+    await openView(page)
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+    const prompt = page.locator('.ui-pick-line')
+    await prompt.waitFor()
+    await assertHeaderFits(page, 'the pick prompt')
+    // The open View menu hangs from this button, and the focus goes back to it.
+    assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
+    assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight), true, 'the prompt is whole')
+    const line = await prompt.boundingBox()
+    const others = (await page.evaluate(readHeaderInPage)).filter(({ name }) => !name.includes('Escape'))
+    assert.deepEqual(overlapping([...others, { name: 'the prompt', x: line.x, y: line.y, w: line.width, h: line.height }]), [], 'the prompt covers no control')
+  }
+
   // The switch's halves, and the header's height, in the text scale's units.
   const switchInPage = () => {
     const scale = Number(getComputedStyle(document.querySelector('.ui-root')).getPropertyValue('--ui-text-scale'))
@@ -116,16 +131,7 @@ describe('the page\'s controls', () => {
         await page.evaluate(fillHeaderInPage)
         await assertHeaderFits(page, 'the longest tool name')
         if (name === 'Setter page') await assertSwitchTargets(page)
-        await openView(page)
-        await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-        await page.getByRole('button', { name: 'Pick', exact: true }).click()
-        const prompt = page.locator('.ui-pick-line')
-        await prompt.waitFor()
-        await assertHeaderFits(page, 'the pick prompt')
-        assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth), true, 'the prompt is whole')
-        const line = await prompt.boundingBox()
-        const others = (await page.evaluate(readHeaderInPage)).filter(({ name: control }) => !control.includes('Escape'))
-        assert.deepEqual(overlapping([...others, { name: 'the prompt', x: line.x, y: line.y, w: line.width, h: line.height }]), [], 'the prompt covers no control')
+        await assertPickPromptFits(page)
       })
     }
   }
@@ -149,16 +155,10 @@ describe('the page\'s controls', () => {
       assert.deepEqual((await placesOf(page)).boardLeft, left)
       assert.deepEqual((await placesOf(page)).boardRight, ['View'])
       await assertHeaderFits(page, 'the least width')
-      const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && !['clock', 'ProblemSolution'].includes(control) && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
+      const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
       assert.deepEqual(small, [])
       if (name === 'Setter page') await assertSwitchTargets(page)
-      await openView(page)
-      await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-      await page.getByRole('button', { name: 'Pick', exact: true }).click()
-      const prompt = page.locator('.ui-pick-line')
-      await prompt.waitFor()
-      await assertHeaderFits(page, 'the pick prompt')
-      assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight), true, 'the prompt is whole')
+      await assertPickPromptFits(page)
     })
   }
 
@@ -196,6 +196,19 @@ describe('the page\'s controls', () => {
     }
   }
 
+  for (const [name, open] of Object.entries(PAGES)) {
+    it(`keep each group tighter than the groups in a Board dragged to its least width on the ${name}`, async () => {
+      const page = await open()
+      await dragColumnBar(page, 'right', -FAR_PX)
+      if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
+      await page.evaluate(fillHeaderInPage)
+      await steady(page, readHeaderInPage)
+      const { inside, between } = await page.evaluate(drawnGapsInPage)
+      // A button's icon has up to 1.5px of its box clear on each side, which the drawn gap between two icons adds.
+      assert.ok(between - Math.max(...inside) > 3, JSON.stringify({ inside, between }))
+    })
+  }
+
   it('move nothing on the left as the tool, the clock\'s digits or the solved tick change', async () => {
     const page = await openSolve({ viewport: WIDE })
     // Everything of the left group up to the clock, and the clock's own left edge.
@@ -213,10 +226,13 @@ describe('the page\'s controls', () => {
     return node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
   })
 
-  for (const [name, open, first, rest] of [['solve page', openSolve, 'Try', ['Pause', 'View']], ['Setter page', openSetter, 'Problem', ['View']]]) {
+  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', 'View']], ['Setter page', openSetter, ['Redo', 'Problem', 'View']]]) {
     it(`take the focus by Tab in the order drawn on the ${name}`, async () => {
       const page = await open()
-      await controlButton(page, first).or(page.getByRole('radio', { name: first, exact: true })).focus()
+      // Undo and Redo both enabled, so both take the focus.
+      await page.evaluate(shadeManyInPage, 2)
+      await page.evaluate(() => engine.undo())
+      await controlButton(page, 'Undo').focus()
       for (const next of rest) {
         await page.keyboard.press('Tab')
         assert.equal(await focusedName(page), next)
