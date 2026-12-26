@@ -60,13 +60,19 @@ function resizeInEngine ({ tag, names, marksSource, boxes, resize: [method, sign
   // eslint-disable-next-line no-new-func -- reads the marks from the page's own script text
   const marks = new Function('return ' + marksSource)()
   for (const id of boxes) pu.answer_check.add(id)
-  const blank = JSON.stringify(pu.make_solution())
-  for (const name of names) marks[name](pu.pu_a, cell, edge)
+  const absent = []
+  let last = JSON.stringify(pu.make_solution())
+  for (const name of names) {
+    marks[name](pu.pu_a, cell, edge)
+    const now = JSON.stringify(pu.make_solution())
+    if (now === last) absent.push(name)
+    last = now
+  }
   const first = pu.make_solution()
   pu.solution = pu.multisolution ? first : JSON.stringify(first)
   pu[method](sign)
   const made = pu.make_solution()
-  return { blank, planted: JSON.stringify(first), stored: pu.solution, made: pu.multisolution ? made : JSON.stringify(made) }
+  return { absent, stored: pu.solution, made: pu.multisolution ? made : JSON.stringify(made) }
 }
 
 function edgesAfterResizeInEngine ({ tag, resize: [method, sign] }) {
@@ -96,16 +102,18 @@ describe('the answer after a resize', () => {
     describe(`${method}(${sign})`, () => {
       it('keeps a single answer valid', () => {
         const r = run({ names: SINGLE_OPTIONS, boxes: SINGLE_OPTIONS.map((n) => `sol_${n}`), resize: [method, sign] })
+        assert.deepEqual(r.absent, [], 'the answer holds each planted mark')
         assert.deepEqual(r.made, r.stored)
       })
       it('keeps a single exact-surface answer valid', () => {
         const r = run({ names: ['surface_exact'], boxes: ['sol_surface_exact'], resize: [method, sign] })
+        assert.deepEqual(r.absent, [], 'the answer holds each planted mark')
         assert.deepEqual(r.made, r.stored)
       })
       for (const name of OR_OPTIONS) {
         it(`keeps the OR option ${name} valid`, () => {
           const r = run({ names: [name], boxes: [`sol_or_${name}`], resize: [method, sign] })
-          assert.notEqual(r.planted, r.blank, `the answer holds the planted ${name} mark`)
+          assert.deepEqual(r.absent, [], `the answer holds the planted ${name} mark`)
           assert.deepEqual(r.made, r.stored)
         })
       }

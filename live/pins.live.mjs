@@ -70,13 +70,17 @@ describe('a pin picked in the frame a style is chosen', () => {
   it('keeps the style just chosen', async () => {
     const { page } = opened
     await useTool(page, { mode: 'line', submode: '1' })
-    const { chosen, now } = await page.evaluate(() => {
+    const { was, chosen, now, handled } = await page.evaluate(() => {
       const style = document.querySelector('section[aria-label="Mode"] .ui-stylebtn[aria-pressed="false"]')
+      const was = engine.getTool().style
       style.click()
       const chosen = engine.getTool().style
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', bubbles: true }))
-      return { chosen, now: engine.getTool().style }
+      // The pins take the key by cancelling it.
+      const handled = !document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', bubbles: true, cancelable: true }))
+      return { was, chosen, now: engine.getTool().style, handled }
     })
+    assert.notEqual(chosen, was, 'the click changed the style')
+    assert.equal(handled, true, 'the Z arrived')
     assert.equal(now, chosen, 'Z on the current pin keeps the swatch just picked')
   })
 })

@@ -125,6 +125,7 @@ describe('the keyboard on the solve page', () => {
     const field = page.getByRole('textbox', { name: 'Preset name' })
     await open()
     await page.keyboard.type('abc')
+    assert.deepEqual([await field.isVisible(), await field.inputValue()], [true, 'abc'], 'the form opened and took the text')
     await page.keyboard.press('Escape')
     assert.equal(await field.isVisible(), false)
     await settleTo(() => pageBodyHasFocus(page), true)

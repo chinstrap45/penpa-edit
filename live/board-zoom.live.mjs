@@ -69,7 +69,7 @@ describe('+ and -', () => {
     assert.ok(scrolled[0] > 0 && scrolled[1] > 0, `the board overflows the card (${scrolled})`)
     await button(page, 'Zoom in').click()
     const after = await page.evaluate((selector) => { const body = document.querySelector(`${selector} .ui-body`); return [body.scrollLeft, body.scrollTop] }, BOARD)
-    assert.ok(after[0] > 0 && after[1] > 0, `the scroll stays near the corner it was at (${scrolled} -> ${after})`)
+    assert.ok(after.every((at, i) => Math.abs(at - scrolled[i]) <= 1), `the scroll stays where it was (${scrolled} -> ${after})`)
   })
 })
 

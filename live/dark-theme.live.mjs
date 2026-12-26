@@ -90,7 +90,9 @@ for (const theme of ['light', 'dark']) {
       for (const tool of TOOLS) {
         await page.evaluate((t) => engine.setTool(t), tool)
         const styles = page.locator('.ui-stylebtn')
-        for (let i = 0, n = await styles.count(); i < n; i++) {
+        const n = await styles.count()
+        assert.ok(n > 0, `${JSON.stringify(tool)} has style buttons`)
+        for (let i = 0; i < n; i++) {
           await styles.nth(i).click()
           assert.deepEqual(await lowContrast(), [], `${JSON.stringify(tool)}, style button ${i}`)
         }

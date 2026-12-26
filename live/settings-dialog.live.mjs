@@ -249,6 +249,7 @@ describe('the Settings dialog', () => {
     for (const section of ['Board', 'Checking', 'Progress', 'Page', 'Keyboard']) {
       await showSection(page, section)
       const lines = await rowLines(page)
+      assert.ok(lines.length > 0, `${section} shows rows`)
       assert.deepEqual(lines, lines.map((row, i) => [i === 0 ? '0px' : '1px', '0px']), section)
     }
   })

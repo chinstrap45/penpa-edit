@@ -122,6 +122,12 @@ describe('engine.listTools looks no element up', () => {
         await opened.page.evaluate(() => engine.ready)
         assert.ok(await opened.page.evaluate(() => engine.listTools().length) > 0)
         assert.deepEqual(await opened.page.evaluate(() => window.catalogLookups), [])
+        // The watch sees a lookup made under one of the names it watches for.
+        assert.deepEqual(await opened.page.evaluate(() => {
+          const buildCatalog = () => document.getElementById('planted')
+          buildCatalog()
+          return window.catalogLookups
+        }), ['getElementById(planted)'])
       } finally {
         await opened.context.close()
       }

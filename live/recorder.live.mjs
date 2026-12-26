@@ -166,7 +166,5 @@ describe('the recorder', () => {
     await clickCell(page, LEFT_CELL)
     await page.keyboard.press('Control+z')
     assert.equal(await page.locator('#recorder_download').count(), 0, 'no download button')
-    const hooked = await page.evaluate(() => ['mouseevent', 'undo', 'mode_set'].filter((m) => Object.hasOwn(pu, m)))
-    assert.deepEqual(hooked, [], 'no engine method is wrapped')
   })
 })

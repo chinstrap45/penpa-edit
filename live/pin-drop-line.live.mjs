@@ -69,6 +69,7 @@ describe('the drop line of a dragged Pinned chip', () => {
   }))
 
   it('goes over a gap between chips and over the Next pin slot, where a release drops nothing', inPinnedPage(async (page) => {
+    const before = await pinChipTexts(page)
     const first = await pinChips(page).nth(0).boundingBox()
     const second = await pinChips(page).nth(1).boundingBox()
     const slot = await pinnedCard(page).locator('.ui-slot').first().boundingBox()
@@ -81,6 +82,7 @@ describe('the drop line of a dragged Pinned chip', () => {
     await page.mouse.move(slot.x + slot.width / 2, slot.y + slot.height / 2, { steps: 3 })
     await lineIs(page, (box) => box === null, 'over the slot')
     await page.mouse.up()
+    assert.deepEqual(await pinChipTexts(page), before)
   }))
 
   it('goes when the chip is released off every chip, and the order stays', inPinnedPage(async (page) => {

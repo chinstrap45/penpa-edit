@@ -155,7 +155,9 @@ describe('a night the workflow did not run', () => {
   })
 
   it('files nothing when the last scheduled run is recent', () => {
-    assert.deepEqual(runRan(hoursAgo(20)).writes, [])
+    const { status, stderr, writes } = runRan(hoursAgo(20))
+    assert.equal(status, 0, stderr)
+    assert.deepEqual(writes, [])
   })
 })
 

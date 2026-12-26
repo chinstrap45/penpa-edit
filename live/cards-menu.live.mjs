@@ -43,7 +43,7 @@ describe('The Cards menu', () => {
     const items = (await readCardsMenu(page)).map(({ name, type, checked }) => [name, type, checked])
     assert.deepEqual(items, [...CLOSEABLE_CARDS.map((name) => [name, 'checkbox', true]), ['Reset layout', 'normal', false]])
     await openSettings(page)
-    assert.equal(await page.getByRole('switch', { name: 'Show Mouse card' }).count(), 0, 'Settings no longer shows or hides Mouse')
+    assert.equal(await page.getByRole('switch', { name: 'Show Mouse card', includeHidden: true }).count(), 0, 'Settings no longer shows or hides Mouse')
   })
 })
 

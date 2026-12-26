@@ -266,6 +266,11 @@ describe('the Setter page\'s New grid dialog', () => {
       const given = await page.evaluate((wanted) => engine.listGridTypes().find((entry) => entry.type === wanted).fields.map((field) => field.value), type)
       assert.deepEqual(given, Object.values(fields), type)
     }
+    await press(page)
+    await choose(page, 'Grid type', 'penrose_P3')
+    const shown = {}
+    for (const label of Object.keys(FIELDS.penrose_P3)) shown[label] = await waInput(dialog(page), label).inputValue()
+    assert.deepEqual(shown, Object.fromEntries(Object.entries(FIELDS.penrose_P3).map(([label, value]) => [label, String(value)])), 'the dialog starts them there too')
   })
 
   it('starts the new puzzle without the last one\'s title', async () => {

@@ -47,6 +47,7 @@ describe('the colour of a tool with no swatch', () => {
         const defaultThermo = await page.evaluate(() => tinycolor(CustomColor.default_special_style_color('thermo')).toHexString())
         assert.equal(await drawnColour(page), defaultThermo)
         await drawThermo(page, [0, 1, 2])
+        assert.equal(await page.evaluate((layer) => pu[layer].thermo.length, layer), 1, 'a thermometer was drawn')
         assert.deepEqual(await thermoColours(page, layer), [], 'the default colour is stored as none')
         assert.equal(await control(page).inputValue(), defaultThermo)
       } finally {
@@ -153,7 +154,7 @@ describe('the colour of a tool with no swatch', () => {
     }
   })
 
-  it('gives a tool back the colour its saved link recorded', async () => {
+  it('gives a tool the last colour picked, as a link load does', async () => {
     const { page, context } = await open()
     try {
       await setTool(page, { mode: 'special', submode: 'thermo' })

@@ -378,15 +378,22 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('draws no Line segment when a drag from the grid ends in a cropped ring cell, on every side (#507)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     await setTool(page, { mode: 'line', submode: '1' })
-    for (const [side, { framed, margin }] of Object.entries(SIDES)) {
-      const from = await canvasSpot(page, centreOf(framed))
-      const into = await canvasSpot(page, margin)
-      await page.mouse.move(from.x, from.y)
+    const drag = async (from, to) => {
+      const start = await canvasSpot(page, from)
+      const end = await canvasSpot(page, to)
+      await page.mouse.move(start.x, start.y)
       await page.mouse.down()
-      await page.mouse.move(into.x, into.y, { steps: 6 })
+      await page.mouse.move(end.x, end.y, { steps: 6 })
       await page.mouse.up()
+    }
+    for (const [side, { framed, margin }] of Object.entries(SIDES)) {
+      await drag(centreOf(framed), margin)
       assert.deepEqual(await entered(page), NOTHING, `no segment is drawn into the ${side} side`)
     }
+    await drag(centreOf({ row: 6, column: 6 }), centreOf({ row: 6, column: 7 }))
+    assert.equal((await entered(page)).line.length, 1, 'the same drag inside the grid draws')
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await settleTo(() => entered(page), NOTHING)
     assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the board is still cropped')
     await context.close()
   })

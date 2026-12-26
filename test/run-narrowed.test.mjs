@@ -53,7 +53,8 @@ describe('node live/run-narrowed.mjs --list', () => {
   it('says what the local run is, counting the whole change', () => {
     const { dir } = scratchRepo()
     writeFileSync(join(dir, 'docs/js/class_p.js'), '// two\n')
-    assert.match(listed(dir, '--changed', 'dev').said, /local run, 1 changed files: 0 changed live test files/)
+    writeFileSync(join(dir, 'docs/ui/pins.js'), '// two\n')
+    assert.match(listed(dir, '--changed', 'dev').said, /local run, 2 changed files: 0 changed live test files/)
   })
 
   it('fails, rather than listing the unit tests alone, when the live files cannot be listed', () => {

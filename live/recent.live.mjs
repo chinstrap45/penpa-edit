@@ -49,9 +49,14 @@ describe('the Recent card', () => {
   it('with pins, Tab from the board steps them and lands on no entry; without pins, Tab reaches the entries (#377)', async () => {
     const { page } = opened
     assert.notEqual(await recentChips(page).count(), 0, 'there are entries to land on')
+    // Tab steps pins only where there are two or more.
+    await page.evaluate(() => window.pinList.list.replace([...window.pinList.list.snapshot(), { mode: 'line', submode: '1', style: null }]))
+    await settleTo(() => pinChips(page).count(), 2)
+    await page.evaluate(() => document.activeElement?.blur())
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('Tab')
     }
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'focus stays on the body')
     assert.equal(await recentCard(page).locator('.ui-body :focus').count(), 0, 'Tab with pins')
     const pinChipUnpins = pinChips(page).getByRole('button', { name: /^Unpin/ })
     while (await pinChipUnpins.count()) {

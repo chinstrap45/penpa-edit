@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
-import { LAPTOP, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
+import { LAPTOP, LONG_RULES_PUZZLE, currentTool, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
+
+async function tabToAnotherTool (page) {
+  const before = await currentTool(page)
+  await page.keyboard.press('Tab')
+  assert.notDeepEqual(await currentTool(page), before, 'Tab changed the tool')
+}
 
 const FULL_HD = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
@@ -42,7 +48,7 @@ describe('the Mode card while stepping through the pins', () => {
     const count = await page.evaluate(() => window.pinList.list.snapshot().length)
     const reads = []
     for (let step = 0; step <= 2 * count; step++) {
-      if (step > 0) await page.keyboard.press('Tab')
+      if (step > 0) await tabToAnotherTool(page)
       const read = await cards(page)
       reads.push({ tool: await page.evaluate(() => engine.getTool().mode), mode: { y: read.Mode.y, h: read.Mode.h, overflow: read.Mode.overflow }, recentTop: read.Recent.y })
     }
@@ -112,7 +118,7 @@ describe('the Mouse card while stepping through the pins', () => {
     const count = await page.evaluate(() => window.pinList.list.snapshot().length)
     const reads = []
     for (let step = 0; step < count; step++) {
-      if (step > 0) await page.keyboard.press('Tab')
+      if (step > 0) await tabToAnotherTool(page)
       await steady(page, readCardsInPage, CARDS)
       reads.push(await page.evaluate(() => {
         const card = document.querySelector('section[aria-label="Mouse"]')
