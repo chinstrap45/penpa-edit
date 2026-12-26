@@ -1,5 +1,5 @@
-// The narrowed seam: the lint, the unit tests, then the live files `run-live.mjs --local` picks (its header has the
-// rule). CI's `live` job runs the wider selection and is the gate.
+// The narrowed seam: the lint, the unit tests, then the live files `run-live.mjs --local` picks
+// (`chooseLocalFiles`). CI's `live` job runs the wider selection and is the gate.
 // Usage: node live/run-narrowed.mjs [--changed <ref>] [--list]
 //   --changed <ref>  the change is the working tree against its merge base with <ref>; without it, the full set
 //   --list           prints one suite per line (`npm run lint`, `npm test`, then each live file) instead of running them

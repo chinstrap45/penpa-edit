@@ -28,7 +28,7 @@ describe('the dialog locators', () => {
     // The open host reads as hidden, so the wait is on the role.
     const shown = page.getByRole('dialog', { name: 'New grid' })
     await shown.waitFor()
-    // Create, not the footer's first button, is the one that refuses this with a message and leaves the dialog open.
+    // Create refuses 0 columns and leaves the dialog open, so only Close can hide it.
     await waInput(dialog, 'Columns').fill('0')
     await footerButton(dialog, 'Create').click()
     await dialog.getByRole('alert').waitFor()

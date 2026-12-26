@@ -53,8 +53,7 @@
     })
   }
 
-  // The "Show Solution" box: Penpa+'s Visibility, which hides the Solution layer while the Problem is drawn. On the Solution layer the
-  // answer always shows, so the box is off limits there.
+  // On the Solution layer the answer always shows, so the box is off limits there.
   function showSolutionBox () {
     const box = el('input', { type: 'checkbox' })
     const label = el('label', { class: 'ui-show-solution' }, [box, 'Show Solution'])

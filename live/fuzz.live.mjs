@@ -77,7 +77,7 @@ const PLANTS = [
     from: /(\n {2}maketext_duplicate \(\) \{\n)/,
     to: '$1        if (this.pu_a.command_undo.__a.length > 2) { this.pu_a.command_undo.__a.pop(); }\n',
     failure: /^step \d+ \(.*\): the save\/load round trip changed the state:\n/,
-    // The engine driver round-trips only at the recording's last step, so it reports the same loss there.
+    // The engine driver always round-trips at the recording's last step, so it reports the same loss there.
     replays: ({ report }, recording) => {
       assert.match(report ?? 'no report', /: its duplicate link loads a different board\n/)
       assert.equal(report.match(/^planted: step (\d+) /)?.[1], String(recording.steps.length))

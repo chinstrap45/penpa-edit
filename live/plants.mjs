@@ -2,7 +2,7 @@
 // recordings replay, so the files on disk never hold a bug. A plant is caught when a replay of some recording fails on it. Not a check itself, so
 // `live/**/*.live.mjs` skips it.
 //
-// Each plant has an `id`, the `bug` in words, its `file` under `docs/js/`, and a `find` and `replace` of one line's text. `handler`, when given,
+// Each plant has an `id`, the `bug` in words, its `file` under `docs/js/` (`docs/ui/` in `UI_PLANTS`), and a `find` and `replace` of one line's text. `handler`, when given,
 // names the method of `class_p.js` the change is in, and `find` is searched for in that method alone. `audit` names the finding of
 // `research/fork-audit-2026-11.md` whose fix the plant undoes. The lists below `PLANTS` are each caught by the check their own comment names,
 // not by a recording, so `npm run measure` does not hunt them.
@@ -1567,8 +1567,6 @@ const read = (handler, setting, value, scenario, { nth } = {}) => ({
   scenario
 })
 
-// For the reads of the settings handed to Puzzle and for what the page supplies the engine; caught by `live/handed-settings.live.mjs`.
-// `nth` picks one of several same `find`s in a scope.
 export const SETTING_PLANTS = [
   {
     id: 'a-restored-puzzle-keeps-old-settings',

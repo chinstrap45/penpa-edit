@@ -3,7 +3,8 @@
 // The nightly tier (`NIGHTLY_FILES`) is in the full set only, even for a change to one of its files; `--local` names such a file.
 // The UI fuzz's own test (`live/ui-fuzz.live.mjs`) tests the fuzz tool, so a `docs/ui/` change does not pick it, and the nightly's full set runs
 // it (Chris, 2026-12-20).
-// A changed file whose every changed line is a comment, in its old and new version alike, is dropped from the change (`isCommentOnly`).
+// A changed file whose every changed line is a comment, in its old and new version alike, is dropped from the change (`isCommentOnly`); a change with nothing left
+// runs no live file.
 // The files start longest first (`startOrder`, from `live/file-seconds.json`), at most `LIVE_CONCURRENCY` at once.
 // Usage: node live/run-live.mjs [--base <ref>] [--local] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>

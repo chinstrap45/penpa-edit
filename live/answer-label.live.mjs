@@ -10,7 +10,6 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-// On a solve page: shades every cell the link's answer shades but one, and returns that one's index for the last click.
 function shadeAnswerButOneInPage () {
   engine.setTool({ mode: 'surface' })
   const shaded = JSON.parse(pu.solution)[0].map(Number)

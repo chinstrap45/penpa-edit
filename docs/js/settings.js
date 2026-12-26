@@ -600,7 +600,7 @@ for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
   })
 }
 
-// The colour a new shape takes, which Penpa+ keeps in its picker; a page with no picker keeps it here (#923).
+// The colour a new shape takes; Penpa+ keeps it in its picker, a page with no picker here.
 let colourPicked = null
 function pickColour (colour) {
   if (hasPenpaControls()) {

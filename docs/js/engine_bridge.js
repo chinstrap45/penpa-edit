@@ -1338,7 +1338,7 @@
   const isImageReady = (image) => Boolean(image?.complete && image.naturalWidth > 0)
 
   // What Penpa+'s Transform dialog (`#rotation`) does: `run` is what main.js's click handler of each button calls (a turn refits
-  // the board to the window after it). The three that only move and fit the board have no `inverse` and are not undone.
+  // the board to the window after it). The two that only move and fit the board have no `inverse` and are not undone.
   const TRANSFORMS = {
     rotateLeft: { label: 'Rotate left', inverse: 'rotateRight', run: () => { pu.rotate_left(); pu.rotate_size() } },
     rotateRight: { label: 'Rotate right', inverse: 'rotateLeft', run: () => { pu.rotate_right(); pu.rotate_size() } },

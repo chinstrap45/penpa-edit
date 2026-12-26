@@ -2375,7 +2375,7 @@ class Puzzle {
           pointA = Number(points[0]) - (this.nx0 * this.ny0)
           pointA_x = (pointA % this.nx0) - margin_left // column
           pointA_y = parseInt(pointA / this.nx0) - margin_top // row
-          if (mode === 'full' && !right_matrix[pointA_y - 1]) continue
+          if (mode === 'full' && !right_matrix[pointA_y - 1]) continue // caneff: no such row to write to; a column outside the grid is never read
           if ((Number(points[1]) - Number(points[0])) === 1) {
             // data for up matrix
             up_matrix[pointA_y - 1][pointA_x - 1] = 1
@@ -2394,7 +2394,7 @@ class Puzzle {
         pointA = Number(points[0]) - (this.nx0 * this.ny0)
         pointA_x = (pointA % this.nx0) - margin_left // column
         pointA_y = parseInt(pointA / this.nx0) - margin_top // row
-        if (mode === 'full' && !right_matrix[pointA_y - 1]) continue // caneff: no such row to write to; a column outside the grid is never read
+        if (mode === 'full' && !right_matrix[pointA_y - 1]) continue
         if ((Number(points[1]) - Number(points[0])) === 1) {
           // data for up matrix
           up_matrix[pointA_y - 1][pointA_x - 1] = 1
@@ -3171,6 +3171,7 @@ class Puzzle {
     // var str_replace = ["+-=*", "＋－＝＊"];
     // if (str_replace[0].indexOf(key) != -1) { key = str_replace[1][str_replace[0].indexOf(key)]; }
     if (edit_mode === 'number') {
+      // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
       this.undoredo_counter = this.undoredo_counter + 1
       let cells = null
       if (this.number_multi_enabled()) { cells = this.selection } else {
@@ -3930,7 +3931,6 @@ class Puzzle {
     if (this.mode[this.mode.qa].edit_mode === 'number') {
       const submode = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]
       if (this.selection.length > 0) {
-        // caneff: every single-cell edit starts a new undo group, because group 0 lets the next group reuse an id still on the undo stack
         this.undoredo_counter = this.undoredo_counter + 1
         let cells = null
         if (this.number_multi_enabled()) {

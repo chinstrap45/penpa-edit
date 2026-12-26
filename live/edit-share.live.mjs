@@ -7,7 +7,6 @@ import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
 const browser = useBrowser()
 
-// A given in the Problem layer, its answer in the Solution layer, and the number answer check ticked.
 function setPuzzleInPage ({ given, answer }) {
   const type = (index, digit) => {
     pu.mode_set('number')
