@@ -1,4 +1,5 @@
 Puzzle.host = puzzleHost; // caneff: what this page supplies the engine (#1002)
+Object.assign(Puzzle.prototype, pauseCover); // caneff: the pause cover is the page's (#924)
 
 function errorMsg(html) {
     Swal.fire({

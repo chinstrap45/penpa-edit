@@ -1,10 +1,10 @@
 // The stored answer after a resize must equal what `pu.make_solution()` gives for the same marks, or a correct solve is
 // never accepted.
 import assert from 'node:assert/strict'
-import { after, before, describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { before, describe, it } from 'node:test'
+import { inEngine, loadEngine } from './engine-node.mjs'
 
-const browser = useBrowser()
+/* global create_newboard, pu, newBoard */
 
 const GRID_SIZE = 8
 // A genre that reads edges off shading (`surface_2_edge_types`), so the edge answer is derived from the surface.
@@ -45,16 +45,15 @@ const OR_OPTIONS = ['surface', 'surface_exact', 'number', 'loopline_exact', 'loo
 const SINGLE_OPTIONS = ['surface', 'number', 'loopline', 'loopedge', 'wall', ...Object.keys(SYMBOLS)]
 
 function defineHelpers ({ gridSize }) {
-  window.newBoard = (tag) => {
-    document.getElementById('nb_size1').value = gridSize
-    document.getElementById('nb_size2').value = gridSize
-    create_newboard()
-    $('#genre_tags_opt').val([tag]).trigger('change')
+  globalThis.newBoard = (tag) => {
+    create_newboard('square', { size1: gridSize, size2: gridSize, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
+    pu.user_tags = [tag]
+    pu.redraw()
     pu.answer_check.clear()
   }
 }
 
-function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] }) {
+function resizeInEngine ({ tag, names, marksSource, boxes, resize: [method, sign] }) {
   newBoard(tag)
   const cell = (x, y) => pu.conflicts.xy_to_index(x, y)
   const edge = (x, y) => `${pu.point[cell(x, y)].surround[1]},${pu.point[cell(x, y)].surround[2]}`
@@ -70,7 +69,7 @@ function resizeInPage ({ tag, names, marksSource, boxes, resize: [method, sign] 
   return { blank, planted: JSON.stringify(first), stored: pu.solution, made: pu.multisolution ? made : JSON.stringify(made) }
 }
 
-function edgesAfterResizeInPage ({ tag, resize: [method, sign] }) {
+function edgesAfterResizeInEngine ({ tag, resize: [method, sign] }) {
   newBoard(tag)
   pu.answer_check.add('sol_loopedge')
   pu.make_solution()
@@ -86,27 +85,26 @@ function edgesAfterResizeInPage ({ tag, resize: [method, sign] }) {
 }
 
 describe('the answer after a resize', () => {
-  let opened
-  before(async () => {
-    opened = await openPenpa(browser())
-    await opened.page.evaluate(defineHelpers, { gridSize: GRID_SIZE })
+  let engine
+  before(() => {
+    engine = loadEngine()
+    inEngine(engine, defineHelpers, { gridSize: GRID_SIZE })
   })
-  after(async () => { await opened?.context.close() })
-  const run = (args) => opened.page.evaluate(resizeInPage, { tag: EDGE_GENRE, marksSource: MARKS_SOURCE, ...args })
+  const run = (args) => inEngine(engine, resizeInEngine, { tag: EDGE_GENRE, marksSource: MARKS_SOURCE, ...args })
 
   for (const [method, sign] of RESIZES) {
     describe(`${method}(${sign})`, () => {
-      it('keeps a single answer valid', async () => {
-        const r = await run({ names: SINGLE_OPTIONS, boxes: SINGLE_OPTIONS.map((n) => `sol_${n}`), resize: [method, sign] })
+      it('keeps a single answer valid', () => {
+        const r = run({ names: SINGLE_OPTIONS, boxes: SINGLE_OPTIONS.map((n) => `sol_${n}`), resize: [method, sign] })
         assert.deepEqual(r.made, r.stored)
       })
-      it('keeps a single exact-surface answer valid', async () => {
-        const r = await run({ names: ['surface_exact'], boxes: ['sol_surface_exact'], resize: [method, sign] })
+      it('keeps a single exact-surface answer valid', () => {
+        const r = run({ names: ['surface_exact'], boxes: ['sol_surface_exact'], resize: [method, sign] })
         assert.deepEqual(r.made, r.stored)
       })
       for (const name of OR_OPTIONS) {
-        it(`keeps the OR option ${name} valid`, async () => {
-          const r = await run({ names: [name], boxes: [`sol_or_${name}`], resize: [method, sign] })
+        it(`keeps the OR option ${name} valid`, () => {
+          const r = run({ names: [name], boxes: [`sol_or_${name}`], resize: [method, sign] })
           assert.notEqual(r.planted, r.blank, `the answer holds the planted ${name} mark`)
           assert.deepEqual(r.made, r.stored)
         })
@@ -116,8 +114,8 @@ describe('the answer after a resize', () => {
 
   // Shading the far end of the resized board needs the edge answer to measure the board's bounds again, not keep its first read.
   for (const [method, sign] of RESIZES.filter(([, sign]) => sign === 1)) {
-    it(`${method}(${sign}) counts the edges at the far end of the resized board`, async () => {
-      const edges = await opened.page.evaluate(edgesAfterResizeInPage, { tag: EDGE_GENRE, resize: [method, sign] })
+    it(`${method}(${sign}) counts the edges at the far end of the resized board`, () => {
+      const edges = inEngine(engine, edgesAfterResizeInEngine, { tag: EDGE_GENRE, resize: [method, sign] })
       assert.equal(edges.length, 2)
     })
   }

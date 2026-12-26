@@ -73,7 +73,7 @@ describe('a hunt', () => {
   })
 
   it('catches a plant whose only sign is a console.error', async () => {
-    const plant = { ...SURFACE_PLANT, id: 'surface-logs', replace: `${SURFACE_PLANT.find} console.error("planted log");` }
+    const plant = { ...SURFACE_PLANT, id: 'surface-logs', replace: `${SURFACE_PLANT.find}; console.error("planted log")` }
     const { caught, why } = await hunt(browser(), plant, [SURFACE_ID])
     takePageErrors()
     assert.deepEqual({ caught, why }, { caught: SURFACE_ID, why: 'console.error: planted log' })

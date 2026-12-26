@@ -1,8 +1,8 @@
 /* Penpa+'s settings. */
-/* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans */
+/* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans, tinycolor, Color, PenpaText */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). The engine's files touch
-// a control only through hasPenpaControls() or setControl, and what a control held that the engine reads lives on Puzzle or in the
+// a control only through hasPenpaControls(), setControl or Puzzle.host, and what a control held that the engine reads lives on Puzzle or in the
 // tool table.
 // eslint-disable-next-line no-unused-vars -- read by the engine's other files
 function hasPenpaControls () {
@@ -601,6 +601,66 @@ for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
   })
 }
 
+// The colour a new shape takes, which Penpa+ keeps in its picker; a page with no picker keeps it here (#923).
+let colourPicked = null
+function pickColour (colour) {
+  if (hasPenpaControls()) {
+    $('#colorpicker_special').spectrum('set', colour)
+  } else {
+    colourPicked = tinycolor(colour)
+  }
+}
+
+// The sub-mode and style rows of the tool in use, which only index.html has.
+const MODE_ROWS = ['line', 'lineE', 'number', 'symbol', 'special', 'cage', 'move', 'combi', 'sudoku']
+const STYLE_ROWS = ['surface', 'line', 'lineE', 'wall', 'number', 'symbol', 'special', 'cage', 'combi', 'sudoku']
+function showModeRows (mode) {
+  if (!hasPenpaControls()) return
+  for (const name of MODE_ROWS) setControlDisplay('mode_' + name, 'none')
+  for (const name of STYLE_ROWS) setControlDisplay('style_' + name, 'none')
+  setControlDisplay('orientation_button', 'none')
+  setControlDisplay('mode_' + mode, 'inline-block')
+  setControlDisplay('style_' + (mode === 'multicolor' ? 'surface' : mode), 'inline-block')
+}
+
+// The cover a paused puzzle draws over the board; general.js gives these to Puzzle.
+// eslint-disable-next-line no-unused-vars
+const pauseCover = {
+  reset_pause_layer () {
+    const cover = document.getElementById('pause_canvas')
+    const factor = this.resol * 4
+    cover.style.width = (this.canvasx - factor).toString() + 'px'
+    cover.style.height = (this.canvasy - factor).toString() + 'px'
+    cover.width = this.resol * this.canvasx
+    cover.height = this.resol * this.canvasy
+  },
+  show_pause_layer () {
+    const cover = document.getElementById('pause_canvas')
+    const ctx = cover.getContext('2d')
+    this.reset_pause_layer()
+
+    ctx.fillStyle = this.color_theme === THEME_LIGHT ? Color.BLUE : Color.WHITE
+    const fontSize = 0.09 * cover.height // 9 % of the canvas height
+    ctx.font = fontSize + 'px sans-serif'
+    const lines = (PenpaText.get('pause_message') || 'Paused\nClick on "Start"\nor "F4"').split('\n')
+    lines.forEach((line, j) => {
+      ctx.fillText(line, cover.width / 2 - ctx.measureText(line).width / 2, (j + 1) * (cover.height / (lines.length + 1)))
+    })
+    cover.style.display = 'inline-block'
+  },
+  is_covered () {
+    return document.getElementById('pause_canvas').style.display !== 'none'
+  },
+  hide_pause_layer () {
+    const cover = document.getElementById('pause_canvas')
+    const ctx = cover.getContext('2d')
+    this.reset_pause_layer()
+    ctx.fillStyle = Color.TRANSPARENTWHITE
+    ctx.fillRect(0, 0, this.canvasx, this.canvasy)
+    cover.style.display = 'none'
+  }
+}
+
 // What this page supplies the engine: Puzzle.host.
 // eslint-disable-next-line no-unused-vars -- general.js gives it to Puzzle
 const puzzleHost = {
@@ -610,11 +670,19 @@ const puzzleHost = {
     }
   },
   connect (puzzle) {
+    puzzle.canvas = document.getElementById('canvas')
+    puzzle.ctx = puzzle.canvas.getContext('2d')
+    puzzle.obj = document.getElementById('dvique')
     this.handSettings(puzzle)
     document.addEventListener('copy', (e) => puzzle.copy_handler(e))
     document.addEventListener('cut', (e) => puzzle.cut_handler(e))
     document.addEventListener('paste', (e) => puzzle.paste_handler(e))
   },
   newCanvas: () => document.createElement('canvas'),
-  showPanel: (shown) => { UserSettings.panel_shown = shown }
+  showPanel: (shown) => { UserSettings.panel_shown = shown },
+  pickColour: (colour) => pickColour(colour),
+  pickedColour: () => hasPenpaControls() ? $('#colorpicker_special').spectrum('get') : colourPicked,
+  showModeRows,
+  // A page with no "Save Undo" box leaves the history out of an edit link, as the box starts (#923).
+  keepsUndoInLink: () => Boolean(document.getElementById('save_undo')?.checked)
 }

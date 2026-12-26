@@ -2,33 +2,32 @@
 // `STACK_PLANTS` (`live/plants.mjs`) turns it red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { linkTextInPage, useBrowser } from './page.mjs'
-import { STACK_PLANTS, withPlanted } from './plants.mjs'
+import { linkTextInPage } from '../live/page.mjs'
+import { STACK_PLANTS } from '../live/plants.mjs'
+import { inEngine, loadEngine } from './engine-node.mjs'
 
-const browser = useBrowser()
+/* global create_newboard, pu */
 
-// Runs in the page: one entry, named after its place, in every history stack of every layer, then the link `method` writes
+// Runs in the engine: one entry, named after its place, in every history stack of every layer, then the link `method` writes
 // (on a solve page if `solving`, keeping undo history if `saveUndo`). Returns the link and whether the open puzzle still
 // holds all twelve.
-function stacksInPage ({ method, solving, saveUndo }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+function stacksInEngine ({ method, solving, saveUndo }) {
+  create_newboard('square', { size1: 4, size2: 4, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
   const layers = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
   const stacks = ['command_redo', 'command_undo', 'command_replay']
   for (const layer of layers) {
     for (const stack of stacks) pu[layer][stack].__a = [`${layer}:${stack.slice('command_'.length)}`]
   }
   if (solving) pu.mmode = 'solve'
-  document.getElementById('save_undo').checked = saveUndo
+  globalThis.saveUndo = saveUndo
   const url = pu[method]()
   pu.mmode = 'edit'
   const kept = layers.every((layer) => stacks.every((stack) => pu[layer][stack].__a[0] === `${layer}:${stack.slice('command_'.length)}`))
   return { url, kept }
 }
 
-// In a page: the stacks each layer line of the link's text holds.
-function writtenStacksInPage (text) {
+// Runs in the engine: the stacks each layer line of the link's text holds.
+function writtenStacksInEngine (text) {
   return text.split('\n').filter((line) => line.startsWith('{') && line.includes('"command_redo"'))
     .map((line) => ['command_redo', 'command_undo', 'command_replay'].flatMap((stack) => JSON.parse(line)[stack].__a))
 }
@@ -64,13 +63,11 @@ const CASES = {
   }
 }
 
-async function check (plant, { given, written }) {
-  const read = await withPlanted(browser(), plant, '', async (page) => {
-    const { url, kept } = await page.evaluate(stacksInPage, given)
-    const text = await page.evaluate(linkTextInPage, url)
-    return { written: await page.evaluate(writtenStacksInPage, text), kept }
-  })
-  assert.deepEqual(read, { written, kept: true })
+function check (plant, { given, written }) {
+  const engine = loadEngine({ plant })
+  const { url, kept } = inEngine(engine, stacksInEngine, given)
+  const text = inEngine(engine, linkTextInPage, url)
+  assert.deepEqual({ written: inEngine(engine, writtenStacksInEngine, text), kept }, { written, kept: true })
 }
 
 describe('the history stacks in a link', () => {
@@ -79,8 +76,8 @@ describe('the history stacks in a link', () => {
   }
 
   for (const plant of STACK_PLANTS) {
-    it(`"${plant.case}" fails with ${plant.id} planted`, async () => {
-      await assert.rejects(check(plant, CASES[plant.case]), assert.AssertionError)
+    it(`"${plant.case}" fails with ${plant.id} planted`, () => {
+      assert.throws(() => check(plant, CASES[plant.case]), assert.AssertionError)
     })
   }
 })

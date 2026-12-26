@@ -60,7 +60,8 @@ describe('the repo', () => {
     const scope = lintScope(ROOT)
     assert.ok(scope.js.includes('docs/ui/desk.js'))
     assert.ok(scope.shell.includes('.github/scripts/require-checks.sh'))
-    assert.ok(![...scope.js, ...scope.shell].some((file) => /^docs\/js\/class_|^docs\/js\/main\.js$/.test(file)), 'an upstream file is linted')
+    assert.ok(![...scope.js, ...scope.shell].some((file) => /^docs\/js\/class_(?!p\.js)|^docs\/js\/main\.js$/.test(file)), 'an upstream file is linted')
+    assert.ok(scope.js.includes('docs/js/class_p.js'), 'the engine is linted')
   })
 
   it('reads the hooks and the gate tests', () => {
@@ -93,6 +94,21 @@ describe('the entry points', () => {
 })
 
 describe('runLint', () => {
+  const engine = (line) => withTools(scratch({ 'docs/js/class_p.js': `${line}\n`, 'live/ok.sh': CLEAN_SH }, ['docs/js/**', 'live/**']))
+
+  for (const [name, line] of [
+    ['document', 'export const title = () => document.title'],
+    ['$(', "export const picker = () => window.$('#x')"],
+    ['Swal', 'export const popup = () => window.Swal'],
+    ['UserSettings', 'export const size = () => window.UserSettings']
+  ]) {
+    it(`fails the engine file on ${name}, and on no other owned file`, () => {
+      assert.match(runLint(engine(line)).join('\n'), /docs\/js\/class_p\.js:1: page code in the engine/)
+      const elsewhere = withTools(scratch({ 'live/a.mjs': `${line}\n`, 'live/ok.sh': CLEAN_SH }, ['live/**']))
+      assert.doesNotMatch(runLint(elsewhere).join('\n'), /page code/)
+    })
+  }
+
   it('reports a StandardJS finding in an owned file', () => {
     const dir = withTools(scratch({ 'live/a.mjs': BAD_JS, 'live/ok.sh': CLEAN_SH }, ['live/**']))
     const out = runLint(dir).join('\n')

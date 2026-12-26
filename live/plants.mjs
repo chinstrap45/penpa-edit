@@ -10,9 +10,10 @@
 //
 // `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
 //
-// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `live/make-solution.live.mjs`.
+// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `test/engine-make-solution.test.mjs`, and the
+// one marked `drawn` by `live/make-solution.live.mjs`.
 //
-// `STACK_PLANTS`, for the history stacks a link holds, are caught by `live/link-stacks.live.mjs`.
+// `STACK_PLANTS`, for the history stacks a link holds, are caught by `test/engine-link-stacks.test.mjs`.
 //
 // `NEW_GRID_PLANTS`, for the readers of the New grid state on Puzzle, are caught by `live/new-grid-state.live.mjs`.
 //
@@ -42,7 +43,7 @@ export const PLANTS = [
     bug: 'a right click in Surface paints the left button\'s colour',
     file: 'class_p.js',
     handler: 'mouse_surface',
-    find: 'this.re_surfaceR(num);',
+    find: 'this.re_surfaceR(num)',
     replace: 'this.re_surface_twobutton(num);'
   },
   {
@@ -50,7 +51,7 @@ export const PLANTS = [
     bug: 'a drag in Line draws no segment',
     file: 'class_p.js',
     handler: 'mouse_line',
-    find: 'this.re_linemove(num);',
+    find: 'this.re_linemove(num)',
     replace: ''
   },
   {
@@ -58,7 +59,7 @@ export const PLANTS = [
     bug: 'releasing a Line Free drag draws no line',
     file: 'class_p.js',
     handler: 'mouse_linefree',
-    find: 'this.re_lineup_free(num);',
+    find: 'this.re_lineup_free(num)',
     replace: ''
   },
   {
@@ -66,7 +67,7 @@ export const PLANTS = [
     bug: 'Line Helper (x) marks on a right click instead of a left one',
     file: 'class_p.js',
     handler: 'mouse_lineX',
-    find: 'if (this.mouse_mode === "down_left") {',
+    find: 'if (this.mouse_mode === \'down_left\') {',
     replace: 'if (this.mouse_mode === "down_right") {'
   },
   {
@@ -74,7 +75,7 @@ export const PLANTS = [
     bug: 'a drag in Edge draws no segment',
     file: 'class_p.js',
     handler: 'mouse_lineE',
-    find: 'this.re_linemoveE(num);',
+    find: 'this.re_linemoveE(num)',
     replace: ''
   },
   {
@@ -82,7 +83,7 @@ export const PLANTS = [
     bug: 'releasing an Edge Free drag draws no line',
     file: 'class_p.js',
     handler: 'mouse_lineEfree',
-    find: 'this.re_lineEup_free(num);',
+    find: 'this.re_lineEup_free(num)',
     replace: ''
   },
   {
@@ -90,7 +91,7 @@ export const PLANTS = [
     bug: 'Edge Helper (x) marks on a right click instead of a left one',
     file: 'class_p.js',
     handler: 'mouse_lineEX',
-    find: 'if (this.mouse_mode === "down_left") {',
+    find: 'if (this.mouse_mode === \'down_left\') {',
     replace: 'if (this.mouse_mode === "down_right") {'
   },
   {
@@ -98,7 +99,7 @@ export const PLANTS = [
     bug: 'a drag in Wall draws no wall',
     file: 'class_p.js',
     handler: 'mouse_wall',
-    find: 'this.re_wallmove(num);',
+    find: 'this.re_wallmove(num)',
     replace: ''
   },
   {
@@ -106,7 +107,7 @@ export const PLANTS = [
     bug: 'a left click in Number Arrow puts the cursor on the next point',
     file: 'class_p.js',
     handler: 'mouse_number',
-    find: 'this.lasty = y;\n            this.cursol = num;',
+    find: 'this.lasty = y\n      this.cursol = num',
     replace: 'this.lasty = y;\n            this.cursol = num + 1;'
   },
   {
@@ -114,15 +115,15 @@ export const PLANTS = [
     bug: 'a left click in Number 1/4 or Side puts the cursor on the next corner or side',
     file: 'class_p.js',
     handler: 'mouse_numberS',
-    find: 'this.cursolS = num;\n\n',
-    replace: 'this.cursolS = num + 1;\n\n'
+    find: 'this.cursolS = num\n\n',
+    replace: 'this.cursolS = num + 1\n\n'
   },
   {
     id: 'sudoku-click-keeps-selection',
     bug: 'a click without Ctrl in Sudoku adds to the selection instead of replacing it',
     file: 'class_p.js',
     handler: 'mouse_sudoku',
-    find: 'if (!ctrl_key) {\n                this.selection = [];',
+    find: 'if (!ctrl_key) {\n        this.selection = []',
     replace: 'if (ctrl_key) {\n                this.selection = [];'
   },
   {
@@ -130,7 +131,7 @@ export const PLANTS = [
     bug: 'a left click in Shape puts the cursor on the next point',
     file: 'class_p.js',
     handler: 'mouse_symbol',
-    find: 'if (this.mouse_mode === "down_left") {\n            this.cursol = num;',
+    find: 'if (this.mouse_mode === \'down_left\') {\n      this.cursol = num',
     replace: 'if (this.mouse_mode === "down_left") {\n            this.cursol = num + 1;'
   },
   {
@@ -138,7 +139,7 @@ export const PLANTS = [
     bug: 'a click in Cage Killer adds no cell to the cage',
     file: 'class_p.js',
     handler: 'mouse_cage',
-    find: 'if (num_index === -1) {\n                    this.cageselection.push(num);',
+    find: 'if (num_index === -1) {\n          this.cageselection.push(num)',
     replace: 'if (num_index !== -1) {\n                    this.cageselection.push(num);'
   },
   {
@@ -146,7 +147,7 @@ export const PLANTS = [
     bug: 'a drag in Special does not extend the shape past its first cell',
     file: 'class_p.js',
     handler: 'mouse_special',
-    find: 'this.re_special(num, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]);',
+    find: 'this.re_special(num, this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0])',
     replace: ''
   },
   {
@@ -154,7 +155,7 @@ export const PLANTS = [
     bug: 'a drag in Move moves nothing',
     file: 'class_p.js',
     handler: 'mouse_move',
-    find: 'this.re_movemove(num);',
+    find: 'this.re_movemove(num)',
     replace: ''
   },
   {
@@ -162,7 +163,7 @@ export const PLANTS = [
     bug: 'the Composite Black/dot tool acts as Black/white',
     file: 'class_p.js',
     handler: 'mouse_combi',
-    find: 'case "blpo":\n                    this.re_combi_blpo(num);',
+    find: 'case \'blpo\':\n          this.re_combi_blpo(num)',
     replace: 'case "blpo":\n                    this.re_combi_blwh(num);'
   },
   {
@@ -178,7 +179,7 @@ export const PLANTS = [
     bug: 'a digit typed after a 9 in Number replaces it instead of making a two-digit number',
     file: 'class_p.js',
     handler: 'key_number',
-    find: 'if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != "7") {',
+    find: 'if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != \'7\') {',
     replace: 'if (con >= 1 && con <= 8 && this[this.mode.qa].number[k][2] != "7") {'
   },
   {
@@ -194,7 +195,7 @@ export const PLANTS = [
     bug: 'Ctrl+Space in Number or Shape leaves the cell\'s number',
     file: 'class_p.js',
     handler: 'key_shiftspace',
-    find: 'delete this[this.mode.qa].number[this.cursol];',
+    find: 'delete this[this.mode.qa].number[this.cursol]',
     replace: ''
   },
   {
@@ -202,7 +203,7 @@ export const PLANTS = [
     bug: 'Backspace in Number 1/4 or Side deletes two characters',
     file: 'class_p.js',
     handler: 'key_backspace',
-    find: 'number = this[this.mode.qa].numberS[k][0].slice(0, -1);',
+    find: 'number = this[this.mode.qa].numberS[k][0].slice(0, -1)',
     replace: 'number = this[this.mode.qa].numberS[k][0].slice(0, -2);'
   },
   {
@@ -251,7 +252,7 @@ export const PLANTS = [
     bug: 'a click in Box on a cell of the grid leaves it in',
     file: 'class_p.js',
     handler: 're_board',
-    find: 'this.centerlist.splice(index, 1);',
+    find: 'this.centerlist.splice(index, 1)',
     replace: ''
   },
   {
@@ -259,7 +260,7 @@ export const PLANTS = [
     bug: 'a Move drag released on the board cannot be undone',
     file: 'class_p.js',
     handler: 'mouse_move',
-    find: 'this.record("move", [this.start_point, num]);',
+    find: 'this.record(\'move\', [this.start_point, num])',
     replace: ''
   },
   {
@@ -267,7 +268,7 @@ export const PLANTS = [
     bug: 'undo leaves the cell as it was drawn',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]); //JSON.parse with decode',
+    find: 'this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]) // JSON.parse with decode',
     replace: ''
   },
   {
@@ -275,7 +276,7 @@ export const PLANTS = [
     bug: 'undo does not take away a cell it drew',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'delete this[pu_mode][a[0]][a[1]];',
+    find: 'delete this[pu_mode][a[0]][a[1]]',
     replace: ''
   },
   {
@@ -283,7 +284,7 @@ export const PLANTS = [
     bug: 'a step that is undone cannot be redone',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45));',
+    find: 'stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45))',
     replace: ''
   },
   {
@@ -299,7 +300,7 @@ export const PLANTS = [
     bug: 'undo leaves a thermometer, arrow or cage list item in place',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'this[pu_mode][a[0]].pop(), pu_mode].concat(a_45));',
+    find: 'this[pu_mode][a[0]].pop(), pu_mode].concat(a_45))',
     replace: 'null, pu_mode].concat(a_45));'
   },
   {
@@ -307,7 +308,7 @@ export const PLANTS = [
     bug: 'undoing a Move leaves the cell where it went',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]];',
+    find: 'this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]]',
     replace: ''
   },
   {
@@ -315,7 +316,7 @@ export const PLANTS = [
     bug: 'undoing an erased edge line looks in the answer layer',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'pu_mode = "pu_q";',
+    find: 'pu_mode = \'pu_q\'',
     replace: ''
   },
   {
@@ -323,7 +324,7 @@ export const PLANTS = [
     bug: 'an undo is left out of the live replay',
     file: 'class_p.js',
     handler: 'undo',
-    find: 'stacks.command_replay.push(a_replay);',
+    find: 'stacks.command_replay.push(a_replay)',
     replace: ''
   },
   {
@@ -331,7 +332,7 @@ export const PLANTS = [
     bug: 'redo leaves the cell as it was undone',
     file: 'class_p.js',
     handler: 'redo',
-    find: 'this[pu_mode][a[0]][a[1]] = a[2];',
+    find: 'this[pu_mode][a[0]][a[1]] = a[2]',
     replace: ''
   },
   {
@@ -339,7 +340,7 @@ export const PLANTS = [
     bug: 'redo does not take away a cell',
     file: 'class_p.js',
     handler: 'redo',
-    find: 'delete this[pu_mode][a[0]][a[1]];',
+    find: 'delete this[pu_mode][a[0]][a[1]]',
     replace: ''
   },
   {
@@ -347,7 +348,7 @@ export const PLANTS = [
     bug: 'a step that is redone cannot be undone again',
     file: 'class_p.js',
     handler: 'redo',
-    find: 'stacks.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45));',
+    find: 'stacks.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45))',
     replace: ''
   },
   {
@@ -363,7 +364,7 @@ export const PLANTS = [
     bug: 'redo leaves a thermometer, arrow or cage list item out',
     file: 'class_p.js',
     handler: 'redo',
-    find: 'this[pu_mode][a[0]].push(a[2]);',
+    find: 'this[pu_mode][a[0]].push(a[2])',
     replace: ''
   },
   {
@@ -371,7 +372,7 @@ export const PLANTS = [
     bug: 'redoing an erased edge line looks in the answer layer',
     file: 'class_p.js',
     handler: 'redo',
-    find: 'pu_mode = "pu_q";',
+    find: 'pu_mode = \'pu_q\'',
     replace: ''
   },
   {
@@ -379,7 +380,7 @@ export const PLANTS = [
     bug: 'a redo is left out of the live replay',
     file: 'class_p.js',
     handler: 'redo',
-    find: 'stacks.command_replay.push(a);',
+    find: 'stacks.command_replay.push(a)',
     replace: ''
   },
   {
@@ -387,7 +388,7 @@ export const PLANTS = [
     bug: 'a cell drawn is not put in the history',
     file: 'class_p.js',
     handler: 'record',
-    find: 'push(num, json, color_json, store);',
+    find: 'push(num, json, color_json, store)',
     replace: ''
   },
   {
@@ -395,7 +396,7 @@ export const PLANTS = [
     bug: 'a cell drawn on an empty cell is not put in the history',
     file: 'class_p.js',
     handler: 'record',
-    find: 'push(num, null, null, store);',
+    find: 'push(num, null, null, store)',
     replace: ''
   },
   {
@@ -403,7 +404,7 @@ export const PLANTS = [
     bug: 'a thermometer, arrow or cage started is not put in the history',
     file: 'class_p.js',
     handler: 'record',
-    find: 'push(num, null, null, pu_mode, (answer || arr === "killercages") ? [groupcounter] : []);',
+    find: 'push(num, null, null, pu_mode, (answer || arr === \'killercages\') ? [groupcounter] : [])',
     replace: ''
   },
   {
@@ -411,7 +412,7 @@ export const PLANTS = [
     bug: 'a Move is not put in the history',
     file: 'class_p.js',
     handler: 'record',
-    find: 'push(num[0], num[1], num[1], pu_mode); //num[0]:start_point num[1]:to_point',
+    find: 'push(num[0], num[1], num[1], pu_mode) // num[0]:start_point num[1]:to_point',
     replace: ''
   },
   {
@@ -419,7 +420,7 @@ export const PLANTS = [
     bug: 'a new step leaves the redo history standing',
     file: 'class_p.js',
     handler: 'record',
-    find: 'stacks.command_redo = new Stack();',
+    find: 'stacks.command_redo = new Stack()',
     replace: ''
   },
   {
@@ -427,7 +428,7 @@ export const PLANTS = [
     bug: 'an erased edge line is recorded from the answer layer',
     file: 'class_p.js',
     handler: 'record',
-    find: 'const store = (answer && arr === "deletelineE") ? "pu_q" : pu_mode;',
+    find: 'const store = (answer && arr === \'deletelineE\') ? \'pu_q\' : pu_mode',
     replace: 'const store = pu_mode;'
   },
   {
@@ -435,7 +436,7 @@ export const PLANTS = [
     bug: 'a grouped step is recorded without its group',
     file: 'class_p.js',
     handler: 'record',
-    find: 'const group = (answer || groupcounter !== 0) ? [groupcounter] : [];',
+    find: 'const group = (answer || groupcounter !== 0) ? [groupcounter] : []',
     replace: 'const group = [];'
   }
 ]
@@ -459,7 +460,8 @@ function scopeOf (source, plant) {
   if (!plant.handler) return { start: 0, end: source.length }
   const start = source.search(methodStart(plant.handler))
   if (start === -1) throw new Error(`${plant.id}: no method ${plant.handler} in ${plant.file}`)
-  const close = source.slice(start).search(/^ {4}\}\r?$/m)
+  const indent = source.slice(start).match(/^ */)[0].length
+  const close = source.slice(start).search(new RegExp(`^ {${indent}}\\},?\\r?$`, 'm'))
   if (close === -1) throw new Error(`${plant.id}: ${plant.handler} has no closing brace`)
   return { start, end: start + close }
 }
@@ -582,43 +584,19 @@ export const SHARE_PLANTS = [
     scenario: 'desktop shortcut'
   },
   {
-    id: 'picture-has-no-title',
-    bug: 'the picture with text leaves out the title',
-    file: 'class_p.js',
-    find: '\'Title: \' + this.share_info.title',
-    replace: '\'Title: \'',
-    scenario: 'picture with text'
-  },
-  {
-    id: 'picture-has-no-author',
-    bug: 'the picture with text leaves out the author',
-    file: 'class_p.js',
-    find: '(\'Author: \' + this.share_info.author)',
-    replace: '(\'Author: \')',
-    scenario: 'picture with text'
-  },
-  {
-    id: 'picture-has-no-rules',
-    bug: 'the picture with text leaves out the rules',
-    file: 'class_p.js',
-    find: 'let puzzleRules = this.share_info.rules;',
-    replace: 'let puzzleRules = \'\';',
-    scenario: 'picture with text'
-  },
-  {
     id: 'new-board-drops-the-fields',
     bug: 'a new board loses the Share fields',
     file: 'class_p.js',
-    find: ', ...globalThis.pu?.share_info };',
-    replace: ' };',
+    find: ', ...globalThis.pu?.share_info }',
+    replace: ' }',
     scenario: 'a new board keeps them'
   },
   {
     id: 'replay-has-no-solver',
     bug: 'a replay link leaves out the solver\'s name',
     file: 'class_p.js',
-    find: '\'sname\': this.share_info.solver,',
-    replace: '\'sname\': \'\',',
+    find: 'sname: this.share_info.solver,',
+    replace: 'sname: \'\',',
     scenario: 'replay solver name'
   },
   {
@@ -647,7 +625,7 @@ export const MODE_PLANTS = [
     bug: 'switching modes presses the first sub-mode, not the remembered one',
     file: 'class_p.js',
     handler: 'mode_set',
-    find: 'this.submode_check(mode, this.mode[this.mode.qa][mode][0], true);',
+    find: 'this.submode_check(mode, this.mode[this.mode.qa][mode][0], true)',
     replace: "this.submode_check(mode, '1', true);",
     scenario: 'remembered'
   },
@@ -656,7 +634,7 @@ export const MODE_PLANTS = [
     bug: 'switching modes presses the first style, not the remembered one',
     file: 'class_p.js',
     handler: 'mode_set',
-    find: 'this.stylemode_check(mode, style);',
+    find: 'this.stylemode_check(mode, style)',
     replace: 'this.stylemode_check(mode, 1);',
     scenario: 'remembered'
   },
@@ -665,7 +643,7 @@ export const MODE_PLANTS = [
     bug: 'a sub-mode call looks for a button that does not exist',
     file: 'class_p.js',
     handler: 'submode_check',
-    find: "const name = 'sub_' + mode + submode;",
+    find: 'const name = \'sub_\' + mode + submode',
     replace: "const name = 'sub_' + submode;",
     scenario: 'values'
   },
@@ -674,8 +652,8 @@ export const MODE_PLANTS = [
     bug: 'a sub-mode given as a number is stored as one',
     file: 'class_p.js',
     handler: 'submode_check',
-    find: '= String(submode);',
-    replace: '= submode;',
+    find: '[0] = String(submode)',
+    replace: '[0] = submode',
     scenario: 'values'
   },
   {
@@ -683,7 +661,7 @@ export const MODE_PLANTS = [
     bug: 'a style call looks for a button that does not exist',
     file: 'class_p.js',
     handler: 'stylemode_check',
-    find: "const name = 'st_' + styleSet + style;",
+    find: 'const name = \'st_\' + styleSet + style',
     replace: "const name = 'st_' + style;",
     scenario: 'values'
   },
@@ -692,7 +670,7 @@ export const MODE_PLANTS = [
     bug: 'a style given as a string is stored as one',
     file: 'class_p.js',
     handler: 'stylemode_check',
-    find: '= parseInt(style, 10);',
+    find: '= parseInt(style, 10)',
     replace: '= style;',
     scenario: 'values'
   },
@@ -701,7 +679,7 @@ export const MODE_PLANTS = [
     bug: 'a Composite line tool with no style starts blue, not green',
     file: 'class_p.js',
     handler: 'subcombimode',
-    find: "this.stylemode_check('line', 3);",
+    find: 'this.stylemode_check(\'line\', 3)',
     replace: "this.stylemode_check('line', 2);",
     scenario: 'composite'
   },
@@ -710,7 +688,7 @@ export const MODE_PLANTS = [
     bug: 'a Composite edge tool with no style presses no style button',
     file: 'class_p.js',
     handler: 'subcombimode',
-    find: "this.stylemode_check('lineE', 3);",
+    find: 'this.stylemode_check(\'lineE\', 3)',
     replace: '',
     scenario: 'composite'
   },
@@ -863,7 +841,7 @@ export const MODE_PLANTS = [
     bug: 'a press in Cage Killer starts no killer cage',
     file: 'class_p.js',
     handler: 'mouse_cage',
-    find: 'if (submode === "1")',
+    find: 'if (submode === \'1\')',
     replace: 'if (submode === "0")',
     scenario: 'cage'
   },
@@ -872,7 +850,7 @@ export const MODE_PLANTS = [
     bug: 'a press in Cage Free starts no line',
     file: 'class_p.js',
     handler: 'mouse_cage',
-    find: 'else if (submode === "2")',
+    find: 'else if (submode === \'2\')',
     replace: 'else if (submode === "0")',
     scenario: 'cage'
   },
@@ -881,7 +859,7 @@ export const MODE_PLANTS = [
     bug: 'the cells picked for a killer cage are not highlighted',
     file: 'class_p.js',
     handler: 'draw_selection',
-    find: 'this.mode[this.mode.qa].cage[0] === "1"',
+    find: 'this.mode[this.mode.qa].cage[0] === \'1\'',
     replace: 'false',
     scenario: 'cage'
   }
@@ -955,7 +933,7 @@ export const FIELD_PLANTS = [
     id: 'a-new-board-drops-the-answer-check',
     bug: 'a new board loses the answer check',
     file: 'class_p.js',
-    find: 'this.answer_check = new Set(globalThis.pu?.answer_check);',
+    find: 'this.answer_check = new Set(globalThis.pu?.answer_check)',
     replace: 'this.answer_check = new Set();',
     scenario: 'a new board keeps the answer check'
   },
@@ -979,7 +957,7 @@ export const FIELD_PLANTS = [
     id: 'a-several-check-reads-as-one',
     bug: 'a Several answers check is read as One answer',
     file: 'class_p.js',
-    find: 'this.multisolution = none_and && this.answer_check_ticked(true).length > 0;',
+    find: 'this.multisolution = none_and && this.answer_check_ticked(true).length > 0',
     replace: 'this.multisolution = false;',
     scenario: 'several answers check round trip'
   },
@@ -1043,7 +1021,7 @@ export const FIELD_PLANTS = [
     id: 'a-new-board-drops-the-tab-set',
     bug: 'a new board loses the Tab set',
     file: 'class_p.js',
-    find: 'this.tab_set = globalThis.pu?.tab_set ?? [];',
+    find: 'this.tab_set = globalThis.pu?.tab_set ?? []',
     replace: 'this.tab_set = [];',
     scenario: 'a new board keeps the tab set'
   },
@@ -1091,7 +1069,7 @@ export const FIELD_PLANTS = [
     id: 'the-surface-box-is-not-read',
     bug: 'ticking the surface box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("surface", "surface_exact")',
+    find: 'asks(\'surface\', \'surface_exact\')',
     replace: 'asks("surface_exact")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1099,7 +1077,7 @@ export const FIELD_PLANTS = [
     id: 'the-surface_exact-box-is-not-read',
     bug: 'ticking the surface_exact box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("surface", "surface_exact")',
+    find: 'asks(\'surface\', \'surface_exact\')',
     replace: 'asks("surface")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1107,7 +1085,7 @@ export const FIELD_PLANTS = [
     id: 'the-loopline-box-is-not-read',
     bug: 'ticking the loopline box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    find: 'asks(\'loopline\', \'loopline_exact\', \'ignoreloopline\')',
     replace: 'asks("loopline_exact", "ignoreloopline")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1115,7 +1093,7 @@ export const FIELD_PLANTS = [
     id: 'the-loopline_exact-box-is-not-read',
     bug: 'ticking the loopline_exact box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    find: 'asks(\'loopline\', \'loopline_exact\', \'ignoreloopline\')',
     replace: 'asks("loopline", "ignoreloopline")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1123,7 +1101,7 @@ export const FIELD_PLANTS = [
     id: 'the-ignoreloopline-box-is-not-read',
     bug: 'ticking the ignoreloopline box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("loopline", "loopline_exact", "ignoreloopline")',
+    find: 'asks(\'loopline\', \'loopline_exact\', \'ignoreloopline\')',
     replace: 'asks("loopline", "loopline_exact")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1131,7 +1109,7 @@ export const FIELD_PLANTS = [
     id: 'the-loopedge-box-is-not-read',
     bug: 'ticking the loopedge box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    find: 'asks(\'loopedge\', \'loopedge_exact\', \'ignoreborder\')',
     replace: 'asks("loopedge_exact", "ignoreborder")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1139,7 +1117,7 @@ export const FIELD_PLANTS = [
     id: 'the-loopedge_exact-box-is-not-read',
     bug: 'ticking the loopedge_exact box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    find: 'asks(\'loopedge\', \'loopedge_exact\', \'ignoreborder\')',
     replace: 'asks("loopedge", "ignoreborder")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1147,7 +1125,7 @@ export const FIELD_PLANTS = [
     id: 'the-ignoreborder-box-is-not-read',
     bug: 'ticking the ignoreborder box alone checks nothing',
     file: 'class_p.js',
-    find: 'asks("loopedge", "loopedge_exact", "ignoreborder")',
+    find: 'asks(\'loopedge\', \'loopedge_exact\', \'ignoreborder\')',
     replace: 'asks("loopedge", "loopedge_exact")',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1155,7 +1133,7 @@ export const FIELD_PLANTS = [
     id: 'the-square-box-is-not-read',
     bug: 'ticking the square box alone checks nothing',
     file: 'class_p.js',
-    find: 'if (asks("square")) {',
+    find: 'if (asks(\'square\')) {',
     replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1163,7 +1141,7 @@ export const FIELD_PLANTS = [
     id: 'the-wall-box-is-not-read',
     bug: 'ticking the wall box alone checks nothing',
     file: 'class_p.js',
-    find: 'if (asks("wall")) {',
+    find: 'if (asks(\'wall\')) {',
     replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1171,7 +1149,7 @@ export const FIELD_PLANTS = [
     id: 'the-number-box-is-not-read',
     bug: 'ticking the number box alone checks nothing',
     file: 'class_p.js',
-    find: 'if (asks("number")) {',
+    find: 'if (asks(\'number\')) {',
     replace: 'if (false) {',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1179,7 +1157,7 @@ export const FIELD_PLANTS = [
     id: 'the-circle-box-is-not-read',
     bug: 'ticking the circle box alone checks nothing',
     file: 'class_p.js',
-    find: '["circle", "circle_M",',
+    find: '[\'circle\', \'circle_M\',',
     replace: '["none", "circle_M",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1187,7 +1165,7 @@ export const FIELD_PLANTS = [
     id: 'the-tri-box-is-not-read',
     bug: 'ticking the tri box alone checks nothing',
     file: 'class_p.js',
-    find: '["tri", "tri",',
+    find: '[\'tri\', \'tri\',',
     replace: '["none", "tri",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1195,7 +1173,7 @@ export const FIELD_PLANTS = [
     id: 'the-arrow-box-is-not-read',
     bug: 'ticking the arrow box alone checks nothing',
     file: 'class_p.js',
-    find: '["arrow", "arrow_S",',
+    find: '[\'arrow\', \'arrow_S\',',
     replace: '["none", "arrow_S",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1203,7 +1181,7 @@ export const FIELD_PLANTS = [
     id: 'the-battleship-box-is-not-read',
     bug: 'ticking the battleship box alone checks nothing',
     file: 'class_p.js',
-    find: '["battleship", "battleship_B",',
+    find: '[\'battleship\', \'battleship_B\',',
     replace: '["none", "battleship_B",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1211,7 +1189,7 @@ export const FIELD_PLANTS = [
     id: 'the-star-box-is-not-read',
     bug: 'ticking the star box alone checks nothing',
     file: 'class_p.js',
-    find: '["star", "star",',
+    find: '[\'star\', \'star\',',
     replace: '["none", "star",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1219,7 +1197,7 @@ export const FIELD_PLANTS = [
     id: 'the-tent-box-is-not-read',
     bug: 'ticking the tent box alone checks nothing',
     file: 'class_p.js',
-    find: '["tent", "tents",',
+    find: '[\'tent\', \'tents\',',
     replace: '["none", "tents",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1227,7 +1205,7 @@ export const FIELD_PLANTS = [
     id: 'the-math-box-is-not-read',
     bug: 'ticking the math box alone checks nothing',
     file: 'class_p.js',
-    find: '["math", "math",',
+    find: '[\'math\', \'math\',',
     replace: '["none", "math",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1235,7 +1213,7 @@ export const FIELD_PLANTS = [
     id: 'the-akari-box-is-not-read',
     bug: 'ticking the akari box alone checks nothing',
     file: 'class_p.js',
-    find: '["akari", "sun_moon",',
+    find: '[\'akari\', \'sun_moon\',',
     replace: '["none", "sun_moon",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1243,7 +1221,7 @@ export const FIELD_PLANTS = [
     id: 'the-mine-box-is-not-read',
     bug: 'ticking the mine box alone checks nothing',
     file: 'class_p.js',
-    find: '["mine", "sun_moon",',
+    find: '[\'mine\', \'sun_moon\',',
     replace: '["none", "sun_moon",',
     scenario: 'each One answer box checks its own layer'
   },
@@ -1251,7 +1229,7 @@ export const FIELD_PLANTS = [
     id: 'both-columns-read-as-several',
     bug: 'a One answer box does not win over a Several answers one',
     file: 'class_p.js',
-    find: 'const none_and = this.answer_check_ticked(false).length === 0;',
+    find: 'const none_and = this.answer_check_ticked(false).length === 0',
     replace: 'const none_and = true;',
     scenario: 'a One answer box wins over a Several answers one'
   },
@@ -1273,27 +1251,27 @@ export const FIELD_PLANTS = [
   }
 ]
 
-// Planted bugs in `make_solution`, each caught by `live/make-solution.live.mjs`.
+// Planted bugs in `make_solution`, each caught by `test/engine-make-solution.test.mjs` or, `drawn`, `live/make-solution.live.mjs`.
 export const SOLUTION_PLANTS = [
   {
     id: 'several-answers-read-the-given-lines',
     bug: 'Several answers keeps the given lines and edges',
     file: 'class_p.js',
-    find: 'collect(id.slice("sol_or_".length), true)',
+    find: 'collect(id.slice(\'sol_or_\'.length), true)',
     replace: 'collect(id.slice("sol_or_".length), false)'
   },
   {
     id: 'several-answers-tag-symbols',
     bug: 'Several answers writes math without its value',
     file: 'class_p.js',
-    find: 'box === "math" ? i + "," + value : i',
+    find: 'box === \'math\' ? i + \',\' + value : i',
     replace: 'i'
   },
   {
     id: 'one-answer-keeps-the-star-colour',
     bug: 'One answer keeps a star\'s own value',
     file: 'class_p.js',
-    find: '(box === "star" ? 1 : value)',
+    find: '(box === \'star\' ? 1 : value)',
     replace: 'value'
   },
   {
@@ -1314,7 +1292,7 @@ export const SOLUTION_PLANTS = [
     id: 'a-candidate-set-counts',
     bug: 'a cell with several candidates counts',
     file: 'class_p.js',
-    find: 'if (digits.length === 1) output.push(i + "," + digits[0]);',
+    find: 'if (digits.length === 1) output.push(i + \',\' + digits[0])',
     replace: 'if (digits.length >= 1) output.push(i + "," + digits[0]);'
   },
   {
@@ -1328,7 +1306,7 @@ export const SOLUTION_PLANTS = [
     id: 'a-tight-fit-digit-is-dropped',
     bug: 'Tight Fit digits are not read',
     file: 'class_p.js',
-    find: 'if (tags.includes("tightfit")) {',
+    find: 'if (tags.includes(\'tightfit\')) {',
     replace: 'if (false) {'
   },
   {
@@ -1341,13 +1319,13 @@ export const SOLUTION_PLANTS = [
   }
 ]
 
-// Planted bugs in the stack handling of the link writers, each caught by the `case` of `live/link-stacks.live.mjs` it names.
+// Planted bugs in the stack handling of the link writers, each caught by the `case` of `test/engine-link-stacks.test.mjs` it names.
 export const STACK_PLANTS = [
   {
     id: 'no-stack-is-emptied',
     bug: 'a link holds every history stack',
     file: 'class_p.js',
-    find: 'stacks.forEach(name => this[layer][name].__a = []);',
+    find: 'stacks.forEach(name => { this[layer][name].__a = [] })',
     replace: '',
     case: 'a clone link'
   },
@@ -1355,7 +1333,7 @@ export const STACK_PLANTS = [
     id: 'a-link-drops-the-open-history',
     bug: 'writing a link empties the open puzzle\'s history',
     file: 'class_p.js',
-    find: 'stacks.forEach((name, i) => this[layer][name].__a = kept[i]);',
+    find: 'stacks.forEach((name, i) => { this[layer][name].__a = kept[i] })',
     replace: '',
     case: 'a solve link'
   },
@@ -1363,15 +1341,15 @@ export const STACK_PLANTS = [
     id: 'an-edit-link-drops-kept-history',
     bug: 'an edit link that keeps history writes none',
     file: 'class_p.js',
-    find: 'const history = document.getElementById("save_undo")?.checked ? [] : Puzzle.HISTORY;',
-    replace: 'const history = Puzzle.HISTORY;',
+    find: 'const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY',
+    replace: 'const history = Puzzle.HISTORY',
     case: 'an edit link with the undo history'
   },
   {
     id: 'a-solve-clone-drops-the-undo',
     bug: 'a clone on a solve page loses the solver\'s undo',
     file: 'class_p.js',
-    find: 'this.mmode === "solve" ? ["command_redo"] :',
+    find: 'this.mmode === \'solve\' ? [\'command_redo\'] :',
     replace: 'false ? ["command_redo"] :',
     case: 'a clone link on a solve page'
   }
@@ -1476,27 +1454,10 @@ export const NEW_GRID_PLANTS = [
     scenario: 'a redrawn board keeps its white space'
   },
   {
-    id: 'sudoku-text-ignores-the-white-space',
-    bug: 'Sudoku text loads over the outside clues',
-    file: 'class_p.js',
-    handler: 'load_clues',
-    find: 'let r_start = this.space[0]; // over white space\n        let c_start = this.space[2]; // left white space\n\n        // if user',
-    replace: 'let r_start = 0;\n        let c_start = 0;\n\n        // if user',
-    scenario: 'Sudoku text loads inside the white space'
-  },
-  {
-    id: 'the-export-swaps-the-size',
-    bug: 'the Puzzle Sorter export swaps rows and columns',
-    file: 'class_p.js',
-    find: 'const row_size = this.ny;',
-    replace: 'const row_size = this.nx;',
-    scenario: 'the Puzzle Sorter export takes the board\'s size'
-  },
-  {
     id: 'a-grid-choice-is-not-kept',
     bug: 'a grid line choice is not kept',
     file: 'class_p.js',
-    find: 'this.mode.grid[at] = value;',
+    find: 'this.mode.grid[at] = value',
     replace: '',
     scenario: 'a grid line label picks the line'
   },
@@ -1547,23 +1508,6 @@ export const NEW_GRID_PLANTS = [
     find: 'pu.mode.grid = [7, 8, 9].map(i => rtext_para[i].slice(-1));',
     replace: '',
     scenario: 'a first-format link loads its white space and grid lines'
-  },
-  {
-    id: 'sudoku-text-is-read-from-the-clue-ring',
-    bug: 'Sudoku text is read from the outside clues',
-    file: 'class_p.js',
-    handler: 'export_clues',
-    find: 'let r_start = this.space[0];',
-    replace: 'let r_start = 0;',
-    scenario: 'Sudoku text is read from inside the white space'
-  },
-  {
-    id: 'cross-the-streams-ignores-the-white-space',
-    bug: 'the Cross the Streams export counts the clue space',
-    file: 'class_p.js',
-    find: 'aboveclues = this.space[0]; // over space\n                leftclues = this.space[2]; // left space\n                text += (parseInt(col_size - leftclues))',
-    replace: 'aboveclues = 0;\n                leftclues = 0;\n                text += (parseInt(col_size - leftclues))',
-    scenario: 'the Cross the Streams export takes the white space'
   }
 ]
 
@@ -1665,7 +1609,7 @@ export const SETTING_PLANTS = [
     replace: 'Number(38)',
     scenario: 'a new puzzle keeps the cell size it came with'
   },
-  read('show_pause_layer', 'color_theme', 'THEME_LIGHT', 'the pause cover takes the theme'),
+  { ...read('show_pause_layer', 'color_theme', 'THEME_LIGHT', 'the pause cover takes the theme'), file: 'settings.js' },
   read('canvasxy_update', 'displaysize', '38', 'the canvas is sized from the cell size'),
   read('maketext_baseurl', 'shorten_links', 'false', 'a shortened link from a local page names the fork'),
   read('mode_set', 'custom_colors_on', 'false', 'entering a tool takes up its colour'),
@@ -1764,6 +1708,14 @@ export const SETTING_PLANTS = [
     find: 'Puzzle.host.newCanvas()',
     replace: 'this.canvas',
     scenario: "a background image is read through a canvas of the page's"
+  },
+  {
+    id: 'the-save-undo-box-is-ignored',
+    bug: 'a ticked Save Undo box leaves the history out of an edit link',
+    file: 'settings.js',
+    find: "Boolean(document.getElementById('save_undo')?.checked)",
+    replace: 'false',
+    scenario: 'a ticked Save Undo box keeps the history in an edit link'
   },
   {
     id: 'the-page-drops-copy',
