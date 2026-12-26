@@ -71,15 +71,15 @@ describe('links the fork writes, opened on upstream/master', () => {
       const cells = { given: GIVEN_CELL, answer: ANSWER_CELL, shaded: SHADED_CELL }
       await page.evaluate(buildNumberBoardInPage, cells)
       board = await page.evaluate(decorateBoardInPage, { cells, header: HEADER })
-      for (const kind of ['edit', 'duplicate', 'solve', 'comp', 'solution']) links[kind] = await page.evaluate(linkOfKindInPage, kind)
+      for (const kind of ['edit', 'clone', 'unanswered', 'contest', 'solve']) links[kind] = await page.evaluate(linkOfKindInPage, kind)
     })
-    const solver = await openPenpa(browser(), links.solution)
+    const solver = await openPenpa(browser(), links.solve)
     try {
       const givens = await settle(() => solver.page.evaluate(() => Object.keys(pu.pu_q.number).length), 1)
       assert.equal(givens, 1, 'the solver\'s page has loaded the solution link')
       await solver.page.evaluate(typeDigitInPage, { index: OTHER_CELL, digit: TYPED_DIGIT })
       await solver.page.evaluate(shadeInPage, SHADED_CELL)
-      for (const [name, kind] of [['progress', 'duplicate'], ['solverSolve', 'solve'], ['solverComp', 'comp'],
+      for (const [name, kind] of [['progress', 'clone'], ['solverSolve', 'unanswered'], ['solverComp', 'contest'],
         ['replay', 'replay'], ['editWithSolution', 'edit']]) {
         links[name] = await solver.page.evaluate(linkOfKindInPage, kind)
       }
@@ -96,10 +96,10 @@ describe('links the fork writes, opened on upstream/master', () => {
   const NO_ANSWER = () => ['pu_a.number = {}']
   const KINDS = {
     edit: { mode: '', comp: false, solution: false, lines: () => [AUTHOR_ANSWER()] },
-    duplicate: { mode: '', comp: false, solution: false, lines: () => [AUTHOR_ANSWER()] },
-    solve: { mode: 'solve', comp: false, solution: false, lines: NO_ANSWER },
-    comp: { mode: 'solve', comp: true, solution: false, lines: NO_ANSWER },
-    solution: { mode: 'solve', comp: false, solution: true, lines: NO_ANSWER },
+    clone: { mode: '', comp: false, solution: false, lines: () => [AUTHOR_ANSWER()] },
+    unanswered: { mode: 'solve', comp: false, solution: false, lines: NO_ANSWER },
+    contest: { mode: 'solve', comp: true, solution: false, lines: NO_ANSWER },
+    solve: { mode: 'solve', comp: false, solution: true, lines: NO_ANSWER },
     progress: { mode: 'solve', comp: false, solution: true, lines: () => [...SOLVER_ANSWER(), 'pu_a.command_undo.length = 2'] },
     storedProgress: { mode: 'solve', comp: false, solution: true, lines: () => [...SOLVER_ANSWER(), 'pu_a.command_undo.length = 2'] },
     solverSolve: { mode: 'solve', comp: false, solution: false, lines: NO_ANSWER },
@@ -127,7 +127,7 @@ describe('links the fork writes, opened on upstream/master', () => {
   }
 
   it('opens the link the solve page\'s Penpa+ button sends to upstream\'s site, on upstream\'s code, with the puzzle and the solver\'s entries', async () => {
-    const sent = await linkOfPenpaButton(browser(), links.solution, { digitCell: OTHER_CELL, digit: TYPED_DIGIT, shadedCell: SHADED_CELL })
+    const sent = await linkOfPenpaButton(browser(), links.solve, { digitCell: OTHER_CELL, digit: TYPED_DIGIT, shadedCell: SHADED_CELL })
     assert.equal(sent.endsWith(`&${PENPA_MARK}`), true, 'the link carries the mark')
     const onUpstream = await openAndRead(upstream.pageUrl, sent)
     const onFork = await openAndRead(undefined, sent)

@@ -43,7 +43,7 @@
   "live/system-theme.live.mjs": 40,
   "live/tool-names.live.mjs": 31,
   "live/board-coordinates-text-look.live.mjs": 38,
-  "live/new-grid-state.live.mjs": 28,
+  "live/new-grid-state.live.mjs": 3,
   "live/dark-theme.live.mjs": 37,
   "live/form-fields.live.mjs": 3,
   "live/solved-state.live.mjs": 35,

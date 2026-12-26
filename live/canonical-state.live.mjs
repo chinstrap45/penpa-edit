@@ -94,7 +94,7 @@ describe('canonical state on a live page', () => {
     assert.equal(solved, 'sol_flag = 1', 'the board is solved (the premise)')
     const state = await read(source.page)
     assert.match(state, /^selection = \[\d+\]$/m, 'a cell is selected (the premise)')
-    const copy = await openPenpa(browser(), await source.page.evaluate(linkOfKindInPage, 'duplicate'))
+    const copy = await openPenpa(browser(), await source.page.evaluate(linkOfKindInPage, 'clone'))
     t.after(() => copy.context.close())
     const expected = state.replace(/^selection = .*$/m, 'selection = []')
     await settleTo(() => read(copy.page), expected)

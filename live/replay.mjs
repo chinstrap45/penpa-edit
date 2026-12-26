@@ -1,5 +1,6 @@
 // Recordings (GLOSSARY.md) and the drivers that replay them: the engine driver, through `pu`'s own calls, and the UI
-// driver, through Playwright's mouse and keyboard, on Penpa+'s page or (`cardUiDriver`) on `solve.html` or `edit.html`. Not a check itself, so `live/**/*.live.mjs` skips
+// driver, through Playwright's mouse and keyboard (tool choices on Penpa+'s page, `uiDriver`, are engine calls; `cardUiDriver` clicks
+// them on `solve.html` or `edit.html`). Not a check itself, so `live/**/*.live.mjs` skips
 // it.
 //
 // A recording is `live/recordings/<folder>/<name>.steps.json`, its id `<folder>/<name>`, `<folder>` a mode family,
@@ -331,7 +332,7 @@ const FRAME_MS = 20
 // makes only from a remapped key has no entry and is refused: Sudoku's Backspace (`key_space` with code 8).
 // Multicolor's colour digits (a number argument) are `startUiDriver`'s, which reads the page's remap, and so are
 // Surface's two-digit colours (`1` then a digit). Sudoku's Shift and Ctrl marks are recorded as a sub-mode step around
-// a plain key, so they replay as a click in the mode panel and the plain key.
+// a plain key, so they replay as a sub-mode choice and the plain key.
 function keyOf ({ call, args }) {
   switch (call) {
     case 'key_number':
@@ -398,7 +399,7 @@ const isSurfaceKey = (step, next) => step.kind === 'key' && step.call === 'key_n
   next.mode === 'surface'
 
 export const uiDriver = {
-  start: (page, steps) => startUiDriver(page, steps, panelChoices),
+  start: (page, steps) => startUiDriver(page, steps, engineCallChoices),
   checkpointAfter: uiCheckpointAfter
 }
 
@@ -408,7 +409,7 @@ const cardUiDriver = {
 }
 
 // Penpa+'s page takes its tool choices by the engine's calls: it has no working mode panel.
-function panelChoices (page, step, afterInput) {
+function engineCallChoices (page, step, afterInput) {
   const made = engineChoices(page)
   const then = (choose) => async (...args) => {
     await choose(...args)
@@ -423,11 +424,24 @@ function panelChoices (page, step, afterInput) {
   }
 }
 
-// A tool picked in Penpa+'s page, as its mode panel's buttons picked it.
+// The modes the open puzzle offers, and each one's sub-modes, as `[value, label]`: `penpa_modes` for the grid type, less what `TOOL_TABLE` hides
+// on the page.
+export function offeredModesInPage () {
+  const hidden = [pu.mmode === 'solve' && TOOL_TABLE.hidden.solve, pu.comp && TOOL_TABLE.hidden.contest].filter(Boolean)
+  const grid = penpa_modes[pu.gridtype]
+  return grid.mode.filter((mode) => !hidden.some((h) => h.modes.includes(mode))).map((mode) => ({
+    mode,
+    subs: (TOOL_TABLE.modes[mode].subs ?? [])
+      .filter(([value]) => grid.sub.includes(`${mode}${value}`) && !hidden.some((h) => h.subs.includes(`${mode}${value}`)))
+      .map(([value, label]) => [String(value), label])
+  }))
+}
+
+// A tool picked in Penpa+'s page by the engine's calls.
 export function pickModeInPage ({ mode, sub, tool }) {
-  // The recorder takes a `pu`'s calls only once an input event has reached the page, as a button's click did.
+  // The recorder takes a `pu`'s calls only once an input event has reached the page.
   window.dispatchEvent(new Event('click'))
-  // A sub-mode or a tool of the mode already on is its own button's click, with no mode switch.
+  // A sub-mode or a tool of the mode already on needs no mode switch.
   if (!(sub || tool) || pu.mode[pu.mode.qa].edit_mode !== mode) pu.mode_set(mode)
   if (sub) pu.submode_check(mode, sub)
   if (tool) {
@@ -556,7 +570,7 @@ function startUiDriver (page, steps, choices) {
   }
 
   async function mode (step) {
-    // A digit's own style step in Surface: the key press made it, and a click in the panel would hide a wrong key.
+    // A digit's own style step in Surface: the key press made it, and choosing the style again would hide a wrong key.
     if (stepsMade > 1 && isSurfaceKey(steps[stepsMade - 2], step) && (await page.evaluate(modeInPage, step.mode)).edit === 'surface') return
     // The style a colour key sets is left to the key, so the mode step switches only the mode.
     const target = isKeyStyle(step, steps[stepsMade]) ? { ...step, style: (await page.evaluate(modeInPage, step.mode)).style } : step

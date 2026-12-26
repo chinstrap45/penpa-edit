@@ -398,14 +398,14 @@ export function retitleInPage (title) {
 
 export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
 
-// The page's link of one kind, from `#` on: a method of `pu`'s `maketext*`.
+// The page's link of one kind, from `#` on: the kinds of `LINK_KINDS`, and `unanswered`, a solve link with no answer check.
 export function linkOfKindInPage (kind) {
   const write = {
     edit: () => pu.maketext(),
-    solve: () => pu.maketext_solve(),
-    duplicate: () => pu.maketext_duplicate() + (pu.mmode === 'solve' ? '&l=solvedup' : ''),
-    comp: () => pu.maketext_compsolve(),
-    solution: () => pu.maketext_solve_solution(),
+    unanswered: () => pu.maketext_solve(),
+    clone: () => pu.maketext_duplicate() + (pu.mmode === 'solve' ? '&l=solvedup' : ''),
+    contest: () => pu.maketext_compsolve(),
+    solve: () => pu.maketext_solve_solution(),
     replay: () => pu.maketext_replay()
   }[kind]
   const url = write()

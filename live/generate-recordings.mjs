@@ -11,7 +11,7 @@ import { GRID_TYPES } from './edit-new-grid.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
 import { writeRecording } from './recordings.mjs'
-import { ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pickModeInPage, pointPixel, settleExpected } from './replay.mjs'
+import { ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, offeredModesInPage, pickModeInPage, pointPixel, settleExpected } from './replay.mjs'
 import { stable } from './settle.mjs'
 
 const COMMIT = engineCommit()
@@ -158,19 +158,6 @@ async function record (browser, query, act, header) {
   }
 }
 
-// The modes the open puzzle offers, and each one's sub-modes, as `[value, label]`: `penpa_modes` for the grid type, less what `TOOL_TABLE` hides
-// on the page.
-function offeredModesInPage () {
-  const hidden = [pu.mmode === 'solve' && TOOL_TABLE.hidden.solve, pu.comp && TOOL_TABLE.hidden.contest].filter(Boolean)
-  const grid = penpa_modes[pu.gridtype]
-  return grid.mode.filter((mode) => !hidden.some((h) => h.modes.includes(mode))).map((mode) => ({
-    mode,
-    subs: (TOOL_TABLE.modes[mode].subs ?? [])
-      .filter(([value]) => grid.sub.includes(`${mode}${value}`) && !hidden.some((h) => h.subs.includes(`${mode}${value}`)))
-      .map(([value, label]) => [String(value), label])
-  }))
-}
-
 async function tierAPairs (page, shapeTools) {
   const offered = await page.evaluate(offeredModesInPage)
   const composites = await page.evaluate(() => TOOL_TABLE.composites.map((c) => c.submode))
@@ -315,10 +302,6 @@ async function tierS (browser) {
   }))
 }
 
-function shownModesInPage () {
-  return [...document.querySelectorAll('[id^="mo_"][id$="_lb"]')].filter((l) => l.offsetParent != null).map((l) => l.id.slice(3, -3))
-}
-
 async function tierB (browser) {
   const recordings = []
   for (const { genre, imports } of importsPerGenre()) {
@@ -339,8 +322,8 @@ async function tierB (browser) {
   for (const [grid, size] of Object.entries(GRID_BOARDS)) {
     const query = await solveLink(browser, (p) => p.evaluate(newBoardInPage, { gridtype: grid === 'uniform' ? UNIFORM_TILING : grid, size }))
     const { context, page } = await openPenpa(browser, query)
-    const modes = await stable(() => page.evaluate(shownModesInPage)).finally(() => context.close())
-    for (const mode of modes) {
+    const offered = await stable(() => page.evaluate(offeredModesInPage)).finally(() => context.close())
+    for (const { mode } of offered) {
       recordings.push({ id: `grid/${grid}-${mode}`, tier: 'B', boards: [async () => ({ query })], act: (p) => inMode(p, { mode }) })
     }
   }

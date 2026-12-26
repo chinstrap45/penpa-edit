@@ -1,5 +1,5 @@
-// What `engine.listTools()` offers per grid type and page, against `tool-table.expected.json`: the lists Penpa+'s menus showed on
-// each grid's links, taken before its page code went (#1014). The styles' own table is checked against the menus in test/tool-table.test.mjs.
+// What `engine.listTools()` offers per grid type and page, against `tool-table.expected.json`: Penpa+'s menu lists on each grid's links.
+// The file is the record: a change to it is a change to the tools offered. The styles' own table is checked against the menus in test/tool-table.test.mjs.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'

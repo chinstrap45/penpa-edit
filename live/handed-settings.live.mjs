@@ -104,16 +104,6 @@ const customColours = (run) => ({ setting: 'custom_colors_on', values: [1, 2], r
 // Draws `key` of `layer` with a colour of its own.
 const drawn = (put) => customColours(`(() => { const c = T.board(); ${put}; return T.painted() })()`)
 
-// One row per branch of `reset_selectedmode`: clears the tool, and answers whether the colour survived.
-const reset = (mode, submode, key, value = 1) => customColours(`(() => {
-  const c = T.board()
-  T.sub('${mode}', ${JSON.stringify(submode)})
-  pu.pu_q.${key} = { [c]: ${value} }
-  pu.pu_q_col.${key} = { [c]: T.CC }
-  pu.reset_selectedmode()
-  return pu.pu_q_col.${key}?.[c] ?? null
-})()`)
-
 // `re_line` with the stroke in state `drawingMode`, over an edge that already has style `before`.
 const reLine = (drawingMode, before) => customColours(`(() => {
   T.board('line')
@@ -224,16 +214,6 @@ const ROWS = {
   'a stylemode takes up its colour': customColours('(() => { T.board("line"); pu.custom_colors.st_line3 = T.CC; Puzzle.host.pickColour("#ffffff"); pu.set_custom_color("st_line3"); return Puzzle.host.pickedColour().toHexString() })()'),
   'a shape takes up its colour': customColours('(() => { T.board("symbol"); Puzzle.host.pickColour("#ffffff"); pu.custom_colors[pu.colour_key("symbol", "circle_L")] = T.CC; pu.subsymbolmode("circle_L"); return Puzzle.host.pickedColour().toHexString() })()'),
   'a composite mode takes up its colour': customColours('(() => { T.board("combi"); Puzzle.host.pickColour("#ffffff"); const original = window.pickColour; let picked = 0; window.pickColour = () => picked++; try { pu.subcombimode("tents") } finally { window.pickColour = original } return picked })()'),
-  'clearing Surface clears its colours': reset('surface', '', 'surface'),
-  'clearing Line clears its colours': reset('line', '3', 'line', 3),
-  'clearing Line helper clears its colours': reset('line', '4', 'line', 98),
-  'clearing Edge helper clears its colours': reset('lineE', '4', 'lineE', 98),
-  'clearing Edge erase clears its colours': reset('lineE', '5', 'deletelineE'),
-  'clearing Edge clears its colours': reset('lineE', '1', 'lineE', 3),
-  'clearing Wall clears its colours': reset('wall', '', 'wall', 3),
-  'clearing Shape clears its colours': reset('symbol', 'circle_L', 'symbol'),
-  'clearing Cage clears its colours': reset('cage', '1', 'cage'),
-  'clearing Special clears its colours': customColours('(() => { const c = T.board(); T.sub("special", "thermo"); pu.pu_q.thermo = [[c]]; pu.pu_q_col.thermo = [T.CC]; pu.reset_selectedmode(); return pu.pu_q_col.thermo.length })()'),
   'a link says the board draws on edges': {
     setting: 'draw_edges',
     values: [false, true],

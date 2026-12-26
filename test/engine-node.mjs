@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
-const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'conversion.js', 'modes.js', 'tool_table.js', 'conflicts.js',
+const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
   'class_p.js', 'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'genre_tags.js', 'general.js']
 
 const source = (file) => readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
@@ -26,10 +26,8 @@ function setUpHost () {
     },
     newCanvas: canvas,
     showPanel: () => {},
-    showModeRows: () => {},
     pickColour: () => {},
-    pickedColour: () => null,
-    keepsUndoInLink: () => Boolean(globalThis.saveUndo)
+    pickedColour: () => null
   }
 }
 

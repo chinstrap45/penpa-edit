@@ -389,7 +389,7 @@ describe('the UI driver', () => {
   })
 
   // `z` and `v` are main.js's shortcuts to Sudoku and back to Surface; the press after them is made without a move.
-  it('presses where the mouse last was after a mode change it made in the panel', async () => {
+  it('presses where the mouse last was after a mode change that made no input', async () => {
     const { recording } = await record(query, async (page) => {
       await page.evaluate(pickModeInPage, { mode: 'surface' })
       await clickCell(page, DRAG_FROM)

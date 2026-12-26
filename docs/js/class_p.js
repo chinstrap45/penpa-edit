@@ -4,7 +4,7 @@
 // behaviour, so those four rules are off.
 /* eslint-disable camelcase, eqeqeq, no-redeclare, no-var */
 /* global Conflicts, HEADER_TEXT, STAR_DOTS_DISABLED, STAR_DOTS_LOW, SUDOKU_CENTRE_AUTO, SUDOKU_CENTRE_SMALL,
-   answercheck_opt_conversion, infoMsg, isAltKeyHeld, isEmpty, isShiftKeyHeld, panel_pu, penpa_modes_map */
+   infoMsg, isAltKeyHeld, isShiftKeyHeld, panel_pu, penpa_modes_map */
 
 // eslint-disable-next-line no-unused-vars -- a global of the page
 const MAX_EXPORT_LENGTH = 7360
@@ -136,8 +136,7 @@ class Puzzle {
   // caneff: what a page supplies the engine (#1002, #924): `connect(puzzle)` gives a new puzzle its `canvas`, `ctx` and `obj`, sets
   // the settings' fields on it and listens for its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle
   // that is put back, and the settings code keeps the open puzzle's up to date; `newCanvas()`; `showPanel(shown)`;
-  // `pickColour(colour)` and `pickedColour()`, the colour a new shape takes; `showModeRows(mode)`, the page's controls for a mode;
-  // `keepsUndoInLink()`, whether an edit link carries the undo history.
+  // `pickColour(colour)` and `pickedColour()`, the colour a new shape takes.
   static host = null
 
   constructor (gridtype) {
@@ -1363,7 +1362,6 @@ class Puzzle {
   mode_set (mode, loadtype = 'new', skipredraw = false) {
     this.drop_stale_selection()
     this.mode[this.mode.qa].edit_mode = mode
-    Puzzle.host.showModeRows(mode)
     this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end
     if (mode === 'symbol' && !this.panelflag) {
       // Show the panel on the first time landing and then respect user's choice
@@ -1484,15 +1482,9 @@ class Puzzle {
     this.mode[this.mode.qa].combi[0] = mode
 
     // Set default style for line/edge for older puzzle data
-    const linelike = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents'].includes(mode)
-    if (this.mode[this.mode.qa].combi[1] === '') {
-      if (linelike) {
-        this.mode[this.mode.qa].combi[1] = 3
-        this.stylemode_check('line', 3)
-      } else if (mode === 'edgex' || mode === 'edgexoi') {
-        this.mode[this.mode.qa].combi[1] = 3
-        this.stylemode_check('lineE', 3)
-      }
+    const linelike = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents', 'edgex', 'edgexoi'].includes(mode)
+    if (linelike && this.mode[this.mode.qa].combi[1] === '') {
+      this.mode[this.mode.qa].combi[1] = 3
     }
 
     if (this.custom_colors_on) {
@@ -1516,120 +1508,6 @@ class Puzzle {
     if (at !== -1) {
       this.mode.grid[at] = value
     }
-  }
-
-  reset_selectedmode () {
-    switch (this.mode[this.mode.qa].edit_mode) {
-      case 'surface':
-      case 'multicolor':
-        this[this.mode.qa].surface = {}
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].surface = {}
-        }
-        break
-      case 'line':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '4') {
-          for (var i in this[this.mode.qa].line) {
-            if (this[this.mode.qa].line[i] !== 98) {
-              delete this[this.mode.qa].line[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].line[i]
-              }
-            }
-          }
-        } else {
-          for (var i in this[this.mode.qa].line) {
-            if (this[this.mode.qa].line[i] === 98) {
-              delete this[this.mode.qa].line[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].line[i]
-              }
-            }
-          }
-        }
-        break
-      case 'lineE':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '4') {
-          for (var i in this[this.mode.qa].lineE) {
-            if (this[this.mode.qa].lineE[i] === 98) {
-              delete this[this.mode.qa].lineE[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].lineE[i]
-              }
-            }
-          }
-        } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '5') {
-          this[this.mode.qa].deletelineE = {}
-          if (this.custom_colors_on) {
-            this[this.mode.qa + '_col'].deletelineE = {}
-          }
-        } else {
-          for (var i in this[this.mode.qa].lineE) {
-            if (this[this.mode.qa].lineE[i] !== 98) {
-              delete this[this.mode.qa].lineE[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].lineE[i]
-              }
-            }
-          }
-        }
-        break
-      case 'wall':
-        this[this.mode.qa].wall = {}
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].wall = {}
-        }
-        break
-      case 'number':
-        if ((this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '3') ||
-                    (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '9')) {
-          this[this.mode.qa].numberS = {}
-        } else {
-          this[this.mode.qa].number = {}
-        }
-        break
-      case 'symbol':
-        this[this.mode.qa].symbol = {}
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].symbol = {}
-        }
-        break
-      case 'sudoku':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '3') {
-          if (!isEmpty(this[this.mode.qa].number)) {
-            const keys = Object.keys(this[this.mode.qa].number)
-            for (let k = 0; k < keys.length; k++) {
-              if (this[this.mode.qa].number[keys[k]][2] === '5' || this[this.mode.qa].number[keys[k]][2] === '6') { // S or M
-                delete this[this.mode.qa].number[keys[k]]
-              }
-            }
-          }
-        } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '2') {
-          this[this.mode.qa].numberS = {}
-        } else {
-          this[this.mode.qa].number = {}
-        }
-        break
-      case 'cage':
-        this[this.mode.qa].cage = {}
-        this[this.mode.qa].killercages = []
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].cage = {}
-        }
-        break
-      case 'special':
-        this[this.mode.qa][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = []
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = []
-        }
-        break
-    }
-    this.redraw()
-  }
-
-  update_genre_tags (tags, callid = 'none') {
-    this.user_tags = tags // caneff: the page reads its picker (#924)
-    if (callid === 'none') { this.redraw() }
   }
 
   /// ////SAVE/////////
@@ -1761,16 +1639,15 @@ class Puzzle {
     text += JSON.stringify(this.mode) + '\n'
 
     // No need to save replay information in edit link
-    const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY
-    text += this.__layer_without('pu_q', history) + '\n'
-    text += this.__layer_without('pu_a', [...history, 'command_replay']) + '\n'
+    text += this.__layer_without('pu_q', Puzzle.HISTORY) + '\n'
+    text += this.__layer_without('pu_a', [...Puzzle.HISTORY, 'command_replay']) + '\n'
 
     text += this.__export_list_tab_shared()
     text += this.__export_solcheck_shared()
     text += this.__export_version_shared()
 
-    text += this.__layer_without('pu_q_col', history) + '\n'
-    text += this.__layer_without('pu_a_col', [...history, 'command_replay']) + '\n'
+    text += this.__layer_without('pu_q_col', Puzzle.HISTORY) + '\n'
+    text += this.__layer_without('pu_a_col', [...Puzzle.HISTORY, 'command_replay']) + '\n'
 
     text += this.__export_checker_shared()
 
@@ -1975,45 +1852,6 @@ class Puzzle {
     const none_and = this.answer_check_ticked(false).length === 0
     this.multisolution = none_and && this.answer_check_ticked(true).length > 0
     return none_and && !this.multisolution
-  }
-
-  get_answercheck_settings () {
-    const answercheck_opt = []
-    let message = '<b style="color:blue">' + PenpaText.get('solution_checker_all') + '</b><ul>'
-
-    // loop through and check if any "AND" settings are selected
-    let prev_opt = ''
-    for (const id of this.answer_check_ticked(false)) {
-      // ignore initial characters "sol_"
-      const opt = answercheck_opt_conversion[id.substring(4)]
-      if (opt.length !== 0 && opt != prev_opt) {
-        answercheck_opt.push(opt)
-        message += '<li>' + PenpaText.get(`answer_check_${opt}`) + '</li>'
-      }
-      prev_opt = opt
-    }
-    message += '</ul>'
-
-    // If answercheck list is 0, it means, no "AND" option was selected
-    if (answercheck_opt.length === 0) {
-      message = '<b style="color:blue">' + PenpaText.get('solution_checker_one') + '</b><ul>'
-      // loop through and check if any "OR" settings are selected
-      for (const id of this.answer_check_ticked(true)) {
-        // ignore initial characters "sol_or_"
-        const opt = answercheck_opt_conversion[id.substring(7)]
-        if (opt.length !== 0 && opt != prev_opt) {
-          answercheck_opt.push(opt)
-          message += '<li>' + PenpaText.get(`answer_check_${opt}`) + '</li>'
-        }
-        prev_opt = opt
-      }
-      message += '</ul>'
-    }
-
-    const obj = {}
-    obj.answercheck_opt = answercheck_opt
-    obj.message = message
-    return obj
   }
 
   get_surface_solution (surface_exact) {

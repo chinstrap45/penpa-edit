@@ -96,7 +96,7 @@ function create() {
     pu.redraw();
 }
 
-// caneff: the tags go to the puzzle listed and in the list's order, as Penpa+'s picker gave them back
+// caneff: the tags go to the puzzle listed and in the list's order
 function set_genre_tags(user_tags, callid = 'none') {
     const listed = penpa_tags.options_groups.flatMap(group => penpa_tags.options[group]);
     pu.user_tags = listed.filter(tag => user_tags.includes(tag));
@@ -474,11 +474,7 @@ function redraw_grid() {
 function panel_off() {
     UserSettings.panel_shown = false;
 }
-
-function panel_onoff() {
-    pu.redraw();
-}
-
+
 
 function getValues(id) {
     let result = [];
@@ -818,7 +814,7 @@ async function load(urlParam, type = 'url', origurl = null) {
         }
 
         if (paramArray.l === "solvedup") { // Basically clone of solve mode
-            set_solvemode(type);
+            set_solvemode();
 
             // Decrypt a
             if (paramArray.a) {
@@ -881,7 +877,7 @@ async function load(urlParam, type = 'url', origurl = null) {
             }
         }
     } else if (paramArray.m === "solve") { //solve_mode
-        set_solvemode(type)
+        set_solvemode()
         pu.mode.qa = "pu_a";
 
         // mode initialization

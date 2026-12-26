@@ -126,16 +126,6 @@ describe('the form state on Puzzle', () => {
     }), { checkall: false, several: false })
   })
 
-  it('the check popup lists the ticked layers', () => {
-    assert.deepEqual(inEngine(loadEngine(), () => {
-      const of = (ids) => {
-        pu.answer_check = new Set(ids)
-        return pu.get_answercheck_settings().answercheck_opt
-      }
-      return { and: of(['sol_surface', 'sol_wall']), or: of(['sol_or_number']) }
-    }), { and: ['shading', 'wall'], or: ['number'] })
-  })
-
   it('background round trip', async () => {
     for (const kind of ROUND_TRIP_KINDS) {
       assert.deepEqual(await roundTrip(kind, { background: BACKGROUND }, readBackground), BACKGROUND, kind)

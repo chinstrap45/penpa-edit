@@ -57,7 +57,7 @@ async function read (page) {
 
 const numberLinkWithoutAnswer = (browser) => withPage(browser, '', async (page) => {
   await page.evaluate(buildNumberBoardInPage, { given: GIVEN_CELL, answer: ANSWER_CELL })
-  return page.evaluate(linkOfKindInPage, 'solve')
+  return page.evaluate(linkOfKindInPage, 'unanswered')
 })
 
 async function enterAnswer (page) {

@@ -48,10 +48,8 @@
       "releaseSudokuHold",
       "startSolveTimer",
       "hasPenpaControls",
-      "setControl",
       "setControlDisplay",
       "axe",
-      "changetype",
       "create_newboard",
       "decrypt_data",
       "duplicate",
@@ -89,7 +87,6 @@
       "readThumbnailAt",
       "removeThumbnailAt",
       "solvedMarkKey",
-      "savetext_clone",
       "settingsStore",
       "set_circle_style",
       "set_font_style",
@@ -98,7 +95,6 @@
       "set_surface_style",
       "sw_timer",
       "toolGuide",
-      "update_textarea",
       "update_title"
     ]
   },

@@ -208,7 +208,7 @@ describe('the Setter page\'s New grid dialog', () => {
   })
 
   for (const [name, { type, fill, form }] of Object.entries(CASES)) {
-    it(`makes ${name} as Penpa+ itself does, beside the puzzle open before`, async () => {
+    it(`makes ${name} with the grid's own New grid form, beside the puzzle open before`, async () => {
       const expected = await withPage(browser(), '', async (penpa) => {
         await penpa.evaluate(newGridInPage, { type, form })
         return penpa.evaluate(gridInPage)

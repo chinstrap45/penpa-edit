@@ -1,4 +1,4 @@
-/* global infoMsg, panel_onoff, style_tag_cache, tinycolor, Color, PenpaText */
+/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
 // still ask, through hasPenpaControls() and setControlDisplay().
@@ -405,7 +405,7 @@ const UserSettings = {
     if (newValue === undefined) { newValue = false }
     this._panel_shown = newValue
 
-    panel_onoff()
+    pu.redraw()
   },
   get panel_shown () {
     return this._panel_shown
@@ -544,7 +544,7 @@ for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
   })
 }
 
-// The colour a new shape takes, which Penpa+ kept in its picker
+// The colour a new shape takes
 let colourPicked = null
 function pickColour (colour) {
   colourPicked = tinycolor(colour)
@@ -608,9 +608,5 @@ const puzzleHost = {
   newCanvas: () => document.createElement('canvas'),
   showPanel: (shown) => { UserSettings.panel_shown = shown },
   pickColour: (colour) => pickColour(colour),
-  pickedColour: () => colourPicked,
-  // No page has the sub-mode and style rows
-  showModeRows: () => {},
-  // No page has a "Save Undo" box, so an edit link leaves the history out
-  keepsUndoInLink: () => false
+  pickedColour: () => colourPicked
 }

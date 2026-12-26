@@ -5,7 +5,7 @@ import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global create_newboard, pu */
 
-function stacksInEngine ({ method, solving, saveUndo }) {
+function stacksInEngine ({ method, solving }) {
   create_newboard('square', { size1: 4, size2: 4, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] })
   const layers = ['pu_q', 'pu_a', 'pu_q_col', 'pu_a_col']
   const stacks = ['command_redo', 'command_undo', 'command_replay']
@@ -13,7 +13,6 @@ function stacksInEngine ({ method, solving, saveUndo }) {
     for (const stack of stacks) pu[layer][stack].__a = [`${layer}:${stack.slice('command_'.length)}`]
   }
   if (solving) pu.mmode = 'solve'
-  globalThis.saveUndo = saveUndo
   const url = pu[method]()
   pu.mmode = 'edit'
   const kept = layers.every((layer) => stacks.every((stack) => pu[layer][stack].__a[0] === `${layer}:${stack.slice('command_'.length)}`))
@@ -26,16 +25,11 @@ function writtenStacksInEngine (text) {
 }
 
 const q = (layer, ...stacks) => stacks.map((stack) => `${layer}:${stack}`)
-const ALL = ['redo', 'undo', 'replay']
 
 const CASES = {
   'an edit link without the undo history': {
-    given: { method: 'maketext', saveUndo: false },
+    given: { method: 'maketext' },
     written: [q('pu_q', 'replay'), [], q('pu_q_col', 'replay'), []]
-  },
-  'an edit link with the undo history': {
-    given: { method: 'maketext', saveUndo: true },
-    written: [q('pu_q', ...ALL), q('pu_a', 'redo', 'undo'), q('pu_q_col', ...ALL), q('pu_a_col', 'redo', 'undo')]
   },
   'a clone link': {
     given: { method: 'maketext_duplicate' },
