@@ -39,6 +39,12 @@
       const controls = [...panel.querySelectorAll('wa-button, button, input')].filter((control) => control.closest('wa-popover') === menu && !control.disabled)
       stepFocus(e, controls, KEY_STEPS[e.key])
     })
+    // A focus moved outside closes it, not a blur to the page, which a zoom button's release is.
+    node.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && !node.contains(e.relatedTarget)) {
+        menu.open = false
+      }
+    })
     // Web Awesome waits for a click, which a right press or a drag never makes.
     document.addEventListener('pointerdown', (e) => {
       if (!node.contains(e.target)) {

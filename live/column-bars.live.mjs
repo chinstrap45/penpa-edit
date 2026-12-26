@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
-import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
+import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -316,12 +316,12 @@ describe('the bars between the columns', () => {
     const page = await open(SAVED_AT)
     await page.setViewportSize(LAPTOP_WIDE)
     const fitted = await readColumns(page)
-    await page.getByRole('button', { name: 'Zoom out', exact: true }).click()
-    await page.getByRole('button', { name: 'Zoom out', exact: true }).click()
+    await pressInView(page, 'Zoom out')
+    await pressInView(page, 'Zoom out')
     const zoomed = await readColumns(page)
     assert.ok(zoomed.board < fitted.board && zoomed.left + zoomed.right > fitted.left + fitted.right, JSON.stringify({ fitted, zoomed }))
     await assertNoBlank(page)
-    await page.getByRole('button', { name: 'Fit', exact: true }).click()
+    await pressInView(page, 'Fit')
     assert.deepEqual(await readColumns(page), fitted)
   })
 

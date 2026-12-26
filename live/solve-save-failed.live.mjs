@@ -1,7 +1,7 @@
 // A solve page whose progress cannot be saved says so in the Setter page's red notice, once per kind of failure, with Dismiss.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, LAPTOP, MARK_CELL, placeUnderBar, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser } from './page.mjs'
+import { DIGIT_CELL, LAPTOP, MARK_CELL, placeUnderHeader, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser, chooseMore } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -59,7 +59,7 @@ describe('a failed solve-page autosave', () => {
 
   const refuseCopy = async (page) => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
-    await barButton(page, 'Copy replay link').click()
+    await chooseMore(page, 'Copy replay link')
     await page.locator('.ui-copy-notice').waitFor()
   }
 
@@ -67,10 +67,10 @@ describe('a failed solve-page autosave', () => {
     const page = await open(t, 'QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
-    assert.deepEqual(await placeUnderBar(page.locator('.ui-saved-notice')), { gap: 0, offCentre: 0 })
+    assert.deepEqual(await placeUnderHeader(page.locator('.ui-saved-notice')), { gap: 0, offCentre: 0 })
     await notice(page).getByRole('button', { name: 'Dismiss' }).click()
     await refuseCopy(page)
-    assert.deepEqual(await placeUnderBar(page.locator('.ui-copy-notice')), { gap: 4, offCentre: 0 })
+    assert.deepEqual(await placeUnderHeader(page.locator('.ui-copy-notice')), { gap: 4, offCentre: 0 })
   })
 
   it('is stacked with a refused copy\'s notice, each whole and its button reachable', async (t) => {

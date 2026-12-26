@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour } from './page.mjs'
+import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour, pressInView, chooseMore, moreItem, openMore } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-const BOARD = 'section[aria-label="Board"]'
 const DIALOG = 'Add or remove rows and columns'
 const START = { columns: 4, rows: 4, given: [0, 0] }
 
@@ -211,7 +210,7 @@ describe('engine.changeSize on a grid that is not square', () => {
 })
 
 const openDialog = async (page) => {
-  await page.locator(BOARD).getByRole('button', { name: DIALOG }).click()
+  await chooseMore(page, DIALOG)
   await page.getByRole('dialog', { name: DIALOG }).waitFor()
   // The dialog's content is slotted into Web Awesome's shadow `dialog`, so it is found from the host.
   return page.locator('wa-dialog[open]')
@@ -219,29 +218,6 @@ const openDialog = async (page) => {
 const sideHost = (dialog, label) => dialog.locator('wa-button').filter({ hasText: label })
 
 describe('the Add or remove rows and columns dialog', () => {
-  it('opens from a button that starts the Board header, first for Tab in it, outside the zoom group', async (t) => {
-    const { context, page } = await openNumberBoard()
-    t.after(() => context.close())
-    const read = await page.locator(`${BOARD} .ui-head`).evaluate((head) => {
-      const button = head.querySelector('.ui-change-size')
-      const box = button.getBoundingClientRect()
-      return {
-        isFirst: head.firstElementChild === button,
-        gap: box.left - head.getBoundingClientRect().left,
-        inZoom: Boolean(button.closest('.ui-zoom')),
-        zoomLeft: head.querySelector('.ui-zoom').getBoundingClientRect().left - box.right
-      }
-    })
-    assert.deepEqual([read.isFirst, read.inZoom], [true, false])
-    assert.equal(read.gap >= 0 && read.gap <= 12, true, `${read.gap}px from the header's edge`)
-    assert.equal(read.zoomLeft > 0, true, 'the zoom group is to its right')
-    const entry = page.locator(BOARD).getByRole('button', { name: DIALOG })
-    await entry.focus()
-    assert.equal(await page.locator(`wa-tooltip[for="${await page.locator(`${BOARD} .ui-change-size`).getAttribute('id')}"]`).textContent(), DIALOG)
-    await page.keyboard.press('Tab')
-    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim().endsWith('Zoom out')), true, 'Tab goes on to the zoom group')
-  })
-
   it('is mounted inside .ui-root, and takes the dark colours there', async (t) => {
     const { context, page } = await openNumberBoard()
     t.after(() => context.close())
@@ -263,7 +239,7 @@ describe('the Add or remove rows and columns dialog', () => {
   it('adds and removes a blank row with + and − on a side, shows the size, and refits the board', async (t) => {
     const { context, page, errors } = await openNumberBoard()
     t.after(() => context.close())
-    for (let i = 0; i < 3; i++) await page.locator(BOARD).getByRole('button', { name: 'Zoom in' }).click()
+    await pressInView(page, 'Zoom in', 3)
     const zoomed = await cellSize(page)
     const dialog = await openDialog(page)
     await dialog.getByText('4 × 4').waitFor()
@@ -292,11 +268,11 @@ describe('the Add or remove rows and columns dialog', () => {
     assert.deepEqual(await shape(page), START)
   })
 
-  it('has no button on a grid that is not square', async (t) => {
+  it('has no menu item on a grid that is not square', async (t) => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
     t.after(() => context.close())
-    assert.equal(await page.locator(`${BOARD} .ui-change-size`).count(), 0)
-    assert.equal(await page.locator(`${BOARD} .ui-zoom`).count(), 1, 'the header is up')
+    await openMore(page)
+    assert.equal(await moreItem(page, DIALOG).count(), 0)
   })
 })
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk } from './page.mjs'
+import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -30,7 +30,10 @@ async function open (t, link) {
   return opened
 }
 
-const openMenu = (page) => page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+const openMenu = async (page) => {
+  await openView(page)
+  await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+}
 
 async function pickCell (page, { row, col }) {
   await openMenu(page)

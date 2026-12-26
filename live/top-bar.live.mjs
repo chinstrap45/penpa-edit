@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openPenpa, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseMore, pressInView } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
-import { BAR_PADDING_PX, outside, overlapping, readBarInPage, steady, TEXT_SCALE_MAX, tryTwice } from './desk-layout.mjs'
+import { steady, TEXT_SCALE_MAX, tryTwice } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -82,7 +82,7 @@ describe('Restart', () => {
     t.after(() => context.close())
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
-    await button(page, 'Restart').click()
+    await chooseMore(page, 'Restart')
     await button(page, 'Restart puzzle').click()
 
     await settleTo(() => typedDigits(page), [], 'the entries are gone')
@@ -99,7 +99,7 @@ describe('Restart', () => {
     t.after(() => context.close())
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
-    await button(page, 'Restart').click()
+    await chooseMore(page, 'Restart')
     const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
     assert.match(await page.locator('wa-dialog[open]').textContent(), /restarts the clock\./)
     await button(page, 'Cancel').click()
@@ -161,7 +161,7 @@ describe('Pause', () => {
     await button(page, 'Undo').click({ force: true })
     await button(page, 'Redo').click({ force: true })
     assert.deepEqual(await typedDigits(page), ['1'], 'the board did not change')
-    await button(page, 'Resume').first().click() // the top bar's; the cover has one too
+    await button(page, 'Resume').first().click() // the Board header's; the cover has one too
     await assertDisabled(page, 'Undo', false, 'undo after resuming')
     await assertDisabled(page, 'Redo', false, 'redo after resuming')
   })
@@ -344,13 +344,12 @@ describe('a hidden tab (#531)', () => {
 })
 
 describe('light and dark', () => {
-  it('applies the theme to the page, with no theme button in the bar', async (t) => {
+  it('applies the theme to the page', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     const desk = page.locator('.ui-desk')
     const ground = () => desk.evaluate((node) => getComputedStyle(node).backgroundColor)
     const light = await ground()
-    assert.equal(await page.locator('.ui-bar').getByRole('button', { name: /theme/i }).count(), 0)
 
     await page.evaluate(() => engine.setTheme('dark'))
     await settleTo(async () => (await ground()) !== light, true, 'the page changed')
@@ -509,7 +508,7 @@ describe('Trial', () => {
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await expectTrial(page, 'Trial 2', 'two trials are on (the premise)')
-    await button(page, 'Restart').click()
+    await chooseMore(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await expectDigits(page, [], 'the restart cleared the board (the premise)')
     await expectTrial(page, null, 'no trial is left')
@@ -551,17 +550,7 @@ describe('Trial', () => {
   })
 })
 
-const barOrder = () => [...document.querySelector('.ui-bar').children]
-  .filter((node) => !node.matches('.ui-heading, .ui-spacer'))
-  .map((node) => {
-    if (node.matches('.ui-bar-divider')) return '|'
-    if (node.matches('.ui-timer')) return 'clock'
-    if (node.matches('.ui-answer-check')) return '[answer check]'
-    const button = node.matches('wa-dropdown') ? node.querySelector('wa-button') : node
-    return button.querySelector('.ui-sr-only')?.textContent ?? button.textContent.trim()
-  })
-
-// Two trials on, with an entry to undo and one to redo, so every bar button is enabled.
+// Two trials on, with an entry to undo and one to redo, so every header button is enabled.
 async function openDeepTrial (options) {
   const opened = await openSolve(options)
   const { page } = opened
@@ -576,7 +565,8 @@ async function openDeepTrial (options) {
   return opened
 }
 
-const DEEP_TRIAL_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Help', 'Settings']
+const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'View']
+const CORNER_TAB_ORDER = ['Cards', 'Help', 'Settings', 'More']
 
 function barButtonLookInPage (node) {
   const { parse } = window.__helpers()
@@ -585,38 +575,26 @@ function barButtonLookInPage (node) {
   return { fill: parse(style.backgroundColor), edge: parse(style.borderTopColor)[3], ink: parse(style.color) }
 }
 
+// desk.css's --ui-head-faint.
+const FAINT_INK = { light: 'oklch(0.6 0.02 90)', dark: 'oklch(0.6 0.015 264)' }
 // desk.css's --ui-bar-lift.
 const BAR_LIFT = 'oklch(1 0 0 / .1)'
 
 const paintOf = (page, css) => page.evaluate((c) => window.__helpers().parse(c), css)
 
-describe('the grouped bar (#624)', () => {
-  it('orders the controls in three groups, in the DOM and so for Tab, with Restart after the clock', async (t) => {
+describe('the header and corner buttons', () => {
+  it('come in their drawn order for Tab', async (t) => {
     const { context, page } = await openDeepTrial()
     t.after(() => context.close())
-    assert.deepEqual(await page.evaluate(barOrder), ['Undo', 'Redo', 'Try', '|', 'clock', 'Pause', '[answer check]', '|', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Help', 'Settings'])
-
-    await page.getByRole('button', { name: 'Undo', exact: true }).focus()
-    const visited = []
-    for (let i = 0; i < DEEP_TRIAL_TAB_ORDER.length; i++) {
-      visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
-      await page.keyboard.press('Tab')
+    for (const order of [HEADER_TAB_ORDER, CORNER_TAB_ORDER]) {
+      await page.getByRole('button', { name: order[0], exact: true }).focus()
+      const visited = []
+      for (let i = 0; i < order.length; i++) {
+        visited.push(await page.evaluate(() => document.activeElement.querySelector('.ui-sr-only')?.textContent ?? document.activeElement.textContent.trim()))
+        await page.keyboard.press('Tab')
+      }
+      assert.deepEqual(visited, order)
     }
-    assert.deepEqual(visited, DEEP_TRIAL_TAB_ORDER)
-  })
-
-  it('draws each divider 1px by 24px with 6px on each side, hidden from assistive tech, and the bar\'s gap at 2px', async (t) => {
-    const { context, page } = await openSolve()
-    t.after(() => context.close())
-    await addContrastHelpers(page)
-    const read = await page.locator('.ui-bar-divider').evaluateAll((dividers) => dividers.map((divider) => {
-      const style = getComputedStyle(divider)
-      const box = divider.getBoundingClientRect()
-      return { w: box.width, h: box.height, margins: `${style.marginLeft} ${style.marginRight}`, fill: window.__helpers().parse(style.backgroundColor), hidden: divider.getAttribute('aria-hidden') }
-    }))
-    const divider = { w: 1, h: 24, margins: '6px 6px', fill: await paintOf(page, 'oklch(1 0 0 / .16)'), hidden: 'true' }
-    assert.deepEqual(read, [divider, divider])
-    assert.equal(await page.locator('.ui-bar').evaluate((bar) => getComputedStyle(bar).columnGap), '2px')
   })
 
   for (const theme of ['light', 'dark']) {
@@ -625,44 +603,43 @@ describe('the grouped bar (#624)', () => {
       t.after(() => context.close())
       await setTheme(page, theme)
       await addContrastHelpers(page)
-      const hosts = page.locator('.ui-bar wa-button:visible')
+      const hosts = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button:visible')
       for (const host of await hosts.all()) {
         const { fill, edge } = await host.evaluate(barButtonLookInPage)
         assert.deepEqual([fill[3], edge], [0, 0], `${await host.textContent()}: fill and border alpha at rest`)
       }
-      const restart = page.locator('.ui-bar wa-button', { hasText: 'Restart' })
-      await restart.hover()
-      await settleTo(async () => (await restart.evaluate(barButtonLookInPage)).fill, await paintOf(page, BAR_LIFT), 'the hover fill')
+      const settings = barButton(page, 'Settings')
+      await settings.hover()
+      await settleTo(async () => (await settings.evaluate(barButtonLookInPage)).fill, await paintOf(page, BAR_LIFT), 'the hover fill')
 
-      const undo = page.locator('.ui-bar wa-button', { hasText: 'Undo' })
+      const undo = barButton(page, 'Undo')
       await undo.hover({ force: true })
       await animationsDone(page)
       const { fill, ink } = await undo.evaluate(barButtonLookInPage)
       assert.equal(fill[3], 0, 'a disabled button gets no hover fill')
-      assert.deepEqual(ink, await paintOf(page, 'oklch(0.58 0.015 264)'), 'its icon')
+      assert.deepEqual(ink, await paintOf(page, FAINT_INK[theme]), 'its icon')
     })
 
-    it(`rings every bar button at ${WCAG_GRAPHIC}:1 or more against the bar on keyboard focus, in the ${theme} theme`, async (t) => {
+    it(`rings every header and corner button at ${WCAG_GRAPHIC}:1 or more on keyboard focus, in the ${theme} theme`, async (t) => {
       const { context, page } = await openDeepTrial()
       t.after(() => context.close())
       await setTheme(page, theme)
       await addContrastHelpers(page)
-      await page.getByRole('button', { name: 'Redo', exact: true }).focus()
-      await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
-      for (const name of DEEP_TRIAL_TAB_ORDER) {
+      for (const name of [...HEADER_TAB_ORDER, ...CORNER_TAB_ORDER]) {
+        await barButton(page, name).focus()
+        await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
+        await page.keyboard.press('Tab')
         await animationsDone(page)
         const ring = await page.evaluate(() => {
           const { parse, over, ratio } = window.__helpers()
           const host = document.activeElement
-          // A Web Awesome button rings its inner base; a native control (the labels button's arrow) rings itself.
-          const style = getComputedStyle(host.shadowRoot?.querySelector('[part~="base"]') ?? host)
-          const ground = window.__groundOf(document.querySelector('.ui-bar'), parse, over)
+          const style = getComputedStyle(host.shadowRoot.querySelector('[part~="base"]'))
+          const ground = window.__groundOf(host.parentElement, parse, over)
           return { style: style.outlineStyle, width: parseFloat(style.outlineWidth), ratio: ratio(over(parse(style.outlineColor), ground), ground) }
         })
         assert.notEqual(ring.style, 'none', `${name} shows a ring`)
         assert.equal(ring.width >= 2, true, `${name}: ring ${ring.width}px wide`)
         assert.equal(ring.ratio >= WCAG_GRAPHIC, true, `${name}: ring ${ring.ratio.toFixed(2)}:1`)
-        await page.keyboard.press('Tab')
       }
     })
   }
@@ -677,7 +654,6 @@ const stripLookInPage = () => {
   const shown = [...strip.querySelectorAll('.ui-trial-depth, wa-button')].filter((node) => node.offsetWidth > 0)
   return {
     inBoard: Boolean(strip.closest('.ui-card-board')),
-    inBar: Boolean(strip.closest('.ui-bar')),
     belowHead: strip.getBoundingClientRect().top - strip.closest('.ui-card').querySelector('.ui-head').getBoundingClientRect().bottom,
     width: strip.getBoundingClientRect().width,
     cardWidth: strip.closest('.ui-card').clientWidth,
@@ -697,7 +673,7 @@ describe('the trial strip (#942)', () => {
       await addContrastHelpers(page)
       await animationsDone(page)
       const { inks, ...place } = await page.evaluate(stripLookInPage)
-      assert.deepEqual(place, { inBoard: true, inBar: false, belowHead: 0, width: place.cardWidth, cardWidth: place.cardWidth })
+      assert.deepEqual(place, { inBoard: true, belowHead: 0, width: place.cardWidth, cardWidth: place.cardWidth })
       const amberInk = await paintOf(page, amber)
       const redInk = await paintOf(page, red)
       assert.deepEqual(inks.map(({ text, ink }) => [text, ink]), [['Trial 2', amberInk], ['Keep', amberInk], ['Discard', redInk], ['Keep all', amberInk], ['Discard all', redInk]])
@@ -774,7 +750,7 @@ describe('the trial strip (#942)', () => {
   it('keeps a zoomed board at its zoom through a trial', async (t) => {
     const { context, page } = await openSolve({ contextOptions: { viewport: LAPTOP } })
     t.after(() => context.close())
-    await button(page, 'Zoom in').click()
+    await pressInView(page, 'Zoom in')
     const zoomed = await page.evaluate(() => window.boardView.zoomedCellPx())
     assert.notEqual(zoomed, null, 'zoomed (the premise)')
     for (const name of ['Try', 'Discard']) {
@@ -814,7 +790,7 @@ describe('the trial strip (#942)', () => {
   })
 })
 
-describe('the top bar and the card headers on a big screen', () => {
+describe('the corners and the card headers on a big screen', () => {
   const UHD = { width: 3840, height: 2160 }
 
   const open = (viewport, theme) => openSolvePage(browser(), AKARI_SOLVE, { served: true, contextOptions: { viewport } }).then(async (opened) => {
@@ -826,25 +802,25 @@ describe('the top bar and the card headers on a big screen', () => {
     const shown = (selector) => [...document.querySelectorAll(selector)].find((node) => node.offsetWidth > 0)
     const fontSize = (node) => parseFloat(getComputedStyle(node).fontSize)
     return {
-      bar: document.querySelector('.ui-bar').getBoundingClientRect().height,
+      corner: document.querySelector('.ui-corner').getBoundingClientRect().height,
       title: fontSize(document.querySelector('.ui-title')),
-      head: fontSize(shown('.ui-head')),
-      headHeight: shown('.ui-head').getBoundingClientRect().height,
-      button: shown('.ui-bar wa-button').getBoundingClientRect().height,
-      titleLeft: document.querySelector('.ui-title').getBoundingClientRect().left
+      head: fontSize(document.querySelector('.ui-card-mouse .ui-head')),
+      headHeight: document.querySelector('.ui-card-mouse .ui-head').getBoundingClientRect().height,
+      boardHead: document.querySelector('.ui-card-board .ui-head').getBoundingClientRect().height,
+      button: shown('.ui-corner wa-button').getBoundingClientRect().height
     }
   })
 
   for (const theme of ['light', 'dark']) {
-    it(`grows the bar, its title and the card headers by the text scale, and leaves them at 1366x768, in the ${theme} theme`, async (t) => {
+    it(`grows the corner, the title and the card headers by the text scale, and leaves them at 1366x768, in the ${theme} theme`, async (t) => {
       const small = await open(LAPTOP, theme)
       t.after(() => small.context.close())
       const big = await open(UHD, theme)
       t.after(() => big.context.close())
       const at1 = await sizes(small.page)
       const atMax = await sizes(big.page)
-      assert.deepEqual({ bar: at1.bar, title: at1.title, head: at1.head, headHeight: at1.headHeight, button: at1.button }, { bar: 60, title: 22, head: 11, headHeight: 28, button: 38 })
-      for (const key of ['bar', 'title', 'head', 'headHeight', 'button']) {
+      assert.deepEqual(at1, { corner: 29, title: 24, head: 11, headHeight: 22, boardHead: 28, button: 25 })
+      for (const key of Object.keys(at1)) {
         assert.equal(Math.abs(atMax[key] - at1[key] * TEXT_SCALE_MAX) <= 1, true, `${key} at 3840x2160 is ${TEXT_SCALE_MAX} times its size at 1366x768`)
       }
     })
@@ -926,14 +902,6 @@ describe('the top bar and the card headers on a big screen', () => {
       })
     })
   }
-
-  for (const viewport of [LAPTOP, { width: 1920, height: 600 }, { width: 3440, height: 1440 }]) {
-    it(`draws the title's left edge at the bar's padding at ${viewport.width}x${viewport.height}`, async (t) => {
-      const { context, page } = await open(viewport, 'light')
-      t.after(() => context.close())
-      assert.equal((await sizes(page)).titleLeft, BAR_PADDING_PX)
-    })
-  }
 })
 
 describe('Penpa+', () => {
@@ -941,7 +909,7 @@ describe('Penpa+', () => {
     const { context, page } = await openSolve({ served: true })
     t.after(() => context.close())
     await enterDigit(page)
-    await button(page, 'Penpa+').click()
+    await chooseMore(page, 'Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=[^&]+&a=[^&]+&l=solvedup&ui=penpa$/, 'upstream\'s page, a progress link, the mark last')
   })
@@ -951,7 +919,7 @@ describe('Penpa+ with a stray query on the address', () => {
   it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async (t) => {
     const { context, page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
     t.after(() => context.close())
-    await button(page, 'Penpa+').click()
+    await chooseMore(page, 'Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=/)
   })
@@ -976,29 +944,6 @@ describe('Set a puzzle', () => {
     assert.deepEqual(await typedDigits(page), ['1'])
     assert.deepEqual(await boardPicture(page), board)
   })
-
-  it('is not on edit.html', async (t) => {
-    const { context, page } = await openPenpa(browser(), '', { edit: true })
-    t.after(() => context.close())
-    await page.getByRole('radio', { name: 'Problem', exact: true }).waitFor()
-    assert.equal(await barButton(page, 'Set a puzzle').count(), 0)
-  })
-
-  for (const viewport of [LAPTOP, { width: 1280, height: 720 }]) {
-    it(`leaves every control inside the bar and clear of the others at ${viewport.width}x${viewport.height}, with and without a two-deep trial`, async (t) => {
-      const { context, page } = await openSolve({ contextOptions: { viewport } })
-      t.after(() => context.close())
-      const assertFits = async (when) => {
-        const read = await steady(page, readBarInPage)
-        assert.equal(read.items.some((item) => item.name.startsWith('Set a puzzle')), true, `${when}: the button is in the bar`)
-        assert.deepEqual([overlapping(read), outside(read)], [[], []], when)
-        assert.equal(await page.locator('.ui-bar').evaluate((bar) => bar.scrollWidth - bar.clientWidth), 0, `${when}: no overflow`)
-      }
-      await assertFits('no trial')
-      await tryTwice(page)
-      await assertFits('two trials')
-    })
-  }
 })
 
 describe('the clock\'s width', () => {
@@ -1009,7 +954,7 @@ describe('the clock\'s width', () => {
     sw_timer.pause()
   }, seconds)
 
-  it('is the same at 00:09, 10:00 and 1:00:00, so the bar does not jump', async (t) => {
+  it('is the same at 00:09, 10:00 and 1:00:00, so the header does not jump', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await runFrom(page, 9)

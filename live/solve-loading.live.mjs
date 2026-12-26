@@ -99,7 +99,7 @@ function loadingLookInPage () {
   const shown = (selector) => [...boot.querySelectorAll(selector)].filter((node) => node.checkVisibility())
   return {
     ground: getComputedStyle(boot).backgroundColor,
-    bar: shown('.boot-bar').map((node) => [box(node), getComputedStyle(node).backgroundColor]),
+    corners: shown('.boot-corner').map((node) => [node.dataset.side, box(node), getComputedStyle(node).backgroundColor]),
     cards: shown('.boot-card').map((node) => [node.dataset.card, box(node), getComputedStyle(node).backgroundImage])
   }
 }
@@ -149,20 +149,21 @@ describe('solve.html while it loads', () => {
     [theme, 'saved', { saved: theme, colorScheme: otherTheme(theme) }],
     [theme, 'system\'s', { colorScheme: theme }]
   ])) {
-    it(`shows our ground, bar and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async (t) => {
+    it(`shows our ground, corner and card outlines in the ${from} ${theme} theme, never the engine's bare elements, until the desk is shown`, async (t) => {
       const { page, errors, release } = await openHeld(t, AKARI_SOLVE, how)
       const { ground, card, head } = COLOURS[theme]
-      const band = `linear-gradient(${head} 28px, ${card} 28px)`
-      const boardBand = theme === 'light' ? `linear-gradient(${head} 28px, oklch(1 0 0) 28px)` : band
+      const band = `linear-gradient(${head} 22px, ${card} 22px)`
+      const boardBand = `linear-gradient(${head} 28px, ${theme === 'light' ? 'oklch(1 0 0)' : card} 28px)`
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'the page under it gives no scrollbar')
       const look = await page.evaluate(loadingLookInPage)
       assert.equal(look.ground, ground)
-      assert.deepEqual(look.bar, [[[0, 0, 1400, 60], 'rgb(43, 47, 56)']])
+      assert.deepEqual(look.corners, [['right', [1016, 6, 370, 29], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
-        ['mouse', [14, 72, 260, 816], band],
-        ['board', [288, 72, 714, 816], boardBand],
-        ['pins', [1016, 72, 370, 166], band],
-        ['mode', [1016, 248, 370, 640], band]
+        ['rules', [14, 6, 260, 44], 'none'],
+        ['mouse', [14, 60, 260, 834], band],
+        ['board', [288, 6, 714, 888], boardBand],
+        ['pins', [1016, 40, 370, 160], band],
+        ['mode', [1016, 210, 370, 684], band]
       ])
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
@@ -180,7 +181,7 @@ describe('solve.html while it loads', () => {
     it(`shows only the ${from} ${theme} ground on a page with no link, until the paste page is there`, async (t) => {
       const { page, errors, release } = await openHeld(t, '?fbclid=x', how)
       const look = await page.evaluate(loadingLookInPage)
-      assert.deepEqual(look, { ground: COLOURS[theme].ground, bar: [], cards: [] })
+      assert.deepEqual(look, { ground: COLOURS[theme].ground, corners: [], cards: [] })
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
       await page.getByRole('textbox', { name: 'Puzzle link' }).waitFor()
@@ -199,7 +200,7 @@ describe('solve.html while it loads', () => {
       await release()
       await page.getByRole('region', { name: 'Board' }).waitFor()
       await page.evaluate(() => engine.ready)
-      const landed = async () => Object.fromEntries(await Promise.all(Object.entries({ mouse: 'Mouse', board: 'Board', pins: 'Pinned', mode: 'Mode' }).map(async ([name, card]) => {
+      const landed = async () => Object.fromEntries(await Promise.all(Object.entries({ rules: 'Rules', mouse: 'Mouse', board: 'Board', pins: 'Pinned', mode: 'Mode' }).map(async ([name, card]) => {
         const { x, y, width, height } = await page.getByRole('region', { name: card, exact: true }).boundingBox()
         return [name, [x, y, width, height]]
       })))

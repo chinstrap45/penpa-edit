@@ -1,7 +1,7 @@
 // Its later `describe` blocks test Pick and Pick range and stay here to keep CI's live parts spread.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
+import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
 
@@ -222,6 +222,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await saveSetting(page, 'coordinatesSize', 24)
     await page.reload()
     await waitForDesk(page)
+    await openView(page)
     const zoomOut = page.getByRole('button', { name: 'Zoom out' })
     for (let i = 0; i < 12 && await zoomOut.isEnabled(); i++) await zoomOut.click()
     const { shown } = await page.evaluate(boardBoxesInPage)
@@ -250,7 +251,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 
   it('uncrops a zoomed board at its size, and does not refit it, when "Crop a blank border" goes off (#508)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await pressInView(page, 'Zoom in')
     const zoomed = await page.evaluate(boardBoxesInPage)
     assert.ok(isCropped(zoomed), 'the ring is cropped while zoomed')
     await flipSettingsSwitch(page, CROP_SWITCH)
@@ -569,6 +570,7 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await page.reload()
     await waitForDesk(page)
     await settleTo(() => texts(page, 'column'), range(-2, 7), 'the pick is back after a reload')
+    await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
     await settleTo(() => texts(page, 'column'), range(1, 5), 'Reset')

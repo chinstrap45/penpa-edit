@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf } from './page.mjs'
+import { linkFromNewBoard, newBoardSolveLinkInPage, openPenpa, DESK_SIZE, animationsDone, afterChange, assertQuiet, cardBodyButtons, chipName, currentTool, newBoardSolveLink, openSolvePage, setTool, storedEntries, typedDigits, useBrowser, useTool, waitForDesk, waitForTool, recentCard, setShortcuts, showSection, labelOf, pressInView } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, reopen } from './setter-page.mjs'
@@ -340,7 +340,7 @@ describe('the mouse wheel over a zoomed board', () => {
   it('scrolls the board and changes no pin once the board overflows its card', async () => {
     const { page } = opened
     const body = page.locator('section[aria-label="Board"] .ui-body')
-    for (let i = 0; i < 12; i += 1) await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Zoom in' }).click()
+    await pressInView(page, 'Zoom in', 12)
     await settleTo(() => body.evaluate((node) => node.scrollHeight > node.clientHeight), true, 'the zoomed board overflows')
     await setTool(page, { mode: 'line', submode: '1' })
     const box = await body.boundingBox()

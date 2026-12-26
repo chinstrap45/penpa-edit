@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
-import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool } from './page.mjs'
+import { cardBodyButtons, linkFromNewBoard, newBoardSolveLink, openSolvePage, setPageHidden, setTool, storedEntries, useBrowser, waitForTool, chooseMore } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -65,7 +65,7 @@ describe('a held Shift or Ctrl', () => {
     await setTool(page, NORMAL)
     await page.keyboard.down('Shift')
     await waitForTool(page, CORNER)
-    await page.getByRole('button', { name: 'Restart' }).click()
+    await chooseMore(page, 'Restart')
     await page.getByRole('dialog').waitFor()
     await waitForTool(page, NORMAL)
     await page.keyboard.up('Shift')

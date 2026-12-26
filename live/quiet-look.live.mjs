@@ -103,13 +103,13 @@ for (const theme of ['light', 'dark']) {
     it('draws a header button with no box and a faint icon, full while the card or the button is pointed at or focused', async () => {
       const { page } = opened
       const want = await coloursOf(page, theme)
-      const close = page.getByRole('region', { name: 'Rules' }).getByRole('button', { name: 'Close the Rules card' })
-      const button = page.locator('section[aria-label="Rules"] wa-button.ui-close')
+      const close = page.getByRole('region', { name: 'Mouse' }).getByRole('button', { name: 'Close the Mouse card' })
+      const button = page.locator('section[aria-label="Mouse"] wa-button.ui-close')
       const look = async () => { await animationsDone(page); return partLook(button) }
       await away(page)
       const patient = { patient: true }
       await settleTo(look, { colour: want.faint, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'at rest', patient)
-      await page.getByRole('region', { name: 'Rules' }).locator('.ui-body').hover()
+      await page.getByRole('region', { name: 'Mouse' }).locator('.ui-body').hover()
       await settleTo(look, { colour: want.strong, ground: CLEAR, edges: [CLEAR, CLEAR] }, 'the card pointed at', patient)
       await button.hover()
       await settleTo(look, { colour: want.strong, ground: want.ground, edges: [CLEAR, CLEAR] }, 'the button pointed at', patient)
@@ -275,12 +275,12 @@ describe('the quiet look in either theme', () => {
     await canvas.dispose()
   })
 
-  it('draws a calmer title', async () => {
+  it('draws the title large and bold over a plain author', async () => {
     const read = await opened.page.evaluate(() => ['.ui-title', '.ui-author'].map((selector) => {
       const s = getComputedStyle(document.querySelector(selector))
       return [s.fontSize, s.fontWeight]
     }))
-    assert.deepEqual(read, [['22px', '600'], ['14px', '400']])
+    assert.deepEqual(read, [['24px', '700'], ['14px', '400']])
   })
 
   it('changes the frame and the header tool name over 120ms, and at once under reduced motion', async () => {

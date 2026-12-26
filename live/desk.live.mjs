@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting, openPenpa, setTheme, waitForDesk, DESK_SIZE } from './page.mjs'
+import { boardAgainstCard, newBoardSolveLink, openSolvePage, resetLayoutInSettings, useBrowser, useUnpinnedTool, saveSetting, openPenpa, setTheme, waitForDesk, DESK_SIZE, pressInView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { CARDS } from './desk-layout.mjs'
 
@@ -138,7 +138,7 @@ describe('the desk', () => {
     await settleTo(scrolls, true, 'the card scrolls')
     const grown = (await boardAgainstCard(page)).w
 
-    await page.getByRole('button', { name: 'Zoom out' }).click()
+    await pressInView(page, 'Zoom out')
     await settleTo(async () => { const w = (await boardAgainstCard(page)).w; return w < grown && w > small.w }, true)
   })
 })

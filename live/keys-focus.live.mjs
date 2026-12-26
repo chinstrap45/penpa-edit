@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, useBrowser, openSettings } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, useBrowser, openSettings, openView } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
@@ -53,7 +53,7 @@ describe('the keyboard on the solve page', () => {
     await settleTo(() => pageBodyHasFocus(page), true)
     await page.keyboard.press('Enter')
     assert.equal(await page.evaluate(() => engine.getTimer().covered), true, 'still paused')
-    await page.getByRole('button', { name: 'Resume' }).first().click() // the top bar's; the cover has one too
+    await page.getByRole('button', { name: 'Resume' }).first().click() // the Board header's; the cover has one too
     await settleTo(() => pageBodyHasFocus(page), true)
     await page.keyboard.press('Enter')
     assert.equal(await page.evaluate(() => engine.getTimer().covered), false, 'still running')
@@ -63,13 +63,14 @@ describe('the keyboard on the solve page', () => {
     const { page } = opened
     // Pause is last: a paused board is covered, and the zoom buttons come before it.
     for (const name of ['Zoom out', 'Zoom in', 'Fit', 'Pause']) {
+      if (name !== 'Pause') await openView(page)
       await page.getByRole('button', { name }).click()
       await settleTo(() => pageBodyHasFocus(page), true, `${name} hands focus back`)
     }
     await page.getByRole('button', { name: 'Resume' }).first().click()
   })
 
-  it('a mouse click that closes a bar menu hands focus back to the board', async () => {
+  it('a mouse click that closes a menu hands focus back to the board', async () => {
     const { page } = opened
     const cards = page.getByRole('button', { name: 'Cards', exact: true })
     await cards.click()
@@ -91,8 +92,9 @@ describe('the keyboard on the solve page', () => {
         }
       }
       for (const [host, press] of Object.entries(presses)) {
+        if (trigger !== 'Cards') await openView(page)
         await page.getByRole('button', { name: trigger, exact: true }).click()
-        await page.locator('wa-dropdown[open], wa-popover[open]').evaluate((node) => {
+        await page.locator('wa-dropdown[open], .ui-coordinates-menu[open]').evaluate((node) => {
           // Long enough for the press to land while the menu hides.
           node.style.setProperty('--hide-duration', '1s')
           window.menuIsHidden = false
@@ -108,14 +110,14 @@ describe('the keyboard on the solve page', () => {
     })
   }
 
-  it('a key press that clicks a bar button leaves focus on it', async () => {
+  it('a key press that clicks a header button leaves focus on it', async () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Pause' }).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => page.evaluate(() => engine.getTimer().covered), true)
     // A "nothing happened" check, so a wait: a hand-back would run as a timeout queued by the click.
     await afterTimeouts(page)
-    assert.equal(await page.evaluate(() => document.activeElement.matches('.ui-bar wa-button') && document.activeElement.textContent.trim() === 'Resume'), true)
+    assert.equal(await page.evaluate(() => document.activeElement.matches('.ui-card-board .ui-head wa-button') && document.activeElement.textContent.trim() === 'Resume'), true)
     await page.getByRole('button', { name: 'Resume' }).first().click()
   })
 

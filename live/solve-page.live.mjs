@@ -43,11 +43,11 @@ describe('solve.html on a solve link', () => {
     assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 1, 'only the UI\'s Undo is on the page')
   })
 
-  it('shows the title and author in the top bar and the rules in the Rules card, as text', async () => {
+  it('shows the title, the author and the rules in the Rules card, as text', async () => {
     const { page } = opened
     assert.equal(await page.getByRole('heading', { name: TITLE, level: 1 }).textContent(), TITLE)
-    assert.equal(await page.locator('.ui-bar').getByText(AUTHOR, { exact: false }).count(), 1, 'the author is in the top bar')
     const rules = page.getByRole('region', { name: 'Rules' })
+    assert.equal(await rules.locator('.ui-head').getByText(AUTHOR, { exact: false }).count(), 1, 'the author is in the card\'s header')
     assert.equal(await rules.getByText('Shade a<b cells.').count(), 1)
     assert.equal(await rules.locator('b').count(), 0, 'no element is made from the text')
   })
@@ -356,7 +356,7 @@ describe('a solve link that opens in another mode', () => {
   })
 })
 
-describe('Penpa+\'s CSS and the top bar', () => {
+describe('Penpa+\'s CSS and the page\'s buttons', () => {
   it('does not restyle a Web Awesome button', async (t) => {
     const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
     t.after(() => context.close())
@@ -369,11 +369,11 @@ describe('Penpa+\'s CSS and the top bar', () => {
       outside.className = 'button'
       document.body.append(outside)
       const control = read(outside)
-      // The same rule aimed at a top-bar Web Awesome button: the class Penpa+'s selector needs, planted on a clone.
-      const topBar = document.querySelector('header wa-button')
-      const planted = topBar.cloneNode(true)
+      // The same rule aimed at a Web Awesome button of ours: the class Penpa+'s selector needs, planted on a clone.
+      const button = document.querySelector('.ui-corner wa-button')
+      const planted = button.cloneNode(true)
       planted.classList.add('button')
-      topBar.after(planted)
+      button.after(planted)
       return { control, planted: read(planted) }
     })
     assert.deepEqual(styles.control, { padding: '5px', radius: '4px' }, 'Penpa+\'s stylesheet is active on the page')

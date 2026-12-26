@@ -34,7 +34,7 @@
   }
   // `pickerStart`: as near desk.css's default as a #rrggbb comes, not the colour drawn.
   const UNSET_NAME = 'default'
-  // Sent on the window so other controls that show an option (the top bar's coordinates button) follow it.
+  // Sent on the window so other controls that show an option (the View menu's coordinates button) follow it.
   const OPTION_EVENT = 'ui-board-option'
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92

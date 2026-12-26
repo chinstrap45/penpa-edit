@@ -168,13 +168,24 @@ wa-tooltip kbd { margin-left: 4px; }
 }
 .ui-head { font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); }
 /* The clock sits in the middle of a wide Board. The right part's own least width, whatever its words, moves it left on a narrow one, so it
-   never follows the tool's name. */
-.ui-card-board .ui-head { display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max(calc(70px * var(--ui-text-scale)), min(calc(190px * var(--ui-text-scale)), calc(100% - 260px * var(--ui-text-scale)))), 1fr); gap: calc(8px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 0 6px; }
+   never follows the tool's name. That width holds View and the whole pick prompt. */
+.ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max(calc(78px * var(--ui-text-scale)), min(calc(330px * var(--ui-text-scale)), calc(100% - 280px * var(--ui-text-scale)))), 1fr); gap: calc(8px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 0 6px; }
 .ui-card-board .ui-head:not(:has(> .ui-board-middle)) { grid-template-columns: max-content minmax(0, 1fr); }
 .ui-board-left, .ui-board-middle, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
 .ui-board-right { gap: calc(8px * var(--ui-text-scale)); }
 .ui-board-tool { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .ui-card-board .ui-head { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* The widths are in the header's own text size, so they grow with it. Too narrow for the prompt beside the rest, the header gives it the
+   room for as long as the pick lasts (#946). */
+@container (max-width: 46em) {
+    .ui-picking .ui-board-left, .ui-picking .ui-board-middle { display: none; }
+    .ui-picking .ui-board-right { grid-column: 1 / -1; }
+}
+/* A Board near its least width. */
+@container (max-width: 26em) {
+    .ui-board-middle, .ui-board-left .ui-head-divider, :root:not(.ui-picking) .ui-board-tool { display: none; }
+    .ui-board-right { grid-column: 3; justify-content: flex-end; }
+}
 /* Rules is headed by the puzzle's title and author. The size buttons end the last line, on one of their own where it is full. */
 .ui-card-rules .ui-head { height: auto; min-height: var(--ui-side-head-height); }
 .ui-card-rules .ui-head:has(.ui-title:not(.ui-sr-only)) { align-items: flex-start; padding-block: 6px 7px; }
@@ -801,8 +812,9 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-coordinates-action:disabled { border-style: dashed; opacity: .5; cursor: not-allowed; }
 .ui-coordinates-why { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
 .ui-dark .ui-coordinates-picks { border-top-color: var(--ui-dark-edge); }
-/* The pick line all but keeps its width: the tool's name, with its tooltip, is cut first (#946). */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
+/* The prompt keeps its width; the tool's name, with its tooltip, gives way (#946). */
+.ui-board-tool:has(.ui-pick-line:not([hidden])) .ui-tool-name { display: none; }
 .ui-head .ui-pick-line { flex: 0 0.01 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }

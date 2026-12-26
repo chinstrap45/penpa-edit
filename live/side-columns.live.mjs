@@ -177,7 +177,7 @@ describe('the desk at the small and large ends (#946)', () => {
         const { desk, cards } = await readDesk(page)
         const parts = await page.evaluate(() => {
           const height = (selector) => document.querySelector(selector).getBoundingClientRect().height
-          return { toolMark: height('.ui-tool-mark > *'), barIcon: height('.ui-bar .ui-icon-button svg'), foldIcon: height('.ui-head .ui-fold svg'), headButton: height('.ui-card-board .ui-zoom wa-button'), pill: height('.ui-tool-name') }
+          return { toolMark: height('.ui-tool-mark > *'), barIcon: height('.ui-corner .ui-icon-button svg'), foldIcon: height('.ui-head .ui-fold svg'), headButton: height('.ui-card-board .ui-try'), pill: height('.ui-tool-name') }
         })
         return { desk, cards, parts }
       } finally {

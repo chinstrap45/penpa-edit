@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { fullDateInPage, placeUnderBar, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
@@ -463,7 +463,7 @@ describe('the Setter page\'s Saved puzzles', () => {
         return { x: x + width / 2, y: y + height / 2 }
       }
       const inNotice = (point) => page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.ui-saved-notice') !== null, point)
-      assert.deepEqual(await placeUnderBar(page.getByRole('alert')), { gap: 0, offCentre: 0 }, 'just under the bar, centred')
+      assert.deepEqual(await placeUnderHeader(page.getByRole('alert')), { gap: 0, offCentre: 0 }, 'just under the bar, centred')
       assert.equal(await inNotice(await centreOf(page.getByRole('alert'))), true, 'the notice is on top at its centre')
       const button = await centreOf(dismiss)
       assert.equal(await inNotice(button), true, 'and at its Dismiss button')

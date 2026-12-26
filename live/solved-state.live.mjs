@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseMore } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -148,7 +148,7 @@ describe('the clock after a solve', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await solve(page)
-    await button(page, 'Restart').click()
+    await chooseMore(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
     assert.equal(await button(page, 'Pause').isVisible(), true, 'and Pause is back')
@@ -263,7 +263,7 @@ describe('the solved dialog\'s Copy replay link when the clipboard is not allowe
     await settleTo(() => field.evaluate((node) => document.activeElement === node && node.selectionEnd === node.value.length && node.value !== ''), true)
 
     await button(page, 'Close').first().click()
-    await button(page, 'Restart').click()
+    await chooseMore(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
     await page.getByRole('dialog', { name: 'Restart the puzzle?' }).waitFor({ state: 'hidden' })
