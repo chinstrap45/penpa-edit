@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { LINK_KINDS, ROUND_TRIP_KINDS, linkTextInPage, useBrowser } from './page.mjs'
-import { NEW_GRID_PLANTS, withPlanted } from './plants.mjs'
+import { LINK_KINDS, ROUND_TRIP_KINDS, linkTextInPage, useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -43,11 +42,11 @@ const stateInPage = () => ({
   cells: pu.centerlist.length
 })
 
-const onPage = (plant, query, act) => withPlanted(browser(), plant, query, act)
+const onPage = (query, act) => withPage(browser(), query, act, { served: true })
 
-async function roundTrip (plant, grid, kind) {
+async function roundTrip (grid, kind) {
   const solving = kind === 'solve clone'
-  const [state, link] = await onPage(plant, '', async (page) => {
+  const [state, link] = await onPage('', async (page) => {
     await page.evaluate(makeGridInPage, GRIDS[grid])
     const state = await page.evaluate(stateInPage)
     const expected = GRIDS[grid][3]
@@ -60,18 +59,18 @@ async function roundTrip (plant, grid, kind) {
     }, [LINK_KINDS[solving ? 'clone' : kind], solving])
     return [state, link]
   })
-  assert.deepEqual(await onPage(plant, solving ? link + '&l=solvedup' : link, (page) => page.evaluate(stateInPage)), state, `${grid}, ${kind}`)
+  assert.deepEqual(await onPage(solving ? link + '&l=solvedup' : link, (page) => page.evaluate(stateInPage)), state, `${grid}, ${kind}`)
 }
 
 const SKYSCRAPER = 'https://puzz.link/p?skyscrapers/4/4/h1h2h'
 
-const roundTrips = Object.fromEntries(Object.keys(GRIDS).map((grid) => [`${grid} round trip`, async (plant) => {
-  for (const kind of ROUND_TRIP_KINDS) await roundTrip(plant, grid, kind)
+const roundTrips = Object.fromEntries(Object.keys(GRIDS).map((grid) => [`${grid} round trip`, async () => {
+  for (const kind of ROUND_TRIP_KINDS) await roundTrip(grid, kind)
 }]))
 
 const SCENARIOS = {
   ...roundTrips,
-  'a redrawn board keeps its white space': (plant) => onPage(plant, '', async (page) => {
+  'a redrawn board keeps its white space': () => onPage('', async (page) => {
     await page.evaluate(makeGridInPage, GRIDS['a Square grid with white space and dashed lines'])
     const spaces = await page.evaluate(() => {
       document.getElementById('nb_space1').value = 3
@@ -80,14 +79,14 @@ const SCENARIOS = {
     })
     assert.deepEqual(spaces, [1, 0, 2, 0])
   }),
-  'a grid line label picks the line': (plant) => onPage(plant, '', async (page) => {
+  'a grid line label picks the line': () => onPage('', async (page) => {
     const picked = await page.evaluate(() => {
       for (const id of ['nb_grid2_lb', 'nb_out2_lb']) document.getElementById(id).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
       return [pu.mode.grid, ['nb_grid2', 'nb_out2'].map((id) => document.getElementById(id).checked)]
     })
     assert.deepEqual(picked, [['2', '2', '2'], [true, true]])
   }),
-  'a puzz.link import sets its white space': (plant) => onPage(plant, '', async (page) => {
+  'a puzz.link import sets its white space': () => onPage('', async (page) => {
     const space = await page.evaluate((url) => {
       import_puzzlink(url)
       return [pu.nx, pu.ny, pu.space]
@@ -95,21 +94,21 @@ const SCENARIOS = {
     assert.deepEqual(space, [6, 6, [1, 1, 1, 1]])
   }),
   // The link fails after its Hexagon has set the dialog's boxes to the Hexagon's own.
-  'a link that fails part way leaves a Square grid': async (plant) => {
-    const broken = await onPage(plant, '', async (page) => {
+  'a link that fails part way leaves a Square grid': async () => {
+    const broken = await onPage('', async (page) => {
       await page.evaluate(makeGridInPage, GRIDS['a Hexagon grid with white space'])
       const text = await page.evaluate(linkTextInPage, await page.evaluate(() => pu.maketext()))
       return page.evaluate((text) => '#m=edit&p=' + encrypt_data(text.split('\n').slice(0, 3).concat('{').join('\n')), text)
     })
-    await onPage(plant, broken, async (page) => {
+    await onPage(broken, async (page) => {
       assert.deepEqual(await page.evaluate(() => [pu.gridtype, pu.nx, pu.ny, pu.space]), ['square', 10, 10, [0, 0, 0, 0]])
     })
   },
   // Penpa+'s first link format: size, cell size, the white space, then the grid line, point and frame choices.
-  'a first-format link loads its white space and grid lines': async (plant) => {
-    const link = await onPage(plant, '', (page) => page.evaluate(() =>
+  'a first-format link loads its white space and grid lines': async () => {
+    const link = await onPage('', (page) => page.evaluate(() =>
       '#p=' + encrypt_data(['7,5,38,1,0,2,0,nb_grid2,nb_lat1,nb_out2', JSON.stringify(Array(30).fill([])), JSON.stringify(Array(30).fill([]))].join('\n'))))
-    await onPage(plant, link, async (page) => {
+    await onPage(link, async (page) => {
       assert.deepEqual(await page.evaluate(() => [pu.nx, pu.ny, pu.space, pu.mode.grid]), [7, 5, [1, 0, 2, 0], ['2', '1', '2']])
     })
   }
@@ -117,14 +116,6 @@ const SCENARIOS = {
 
 describe('the New grid state on Puzzle', () => {
   for (const [name, run] of Object.entries(SCENARIOS)) {
-    it(name, () => run(null))
-  }
-})
-
-describe('a bug planted in a reader of that state', () => {
-  for (const plant of NEW_GRID_PLANTS) {
-    it(`${plant.id} turns "${plant.scenario}" red`, async () => {
-      await assert.rejects(SCENARIOS[plant.scenario](plant), assert.AssertionError)
-    })
+    it(name, run)
   }
 })

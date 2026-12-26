@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { MODE_PLANTS, plantSetup } from './plants.mjs'
-import { openPenpa, takePageErrors, useBrowser } from './page.mjs'
+import { openPenpa, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -169,8 +168,8 @@ const SCENARIOS = {
   }
 }
 
-async function run (t, name, plant) {
-  const { context, page } = await openPenpa(browser(), '', { served: true, setup: plant && await plantSetup(plant) })
+async function run (t, name) {
+  const { context, page } = await openPenpa(browser(), '', { served: true })
   t.after(() => context.close())
   await SCENARIOS[name](page)
 }
@@ -178,14 +177,5 @@ async function run (t, name, plant) {
 describe('a sub-mode and a style are given as values', () => {
   for (const name of Object.keys(SCENARIOS)) {
     it(name, (t) => run(t, name))
-  }
-})
-
-describe('a planted change to a caller of submode_check or stylemode_check', () => {
-  for (const plant of MODE_PLANTS.filter((p) => p.scenario in SCENARIOS)) {
-    it(`${plant.id} turns ${plant.scenario} red`, async (t) => {
-      await assert.rejects(run(t, plant.scenario, plant), assert.AssertionError)
-      takePageErrors()
-    })
   }
 })

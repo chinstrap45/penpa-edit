@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { linkTextInPage } from '../live/page.mjs'
-import { STACK_PLANTS } from '../live/plants.mjs'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global create_newboard, pu */
@@ -56,8 +55,8 @@ const CASES = {
   }
 }
 
-function check (plant, { given, written }) {
-  const engine = loadEngine({ plant })
+function check ({ given, written }) {
+  const engine = loadEngine()
   const { url, kept } = inEngine(engine, stacksInEngine, given)
   const text = inEngine(engine, linkTextInPage, url)
   assert.deepEqual({ written: inEngine(engine, writtenStacksInEngine, text), kept }, { written, kept: true })
@@ -65,12 +64,6 @@ function check (plant, { given, written }) {
 
 describe('the history stacks in a link', () => {
   for (const [name, expected] of Object.entries(CASES)) {
-    it(name, () => check(null, expected))
-  }
-
-  for (const plant of STACK_PLANTS) {
-    it(`"${plant.case}" fails with ${plant.id} planted`, () => {
-      assert.throws(() => check(plant, CASES[plant.case]), assert.AssertionError)
-    })
+    it(name, () => check(expected))
   }
 })

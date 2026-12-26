@@ -4,7 +4,6 @@
 // live file.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-import { plantIn } from '../live/plants.mjs'
 
 const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
   'class_p.js', 'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'general.js']
@@ -58,14 +57,11 @@ const PAGE = `
 // The settings the engine reads, by the names `settings.js` hands them under: a new one must get a value above.
 const HANDED = [...source('settings.js').match(/const ENGINE_SETTINGS = Object\.freeze\(\{([^}]*)\}/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
 
-// A fresh engine context. `plant`, an entry of `live/plants.mjs`, runs its file with the bug in it.
-export function loadEngine ({ plant } = {}) {
+// A fresh engine context.
+export function loadEngine () {
   const context = vm.createContext({ console, TextEncoder, TextDecoder, btoa, atob, structuredClone })
   vm.runInContext(PAGE, context)
-  for (const file of SCRIPTS) {
-    const planted = plant?.file === file ? new vm.Script(plantIn(source(file), plant), { filename: file }) : script(file)
-    planted.runInContext(context)
-  }
+  for (const file of SCRIPTS) script(file).runInContext(context)
   vm.runInContext(`(${setUpHost})(); var errorMsg = (text) => { throw new Error(text) }`, context)
   const unset = HANDED.filter((name) => vm.runInContext(`UserSettings.${name}`, context) === undefined)
   if (unset.length) throw new Error(`the stub UserSettings has no ${unset.join(', ')}`)

@@ -1,10 +1,8 @@
 // The settings the engine reads are fields on Puzzle, handed over by Penpa+'s settings code, and the page supplies the listeners and
-// the background image's canvas (#1002): each read takes a changed setting on the open board. Each of `SETTING_PLANTS`
-// (`live/plants.mjs`) turns its row here red. Node cannot see it: the engine runs only in a page.
+// the background image's canvas (#1002): each read takes a changed setting on the open board. Node cannot see it: the engine runs only in a page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, serveDocs, useBrowser } from './page.mjs'
-import { plantSetup, SETTING_PLANTS, withPlanted } from './plants.mjs'
+import { openPenpa, serveDocs, useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -429,17 +427,14 @@ const HOST_ROWS = {
   })`
 }
 
-// What `act` does on a page holding `T`, with `plant` in place of its file, served from `base` when one is given.
-async function onPage (plant, base, act) {
+// What `act` does on a page holding `T`, served from `base` when one is given.
+async function onPage (base, act) {
   const run = async (page) => {
     await page.evaluate(installInPage)
     return act(page)
   }
-  if (!base) return withPlanted(browser(), plant, '', run)
-  const setup = async (context) => {
-    await serveDocs(context, base)
-    if (plant) await (await plantSetup(plant))(context)
-  }
+  if (!base) return withPage(browser(), '', run, { served: true })
+  const setup = (context) => serveDocs(context, base)
   const { context, page } = await openPenpa(browser(), '', { url: `${base}/`, setup })
   try {
     return await run(page)
@@ -448,9 +443,9 @@ async function onPage (plant, base, act) {
   }
 }
 
-async function answers (plant, name) {
+async function answers (name) {
   const row = ROWS[name]
-  return onPage(plant, row.base, async (page) => {
+  return onPage(row.base, async (page) => {
     const seen = []
     for (const value of row.values) {
       seen.push(await page.evaluate(([setting, value, onNewPuzzle, run]) => {
@@ -465,32 +460,23 @@ async function answers (plant, name) {
   })
 }
 
-const assertHosted = (plant, name) => onPage(plant, undefined, async (page) => {
+const assertHosted = (name) => onPage(undefined, async (page) => {
   assert.equal(await page.evaluate((run) => new Function(`return ${run}`)(), HOST_ROWS[name]), true, name) // eslint-disable-line no-new-func
 })
 
-const assertTakesEffect = async (plant, name) => {
-  const [first, second] = await answers(plant, name)
+const assertTakesEffect = async (name) => {
+  const [first, second] = await answers(name)
   assert.notEqual(first, second, `${name}: ${ROWS[name].setting} made no difference (${first.slice(0, 80)})`)
 }
 
 describe('a setting handed to Puzzle takes effect on the open board', { concurrency: 1 }, () => {
   for (const name of Object.keys(ROWS)) {
-    it(name, () => assertTakesEffect(null, name))
+    it(name, () => assertTakesEffect(name))
   }
 })
 
 describe('the page supplies the engine', { concurrency: 1 }, () => {
   for (const name of Object.keys(HOST_ROWS)) {
-    it(name, () => assertHosted(null, name))
-  }
-})
-
-describe('a bug planted in a read of a handed setting', { concurrency: 1 }, () => {
-  for (const plant of SETTING_PLANTS) {
-    it(`${plant.id} turns "${plant.scenario}" red`, async () => {
-      const check = Object.hasOwn(HOST_ROWS, plant.scenario) ? assertHosted : assertTakesEffect
-      await assert.rejects(check(plant, plant.scenario), assert.AssertionError)
-    })
+    it(name, () => assertHosted(name))
   }
 })

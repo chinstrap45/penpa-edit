@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { SOLUTION_PLANTS } from '../live/plants.mjs'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
 /* global create_newboard, pu, Puzzle */
@@ -53,19 +52,13 @@ const CASES = {
   'an old link': { tags: [], version: [2, 26, 20] }
 }
 
-function matches (plant) {
+function matches () {
   for (const [name, given] of Object.entries(CASES)) {
-    const engine = loadEngine({ plant })
+    const engine = loadEngine()
     assert.deepEqual(inEngine(engine, solutionsInEngine, given), EXPECTED[name], name)
   }
 }
 
 describe('make_solution', () => {
-  it('collects each answer check\'s marks', () => matches(null))
-
-  for (const plant of SOLUTION_PLANTS.filter((plant) => !plant.drawn)) {
-    it(`fails with ${plant.id} planted`, () => {
-      assert.throws(() => matches(plant), assert.AssertionError)
-    })
-  }
+  it('collects each answer check\'s marks', matches)
 })

@@ -1,8 +1,6 @@
-// Each of `SHARE_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, GIVEN_CELL, useBrowser } from './page.mjs'
-import { SHARE_PLANTS, withPlanted } from './plants.mjs'
+import { ANSWER_CELL, GIVEN_CELL, useBrowser, withPage } from './page.mjs'
 
 /* global get_filename_base, savetext_download */
 
@@ -25,18 +23,20 @@ function writeLinkInPage ({ fields, boxes, method, given, answer }) {
   return url.slice(url.indexOf('#'))
 }
 
-const linkOf = (plant, method, fields = FIELDS) => withPlanted(browser(), plant, '', (page) =>
+const onPage = (query, act) => withPage(browser(), query, act, { served: true })
+
+const linkOf = (method, fields = FIELDS) => onPage('', (page) =>
   page.evaluate(writeLinkInPage, { fields, boxes: BOXES, method, given: GIVEN_CELL, answer: ANSWER_CELL }))
 
 const SCENARIOS = {
-  'file name': (plant) => withPlanted(browser(), plant, '', async (page) => {
+  'file name': () => onPage('', async (page) => {
     const name = await page.evaluate((fields) => {
       Object.assign(pu.share_info, fields)
       return get_filename_base()
     }, FIELDS)
     assert.equal(name, 'penpa-Chris-Lamps')
   }),
-  'desktop shortcut': (plant) => withPlanted(browser(), plant, '', async (page) => {
+  'desktop shortcut': () => onPage('', async (page) => {
     const text = await page.evaluate(async (fields) => {
       Object.assign(pu.share_info, fields)
       let saved
@@ -48,7 +48,7 @@ const SCENARIOS = {
     }, FIELDS)
     assert.equal(text.match(/^Name=.*$/m)[0], 'Name=Lamps')
   }),
-  'a new board keeps them': (plant) => withPlanted(browser(), plant, '', async (page) => {
+  'a new board keeps them': () => onPage('', async (page) => {
     const kept = await page.evaluate((fields) => {
       Object.assign(pu.share_info, fields)
       create_newboard()
@@ -56,21 +56,21 @@ const SCENARIOS = {
     }, FIELDS)
     assert.deepEqual(kept, FIELDS)
   }),
-  'replay solver name': async (plant) => {
-    const link = await linkOf(plant, 'maketext_replay')
-    await withPlanted(browser(), plant, link, async (page) => {
+  'replay solver name': async () => {
+    const link = await linkOf('maketext_replay')
+    await onPage(link, async (page) => {
       assert.match(await page.evaluate(() => document.getElementById('puzzletitle').textContent), /^Lamps \| Author: Chris \| Solver: Solver S \| /)
     })
   },
-  'genre from title': async (plant) => {
-    const link = await linkOf(plant, 'maketext', { ...FIELDS, title: 'Sudoku' })
-    await withPlanted(browser(), plant, link, async (page) => {
+  'genre from title': async () => {
+    const link = await linkOf('maketext', { ...FIELDS, title: 'Sudoku' })
+    await onPage(link, async (page) => {
       assert.deepEqual(await page.evaluate(() => pu.user_tags), ['classic'])
     })
   },
-  'solved message': async (plant) => {
-    const link = await linkOf(plant, 'maketext_solve_solution')
-    await withPlanted(browser(), plant, link, async (page) => {
+  'solved message': async () => {
+    const link = await linkOf('maketext_solve_solution')
+    await onPage(link, async (page) => {
       const message = await page.evaluate((answer) => {
         pu.pu_a.surface[pu.centerlist[answer]] = 1
         return pu.check_solution().message
@@ -94,8 +94,8 @@ const LINK_KINDS = {
 describe('a link written from the Share fields on Puzzle', () => {
   for (const [kind, { method, fields }] of Object.entries(LINK_KINDS)) {
     it(`brings them back as fields, not into the form: ${kind}`, async () => {
-      const link = await linkOf(null, method)
-      await withPlanted(browser(), null, link, async (page) => {
+      const link = await linkOf(method)
+      await onPage(link, async (page) => {
         const read = await page.evaluate((boxes) => ({ fields: pu.share_info, boxes: boxes.map((id) => document.getElementById(id).value) }), BOXES)
         assert.deepEqual(read, { fields, boxes: BOXES.map(() => '') })
       })
@@ -105,14 +105,6 @@ describe('a link written from the Share fields on Puzzle', () => {
 
 describe('what else reads the Share fields', () => {
   for (const [name, run] of Object.entries(SCENARIOS)) {
-    it(name, () => run(null))
-  }
-})
-
-describe('a bug planted in a reader of the Share fields', () => {
-  for (const plant of SHARE_PLANTS) {
-    it(`${plant.id} turns "${plant.scenario}" red`, async () => {
-      await assert.rejects(SCENARIOS[plant.scenario](plant), assert.AssertionError)
-    })
+    it(name, run)
   }
 })

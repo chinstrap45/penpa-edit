@@ -234,8 +234,8 @@ export const DIGIT_CELL = 12
 export const MARK_CELL = 13
 export const SHADED_CELL = 14
 
-export async function withPage (browser, query, act) {
-  const { context, page } = await openPenpa(browser, query)
+export async function withPage (browser, query, act, options) {
+  const { context, page } = await openPenpa(browser, query, options)
   try {
     return await act(page)
   } finally {

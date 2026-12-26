@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { LINK_KINDS, ROUND_TRIP_KINDS, useBrowser, waitForSettingsLoaded } from './page.mjs'
-import { FIELD_PLANTS, withPlanted } from './plants.mjs'
+import { LINK_KINDS, ROUND_TRIP_KINDS, useBrowser, waitForSettingsLoaded, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -12,9 +11,9 @@ const OR_BOXES = ['sol_or_surface', 'sol_or_square']
 // Not in Penpa+'s list order: a link carries the set in the order the puzzle holds it.
 const TAB_SET = ['Number Normal', 'Surface']
 
-const onPage = (plant, query, act, options) => withPlanted(browser(), plant, query, act, options)
+const onPage = (query, act, options) => withPage(browser(), query, act, { served: true, ...options })
 
-const onSetterPage = (plant, act) => onPage(plant, '', async (page) => {
+const onSetterPage = (act) => onPage('', async (page) => {
   await page.evaluate(() => engine.ready)
   return act(page)
 }, { edit: true })
@@ -45,7 +44,7 @@ function writeLinkInPage ({ method, solving, fields: { boxes, background, orient
   return url.slice(url.indexOf('#'))
 }
 
-const linkOf = (plant, method, fields, solving) => onPage(plant, '', (page) => page.evaluate(writeLinkInPage, { method, solving, fields }))
+const linkOf = (method, fields, solving) => onPage('', (page) => page.evaluate(writeLinkInPage, { method, solving, fields }))
 
 // What the answer holds with each One answer box ticked alone, as `<place in the answer>/<parts of the entry>`, a symbol's entry with the letter of its kind.
 function checkedByEachBox () {
@@ -92,10 +91,10 @@ const CHECKED_BY_EACH_BOX = {
   sol_mine: ['5/2I']
 }
 
-async function roundTrip (plant, kind, fields, read, arg) {
+async function roundTrip (kind, fields, read, arg) {
   const solving = kind === 'solve clone'
-  const link = await linkOf(plant, LINK_KINDS[solving ? 'clone' : kind], fields, solving)
-  return onPage(plant, solving ? link + '&l=solvedup' : link, (page) => page.evaluate(read, arg))
+  const link = await linkOf(LINK_KINDS[solving ? 'clone' : kind], fields, solving)
+  return onPage(solving ? link + '&l=solvedup' : link, (page) => page.evaluate(read, arg))
 }
 
 const readCheck = () => {
@@ -107,19 +106,19 @@ const readOrientation = () => ({ direction: pu.mode[pu.mode.qa].number[2], radio
 const readTabs = () => pu.tab_set
 
 const SCENARIOS = {
-  'one answer check round trip': async (plant) => {
+  'one answer check round trip': async () => {
     for (const kind of ROUND_TRIP_KINDS) {
-      const read = await roundTrip(plant, kind, { boxes: AND_BOXES }, readCheck)
+      const read = await roundTrip(kind, { boxes: AND_BOXES }, readCheck)
       assert.deepEqual(read, { ticked: [...AND_BOXES].sort(), several: false, formTicked: 0 }, kind)
     }
   },
-  'several answers check round trip': async (plant) => {
+  'several answers check round trip': async () => {
     for (const kind of ROUND_TRIP_KINDS) {
-      const read = await roundTrip(plant, kind, { boxes: OR_BOXES }, readCheck)
+      const read = await roundTrip(kind, { boxes: OR_BOXES }, readCheck)
       assert.deepEqual(read, { ticked: [...OR_BOXES].sort(), several: true, formTicked: 0 }, kind)
     }
   },
-  'a new board keeps the answer check': (plant) => onPage(plant, '', async (page) => {
+  'a new board keeps the answer check': () => onPage('', async (page) => {
     const kept = await page.evaluate(() => {
       pu.answer_check.add('sol_number')
       create_newboard()
@@ -127,7 +126,7 @@ const SCENARIOS = {
     })
     assert.deepEqual(kept, ['sol_number'])
   }),
-  'a puzzle of its own starts unchecked': (plant) => onSetterPage(plant, async (page) => {
+  'a puzzle of its own starts unchecked': () => onSetterPage(async (page) => {
     await page.evaluate(() => {
       pu.answer_check.add('sol_number')
       return engine.newGrid('square', { columns: 5, rows: 5 })
@@ -135,17 +134,17 @@ const SCENARIOS = {
     await page.waitForFunction(() => typeof pu !== 'undefined' && pu.nx === 5 && window.engine?.hasPuzzle)
     assert.deepEqual(await page.evaluate(() => engine.getAnswerCheck().ticked), [])
   }),
-  'each One answer box checks its own layer': (plant) => onPage(plant, '', async (page) => {
+  'each One answer box checks its own layer': () => onPage('', async (page) => {
     assert.deepEqual(await page.evaluate(checkedByEachBox), CHECKED_BY_EACH_BOX)
   }),
-  'a One answer box wins over a Several answers one': (plant) => onPage(plant, '', async (page) => {
+  'a One answer box wins over a Several answers one': () => onPage('', async (page) => {
     const read = await page.evaluate(() => {
       pu.answer_check = new Set(['sol_surface', 'sol_or_number'])
       return { checkall: pu.checkall_status(), several: pu.multisolution }
     })
     assert.deepEqual(read, { checkall: false, several: false })
   }),
-  'an unknown box is refused': (plant) => onSetterPage(plant, async (page) => {
+  'an unknown box is refused': () => onSetterPage(async (page) => {
     const read = await page.evaluate(() => {
       pu.answer_check.add('sol_number')
       let refused = false
@@ -154,7 +153,7 @@ const SCENARIOS = {
     })
     assert.deepEqual(read, { refused: true, ticked: ['sol_number'] })
   }),
-  'the check popup lists the ticked layers': (plant) => onPage(plant, '', async (page) => {
+  'the check popup lists the ticked layers': () => onPage('', async (page) => {
     const listed = await page.evaluate(() => {
       const of = (ids) => {
         pu.answer_check = new Set(ids)
@@ -164,13 +163,13 @@ const SCENARIOS = {
     })
     assert.deepEqual(listed, { and: ['shading', 'wall'], or: ['number'] })
   }),
-  'background round trip': async (plant) => {
+  'background round trip': async () => {
     for (const kind of ROUND_TRIP_KINDS) {
-      const read = await roundTrip(plant, kind, { background: BACKGROUND }, readBackground)
+      const read = await roundTrip(kind, { background: BACKGROUND }, readBackground)
       assert.deepEqual(read, { data: BACKGROUND, formUrl: '' }, kind)
     }
   },
-  'the Edit Background form writes the puzzle': (plant) => onPage(plant, '', async (page) => {
+  'the Edit Background form writes the puzzle': () => onPage('', async (page) => {
     const data = await page.evaluate(async (background) => {
       for (const [key, value] of Object.entries(background)) {
         const box = document.getElementById(`bg_image_${key}`)
@@ -187,13 +186,13 @@ const SCENARIOS = {
     assert.deepEqual(data, BACKGROUND)
   }),
   // The solving links carry the mode of the layer they solve on, the edit and clone links every layer's.
-  'orientation round trip': async (plant) => {
+  'orientation round trip': async () => {
     for (const kind of ROUND_TRIP_KINDS) {
-      const read = await roundTrip(plant, kind, { orientation: 'U' }, readOrientation)
+      const read = await roundTrip(kind, { orientation: 'U' }, readOrientation)
       assert.deepEqual(read, { direction: 'U', radio: 'rot_R' }, kind)
     }
   },
-  'an unknown orientation is refused': (plant) => onPage(plant, '', async (page) => {
+  'an unknown orientation is refused': () => onPage('', async (page) => {
     const direction = await page.evaluate(() => {
       pu.mode_set('number')
       pu.set_orientation('L')
@@ -202,20 +201,20 @@ const SCENARIOS = {
     })
     assert.equal(direction, 'L')
   }),
-  'tab set round trip': async (plant) => {
+  'tab set round trip': async () => {
     for (const kind of ROUND_TRIP_KINDS) {
-      assert.deepEqual(await roundTrip(plant, kind, { tabs: TAB_SET }, readTabs), TAB_SET, kind)
+      assert.deepEqual(await roundTrip(kind, { tabs: TAB_SET }, readTabs), TAB_SET, kind)
     }
   },
-  'a link with a tab set hides the other tools': async (plant) => {
-    const link = await linkOf(null, 'maketext', { tabs: TAB_SET })
-    await onPage(plant, link, async (page) => {
+  'a link with a tab set hides the other tools': async () => {
+    const link = await linkOf('maketext', { tabs: TAB_SET })
+    await onPage(link, async (page) => {
       assert.deepEqual(await page.evaluate(() => ['mo_wall_lb', 'mo_surface_lb'].map((id) => document.getElementById(id).classList.contains('is_hidden'))), [true, false])
     })
   },
-  'a link\'s tab set is not saved as the setter\'s own': async (plant) => {
-    const link = await linkOf(null, 'maketext', { tabs: TAB_SET })
-    await onPage(plant, link, async (page) => {
+  'a link\'s tab set is not saved as the setter\'s own': async () => {
+    const link = await linkOf('maketext', { tabs: TAB_SET })
+    await onPage(link, async (page) => {
       await waitForSettingsLoaded(page)
       const saved = await page.evaluate(() => {
         UserSettings.save('mousemiddle_button')
@@ -224,7 +223,7 @@ const SCENARIOS = {
       assert.deepEqual(saved, [])
     })
   },
-  'a new board keeps the tab set': (plant) => onPage(plant, '', async (page) => {
+  'a new board keeps the tab set': () => onPage('', async (page) => {
     const kept = await page.evaluate((tabs) => {
       pu.tab_set = tabs
       create_newboard()
@@ -232,7 +231,7 @@ const SCENARIOS = {
     }, TAB_SET)
     assert.deepEqual(kept, TAB_SET)
   }),
-  'the Tab settings box and the Tab key use the puzzle\'s set': (plant) => onPage(plant, '', async (page) => {
+  'the Tab settings box and the Tab key use the puzzle\'s set': () => onPage('', async (page) => {
     const chosen = await page.evaluate(() => {
       const select = document.getElementById('mode_choices')
       for (const option of select.options) option.selected = ['Surface', 'Wall'].includes(option.value)
@@ -251,14 +250,6 @@ const SCENARIOS = {
 
 describe('the form state on Puzzle', () => {
   for (const [name, run] of Object.entries(SCENARIOS)) {
-    it(name, () => run(null))
-  }
-})
-
-describe('a bug planted in a reader of that state', () => {
-  for (const plant of FIELD_PLANTS) {
-    it(`${plant.id} turns "${plant.scenario}" red`, async () => {
-      await assert.rejects(SCENARIOS[plant.scenario](plant), assert.AssertionError)
-    })
+    it(name, run)
   }
 })

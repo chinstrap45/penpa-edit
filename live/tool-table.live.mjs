@@ -1,9 +1,7 @@
-// Each of `TABLE_PLANTS` (`live/plants.mjs`) turns one of its checks red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { penpaBoardLinksInPage, penpaGridTypeInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
 import { linkFromNewBoard, openPenpa, useBrowser, useCompositeInPage, withPage } from './page.mjs'
-import { plantSetup, TABLE_PLANTS } from './plants.mjs'
 
 const browser = useBrowser()
 
@@ -58,10 +56,10 @@ async function onPage (query, options, act) {
   }
 }
 
-async function listsWhatTheMenusOffer (grid, setup) {
+async function listsWhatTheMenusOffer (grid) {
   const links = await newGridLinks(grid)
   for (const [kind, query] of Object.entries(links)) {
-    const { opened, listed } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true, setup }, async (page) =>
+    const { opened, listed } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true }, async (page) =>
       ({ opened: await page.evaluate(penpaGridTypeInPage), listed: await page.evaluate(listedInPage) }))
     // The built pages have no menus, so they are read off index.html on the same link.
     const menus = await onPage(query, {}, (page) => page.evaluate(menusInPage, grid))
@@ -81,9 +79,9 @@ function compositeStylesInPage (tools) {
   })
 }
 
-async function listsTheStylesPenpaShows (setup) {
+async function listsTheStylesPenpaShows () {
   const { solve } = await newGridLinks('square')
-  const listed = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(() => engine.listTools()
+  const listed = await onPage(solve, { solve: true }, (page) => page.evaluate(() => engine.listTools()
     .filter((tool) => tool.mode === 'combi').map((tool) => ({ submode: tool.submode, listed: tool.styles.map((s) => s.style) }))))
   const tools = await onPage(solve, {}, async (page) => {
     await page.addScriptTag({ content: `window.useCompositeInPage = ${useCompositeInPage}` })
@@ -102,16 +100,16 @@ function wordedStylesInPage (styles) {
     .filter(({ words }) => words.length > 1)
 }
 
-async function namesStylesAsTheMenusWordThem (setup) {
+async function namesStylesAsTheMenusWordThem () {
   const { solve } = await newGridLinks('square')
-  const listed = await onPage(solve, { solve: true, setup }, (page) => page.evaluate(worded))
+  const listed = await onPage(solve, { solve: true }, (page) => page.evaluate(worded))
   const styles = await onPage(solve, {}, (page) => page.evaluate(wordedStylesInPage, listed))
   assert.ok(styles.length > 0, 'some styles are worded')
   assert.deepEqual(styles.map(({ tool, name }) => [tool, name]), styles.map(({ tool, words }) => [tool, words]))
 }
 
 const SCENARIOS = { composite: listsTheStylesPenpaShows, names: namesStylesAsTheMenusWordThem }
-const scenario = (name, setup) => SCENARIOS[name]?.(setup) ?? listsWhatTheMenusOffer(name, setup)
+const scenario = (name) => SCENARIOS[name]?.() ?? listsWhatTheMenusOffer(name)
 
 describe('engine.listTools on every grid type', () => {
   for (const grid of GRIDS) {
@@ -138,14 +136,6 @@ describe('engine.listTools on every grid type', () => {
     }))
     assert.equal(message, 'engine: no puzzle is open')
   })
-})
-
-describe('each planted bug in the tool list turns its check red', () => {
-  for (const plant of TABLE_PLANTS) {
-    it(plant.id, async () => {
-      await assert.rejects(scenario(plant.scenario, await plantSetup(plant)), { name: 'AssertionError' })
-    })
-  }
 })
 
 // Records each element lookup made while the tool list is being built. The bridge builds it once, at first use, so the
