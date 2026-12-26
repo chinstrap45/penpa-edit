@@ -22,6 +22,7 @@ function import_puzzlink (url) {
   } catch (e) {
     // decode_puzzlink has already swapped in the new board and resized the canvas
     pu = previous
+    Puzzle.host.handSettings(pu) // a setting changed while the other board was open (#1002)
     UserSettings.tab_settings = tab_settings
     pu.reset_frame()
     panel_pu.draw_panel()
