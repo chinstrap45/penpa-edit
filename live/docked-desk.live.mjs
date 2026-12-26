@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARDS, dockedFaults, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
+import { cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -145,6 +145,16 @@ describe('the docked desk', () => {
     await page.reload()
     await waitForDesk(page)
     assert.deepEqual(await readDesk(page), after)
+  })
+
+  it('measures the left column beside the right side\'s controls, whose room the Board does not give up', async () => {
+    const page = await open(LAPTOP)
+    await saveSetting(page, 'layout', undefined)
+    await saveSetting(page, 'closedCards', ['pins', 'mode'])
+    await page.reload()
+    await waitForDesk(page)
+    await readDesk(page)
+    assert.equal(await cellSize(page), 51)
   })
 
   it('measures a column the first time it shows, when its cards were closed on the first visit', async () => {

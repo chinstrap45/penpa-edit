@@ -463,7 +463,7 @@ describe('the Setter page\'s Saved puzzles', () => {
         return { x: x + width / 2, y: y + height / 2 }
       }
       const inNotice = (point) => page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.ui-saved-notice') !== null, point)
-      assert.deepEqual(await placeUnderHeader(page.getByRole('alert')), { gap: 0, offCentre: 0 }, 'just under the bar, centred')
+      assert.deepEqual(await placeUnderHeader(page.getByRole('alert')), { gap: 0, offCentre: 0 }, 'just under the header, centred')
       assert.equal(await inNotice(await centreOf(page.getByRole('alert'))), true, 'the notice is on top at its centre')
       const button = await centreOf(dismiss)
       assert.equal(await inNotice(button), true, 'and at its Dismiss button')

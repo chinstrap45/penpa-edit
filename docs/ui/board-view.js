@@ -567,7 +567,7 @@
     return { columns: keep(labels.columns, full.columns, range.col1, range.col2), rows: keep(labels.rows, full.rows, range.row1, range.row2) }
   }
 
-  // Only a point on the card's body counts: a zoomed board's hidden cells lie under the header, the bar and the other cards.
+  // Only a point on the card's body counts: a zoomed board's hidden cells lie under the header and the other cards.
   function cellAtPoint (x, y, target) {
     const axes = engine.getGridAxes()
     if (!axes || !(target instanceof Element) || !body.contains(target) || target.closest('.ui-grid-coordinate, .ui-gutter-band')) {

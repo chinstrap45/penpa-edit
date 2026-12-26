@@ -8,7 +8,6 @@ const browser = useBrowser()
 
 const SUDOKU = { mode: 'sudoku', submode: '1' }
 const LINE = { mode: 'line', submode: '1' }
-// Zoom out, Zoom in and Fit.
 const CLEAR = 'rgba(0, 0, 0, 0)'
 
 const THEMES = {

@@ -2,10 +2,8 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady } = window.uiKit
+  const { CHANGE_SIZE_TITLE, el, onDeskReady } = window.uiKit
   const { fitBoard } = window.boardView
-
-  const TITLE = 'Add or remove rows and columns'
 
   const SIDE_LABELS = {
     top: { add: 'Add a row above', remove: 'Remove the row above' },
@@ -33,7 +31,7 @@
     }
     const sideGroup = (side) => el('div', { class: `ui-size-side ui-size-${side}` }, [sideButton(side, -1, '\u2212'), sideButton(side, 1, '+')])
 
-    const dialog = el('wa-dialog', { label: TITLE }, [
+    const dialog = el('wa-dialog', { label: CHANGE_SIZE_TITLE }, [
       el('div', { class: 'ui-size-grid' }, [sideGroup('top'), sideGroup('left'), size, sideGroup('right'), sideGroup('bottom')]),
       status
     ])

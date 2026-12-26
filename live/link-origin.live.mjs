@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore } from './page.mjs'
+import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -149,7 +149,7 @@ describe('the Setter page\'s links', () => {
   const copyLinkOf = (page, name) => copied(page, () => shareDialog(page).getByRole('button', { name: `Copy ${name} link` }).click())
 
   async function written ({ context, page }) {
-    await barButton(page, 'Share').click()
+    await controlButton(page, 'Share').click()
     const own = await page.evaluate(() => engine.getLinks())
     const links = {}
     for (const name of LINKS) {
@@ -188,7 +188,7 @@ describe('the Setter page\'s links', () => {
     const setter = await openSetter(t, await editLinkOfNewBoard(browser(), { columns: SIDE }))
     await pickCell(setter.page, PICK)
     await settleTo(() => labelsOf(setter.page), LABELS, 'the setter\'s labels')
-    await barButton(setter.page, 'Share').click()
+    await controlButton(setter.page, 'Share').click()
     const solve = await copyLinkOf(setter.page, 'solve')
     const edit = await copyLinkOf(setter.page, 'edit')
 
@@ -200,7 +200,7 @@ describe('the Setter page\'s links', () => {
     const other = await openSetter(t, hashOf(edit))
     await settleTo(() => labelsOf(other.page), LABELS, 'the labels of the edit link')
     assert.deepEqual(await pickKeys(other.page), [])
-    await barButton(other.page, 'Share').click()
+    await controlButton(other.page, 'Share').click()
     assert.match(await copyLinkOf(other.page, 'edit'), new RegExp(`${O}$`), 'the link\'s origin is carried on')
   })
 })

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { settleTo } from './settle.mjs'
-import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSolvePage, barButton, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSolvePage, controlButton, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -24,7 +24,7 @@ async function welcomeShownAfterLoad (page) {
 }
 
 async function replayFromHelp (page) {
-  await barButton(page, 'Help').click()
+  await controlButton(page, 'Help').click()
   await page.locator('wa-dialog[label="Help"]').getByRole('button', { name: 'Show the welcome' }).click()
   await welcome(page).waitFor()
   await page.getByRole('dialog', { name: 'Help' }).waitFor({ state: 'hidden' })

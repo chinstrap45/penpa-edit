@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, barButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseMore, pressInView } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseMore, pressInView } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -568,7 +568,7 @@ async function openDeepTrial (options) {
 const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'View']
 const CORNER_TAB_ORDER = ['Cards', 'Help', 'Settings', 'More']
 
-function barButtonLookInPage (node) {
+function controlLookInPage (node) {
   const { parse } = window.__helpers()
   const base = node.shadowRoot.querySelector('[part~="base"]')
   const style = getComputedStyle(base)
@@ -605,19 +605,19 @@ describe('the header and corner buttons', () => {
       await addContrastHelpers(page)
       const hosts = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button:visible')
       for (const host of await hosts.all()) {
-        const { fill, edge } = await host.evaluate(barButtonLookInPage)
+        const { fill, edge } = await host.evaluate(controlLookInPage)
         assert.deepEqual([fill[3], edge], [0, 0], `${await host.textContent()}: fill and border alpha at rest`)
       }
-      const settings = barButton(page, 'Settings')
+      const settings = controlButton(page, 'Settings')
       await settings.hover()
-      await settleTo(async () => (await settings.evaluate(barButtonLookInPage)).fill, await paintOf(page, BAR_LIFT), 'the hover fill')
+      await settleTo(async () => (await settings.evaluate(controlLookInPage)).fill, await paintOf(page, BAR_LIFT), 'the hover fill')
 
-      const undo = barButton(page, 'Undo')
+      const undo = controlButton(page, 'Undo')
       await undo.hover({ force: true })
       // The fill starts to change a frame after the hover.
       await afterChange(page)
       await animationsDone(page)
-      const { fill, ink } = await undo.evaluate(barButtonLookInPage)
+      const { fill, ink } = await undo.evaluate(controlLookInPage)
       assert.equal(fill[3], 0, 'a disabled button gets no hover fill')
       assert.deepEqual(ink, await paintOf(page, FAINT_INK[theme]), 'its icon')
     })
@@ -628,7 +628,7 @@ describe('the header and corner buttons', () => {
       await setTheme(page, theme)
       await addContrastHelpers(page)
       for (const name of [...HEADER_TAB_ORDER, ...CORNER_TAB_ORDER]) {
-        await barButton(page, name).focus()
+        await controlButton(page, name).focus()
         await page.keyboard.press('Shift+Tab') // the ring shows for keyboard focus only
         await page.keyboard.press('Tab')
         await animationsDone(page)
@@ -836,7 +836,7 @@ describe('the corners and the card headers on a big screen', () => {
       const big = await open(UHD, theme)
       t.after(() => big.context.close())
       const trialSizes = async (page) => {
-        await barButton(page, 'Try').click()
+        await controlButton(page, 'Try').click()
         await page.locator('.ui-trial').waitFor()
         return page.evaluate(() => {
           const box = (node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }

@@ -31,7 +31,7 @@ describe('the keyboard on the solve page', () => {
   before(async () => { opened = await openSolve() })
   after(async () => { await opened?.context.close() })
 
-  it('Tab from a top-bar button moves focus on and leaves the pins alone; Tab from the board steps pins', async () => {
+  it('Tab from a header button moves focus on and leaves the pins alone; Tab from the board steps pins', async () => {
     const { page } = opened
     await clickCell(page, CELL)
     await page.getByRole('button', { name: 'Undo' }).focus()

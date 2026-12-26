@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, isReopened, onDeskReady, stepFocus } = window.uiKit
+  const { el, managePopover, onDeskReady, stepFocus } = window.uiKit
   const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, SIZE_HINT, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
@@ -86,10 +86,6 @@
     }
     menu.addEventListener('wa-show', () => {
       view.stayOpen()
-      // The popover has no way to name its dialog.
-      menu.dialog.ariaLabel = 'Board coordinates'
-      // Web Awesome focuses it once open. Set any earlier, the browser would focus it as the page loads, which a framed page logs as an error.
-      showOn.autofocus = true
       showMenu()
     })
 
@@ -213,27 +209,20 @@
       stepFocus(e, all, sideways ? all.indexOf(sideways) - all.indexOf(from) : vertical)
     })
 
-    // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.
-    split.addEventListener('focusout', (e) => {
-      if (e.relatedTarget && e.relatedTarget !== arrow && !menu.contains(e.relatedTarget)) {
-        menu.open = false
-      }
-    })
     document.addEventListener('pointerdown', (e) => {
       lastPressWasOnBoard = e.composedPath().some((node) => node.matches?.('.ui-card-board canvas'))
-      // Web Awesome waits for a click, which a right press or a drag never makes.
-      if (!split.contains(e.target)) {
-        menu.open = false
-      }
     }, true)
-    menu.addEventListener('wa-after-hide', () => {
-      if (isReopened(menu)) {
-        return
-      }
-      const here = document.activeElement
-      const lost = !here || here === document.body || split.contains(here)
-      if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
-        ;(view.isOpen() ? toggle : view.trigger).focus()
+    managePopover(menu, {
+      name: 'Board coordinates',
+      holder: split,
+      trigger: arrow,
+      first: showOn,
+      onClosed: () => {
+        const here = document.activeElement
+        const lost = !here || here === document.body || split.contains(here)
+        if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
+          ;(view.isOpen() ? toggle : view.trigger).focus()
+        }
       }
     })
 

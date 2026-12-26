@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, PAUSE_KEY, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
+  const { NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
@@ -36,16 +36,15 @@
 
   const divider = () => el('span', { class: 'ui-head-divider', 'aria-hidden': 'true' })
 
-  const SIZE_ITEM = 'Add or remove rows and columns'
   // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it.
-  const sizeItem = () => (engine.getSizeChanges().unavailable === null ? [SIZE_ITEM] : [])
+  const sizeItem = () => (engine.getSizeChanges().unavailable === null ? [CHANGE_SIZE_TITLE] : [])
 
   // The Setter page's menus and their items, in order.
   const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set']], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
 
   // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
   function setterMenus () {
-    const chosen = new Map([[SIZE_ITEM, () => window.changeSize.open()]])
+    const chosen = new Map([[CHANGE_SIZE_TITLE, () => window.changeSize.open()]])
     const menus = setterMenuItems()
     window.setterBar = {
       onChoose: (item, open) => {
@@ -308,14 +307,13 @@
     boardHead.left.append(undo.node, redo.node, divider(), tryButton.node)
     boardHead.middle.append(clock, pause.node)
     const actions = [
-      { label: 'Restart', icon: ICONS.restart, run: () => { restartDialog.open = true } },
+      { label: 'Restart', icon: ICONS.restart, changesBoard: true, run: () => { restartDialog.open = true } },
       { label: 'Copy replay link', icon: ICONS.link, run: copyReplay },
       { label: 'Set a puzzle', run: setPuzzle },
-      ...sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() })),
+      ...sizeItem().map((label) => ({ label, icon: ICONS.size, changesBoard: true, run: () => window.changeSize.open() })),
       { label: 'Penpa+', run: openInPenpa }
     ]
     const more = actionMenu(iconButton(ICONS.more, 'More', () => {}).node, actions, { class: 'ui-more', placement: 'bottom-end', distance: 4 })
-    const [restartItem] = more.items
     more.node.append(el('wa-divider'), answerCheck)
     // Beside the box the other files add to, so it stays last.
     corners.right.after(more.node)
@@ -344,7 +342,8 @@
       clock.classList.toggle('is-paused', covered)
       if (cover.hidden === covered) {
         cover.hidden = !covered
-        restartItem.disabled = covered
+        // A paused board takes no change.
+        actions.forEach(({ changesBoard }, i) => { more.items[i].disabled = Boolean(changesBoard) && covered })
         pausedOff.forEach((body) => body.toggleAttribute('inert', covered))
         renderHistory()
       }

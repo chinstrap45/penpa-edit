@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, chooseMore, moreItem } from './page.mjs'
+import { controlButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, chooseMore, moreItem } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
@@ -108,6 +108,18 @@ describe('Copy replay link', () => {
     assert.equal(await notice.isVisible(), false)
   })
 
+  it('leaves the focus on the link to copy by hand once the menu has closed', async (t) => {
+    const page = await openSolver(t)
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'))
+      // Past the timeouts that hand the focus back to the board.
+      window.menuClosed = new Promise((resolve) => document.querySelector('.ui-more').addEventListener('wa-after-hide', () => setTimeout(resolve, 200), { once: true }))
+    })
+    await copyReplay(page)
+    await page.evaluate(() => window.menuClosed)
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Link to copy')
+  })
+
   it('says so when Penpa+ cannot encode the replay', async (t) => {
     const page = await openSolver(t)
     // Penpa+ writes its own failure into the link rather than throwing.
@@ -121,7 +133,7 @@ describe('Copy replay link', () => {
   it('is not on the Setter page', async (t) => {
     const { context, page } = await openPenpa(browser(), '', { edit: true })
     t.after(() => context.close())
-    await barButton(page, 'Share').waitFor()
+    await controlButton(page, 'Share').waitFor()
 
     assert.equal(await moreItem(page, 'Copy replay link').count(), 0)
   })

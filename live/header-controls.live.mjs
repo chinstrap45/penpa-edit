@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  barButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, LONG_RULES_PUZZLE, moreItem,
+  controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
   openCardsMenu, openMore, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
-import { assertNear, outside, overlapping, readHeaderInPage, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear, dragColumnBar, FAR_PX, outside, overlapping, readHeaderInPage, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -35,34 +35,28 @@ describe('the page\'s controls', () => {
 
   const PAGES = { 'solve page': openSolve, 'Setter page': openSetter }
 
-  // Each holder's shown controls, left to right.
-  const placesInPage = () => {
-    const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
-    const inside = (selector) => [...document.querySelectorAll(`${selector} :is(wa-button, .ui-layer, .ui-timer, .ui-head-divider)`)]
-      .filter((node) => !node.closest('.ui-view-panel') && node.getBoundingClientRect().width > 0)
-      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-      .map((node) => node.matches('.ui-head-divider') ? '|' : nameOf(node))
-    return {
-      topLeft: inside('.ui-corner-left'),
-      boardLeft: inside('.ui-board-left'),
-      boardMiddle: inside('.ui-board-middle'),
-      boardRight: inside('.ui-board-right'),
-      topRight: inside('.ui-corner-right')
-    }
+  // Each part's shown controls, left to right.
+  async function placesOf (page) {
+    const controls = (await page.evaluate(readHeaderInPage)).sort((a, b) => a.x - b.x)
+    const inside = (part) => controls.filter((control) => control.part === part).map(({ name }) => name)
+    return { topLeft: inside('corner-left'), boardLeft: inside('board-left'), boardMiddle: inside('board-middle'), boardRight: inside('board-right'), topRight: inside('corner-right') }
   }
+
+  const divider = (page) => page.locator('.ui-board-left > .ui-head-divider')
 
   const viewControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
     .map((node) => node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+/, '')))
 
   it('are where they belong on the solve page, the rest in View and "⋯"', async () => {
     const page = await openSolve()
-    assert.deepEqual(await page.evaluate(placesInPage), {
+    assert.deepEqual(await placesOf(page), {
       topLeft: [],
-      boardLeft: ['Undo', 'Redo', '|', 'Try'],
+      boardLeft: ['Undo', 'Redo', 'Try'],
       boardMiddle: ['clock', 'Pause'],
-      boardRight: ['View'],
+      boardRight: ['ZSurface', 'View'],
       topRight: ['Cards', 'Help', 'Settings', 'More']
     })
+    assert.equal(await divider(page).isVisible(), true)
     assert.deepEqual(await viewControls(page), ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates'])
     await openMore(page)
     const menu = page.locator('.ui-more')
@@ -73,13 +67,14 @@ describe('the page\'s controls', () => {
 
   it('are where they belong on the Setter page', async () => {
     const page = await openSetter()
-    assert.deepEqual(await page.evaluate(placesInPage), {
+    assert.deepEqual(await placesOf(page), {
       topLeft: ['Puzzle', 'Grid'],
-      boardLeft: ['Undo', 'Redo', '|', 'Problem', 'Solution'],
+      boardLeft: ['Undo', 'Redo', 'ProblemSolution'],
       boardMiddle: [],
-      boardRight: ['View'],
+      boardRight: ['Surface', 'View'],
       topRight: ['Test solve', 'Share', 'Cards', 'Help', 'Settings']
     })
+    assert.equal(await divider(page).isVisible(), true)
     assert.deepEqual(await viewControls(page), ['Zoom out', 'Zoom in', 'Fit', 'Show Solution', 'Board coordinates'])
     await chooseSetterItem(page, 'Add or remove rows and columns')
     await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
@@ -109,7 +104,7 @@ describe('the page\'s controls', () => {
         await page.evaluate(fillHeaderInPage)
         await assertHeaderFits(page, 'the longest tool name')
         await openView(page)
-        await barButton(page, 'View').page().getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+        await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
         await page.getByRole('button', { name: 'Pick', exact: true }).click()
         const prompt = page.locator('.ui-pick-line')
         await prompt.waitFor()
@@ -130,6 +125,14 @@ describe('the page\'s controls', () => {
       assert.equal(await cellSize(page), cellPx)
     })
   }
+
+  it('keep Undo, Redo, Try, the clock, Pause and View clear of one another in a Board dragged to its least width', async () => {
+    const page = await openSolve()
+    await dragColumnBar(page, 'right', -FAR_PX)
+    await page.evaluate(fillHeaderInPage)
+    assert.deepEqual(await placesOf(page), { topLeft: [], boardLeft: ['Undo', 'Redo', 'Try'], boardMiddle: ['clock', 'Pause'], boardRight: ['View'], topRight: ['Cards', 'Help', 'Settings', 'More'] })
+    await assertHeaderFits(page, 'the least width')
+  })
 
   it('keep the clock still as the tool changes, in the middle of a wide Board and left of it on a narrow one', async () => {
     const page = await openSolve({ viewport: WIDE })
@@ -155,7 +158,7 @@ describe('the page\'s controls', () => {
   it('open View by keyboard, keep it open while − and + are pressed, move in it by the arrows, and close it with one Escape', async () => {
     const page = await openSolve()
     const before = await cellSize(page)
-    await barButton(page, 'View').focus()
+    await controlButton(page, 'View').focus()
     await page.keyboard.press('Enter')
     await settleTo(() => focusedName(page), 'Zoom out')
     await page.keyboard.press('ArrowRight')
@@ -189,13 +192,35 @@ describe('the page\'s controls', () => {
   it('close View when the focus leaves it by Tab', async () => {
     const page = await openSolve()
     await openView(page)
-    await tabTo(page, barButton(page, 'Cards'))
+    await tabTo(page, controlButton(page, 'Cards'))
     await settleTo(() => viewIsOpen(page), false)
+  })
+
+  it('close View on a right press outside it, before the button is let go', async () => {
+    const page = await openSolve()
+    await openView(page)
+    const mouseCard = await page.getByRole('region', { name: 'Mouse' }).boundingBox()
+    await page.mouse.move(mouseCard.x + mouseCard.width / 2, mouseCard.y + mouseCard.height / 2)
+    await page.mouse.down({ button: 'right' })
+    assert.equal(await viewIsOpen(page), false)
+    await page.mouse.up({ button: 'right' })
+  })
+
+  it('show View opened again while it is still hiding', async () => {
+    const page = await openSolve()
+    await openView(page)
+    await page.locator('.ui-view-menu').evaluate((node) => {
+      node.addEventListener('wa-hide', () => setTimeout(() => { node.open = true }), { once: true })
+      window.hideEnded = new Promise((resolve) => node.addEventListener('wa-after-hide', () => setTimeout(resolve), { once: true }))
+      node.open = false
+    })
+    await page.evaluate(() => window.hideEnded)
+    assert.equal(await page.getByRole('button', { name: 'Zoom in' }).isVisible(), true)
   })
 
   it('open "⋯" by keyboard, move in it by the arrows, and close it with one Escape', async () => {
     const page = await openSolve()
-    await barButton(page, 'More').focus()
+    await controlButton(page, 'More').focus()
     await page.keyboard.press('Enter')
     await settleTo(() => focusedName(page), 'Restart')
     await page.keyboard.press('ArrowDown')
@@ -217,17 +242,17 @@ describe('the page\'s controls', () => {
     await cardsMenuItem(page, 'Mode').click()
     await page.keyboard.press('Escape')
     await page.getByRole('region', { name: 'Mode' }).waitFor()
-    await barButton(page, 'Puzzle').click()
+    await controlButton(page, 'Puzzle').click()
     await setterMenuItem(page, 'New grid').waitFor()
   })
 
   it('leave the pause cover under the Board card\'s header, whose Resume still works', async () => {
     const page = await openSolve()
-    await barButton(page, 'Pause').click()
+    await controlButton(page, 'Pause').click()
     const gap = await page.getByRole('region', { name: 'Paused' }).evaluate((cover) =>
       cover.getBoundingClientRect().top - cover.closest('.ui-card').querySelector('.ui-head').getBoundingClientRect().bottom)
     assertNear(gap, 0, 'the gap between the header and the cover')
-    await barButton(page, 'Resume').click()
+    await controlButton(page, 'Resume').click()
     await page.getByRole('region', { name: 'Paused' }).waitFor({ state: 'hidden' })
   })
 })
@@ -301,6 +326,17 @@ describe('the Rules card\'s header', () => {
     assert.equal(await card(page).locator('.ui-body').isVisible(), false)
     assert.equal(await fold(page).count(), 0)
     assert.equal(await card(page).getByRole('button', { name: 'Bigger rules text' }).count(), 0)
+    // The fold is every puzzle's, so one saved here would hide the next one's rules.
+    await page.getByRole('heading', { level: 1 }).dblclick()
+    await loadLink(page, await linkFromNewBoard(browser(), puzzleSolveLinkInPage, TITLED))
+    await fold(page).waitFor()
+  })
+
+  it('does not fold on a double-click of a text size button', async () => {
+    const page = await open()
+    await card(page).getByRole('button', { name: 'Bigger rules text' }).dblclick()
+    assert.equal(await fold(page).count(), 1)
+    assert.equal(await card(page).locator('.ui-body').isVisible(), true)
   })
 
   it('says "Rules" with neither a title nor rules', async () => {

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
-import { barButton, cellSize, hoverUntilTooltip, openView, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
+import { controlButton, cellSize, hoverUntilTooltip, openView, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { linkFor } from './sweep-cases.mjs'
@@ -60,7 +60,7 @@ describe('the header and corner buttons on a laptop screen', () => {
   it('shows each button\'s label on hover, with its shortcut, and the current one after it changes', async () => {
     const page = await open(LONG_RULES_PUZZLE, LAPTOPS[1])
     const hoverLabel = async (name, label) => {
-      const target = ['Keep', 'Discard', 'Keep all', 'Discard all'].includes(name) ? page.getByRole('button', { name, exact: true }) : barButton(page, name)
+      const target = ['Keep', 'Discard', 'Keep all', 'Discard all'].includes(name) ? page.getByRole('button', { name, exact: true }) : controlButton(page, name)
       await hoverUntilTooltip(page, () => target.hover())
       return settle(() => shownTooltips(page), [label])
     }
@@ -80,8 +80,8 @@ describe('the header and corner buttons on a laptop screen', () => {
     }
     // Two trials on, so the strip's buttons that show only during one are there to hover. The strip's menu is left out: this
     // Board card is wide enough for both "all" buttons.
-    await barButton(page, 'Try').click()
-    await barButton(page, 'Try').click()
+    await controlButton(page, 'Try').click()
+    await controlButton(page, 'Try').click()
     await page.mouse.move(0, 0)
     const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-board-middle, .ui-trial) wa-button:visible')
     const names = await buttons.evaluateAll((hosts) => hosts.map((host) => host.querySelector('.ui-sr-only')?.textContent ?? host.textContent.trim()))
@@ -90,7 +90,7 @@ describe('the header and corner buttons on a laptop screen', () => {
     for (const [name, label] of Object.entries(want)) {
       assert.deepEqual(await hoverLabel(name, label), [label], `hovering ${name}`)
     }
-    await barButton(page, 'Pause').click()
+    await controlButton(page, 'Pause').click()
     // The pointer is still on the button after the click, so the next hover starts off it.
     await page.mouse.move(0, 0)
     assert.deepEqual(await hoverLabel('Resume', 'Resume F4'), ['Resume F4'])
@@ -229,7 +229,7 @@ describe('the desk on a laptop screen', () => {
         assert.equal(text, want[0], 'the label names the Composite tool')
         assert.equal(read.overflowY.Board, 0, `${text}: the board body does not scroll`)
         assert.equal((await label.boundingBox()).height, oneLine, `${text}: the label stays one line`)
-        const view = await barButton(page, 'View').boundingBox()
+        const view = await controlButton(page, 'View').boundingBox()
         const box = await label.boundingBox()
         assert.equal(box.x + box.width <= view.x + SLACK_PX, true, `${text}: the label ends before View`)
         assert.equal(await label.getAttribute('title'), want[1], `${text}: the full name is its tooltip`)

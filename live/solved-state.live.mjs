@@ -229,7 +229,7 @@ describe('a shared link to a solved board', () => {
 })
 
 describe('a paused board', () => {
-  it('disables Restart, the pins, Mode and Recent; the cover\'s Resume button resumes', async (t) => {
+  it('disables Restart, the change of the grid\'s size, the pins, Mode and Recent; the cover\'s Resume button resumes', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await clickCell(page, DIGIT_CELL)
@@ -239,6 +239,7 @@ describe('a paused board', () => {
     const isDisabled = (name) => moreItem(page, name).evaluate((item) => item.disabled)
     await openMore(page)
     await settleTo(() => isDisabled('Restart'), true, 'Restart is disabled')
+    assert.equal(await isDisabled('Add or remove rows and columns'), true, 'so is a change of the covered grid')
     assert.equal(await isDisabled('Penpa+'), false, 'Penpa+ works')
     await page.keyboard.press('Escape')
     for (const card of ['Pinned', 'Mode', 'Recent']) {
@@ -249,6 +250,7 @@ describe('a paused board', () => {
     assert.equal((await timer(page)).paused, false, 'the clock runs')
     await openMore(page)
     assert.equal(await isDisabled('Restart'), false, 'Restart works again')
+    assert.equal(await isDisabled('Add or remove rows and columns'), false, 'and the change of the grid')
     assert.equal(await cardIsInert(page, 'Mode'), false, 'and so does Mode')
   })
 })

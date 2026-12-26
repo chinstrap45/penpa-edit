@@ -174,7 +174,7 @@ export async function moveCard (page, name, where, target) {
   await page.mouse.up()
 }
 
-// The controls of the Board card's header and of the corners, each with the box that must hold it.
+// The controls of the Board card's header and of the corners, each with the part it is in and the box that must hold it.
 export function readHeaderInPage () {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
   const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
@@ -182,7 +182,7 @@ export function readHeaderInPage () {
   const holders = [document.querySelector('.ui-card-board > .ui-head'), ...document.querySelectorAll('.ui-corner')]
   return holders.flatMap((holder) => [...holder.querySelectorAll(CONTROLS)]
     .filter((node) => !node.closest('.ui-view-panel') && node.getBoundingClientRect().width > 0)
-    .map((node) => ({ name: nameOf(node), ...rect(node), holder: rect(holder) })))
+    .map((node) => ({ name: nameOf(node), part: node.closest('[class^="ui-board-"]:not(.ui-board-tool), .ui-corner').className.match(/(board|corner)-\w+/)[0], ...rect(node), holder: rect(holder) })))
 }
 
 export const overlapping = (items) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))

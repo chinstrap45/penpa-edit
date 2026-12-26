@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, barButton, chooseSetterItem, setterMenuItem } from './page.mjs'
+import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, controlButton, chooseSetterItem, setterMenuItem } from './page.mjs'
 import { outside, overlapping, readHeaderInPage, steady } from './desk-layout.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
@@ -169,12 +169,12 @@ describe('the Setter page\'s controls', () => {
   it('are all inside their places in a 1024x768 window', async () => {
     const read = await steady(page, readHeaderInPage)
     assert.deepEqual([overlapping(read), outside(read)], [[], []])
-    assert.equal(await barButton(page, 'Share').getAttribute('variant'), 'brand')
+    assert.equal(await controlButton(page, 'Share').getAttribute('variant'), 'brand')
   })
 
   for (const [menu, items] of Object.entries(MENUS)) {
     it(`lists ${items.map(([item]) => item).join(', ')} under ${menu}, each opening its dialog`, async () => {
-      await barButton(page, menu).click()
+      await controlButton(page, menu).click()
       assert.deepEqual(await page.locator('.ui-corner-left wa-dropdown[open] wa-dropdown-item').allTextContents(), items.map(([item]) => item))
       await page.keyboard.press('Escape')
       await setterMenuItem(page, items[0][0]).waitFor({ state: 'hidden' })
@@ -209,7 +209,7 @@ describe('the Setter page\'s dialog footers', () => {
     [item('Background'), 'ui-background', ['Close', 'Remove image']],
     [item('Tab set'), 'ui-tab-set', ['Close', 'Untick all']],
     [item('Transform'), 'ui-transform', ['Close']],
-    [(p) => barButton(p, 'Share').click(), 'ui-share', ['Close', 'Test solve']]
+    [(p) => controlButton(p, 'Share').click(), 'ui-share', ['Close', 'Test solve']]
   ]
   for (const [open, name, order] of DIALOGS) {
     it(`has Close on the left: ${name}`, async () => {

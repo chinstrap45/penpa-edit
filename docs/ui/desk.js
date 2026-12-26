@@ -480,7 +480,7 @@
       return { from, least: Math.min(from, leastHeight(id)), most: from + give }
     }
 
-    // A reading card under the bar that is drawn short of its text keeps its height too, or the room the bottom card gives would go to it.
+    // A reading card above the bottom one that is drawn short of its text keeps its height too, or the room the bottom card gives would go to it.
     function grabCardBar (id) {
       const side = sideOf(id)
       const { from, least, most } = cardRange(id)

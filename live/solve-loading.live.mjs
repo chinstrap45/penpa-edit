@@ -72,13 +72,13 @@ const UI_SCRIPT_REQUEST = /\/ui\/.*\.js(\?|$)/
 const bridgeRanInPage = () => window.engine && window.framesLooked > 2
 
 // `how` is `watchedContext`'s.
-async function openHeld (t, query, how, { holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
+async function openHeld (t, query, how, { file = 'solve.html', holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
   const context = await watchedContext(t, how)
   const held = []
   let holding = true
   await context.route(holds, (route) => holding ? held.push(route) : route.fallback())
   const { page, errors } = await pageWithErrors(context)
-  await page.goto(`${PENPA_ORIGIN}/solve.html${query}`, { waitUntil: 'commit' })
+  await page.goto(`${PENPA_ORIGIN}/${file}${query}`, { waitUntil: 'commit' })
   await page.waitForFunction(ready)
   const release = async () => {
     holding = false
@@ -407,6 +407,20 @@ async function contrasts (page) {
   const nodes = [heading(page), page.getByText('Reload to try again'), reload(page), toPenpa(page)]
   return Promise.all(nodes.map(textRatio))
 }
+
+describe('edit.html while it loads', () => {
+  it('draws the outline of a new grid\'s Rules header where the header then lands', async (t) => {
+    const { page, release } = await openHeld(t, '', { colorScheme: 'light' }, { file: 'edit.html' })
+    const outline = (await page.evaluate(loadingLookInPage)).cards.find(([name]) => name === 'rules')[1]
+    await release()
+    const rules = page.getByRole('region', { name: 'Rules', exact: true })
+    await rules.waitFor()
+    await settleTo(async () => {
+      const { y, height } = await rules.boundingBox()
+      return Math.abs(y - outline[1]) + Math.abs(height - outline[3]) <= SKELETON_SLACK_PX
+    }, true, `the outline ${outline}`)
+  })
+})
 
 describe('edit.html when the desk cannot be built', () => {
   it('says to open the puzzle on the Penpa+ page, not to solve it', async (t) => {

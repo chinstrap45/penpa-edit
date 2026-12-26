@@ -7,6 +7,8 @@
   const CUT_SLACK_PX = 0.01
   // Pauses the clock and, on a paused board, the one key that resumes it.
   const PAUSE_KEY = 'F4'
+  // The dialog's heading and the menu item that opens it.
+  const CHANGE_SIZE_TITLE = 'Add or remove rows and columns'
   const NOTICE_VISIBLE_MS = 8000
 
   function el (tag, attrs = {}, children = []) {
@@ -141,14 +143,42 @@
     controls[(from + step + controls.length) % controls.length].focus()
   }
 
-  // Whether a popover was opened again while it was hiding. The end of Web Awesome 3.16's hide took down what that open put up, on these
-  // two parts of its own, so they are put back as its open sets them.
-  function isReopened (popover) {
-    if (popover.open) {
-      popover.popup.active = true
-      popover.dialog.setAttribute('open', '')
-    }
-    return popover.open
+  // What a Web Awesome popover leaves to its page. `holder` contains it and its `trigger`; `first` takes the focus as it opens. `onClosed`
+  // runs once it has closed.
+  function managePopover (popover, { name, holder, trigger, first, onClosed = () => {} }) {
+    popover.addEventListener('wa-show', (e) => {
+      if (e.target === popover) {
+        // The popover has no way to name its dialog.
+        popover.dialog.ariaLabel = name
+        // Set any earlier, the browser would focus it as the page loads, which a framed page logs as an error.
+        first.autofocus = true
+      }
+    })
+    popover.addEventListener('wa-after-hide', (e) => {
+      if (e.target !== popover) {
+        return
+      }
+      if (popover.open) {
+        // Opened again while it was hiding. The end of Web Awesome 3.16's hide took down what that open put up, on these two parts of its
+        // own, so they are put back as its open sets them.
+        popover.popup.active = true
+        popover.dialog.setAttribute('open', '')
+      } else {
+        onClosed()
+      }
+    })
+    // A focus moved outside closes it, not a blur to the page, which the release of a button or a slider is.
+    holder.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && !trigger.contains(e.relatedTarget) && !popover.contains(e.relatedTarget)) {
+        popover.open = false
+      }
+    })
+    // Web Awesome waits for a click, which a right press or a drag never makes.
+    document.addEventListener('pointerdown', (e) => {
+      if (!holder.contains(e.target)) {
+        popover.open = false
+      }
+    }, true)
   }
 
   function dialog ({ label, className, children, buttons = [] }) {
@@ -205,7 +235,7 @@
   // A link the browser would not copy, in a row with `beside`, to copy by hand. The field is selected once it is on the page.
   function copyByHand (link, ...beside) {
     const field = el('input', { type: 'text', readonly: '', class: 'ui-copy-field', 'aria-label': 'Link to copy', value: link })
-    // A mouse click on a bar button hands the keyboard back to the board in a timeout, asked for after a refused copy can
+    // A mouse click on a header or corner button hands the keyboard back to the board in a timeout, asked for after a refused copy can
     // already have answered, so this waits two.
     setTimeout(() => setTimeout(() => {
       field.focus()
@@ -404,5 +434,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, stepFocus, isReopened, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

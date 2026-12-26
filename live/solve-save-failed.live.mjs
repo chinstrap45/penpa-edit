@@ -63,7 +63,7 @@ describe('a failed solve-page autosave', () => {
     await page.locator('.ui-copy-notice').waitFor()
   }
 
-  it('sits just under the bar, centred, when it is the only notice', async (t) => {
+  it('sits just under the header, centred, when it is the only notice', async (t) => {
     const page = await open(t, 'QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()

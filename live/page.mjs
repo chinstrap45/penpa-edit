@@ -199,7 +199,7 @@ export function shadeInPage (cell) {
 
 // The `wa-button` of the corners and the Board card's header named `name` to screen readers. Not a role locator, which finds the native button inside its
 // shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
-export const barButton = (page, name) => {
+export const controlButton = (page, name) => {
   const buttons = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button')
   const hasText = new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`)
   // An icon with text in it adds that text to the button's own, so an icon button is also found by its name span.
@@ -220,7 +220,7 @@ export async function chooseSetterItem (page, item) {
 export const moreItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
 export async function openMore (page) {
-  await barButton(page, 'More').click()
+  await controlButton(page, 'More').click()
   await moreItem(page, 'Restart').waitFor()
 }
 
@@ -238,7 +238,7 @@ async function setView (page, open) {
   await menu.evaluate((node, type) => {
     window.viewSettled = new Promise((resolve) => node.addEventListener(type, (e) => { if (e.target === node) resolve() }))
   }, open ? 'wa-after-show' : 'wa-after-hide')
-  await barButton(page, 'View').click()
+  await controlButton(page, 'View').click()
   await page.evaluate(() => window.viewSettled)
 }
 export const openView = (page) => setView(page, true)
