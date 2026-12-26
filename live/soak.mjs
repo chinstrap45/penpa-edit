@@ -1,24 +1,28 @@
 // `npm run soak [-- --actions <n>]`: works `solve.html`, then the Setter page, for a long scripted session on a made-up
 // blank 15x15 board and fails when the page got slower or its save kept growing (#979; the slowdown it guards against is
 // research/solve-session-slowdown-2026-12.md). The session is seeded, so every run types the same one. Every EVERY actions
-// it samples, after a forced GC, and prints one line. The last sample of each page is judged against its first, as a
-// ratio (MARGINS): no absolute millisecond is judged, since it moves with the machine's load. Run nightly
-// (`.github/workflows/soak-nightly.yml`), and in no PR's set.
+// it samples, after a forced GC, and prints one line. The end of each page's session, the median of its last END_SAMPLES
+// samples so that one slow moment of the machine does not fail it, is judged against its first sample, as a ratio
+// (MARGINS): no absolute millisecond is judged, since it moves with the machine's load.
+/* global HISTORY_LAYERS -- progress_autosave.js defines it in the page */
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
+import { random } from './fuzz.mjs'
 import { DESK_SIZE, linkFromNewBoard, listedTools, newBoardSolveLinkInPage, openPenpa, takePageErrors, useTool, waitForDesk } from './page.mjs'
-import { clickCell, linkHash, pointPixel } from './replay.mjs'
+import { cellPixel, clickCell } from './replay.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
+import { median } from './time-solve.mjs'
 
-// How many times its start a measurement may end at. Set from two runs of this driver over 3100 actions on 2026-12-25, on
-// the shared box at a load of 23-28, one with the autosave of before #978 and one with the fixed one:
-// - saveMs: before, 3.9 times on solve.html (2.2 to 8.6 ms) and 2.7 on the Setter page; after, 1.3 and 2.2 (the Setter
-//   page's link fills with the board, then stops).
-// - saveKB: before, 25 times on both pages; after, 3.0 and 4.1 (the history's head holds up to one unfilled block a stack).
-// - keyMs: before, 1.6 times; after, 1.5 at most. One sample of the fixed page read 3.6 times its start on the loaded box,
-//   so this margin is the one a busy machine would trip.
+// How many times its start a measurement may end at. Set from runs of this driver over 3100 actions on 2026-12-25, on the
+// shared box at a load of 23-28, one with the autosave of before #978 and one with the fixed one:
+// - saveMs: before, 3.9 times on solve.html (2.2 to 8.6 ms) and 2.6 on the Setter page; after, 1.3 and 1.9 (the Setter
+//   page's link fills with the board, then stops). The start is a few milliseconds, so this ratio moves between runs.
+// - saveKB: before, 21 times on both pages; after, 2.7 and 3.5 (the history's head holds up to one unfilled block a
+//   stack). The steadiest sign of a save that grows with the history.
+// - keyMs: before, 1.6 times; after, 1.5 at most. One sample of the fixed page read 3.6 times its start on the loaded box.
 // - heapMB, nodes, listeners: 1.2, 1 and 1 times in both; the history in memory grows with the session.
-export const MARGINS = { keyMs: 2, saveMs: 3, saveKB: 6, heapMB: 1.5, nodes: 1.2, listeners: 1.2 }
+export const MARGINS = { keyMs: 2, saveMs: 2.5, saveKB: 6, heapMB: 1.5, nodes: 1.2, listeners: 1.2 }
 
 const ACTIONS = 3100
 const FIRST = 100
@@ -30,6 +34,7 @@ const QUIET_MS = 200
 // The cell the sampled presses type in, which the session leaves alone.
 const PROBE = 112
 const PRESSES = 5
+const END_SAMPLES = 3
 
 // The mix of research/solve-session-slowdown-2026-12.md, in percent.
 const MIX = [['digit', 40], ['backspace', 10], ['drag', 15], ['shade', 7], ['undo', 10], ['redo', 5], ['tool', 13]]
@@ -40,17 +45,18 @@ const PROBE_TOOL = { mode: 'sudoku', submode: '1' }
 const DIGIT_TOOLS = [NUMBER, PROBE_TOOL, { mode: 'sudoku', submode: '2' }, { mode: 'sudoku', submode: '3' }]
 const LINE = { mode: 'line', submode: '1' }
 
-export function crossedMargins (samples, margins = MARGINS) {
+export function crossedMargins (samples) {
   if (samples.length < 2) throw new Error(`a margin check needs two samples or more, got ${samples.length}`)
-  const [first] = samples
-  const last = samples.at(-1)
-  return Object.entries(margins).flatMap(([name, margin]) => {
-    for (const { actions, [name]: value } of [first, last]) {
+  const [first, ...rest] = samples
+  const end = rest.slice(-END_SAMPLES)
+  return Object.entries(MARGINS).flatMap(([name, margin]) => {
+    for (const { actions, [name]: value } of [first, ...end]) {
       if (!(Number.isFinite(value) && value > 0)) throw new Error(`the sample at ${actions} actions has no ${name}: ${value}`)
     }
-    const ratio = last[name] / first[name]
+    const last = median(end.map((s) => s[name]))
+    const ratio = last / first[name]
     return ratio > margin
-      ? [`${name}: ${round(first[name])} at ${first.actions} actions, ${round(last[name])} at ${last.actions}, ${round(ratio)} times (margin ${margin})`]
+      ? [`${name}: ${round(first[name])} at ${first.actions} actions, ${round(last)} at the end, ${round(ratio)} times (margin ${margin})`]
       : []
   })
 }
@@ -61,31 +67,16 @@ export function sampleLine (page, { actions, ...measured }) {
   return `${page} ${actions} actions: ${Object.entries(measured).map(([name, value]) => `${name} ${round(value)}`).join(', ')}`
 }
 
-const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1]
-
-// mulberry32
-function seeded (seed) {
-  return () => {
-    seed = (seed + 0x6D2B79F5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-// Runs in the page once its puzzle has loaded: counts the writes in flight, keeps what a sampled press writes, and times
-// that press. A save runs in a timer's task of its own, after the press is drawn, so each timer's start is noted: a save's
-// time is from the start of its task to the end of its first write, the puzzle's history. The key listener is on the
-// window, so it runs after the page's own on the document.
+// Runs in the page once its puzzle has loaded. A save runs in a timer's task of its own, after the press is drawn, so
+// each timer's start is noted: a save's time is from the start of its task to the end of its first write, the puzzle's
+// history. The key listener is on the window, so it runs after the page's own on the document.
 function watchInPage () {
   const soak = window.soak = { pending: 0, ended: 0, recording: false, writes: [], start: 0, painted: 0, task: 0, saveStart: 0, saved: 0 }
   const timer = window.setTimeout.bind(window)
-  window.setTimeout = (run, ms, ...args) => timer(typeof run !== 'function'
-    ? run
-    : (...given) => {
-        soak.task = performance.now()
-        return run(...given)
-      }, ms, ...args)
+  window.setTimeout = (run, ms, ...args) => timer((...given) => {
+    soak.task = performance.now()
+    return run(...given)
+  }, ms, ...args)
   const set = localforage.setItem.bind(localforage)
   localforage.setItem = (key, value, ...rest) => {
     soak.pending++
@@ -107,7 +98,6 @@ function watchInPage () {
 
 const atRest = (page) => page.waitForFunction((quiet) => window.soak.pending === 0 && performance.now() - window.soak.ended > quiet, QUIET_MS)
 
-// One digit typed in the probe cell: the time to the frame showing it, its save's time and what the save wrote.
 async function press (page, digit) {
   await atRest(page)
   await page.evaluate(() => { Object.assign(window.soak, { recording: true, writes: [], painted: 0, ended: 0, saveStart: 0, saved: 0 }) })
@@ -135,7 +125,7 @@ async function sample (page, cdp, actions) {
   const stored = await page.evaluate(async () => {
     let size = 0
     for (const key of await localforage.keys()) size += JSON.stringify(await localforage.getItem(key)).length
-    const entries = ['pu_q', 'pu_a'].flatMap((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a.length))
+    const entries = HISTORY_LAYERS.flatMap((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a.length))
     return { entries: entries.reduce((sum, n) => sum + n, 0), storedKB: size / 1024 }
   })
   await cdp.send('HeapProfiler.collectGarbage')
@@ -154,7 +144,7 @@ async function sample (page, cdp, actions) {
   }
 }
 
-// The session's actions, one call each. A digit or a shade picks its own tool first, as a solver does.
+// A digit or a shade picks its own tool first, as a solver does.
 function session (page, random, surface) {
   const below = (n) => Math.floor(random() * n)
   const pick = (list) => list[below(list.length)]
@@ -163,7 +153,8 @@ function session (page, random, surface) {
     return index === PROBE ? index + 1 : index
   }
   const typed = []
-  let tool = NUMBER
+  // None yet: the page opens on a tool of its own, so the first action picks one.
+  let tool
   const use = async (next) => {
     if (next === tool) return
     await useTool(page, next)
@@ -185,7 +176,8 @@ function session (page, random, surface) {
     async drag () {
       await use(LINE)
       const from = below(SIZE) * SIZE + below(SIZE - 3)
-      const [a, b] = await Promise.all([from, from + 1 + below(3)].map((at) => page.evaluate((i) => pu.centerlist[i], at).then((num) => pointPixel(page, num))))
+      const a = await cellPixel(page, from)
+      const b = await cellPixel(page, from + 1 + below(3))
       await page.mouse.move(a.x, a.y)
       await page.mouse.down()
       await page.mouse.move(b.x, b.y, { steps: 5 })
@@ -209,14 +201,13 @@ function session (page, random, surface) {
   return { act, sampled }
 }
 
-// The samples of one page's session: at FIRST actions, then every EVERY, and at the end.
 async function soak (name, { context, page }, total) {
   await waitForDesk(page)
   await page.evaluate(watchInPage)
   const cdp = await context.newCDPSession(page)
   await cdp.send('Performance.enable')
   const surface = (await listedTools(page)).find((tool) => tool.mode === 'surface')
-  const { act, sampled } = session(page, seeded(SEED), surface)
+  const { act, sampled } = session(page, random(SEED), surface)
   const samples = []
   for (let done = 1; done <= total; done++) {
     await act()
@@ -229,50 +220,49 @@ async function soak (name, { context, page }, total) {
   return samples
 }
 
+// Each page's puzzle is the same made-up blank board.
 const PAGES = {
   solve: async (browser) => {
     const link = await linkFromNewBoard(browser, newBoardSolveLinkInPage, { size: SIZE })
     return openPenpa(browser, link, { solve: true, served: true, contextOptions: DESK_SIZE })
   },
-  edit: async (browser) => {
-    const link = await linkFromNewBoard(browser, editLinkInPage, SIZE)
-    return openPenpa(browser, linkHash(link), { edit: true, served: true, contextOptions: DESK_SIZE })
-  }
+  edit: async (browser) => openPenpa(browser, await editLinkOfNewBoard(browser, { columns: SIZE }), { edit: true, served: true, contextOptions: DESK_SIZE })
 }
 
-// In a page: the edit link of a new blank board.
-function editLinkInPage (size) {
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
-  create_newboard()
-  return pu.maketext()
+// Judges each page's samples as its session ends, so a later page that fails to run loses no crossing. `pages` is
+// `{ name: () => samples }`. Returns the exit status.
+export async function judge (pages, print = console.log) {
+  let failed = false
+  for (const [name, sessionSamples] of Object.entries(pages)) {
+    for (const line of crossedMargins(await sessionSamples())) {
+      print(`crossed ${name} ${line}`)
+      failed = true
+    }
+  }
+  print(failed ? 'soak: failed' : 'soak: passed')
+  return failed ? 1 : 0
 }
 
 async function run (total) {
   // Frames as fast as the page can draw them, so a key's time is the work and not the wait for the next 60 Hz frame.
   const browser = await chromium.launch({ args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] })
-  const crossed = []
   try {
-    for (const [name, open] of Object.entries(PAGES)) {
+    return await judge(Object.fromEntries(Object.entries(PAGES).map(([name, open]) => [name, async () => {
       const opened = await open(browser)
       const samples = await soak(name, opened, total)
-      crossed.push(...crossedMargins(samples).map((line) => `${name} ${line}`))
       const errors = takePageErrors()
       if (errors.length) throw new Error(`the ${name} page raised errors:\n${errors.join('\n')}`)
       await opened.context.close()
-    }
+      return samples
+    }])))
   } finally {
     await browser.close()
   }
-  return crossed
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: { actions: { type: 'string', default: String(ACTIONS) } } })
   const total = Number(values.actions)
   if (!(Number.isInteger(total) && total > FIRST)) throw new Error(`--actions takes a count over ${FIRST}, not ${values.actions}`)
-  const crossed = await run(total)
-  for (const line of crossed) console.log(`crossed ${line}`)
-  console.log(crossed.length ? 'soak: failed' : 'soak: passed')
-  process.exitCode = crossed.length ? 1 : 0
+  process.exitCode = await run(total)
 }

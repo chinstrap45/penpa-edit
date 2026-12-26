@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-tests
       - run: npm run soak 2>&1 | tee "$RUNNER_TEMP/soak.log"
+        # A step cut off by its own limit fails, and files the issue; a job cut off by its limit is cancelled, and would not.
+        timeout-minutes: 45
         # `bash` sets pipefail, so the pipe to tee keeps the soak's exit status.
         shell: bash
       - if: failure()

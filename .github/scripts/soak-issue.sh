@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The nightly soak's report (`.github/workflows/soak-nightly.yml`): files one issue with the end of the soak's log, or
-# comments on the open one. A missing log means a step before the soak failed.
+# The nightly soak's report: files one issue with the end of the soak's log, or comments on the open one. A missing log means a step before the soak failed.
 # Usage: soak-issue.sh <log> <run-url>
 set -euo pipefail
 log=$1
