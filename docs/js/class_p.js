@@ -4507,20 +4507,20 @@ class Puzzle {
       // 上書き
       let number
       if (arrowdirection != undefined) {
-        this.record('number', this.cursol)
-        if (con.slice(-2) === '_' + arrowdirection) {
-          number = con.slice(0, -2)
-        } else if (con.slice(-2, -1) === '_') {
-          number = con.slice(0, -1) + arrowdirection
-        } else {
-          number = con + '_' + arrowdirection
-        }
+        this.editEntry('number', this.cursol, 0, () => {
+          if (con.slice(-2) === '_' + arrowdirection) {
+            number = con.slice(0, -2)
+          } else if (con.slice(-2, -1) === '_') {
+            number = con.slice(0, -1) + arrowdirection
+          } else {
+            number = con + '_' + arrowdirection
+          }
 
-        const edit_mode = this.mode[this.mode.qa].edit_mode
-        const submode = this.mode[this.mode.qa][edit_mode]
-        const orientation = submode[2] && submode[2] !== 'R' ? [submode[2]] : []
-        this[this.mode.qa].number[this.cursol] = [number, submode[1], '2', ...orientation]
-        this.record_replay('number', this.cursol)
+          const edit_mode = this.mode[this.mode.qa].edit_mode
+          const submode = this.mode[this.mode.qa][edit_mode]
+          const orientation = submode[2] && submode[2] !== 'R' ? [submode[2]] : []
+          this[this.mode.qa].number[this.cursol] = [number, submode[1], '2', ...orientation]
+        })
         this.drawing = false
         this.last = -1
         this.redraw()
@@ -5054,9 +5054,9 @@ class Puzzle {
       this.last = num
       return
     }
-    this.record(arr, -1)
-    this[this.mode.qa][arr].push([num])
-    this.record_replay(arr, -1)
+    this.editEntry(arr, -1, 0, () => {
+      this[this.mode.qa][arr].push([num])
+    })
     this.drawing = true
     this.last = num
   }
@@ -5105,9 +5105,9 @@ class Puzzle {
   re_specialup (num, arr) {
     if (this.special_edit && this.special_edit.pending) { // caneff: a bulb press that never moved is a click, so the plain press path clears it
       this.special_edit = null
-      this.record(arr, -1)
-      this[this.mode.qa][arr].push([this.last])
-      this.record_replay(arr, -1)
+      this.editEntry(arr, -1, 0, () => {
+        this[this.mode.qa][arr].push([this.last])
+      })
     }
     if (this.special_edit) {
       return
@@ -5130,12 +5130,12 @@ class Puzzle {
       this[this.mode.qa][arr].pop()
       for (let i = this[this.mode.qa][arr].length - 1; i >= 0; i--) {
         if (this[this.mode.qa][arr][i] && this[this.mode.qa][arr][i][0] === num) {
-          this.record(arr, i)
-          this[this.mode.qa][arr][i] = []
-          if (this.custom_colors_on) {
-            this[this.mode.qa + '_col'][arr][i] = []
-          }
-          this.record_replay(arr, i)
+          this.editEntry(arr, i, 0, () => {
+            this[this.mode.qa][arr][i] = []
+            if (this.custom_colors_on) {
+              this[this.mode.qa + '_col'][arr][i] = []
+            }
+          })
           break
         }
       }
@@ -5164,9 +5164,9 @@ class Puzzle {
     const arr = 'polygon'
     if (!this.drawing) {
       this.drawing = true
-      this.record(arr, -1)
-      this[this.mode.qa][arr].push([num, num])
-      this.record_replay(arr, -1)
+      this.editEntry(arr, -1, 0, () => {
+        this[this.mode.qa][arr].push([num, num])
+      })
     } else if (this.drawing) {
       if (num != this[this.mode.qa][arr].slice(-1)[0][0] && num != this[this.mode.qa][arr].slice(-1)[0][this[this.mode.qa][arr].slice(-1)[0].length - 2]) {
         this[this.mode.qa][arr].slice(-1)[0].push(num)
@@ -5255,8 +5255,7 @@ class Puzzle {
       }
     } else if (this.mouse_mode === 'up') {
       if (this.last != -1) {
-        this.record('move', [this.start_point, num])
-        this.record_replay('move', [this.start_point, num]) // caneff: before start_point is emptied (#1065)
+        this.editEntry('move', [this.start_point, num], 0, () => {}) // caneff: before start_point is emptied (#1065)
         this.drawing = false
         this.start_point = {}
         this.last = -1
@@ -5264,8 +5263,7 @@ class Puzzle {
       }
     } else if (this.mouse_mode === 'out') {
       if (this.drawing) {
-        this.record('move', [this.start_point, this.last])
-        this.record_replay('move', [this.start_point, this.last]) // caneff: the item stayed at the last cell on the board (#1065)
+        this.editEntry('move', [this.start_point, this.last], 0, () => {}) // caneff: the item stayed at the last cell on the board (#1065)
         this.drawing = false
         this.start_point = {}
         this.last = -1
