@@ -60,6 +60,12 @@ class Stack {
 
 const COPY_PROPS = ['number', 'symbol', 'surface', 'line', 'lineE']
 
+// caneff: the features kept as a list of cell lists, whose history entry names a place in the list and not a cell (#1065)
+const LIST_FEATURES = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe', 'killercages', 'polygon']
+
+// caneff: an exact surface answer entry is [cell, colour...]; links and saves hold the colours in the order they were pressed (#1065)
+const sortSolutionColours = (text) => typeof text !== 'string' ? text : text.replace(/\[(\d+),(\d+(?:,\d+)+)\]/g, (_, cell, colours) => `[${cell},${colours.split(',').sort((a, b) => a - b)}]`)
+
 // List of substitutions to make in the puzzle JSON data structure to compress/decompress
 // it. Strings like "grid" get substituted with a string like zG (no quotes). The
 // first entry is to escape every 'z' character in the puzzle data structure, so that
@@ -1087,16 +1093,18 @@ class Puzzle {
         this[i][commandstack].__a = this[i][commandstack].__a.map(a => a && [...a])
         for (const a of this[i][commandstack].__a) {
           if (a && a.length >= 4) {
-            // ['line', '25,39', ... ]
-            if (typeof a[1] === 'string') {
+            // caneff: every value is replaced, never changed in place, since entries share it with each other and the board (#1065)
+            if (a[0] === 'move') {
+              // ['move', {number: 25}, 39, ...]
+              a[1] = Object.fromEntries(Object.entries(a[1]).map(([feature, k]) => [feature, translate_fn(k)]))
+              a[2] = translate_fn(a[2])
+            } else if (LIST_FEATURES.includes(a[0])) {
+              // ['arrows', -1, [216, ... ], ...] or ['thermo', 0, '[216, ...]', ...]; a colour is left alone
+              const cells = (v) => Array.isArray(v) ? v.map((k) => translate_fn(k)) : v
+              a[2] = typeof a[2] === 'string' && a[2].startsWith('[') ? JSON.stringify(cells(JSON.parse(a[2]))) : cells(a[2])
+            } else if (typeof a[1] === 'string') {
+              // ['line', '25,39', ... ]
               a[1] = a[1].split(',').map(translate_fn).join(',')
-            } else if (a[1] === -1) {
-              // ['arrows', -1, [216, ... ], ...]
-              if (a[2]) {
-                for (const a2 in a[2]) {
-                  a[2][a2] = translate_fn(a[2][a2])
-                }
-              }
             } else {
               a[1] = translate_fn(a[1])
             }
@@ -2778,7 +2786,10 @@ class Puzzle {
             }
           }
           if (edges.length > 0) { data[prop] = edges }
-        } else if (puzzle[prop][k] !== undefined) { data[prop] = puzzle[prop][k] }
+        } else if (puzzle[prop][k] !== undefined) {
+          data[prop] = puzzle[prop][k]
+          if (prop === 'surface') { data.surface_color = puzzle_col.surface[k] } // caneff: a shading keeps its colour (#1065)
+        }
       }
 
       // Also copy corner/side/vertex marks
@@ -2822,7 +2833,7 @@ class Puzzle {
     // Delete all copied attributes
     for (const k of this.selection) {
       for (const prop of COPY_PROPS) {
-        if (puzzle[prop][k] !== undefined) { this.remove_value(prop, k) }
+        if (puzzle[prop][k] !== undefined) { this.remove_value(prop, k, prop === 'surface') } // caneff: #1065
       }
 
       // Delete lines from this cell
@@ -2937,6 +2948,8 @@ class Puzzle {
 
             this.set_value(prop, key, edge_data, color)
           }
+        } else if (prop === 'surface') {
+          this.set_value(prop, k, data[prop], data.surface_color ?? null) // caneff: the pasted shading's colour, not the cell's (#1065)
         } else { this.set_value(prop, k, data[prop]) }
       }
 
@@ -3514,7 +3527,7 @@ class Puzzle {
         // Add or remove the given color
         c = c.filter(x => x[0] != key)
         if (!remove) { c.push([key, cc]) }
-        c.sort((a, b) => a[0] >= b[0])
+        c.sort((a, b) => a[0] - b[0])
 
         const a = c.map(ab => ab[0])
         const b = c.map(ab => ab[1])
@@ -3947,7 +3960,7 @@ class Puzzle {
 
     if (priority.includes(edit_mode)) {
       // Put the current mode as first priority
-      priority.sort((a, b) => (b === edit_mode))
+      priority.sort((a, b) => (b === edit_mode) - (a === edit_mode))
 
       if (!ctrl_key) { this.selection = [] }
 
@@ -5424,19 +5437,19 @@ class Puzzle {
     } else if (this.mouse_mode === 'up') {
       if (this.last != -1) {
         this.record('move', [this.start_point, num])
+        this.record_replay('move', [this.start_point, num]) // caneff: before start_point is emptied (#1065)
         this.drawing = false
         this.start_point = {}
         this.last = -1
-        this.record_replay('move', [this.start_point, num])
         this.redraw() // the record changes what Undo and Redo offer
       }
     } else if (this.mouse_mode === 'out') {
       if (this.drawing) {
         this.record('move', [this.start_point, this.last])
+        this.record_replay('move', [this.start_point, this.last]) // caneff: the item stayed at the last cell on the board (#1065)
         this.drawing = false
         this.start_point = {}
         this.last = -1
-        this.record_replay('move', [this.start_point, num])
         this.redraw()
       }
     }
@@ -5490,6 +5503,12 @@ class Puzzle {
         if (this[this.mode.qa][array][this.last]) {
           this[this.mode.qa][array][this.cursol] = this[this.mode.qa][array][this.last]
           delete this[this.mode.qa][array][this.last]
+          // caneff: the colour goes with its item (#1065)
+          const colours = this[this.mode.qa + '_col'][array]
+          if (colours?.[this.last] === undefined) { delete colours?.[this.cursol] } else {
+            colours[this.cursol] = colours[this.last]
+            delete colours[this.last]
+          }
         }
       }
       this.last = this.cursol
@@ -8592,13 +8611,14 @@ class Puzzle {
         var text = JSON.stringify(this.make_solution())
         const conflict = this.check_conflict(text)
         if (!conflict) {
-          if (text === this.solution && this.sol_flag === 0) {
+          const solved = sortSolutionColours(text) === sortSolutionColours(this.solution) // caneff: #1065
+          if (solved && this.sol_flag === 0) {
             sw_timer.pause()
             newly_solved = true
             // this.mouse_mode = "out";
             // this.mouseevent(0, 0, 0);
             this.sol_flag = 1
-          } else if (text != this.solution && this.sol_flag === 1) { // If the answer changes, check again
+          } else if (!solved && this.sol_flag === 1) { // If the answer changes, check again
             this.sol_flag = 0
           }
         } else if (this.sol_flag === 1) {
@@ -8609,11 +8629,11 @@ class Puzzle {
     } else {
       var text = this.make_solution()
       for (let i = 0; i < this.solution.length; i++) {
-        const author_sol = JSON.stringify(this.solution[i])
+        const author_sol = sortSolutionColours(JSON.stringify(this.solution[i])) // caneff: #1065
         // caneff: an empty author category equals the solver's empty grid, so it would count as solved
         if (author_sol && this.solution[i].length > 0) {
           for (let j = 0; j < text.length; j++) {
-            const user_sol = JSON.stringify(text[j])
+            const user_sol = sortSolutionColours(JSON.stringify(text[j]))
             if (user_sol === author_sol && this.sol_flag === 0) {
               sw_timer.pause()
               newly_solved = true
