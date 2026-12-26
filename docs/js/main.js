@@ -228,7 +228,7 @@ onload = function() {
                     if (pu.selection.length !== selected.size || !pu.selection.every((n) => selected.has(n))) {
                         pu.redraw();
                     }
-                } else {
+                } else if (!obj.corner) {
                     pu.mouse_mode = "move";
                     pu.mouseevent(x, y, num);
                 }
@@ -928,6 +928,9 @@ onload = function() {
         obj.y = y;
         obj.num = num;
         obj.index = pu.point[num].index;
+        // caneff: a selecting drag ignores a move in a cell's corner, so a diagonal does not clip a third cell
+        obj.corner = eventmode === 'move' && pu.grid_is_square() &&
+            Math.abs(x - pu.point[num].x) + Math.abs(y - pu.point[num].y) > 0.65 * pu.size;
         return obj;
     }
 
