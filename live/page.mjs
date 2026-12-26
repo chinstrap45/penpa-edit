@@ -1,3 +1,4 @@
+/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -797,7 +798,9 @@ export const progressHash = (page) => page.evaluate(() => PenpaProgress.getHash(
 // The solve page's saved progress, `{ link, history }`, or null.
 export const storedSolveProgress = (page) => page.evaluate(() => SolveProgress.read(PenpaProgress.getHash(pu.url)))
 
-export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
+// What localStorage holds, but the name of the last progress save's writer, which each save changes.
+export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage)
+  .filter(([key]) => !key.startsWith(HISTORY_CHUNK_PREFIX)).sort()))
 
 export const typedDigits = async (page) => Object.values((await board(page)).entered.number ?? {}).map(([digit]) => digit)
 
@@ -879,3 +882,42 @@ export const savedSetting = (page, name) => page.evaluate((n) => settingsStore.g
 export const saveSetting = (page, name, value) => page.evaluate(([n, v]) => settingsStore.set(n, v), [name, value])
 
 export const labelOf = (page, tool) => page.evaluate((t) => window.toolGuide.chipLabel(engine.listTools().find((x) => x.mode === t.mode && x.submode === t.submode)), tool)
+
+// In a page: `count` shadings on the answer (the question on the Setter page), one undo step each.
+export function shadeManyInPage (count) {
+  pu.mode_set('surface')
+  for (let i = 0; i < count; i++) {
+    pu.undoredo_counter++
+    pu.set_surface(pu.centerlist[i % pu.centerlist.length], i % 2 ? 1 : 8)
+  }
+  pu.redraw()
+}
+
+// In a page: every history stack of the puzzle, as text.
+export const historyStacksInPage = () => JSON.stringify(HISTORY_LAYERS
+  .map((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a)))
+
+// In a page: from here, counts the history entries each write to storage holds, in `window.entriesWritten`.
+export function countWrittenEntriesInPage () {
+  window.entriesWritten = 0
+  const setItem = localforage.setItem.bind(localforage)
+  localforage.setItem = (key, value) => {
+    if (key.startsWith(HISTORY_CHUNK_PREFIX)) window.entriesWritten += value.length
+    for (const { tail } of Object.values(value?.stacks ?? {})) window.entriesWritten += tail.length
+    for (const stack of Object.values(value?.history ?? {}).flatMap(Object.values)) window.entriesWritten += stack.length
+    return setItem(key, value)
+  }
+}
+
+// The history blocks in storage that the head under `headKey` does not name, and the named ones that are gone.
+export const strayChunks = (page, headKey) => page.evaluate(async (key) => {
+  const head = await localforage.getItem(key)
+  const prefix = `${HISTORY_CHUNK_PREFIX}${key}:`
+  const named = Object.values(head?.stacks ?? {}).flatMap(({ chunks }) => chunks).map((id) => prefix + id)
+  const stored = (await localforage.keys()).filter((name) => name.startsWith(prefix))
+  return { unnamed: stored.filter((name) => !named.includes(name)), gone: named.filter((name) => !stored.includes(name)) }
+}, headKey)
+
+// The most history entries one save writes after one edit: the last, partial block of each of the twelve stacks in the head,
+// and a block of each of the four stacks an edit adds to, when it fills one.
+export const entriesPerEdit = (page) => page.evaluate(() => 16 * HISTORY_CHUNK)

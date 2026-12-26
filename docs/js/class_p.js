@@ -1211,6 +1211,8 @@ class Puzzle {
         for (let i of pu_qa) {
             // Translate redo/undo/replay buffer
             for (let commandstack of ['command_redo', 'command_undo', 'command_replay']) {
+                // caneff: copies, since a save tells a changed entry by identity (#978)
+                this[i][commandstack].__a = this[i][commandstack].__a.map(a => a && [...a]);
                 for (let a of this[i][commandstack].__a) {
                     if (a && a.length >= 4) {
                         // ['line', '25,39', ... ]
@@ -7700,17 +7702,17 @@ class Puzzle {
 
                         for (var j = 0; j < 4; j++) {
                             if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                                this.record("numberS", corner_cursor + j);
+                                this.record("numberS", corner_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                                 delete this[this.mode.qa].numberS[corner_cursor + j];
-                                this.record_replay("numberS", corner_cursor + j);
+                                this.record_replay("numberS", corner_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                             }
                         }
 
                         for (var j = 0; j < 4; j++) {
                             if (this[this.mode.qa].numberS[side_cursor + j]) {
-                                this.record("numberS", side_cursor + j);
+                                this.record("numberS", side_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                                 delete this[this.mode.qa].numberS[side_cursor + j];
-                                this.record_replay("numberS", side_cursor + j);
+                                this.record_replay("numberS", side_cursor + j, this.undoredo_counter); // caneff: one undo step with the digit (#1010)
                             }
                         }
                         this.record("number", k, this.undoredo_counter);
@@ -8393,7 +8395,7 @@ class Puzzle {
                     this.drawing_mode = 0;
                 }
             } else if (this.drawing_mode === 0) { // to draw in a stretch
-                this.record(array, num);
+                this.record(array, num, group_counter); // caneff: a free-line erase is one undo step (#1010)
                 if (array === "deletelineE") {
                     delete this["pu_q"][array][num];
                 } else {

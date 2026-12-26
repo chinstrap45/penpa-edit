@@ -1,13 +1,13 @@
 // `edit.html`'s Saved puzzles (#727): the open puzzle is kept as it changes and comes back on a reload with no link, a list of up to 100 opens and
 // deletes any of them, a reload keeps its undo and redo history (#789), each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write (whose message sits above the cards), an unreadable list and a puzzle whose data is gone are shown, and a
 // second tab opens a copy of a puzzle another tab has open. Driven through the page's own controls and `engine`.
-/* global SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- saved_puzzles.js defines them in the page */
+/* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
+import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
-import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf } from './setter-page.mjs'
+import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -416,6 +416,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       const older = Array.from({ length: SAVED_LIMIT - 1 }, (_, i) => ({ id: `old-${i}`, title: `Old ${i}`, changed: i + 1 }))
       await Promise.all(older.map((entry) => localforage.setItem(SAVED_PUZZLE_KEY(entry.id), 'm=edit')))
       await localforage.setItem(SAVED_THUMB_KEY('old-0'), 'data:image/png;base64,')
+      await localforage.setItem(`${HISTORY_CHUNK_PREFIX}${SAVED_PUZZLE_KEY('old-0')}:block`, [])
       await localforage.setItem(SAVED_INDEX_KEY, [...kept, ...older.reverse()])
     })
     await reopen(page, base + await editLink())
@@ -425,6 +426,7 @@ describe('the Setter page\'s Saved puzzles', () => {
     assert.ok(!stored.some((entry) => entry.id === 'old-0'))
     assert.equal(await savedDataOf(page, 'old-0'), null, 'its data is gone too')
     await settleTo(() => savedThumbOf(page, 'old-0'), null)
+    await settleTo(() => page.evaluate(() => localforage.keys().then((keys) => keys.filter((key) => key.includes(SAVED_PUZZLE_KEY('old-0'))))), [])
   })
 
   it('shows a message when a write fails', async () => {
@@ -481,8 +483,8 @@ describe('the Setter page\'s Saved puzzles', () => {
     await settleTo(() => rows(page).count(), 0)
     const touched = await page.evaluate(() => window.touchedKeys)
     assert.ok(touched.length > 0, 'the page did use the storage')
-    const indexKey = await page.evaluate(() => SAVED_INDEX_KEY)
-    assert.deepEqual(touched.filter((key) => !key.startsWith(indexKey)), [])
+    const [indexKey, historyPrefix] = await page.evaluate(() => [SAVED_INDEX_KEY, HISTORY_CHUNK_PREFIX])
+    assert.deepEqual(touched.filter((key) => !key.startsWith(indexKey) && !key.startsWith(historyPrefix + indexKey)), [])
   })
 
   it('says so when the newest puzzle\'s data is gone, and opens a blank grid', async () => {
@@ -553,5 +555,54 @@ describe('the Setter page in two tabs', () => {
     assert.notEqual(copy, held.id, 'the copy has an id of its own')
     assert.deepEqual(await savedDataOf(second, copy), await savedDataOf(second, held.id), 'the copy is the same puzzle, history and all')
     assert.equal(await second.evaluate(() => engine.getState().canUndo), true)
+  })
+})
+
+describe('the Setter page\'s save of a long history', () => {
+  async function openLong (t) {
+    const link = await editLink()
+    const { context, page } = await openPenpa(browser(), link, { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await page.evaluate(shadeManyInPage, 600)
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    const id = await page.evaluate(() => engine.savedPuzzles.currentId())
+    return { page, id }
+  }
+  // The stacks an entry holds: each layer's undo and redo.
+  const inPage = async (page) => JSON.parse(await page.evaluate(historyStacksInPage)).map(([undo, redo]) => [undo, redo])
+  const stored = async (page, id) => {
+    const { history } = await savedDataOf(page, id)
+    // Through JSON as the page's stacks are, which reads a missing timestamp as null.
+    return JSON.parse(JSON.stringify(Object.values(history).map((layer) => [layer.command_undo, layer.command_redo])))
+  }
+
+  it('writes only what changed since the save before', async (t) => {
+    const { page } = await openLong(t)
+    await page.evaluate(countWrittenEntriesInPage)
+    await page.evaluate(shadeManyInPage, 1)
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    const written = await page.evaluate(() => window.entriesWritten)
+    assert.equal(written > 0 && written <= await entriesPerEdit(page), true, `${written} entries written`)
+  })
+
+  it('leaves no block of a deleted puzzle, and puts its history back with it', async (t) => {
+    const { page, id } = await openLong(t)
+    const before = await stored(page, id)
+    const prefix = await page.evaluate((puzzle) => `${HISTORY_CHUNK_PREFIX}${SAVED_PUZZLE_KEY(puzzle)}:`, id)
+    const blocks = () => page.evaluate((start) => localforage.keys().then((keys) => keys.filter((key) => key.startsWith(start)).length), prefix)
+    assert.equal(await blocks() > 0, true, 'the history had blocks')
+    await page.evaluate(async (puzzle) => { window.putBack = await engine.savedPuzzles.remove(puzzle) }, id)
+    assert.equal(await blocks(), 0)
+    await page.evaluate(() => window.putBack())
+    assert.deepEqual(await stored(page, id), before)
+  })
+
+  it('stores the entries a change of board size renumbers', async (t) => {
+    const { page, id } = await openLong(t)
+    await page.evaluate(widenBoardInPage)
+    await page.evaluate(() => engine.savedPuzzles.keep())
+    assert.deepEqual(await stored(page, id), await inPage(page))
   })
 })

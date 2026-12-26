@@ -4,7 +4,7 @@
 // A tab holds a Web Lock named for the puzzle it has open, so a second tab opens a copy of it rather than write over it.
 const SAVED_LIMIT = 100
 const SAVED_INDEX_KEY = 'chinstrap-edit-saved-v1'
-// A puzzle's entry, `{ link, history }` (an older one is the link data alone), and the name of the lock on it.
+// A puzzle's entry, `{ link, history }` as HistoryStore keeps it (an older one is the link data alone), and the name of the lock on it.
 const SAVED_PUZZLE_KEY = (id) => `${SAVED_INDEX_KEY}:${id}`
 // A thumbnail of the puzzle's board, a data URL (boardThumbnail, progress_autosave.js).
 const SAVED_THUMB_KEY = (id) => `${SAVED_PUZZLE_KEY(id)}:thumb`
@@ -75,11 +75,10 @@ const SavedPuzzles = (function () {
 
   const removeThumbnail = (id) => removeThumbnailAt(SAVED_THUMB_KEY(id))
 
-  // Keeps the open puzzle: its link and history under its own key, in one write so they never differ, then its thumbnail, then the index with it first.
+  // Keeps the open puzzle: its link and history under its own key, under one head so they never differ, then its thumbnail, then the index with it first.
   async function saveNow () {
-    const link = hashOfLink(pu.maketext())
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
-    await localforage.setItem(SAVED_PUZZLE_KEY(entry.id), { link, history: PuzzleHistory.of(SAVED_HISTORY_STACKS) })
+    await HistoryStore.write(SAVED_PUZZLE_KEY(entry.id), SAVED_HISTORY_STACKS, () => hashOfLink(pu.maketext()))
     await keepThumbnailAt(SAVED_THUMB_KEY(entry.id))
     await storeIndex([entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)])
     currentSaved = true
@@ -93,7 +92,7 @@ const SavedPuzzles = (function () {
     notify(changeListeners)
     for (const old of dropped) {
       try {
-        await localforage.removeItem(SAVED_PUZZLE_KEY(old.id))
+        await HistoryStore.remove(SAVED_PUZZLE_KEY(old.id))
       } catch (err) {
         console.warn('saved puzzles: a dropped puzzle\'s data stays:', err)
       }
@@ -159,7 +158,7 @@ const SavedPuzzles = (function () {
         if (openId !== null && wanted?.id !== openId) {
           tell('The puzzle asked for is no longer in Saved puzzles.')
         }
-        const stored = wanted && await localforage.getItem(SAVED_PUZZLE_KEY(wanted.id))
+        const stored = wanted && await HistoryStore.read(SAVED_PUZZLE_KEY(wanted.id))
         const link = typeof stored === 'string' ? stored : stored?.link
         if (wanted && typeof link !== 'string') {
           tell(`“${nameOf(wanted)}” could not be opened: its saved data is missing.`)
@@ -238,9 +237,9 @@ const SavedPuzzles = (function () {
       let putBack = null
       writing = writing.then(async () => {
         const entry = (await readIndex()).find((kept) => kept.id === id)
-        const data = await localforage.getItem(SAVED_PUZZLE_KEY(id))
+        const data = await HistoryStore.read(SAVED_PUZZLE_KEY(id))
         const thumbnail = await localforage.getItem(SAVED_THUMB_KEY(id))
-        await localforage.removeItem(SAVED_PUZZLE_KEY(id))
+        await HistoryStore.remove(SAVED_PUZZLE_KEY(id))
         await removeThumbnail(id)
         index = (await readIndex()).filter((kept) => kept.id !== id)
         await localforage.setItem(SAVED_INDEX_KEY, index)
