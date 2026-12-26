@@ -120,7 +120,7 @@ describe('the solve page\'s tooltips', () => {
     }
   })
 
-  // Both close with the focus handed back to what opened them and the pointer still on it.
+  // Each closes with the focus handed back to a bar button and the pointer on it.
   const CLOSED = {
     'the Settings dialog': async (page) => {
       await openSettings(page)

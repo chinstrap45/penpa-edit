@@ -60,7 +60,7 @@ describe('the Board coordinates button', () => {
     opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
-    await settleTo(() => page.getByRole('dialog').count(), 1)
+    await settleTo(() => page.getByRole('dialog', { name: 'Board coordinates', exact: true }).count(), 1)
     assert.equal(await page.getByRole('menu').count(), 0)
   })
 
@@ -102,6 +102,9 @@ describe('the Board coordinates button', () => {
     await menu(page).getByText('Sides', { exact: true }).click()
     await pressKeys()
     assert.deepEqual(await boardAndTool(), before, 'after a press on the panel itself')
+    await arrow(page).focus()
+    await pressKeys()
+    assert.deepEqual([await isOpen(page), await boardAndTool()], [true, before], 'from the arrow, with the menu open')
     await page.keyboard.press('Escape')
     await settleTo(() => isOpen(page), false)
     await clickCell(page, 12)
@@ -314,6 +317,16 @@ describe('the Board coordinates button', () => {
     }
     await page.keyboard.press('Tab')
     await settleTo(() => isOpen(page), false, 'a Tab past the last control closes it after a mouse open')
+  })
+
+  it('a Shift+Tab past the arrow closes it', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await openMenuByArrow(page)
+    await arrow(page).focus()
+    await page.keyboard.press('Shift+Tab')
+    await settleTo(() => isOpen(page), false)
+    assert.equal(await focused(page), BUTTON)
   })
 
   it('opened again while it is still hiding, it shows and Escape still closes it', async () => {

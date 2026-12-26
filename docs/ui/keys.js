@@ -15,6 +15,8 @@
 
   const TEXT_ENTRY = 'input, textarea, select, [contenteditable], wa-input, wa-select'
   const OPEN_MENU = 'wa-dropdown[open], wa-popover[open], wa-select[open]'
+  // A popover's trigger sits outside it, a dropdown's inside.
+  const OPEN_POPOVER_TRIGGER = '[aria-haspopup=dialog][aria-expanded=true]'
   const OPEN_DIALOG = 'wa-dialog[open]'
   // A tree takes its own arrows, Enter, Space, Home and End, so a key in it never goes to the board.
   const TOOL_TREE = '[role=tree]'
@@ -46,7 +48,7 @@
   function boardHasFocus (path) {
     const nodes = elementsOf(path)
     // A dialog is open for the whole page, whatever the event's path holds: focus that fell out of it must not reach the board.
-    if (document.querySelector(OPEN_DIALOG) || nodes.some((node) => node.matches(`${TEXT_ENTRY}, ${TOOL_TREE}, ${OPEN_MENU}`))) {
+    if (document.querySelector(OPEN_DIALOG) || nodes.some((node) => node.matches(`${TEXT_ENTRY}, ${TOOL_TREE}, ${OPEN_MENU}, ${OPEN_POPOVER_TRIGGER}`))) {
       return false
     }
     return isBodyOrBoard(nodes) || nodes.some((node) => node.matches(PLAIN_CONTROL))
@@ -193,7 +195,7 @@
         engine.releaseHolds()
       }
     })
-    // After an Escape, Web Awesome focuses a menu's trigger only once the menu has finished hiding, right after `wa-after-hide`, which
+    // After an Escape, Web Awesome focuses a dropdown's trigger only once it has finished hiding, right after `wa-after-hide`, which
     // would take the focus from a press made meanwhile.
     let pressedSinceHide = false
     document.addEventListener('pointerdown', () => { pressedSinceHide = true }, true)

@@ -59,7 +59,7 @@
     const resetRangeButton = action('Reset', { 'aria-label': 'Reset range' })
     const labelled = groupRow('Labelled cells', pickRange, resetRangeButton)
 
-    const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
+    const panel = el('div', { class: 'ui-coordinates-panel' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
     const menu = el('wa-popover', { class: 'ui-coordinates-menu', for: arrow.id, placement: 'bottom-end', distance: 0, 'without-arrow': '' }, [panel])
     const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, arrow, menu])
 
@@ -85,7 +85,11 @@
       why.textContent = refusal ?? ''
       why.hidden = refusal === null
     }
-    menu.addEventListener('wa-show', showMenu)
+    menu.addEventListener('wa-show', () => {
+      // The popover has no way to name its dialog.
+      menu.dialog.ariaLabel = 'Board coordinates'
+      showMenu()
+    })
 
     // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads.
     async function showPressed () {
@@ -208,7 +212,7 @@
 
     // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.
     split.addEventListener('focusout', (e) => {
-      if (e.relatedTarget && !split.contains(e.relatedTarget)) {
+      if (e.relatedTarget && e.relatedTarget !== arrow && !menu.contains(e.relatedTarget)) {
         menu.open = false
       }
     })
@@ -220,7 +224,8 @@
       }
     }, true)
     menu.addEventListener('wa-after-hide', () => {
-      // Opened again while it was hiding: the end of the hide took down what that open put up.
+      // Opened again while it was hiding: the end of Web Awesome 3.16's hide took down what that open put up, on these two parts of
+      // its own, so they are put back as its open sets them.
       if (menu.open) {
         menu.popup.active = true
         menu.dialog.setAttribute('open', '')
