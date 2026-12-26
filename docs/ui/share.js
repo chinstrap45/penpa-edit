@@ -132,7 +132,7 @@
       genre.value = info.genres
       tell('', false)
       // wa-dialog focuses this as it opens, which scrolls a dialog left scrolled down back to the links. Not set as the page is
-      // built: the browser would then focus the button as the page loads, and log an error in a cross-origin frame.
+      // built: the browser acts on the attribute at load too, and logs an error in a cross-origin frame.
       rows[0].querySelector('wa-button').setAttribute('autofocus', '')
       dialog.open = true
     }
