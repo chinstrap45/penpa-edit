@@ -20,6 +20,9 @@
 //
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
 //
+// `SETTING_PLANTS`, for the reads of the settings handed to Puzzle and for what the page supplies the engine, are caught by
+// `live/handed-settings.live.mjs`.
+//
 // `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
 // rather than by a recording, so `npm run measure` does not hunt them.
 import { readFile } from 'node:fs/promises'
@@ -462,7 +465,7 @@ function scopeOf (source, plant) {
 }
 
 // `source`, the text of `plant.file`, with the plant's change made. Throws unless `find` occurs exactly once in its
-// scope, so a plant whose line upstream changed is refused rather than run as a plant that changes nothing, and unless
+// scope, or, with `nth` given, at least `nth + 1` times (the plant then changes that one, counted from 0), so a plant whose line upstream changed is refused rather than run as a plant that changes nothing, and unless
 // the planted file still parses, since a file that does not parse fails every replay whatever the plant meant.
 export function plantIn (source, plant) {
   const { start, end } = scopeOf(source, plant)
@@ -470,9 +473,10 @@ export function plantIn (source, plant) {
   // `find` and `replace` are written with `\n`; `class_p.js` and `general.js` end their lines with `\r\n`.
   const eol = source.includes('\r\n') ? '\r\n' : '\n'
   const [find, replace] = [plant.find, plant.replace].map((text) => text.replaceAll('\n', eol))
-  const at = scope.indexOf(find)
+  let at = scope.indexOf(find)
+  for (let i = 0; i < (plant.nth ?? 0) && at !== -1; i++) at = scope.indexOf(find, at + 1)
   if (at === -1) throw new Error(`${plant.id}: its line is not in ${plant.handler ?? plant.file}`)
-  if (scope.indexOf(find, at + 1) !== -1) throw new Error(`${plant.id}: its line is in ${plant.handler ?? plant.file} more than once`)
+  if (plant.nth === undefined && scope.indexOf(find, at + 1) !== -1) throw new Error(`${plant.id}: its line is in ${plant.handler ?? plant.file} more than once`)
   const planted = source.slice(0, start + at) + replace + source.slice(start + at + find.length)
   try {
     // eslint-disable-next-line no-new -- the constructor throws on a syntax error, which is the check
@@ -1627,5 +1631,169 @@ export const BUILT_PAGE_PLANTS = [
     find: 'return { size1: 10, size2: 10,',
     replace: 'return { size1: 9, size2: 10,',
     scenario: 'blank'
+  }
+]
+// Planted bugs in the reads of the settings handed to Puzzle and in what the page supplies the engine, each caught by the
+// `scenario` row of `live/handed-settings.live.mjs` it names, so `npm run measure` does not hunt them. `read` is the plant
+// that gives a read of `setting` in `handler` (the `nth` one, where there are several) the value `value` instead.
+const read = (handler, setting, value, scenario, { nth } = {}) => ({
+  id: `${handler}-misses-${setting}${nth === undefined ? '' : `-${nth}`}`,
+  bug: `${handler} does not see the ${setting} setting`,
+  file: 'class_p.js',
+  handler,
+  find: `this.${setting}`,
+  replace: value,
+  nth,
+  scenario
+})
+
+export const SETTING_PLANTS = [
+  {
+    id: 'constructor-misses-displaysize',
+    bug: 'a new puzzle does not take the cell size setting',
+    file: 'class_p.js',
+    find: 'Number(this.displaysize)',
+    replace: 'Number(38)',
+    scenario: 'a new puzzle keeps the cell size it came with'
+  },
+  read('show_pause_layer', 'color_theme', 'THEME_LIGHT', 'the pause cover takes the theme'),
+  read('canvasxy_update', 'displaysize', '38', 'the canvas is sized from the cell size'),
+  read('maketext_baseurl', 'shorten_links', 'false', 'a shortened link from a local page names the fork'),
+  read('mode_set', 'custom_colors_on', 'false', 'entering a tool takes up its colour'),
+  read('set_custom_color', 'custom_colors_on', 'false', 'a stylemode takes up its colour'),
+  read('subsymbolmode', 'custom_colors_on', 'false', 'a shape takes up its colour'),
+  read('subcombimode', 'custom_colors_on', 'false', 'a composite mode takes up its colour'),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Surface clears its colours', { nth: 0 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Line clears its colours', { nth: 1 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Line helper clears its colours', { nth: 2 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Edge helper clears its colours', { nth: 3 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Edge erase clears its colours', { nth: 4 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Edge clears its colours', { nth: 5 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Wall clears its colours', { nth: 6 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Shape clears its colours', { nth: 7 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Cage clears its colours', { nth: 8 }),
+  read('reset_selectedmode', 'custom_colors_on', 'false', 'clearing Special clears its colours', { nth: 9 }),
+  read('__export_text_shared', 'draw_edges', 'false', 'a link says the board draws on edges'),
+  read('__export_version_shared', 'custom_colors_on', 'false', 'a link says it has custom colours'),
+  read('get_line_solution', 'ignore_line_style', 'false', 'the answer counts a black line when styles are ignored'),
+  read('get_edge_solution', 'ignore_line_style', 'false', 'the answer counts a black edge when styles are ignored'),
+  read('key_number', 'shortcuts_enabled', 'true', 'Z types a letter only with the ZXCV shortcuts off'),
+  read('key_number', 'custom_colors_on', 'false', 'a typed Shape keeps its colour'),
+  read('key_number', 'sudoku_centre_size', '0', 'a long Sudoku pencil mark is small on Auto', { nth: 0 }),
+  read('key_number', 'sudoku_centre_size', '0', 'a short Sudoku pencil mark is small when set so', { nth: 1 }),
+  read('key_space', 'custom_colors_on', 'false', 'Space on a Shape removes its colour'),
+  read('handle_rect_mousedown', 'secondcolor', '0', 'an Alt drag from the second colour removes it'),
+  read('mouse_surface', 'secondcolor', '3', 'an Alt drag from the second colour fills with it'),
+  read('re_surface', 'secondcolor', '3', 'a second tap paints the second colour'),
+  read('re_surfaceR', 'secondcolor', '3', 'a right click paints the second colour'),
+  read('re_line', 'custom_colors_on', 'false', 'a stroke over a Line erases its colour', { nth: 0 }),
+  read('re_line', 'custom_colors_on', 'false', 'a stretch over erased Lines erases their colour', { nth: 1 }),
+  read('re_line', 'custom_colors_on', 'false', "a single stroke stores the Line's colour", { nth: 2 }),
+  read('re_line', 'custom_colors_on', 'false', "a stretch stores the Line's colour", { nth: 3 }),
+  read('re_lineX', 'custom_colors_on', 'false', 'removing a Line cross removes its colour', { nth: 0 }),
+  read('re_lineX', 'custom_colors_on', 'false', 'a Line cross takes its colour', { nth: 1 }),
+  read('re_lineEX', 'custom_colors_on', 'false', 'removing an Edge cross removes its colour', { nth: 0 }),
+  read('re_lineEX', 'custom_colors_on', 'false', 'an Edge cross takes its colour', { nth: 1 }),
+  read('mouse_symbol', 'panel_shown', 'false', "a shape click places the panel's choice"),
+  read('re_special', 'custom_colors_on', 'false', 'a Special stroke keeps its colour'),
+  read('re_specialup', 'custom_colors_on', 'false', 'a Special stroke released where it began drops its colour', { nth: 0 }),
+  read('re_specialup', 'custom_colors_on', 'false', "a Special click on a start clears that one's colour", { nth: 1 }),
+  read('re_polygonmove', 'custom_colors_on', 'false', 'a dragged polygon keeps its colour'),
+  read('mouse_combi', 'starbattle_dots', '1', 'Star Battle dots off, on a touch', { nth: 0 }),
+  read('mouse_combi', 'starbattle_dots', '1', 'Star Battle dots low, on a touch', { nth: 1 }),
+  read('mouse_combi', 'starbattle_dots', '1', 'Star Battle dots off, on a right click', { nth: 2 }),
+  read('mouse_combi', 'starbattle_dots', '1', 'Star Battle dots low, on a right click', { nth: 3 }),
+  read('re_combi_edgexoi_up', 'secondcolor', '3', 'a second-colour edge stroke paints it next', { nth: 0 }),
+  read('re_combi_edgexoi_up', 'secondcolor', '3', 'a right release paints the second colour first', { nth: 1 }),
+  read('draw_polygonsp', 'custom_colors_on', 'false', 'a polygon is drawn in its colour'),
+  read('draw_surface', 'custom_colors_on', 'false', 'a shaded cell is drawn in its colour', { nth: 0 }),
+  read('draw_surface', 'custom_colors_on', 'false', "an Alt drag is drawn in the tool's colour", { nth: 1 }),
+  read('draw_surface', 'secondcolor', '3', 'an Alt drag is drawn in the second colour'),
+  read('draw_cursol', 'panel_shown', 'false', 'a Shape cursor is dark blue with the panel shown'),
+  read('draw_cursol', 'draw_edges', 'false', 'the cursor is a diamond on edges'),
+  read('draw_cage', 'custom_colors_on', 'false', 'a cage in one cell is drawn in its colour', { nth: 0 }),
+  read('draw_cage', 'custom_colors_on', 'false', 'a cage across cells is drawn in its colour', { nth: 1 }),
+  read('draw_cage', 'custom_colors_on', 'false', 'a triangle cage in one cell is drawn in its colour', { nth: 2 }),
+  read('draw_cage', 'custom_colors_on', 'false', 'a triangle cage across cells is drawn in its colour', { nth: 3 }),
+  read('process_for_drawing', 'custom_colors_on', 'false', 'a closed cage is split where its colour changes', { nth: 0 }),
+  read('process_for_drawing', 'custom_colors_on', 'false', 'an open cage is split where its colour changes', { nth: 1 }),
+  read('check_conflict', 'show_conflicts', 'false', 'no conflict is shown with checking off'),
+  {
+    id: 'the-first-shape-tool-leaves-the-panel',
+    bug: 'the first Shape tool does not show the panel',
+    file: 'class_p.js',
+    handler: 'mode_set',
+    find: 'Puzzle.host.showPanel(true)',
+    replace: 'void 0',
+    nth: 0,
+    scenario: 'the first Shape tool shows the panel'
+  },
+  {
+    id: 'a-touch-leaves-the-panel-hidden',
+    bug: 'a touch on Number does not show the panel',
+    file: 'class_p.js',
+    handler: 'mode_set',
+    find: 'Puzzle.host.showPanel(true)',
+    replace: 'void 0',
+    nth: 1,
+    scenario: 'a touch on Number shows the panel'
+  },
+  {
+    id: 'a-touch-leaves-the-panel-shown',
+    bug: 'a touch on another tool does not hide the panel',
+    file: 'class_p.js',
+    handler: 'mode_set',
+    find: 'Puzzle.host.showPanel(false)',
+    replace: 'void 0',
+    scenario: 'a touch on another tool hides the panel'
+  },
+  {
+    id: 'the-background-image-is-read-on-the-board',
+    bug: "the background image is read through the board's canvas",
+    file: 'class_p.js',
+    handler: 'extract_bg_image_pixels',
+    find: 'Puzzle.host.newCanvas()',
+    replace: 'this.canvas',
+    scenario: "a background image is read through a canvas of the page's"
+  },
+  {
+    id: 'the-page-drops-copy',
+    bug: "the page's copy does not reach the puzzle",
+    file: 'settings.js',
+    find: 'puzzle.copy_handler(e)',
+    replace: 'e',
+    scenario: "the page's copy reaches the puzzle"
+  },
+  {
+    id: 'the-page-drops-cut',
+    bug: "the page's cut does not reach the puzzle",
+    file: 'settings.js',
+    find: 'puzzle.cut_handler(e)',
+    replace: 'e',
+    scenario: "the page's cut reaches the puzzle"
+  },
+  {
+    id: 'the-page-drops-paste',
+    bug: "the page's paste does not reach the puzzle",
+    file: 'settings.js',
+    find: 'puzzle.paste_handler(e)',
+    replace: 'e',
+    scenario: "the page's paste reaches the puzzle"
+  },
+  {
+    id: 'a-new-puzzle-takes-no-settings',
+    bug: 'a new puzzle is not handed the settings',
+    file: 'settings.js',
+    find: 'puzzle[name] = UserSettings[name]',
+    replace: 'void 0',
+    scenario: 'a new puzzle keeps the cell size it came with'
+  },
+  {
+    id: 'a-changed-setting-stays-behind',
+    bug: 'a changed setting does not reach the open puzzle',
+    file: 'settings.js',
+    find: 'window.pu[name] = UserSettings[name]',
+    replace: 'void 0',
+    scenario: 'a setting changed on the open board is on the puzzle at once'
   }
 ]

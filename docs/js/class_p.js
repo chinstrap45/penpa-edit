@@ -133,6 +133,10 @@ class Puzzle {
         ["mine", "sun_moon", v => v === 4 || v === 5, "I"]
     ];
 
+    // caneff: what a page supplies the engine (#1002): `connect(puzzle)` sets the settings' fields on a new puzzle and listens for
+    // its copy, cut and paste; `newCanvas()`; `showPanel(shown)`. The settings code keeps the open puzzle's fields up to date.
+    static host = null;
+
     constructor(gridtype) {
         this.gridtype = gridtype;
         this.resol = 2.5; //window.devicePixelRatio || 1;
@@ -159,8 +163,10 @@ class Puzzle {
             mask_white: true,
         };
         this.bg_image_canvas = null;
+        // caneff: the settings the engine reads become fields here, and the page's listeners are added (#1002)
+        Puzzle.host.connect(this);
         // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in (#874, #883)
-        this.link_size = Number(UserSettings.displaysize);
+        this.link_size = Number(this.displaysize);
 
         // Drawing position
         this.mouse_mode = "";
@@ -276,9 +282,6 @@ class Puzzle {
         this.surface_2_edge_types = ['pentominous', 'araf', 'spiralgalaxies', 'fillomino', 'compass'];
         this.isReplay = false;
         this.linedrawing = false; // Used for lineox composite mode
-        document.addEventListener('copy', (e) => this.copy_handler(e));
-        document.addEventListener('cut', (e) => this.cut_handler(e));
-        document.addEventListener('paste', (e) => this.paste_handler(e));
     }
 
     reset_puzzle(p) {
@@ -469,7 +472,7 @@ class Puzzle {
         this.reset_pause_layer();
 
         // set the style and font
-        if (UserSettings.color_theme == THEME_LIGHT) {
+        if (this.color_theme == THEME_LIGHT) {
             pause_ctx.fillStyle = Color.BLUE;
         } else {
             pause_ctx.fillStyle = Color.WHITE;
@@ -1406,7 +1409,7 @@ class Puzzle {
     }
 
     canvasxy_update() { //space for imagesave
-        this.size = UserSettings.displaysize;
+        this.size = this.displaysize;
         this.canvasx = (this.width_c) * this.size;
         this.canvasy = (this.height_c) * this.size;
     }
@@ -1683,15 +1686,15 @@ class Puzzle {
         this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // one redraw, at the end (#52)
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
-            UserSettings.panel_shown = true;
+            Puzzle.host.showPanel(true); // caneff: supplied by the page (#1002)
             this.panelflag = true;
         } else if ((mode === "number" || mode === "symbol" || mode === "sudoku") &&
             ((this.ondown_key === "touchstart") || (loadtype === "url" && window.ondown_key === "touchstart"))) {
             // Automatically show panel while in number or shape or sudoku mode on the Mobile/Ipad device
-            UserSettings.panel_shown = true;
+            Puzzle.host.showPanel(true); // caneff: supplied by the page (#1002)
         } else if (this.ondown_key === "touchstart") {
             // Turn off panel while switching to other modes on Mobile/Ipad
-            UserSettings.panel_shown = false;
+            Puzzle.host.showPanel(false); // caneff: supplied by the page (#1002)
         }
         const submode = this.mode[this.mode.qa][mode][0];
         const style = this.mode[this.mode.qa][mode][1];
@@ -1704,7 +1707,7 @@ class Puzzle {
             const dir = this.mode[this.mode.qa][mode][2] || 'R';
             this.set_orientation(dir);
         }
-        if (UserSettings.custom_colors_on && penpa_modes[this.gridtype].customcolor.includes(mode)) {
+        if (this.custom_colors_on && penpa_modes[this.gridtype].customcolor.includes(mode)) {
             // caneff: the colour this tool remembers or starts at, never the last tool's (#866). A loaded link carries the
             // one colour last picked, which its tool takes up again.
             if (loadtype === 'url' && this.mode[this.mode.qa][mode][2])
@@ -1741,7 +1744,7 @@ class Puzzle {
     }
 
     set_custom_color(name) {
-        if (UserSettings.custom_colors_on) {
+        if (this.custom_colors_on) {
             // set the custom color to default
             let cc = this.custom_colors[name];
             if (cc === undefined)
@@ -1816,7 +1819,7 @@ class Puzzle {
         this.mode[this.mode.qa].symbol[0] = mode;
         // caneff: textContent, since a link's saved mode name is untrusted (#11).
         setControl("symmode_content", "textContent", mode); // caneff: #923
-        if (UserSettings.custom_colors_on) {
+        if (this.custom_colors_on) {
             // set the custom color to the shape's own pick, else its default (#866)
             let cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode); // caneff: #866
             pickColour(cc); // caneff: #923
@@ -1853,7 +1856,7 @@ class Puzzle {
             }
         }
 
-        if (UserSettings.custom_colors_on) {
+        if (this.custom_colors_on) {
             // set the custom color to default
             let cc = CustomColor.default_combimode_color(mode);
             pickColour(cc); // caneff: #923
@@ -1909,7 +1912,7 @@ class Puzzle {
             case "surface":
             case "multicolor":
                 this[this.mode.qa].surface = {};
-                if (UserSettings.custom_colors_on) {
+                if (this.custom_colors_on) {
                     this[this.mode.qa + "_col"].surface = {};
                 }
                 break;
@@ -1918,7 +1921,7 @@ class Puzzle {
                     for (var i in this[this.mode.qa].line) {
                         if (this[this.mode.qa].line[i] !== 98) {
                             delete this[this.mode.qa].line[i];
-                            if (UserSettings.custom_colors_on) {
+                            if (this.custom_colors_on) {
                                 delete this[this.mode.qa + "_col"].line[i];
                             }
                         }
@@ -1927,7 +1930,7 @@ class Puzzle {
                     for (var i in this[this.mode.qa].line) {
                         if (this[this.mode.qa].line[i] === 98) {
                             delete this[this.mode.qa].line[i];
-                            if (UserSettings.custom_colors_on) {
+                            if (this.custom_colors_on) {
                                 delete this[this.mode.qa + "_col"].line[i];
                             }
                         }
@@ -1939,21 +1942,21 @@ class Puzzle {
                     for (var i in this[this.mode.qa].lineE) {
                         if (this[this.mode.qa].lineE[i] === 98) {
                             delete this[this.mode.qa].lineE[i];
-                            if (UserSettings.custom_colors_on) {
+                            if (this.custom_colors_on) {
                                 delete this[this.mode.qa + "_col"].lineE[i];
                             }
                         }
                     }
                 } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === "5") {
                     this[this.mode.qa].deletelineE = {};
-                    if (UserSettings.custom_colors_on) {
+                    if (this.custom_colors_on) {
                         this[this.mode.qa + "_col"].deletelineE = {};
                     }
                 } else {
                     for (var i in this[this.mode.qa].lineE) {
                         if (this[this.mode.qa].lineE[i] !== 98) {
                             delete this[this.mode.qa].lineE[i];
-                            if (UserSettings.custom_colors_on) {
+                            if (this.custom_colors_on) {
                                 delete this[this.mode.qa + "_col"].lineE[i];
                             }
                         }
@@ -1962,7 +1965,7 @@ class Puzzle {
                 break;
             case "wall":
                 this[this.mode.qa].wall = {};
-                if (UserSettings.custom_colors_on) {
+                if (this.custom_colors_on) {
                     this[this.mode.qa + "_col"].wall = {};
                 }
                 break;
@@ -1976,7 +1979,7 @@ class Puzzle {
                 break;
             case "symbol":
                 this[this.mode.qa].symbol = {};
-                if (UserSettings.custom_colors_on) {
+                if (this.custom_colors_on) {
                     this[this.mode.qa + "_col"].symbol = {};
                 }
                 break;
@@ -1999,13 +2002,13 @@ class Puzzle {
             case "cage":
                 this[this.mode.qa].cage = {};
                 this[this.mode.qa].killercages = [];
-                if (UserSettings.custom_colors_on) {
+                if (this.custom_colors_on) {
                     this[this.mode.qa + "_col"].cage = {};
                 }
                 break;
             case "special":
                 this[this.mode.qa][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = [];
-                if (UserSettings.custom_colors_on) {
+                if (this.custom_colors_on) {
                     this[this.mode.qa + "_col"][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = [];
                 }
                 break;
@@ -2043,7 +2046,7 @@ class Puzzle {
         text += "," + HEADER_TEXT.rules.encode(ruleinfo); // caneff: header text escapes live in header_text.js (#21)
 
         // Border button status
-        let border_status = UserSettings.draw_edges ? 'ON' : 'OFF';
+        let border_status = this.draw_edges ? 'ON' : 'OFF';
         text += "," + border_status;
 
         // Multi Solution status, it will be true only when generating solution checking
@@ -2090,7 +2093,7 @@ class Puzzle {
         text += JSON.stringify("x") + "\n";
 
         // Custom Colors
-        text += (UserSettings.custom_colors_on) ? "1\n" : "0\n";
+        text += (this.custom_colors_on) ? "1\n" : "0\n";
 
         return text;
     }
@@ -2122,7 +2125,7 @@ class Puzzle {
 
     maketext_baseurl() {
         // Replace base URL with canonical github url if shortening, so links are still valid externally
-        if (UserSettings.shorten_links &&
+        if (this.shorten_links &&
             (location.href.startsWith('http://localhost') || location.href.startsWith('file://')))
             return 'https://chinstrap45.github.io/penpa-edit/'; // caneff: share links point at the fork
 
@@ -2460,7 +2463,7 @@ class Puzzle {
             // Look for green or double lines, or if the user has ignored styles,
             // double or anything-but-double (making sure that this is an actual
             // segment and not an X or something)
-            if (l === 3 || (UserSettings.ignore_line_style && l !== 30 && i.includes(',')))
+            if (l === 3 || (this.ignore_line_style && l !== 30 && i.includes(',')))
                 solution.push(i + ",1");
             else if (l === 30)
                 solution.push(i + ",2");
@@ -2507,7 +2510,7 @@ class Puzzle {
             // Look for green or double edges, or if the user has ignored styles,
             // double or anything-but-double (making sure that this is an actual
             // segment and not an X or something)
-            if (l === 3 || (UserSettings.ignore_line_style && l !== 30 && i.includes(',')))
+            if (l === 3 || (this.ignore_line_style && l !== 30 && i.includes(',')))
                 solution.push(i + ",1");
             else if (l === 30)
                 solution.push(i + ",2");
@@ -7047,7 +7050,7 @@ class Puzzle {
         let orientation = submode[2] && submode[2] !== 'R' ? [submode[2]] : [];
 
         // If ZXCV is disabled
-        if (!UserSettings.shortcuts_enabled || force_no_shortcut) {
+        if (!this.shortcuts_enabled || force_no_shortcut) {
             var str_all = "1234567890qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM";
         } else {
             var str_all = "1234567890qwertyuiopasdfghjklbnmQWERTYUIOPASDFGHJKLZXCVBNM";
@@ -7224,7 +7227,7 @@ class Puzzle {
                 }
                 this.record("symbol", this.cursol);
                 this[this.mode.qa].symbol[this.cursol] = [number, symbolname, submode[1]];
-                if (UserSettings.custom_colors_on) {
+                if (this.custom_colors_on) {
                     let cc = this.get_customcolor();
                     if (!cc || tinycolor.equals(cc, CustomColor.default_symbol_color(symbolname))) {
                         delete this[this.mode.qa + "_col"].symbol[this.cursol];
@@ -7552,8 +7555,8 @@ class Puzzle {
                                 // S submode is 5, M submode is 6
                                 // dynamic (i.e. upto 5 digits larger size and then smaller size)
                                 let size = "6";
-                                if ((UserSettings.sudoku_centre_size === SUDOKU_CENTRE_AUTO && number.length > 5) ||
-                                    UserSettings.sudoku_centre_size === SUDOKU_CENTRE_SMALL) { // all small
+                                if ((this.sudoku_centre_size === SUDOKU_CENTRE_AUTO && number.length > 5) ||
+                                    this.sudoku_centre_size === SUDOKU_CENTRE_SMALL) { // all small
                                     size = "5";
                                 }
                                 this.set_value("number", k, [number, submode[1], size]);
@@ -7733,7 +7736,7 @@ class Puzzle {
         } else if (this.mode[this.mode.qa].edit_mode === "symbol") {
             this.record("symbol", this.cursol);
             delete this[this.mode.qa].symbol[this.cursol];
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 delete this[this.mode.qa + "_col"].symbol[this.cursol];
             }
             this.record_replay("symbol", this.cursol);
@@ -7989,7 +7992,7 @@ class Puzzle {
                 // If so, we remove the selected cells instead.
                 let color = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1];
                 if (this.rect_surface_secondary)
-                    color = UserSettings.secondcolor;
+                    color = this.secondcolor;
                 this.surface_remove = false;
                 if (this[this.mode.qa].surface[num] && this[this.mode.qa].surface[num] === color)
                     this.surface_remove = true;
@@ -8188,7 +8191,7 @@ class Puzzle {
             if (this.rect_surface_draw) {
                 var color = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1];
                 if (this.rect_surface_secondary)
-                    color = UserSettings.secondcolor;
+                    color = this.secondcolor;
                 let cc = this.get_surface_color(color);
 
                 this.undoredo_counter++;
@@ -8222,7 +8225,7 @@ class Puzzle {
     re_surface(num) {
         var color = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1];
         var allowed_styles = [1, 8, 3, 4]; // Dark Grey, Grey, Light Grey, Black
-        let rightclick_color = UserSettings.secondcolor;
+        let rightclick_color = this.secondcolor;
         if (this[this.mode.qa].surface[num] && this[this.mode.qa].surface[num] === color && allowed_styles.includes(color)) {
             let cc = this.get_surface_color(rightclick_color);
             this.set_surface(num, rightclick_color, cc);
@@ -8252,7 +8255,7 @@ class Puzzle {
     }
 
     re_surfaceR(num) {
-        let rightclick_color = UserSettings.secondcolor;
+        let rightclick_color = this.secondcolor;
         if (this[this.mode.qa].surface[num] && this[this.mode.qa].surface[num] === rightclick_color) {
             this.remove_surface(num);
             this.drawing_mode = 0;
@@ -8385,7 +8388,7 @@ class Puzzle {
                     delete this["pu_q"][array][num];
                 } else {
                     delete this[this.mode.qa][array][num];
-                    if (UserSettings.custom_colors_on) {
+                    if (this.custom_colors_on) {
                         delete this[this.mode.qa + "_col"][array][num];
                     }
                 }
@@ -8403,7 +8406,7 @@ class Puzzle {
                     delete this["pu_q"][array][num];
                 } else {
                     delete this[this.mode.qa][array][num];
-                    if (UserSettings.custom_colors_on) {
+                    if (this.custom_colors_on) {
                         delete this[this.mode.qa + "_col"][array][num];
                     }
                 }
@@ -8424,7 +8427,7 @@ class Puzzle {
                     this["pu_q"][array][num] = line_style;
                 } else {
                     this[this.mode.qa][array][num] = line_style;
-                    if (UserSettings.custom_colors_on) {
+                    if (this.custom_colors_on) {
                         let cc = this.get_customcolor();
                         if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(line_style))) {
                             delete this[this.mode.qa + "_col"][array][num];
@@ -8451,7 +8454,7 @@ class Puzzle {
                     this["pu_q"][array][num] = line_style;
                 } else {
                     this[this.mode.qa][array][num] = line_style;
-                    if (UserSettings.custom_colors_on) {
+                    if (this.custom_colors_on) {
                         let cc = this.get_customcolor();
                         if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(line_style))) {
                             delete this[this.mode.qa + "_col"][array][num];
@@ -8557,14 +8560,14 @@ class Puzzle {
         if (this[this.mode.qa].line[num] && this[this.mode.qa].line[num] === 98) { // Cross mark (x)
             this.record("line", num);
             delete this[this.mode.qa].line[num];
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 delete this[this.mode.qa + "_col"].line[num];
             }
             this.record_replay("line", num);
         } else {
             this.record("line", num);
             this[this.mode.qa].line[num] = 98;
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 let cc = this.get_customcolor();
                 if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
                     delete this[this.mode.qa + "_col"].line[num];
@@ -8693,14 +8696,14 @@ class Puzzle {
         if (this[this.mode.qa].lineE[num] && this[this.mode.qa].lineE[num] === 98) { //×印
             this.record("lineE", num);
             delete this[this.mode.qa].lineE[num];
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 delete this[this.mode.qa + "_col"].lineE[num];
             }
             this.record_replay("lineE", num);
         } else {
             this.record("lineE", num);
             this[this.mode.qa].lineE[num] = 98;
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 let cc = this.get_customcolor();
                 if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
                     delete this[this.mode.qa + "_col"].lineE[num];
@@ -8917,7 +8920,7 @@ class Puzzle {
     mouse_symbol(x, y, num) {
         if (this.mouse_mode === "down_left") {
             this.cursol = num;
-            if (UserSettings.panel_shown && !this.onoff_symbolmode_list[this.mode[this.mode.qa].symbol[0]]) {
+            if (this.panel_shown && !this.onoff_symbolmode_list[this.mode[this.mode.qa].symbol[0]]) {
                 if (0 <= panel_pu.edit_num && panel_pu.edit_num <= 8) {
                     this.key_number((panel_pu.edit_num + 1).toString());
                 } else if (panel_pu.edit_num === 9) {
@@ -9474,7 +9477,7 @@ class Puzzle {
             this.last = num;
         }
         if (!picked && cells && cells.length > 1) { // caneff: #847
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 let cc = this.get_customcolor();
                 let cc_idx = this[this.mode.qa][arr].length - 1;
                 if (!cc || tinycolor.equals(cc, CustomColor.default_special_style_color(arr))) {
@@ -9501,7 +9504,7 @@ class Puzzle {
             //*********SPECIAL CASE of EMPTY STARTS HERE***************
             // If the mouse was released back on the starting cell, basically no thermo then remove the custom color entry as well.
             // This accounts for the case when user dragged the thermo but came back to starting point.
-            if (UserSettings.custom_colors_on && this[this.mode.qa + "_col"][arr][this[this.mode.qa][arr].length - 1]) {
+            if (this.custom_colors_on && this[this.mode.qa + "_col"][arr][this[this.mode.qa][arr].length - 1]) {
                 this[this.mode.qa + "_col"][arr].pop();
             }
             if (this.mode.qa === "pu_q") {
@@ -9517,7 +9520,7 @@ class Puzzle {
                 if (this[this.mode.qa][arr][i] && this[this.mode.qa][arr][i][0] === num) {
                     this.record(arr, i);
                     this[this.mode.qa][arr][i] = [];
-                    if (UserSettings.custom_colors_on) {
+                    if (this.custom_colors_on) {
                         this[this.mode.qa + "_col"][arr][i] = [];
                     }
                     this.record_replay(arr, i);
@@ -9532,7 +9535,7 @@ class Puzzle {
         this.freelinecircle_g[1] = num;
         if (this.drawing) {
             this[this.mode.qa][arr].slice(-1)[0][this[this.mode.qa][arr].slice(-1)[0].length - 1] = num;
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 let cc = this.get_customcolor();
                 let cc_idx = this[this.mode.qa][arr].length - 1;
                 if (!cc || tinycolor.equals(cc, CustomColor.default_special_style_color(arr))) {
@@ -9809,9 +9812,9 @@ class Puzzle {
                     if (this.ondown_key === "mousedown") { // do only star when on laptop
                         this.re_combi_star_reduced(num);
                     } else {
-                        if (UserSettings.starbattle_dots === STAR_DOTS_DISABLED) {
+                        if (this.starbattle_dots === STAR_DOTS_DISABLED) {
                             num = this.coord_p_edgex_star(x, y, 0);
-                        } else if (UserSettings.starbattle_dots === STAR_DOTS_LOW) {
+                        } else if (this.starbattle_dots === STAR_DOTS_LOW) {
                             num = this.coord_p_edgex_star(x, y, 0.2);
                         }
                         this.re_combi_star(num); // Behave as normal when ipad and phone
@@ -9891,9 +9894,9 @@ class Puzzle {
                     this.re_combi_akari_downright(num);
                     break;
                 case "star":
-                    if (UserSettings.starbattle_dots === STAR_DOTS_DISABLED) {
+                    if (this.starbattle_dots === STAR_DOTS_DISABLED) {
                         num = this.coord_p_edgex_star(x, y, 0);
-                    } else if (UserSettings.starbattle_dots === STAR_DOTS_LOW) {
+                    } else if (this.starbattle_dots === STAR_DOTS_LOW) {
                         num = this.coord_p_edgex_star(x, y, 0.2);
                     }
                     this.re_combi_star_downright(num);
@@ -10744,11 +10747,11 @@ class Puzzle {
 
     re_combi_edgexoi_up(num) {
         let firstcolor = 7;
-        let secondcolor = UserSettings.secondcolor;
+        let secondcolor = this.secondcolor;
 
         // If its right click up event then reverse the order of colors
         if (this.mouse_click_last === 2) {
-            firstcolor = UserSettings.secondcolor;
+            firstcolor = this.secondcolor;
             secondcolor = 7;
         }
 
@@ -12028,7 +12031,7 @@ class Puzzle {
             let data = this.bg_image_data;
 
             // Create a temporary canvas and write the image to it
-            let canvas = document.createElement('canvas');
+            let canvas = Puzzle.host.newCanvas(); // caneff: supplied by the page (#1002)
             let ctx = canvas.getContext('2d');
             canvas.width = this.bg_image.width;
             canvas.height = this.bg_image.height;
@@ -12198,7 +12201,7 @@ class Puzzle {
             if (this[pu].polygon[i][0] != null) {
                 this.ctx.setLineDash([]);
                 this.ctx.lineCap = "square";
-                if (UserSettings.custom_colors_on && this[pu + "_col"].polygon[i]) {
+                if (this.custom_colors_on && this[pu + "_col"].polygon[i]) {
                     this.ctx.strokeStyle = this[pu + "_col"].polygon[i];
                     this.ctx.fillStyle = this[pu + "_col"].polygon[i];
                 } else {
@@ -12331,7 +12334,7 @@ class Puzzle {
                 draw_cell_multi(i, this[pu].surface[i], this[pu + "_col"].surface[i]);
             else {
                 set_surface_style(this.ctx, this[pu].surface[i]);
-                if (UserSettings.custom_colors_on && this[pu + "_col"].surface[i]) {
+                if (this.custom_colors_on && this[pu + "_col"].surface[i]) {
                     this.ctx.fillStyle = this[pu + "_col"].surface[i];
                     this.ctx.strokeStyle = this.ctx.fillStyle;
                 }
@@ -12343,11 +12346,11 @@ class Puzzle {
         if (this.rect_surface_draw && !this.surface_remove) {
             let color = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1];
             if (this.rect_surface_secondary)
-                color = UserSettings.secondcolor;
+                color = this.secondcolor;
 
             set_surface_style(this.ctx, color);
 
-            if (UserSettings.custom_colors_on) {
+            if (this.custom_colors_on) {
                 let cc = this.get_surface_color(color);
                 this.ctx.fillStyle = cc;
                 this.ctx.strokeStyle = this.ctx.fillStyle;
@@ -12393,7 +12396,7 @@ class Puzzle {
         /*cursol*/
         if (((edit_mode === "number" && !this.number_multi_enabled()) || edit_mode === "symbol") && this.point[this.cursol]) {
             set_line_style(this.ctx, 99);
-            if (edit_mode === "symbol" && UserSettings.panel_shown && !pu.onoff_symbolmode_list[pu.mode[this.mode.qa].symbol[0]]) {
+            if (edit_mode === "symbol" && this.panel_shown && !pu.onoff_symbolmode_list[pu.mode[this.mode.qa].symbol[0]]) {
                 this.ctx.strokeStyle = Color.BLUE_DARK_VERY;
             }
             this.ctx.fillStyle = Color.TRANSPARENTBLACK;
@@ -12404,7 +12407,7 @@ class Puzzle {
                 } else {
                     this.default_cursol();
                 }
-            } else if (UserSettings.draw_edges) {
+            } else if (this.draw_edges) {
                 this.draw_polygon(this.ctx, this.point[this.cursol].x, this.point[this.cursol].y, 0.2, 4, 45);
             } else {
                 this.default_cursol();
@@ -12525,7 +12528,7 @@ class Puzzle {
                 // Corners in same cell, simply connect them with a line
                 if (this.point[i1].neighbor[0] == this.point[i2].neighbor[0]) {
                     set_line_style(this.ctx, this[pu].cage[i]);
-                    if (UserSettings.custom_colors_on && this[pu + "_col"].cage[i]) {
+                    if (this.custom_colors_on && this[pu + "_col"].cage[i]) {
                         this.ctx.strokeStyle = this[pu + "_col"].cage[i];
                     }
                     let p1 = this.get_cage_coordinates(i1, r);
@@ -12592,7 +12595,7 @@ class Puzzle {
                         intersect = [pi1[0] + (coeff * (pj1[0] - pi1[0])), pi1[1] + (coeff * (pj1[1] - pi1[1]))];
                     }
                     set_line_style(this.ctx, this[pu].cage[i] + 100);
-                    if (UserSettings.custom_colors_on && this[pu + "_col"].cage[i]) {
+                    if (this.custom_colors_on && this[pu + "_col"].cage[i]) {
                         this.ctx.strokeStyle = this[pu + "_col"].cage[i];
                     }
                     this.ctx.beginPath();
@@ -12612,7 +12615,7 @@ class Puzzle {
                 let i2 = cages[0][i][1];
                 let key = (Math.min(i1, i2).toString() + "," + Math.max(i1, i2).toString());
                 set_line_style(this.ctx, this[pu].cage[key]);
-                if (UserSettings.custom_colors_on && this[pu + "_col"].cage[key]) {
+                if (this.custom_colors_on && this[pu + "_col"].cage[key]) {
                     this.ctx.strokeStyle = this[pu + "_col"].cage[key];
                 }
                 let p1 = this.get_cage_coordinates(i1, r);
@@ -12633,7 +12636,7 @@ class Puzzle {
                 let points = [];
                 let key = (Math.min(s1, s2).toString() + "," + Math.max(s1, s2).toString());
                 set_line_style(this.ctx, this[pu].cage[key]);
-                if (UserSettings.custom_colors_on && this[pu + "_col"].cage[key]) {
+                if (this.custom_colors_on && this[pu + "_col"].cage[key]) {
                     this.ctx.strokeStyle = this[pu + "_col"].cage[key];
                 }
                 for (let j = 0; j < cages[1][i].length - 1; j++) {
@@ -12856,7 +12859,7 @@ class Puzzle {
                         } else {
                             let key = (Math.min(cage[i][k1], cage[i][k2]).toString() + "," + Math.max(cage[i][k1], cage[i][k2]).toString());
                             let current_style = this[pu].cage[key] + 100;
-                            if (UserSettings.custom_colors_on && this[pu + "_col"].cage[key]) {
+                            if (this.custom_colors_on && this[pu + "_col"].cage[key]) {
                                 current_style = this[pu + "_col"].cage[key];
                             }
                             if (style === -1) /* temp must be empty */{
@@ -12888,7 +12891,7 @@ class Puzzle {
                     } else {
                         let key = (Math.min(cage[i][j], cage[i][j + 1]).toString() + "," + Math.max(cage[i][j], cage[i][j + 1]).toString());
                         let current_style = this[pu].cage[key] + 100;
-                        if (UserSettings.custom_colors_on && this[pu + "_col"].cage[key]) {
+                        if (this.custom_colors_on && this[pu + "_col"].cage[key]) {
                             current_style = this[pu + "_col"].cage[key];
                         }
                         if (style === -1) {
@@ -13242,7 +13245,7 @@ class Puzzle {
     }
 
     check_conflict(current_sol) {
-        if (UserSettings.show_conflicts) {
+        if (this.show_conflicts) {
             // User has disabled conflict detection.
             this.conflict_cells = [];
             this.conflict_cell_values = [];

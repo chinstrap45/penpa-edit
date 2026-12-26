@@ -571,3 +571,49 @@ const UserSettings = {
     }
   }
 }
+
+// The settings the engine reads, by the field that stores each and the name Puzzle reads it by (#1002). A store into the field,
+// by a setter or past it, hands the value to the open puzzle at once.
+const ENGINE_SETTINGS = Object.freeze({
+  _color_theme: 'color_theme',
+  _conflict_detection: 'show_conflicts',
+  _custom_colors_on: 'custom_colors_on',
+  _displaysize: 'displaysize',
+  _draw_edges: 'draw_edges',
+  _ignore_line_style: 'ignore_line_style',
+  _panel_shown: 'panel_shown',
+  _secondcolor: 'secondcolor',
+  _shortcuts_enabled: 'shortcuts_enabled',
+  _shorten_links: 'shorten_links',
+  _starbattle_dots: 'starbattle_dots',
+  _sudoku_centre_size: 'sudoku_centre_size'
+})
+for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
+  let value = UserSettings[field]
+  Object.defineProperty(UserSettings, field, {
+    enumerable: true,
+    configurable: true,
+    get: () => value,
+    set: (next) => {
+      value = next
+      if (window.pu) {
+        window.pu[name] = UserSettings[name]
+      }
+    }
+  })
+}
+
+// What this page supplies the engine: Puzzle.host.
+// eslint-disable-next-line no-unused-vars -- general.js gives it to Puzzle
+const puzzleHost = {
+  connect (puzzle) {
+    for (const name of Object.values(ENGINE_SETTINGS)) {
+      puzzle[name] = UserSettings[name]
+    }
+    document.addEventListener('copy', (e) => puzzle.copy_handler(e))
+    document.addEventListener('cut', (e) => puzzle.cut_handler(e))
+    document.addEventListener('paste', (e) => puzzle.paste_handler(e))
+  },
+  newCanvas: () => document.createElement('canvas'),
+  showPanel: (shown) => { UserSettings.panel_shown = shown }
+}

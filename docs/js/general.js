@@ -1,3 +1,5 @@
+Puzzle.host = puzzleHost; // caneff: what this page supplies the engine (#1002)
+
 function errorMsg(html) {
     Swal.fire({
         title: Identity.errorTitle,
