@@ -1,6 +1,6 @@
 // The Paste page's Unsolved puzzles (#611): each solve progress save also keeps an index entry, and `solve.html` with no puzzle lists the
 // puzzles this browser holds progress for and has not seen solved, newest first, to open with a click. Driven through the page's own controls.
-/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, THUMBNAIL_PAUSE_MS, UNSOLVED_THUMB_KEY, boardThumbnail, solvedMarkKey -- progress_autosave.js defines them in the page */
+/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, THUMBNAIL_PAUSE_MS, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress } from './page.mjs'
@@ -225,6 +225,8 @@ describe('a solve\'s thumbnail', () => {
   async function openHeld (t) {
     const page = await openTitled(t)
     await saveNow(page)
+    // A thumbnail already waiting runs on the real clock, so it is made now.
+    await page.evaluate(() => keepThumbnailNow())
     await holdClock(page)
     await page.evaluate(countThumbnailsInPage)
     return page
