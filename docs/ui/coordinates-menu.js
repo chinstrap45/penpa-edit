@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { el, iconButton, onDeskReady } = window.uiKit
+  const { el, isReopened, onDeskReady, stepFocus } = window.uiKit
   const { isWanted, setWanted, startPick, resetPick, startRange, resetRange, pickRefusal, SIZE_CHOICES, SIZE_HINT, getLook, setLook, previewSize, pickerColour, lookStateName, OPTION_EVENT } = window.boardView
 
   // A whole SVG: its margin keeps the digits and frame from clipping, and its digits take no stroke.
@@ -20,9 +20,10 @@
   const [SIZE_MIN, SIZE_MAX] = [SIZE_CHOICES[0], SIZE_CHOICES.at(-1)]
   const SIZE_STEP = SIZE_CHOICES[1] - SIZE_CHOICES[0]
 
-  onDeskReady(({ bar }) => {
-    const toggle = iconButton(ICON, 'Board coordinates', () => setWanted('coordinates', !isWanted('coordinates')))
-    toggle.node.classList.add('ui-coordinates-toggle')
+  onDeskReady(({ view }) => {
+    const toggle = el('wa-button', { class: 'ui-icon-button ui-coordinates-toggle', appearance: 'filled', variant: 'neutral', size: 's' }, [el('span', {}, ['Board coordinates'])])
+    toggle.insertAdjacentHTML('afterbegin', ICON)
+    toggle.addEventListener('click', () => setWanted('coordinates', !isWanted('coordinates')))
 
     const arrow = el('button', { type: 'button', id: 'ui-coordinates-arrow', class: 'ui-coordinates-arrow', title: 'Board coordinates options' }, [el('span', { class: 'ui-sr-only' }, ['Board coordinates options'])])
     arrow.insertAdjacentHTML('afterbegin', CHEVRON)
@@ -59,7 +60,7 @@
 
     const panel = el('div', { class: 'ui-coordinates-panel' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
     const menu = el('wa-popover', { class: 'ui-coordinates-menu', for: arrow.id, placement: 'bottom-end', distance: 0, 'without-arrow': '' }, [panel])
-    const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, arrow, menu])
+    const split = el('span', { class: 'ui-coordinates-split' }, [toggle, arrow, menu])
 
     const controls = () => [showOn, showOff, twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
 
@@ -84,6 +85,7 @@
       why.hidden = refusal === null
     }
     menu.addEventListener('wa-show', () => {
+      view.stayOpen()
       // The popover has no way to name its dialog.
       menu.dialog.ariaLabel = 'Board coordinates'
       // Web Awesome focuses it once open. Set any earlier, the browser would focus it as the page loads, which a framed page logs as an error.
@@ -94,10 +96,10 @@
     // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads.
     async function showPressed () {
       await customElements.whenDefined('wa-button')
-      await toggle.node.updateComplete
+      await toggle.updateComplete
       const on = isWanted('coordinates')
-      toggle.node.shadowRoot.querySelector('button').setAttribute('aria-pressed', String(on))
-      toggle.node.classList.toggle('is-on', on)
+      toggle.shadowRoot.querySelector('button').setAttribute('aria-pressed', String(on))
+      toggle.classList.toggle('is-on', on)
     }
 
     // A hold's release still ends in a click, on the button or on what holds both it and the place of release. It must neither
@@ -114,7 +116,7 @@
     const openMenu = () => { menu.open = true }
 
     const endHold = () => clearTimeout(holdTimer)
-    toggle.node.addEventListener('pointerdown', (e) => {
+    toggle.addEventListener('pointerdown', (e) => {
       held = false
       if (e.button === 0) {
         holdTimer = setTimeout(() => {
@@ -130,13 +132,13 @@
       }
     })
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
-      toggle.node.addEventListener(type, endHold)
+      toggle.addEventListener(type, endHold)
     }
-    toggle.node.addEventListener('contextmenu', (e) => {
+    toggle.addEventListener('contextmenu', (e) => {
       e.preventDefault()
       openMenu()
     })
-    toggle.node.addEventListener('keydown', (e) => {
+    toggle.addEventListener('keydown', (e) => {
       if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
         e.preventDefault()
         openMenu()
@@ -173,8 +175,14 @@
       showMenu()
     })
 
-    pick.addEventListener('click', () => {
+    // The cells to pick from, and the dialog, need the View menu gone too.
+    function closeAll () {
       menu.open = false
+      view.close()
+    }
+
+    pick.addEventListener('click', () => {
+      closeAll()
       startPick()
     })
     reset.addEventListener('click', () => {
@@ -183,7 +191,7 @@
     })
 
     pickRange.addEventListener('click', () => {
-      menu.open = false
+      closeAll()
       startRange()
     })
     resetRangeButton.addEventListener('click', () => {
@@ -192,7 +200,7 @@
     })
 
     more.addEventListener('click', () => {
-      menu.open = false
+      closeAll()
       window.uiSettings.open({ section: SETTINGS_SECTION, show: SETTINGS_SWITCH })
     })
 
@@ -202,12 +210,7 @@
       const vertical = { ArrowUp: -1, ArrowDown: 1 }[e.key]
       const pair = [[showOn, showOff], [twoSides, fourSides]].find((chips) => chips.includes(from))
       const sideways = pair && { ArrowLeft: pair[0], ArrowRight: pair[1] }[e.key]
-      if (!from || (vertical === undefined && !sideways)) {
-        return
-      }
-      e.preventDefault()
-      e.stopPropagation()
-      ;(sideways || all[(all.indexOf(from) + vertical + all.length) % all.length]).focus()
+      stepFocus(e, all, sideways ? all.indexOf(sideways) - all.indexOf(from) : vertical)
     })
 
     // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.
@@ -224,22 +227,18 @@
       }
     }, true)
     menu.addEventListener('wa-after-hide', () => {
-      // Opened again while it was hiding: the end of Web Awesome 3.16's hide took down what that open put up, on these two parts of
-      // its own, so they are put back as its open sets them.
-      if (menu.open) {
-        menu.popup.active = true
-        menu.dialog.setAttribute('open', '')
+      if (isReopened(menu)) {
         return
       }
       const here = document.activeElement
       const lost = !here || here === document.body || split.contains(here)
       if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
-        toggle.node.focus()
+        ;(view.isOpen() ? toggle : view.trigger).focus()
       }
     })
 
     window.addEventListener(OPTION_EVENT, showPressed)
-    bar.append(split)
+    view.add(split)
     showPressed()
   })
 })()

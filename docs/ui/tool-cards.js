@@ -373,7 +373,7 @@
     }
   }
 
-  onDeskReady(({ cards, relayout, fit }) => {
+  onDeskReady(({ boardHead, cards, relayout, fit }) => {
     const tools = engine.listTools()
     // A tool the link does not list (Penpa+ was put in a hidden mode) is drawn with its mode's name alone.
     const toolFor = (current) => findTool(tools, current) ??
@@ -389,7 +389,7 @@
     const titleBarMark = el('span', { class: 'ui-tool-mark' })
     const titleBarText = el('span', { class: 'ui-tool-text' })
     titleBarName.append(keycapTab, titleBarMark, titleBarText)
-    cards.board.head.append(titleBarName)
+    boardHead.tool.append(titleBarName)
 
     const mode = buildModeCard(cards.mode.body, tools)
 

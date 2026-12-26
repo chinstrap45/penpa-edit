@@ -27,7 +27,7 @@
     return `[${by ? `${name} by ${by}` : name}](<${linkOf('solve')}>)`
   }
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root, corners }) => {
     const wired = (field, key) => {
       field.addEventListener('change', () => engine.setShareInfo({ [key]: field.value }))
       return field
@@ -97,7 +97,7 @@
         // Asks the browser to bring a reused tab forward.
         tab?.focus()
       } catch (err) {
-        // The message is the dialog's, so it is opened to show it when the bar's button was pressed.
+        // The message is the dialog's, so it is opened to show it when the page's own button was pressed.
         if (!dialog.open) {
           openShare()
         }
@@ -135,7 +135,7 @@
     const testButton = textButton('Test solve', 'Open the solve link on the solve page', testSolve)
     const shareButton = textButton('Share', 'Name the puzzle and copy links to share it or keep working on it', openShare)
     shareButton.node.setAttribute('variant', 'brand')
-    bar.append(testButton.node, shareButton.node)
-    bar.after(dialog)
+    corners.right.append(testButton.node, shareButton.node)
+    root.append(dialog)
   })
 })()

@@ -874,7 +874,8 @@
     }
   }
 
-  function mount (boardBody) {
+  // `promptPlace` is where a pick's prompt shows.
+  function mount (boardBody, promptPlace) {
     body = boardBody
     showBrightness(getBrightness())
     showLook()
@@ -884,7 +885,7 @@
     coordinatesLayer = el('div', { class: 'ui-grid-coordinates', 'aria-hidden': 'true' })
     boardBox.append(coordinatesLayer)
     pickLine = el('span', { class: 'ui-pick-line', role: 'status', hidden: '' })
-    body.previousElementSibling.prepend(pickLine)
+    promptPlace.prepend(pickLine)
     guardGutterBands()
     window.addEventListener('keydown', () => { isKeyboardInput = true }, true)
     window.addEventListener('pointerdown', () => { isKeyboardInput = false }, true)

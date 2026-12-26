@@ -25,7 +25,8 @@
   const BUTTON = 'button, wa-button'
   const PRESS_KEYS = [' ', 'Enter']
   const BOARD = '.ui-card-board canvas'
-  const HAND_BACK_BUTTON = '.ui-bar wa-button, .ui-head wa-button'
+  const HAND_BACK_BUTTON = '.ui-corner wa-button, .ui-head wa-button'
+  const hasOpenMenu = (button) => button.closest('wa-dropdown')?.open || document.querySelector(`wa-popover[open][for="${button.id}"]`) !== null
   const DIALOG_CONTROL = 'a[href], wa-button, wa-input, wa-select, wa-switch, wa-checkbox, button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
   function elementsOf (path) {
@@ -173,7 +174,7 @@
     document.addEventListener('click', (e) => {
       const button = elementsOf(e.composedPath()).find((node) => node.matches(HAND_BACK_BUTTON))
       // A menu the click opened takes the focus itself, but only while the focus has not moved.
-      if (e.detail > 0 && button && !button.closest('wa-dropdown')?.open) {
+      if (e.detail > 0 && button && !hasOpenMenu(button)) {
         focusBoardAfterWebAwesome()
       }
     })
@@ -211,7 +212,12 @@
     })
     document.addEventListener('wa-select', (e) => {
       const dropdown = e.target.closest('wa-dropdown')
-      dropdown?.addEventListener('wa-after-hide', focusBoardAfterWebAwesome, { once: true })
+      // The focus stays where the choice has put it, as in a link to copy by hand.
+      dropdown?.addEventListener('wa-after-hide', () => setTimeout(() => {
+        if (dropdown.contains(document.activeElement)) {
+          focusBoard()
+        }
+      }), { once: true })
     })
     // A select in a dialog leaves it to the dialog's own close rule.
     document.addEventListener('change', (e) => {

@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { NOTICE_VISIBLE_MS, PAUSE_KEY, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
+  const { NOTICE_VISIBLE_MS, PAUSE_KEY, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
@@ -16,7 +16,10 @@
     restart: '<path d="M2.9 8.6a5.2 5.2 0 1 0 1.5-4.3"/><path d="M2.6 1.9v3.2h3.2"/>',
     pause: '<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.4"/>',
     resume: '<path d="M5 3l8 5-8 5z" fill="currentColor"/>',
-    link: '<path d="M6.5 9.5l3-3"/><path d="M7.5 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1"/><path d="M8.5 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"/>'
+    link: '<path d="M6.5 9.5l3-3"/><path d="M7.5 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1"/><path d="M8.5 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"/>',
+    more: '<path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/>',
+    // A grid with a plus beside it, so it does not read as a zoom control.
+    size: '<path stroke-width="1.4" d="M1.5 1.5h8v8h-8zM5.5 1.5v8M1.5 5.5h8M12.8 10v5.2M10.2 12.6h5.2"/>'
   }
 
   const twoDigits = (n) => String(n).padStart(2, '0')
@@ -31,25 +34,30 @@
 
   const LAYERS = [['problem', 'Problem'], ['solution', 'Solution']]
 
-  // The Setter bar's menus and their items, in order.
-  const SETTER_MENUS = [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set']], ['Grid', ['Transform', 'Background']]]
+  const divider = () => el('span', { class: 'ui-head-divider', 'aria-hidden': 'true' })
+
+  const SIZE_ITEM = 'Add or remove rows and columns'
+  // Only a grid of square cells can change size. A page changes its grid's type only through New grid, which reloads it.
+  const sizeItem = () => (engine.getSizeChanges().unavailable === null ? [SIZE_ITEM] : [])
+
+  // The Setter page's menus and their items, in order.
+  const setterMenuItems = () => [['Puzzle', ['New grid', 'Load', 'Saved puzzles', 'Tab set']], ['Grid', ['Transform', 'Background', ...sizeItem()]]]
 
   // A menu item's dialog is its own file's, which says with `window.setterBar.onChoose` what choosing it does.
   function setterMenus () {
-    const chosen = new Map()
+    const chosen = new Map([[SIZE_ITEM, () => window.changeSize.open()]])
+    const menus = setterMenuItems()
     window.setterBar = {
       onChoose: (item, open) => {
-        if (!SETTER_MENUS.some(([, items]) => items.includes(item))) {
+        if (!menus.some(([, items]) => items.includes(item))) {
           throw new RangeError(`setterBar.onChoose: no menu item "${item}"`)
         }
         chosen.set(item, open)
       }
     }
-    return SETTER_MENUS.map(([title, items]) => {
-      const trigger = el('wa-button', { slot: 'trigger', appearance: 'filled', variant: 'neutral', size: 's', 'with-caret': '' }, [title])
-      const menu = el('wa-dropdown', {}, [trigger, ...items.map((item) => el('wa-dropdown-item', { value: item }, [item]))])
-      menu.addEventListener('wa-select', (e) => chosen.get(e.detail.item.value)())
-      return menu
+    return menus.map(([title, items]) => {
+      const trigger = el('wa-button', { appearance: 'filled', variant: 'neutral', size: 's', 'with-caret': '' }, [title])
+      return actionMenu(trigger, items.map((label) => ({ label, run: () => chosen.get(label)() }))).node
     })
   }
 
@@ -69,7 +77,7 @@
   }
 
   // Undo and Redo follow the layer shown.
-  function fillSetterBar (bar, undo, redo) {
+  function fillSetterPage ({ root, corners, boardHead, view }, undo, redo) {
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
       { keys: REDO_KEY, text: 'Redo' },
@@ -97,7 +105,7 @@
       const { canUndo, canRedo } = engine.getState()
       undo.node.toggleAttribute('disabled', !canUndo)
       redo.node.toggleAttribute('disabled', !canRedo)
-      setDark(bar.parentElement, engine.getShownTheme() === 'dark')
+      setDark(root, engine.getShownTheme() === 'dark')
       const shown = engine.getLayer()
       document.documentElement.classList.toggle('ui-solution-layer', shown === 'solution')
       choices.forEach(({ layer, node }) => {
@@ -105,17 +113,20 @@
         node.tabIndex = layer === shown ? 0 : -1
       })
     }
-    bar.append(undo.node, redo.node, el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' }), group, solutionBox.node, ...setterMenus())
+    boardHead.left.append(undo.node, redo.node, divider(), group)
+    view.add(solutionBox.node)
+    corners.left.append(...setterMenus())
     engine.on('change', render)
     render()
   }
 
-  onDeskReady(({ bar, cards }) => {
+  onDeskReady((desk) => {
+    const { root, corners, boardHead, cards } = desk
     // The shortcuts are Penpa+'s own keys (main.js), which the solve page passes on.
     const undo = iconButton(ICONS.undo, 'Undo', () => engine.undo(), UNDO_KEY)
     const redo = iconButton(ICONS.redo, 'Redo', () => engine.redo(), REDO_KEY)
     if (engine.isSetterPage) {
-      fillSetterBar(bar, undo, redo)
+      fillSetterPage(desk, undo, redo)
       return
     }
 
@@ -177,7 +188,6 @@
       }
     }
 
-    const restartButton = iconButton(ICONS.restart, 'Restart', () => { restartDialog.open = true })
     window.uiKeys.describe('Page', [
       { keys: UNDO_KEY, text: 'Undo' },
       { keys: REDO_KEY, text: 'Redo' },
@@ -188,15 +198,13 @@
     // The link carries the solver's entries, since upstream's site cannot read this one's progress. The save still finishes before the page
     // is left: saving on unload alone loses the race with the navigation. upstreamAddress marks the link so the Redirect script leaves it.
     const goToPenpa = () => { location.href = window.penpaLink.upstreamAddress(engine.getCloneLink()) }
-    const openInPenpa = textButton('Penpa+', 'Open this puzzle in Penpa+', async () => {
+    const openInPenpa = async () => {
       if (await engine.saveProgress()) {
         goToPenpa()
       } else {
         notSavedDialog.open = true
       }
-    })
-
-    openInPenpa.node.classList.add('ui-open-penpa')
+    }
 
     const copyNotice = el('div', { class: 'ui-copy-notice', hidden: '' })
     let copyNoticeTimer
@@ -216,14 +224,13 @@
       copyNotice.append(link ? copyByHand(link, close) : el('div', { class: 'ui-copy-row' }, [close]))
     }
     const copyReplayLink = () => copyLink('replay', () => window.boardView.withOrigin(engine.getReplayLink()))
-    const copyReplay = iconButton(ICONS.link, 'Copy replay link', async () => {
+    const copyReplay = async () => {
       const { message, failed, text } = await copyReplayLink()
       tellCopy(message, failed, text)
-    })
+    }
 
     // Never with the current link: an edit copy of a contest puzzle would show its solution layer.
-    const setPuzzle = textButton('Set a puzzle', 'Open the Setter page',
-      () => window.open(new URL('edit.html', window.location.href), '_blank', 'noopener'))
+    const setPuzzle = () => window.open(new URL('edit.html', window.location.href), '_blank', 'noopener')
 
     const notSavedDialog = confirmDialog({
       label: 'Progress is not being saved',
@@ -236,7 +243,7 @@
     const clock = el('span', { class: 'ui-timer', role: 'timer', 'aria-label': 'Time' })
 
     const checks = engine.hasAnswerCheck()
-    const answerCheck = el('span', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
+    const answerCheck = el('div', { class: 'ui-answer-check' }, [checks ? 'Answer check on' : 'No answer check'])
 
     const restartDialog = confirmDialog({
       label: 'Restart the puzzle?',
@@ -249,7 +256,7 @@
       }
     })
 
-    // The top bar's Resume is an icon, so the cover that names "Resume" has a button of its own.
+    // The header's Resume is an icon, so the cover that names "Resume" has a button of its own.
     const coverResume = el('wa-button', { variant: 'brand' }, ['Resume'])
     coverResume.addEventListener('click', () => engine.startTimer())
     const cover = el('section', { class: 'ui-paused', 'aria-label': 'Paused', hidden: '' }, [
@@ -298,14 +305,25 @@
 
     const pausedOff = [cards.pins.body, cards.mode.body, cards.recent.body]
 
-    const divider = () => el('span', { class: 'ui-bar-divider', 'aria-hidden': 'true' })
-    // Restart clears everything, so a divider and the clock keep it off undo, redo and Try.
-    bar.append(undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, copyReplay.node, setPuzzle.node)
-    // Added once the label is in the bar: the tooltip finds it by id.
+    boardHead.left.append(undo.node, redo.node, divider(), tryButton.node)
+    boardHead.middle.append(clock, pause.node)
+    const actions = [
+      { label: 'Restart', icon: ICONS.restart, run: () => { restartDialog.open = true } },
+      { label: 'Copy replay link', icon: ICONS.link, run: copyReplay },
+      { label: 'Set a puzzle', run: setPuzzle },
+      ...sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() })),
+      { label: 'Penpa+', run: openInPenpa }
+    ]
+    const more = actionMenu(iconButton(ICONS.more, 'More', () => {}).node, actions, { class: 'ui-more', placement: 'bottom-end', distance: 4 })
+    const [restartItem] = more.items
+    more.node.append(el('wa-divider'), answerCheck)
+    // Beside the box the other files add to, so it stays last.
+    corners.right.after(more.node)
+    // Added once the label is on the page: the tooltip finds it by id.
     addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
     // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
-    bar.after(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
+    root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
     const toldSaveFailures = new Set()
     engine.on('saveFailed', (error) => {
       const kind = error?.name
@@ -326,7 +344,7 @@
       clock.classList.toggle('is-paused', covered)
       if (cover.hidden === covered) {
         cover.hidden = !covered
-        restartButton.node.toggleAttribute('disabled', covered)
+        restartItem.disabled = covered
         pausedOff.forEach((body) => body.toggleAttribute('inert', covered))
         renderHistory()
       }
@@ -355,7 +373,7 @@
     function renderState () {
       trial.sync(engine.getState().historyLength)
       renderHistory()
-      setDark(bar.parentElement, engine.getShownTheme() === 'dark')
+      setDark(root, engine.getShownTheme() === 'dark')
     }
 
     engine.on('timer', renderTimer)

@@ -4,7 +4,7 @@
 
   const { DIALOG, dialog: closeDialog, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root }) => {
     const saved = engine.savedPuzzles
 
     const rows = el('ul', { class: 'ui-puzzle-list' })
@@ -45,7 +45,7 @@
     // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.
     saved.onChange(() => { if (dialog.open) render() })
     saved.onNotice(notice.show)
-    bar.after(dialog, notice.node)
+    root.append(dialog, notice.node)
     if (dialogAsked === DIALOG.savedPuzzles) {
       render()
       dialog.open = true

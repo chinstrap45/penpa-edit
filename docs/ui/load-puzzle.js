@@ -4,7 +4,7 @@
 
   const { el, formDialog, onDeskReady } = window.uiKit
 
-  onDeskReady(({ bar }) => {
+  onDeskReady(({ root }) => {
     const input = el('wa-input', { label: 'Link', placeholder: 'An edit link or a puzz.link link', autocomplete: 'off', spellcheck: 'false' })
     const submit = el('wa-button', { slot: 'footer', variant: 'brand' }, ['Load'])
     const { dialog, say, run } = formDialog({ label: 'Load a puzzle', className: 'ui-load', fields: [input], buttons: [submit], submit: load })
@@ -31,6 +31,6 @@
       say(null)
       dialog.open = true
     })
-    bar.after(dialog)
+    root.append(dialog)
   })
 })()

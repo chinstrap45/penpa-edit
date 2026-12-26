@@ -49,24 +49,24 @@
   }
 
   let tooltipCount = 0
-  // A closing dialog or menu hands the focus back to what opened it, and may leave the pointer on it: no tooltip for either.
-  const AFTER_CLOSE_QUIET_MS = 600
-  let closedAt = -Infinity
-  const noteClose = (e) => {
+  // An opening dialog or menu focuses its first control, and a closing one hands the focus back to what opened it and may leave the pointer
+  // on it: no tooltip for any of them.
+  const FOCUS_MOVE_QUIET_MS = 600
+  let focusMovedAt = -Infinity
+  const noteFocusMove = (e) => {
     if (e.target.matches('wa-dialog, wa-dropdown, wa-popover')) {
-      closedAt = performance.now()
+      focusMovedAt = performance.now()
     }
   }
-  // Both events: a dialog announces its close before its animation and hands the focus back after it.
-  document.addEventListener('wa-hide', noteClose)
-  document.addEventListener('wa-after-hide', noteClose)
+  // Both hide events: a dialog announces its close before its animation and hands the focus back after it.
+  ;['wa-show', 'wa-hide', 'wa-after-hide'].forEach((type) => document.addEventListener(type, noteFocusMove))
 
   // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
   function addTooltip (node, text) {
     node.id ||= `ui-tooltip-target-${++tooltipCount}`
     const tooltip = el('wa-tooltip', { for: node.id, 'without-arrow': '' }, [text])
     tooltip.addEventListener('wa-show', (e) => {
-      if (performance.now() - closedAt < AFTER_CLOSE_QUIET_MS) {
+      if (performance.now() - focusMovedAt < FOCUS_MOVE_QUIET_MS) {
         e.preventDefault()
       }
     })
@@ -83,6 +83,11 @@
     })
   }
 
+  const svgIcon = (icon) => icon.startsWith('<svg')
+    ? icon
+    : '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
+      `stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>`
+
   // `icon` is 16x16 SVG markup drawn in currentColor, or a whole `<svg>` used as it is. `show(icon, label)` does nothing when that icon is already shown, even with
   // a new label.
   function iconButton (icon, label, onClick, shortcut = null) {
@@ -98,14 +103,52 @@
       }
       shown = nextIcon
       node.querySelector('svg')?.remove()
-      const wrapped = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" ' +
-                `stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${nextIcon}</svg>`
-      node.insertAdjacentHTML('afterbegin', nextIcon.startsWith('<svg') ? nextIcon : wrapped)
+      node.insertAdjacentHTML('afterbegin', svgIcon(nextIcon))
       text.textContent = nextLabel
       tooltip.replaceChildren(nextLabel, ...(shortcut ? [' ', ...keycaps(shortcut)] : []))
     }
     show(icon, label)
     return { node, show }
+  }
+
+  // A menu of actions, each `{ label, run, icon }`. `items` holds the menu items in the same order. With an icon on one item, each keeps
+  // the room of one, so the labels line up.
+  function actionMenu (trigger, actions, attrs = {}) {
+    trigger.setAttribute('slot', 'trigger')
+    const hasIcons = actions.some(({ icon }) => icon)
+    const items = actions.map(({ label, icon }) => {
+      const item = el('wa-dropdown-item', { value: label }, [label])
+      if (hasIcons) {
+        const slot = el('span', { slot: 'icon', class: 'ui-item-icon' })
+        slot.innerHTML = icon ? svgIcon(icon) : ''
+        item.prepend(slot)
+      }
+      return item
+    })
+    const node = el('wa-dropdown', attrs, [trigger, ...items])
+    node.addEventListener('wa-select', (e) => actions[items.indexOf(e.detail.item)].run())
+    return { node, items }
+  }
+
+  // Moves the focus `step` controls on from the one the key was pressed on, round the ends. Does nothing for a key with no step.
+  function stepFocus (e, controls, step) {
+    const from = controls.indexOf(e.composedPath().find((node) => controls.includes(node)))
+    if (from === -1 || step === undefined) {
+      return
+    }
+    e.preventDefault()
+    e.stopPropagation()
+    controls[(from + step + controls.length) % controls.length].focus()
+  }
+
+  // Whether a popover was opened again while it was hiding. The end of Web Awesome 3.16's hide took down what that open put up, on these
+  // two parts of its own, so they are put back as its open sets them.
+  function isReopened (popover) {
+    if (popover.open) {
+      popover.popup.active = true
+      popover.dialog.setAttribute('open', '')
+    }
+    return popover.open
   }
 
   function dialog ({ label, className, children, buttons = [] }) {
@@ -171,7 +214,7 @@
     return el('div', { class: 'ui-copy-row' }, [field, ...beside])
   }
 
-  // A red problem line floating under the top bar, until dismissed.
+  // A red problem line floating under the Board card's header, until dismissed.
   function floatingNotice () {
     const text = el('span')
     const dismiss = el('wa-button', { appearance: 'plain', size: 's' }, ['Dismiss'])
@@ -361,5 +404,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, actionMenu, stepFocus, isReopened, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

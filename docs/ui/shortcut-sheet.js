@@ -1,4 +1,4 @@
-// The Help sheet, which the bar's ? button and the `?` key open: its tips, the welcome, and every keyboard shortcut.
+// The Help sheet, which the page's ? button and the `?` key open: its tips, the welcome, and every keyboard shortcut.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
