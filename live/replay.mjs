@@ -729,9 +729,10 @@ export function duplicateLinkInPage () {
 }
 
 // The first line of each method of a `Puzzle` class whose name matches `name` (a regular expression's text), the name
-// its first group: methods sit at a 4-space indent in `class_p.js`.
+// its first group: a method sits at a 2-space indent with a space before its `(` in a linted file (`class_p.js`), and at
+// 4 spaces with none in upstream's.
 export function methodStart (name) {
-  return new RegExp(`^ {4}(${name})\\(`, 'gm')
+  return new RegExp(`^(?: {2}(?=(?:${name}) \\()| {4}(?=(?:${name})\\())(${name})`, 'gm')
 }
 
 const HANDLER = methodStart('(?:mouse|key)_\\w+')

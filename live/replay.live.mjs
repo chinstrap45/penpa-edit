@@ -40,9 +40,9 @@ function holdSavedProgressInPage () {
 const CLASS_P = fileURLToPath(new URL('../docs/js/class_p.js', import.meta.url))
 const MAIN = fileURLToPath(new URL('../docs/js/main.js', import.meta.url))
 const SURFACE_ID = 'paint/surface-shade-undo-redo'
-const KEEP_UNDO = /(maketext_duplicate\(\) \{[\s\S]*?)\/\/ Retain undo in solve mode/
+const KEEP_UNDO = /(maketext_duplicate \(\) \{[\s\S]*?)\/\/ Retain undo in solve mode/
 // The colour argument of the `set_surface` call in `re_surface_twobutton` that a left click on an empty cell runs.
-const SHADE_COLOR = /(re_surface_twobutton\(num\) \{[^}]*\} else \{\s*let cc = this\.get_surface_color\(color\);\s*this\.set_surface\(num, )color(, cc\);)/
+const SHADE_COLOR = /(re_surface_twobutton \(num\) \{[^}]*\} else \{\s*(?:let|const) cc = this\.get_surface_color\(color\);?\s*this\.set_surface\(num, )color(, cc\))/
 const RIGHT_CELL = 6
 const CTRL_CELL = 10
 const DRAG_FROM = 0
@@ -311,9 +311,9 @@ describe('the UI driver', () => {
   })
 
   it('lists the Composite tools whose drag picks with coord_p_edgex, and a left drag\'s hit box, as mouse_combi does', async () => {
-    const cases = /\n {4}mouse_combi\(x, y, num\) \{([\s\S]*?)if \(this\.mouse_mode ===/.exec(await readFile(CLASS_P, 'utf8'))
+    const cases = /\n {2}mouse_combi \(x, y, num\) \{([\s\S]*?)if \(this\.mouse_mode ===/.exec(await readFile(CLASS_P, 'utf8'))
     assert.ok(cases, 'class_p.js has mouse_combi')
-    assert.deepEqual([...cases[1].matchAll(/case "(\w+)":/g)].map(([, tool]) => tool), EDGE_DRAG.tools)
+    assert.deepEqual([...cases[1].matchAll(/case '(\w+)':/g)].map(([, tool]) => tool), EDGE_DRAG.tools)
     // Each block passes the wider box of a right press or a touch first, then a left press's.
     const hits = [...cases[1].matchAll(/else \{\s*num = this\.coord_p_edgex\(x, y, ([\d.]+)\)/g)].map(([, hit]) => Number(hit))
     assert.deepEqual(hits, [EDGE_DRAG.hit, EDGE_DRAG.hit])

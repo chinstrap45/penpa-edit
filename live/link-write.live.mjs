@@ -102,7 +102,7 @@ describe('the links pu.maketext* writes, on the fork and on upstream/master', ()
 
   it('fails when one byte of a maketext method\'s output changes', async () => {
     const source = await readFile(CLASS_P, 'utf8')
-    const planted = source.replace('return url + "#m=edit&p=" + ba;', 'return url + "#m=edit&p=" + ba + "0";')
+    const planted = source.replace("return url + '#m=edit&p=' + ba\n", "return url + '#m=edit&p=' + ba + '0'\n")
     assert.notEqual(planted, source, 'the line to plant at is in class_p.js')
     const setup = (context) => context.route(jsRequest('class_p.js'), (route) => route.fulfill({ contentType: 'text/javascript', body: planted }))
     const onFork = await linksOf(undefined, setup)

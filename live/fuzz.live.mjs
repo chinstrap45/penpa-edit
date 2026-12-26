@@ -19,7 +19,7 @@ const PUZZLES = [
 const PLANT_PUZZLE = PUZZLES[0].name
 const PLANT_SEED = 1
 const PLANT_STEPS = 40
-const AFTER_DRAW = /(\r?\n {12}PatchRedraw\.paint\(this, svgcall\);[^\n]*\n)/
+const AFTER_DRAW = /(\r?\n +PatchRedraw\.paint\(this, svgcall\)[^\n]*\n)/
 
 // Each plant: a source change to `class_p.js` that breaks one invariant, the failure the fuzz must report, and what the
 // saved recording's replay on the planted page must show: its report (null when it reaches the board the fuzz failed
@@ -27,7 +27,7 @@ const AFTER_DRAW = /(\r?\n {12}PatchRedraw\.paint\(this, svgcall\);[^\n]*\n)/
 const PLANTS = [
   {
     invariant: 'no page error, from a step that throws',
-    from: /(\r?\n {4}mouseevent\(x, y, num, ctrl_key = false, e = null, obj = null\) \{\r?\n)/,
+    from: /(\n {2}mouseevent \(x, y, num, ctrl_key = false, e = null, obj = null\) \{\n)/,
     to: '$1        if (this.mouse_mode === "up") throw new Error("planted");\n',
     failure: /^step \d+ \(up at point \d+\) threw: planted$/,
     replays: ({ thrown }) => assert.match(thrown ?? 'no throw', /could not be replayed: planted$/)
@@ -50,33 +50,33 @@ const PLANTS = [
   {
     // Only Penpa+'s replay redo logs it, which the fuzz's redo-all makes and no step does.
     invariant: 'no page error in undo-all then redo-all',
-    from: /(\r?\n {4}redo\(replay = false\) \{\r?\n)/,
+    from: /(\n {2}redo \(replay = false\) \{\n)/,
     to: '$1        if (replay) console.error("planted redo");\n',
     failure: /^step \d+ \(.*\), in undo-all then redo-all,: page error: console\.error: planted redo$/,
     raises: /planted redo/
   },
   {
     invariant: 'no page error in making the Clone link',
-    from: /(\r?\n {4}maketext_duplicate\(\) \{\r?\n)/,
+    from: /(\n {2}maketext_duplicate \(\) \{\n)/,
     to: '$1        console.error("planted clone");\n',
     failure: /^step \d+ \(.*\), in making the Clone link,: page error: console\.error: planted clone$/,
     raises: /planted clone/
   },
   {
     invariant: 'one draw() per redraw()',
-    from: /(\r?\n {20}const verdict = this\.check_solution\(\);\r?\n)/,
+    from: /(\n +const verdict = this\.check_solution\(\)\n)/,
     to: '$1                    if (check_sol && this.pu_a.command_undo.__a.length) this.redraw(false, false);\n',
     failure: /^step \d+ \(.*\) ran a redraw\(\) with 2 draw\(\) calls$/
   },
   {
     invariant: 'undo-all then redo-all',
-    from: /(\r?\n {4}redo\(replay = false\) \{\r?\n)/,
+    from: /(\n {2}redo \(replay = false\) \{\n)/,
     to: '$1        if (this.mode.qa === "pu_a" && this.pu_a.command_redo.__a.length > 1 && !this.planted) { this.planted = true; this.pu_a.command_redo.__a.shift(); this.pu_a_col.command_redo.__a.shift(); }\n',
     failure: /^step \d+ \(.*\): undo-all then redo-all changed the state:\n/
   },
   {
     invariant: 'save/load round trip',
-    from: /(\r?\n {4}maketext_duplicate\(\) \{\r?\n)/,
+    from: /(\n {2}maketext_duplicate \(\) \{\n)/,
     to: '$1        if (this.pu_a.command_undo.__a.length > 2) { this.pu_a.command_undo.__a.pop(); }\n',
     failure: /^step \d+ \(.*\): the save\/load round trip changed the state:\n/,
     // The engine driver's own round trip catches the same loss at the recording's last step, which it always checks,
