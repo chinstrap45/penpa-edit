@@ -192,7 +192,8 @@
   const RELATIVE_LIMIT_MS = 7 * DAY_MS
   const SINCE_STEPS = [['day', DAY_MS], ['hour', HOUR_MS], ['minute', MINUTE_MS]]
 
-  // Time since a change under 7 days old, and its date and time from then on.
+  const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+
   function changedText (changed, now) {
     const age = now - changed
     // A time in the future is a clock set back, not a change still to come.
@@ -201,7 +202,9 @@
     }
     if (age < RELATIVE_LIMIT_MS) {
       const [unit, size] = SINCE_STEPS.find(([, size]) => age >= size)
-      return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-Math.floor(age / size), unit)
+      // "yesterday" names a date, so days are the calendar's. Rounded, since a day the clocks change on is not 24 hours.
+      const count = unit === 'day' ? Math.round((startOfDay(now) - startOfDay(changed)) / DAY_MS) : Math.floor(age / size)
+      return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-count, unit)
     }
     return dateText(changed)
   }

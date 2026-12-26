@@ -1,7 +1,7 @@
 // A solve page whose progress cannot be saved says so in the Setter page's red notice, once per kind of failure, with Dismiss.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser } from './page.mjs'
+import { barButton, DIGIT_CELL, LAPTOP, MARK_CELL, placeUnderBar, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -20,9 +20,6 @@ async function typeAndWaitForWrite (page, cell, digit) {
   await page.evaluate(typeDigitInPage, { index: cell, digit })
   await settleTo(() => page.evaluate((n) => window.failedWrites > n, before), true, 'the write was tried')
 }
-
-// The window the two notices were seen covering each other in.
-const ISSUE_SIZE = { contextOptions: { viewport: { width: 1366, height: 768 } } }
 
 async function open (t, name, options) {
   const { context, page } = await openNumberBoard(browser(), options)
@@ -60,12 +57,6 @@ describe('a failed solve-page autosave', () => {
     await notice(page).waitFor()
   })
 
-  // Where a notice sits under the bar: its gap below the bar, and how far its middle is off the page's.
-  const placeOf = (box) => box.evaluate((node) => {
-    const { left, right, top } = node.getBoundingClientRect()
-    return { gap: top - document.querySelector('.ui-bar').getBoundingClientRect().bottom, offCentre: Math.round((left + right) / 2 - innerWidth / 2) }
-  })
-
   const refuseCopy = async (page) => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
     await barButton(page, 'Copy replay link').click()
@@ -73,17 +64,17 @@ describe('a failed solve-page autosave', () => {
   }
 
   it('sits just under the bar, centred, when it is the only notice', async (t) => {
-    const page = await open(t, 'QuotaExceededError', ISSUE_SIZE)
+    const page = await open(t, 'QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
-    assert.deepEqual(await placeOf(page.locator('.ui-saved-notice')), { gap: 0, offCentre: 0 })
+    assert.deepEqual(await placeUnderBar(page.locator('.ui-saved-notice')), { gap: 0, offCentre: 0 })
     await notice(page).getByRole('button', { name: 'Dismiss' }).click()
     await refuseCopy(page)
-    assert.deepEqual(await placeOf(page.locator('.ui-copy-notice')), { gap: 4, offCentre: 0 })
+    assert.deepEqual(await placeUnderBar(page.locator('.ui-copy-notice')), { gap: 4, offCentre: 0 })
   })
 
   it('is stacked with a refused copy\'s notice, each whole and its button reachable', async (t) => {
-    const page = await open(t, 'QuotaExceededError', ISSUE_SIZE)
+    const page = await open(t, 'QuotaExceededError', { contextOptions: { viewport: LAPTOP } })
     await typeAndWaitForWrite(page, DIGIT_CELL, '1')
     await notice(page).waitFor()
     await refuseCopy(page)

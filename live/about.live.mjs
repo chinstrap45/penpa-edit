@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
+import { LAPTOP, AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
 import { BAR_PADDING_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
-const LAPTOP = { width: 1366, height: 768 }
 const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
 const PENPA_LICENCE_URL = `${PENPA_URL}/blob/master/LICENSE`
 const FORK_URL = 'https://github.com/chinstrap45/penpa-edit'
