@@ -94,6 +94,20 @@ describe('the page\'s controls', () => {
     assert.deepEqual([overlapping(read), outside(read)], [[], []], when)
   }
 
+  // The switch's halves, and the header's height, in the text scale's units.
+  const switchInPage = () => {
+    const scale = Number(getComputedStyle(document.querySelector('.ui-root')).getPropertyValue('--ui-text-scale'))
+    const halves = [...document.querySelectorAll('.ui-layer')].map((node) => node.getBoundingClientRect())
+    return { heights: halves.map((r) => r.height / scale), widths: halves.map((r) => r.width), head: document.querySelector('.ui-card-board > .ui-head').getBoundingClientRect().height - Math.round(28 * scale) }
+  }
+
+  async function assertSwitchTargets (page) {
+    const { heights, widths, head } = await steady(page, switchInPage)
+    assert.equal(heights.length, 2)
+    assert.ok(Math.min(...heights) >= 24 - SLACK_PX / 2 && Math.min(...widths) >= 24, JSON.stringify({ heights, widths }))
+    assert.equal(head, 0, 'the header is no taller')
+  }
+
   for (const [name, open] of Object.entries(PAGES)) {
     for (const viewport of [NARROW, LAPTOP, WIDE, LARGEST]) {
       it(`clear one another on the ${name} at ${viewport.width}x${viewport.height}, with the longest tool name, an hour on the clock and the pick prompt`, async () => {
@@ -101,6 +115,7 @@ describe('the page\'s controls', () => {
         await flipSettingsSwitch(page, 'Show board coordinates')
         await page.evaluate(fillHeaderInPage)
         await assertHeaderFits(page, 'the longest tool name')
+        if (name === 'Setter page') await assertSwitchTargets(page)
         await openView(page)
         await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
         await page.getByRole('button', { name: 'Pick', exact: true }).click()
@@ -136,6 +151,7 @@ describe('the page\'s controls', () => {
       await assertHeaderFits(page, 'the least width')
       const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && !['clock', 'ProblemSolution'].includes(control) && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
       assert.deepEqual(small, [])
+      if (name === 'Setter page') await assertSwitchTargets(page)
       await openView(page)
       await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
       await page.getByRole('button', { name: 'Pick', exact: true }).click()

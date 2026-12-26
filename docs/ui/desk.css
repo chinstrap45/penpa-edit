@@ -77,7 +77,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root .ui-icon-button svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
 .ui-head-divider { flex: none; width: 1px; height: calc(14px * var(--ui-text-scale)); margin: 0 6px; background: var(--ui-head-faint); opacity: .5; }
 .ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-head-faint); border-radius: 6px; overflow: hidden; }
-.ui-layer { padding: 1px 8px; border: 0; background: transparent; color: var(--ui-head-ink); font: inherit; cursor: pointer; }
+.ui-layer { min-height: calc(24px * var(--ui-text-scale)); padding: 1px 8px; border: 0; background: transparent; color: var(--ui-head-ink); font: inherit; cursor: pointer; }
 .ui-layer:hover { background: var(--ui-head-ground); }
 .ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-solution-layer .ui-layer[aria-checked="true"] { background: oklch(0.55 0.14 60); }
