@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -15,7 +15,8 @@ const SAVED_AT = { width: 1920, height: 950 }
 const LAPTOP_WIDE = { width: 1600, height: 900 }
 const LAPTOP = { width: 1366, height: 768 }
 // A window the narrower ones above are less than 20% narrower than, so a layout saved in it is squeezed there, not measured again.
-const SAVED_WIDE = { width: 1500, height: 950 }
+// Low enough that a square Board leaves the right column more than its pins' names need.
+const SAVED_WIDE = { width: 1500, height: 800 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
 const SEEDED = { width: 900, height: 700 }
 // The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
@@ -274,8 +275,9 @@ describe('the bars between the columns', () => {
       const saved = await readColumns(page)
       await page.setViewportSize(viewport)
       assert.deepEqual(dockedFaults(await readDesk(page)), [])
-      await assertNoBlank(page)
+      assert.equal((await readGrid(page)).cut, 0)
       assert.deepEqual(await cutPins(page), [])
+      assert.ok((await readColumns(page)).right >= Math.min(saved.right, await uncutPinned(page)) - SLACK_PX, 'the right column still wraps no pin\'s name')
       await page.setViewportSize(SAVED_WIDE)
       assert.deepEqual(await readColumns(page), saved)
     })
