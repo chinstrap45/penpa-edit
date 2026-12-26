@@ -224,6 +224,13 @@
       ;(sideways || all[(all.indexOf(from) + vertical + all.length) % all.length]).focus()
     })
 
+    // Web Awesome closes a dropdown on Tab; the focusout below closes it once the focus has left.
+    menu.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.stopPropagation()
+      }
+    })
+
     // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.
     menu.addEventListener('focusout', (e) => {
       if (e.relatedTarget && !menu.contains(e.relatedTarget)) {
