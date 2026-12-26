@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
-import { LAPTOP, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
+import { LAPTOP, LONG_RULES_PUZZLE, currentTool, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
 
 async function tabToAnotherTool (page) {
-  const tool = () => page.evaluate(() => JSON.stringify(engine.getTool()))
-  const before = await tool()
+  const before = await currentTool(page)
   await page.keyboard.press('Tab')
-  assert.notEqual(await tool(), before, 'Tab changed the tool')
+  assert.notDeepEqual(await currentTool(page), before, 'Tab changed the tool')
 }
 
 const FULL_HD = { width: 1920, height: 1080 }

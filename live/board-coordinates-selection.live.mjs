@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, saveSetting } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
 
@@ -738,12 +738,10 @@ describe('the corner name of the selected cells (#699)', () => {
   })
 
   it('is not drawn on a grid that is not square', async () => {
-    const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
-    // Settings disables the corner name's switch on such a grid, so both settings are stored as a square puzzle would leave them.
-    await saveSetting(page, 'coordinates', true)
-    await saveSetting(page, 'cornerName', true)
-    await page.reload()
-    await waitForDesk(page)
+    const { context, page } = await open()
+    // Settings disables the switch on such a grid, so it is turned on over a square one, where the name's box is drawn.
+    assert.equal(await page.evaluate(nameIn), '')
+    await loadLink(page, await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }))
     assert.notEqual((await page.evaluate(labelsInPage)).length, 0, 'the coordinates are on')
     assert.equal(await page.evaluate(nameIn), null)
     await context.close()

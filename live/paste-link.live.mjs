@@ -30,6 +30,7 @@ describe('solve.html with no puzzle data', () => {
     const { context } = await openPenpa(browser(), '', { solve: true })
     t.after(() => context.close())
     const took = Date.now() - started
+    // The bound stays under the 10 s the open waited for that welcome.
     assert.ok(took < 8000, `took ${took} ms`)
   })
 
