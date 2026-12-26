@@ -134,7 +134,7 @@ class Puzzle {
     ];
 
     // caneff: what a page supplies the engine (#1002): `connect(puzzle)` sets the settings' fields on a new puzzle and listens for
-    // its copy, cut and paste; `newCanvas()`; `showPanel(shown)`. The settings code keeps the open puzzle's fields up to date.
+    // its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle that is put back; `newCanvas()`; `showPanel(shown)`. The settings code keeps the open puzzle's fields up to date.
     static host = null;
 
     constructor(gridtype) {
@@ -1686,15 +1686,15 @@ class Puzzle {
         this.submode_check(mode, this.mode[this.mode.qa][mode][0], true); // one redraw, at the end (#52)
         if (mode === "symbol" && !this.panelflag) {
             // Show the panel on the first time landing and then respect user's choice
-            Puzzle.host.showPanel(true); // caneff: supplied by the page (#1002)
+            Puzzle.host.showPanel(true);
             this.panelflag = true;
         } else if ((mode === "number" || mode === "symbol" || mode === "sudoku") &&
             ((this.ondown_key === "touchstart") || (loadtype === "url" && window.ondown_key === "touchstart"))) {
             // Automatically show panel while in number or shape or sudoku mode on the Mobile/Ipad device
-            Puzzle.host.showPanel(true); // caneff: supplied by the page (#1002)
+            Puzzle.host.showPanel(true);
         } else if (this.ondown_key === "touchstart") {
             // Turn off panel while switching to other modes on Mobile/Ipad
-            Puzzle.host.showPanel(false); // caneff: supplied by the page (#1002)
+            Puzzle.host.showPanel(false);
         }
         const submode = this.mode[this.mode.qa][mode][0];
         const style = this.mode[this.mode.qa][mode][1];
@@ -12031,7 +12031,7 @@ class Puzzle {
             let data = this.bg_image_data;
 
             // Create a temporary canvas and write the image to it
-            let canvas = Puzzle.host.newCanvas(); // caneff: supplied by the page (#1002)
+            let canvas = Puzzle.host.newCanvas();
             let ctx = canvas.getContext('2d');
             canvas.width = this.bg_image.width;
             canvas.height = this.bg_image.height;

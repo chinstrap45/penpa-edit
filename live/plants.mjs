@@ -21,7 +21,7 @@
 // `TABLE_PLANTS`, for the tool table and what `engine.listTools()` takes from it, are caught by `live/tool-table.live.mjs`.
 //
 // `SETTING_PLANTS`, for the reads of the settings handed to Puzzle and for what the page supplies the engine, are caught by
-// `live/handed-settings.live.mjs`.
+// `live/handed-settings.live.mjs`. `nth` picks one of several same `find`s in a scope.
 //
 // `UI_PLANTS` are the same for the solve UI, a `file` under `docs/ui/`, caught by the UI fuzz
 // rather than by a recording, so `npm run measure` does not hunt them.
@@ -465,7 +465,8 @@ function scopeOf (source, plant) {
 }
 
 // `source`, the text of `plant.file`, with the plant's change made. Throws unless `find` occurs exactly once in its
-// scope, or, with `nth` given, at least `nth + 1` times (the plant then changes that one, counted from 0), so a plant whose line upstream changed is refused rather than run as a plant that changes nothing, and unless
+// scope, or, with `nth` given, at least `nth + 1` times (the plant then changes that one, counted from 0, and is not
+// refused when another such line is added before it), so a plant whose line upstream changed is refused rather than run as a plant that changes nothing, and unless
 // the planted file still parses, since a file that does not parse fails every replay whatever the plant meant.
 export function plantIn (source, plant) {
   const { start, end } = scopeOf(source, plant)
@@ -1648,6 +1649,14 @@ const read = (handler, setting, value, scenario, { nth } = {}) => ({
 })
 
 export const SETTING_PLANTS = [
+  {
+    id: 'a-restored-puzzle-keeps-old-settings',
+    bug: 'a puzzle put back after a failed import keeps the settings it left with',
+    file: 'puzzlink_import.js',
+    find: 'Puzzle.host.handSettings(pu)',
+    replace: 'void 0',
+    scenario: 'a failed import\'s restored puzzle has the current settings'
+  },
   {
     id: 'constructor-misses-displaysize',
     bug: 'a new puzzle does not take the cell size setting',

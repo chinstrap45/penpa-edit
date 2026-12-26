@@ -1,6 +1,6 @@
 // The settings the engine reads are fields on Puzzle, handed over by Penpa+'s settings code, and the page supplies the listeners and
 // the background image's canvas (#1002): each read takes a changed setting on the open board. Each of `SETTING_PLANTS`
-// (`live/plants.mjs`) turns its row here red. Node cannot see it: every row draws, records or reads a canvas.
+// (`live/plants.mjs`) turns its row here red. Node cannot see it: the engine runs only in a page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, serveDocs, useBrowser } from './page.mjs'
@@ -13,11 +13,15 @@ function installInPage () {
   const CC = '#010203'
   const T = window.T = {
     CC,
+    // The `[setting, value]` the next `board` changes, once its puzzle is open.
+    pending: null,
     set (name, value) { UserSettings[name] = value },
     board (mode, type = 'square') {
       const form = type === 'sudoku' ? { sudoku: [0, 0, 0, 0], sudoku_size: 9 } : { size1: 6, size2: 6, sudoku: [0, 0, 0, 0] }
       create_newboard(type, { space: [0, 0, 0, 0], ...form })
       if (mode) pu.mode_set(mode)
+      if (T.pending) T.set(...T.pending)
+      T.pending = null
       return pu.centerlist[7]
     },
     mode: () => pu.mode[pu.mode.qa],
@@ -27,15 +31,15 @@ function installInPage () {
       if (style !== undefined) T.mode()[mode][1] = style
     },
     pick () { $('#colorpicker_special').spectrum('set', CC) },
-    // Every colour a whole redraw by `draw` paints with.
+    // Whether a whole redraw by `draw` paints with `CC`.
     painted (draw = () => pu.redraw()) {
       const colours = new Set()
       const ctx = pu.ctx
       const originals = {}
-      for (const [call, styles] of [['fill', ['fillStyle']], ['stroke', ['strokeStyle']], ['fillText', ['fillStyle']]]) {
+      for (const [call, style] of [['fill', 'fillStyle'], ['stroke', 'strokeStyle'], ['fillText', 'fillStyle']]) {
         originals[call] = ctx[call]
         ctx[call] = function (...args) {
-          for (const style of styles) colours.add(this[style])
+          colours.add(this[style])
           return originals[call].apply(this, args)
         }
       }
@@ -63,6 +67,21 @@ function installInPage () {
     // The point in the middle of an edge, where a cross goes.
     middle: () => Number(Object.keys(pu.point).find((k) => pu.point[k]?.type === 2 && pu.point[k].use === 1)),
     edge: () => Object.keys(pu.frame)[20],
+    // Every `style` the board's context has when `act` calls its `call`.
+    styles (call, style, act) {
+      const original = pu.ctx[call]
+      const seen = []
+      pu.ctx[call] = function (...args) {
+        seen.push(this[style])
+        return original.apply(this, args)
+      }
+      try {
+        act()
+      } finally {
+        pu.ctx[call] = original
+      }
+      return seen
+    },
     // Every argument list `name` of pu is called with during `act`; it does nothing but record when `stub`.
     calls (name, act, stub = false) {
       const original = pu[name]
@@ -81,7 +100,8 @@ function installInPage () {
   }
 }
 
-// A row: the setting, the two values it is tried at, and what the board does with it. The two answers must differ.
+// A row: the setting, the two values it is tried at, and what the board does with it. The two answers must differ. The
+// setting is changed once `T.board` has a puzzle open, or before `run` when `onNewPuzzle`.
 const customColours = (run) => ({ setting: 'custom_colors_on', values: [1, 2], run })
 
 // Draws `key` of `layer` with a colour of its own.
@@ -180,8 +200,9 @@ const groupRow = (path, coloured) => customColours(`(() => {
   return pu.process_for_drawing([ids], 'pu_q')[1].length
 })()`)
 
-export const ROWS = {
+const ROWS = {
   'a new puzzle keeps the cell size it came with': {
+    onNewPuzzle: true,
     setting: 'displaysize',
     values: [38, 50],
     run: '(() => { T.board(); return pu.link_size })()'
@@ -287,8 +308,7 @@ export const ROWS = {
   'a shape click places the panel\'s choice': {
     setting: 'panel_shown',
     values: [false, true],
-    set: '(T.board("symbol"), UserSettings.panel_shown = value)',
-    run: '(() => { const c = pu.centerlist[7]; panel_pu.edit_num = 0; pu.mouse_mode = "down_left"; pu.mouse_symbol(0, 0, c); return pu.pu_q.symbol[c] ?? null })()'
+    run: '(() => { const c = T.board("symbol"); panel_pu.edit_num = 0; pu.mouse_mode = "down_left"; pu.mouse_symbol(0, 0, c); return pu.pu_q.symbol[c] ?? null })()'
   },
   'a Special stroke keeps its colour': customColours('(() => { const c = T.board(); T.pick(); pu.pu_q.thermo = [[c]]; pu.last = c; pu.re_special(c + 1, "thermo"); return pu.pu_q_col.thermo?.[0] ?? null })()'),
   'a Special stroke released where it began drops its colour': customColours('(() => { const c = T.board(); pu.pu_q.thermo = [[c]]; pu.pu_q_col.thermo = [T.CC]; pu.pu_q.command_undo.push(null); pu.pu_q_col.command_undo.push(null); pu.special_edit = null; pu.re_specialup(c, "thermo"); return pu.pu_q_col.thermo.length })()'),
@@ -327,24 +347,15 @@ export const ROWS = {
       pu.rect_surface_secondary = true
       pu.surface_remove = false
       pu.selection = [c]
-      const seen = new Set()
-      const fill = pu.ctx.fill
-      pu.ctx.fill = function () { seen.add(this.fillStyle); return fill.apply(this, arguments) }
-      try { pu.draw_surface('pu_q') } finally { pu.ctx.fill = fill }
-      return [...seen]
+      return [...new Set(T.styles('fill', 'fillStyle', () => pu.draw_surface('pu_q')))]
     })()`
   },
   'a Shape cursor is dark blue with the panel shown': {
     setting: 'panel_shown',
     values: [false, true],
-    set: '(T.board("symbol"), UserSettings.panel_shown = value)',
     run: `(() => {
-      pu.cursol = pu.centerlist[7]
-      const seen = []
-      const stroke = pu.ctx.stroke
-      pu.ctx.stroke = function () { seen.push(this.strokeStyle); return stroke.apply(this, arguments) }
-      try { pu.draw_cursol() } finally { pu.ctx.stroke = stroke }
-      return seen
+      pu.cursol = T.board('symbol')
+      return T.styles('stroke', 'strokeStyle', () => pu.draw_cursol())
     })()`
   },
   'the cursor is a diamond on edges': {
@@ -372,7 +383,14 @@ export const ROWS = {
 }
 
 // What the page does for the engine, apart from the settings' values: each answers `true` when it did it.
-export const HOST_ROWS = {
+const HOST_ROWS = {
+  'a failed import\'s restored puzzle has the current settings': `(() => {
+    T.board()
+    T.set('panel_shown', false)
+    // Its new board shows the panel before the link fails.
+    import_puzzlink('https://puzz.link/p?hakoiri/6/6')
+    return UserSettings.panel_shown === true && pu.panel_shown === true
+  })()`,
   'a setting changed on the open board is on the puzzle at once': `(() => {
     T.board()
     const changes = { color_theme: 2, conflict_detection: 3, custom_colors_on: 2, displaysize: 50, draw_edges: true, ignore_line_style: true, panel_shown: true, secondcolor: 5, shortcuts_enabled: false, shorten_links: true, starbattle_dots: 3, sudoku_centre_size: 3 }
@@ -426,12 +444,13 @@ async function answers (plant, name) {
   return onPage(plant, row.base, async (page) => {
     const seen = []
     for (const value of row.values) {
-      seen.push(await page.evaluate(([setting, value, set, run]) => {
-        /* eslint-disable no-new-func */
-        if (set) new Function('value', set)(value)
-        else window.T.set(setting, value)
-        return JSON.stringify(new Function(`return ${run}`)() ?? null)
-      }, [row.setting, value, row.set, row.run]))
+      seen.push(await page.evaluate(([setting, value, onNewPuzzle, run]) => {
+        if (onNewPuzzle) window.T.set(setting, value)
+        else window.T.pending = [setting, value]
+        const answer = JSON.stringify(new Function(`return ${run}`)() ?? null) // eslint-disable-line no-new-func
+        if (window.T.pending) throw new Error('the row opened no board, so its setting was never changed')
+        return answer
+      }, [row.setting, value, Boolean(row.onNewPuzzle), row.run]))
     }
     return seen
   })

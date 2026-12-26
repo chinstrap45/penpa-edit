@@ -591,8 +591,6 @@ const ENGINE_SETTINGS = Object.freeze({
 for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
   let value = UserSettings[field]
   Object.defineProperty(UserSettings, field, {
-    enumerable: true,
-    configurable: true,
     get: () => value,
     set: (next) => {
       value = next
@@ -606,10 +604,13 @@ for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
 // What this page supplies the engine: Puzzle.host.
 // eslint-disable-next-line no-unused-vars -- general.js gives it to Puzzle
 const puzzleHost = {
-  connect (puzzle) {
+  handSettings (puzzle) {
     for (const name of Object.values(ENGINE_SETTINGS)) {
       puzzle[name] = UserSettings[name]
     }
+  },
+  connect (puzzle) {
+    this.handSettings(puzzle)
     document.addEventListener('copy', (e) => puzzle.copy_handler(e))
     document.addEventListener('cut', (e) => puzzle.cut_handler(e))
     document.addEventListener('paste', (e) => puzzle.paste_handler(e))
