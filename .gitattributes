@@ -97,3 +97,4 @@ test/puzzle-calls.test.mjs merge=ours
 /perf-baseline.json merge=ours
 test/perf-baseline.test.mjs merge=ours
 test/tier-c-boards.test.mjs merge=ours
+test/soak.test.mjs merge=ours
