@@ -1,10 +1,10 @@
 // `edit.html`'s Saved puzzles (#727): the open puzzle is kept as it changes and comes back on a reload with no link, a list of up to 100 opens and
 // deletes any of them, a reload keeps its undo and redo history (#789), each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write (whose message sits above the cards), an unreadable list and a puzzle whose data is gone are shown, and a
 // second tab opens a copy of a puzzle another tab has open. Driven through the page's own controls and `engine`.
-/* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT -- the page defines them */
+/* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit } from './page.mjs'
+import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
@@ -294,6 +294,8 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     const pictureA = await boardPicture(page)
+    // Its thumbnail is stored before the page leaves.
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reopen(page, base + await editLink())
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 2)
@@ -555,6 +557,113 @@ describe('the Setter page in two tabs', () => {
     assert.notEqual(copy, held.id, 'the copy has an id of its own')
     assert.deepEqual(await savedDataOf(second, copy), await savedDataOf(second, held.id), 'the copy is the same puzzle, history and all')
     assert.equal(await second.evaluate(() => engine.getState().canUndo), true)
+  })
+})
+
+describe('the Setter page\'s thumbnail', () => {
+  async function openHeld (t) {
+    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    // The puzzle from the link is saved and has its thumbnail before the clock stops.
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const id = await page.evaluate(() => engine.savedPuzzles.currentId())
+    await holdClock(page)
+    await page.evaluate(countThumbnailsInPage)
+    return { page, id }
+  }
+  const undoSteps = async (page, id) => (await savedDataOf(page, id)).history.pu_q.command_undo.length
+
+  it('is made once for a run of edits, after they stop, while each edit is saved', async (t) => {
+    const { page, id } = await openHeld(t)
+    for (const [edit, cell] of [12, 13, 14].entries()) {
+      await page.evaluate(shadeInPage, cell)
+      await page.clock.runFor(await pause(page) / 2)
+      await settleTo(() => undoSteps(page, id), edit + 1, `edit ${edit + 1} is saved`)
+    }
+    assert.equal(await made(page), 0, 'none while the edits go on')
+    await page.clock.runFor(await pause(page))
+    assert.equal(await made(page), 1)
+  })
+
+  // Shades `cell` and returns what its thumbnail shows, which the one stored does not yet.
+  async function shadeUnmade (page, id, cell) {
+    await page.evaluate(shadeInPage, cell)
+    const want = await page.evaluate(() => boardThumbnail())
+    assert.notEqual(want, await savedThumbOf(page, id), 'the edit shows in a thumbnail')
+    return want
+  }
+
+  // The page's leave event, fired by hand: whether a write begun as a page really goes away lands is the browser's to say.
+  it('is current after leaving the page right after an edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+    await settleTo(() => savedThumbOf(page, id), want)
+  })
+
+  it('is current after hiding the page right after an edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    await setPageHidden(page, true)
+    await settleTo(() => savedThumbOf(page, id), want)
+  })
+
+  it('is current when the list reads it right after an edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    assert.equal(await page.evaluate((puzzle) => engine.savedPuzzles.thumbnail(puzzle), id), want)
+  })
+
+  it('is current when a delete is undone, and follows the next edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    await page.evaluate(async (puzzle) => { window.putBack = await engine.savedPuzzles.remove(puzzle) }, id)
+    await page.evaluate(() => window.putBack())
+    assert.equal(await savedThumbOf(page, id), want)
+    const next = await shadeUnmade(page, id, 13)
+    await page.clock.runFor(await pause(page))
+    await settleTo(() => savedThumbOf(page, id), next)
+  })
+
+  // Holds the writes to `key` until `window.release` is resolved.
+  const holdWritesInPage = (key) => {
+    const setItem = localforage.setItem.bind(localforage)
+    window.release = Promise.withResolvers()
+    localforage.setItem = async (name, value) => {
+      if (name === key) await window.release.promise
+      return setItem(name, value)
+    }
+  }
+
+  it('is not stored for a puzzle removed in the meantime, and the puzzle open after gets its own', async (t) => {
+    const { page, id } = await openHeld(t)
+    await page.evaluate(holdWritesInPage, await page.evaluate(() => SAVED_INDEX_KEY))
+    await page.evaluate(() => { window.removed = engine.savedPuzzles.remove(engine.savedPuzzles.currentId()) })
+    // The list without the puzzle is still being written, so it is the open one, and its thumbnail is gone already.
+    await settleTo(() => savedDataOf(page, id), null)
+    await page.evaluate(shadeInPage, 12)
+    await page.clock.runFor(await pause(page))
+    await page.evaluate(() => { window.release.resolve(); return window.removed })
+    const fresh = await page.evaluate(() => engine.savedPuzzles.currentId())
+    assert.notEqual(fresh, id)
+    await page.clock.runFor(await pause(page))
+    await settleTo(async () => (await savedThumbOf(page, fresh)) !== null, true, 'the open puzzle has a thumbnail')
+    assert.equal(await savedThumbOf(page, id), null)
+  })
+
+  it('is not stored for the puzzle open before, once another has taken its id', async (t) => {
+    const { page, id } = await openHeld(t)
+    const before = await savedThumbOf(page, id)
+    await page.evaluate(holdWritesInPage, await page.evaluate(() => SAVED_INDEX_KEY))
+    await page.evaluate(shadeInPage, 12)
+    await page.clock.runFor(1)
+    // The new puzzle's own save waits behind the held one, so the thumbnail still waiting is the old puzzle's.
+    await page.evaluate(() => { engine.savedPuzzles.openAsNew() })
+    await page.clock.runFor(await pause(page))
+    assert.equal(await made(page), 0)
+    assert.equal(await savedThumbOf(page, id), before)
   })
 })
 

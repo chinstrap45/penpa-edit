@@ -1,9 +1,9 @@
 // The Paste page's Unsolved puzzles (#611): each solve progress save also keeps an index entry, and `solve.html` with no puzzle lists the
 // puzzles this browser holds progress for and has not seen solved, newest first, to open with a click. Driven through the page's own controls.
-/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, solvedMarkKey -- progress_autosave.js defines them in the page */
+/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -51,6 +51,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const page = await openTitled(t)
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
+    // The thumbnail is stored before the page leaves.
+    await page.evaluate(() => keepThumbnailNow())
     await toPastePage(page)
     await rows(page).first().waitFor()
     assert.deepEqual(await rowNames(page), [TITLE])
@@ -146,6 +148,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const oldest = (await index(page))[0]
     await loadLink(page, await titledLink('The newest', AUTHOR))
     // After the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that write lands (#834).
+    // And after a save of this page's own, so none of its saves is still rewriting the list.
+    await saveNow(page)
     await page.evaluate(async (oldest) => {
       const filler = Array.from({ length: UNSOLVED_LIMIT - 1 }, (_, i) => ({ hash: `penpa_filler${i}`, data: '#m=solve&p=x', title: `Filler ${i}`, author: '', changed: i + 1, puzzleId: `id${i}` }))
       await localforage.setItem(UNSOLVED_INDEX_KEY, [...filler, oldest])
@@ -213,5 +217,70 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     t.after(() => context.close())
     assert.equal(await page.evaluate(() => saveProgressNow()), true, 'the page saved its progress')
     assert.equal(await index(page), null)
+  })
+})
+
+describe('a solve\'s thumbnail', () => {
+  const storedThumb = async (page) => page.evaluate((hash) => localforage.getItem(UNSOLVED_THUMB_KEY(hash)), await progressHash(page))
+  const undoSteps = async (page) => (await storedSolveProgress(page))?.history.pu_a.command_undo.length
+
+  async function openHeld (t) {
+    const page = await openTitled(t)
+    await saveNow(page)
+    // A thumbnail already waiting runs on the real clock, so it is made now.
+    await page.evaluate(() => keepThumbnailNow())
+    await holdClock(page)
+    await page.evaluate(countThumbnailsInPage)
+    return page
+  }
+
+  it('is made once for a run of edits, after they stop, while each edit is saved', async (t) => {
+    const page = await openHeld(t)
+    for (const [edit, cell] of [DIGIT_CELL, DIGIT_CELL + 1, DIGIT_CELL + 2].entries()) {
+      await page.evaluate(shadeInPage, cell)
+      await page.clock.runFor(await pause(page) / 2)
+      await settleTo(() => undoSteps(page), edit + 1, `edit ${edit + 1} is saved`)
+    }
+    assert.equal(await made(page), 0, 'none while the edits go on')
+    await page.clock.runFor(await pause(page))
+    assert.equal(await made(page), 1)
+  })
+
+  it('is current after leaving the page right after an edit', async (t) => {
+    const page = await openHeld(t)
+    const before = await storedThumb(page)
+    await page.evaluate(shadeInPage, DIGIT_CELL)
+    const want = await page.evaluate(() => boardThumbnail())
+    assert.notEqual(want, before, 'the edit shows in a thumbnail')
+    // The page's leave event, fired by hand: whether a write begun as a page really goes away lands is the browser's to say.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+    await settleTo(() => storedThumb(page), want)
+  })
+
+  it('is current after hiding the page right after an edit', async (t) => {
+    const page = await openHeld(t)
+    await page.evaluate(shadeInPage, DIGIT_CELL)
+    const want = await page.evaluate(() => boardThumbnail())
+    assert.notEqual(await storedThumb(page), want, 'the edit shows in a thumbnail')
+    await setPageHidden(page, true)
+    await settleTo(() => storedThumb(page), want)
+  })
+
+  it('is not made for a puzzle seen solved as the page is left', async (t) => {
+    const page = await openHeld(t)
+    await typeDigit(page, ANSWER_CELL, '2')
+    await settleTo(() => page.evaluate(() => localStorage.getItem(solvedMarkKey(engine.getOriginalPuzzleId())) !== null), true, 'the puzzle is seen solved')
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+    assert.equal(await made(page), 0)
+  })
+
+  it('is not stored for a puzzle whose progress was cleared while it waited', async (t) => {
+    const page = await openHeld(t)
+    await page.evaluate(shadeInPage, DIGIT_CELL)
+    await page.clock.runFor(1)
+    await page.evaluate(() => engine.clearSavedProgress())
+    await page.clock.runFor(await pause(page))
+    assert.equal(await made(page), 0)
+    assert.equal(await storedThumb(page), null)
   })
 })

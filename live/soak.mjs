@@ -30,7 +30,7 @@ const FIRST = 100
 const EVERY = 500
 const SIZE = 15
 const SEED = 979
-// How long after its last write a press's save counts as finished: the Setter page draws a thumbnail between two of them.
+// How long after its last write a press's save counts as finished.
 const QUIET_MS = 200
 // The cell the sampled presses type in, which the session leaves alone.
 const PROBE = 112
@@ -80,6 +80,8 @@ function watchInPage () {
   }, ms, ...args)
   const set = localforage.setItem.bind(localforage)
   localforage.setItem = (key, value, ...rest) => {
+    // A thumbnail is made on a pause of its own, and is the same size at any history length, so it is no part of a save.
+    if (typeof value === 'string' && value.startsWith('data:')) return set(key, value, ...rest)
     soak.pending++
     const first = soak.recording && soak.writes.length === 0
     if (first) soak.saveStart = soak.task
@@ -111,8 +113,7 @@ async function press (page, digit) {
     const soak = window.soak
     soak.recording = false
     if (pu[pu.mode.qa].number[pu.centerlist[cell]]?.[0] !== digit) throw new Error(`the probe cell does not show ${digit}`)
-    // A thumbnail is the same size at any history length, and would hide the growth of what it is written beside.
-    const bytes = (value) => typeof value === 'string' && value.startsWith('data:') ? 0 : JSON.stringify(value).length
+    const bytes = (value) => JSON.stringify(value).length
     if (!(soak.saveStart > soak.start && soak.saved > soak.saveStart)) throw new Error('the save was not timed: it no longer runs in a timer after the press')
     return { keyMs: soak.painted - soak.start, saveMs: soak.saved - soak.saveStart, saveKB: soak.writes.reduce((sum, value) => sum + bytes(value), 0) / 1024 }
   }, { cell: PROBE, digit })

@@ -75,11 +75,20 @@ const SavedPuzzles = (function () {
 
   const removeThumbnail = (id) => removeThumbnailAt(SAVED_THUMB_KEY(id))
 
-  // Keeps the open puzzle: its link and history under its own key, under one head so they never differ, then its thumbnail, then the index with it first.
+  // The id of the puzzle being deleted. The open one keeps its id until the delete is stored, and an edit made meanwhile must not give it a
+  // thumbnail again.
+  let removingId = null
+  function thumbnailLater () {
+    const id = currentId
+    keepThumbnailLater(SAVED_THUMB_KEY(id), () => currentId === id && removingId !== id)
+  }
+  onLeave(keepThumbnailNow)
+
+  // Keeps the open puzzle: its link and history under its own key, under one head so they never differ, then the index with it first.
   async function saveNow () {
+    thumbnailLater()
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
     await HistoryStore.write(SAVED_PUZZLE_KEY(entry.id), SAVED_HISTORY_STACKS, () => hashOfLink(pu.maketext()))
-    await keepThumbnailAt(SAVED_THUMB_KEY(entry.id))
     await storeIndex([entry, ...(await readIndex()).filter((kept) => kept.id !== entry.id)])
     currentSaved = true
   }
@@ -111,7 +120,12 @@ const SavedPuzzles = (function () {
   let queuedSave = null
   PuzzleCalls.subscribe({
     after: (call) => {
-      if (!SAVED_KINDS.some((kind) => call.kinds.has(kind)) || currentId === null || queuedSave !== null) {
+      if (!SAVED_KINDS.some((kind) => call.kinds.has(kind)) || currentId === null) {
+        return
+      }
+      // Asked for now, so a page left before the save runs has it to make.
+      thumbnailLater()
+      if (queuedSave !== null) {
         return
       }
       // One task later, so the change's own call has finished and several changes in it make one save.
@@ -141,8 +155,11 @@ const SavedPuzzles = (function () {
     return writing
   }
 
-  // Resolves once every write begun or asked for so far has finished.
-  const whenWritten = () => queuedSave ?? writing
+  // Resolves once every write begun or asked for so far has finished, the waiting thumbnail made now.
+  async function whenWritten () {
+    await (queuedSave ?? writing)
+    await keepThumbnailNow()
+  }
 
   return {
     // Before the page boots: gives the page its puzzle's id. A link in the address is a new puzzle; with none, the puzzle a click on the list
@@ -206,7 +223,10 @@ const SavedPuzzles = (function () {
 
     whenWritten,
 
-    thumbnail: (id) => readThumbnailAt(SAVED_THUMB_KEY(id)),
+    async thumbnail (id) {
+      await keepThumbnailNow()
+      return readThumbnailAt(SAVED_THUMB_KEY(id))
+    },
 
     // The open puzzle's id: a puzzle opened again from the list keeps it.
     currentId: () => currentId,
@@ -236,6 +256,9 @@ const SavedPuzzles = (function () {
     remove (id) {
       let putBack = null
       writing = writing.then(async () => {
+        // So an Undo puts back a current one.
+        await keepThumbnailNow()
+        removingId = id
         const entry = (await readIndex()).find((kept) => kept.id === id)
         const data = await HistoryStore.read(SAVED_PUZZLE_KEY(id))
         const thumbnail = await localforage.getItem(SAVED_THUMB_KEY(id))
@@ -253,7 +276,7 @@ const SavedPuzzles = (function () {
         if (entry) {
           putBack = () => restore(entry, data, thumbnail, freshId)
         }
-      }).catch((err) => noticeFailure('delete this puzzle', err))
+      }).catch((err) => noticeFailure('delete this puzzle', err)).finally(() => { removingId = null })
       return writing.then(() => putBack)
     },
 

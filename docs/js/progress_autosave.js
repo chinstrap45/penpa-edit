@@ -252,7 +252,6 @@ async function removeThumbnailAt (key) {
 }
 
 // Best effort, so the puzzle is still kept. After a failure the old thumbnail is out of date, so its removal is tried too.
-// eslint-disable-next-line no-unused-vars -- a global saved_puzzles.js calls
 async function keepThumbnailAt (key) {
   try {
     await localforage.setItem(key, boardThumbnail())
@@ -260,6 +259,39 @@ async function keepThumbnailAt (key) {
     console.warn('no thumbnail:', err)
     await removeThumbnailAt(key)
   }
+}
+
+// Only the last thumbnail of a run of edits is ever seen, and making one holds the page, so it waits for a pause of this many ms.
+const THUMBNAIL_PAUSE_MS = 1000
+// The thumbnail waiting to be made, `{ key, stillOpen, timer }`, or null.
+let waitingThumbnail = null
+let thumbnailWritten = Promise.resolve()
+
+// `stillOpen()` says, when it is made, whether `key` is still to get one of the board drawn.
+function keepThumbnailLater (key, stillOpen) {
+  clearTimeout(waitingThumbnail?.timer)
+  waitingThumbnail = { key, stillOpen, timer: setTimeout(keepThumbnailNow, THUMBNAIL_PAUSE_MS) }
+}
+
+function dropWaitingThumbnail (key) {
+  if (waitingThumbnail?.key === key) {
+    clearTimeout(waitingThumbnail.timer)
+    waitingThumbnail = null
+  }
+}
+
+// Makes the waiting thumbnail, if any, and resolves once the last one begun is stored. The write is asked for in this task, for a page
+// that is closing.
+function keepThumbnailNow () {
+  if (waitingThumbnail) {
+    const { key, stillOpen, timer } = waitingThumbnail
+    clearTimeout(timer)
+    waitingThumbnail = null
+    if (stillOpen()) {
+      thumbnailWritten = keepThumbnailAt(key)
+    }
+  }
+  return thumbnailWritten
 }
 
 // The Paste page's Unsolved puzzles (#611): the index of the puzzles this browser holds solve progress for, newest first, under keys of the
@@ -297,12 +329,19 @@ const UnsolvedPuzzles = (function () {
   const isSolved = (puzzleId) => localStorage.getItem(solvedMarkKey(puzzleId)) !== null
 
   async function forgetEntry (hash) {
+    dropWaitingThumbnail(UNSOLVED_THUMB_KEY(hash))
     await localforage.setItem(UNSOLVED_INDEX_KEY, (await readIndex()).filter((entry) => entry.hash !== hash))
     await removeThumbnail(hash)
   }
 
   return {
-    // Keeps the open puzzle as the newest entry, with a thumbnail of the board as drawn when the write runs; a puzzle seen solved is left out.
+    // None for a puzzle seen solved by the time it is made: a closing page never gets to the save that would remove it.
+    thumbnailLater (hash) {
+      const puzzleId = engine.getOriginalPuzzleId()
+      keepThumbnailLater(UNSOLVED_THUMB_KEY(hash), () => !isSolved(puzzleId))
+    },
+
+    // Keeps the open puzzle as the newest entry; a puzzle seen solved is left out.
     keep (hash) {
       const { title, author } = engine.getInfo()
       const entry = { hash, data: OPENED_DATA, title: title.trim(), author: author.trim(), changed: Date.now(), puzzleId: engine.getOriginalPuzzleId() }
@@ -310,7 +349,6 @@ const UnsolvedPuzzles = (function () {
         if (isSolved(entry.puzzleId)) {
           return forgetEntry(hash)
         }
-        await keepThumbnailAt(UNSOLVED_THUMB_KEY(hash))
         const next = [entry, ...(await readIndex()).filter((kept) => kept.hash !== hash)]
         const dropped = next.splice(UNSOLVED_LIMIT)
         await localforage.setItem(UNSOLVED_INDEX_KEY, next)
@@ -370,15 +408,23 @@ const UnsolvedPuzzles = (function () {
 // Whether this page keeps progress at all.
 const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle && pu.mmode === 'solve' && !pu.replay)
 
-// Resolves false, writing nothing, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
+// Resolves false, saving no progress, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
 // does not wait for its write, so this repeats its conditions and its stored text and awaits the write.
 // MVP gap: a second copy of PenpaProgress.save's conditions, until the engine API owns saving.
 async function saveProgressNow () {
-  if (!progressWanted() || !(await PenpaProgress.canSaveProgress())) {
+  if (!progressWanted()) {
     return false
   }
   const hash = PenpaProgress.getHash(pu.url)
-  if (window.solvePage && !window.solvePage.setterPage) {
+  const solving = window.solvePage && !window.solvePage.setterPage
+  // Asked for before the first wait, so a page that is closing has it to make.
+  if (solving) {
+    UnsolvedPuzzles.thumbnailLater(hash)
+  }
+  if (!(await PenpaProgress.canSaveProgress())) {
+    return false
+  }
+  if (solving) {
     await SolveProgress.write(hash)
     await UnsolvedPuzzles.keep(hash)
   } else {
@@ -405,10 +451,17 @@ async function saveProgressAndReport () {
 // The clock runs on after the last change, so leaving the page saves too, at the moments Penpa+'s own close-time save runs.
 // eslint-disable-next-line no-unused-vars -- a global engine_bridge.js calls
 function saveProgressOnLeave () {
-  window.addEventListener('beforeunload', saveProgressAndReport)
+  onLeave(() => {
+    saveProgressAndReport()
+    keepThumbnailNow()
+  })
+}
+
+function onLeave (act) {
+  window.addEventListener('beforeunload', act)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
-      saveProgressAndReport()
+      act()
     }
   })
 }

@@ -1,4 +1,4 @@
-/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS, THUMBNAIL_PAUSE_MS -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -891,6 +891,26 @@ export function shadeManyInPage (count) {
     pu.set_surface(pu.centerlist[i % pu.centerlist.length], i % 2 ? 1 : 8)
   }
   pu.redraw()
+}
+
+// Stops the page's timers, which then run only as far as `page.clock.runFor` takes them.
+export async function holdClock (page) {
+  await page.clock.install()
+  // `pauseAt` takes only a time the clock has not reached yet.
+  await page.clock.pauseAt(Date.now() + 1000)
+}
+
+export const thumbnailsMade = (page) => page.evaluate(() => window.thumbnailsMade)
+export const thumbnailPause = (page) => page.evaluate(() => THUMBNAIL_PAUSE_MS)
+
+// In a page: from here, counts the thumbnails made in `window.thumbnailsMade`.
+export function countThumbnailsInPage () {
+  window.thumbnailsMade = 0
+  const make = window.boardThumbnail
+  window.boardThumbnail = () => {
+    window.thumbnailsMade++
+    return make()
+  }
 }
 
 // In a page: every history stack of the puzzle, as text.
