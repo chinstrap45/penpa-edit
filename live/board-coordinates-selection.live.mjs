@@ -740,6 +740,7 @@ describe('the corner name of the selected cells (#699)', () => {
   it('is not drawn on a grid that is not square', async () => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 6, rows: 6, gridtype: 'hex' }), { served: true })
     await flipSettingsSwitch(page, SWITCH)
+    await flipSettingsSwitch(page, CORNER_SWITCH)
     assert.equal(await page.evaluate(nameIn), null)
     await context.close()
   })

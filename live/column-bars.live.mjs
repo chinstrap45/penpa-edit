@@ -132,6 +132,7 @@ describe('the bars between the columns', () => {
     await liftCard(page, 'Mouse', { x: cards.Board.x + cards.Board.w - RIGHT_COLUMN_MIN_PX / 2, y: cards.Board.y + cards.Board.h / 2 })
     await page.mouse.up()
     assert.deepEqual(dockedFaults(await readDesk(page), { left: ['Rules'], right: ['Mouse'] }), [])
+    near((await readDesk(page)).cards.Mouse.w, RIGHT_COLUMN_MIN_PX, 'the column brought back')
   })
 
   for (const [side, grows] of [['left', -1], ['right', 1]]) {

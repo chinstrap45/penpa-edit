@@ -307,12 +307,15 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       const view = await page.evaluate(bodyViewInPage)
       await page.mouse.click((view.left + view.right) / 2, (view.top + view.bottom) / 2)
       await afterChange(page)
-      for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+      for (const [key, coordinate, edge] of [['ArrowUp', 1, 1], ['ArrowDown', 1, 9], ['ArrowLeft', 0, 1], ['ArrowRight', 0, 9]]) {
+        const visited = []
         for (let step = 1; step <= 8; step++) {
           await page.keyboard.press(key)
           await afterFollow(page)
           await assertCursorClear(page, `${key} ${step}`)
+          visited.push(await page.evaluate((at) => [pu.cursol % pu.nx0 - 1, Math.floor(pu.cursol / pu.nx0) - 1][at], coordinate))
         }
+        assert.ok(visited.includes(edge), `${key} reached the edge: ${visited}`)
       }
       await context.close()
     })

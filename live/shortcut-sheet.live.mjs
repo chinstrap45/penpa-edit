@@ -169,7 +169,9 @@ describe('the Help sheet and its keyboard shortcuts', () => {
     t.after(() => context.close())
     await page.evaluate(() => window.pinList.list.replace([]))
     await openWithQuestionMark(page)
-    assert.deepEqual(await rowsOfGroup(page, 'Tools').allInnerTexts().then((texts) => texts.filter((text) => /Tab|Z X C V B N/.test(text))), [])
+    const texts = await rowsOfGroup(page, 'Tools').allInnerTexts()
+    assert.ok(texts.length > 0, 'the Tools group has rows')
+    assert.deepEqual(texts.filter((text) => /Tab|Z X C V B N/.test(text)), [])
   })
 
   it('the Sudoku hold rows name the tools the held keys lend', async (t) => {

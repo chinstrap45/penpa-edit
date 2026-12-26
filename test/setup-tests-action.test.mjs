@@ -23,7 +23,7 @@ describe('setup-tests action: Playwright browser cache', () => {
     assert.match(cacheStep ?? '', new RegExp(`key: .*\\$\\{\\{ steps\\.${id}\\.outputs\\.version \\}\\}`))
   })
   it('fails the step when the lockfile has no version, rather than writing an empty one', () => {
-    assert.match(versionStep ?? '', /^ *version=\$\(node -p /m)
+    assert.match(versionStep ?? '', /^ *version=\$\(node -p "[^"]*"\)$/m)
   })
   it('downloads Chromium only when the cache step reports no hit, without the apt packages', () => {
     const cacheId = stepId(cacheStep)

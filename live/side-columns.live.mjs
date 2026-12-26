@@ -67,16 +67,16 @@ describe('the right column of a desk with no saved layout', () => {
       assert.equal((await readDesk(page)).cards.Pinned.w, Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * TEXT_SCALE_MAX))
       const cut = await page.evaluate(() => {
         const card = document.querySelector('section[aria-label="Mode"]').getBoundingClientRect()
-        return [...document.querySelectorAll('section[aria-label="Mode"] .ui-stylebtn')]
-          .filter((button) => button.getBoundingClientRect().right > card.right).map((button) => button.textContent)
+        const swatches = [...document.querySelectorAll('section[aria-label="Mode"] .ui-stylebtn')]
+        return { drawn: swatches.length > 0, cut: swatches.filter((button) => button.getBoundingClientRect().right > card.right).map((button) => button.textContent) }
       })
-      assert.deepEqual(cut, [])
+      assert.deepEqual(cut, { drawn: true, cut: [] })
     } finally {
       await context.close()
     }
   })
 
-  it('keeps its width when a longer name is pinned, and takes it on Reset layout', async () => {
+  it('moves no column when a longer name is pinned, and Reset layout shows the name whole', async () => {
     const { context, page } = await open('slitherlink', HUGE)
     try {
       const before = (await readDesk(page)).cards

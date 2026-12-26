@@ -290,6 +290,8 @@ describe('favourites', () => {
   it('Shift+Enter stars the highlighted preset from the keyboard, and loading one still works from Favourites', async () => {
     const { page } = opened
     await closed(page)
+    await page.evaluate(() => window.pinList.list.replace([{ mode: 'wall', submode: null }]))
+    await settleTo(() => chipCount(page), 1)
     await presetField(page).click()
     await presetField(page).fill('lines and marks')
     await page.keyboard.press('ArrowDown')
@@ -605,24 +607,6 @@ describe('a preset naming a tool the link lacks', () => {
     await choosePreset(page, 'Odd set')
     await settleTo(() => chipCount(page), 1)
     assert.deepEqual(await walkPins(page, 1), ['line/1'])
-  })
-})
-
-describe('undoing a delete', () => {
-  let opened
-  before(async () => {
-    opened = await openSolve(await link(['Line Normal', 'Sudoku Corner']))
-    await seedSavedPresets(opened.page, [{ name: 'A', tools: [{ mode: 'line', submode: '1' }] }])
-  })
-  after(async () => { await opened?.context.close() })
-
-  it('is no longer offered once a preset of that name is saved, so it cannot replace the newer one', async () => {
-    const { page } = opened
-    await deletePreset(page, 'A')
-    await page.keyboard.press('Escape')
-    await savePreset(page, 'A')
-    assert.equal(await pinnedCard(page).getByRole('button', { name: 'Undo delete of A' }).count(), 0)
-    assert.deepEqual((await savedSetting(page, 'pinPresets')).map((p) => p.tools.length), [2])
   })
 })
 

@@ -240,7 +240,10 @@ async function openWatched (t, query, setup) {
 
 // Runs in the page before its scripts: raises a popup of Penpa+'s own as the page loads, ahead of the link's failure.
 function popupWhileLoadingInPage () {
-  window.addEventListener('load', () => window.infoMsg('raised while loading'))
+  window.addEventListener('load', () => {
+    window.infoMsg('raised while loading')
+    window.popupRaised = document.querySelector('.swal2-popup') !== null
+  })
 }
 
 const rejectionInPage = () => engine.ready.then(() => 'resolved', (error) => String(error))
@@ -275,6 +278,7 @@ describe('solve.html on a link whose puzzle cannot be loaded', () => {
 
   it('closes a popup that was up before the failure, and leaves the focus in the field', async (t) => {
     const { page } = await openWatched(t, GARBAGE_LINK, (context) => context.addInitScript(popupWhileLoadingInPage))
+    assert.equal(await page.evaluate(() => window.popupRaised), true, 'a popup was up first')
     await settleTo(() => page.locator('.swal2-popup').count(), 0)
     // SweetAlert hands the focus back 100 ms after a popup closes; this sleep only checks that nothing moved it.
     await page.waitForTimeout(300)

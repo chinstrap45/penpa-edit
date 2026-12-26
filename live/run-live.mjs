@@ -24,6 +24,7 @@ const CI_CONCURRENCY = 4
 export const LOCAL_HELPER_MAX = 10
 export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
 export const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
+export const nodeTestArgs = (files) => ['--test', ...NODE_TEST_FLAGS, ...files]
 // Each live file's seconds in a full run, the numbers `startOrder` sorts by (`research/live-file-seconds-2026-12.md`).
 export const FILE_SECONDS_PATH = new URL('./file-seconds.json', import.meta.url)
 export const LIVE_GLOB = 'live/**/*.live.mjs'
@@ -340,7 +341,7 @@ function main () {
   }
   // node --test with no file runs its default glob, which is not this part.
   if (files.length === 0) return 0
-  return spawnSync(process.execPath, ['--test', ...NODE_TEST_FLAGS, ...files], { stdio: 'inherit' }).status ?? 1
+  return spawnSync(process.execPath, nodeTestArgs(files), { stdio: 'inherit' }).status ?? 1
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main()

@@ -53,7 +53,10 @@ describe('PuzzleCalls', () => {
   it('reports every call of TOOL_CALLS as a tool', () => {
     const pu = new world.Puzzle()
     world.TOOL_CALLS.forEach((name) => pu[name]())
-    assert.deepEqual(seen.filter((s) => s.startsWith('after')).map((s) => s.split(' ')[1].split(':')[0]), world.TOOL_CALLS.map(() => 'tool'))
+    assert.deepEqual(seen.filter((s) => s.startsWith('after')).map((s) => s.split(' [')[0]), [
+      'after tool:mode_set', 'after tool:submode_check', 'after tool:stylemode_check',
+      'after tool:subsymbolmode', 'after tool:subcombimode', 'after tool:set_orientation'
+    ])
   })
 
   it('reports only the outermost call, and names the kinds made inside it', () => {

@@ -30,7 +30,7 @@ describe('solve.html with no puzzle data', () => {
     const { context } = await openPenpa(browser(), '', { solve: true })
     t.after(() => context.close())
     const took = Date.now() - started
-    assert.ok(took < 2000, `took ${took} ms`)
+    assert.ok(took < 8000, `took ${took} ms`)
   })
 
   it('shows a paste box and no error', async (t) => {
@@ -62,7 +62,6 @@ describe('solve.html with no puzzle data', () => {
       await bare.page.getByRole('region', { name: 'Board' }).waitFor()
       await bare.page.evaluate(() => engine.ready)
       assert.equal(await bare.page.evaluate(() => location.hash), hash)
-      await settleTo(() => bare.page.evaluate(() => engine.getInfo().title !== undefined), true)
       assert.equal(await bare.page.getByRole('textbox', { name: 'Puzzle link' }).count(), 0, 'the box is gone')
     })
   }

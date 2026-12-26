@@ -4,6 +4,7 @@ import { afterEach, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { BAR_PADDING_PX, BOARD_MIN_PX, CARD_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlaps, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
 import { barButton, cellSize, hoverUntilTooltip, NO_TOOLTIP_MS, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, setTheme, useBrowser, waitForDesk, useUnpinnedTool } from './page.mjs'
+import { pinChips } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { itKeepsControlsClearOfHeading, linkFor, LONG_HEADING, overlapping, readBarInPage, TYPICAL_WINDOW } from './sweep-cases.mjs'
 
@@ -598,10 +599,11 @@ describe('the desk holds together', () => {
       const rows = (tool) => window.toolGuide.mouseRows(tool).more.length
       window.pinList.list.replace([...engine.listTools()].sort((a, b) => rows(b) - rows(a)).slice(0, 6))
     })
+    await settleTo(() => pinChips(page).count(), 6)
     await resetLayoutInSettings(page)
     const read = await deskSettled(page)
     const column = read.desk.h - 2 * TOP_MARGIN_PX
-    assert.equal(read.cards.Rules.h <= RULES_SHARE * column + SLACK_PX, true, `Rules is ${read.cards.Rules.h}px of a ${column}px column`)
+    assert.equal(Math.abs(read.cards.Rules.h - Math.floor(RULES_SHARE * column)) <= SLACK_PX, true, `Rules is ${read.cards.Rules.h}px of a ${column}px column`)
     assert.equal(read.overflowY.Rules > 0, true, 'and scrolls')
   })
 

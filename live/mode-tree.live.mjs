@@ -71,6 +71,7 @@ describe('the Mode card tree', () => {
     assert.equal(await item('Diagonal line (Diagonal)').getAttribute('aria-selected'), 'true')
     assert.equal(await item('Edges and walls').getAttribute('aria-expanded'), 'false')
     assert.equal(await item('Shading and colour').getAttribute('aria-expanded'), 'false')
+    assert.deepEqual((await outline()).filter((row) => row.expanded === 'true').map((row) => row.name), ['Lines through cells', 'Line'])
     await opened.page.keyboard.press('Escape')
   })
 

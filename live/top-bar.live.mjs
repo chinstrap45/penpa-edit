@@ -222,6 +222,7 @@ describe('the clock while paused (#532)', () => {
     await settleTo(async () => (await timer(page)).paused, true)
     assert.equal(await clockDimmed(page), false)
     assert.equal(await clockHas(page, 'is-solved'), true)
+    assert.equal(await clockColour(page), 'rgb(123, 216, 143)', 'green')
   })
 })
 

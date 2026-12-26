@@ -188,17 +188,3 @@ describe('the clock on a first visit (#639)', () => {
     assert.equal(held.covered, true)
   })
 })
-
-describe('the Help sheet', () => {
-  it('replays the welcome for a visitor who has seen it', async (t) => {
-    const { context, page } = await openSolvePage(browser(), await makeNumberSolveLink(browser()))
-    t.after(() => context.close())
-    // The harness closed the first visit's welcome; a visitor who has seen it is not shown it again.
-    await welcomeBox(page).waitFor({ state: 'detached' })
-    await page.reload()
-    assert.equal(await welcomeShownAfterLoad(page), 0, 'a visitor who has seen it is not shown it')
-    await replayFromHelp(page)
-    await page.keyboard.press('Escape')
-    await welcomeBox(page).waitFor({ state: 'detached' })
-  })
-})

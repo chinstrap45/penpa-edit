@@ -59,7 +59,9 @@ describe('a card added by another script', () => {
     const page = await open()
     await addFilledCard(page)
     await moveCard(page, ADDED.title, 'above', 'Mouse')
+    const height = (await readDesk(page)).cards[ADDED.title].h
     await dragCardBar(page, ADDED.title, 40)
+    assert.notEqual((await readDesk(page)).cards[ADDED.title].h, height, 'the bar drag changed the height')
     await page.getByRole('button', { name: `Fold the ${ADDED.title} card`, exact: true }).click()
     await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).click()
     const moved = await readDesk(page)

@@ -96,10 +96,12 @@ describe('the answer after a resize', () => {
     describe(`${method}(${sign})`, () => {
       it('keeps a single answer valid', () => {
         const r = run({ names: SINGLE_OPTIONS, boxes: SINGLE_OPTIONS.map((n) => `sol_${n}`), resize: [method, sign] })
+        assert.notEqual(r.planted, r.blank, 'the answer holds the planted marks')
         assert.deepEqual(r.made, r.stored)
       })
       it('keeps a single exact-surface answer valid', () => {
         const r = run({ names: ['surface_exact'], boxes: ['sol_surface_exact'], resize: [method, sign] })
+        assert.notEqual(r.planted, r.blank, 'the answer holds the planted marks')
         assert.deepEqual(r.made, r.stored)
       })
       for (const name of OR_OPTIONS) {

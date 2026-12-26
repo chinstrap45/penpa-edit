@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { LIVE_CONCURRENCY, NODE_TEST_FLAGS } from '../live/run-live.mjs'
+import { LIVE_CONCURRENCY, nodeTestArgs } from '../live/run-live.mjs'
 
 const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 const caps = (words) => words.filter((w) => w.startsWith('--test-concurrency'))
@@ -20,7 +20,9 @@ test('npm test caps concurrency at 4, once, before the file glob', () => {
 for (const name of ['test:live', 'test:live:changed']) {
   test(`npm run ${name} runs the live files through live/run-live.mjs, which caps concurrency, once`, () => {
     assert.match(scripts[name], /^node live\/run-live\.mjs\b/)
-    assert.deepEqual(caps(NODE_TEST_FLAGS), [`--test-concurrency=${LIVE_CONCURRENCY}`])
+    const args = nodeTestArgs(['a.live.mjs'])
+    assert.deepEqual(caps(args), [`--test-concurrency=${LIVE_CONCURRENCY}`])
+    assert.ok(args.indexOf('a.live.mjs') > args.indexOf(caps(args)[0]), 'the cap comes before the files')
   })
 }
 

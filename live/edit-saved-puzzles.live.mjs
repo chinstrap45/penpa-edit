@@ -449,6 +449,7 @@ describe('the Setter page\'s Saved puzzles', () => {
       await settleTo(async () => (await indexOf(page))?.length, 1)
       if (closeSideCards) {
         const closeButtons = page.locator('.ui-column .ui-close:visible')
+        assert.ok(await closeButtons.count() > 0, 'there are side cards to close')
         while (await closeButtons.count()) await closeButtons.first().click()
       }
       await page.evaluate(() => {
