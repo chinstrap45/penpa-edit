@@ -83,7 +83,7 @@ describe('the header and corner buttons on a laptop screen', () => {
     await controlButton(page, 'Try').click()
     await controlButton(page, 'Try').click()
     await page.mouse.move(0, 0)
-    const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-board-middle, .ui-trial) wa-button:visible')
+    const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-trial) wa-button:visible')
     const names = await buttons.evaluateAll((hosts) => hosts.map((host) => host.querySelector('.ui-sr-only')?.textContent ?? host.textContent.trim()))
     assert.equal(names.length, await buttons.count(), 'every button of the header, the corner and the strip has a name')
     assert.deepEqual(names.sort(), Object.keys(want).sort(), 'every one of them is listed here')

@@ -106,7 +106,7 @@ describe('the header and corner buttons', () => {
   for (const theme of ['light', 'dark']) {
     it(`keep a findable disabled icon and a hover change in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
-      const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-board-middle) wa-button')
+      const buttons = page.locator(':is(.ui-corner, .ui-board-left) wa-button')
       const count = await buttons.count()
       assert.ok(count >= 4, 'the page has its buttons')
       const read = (i) => buttons.nth(i).evaluate((node) => {

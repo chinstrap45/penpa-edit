@@ -304,8 +304,7 @@
 
     const pausedOff = [cards.pins.body, cards.mode.body, cards.recent.body]
 
-    boardHead.left.append(undo.node, redo.node, divider(), tryButton.node)
-    boardHead.middle.append(clock, pause.node)
+    boardHead.left.append(undo.node, redo.node, divider(), tryButton.node, divider(), clock, pause.node)
     const actions = [
       { label: 'Restart', icon: ICONS.restart, changesBoard: true, run: () => { restartDialog.open = true } },
       { label: 'Copy replay link', icon: ICONS.link, run: copyReplay },
