@@ -200,11 +200,11 @@ describe('the cards\' sizes and grounds', () => {
       clock: await size(page.getByRole('timer')),
       card: await radius(page.locator('.ui-card-board')),
       chip: await radius(pinnedCard(page).locator('.ui-chip').first())
-    }, { heading: '16px', clock: '16px', card: '10px', chip: '6px' })
+    }, { heading: '16px', clock: '14px', card: '10px', chip: '6px' })
     await page.getByRole('button', { name: 'Pause', exact: true }).click()
     const paused = page.getByRole('region', { name: 'Paused' })
     await paused.waitFor()
-    assert.deepEqual([await size(paused), await radius(paused)], ['22px', '10px'])
+    assert.deepEqual([await size(paused), (await styleOf(paused, ['borderBottomLeftRadius'])).borderBottomLeftRadius], ['22px', '10px'])
   })
 
   const boardGround = (page) => page.locator('.ui-card-board .ui-body').evaluate((body) => {

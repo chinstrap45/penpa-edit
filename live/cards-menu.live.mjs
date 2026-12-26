@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool, toggleInCardsMenu, useBrowser, waitForDesk, waitForTool, SETTINGS_KEY, saveSetting } from './page.mjs'
 import { savePreset } from './pin-card.mjs'
-import { CARDS, CORNER_PX, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, CORNER_GAP_PX, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -148,7 +148,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     assert.equal(measured.cards.Mode.y > measured.cards.Pinned.y + measured.cards.Pinned.h + ROUNDING_PX, true, 'Mode starts below Pinned')
     await closeByX(page, 'Pinned')
     const closed = await read(page)
-    assert.equal(near(closed.cards.Mode.y, closed.desk.y + TOP_MARGIN_PX + CORNER_PX), true, `Mode is at the column's top: ${JSON.stringify(closed.cards.Mode)}`)
+    assert.equal(near(closed.cards.Mode.y, closed.desk.y + TOP_MARGIN_PX + closed.corner.h + CORNER_GAP_PX), true, `Mode is at the column's top: ${JSON.stringify(closed.cards.Mode)}`)
     await toggleInCardsMenu(page, 'Pinned')
     assertSamePlaces(await read(page), measured, 'Pinned reopened', ['Pinned', 'Mode', 'Recent'])
   })

@@ -10,7 +10,7 @@ export const CARD_GAP_PX = 10
 export const DESK_MARGIN_PX = 14
 export const TOP_MARGIN_PX = 6
 // desk.css's controls over a side column, and the gap under them, at text scale 1.
-export const CORNER_PX = 34
+export const CORNER_GAP_PX = 5
 // tool-cards.js's MOUSE_BODY_SLACK_PX, and 1 px of rounding.
 export const MOUSE_SLACK_PX = 3
 export const MODE_MIN_HEIGHT_PX = 170
@@ -59,7 +59,7 @@ export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
 export const RIGHT_COLUMN_NARROW_MEASURED_MIN_PX = 290
 export const TEXT_SCALE_MAX = 2.25
 
-export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
+export function dockedFaults ({ desk, corner, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
   const columns = [left, ['Board'], right].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
   // On the solve page only the right column has controls over it.
   const isUnderCorner = (names) => right.includes(names[0])
@@ -67,7 +67,7 @@ export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGH
   const check = (what, got, want) => { if (Math.abs(got - want) > SLACK_PX) faults.push(`${what} is ${got}, not ${want}`) }
   let x = desk.x + DESK_MARGIN_PX
   for (const names of columns) {
-    let y = desk.y + TOP_MARGIN_PX + (isUnderCorner(names) ? CORNER_PX : 0)
+    let y = desk.y + TOP_MARGIN_PX + (isUnderCorner(names) ? corner.h + CORNER_GAP_PX : 0)
     for (const name of names) {
       check(`${name}'s left`, cards[name].x, x)
       check(`${name}'s width`, cards[name].w, cards[names[0]].w)
@@ -77,6 +77,8 @@ export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGH
     check(`the bottom of ${names.at(-1)}`, y - CARD_GAP_PX, desk.y + desk.h - TOP_MARGIN_PX)
     x += cards[names[0]].w + DESK_MARGIN_PX
   }
+  // A right side with no card shown keeps the width of its controls.
+  if (!right.some((name) => cards[name])) x += corner.w + DESK_MARGIN_PX
   check('the right end of the last column', x, desk.x + desk.w)
   return faults
 }
@@ -105,6 +107,7 @@ export function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
   return {
     desk: rect(document.querySelector('.ui-desk')),
+    corner: rect(document.querySelector('.ui-corner-right')),
     cards: Object.fromEntries(names.map((name) => {
       const node = document.querySelector(`section[aria-label="${name}"]`)
       return [name, node.offsetParent === null ? null : rect(node)]

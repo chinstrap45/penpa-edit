@@ -152,7 +152,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       const { source } = (await readRecording('solve/sudoku-9x9')).header
       const { context, page } = await openSolvePage(browser(), source, { served: true, contextOptions: { viewport: { width: 1366, height: 768 } } })
       await flipSettingsSwitch(page, SWITCH)
-      await pressInView(page, 'Zoom in', 5)
+      await pressInView(page, 'Zoom in', 6)
       await scrollBoard(page, at, at)
       const labels = await page.evaluate(labelsInPage)
       const index = labels.findIndex((l) => `${l.axis} ${l.text} ${l.side}` === label)

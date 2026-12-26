@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme, pressInView } from './page.mjs'
+import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme, pressInView, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
@@ -78,6 +78,7 @@ describe('the zoom buttons', () => {
     const { context, page } = await openSudoku()
     t.after(() => context.close())
     const { min, max } = await page.evaluate(() => engine.CELL_SIZE_RANGE)
+    await openView(page)
     const out = button(page, 'Zoom out')
     const zoomIn = button(page, 'Zoom in')
     for (let i = 0; i < 80 && await out.isEnabled(); i++) await out.click()

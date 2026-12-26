@@ -1,7 +1,7 @@
 // Nightly tier (#973).
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
+import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
 import { barButton, cellSize, hoverUntilTooltip, openView, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -28,9 +28,10 @@ function readDeskInPage (names) {
   return {
     desk: rect(document.querySelector('.ui-desk')),
     cards: Object.fromEntries(names.map((name) => [name, rect(section(name))])),
+    corner: rect(document.querySelector('.ui-corner-right')),
     heads: Object.fromEntries(names.map((name) => [name, rect(section(name).querySelector('.ui-head'))])),
     rulesButtons: [...section('Rules').querySelectorAll('.ui-head .ui-rules-text wa-button')].map(rect),
-    headButtonsFit: [...document.querySelectorAll('.ui-head')].every((head) => [...head.querySelectorAll('wa-button, .ui-tool-name')].every((node) => {
+    headButtonsFit: [...document.querySelectorAll('.ui-head')].every((head) => [...head.querySelectorAll('wa-button, .ui-tool-name')].filter((node) => node.checkVisibility()).every((node) => {
       const outer = head.getBoundingClientRect()
       const inner = node.getBoundingClientRect()
       return inner.top >= outer.top && inner.bottom <= outer.bottom
@@ -113,7 +114,7 @@ describe('the desk on a laptop screen', () => {
         const read = await deskSettled(page)
         assert.deepEqual(overlappingCards(read.cards), [])
         const { Pinned, Mode, Recent } = read.cards
-        assert.equal(near(Pinned.y, read.desk.y + TOP_MARGIN_PX + CORNER_PX), true, `Pinned at ${Pinned.y}`)
+        assert.equal(near(Pinned.y, read.desk.y + TOP_MARGIN_PX + read.corner.h + CORNER_GAP_PX), true, `Pinned at ${Pinned.y}`)
         assert.equal(Mode.y >= Pinned.y + Pinned.h + CARD_GAP_PX - SLACK_PX, true, `Mode at ${Mode.y}, Pinned ends at ${Pinned.y + Pinned.h}`)
         assert.equal(Recent.y >= Mode.y + Mode.h + CARD_GAP_PX - SLACK_PX, true, `Recent at ${Recent.y}, Mode ends at ${Mode.y + Mode.h}`)
         assert.equal(near(Recent.y + Recent.h, read.desk.y + read.desk.h - TOP_MARGIN_PX), true, `Recent ends at ${Recent.y + Recent.h}`)
@@ -188,19 +189,21 @@ describe('the desk on a laptop screen', () => {
     }
   })
 
-  it('fits the header and keeps the tool label on one line, cut short with its whole text as its tooltip, in a Board card at its narrowest', async () => {
+  it('keeps the tool label on one line, cut short with its whole text as its tooltip, in a narrow Board card, and fits the header in one at its narrowest', async () => {
     const page = await open(LAPTOPS[0])
     const label = page.getByTestId('board-tool-name')
     const text = label.locator('.ui-tool-text')
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    await page.setViewportSize({ width: 750, height: 720 })
-    const read = await deskSettled(page)
-    assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
+    await page.setViewportSize({ width: 950, height: 720 })
+    await deskSettled(page)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
     assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
     assert.equal(await label.getAttribute('title'), await page.evaluate(() => toolGuide.chipLabel(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex'))), 'its whole name is its tooltip')
+    await page.setViewportSize({ width: 750, height: 720 })
+    const read = await deskSettled(page)
+    assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)
     const head = await steady(page, readHeaderInPage)
     assert.deepEqual([overlapping(head), outside(head)], [[], []], 'no control of the header reaches out of it or onto another')
     assert.equal(read.overflowY.Board, 0, 'the board body does not scroll')

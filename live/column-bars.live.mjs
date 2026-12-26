@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_CARDS, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, tabTo } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -19,7 +19,7 @@ const SAVED_WIDE = { width: 1500, height: 950 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
 const SEEDED = { width: 900, height: 700 }
 // The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
-const SQUEEZED = { left: 426, right: 280 }
+const SQUEEZED = { left: 356, right: 280 }
 // More than a step of the fitted grid: a whole cell pixel across this puzzle.
 const GRID_STEP_PX = 12
 // Narrower than both side columns and the Board at their smallest, with their gaps.
@@ -124,12 +124,12 @@ describe('the bars between the columns', () => {
     assert.deepEqual(dockedFaults(widest), [])
   })
 
-  it('keeps a column dragged to its least width that wide where a card dropped on the Board brings it back', async () => {
+  it('keeps a column dragged to its least width that wide where a card dropped under its controls brings it back', async () => {
     const page = await open()
     await dragColumnBar(page, 'right', FAR_PX)
     for (const name of ['Pinned', 'Mode']) await page.getByRole('button', { name: `Close the ${name} card` }).click()
-    const { cards } = await readDesk(page)
-    await liftCard(page, 'Mouse', { x: cards.Board.x + cards.Board.w - RIGHT_COLUMN_MIN_PX / 2, y: cards.Board.y + cards.Board.h / 2 })
+    const { corner, cards } = await readDesk(page)
+    await liftCard(page, 'Mouse', { x: corner.x + corner.w / 2, y: cards.Board.y + cards.Board.h / 2 })
     await page.mouse.up()
     assert.deepEqual(dockedFaults(await readDesk(page), { left: ['Rules'], right: ['Mouse'] }), [])
     near((await readDesk(page)).cards.Mouse.w, RIGHT_COLUMN_MIN_PX, 'the column brought back')
@@ -140,7 +140,7 @@ describe('the bars between the columns', () => {
       const page = await open()
       const before = await readColumns(page)
       const tool = await currentTool(page)
-      await page.getByRole('button', { name: 'Settings', exact: true }).focus()
+      await page.getByRole('button', { name: 'Fold the Rules card', exact: true }).focus()
       await tabTo(page, columnBar(page, side))
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('ArrowLeft')
@@ -156,9 +156,9 @@ describe('the bars between the columns', () => {
     for (const side of ['left', 'right']) {
       assert.equal(await columnBar(page, side).evaluate((node) => getComputedStyle(node).cursor), 'col-resize', side)
     }
-    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close the ${name} card` }).click()
-    await settleTo(() => columnBar(page, 'left').count(), 0)
-    assert.equal(await columnBar(page, 'right').count(), 1)
+    for (const name of ['Pinned', 'Mode']) await page.getByRole('button', { name: `Close the ${name} card` }).click()
+    await settleTo(() => columnBar(page, 'right').count(), 0)
+    assert.equal(await columnBar(page, 'left').count(), 1)
   })
 
   it('narrows the Board to its grid, then the column whose bar did not move last, in a narrower window, and gives the dragged widths back', async () => {
@@ -239,12 +239,12 @@ describe('the bars between the columns', () => {
   it('narrows no column when a hidden one comes back to the window its widths were set in', async () => {
     const page = await open()
     const before = await readColumns(page)
-    for (const name of LEFT_CARDS) await page.getByRole('button', { name: `Close the ${name} card` }).click()
-    await dragColumnBar(page, 'right', -60)
-    for (const name of LEFT_CARDS) await toggleInCardsMenu(page, name)
+    for (const name of ['Pinned', 'Mode']) await page.getByRole('button', { name: `Close the ${name} card` }).click()
+    await dragColumnBar(page, 'left', 60)
+    for (const name of ['Pinned', 'Mode']) await toggleInCardsMenu(page, name)
     const after = await readColumns(page)
-    near(after.left, before.left, 'the left column')
-    near(after.right, before.right + 60, 'the right column')
+    near(after.left, before.left + 60, 'the left column')
+    near(after.right, before.right, 'the right column')
   })
 
   it('narrows the Board to its grid before the side columns, saved at 1920 and shown at 1600x900', async () => {

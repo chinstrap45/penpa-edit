@@ -24,6 +24,8 @@ const labelSize = (page) => page.evaluate(() => {
 const focused = (page) => page.evaluate(() => {
   let f = document.activeElement
   while (f?.shadowRoot?.activeElement && f.localName !== 'wa-button') f = f.shadowRoot.activeElement
+  // The button's icon has digits of its own.
+  if (f?.matches('.ui-coordinates-toggle')) return f.querySelector(':scope > span').textContent
   return f?.getAttribute('aria-label') ?? f?.querySelector('.ui-sr-only')?.textContent ?? f?.textContent?.trim() ?? f?.tagName
 })
 const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })

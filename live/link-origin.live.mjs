@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView } from './page.mjs'
+import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -46,9 +46,9 @@ async function pickCell (page, { row, col }) {
   await settleTo(() => pickKeys(page).then((keys) => keys.length), 1, 'the pick is saved')
 }
 
-async function copied (page, button) {
+async function copied (page, press) {
   await page.evaluate(() => navigator.clipboard.writeText(''))
-  await button.click()
+  await press()
   await settleTo(() => page.evaluate(() => navigator.clipboard.readText()).then((text) => text !== ''), true, 'the clipboard is written')
   return page.evaluate(() => navigator.clipboard.readText())
 }
@@ -58,7 +58,7 @@ const steady = (link) => link.replace(/&[qr]=[^&]*/g, '')
 
 async function copiedReplay ({ context, page }) {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  return copied(page, barButton(page, 'Copy replay link'))
+  return copied(page, () => chooseMore(page, 'Copy replay link'))
 }
 
 describe('a solve link with `o`', () => {
@@ -146,7 +146,7 @@ describe('the Setter page\'s links', () => {
   }
 
   const shareDialog = (page) => page.locator('wa-dialog.ui-share')
-  const copyLinkOf = (page, name) => copied(page, shareDialog(page).getByRole('button', { name: `Copy ${name} link` }))
+  const copyLinkOf = (page, name) => copied(page, () => shareDialog(page).getByRole('button', { name: `Copy ${name} link` }).click())
 
   async function written ({ context, page }) {
     await barButton(page, 'Share').click()
@@ -155,7 +155,7 @@ describe('the Setter page\'s links', () => {
     for (const name of LINKS) {
       links[name] = await copyLinkOf(page, name)
     }
-    const discord = await copied(page, shareDialog(page).getByRole('button', { name: 'Copy for Discord' }))
+    const discord = await copied(page, () => shareDialog(page).getByRole('button', { name: 'Copy for Discord' }).click())
     const [tab] = await Promise.all([context.waitForEvent('page'), shareDialog(page).getByRole('button', { name: 'Test solve' }).click()])
     await tab.waitForLoadState()
     const testSolve = tab.url()

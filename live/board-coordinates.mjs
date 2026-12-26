@@ -144,7 +144,7 @@ export async function assertLabelsReadable (page) {
 export async function zoomIn (page) {
   await openView(page)
   const button = page.getByRole('button', { name: 'Zoom in' })
-  for (let i = 0; i < 8 && await button.isEnabled(); i++) await button.click()
+  for (let i = 0; i < 10 && await button.isEnabled(); i++) await button.click()
   await closeView(page)
   const view = await page.evaluate(bodyViewInPage)
   assert.ok(view.scrollsX > 100 && view.scrollsY > 100, `the zoomed board scrolls both ways (${view.scrollsX} x ${view.scrollsY})`)

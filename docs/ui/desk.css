@@ -169,7 +169,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-head { font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); }
 /* The clock sits in the middle of a wide Board. The right part's own least width, whatever its words, moves it left on a narrow one, so it
    never follows the tool's name. That width holds View and the whole pick prompt. */
-.ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max(calc(78px * var(--ui-text-scale)), min(calc(330px * var(--ui-text-scale)), calc(100% - 280px * var(--ui-text-scale)))), 1fr); gap: calc(8px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 0 6px; }
+.ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max(calc(78px * var(--ui-text-scale)), min(calc(330px * var(--ui-text-scale)), calc(100% - 280px * var(--ui-text-scale)))), 1fr); gap: calc(8px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 1px 6px 0; }
 .ui-card-board .ui-head:not(:has(> .ui-board-middle)) { grid-template-columns: max-content minmax(0, 1fr); }
 .ui-board-left, .ui-board-middle, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
 .ui-board-right { gap: calc(8px * var(--ui-text-scale)); }
@@ -182,7 +182,7 @@ wa-tooltip kbd { margin-left: 4px; }
     .ui-picking .ui-board-right { grid-column: 1 / -1; }
 }
 /* A Board near its least width. */
-@container (max-width: 26em) {
+@container (max-width: 30em) {
     .ui-board-middle, .ui-board-left .ui-head-divider, :root:not(.ui-picking) .ui-board-tool { display: none; }
     .ui-board-right { grid-column: 3; justify-content: flex-end; }
 }
@@ -190,8 +190,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-rules .ui-head { height: auto; min-height: var(--ui-side-head-height); }
 .ui-card-rules .ui-head:has(.ui-title:not(.ui-sr-only)) { align-items: flex-start; padding-block: 6px 7px; }
 .ui-heading { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
-.ui-root .ui-title { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: calc(24px * var(--ui-text-scale)); font-weight: 700; line-height: 1.15; letter-spacing: 0; text-transform: none; color: var(--ui-title-ink); }
-.ui-author { min-width: 0; overflow-wrap: anywhere; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; line-height: 1.25; letter-spacing: 0; text-transform: none; color: var(--ui-head-ink); }
+.ui-root .ui-title { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: calc(24px * var(--ui-text-scale)); font-weight: 700; line-height: round(calc(28px * var(--ui-text-scale)), 1px); letter-spacing: 0; text-transform: none; color: var(--ui-title-ink); }
+.ui-author { min-width: 0; overflow-wrap: anywhere; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; line-height: round(calc(18px * var(--ui-text-scale)), 1px); letter-spacing: 0; text-transform: none; color: var(--ui-head-ink); }
 .ui-heading .ui-rules-text { align-self: flex-end; margin-left: auto; }
 .ui-card-rules .ui-head:has(.ui-title:not(.ui-sr-only)) .ui-fold { margin-top: calc(5px * var(--ui-text-scale)); }
 .ui-settings-group legend { font-size: var(--ui-text-xs); }
@@ -204,7 +204,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
 .ui-head wa-button { cursor: pointer; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(18px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; }
 .ui-card-board .ui-head wa-button { --wa-form-control-height: calc(24px * var(--ui-text-scale)); }
-.ui-root { --ui-title-ink: oklch(0.27 0.015 90); --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
+.ui-root { --ui-title-ink: oklch(0.27 0.015 90); --ui-timer-dim: oklch(0.5 0.02 90); --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
 .ui-head wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-head-faint); }
 /* The Board's controls are used while solving, so they are never faint. */
 .ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-card-board .ui-head wa-button::part(base) { color: var(--ui-head-ink); }
@@ -218,6 +218,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-zoom, .ui-rules-text { display: flex; flex: none; align-items: center; }
 /* View and "⋯" are on the corners' dark ground in both themes. */
 .ui-view-menu::part(body), .ui-more::part(menu) { padding: 6px; border: 0; border-radius: var(--ui-radius-l); background: var(--ui-bar-fill); color: var(--ui-bar-ink); box-shadow: 0 4px 16px oklch(0 0 0 / .45); outline: 1px solid oklch(1 0 0 / .16); }
+.ui-view { display: flex; }
 .ui-view-panel { display: flex; flex-direction: column; min-width: calc(230px * var(--ui-text-scale)); font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; }
 .ui-view-panel .ui-zoom { padding: 0 0 6px 10px; margin-bottom: 4px; border-bottom: 1px solid oklch(1 0 0 / .16); }
 .ui-zoom-name { margin-right: auto; }
@@ -439,7 +440,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
 .ui-timer { font: 600 calc(var(--ui-text-m) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-head-ink); flex: none; min-width: 4.4em; text-align: center; }
-.ui-timer.is-paused { color: var(--ui-head-faint); }
+.ui-timer.is-paused { color: var(--ui-timer-dim); }
 .ui-timer.is-solved { color: oklch(0.48 0.13 150); }
 .ui-dark .ui-timer.is-solved { color: #7bd88f; }
 .ui-answer-check { padding: 6px 10px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
@@ -474,7 +475,7 @@ wa-tooltip kbd { margin-left: 4px; }
 
 .ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); }
 .ui-dark .ui-card-board { background: var(--ui-board-fill); }
-.ui-root.ui-dark { --ui-title-ink: oklch(0.96 0.006 264); --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
+.ui-root.ui-dark { --ui-title-ink: oklch(0.96 0.006 264); --ui-timer-dim: oklch(0.7 0.015 264); --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
 .ui-dark .ui-head { background: var(--ui-head-fill); border-bottom-color: var(--ui-card-edge); color: #b9bfcb; }
 /* On the amber ground the usual inks fall below WCAG AA contrast, so the Solution layer draws these stronger. */
 .ui-solution-layer .ui-root:not(.ui-dark) .ui-head { color: var(--ui-note-ink); }
