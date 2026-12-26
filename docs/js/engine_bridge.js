@@ -2480,9 +2480,8 @@
       if (fitOf(drawn) === lastFit) {
         return UserSettings.displaysize
       }
-      // The canvas holds fixed margins besides the cells, so this estimate runs a little small; the loops settle it.
-      const perCell = UserSettings.displaysize
-      let px = Math.floor(Math.min(w / (drawn.width / perCell), h / (drawn.height / perCell)))
+      // `pu.size` is the cell size the canvas is drawn at, which `UserSettings.displaysize` need not be.
+      let px = Math.floor(Math.min(w / (drawn.width / pu.size), h / (drawn.height / pu.size)))
       px = Math.min(CELL_SIZE_RANGE.max, Math.max(CELL_SIZE_RANGE.min, px))
       engine.setCellSize(px)
       while (px > CELL_SIZE_RANGE.min && !fits()) {
