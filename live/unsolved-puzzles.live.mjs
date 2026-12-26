@@ -1,6 +1,6 @@
 // The Paste page's Unsolved puzzles (#611): each solve progress save also keeps an index entry, and `solve.html` with no puzzle lists the
 // puzzles this browser holds progress for and has not seen solved, newest first, to open with a click. Driven through the page's own controls.
-/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, THUMBNAIL_PAUSE_MS, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
+/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'

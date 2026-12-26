@@ -1,4 +1,4 @@
-/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS -- progress_autosave.js defines them in the page */
+/* global HISTORY_CHUNK, HISTORY_CHUNK_PREFIX, HISTORY_LAYERS, THUMBNAIL_PAUSE_MS -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
