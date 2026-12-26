@@ -211,11 +211,6 @@
     })
 
     panel.addEventListener('keydown', (e) => {
-      // Web Awesome closes a dropdown on Tab; the focusout below closes it once the focus has left.
-      if (e.key === 'Tab') {
-        e.stopPropagation()
-        return
-      }
       const all = controls()
       const from = e.composedPath().find((node) => all.includes(node))
       const vertical = { ArrowUp: -1, ArrowDown: 1 }[e.key]
@@ -227,6 +222,13 @@
       e.preventDefault()
       e.stopPropagation()
       ;(sideways || all[(all.indexOf(from) + vertical + all.length) % all.length]).focus()
+    })
+
+    // Web Awesome closes a dropdown on Tab; the focusout below closes it once the focus has left.
+    menu.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.stopPropagation()
+      }
     })
 
     // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.

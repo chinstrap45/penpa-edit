@@ -243,7 +243,9 @@ describe('the Board coordinates button', () => {
     await arrow(page).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => focused(page), 'On')
-    for (const control of ['Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']) {
+    await page.keyboard.press('Shift+Tab')
+    assert.deepEqual([await focused(page), await isOpen(page)], ['Board coordinates options', true])
+    for (const control of ['On', 'Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']) {
       await page.keyboard.press('Tab')
       assert.deepEqual([await focused(page), await isOpen(page)], [control, true])
     }
