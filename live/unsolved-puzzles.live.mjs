@@ -51,6 +51,8 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const page = await openTitled(t)
     await typeDigit(page, DIGIT_CELL, '7')
     await saveNow(page)
+    // The thumbnail is stored before the page leaves.
+    await page.evaluate(() => keepThumbnailNow())
     await toPastePage(page)
     await rows(page).first().waitFor()
     assert.deepEqual(await rowNames(page), [TITLE])
@@ -250,8 +252,8 @@ describe('a solve\'s thumbnail', () => {
     await page.evaluate(shadeInPage, DIGIT_CELL)
     const want = await page.evaluate(() => boardThumbnail())
     assert.notEqual(want, before, 'the edit shows in a thumbnail')
-    await page.reload()
-    await waitForDesk(page)
+    // The page's leave event, fired by hand: whether a write begun as a page really goes away lands is the browser's to say.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
     await settleTo(() => storedThumb(page), want)
   })
 

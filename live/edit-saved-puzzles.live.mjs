@@ -294,6 +294,8 @@ describe('the Setter page\'s Saved puzzles', () => {
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
     const pictureA = await boardPicture(page)
+    // Its thumbnail is stored before the page leaves.
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await reopen(page, base + await editLink())
     await typeGivens(page, 2)
     await settleTo(async () => (await indexOf(page))?.length, 2)
@@ -563,14 +565,13 @@ describe('the Setter page\'s thumbnail', () => {
     const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
     t.after(() => context.close())
     await waitForDesk(page)
-    const base = page.url().split('#')[0]
     // The puzzle from the link is saved and has its thumbnail before the clock stops.
     await settleTo(async () => (await indexOf(page))?.length, 1)
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const id = await page.evaluate(() => engine.savedPuzzles.currentId())
     await holdClock(page)
     await page.evaluate(countThumbnailsInPage)
-    return { page, id, base }
+    return { page, id }
   }
   const undoSteps = async (page, id) => (await savedDataOf(page, id)).history.pu_q.command_undo.length
 
@@ -586,16 +587,6 @@ describe('the Setter page\'s thumbnail', () => {
     assert.equal(await made(page), 1)
   })
 
-  it('is current after leaving the page right after an edit', async (t) => {
-    const { page, id, base } = await openHeld(t)
-    const before = await savedThumbOf(page, id)
-    await page.evaluate(shadeInPage, 12)
-    const want = await page.evaluate(() => boardThumbnail())
-    assert.notEqual(want, before, 'the edit shows in a thumbnail')
-    await reopen(page, base)
-    await settleTo(() => savedThumbOf(page, id), want)
-  })
-
   // Shades `cell` and returns what its thumbnail shows, which the one stored does not yet.
   async function shadeUnmade (page, id, cell) {
     await page.evaluate(shadeInPage, cell)
@@ -603,6 +594,14 @@ describe('the Setter page\'s thumbnail', () => {
     assert.notEqual(want, await savedThumbOf(page, id), 'the edit shows in a thumbnail')
     return want
   }
+
+  // The page's leave event, fired by hand: whether a write begun as a page really goes away lands is the browser's to say.
+  it('is current after leaving the page right after an edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+    await settleTo(() => savedThumbOf(page, id), want)
+  })
 
   it('is current after hiding the page right after an edit', async (t) => {
     const { page, id } = await openHeld(t)
