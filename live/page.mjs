@@ -798,7 +798,9 @@ export const progressHash = (page) => page.evaluate(() => PenpaProgress.getHash(
 // The solve page's saved progress, `{ link, history }`, or null.
 export const storedSolveProgress = (page) => page.evaluate(() => SolveProgress.read(PenpaProgress.getHash(pu.url)))
 
-export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()))
+// What localStorage holds, but the name of the last progress save's writer, which each save changes.
+export const storedEntries = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage)
+  .filter(([key]) => !key.startsWith(HISTORY_CHUNK_PREFIX)).sort()))
 
 export const typedDigits = async (page) => Object.values((await board(page)).entered.number ?? {}).map(([digit]) => digit)
 
