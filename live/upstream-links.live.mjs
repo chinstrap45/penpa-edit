@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { buildNumberBoardInPage, PENPA_MARK, ANSWER_CELL, GIVEN_CELL, linkOfButtonInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
+import { buildNumberBoardInPage, PENPA_MARK, ANSWER_CELL, GIVEN_CELL, linkOfKindInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { linkOfPenpaButton } from './penpa-button.mjs'
 import { settle } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
@@ -71,10 +71,7 @@ describe('links the fork writes, opened on upstream/master', () => {
       const cells = { given: GIVEN_CELL, answer: ANSWER_CELL, shaded: SHADED_CELL }
       await page.evaluate(buildNumberBoardInPage, cells)
       board = await page.evaluate(decorateBoardInPage, { cells, header: HEADER })
-      for (const [kind, handler] of [['edit', 'savetext_edit'], ['duplicate', 'savetext_clone'], ['solve', 'savetext_solve'],
-        ['comp', 'savetext_comp'], ['solution', 'savetext_withsolution']]) {
-        links[kind] = await page.evaluate(linkOfButtonInPage, handler)
-      }
+      for (const kind of ['edit', 'duplicate', 'solve', 'comp', 'solution']) links[kind] = await page.evaluate(linkOfKindInPage, kind)
     })
     const solver = await openPenpa(browser(), links.solution)
     try {
@@ -82,9 +79,9 @@ describe('links the fork writes, opened on upstream/master', () => {
       assert.equal(givens, 1, 'the solver\'s page has loaded the solution link')
       await solver.page.evaluate(typeDigitInPage, { index: OTHER_CELL, digit: TYPED_DIGIT })
       await solver.page.evaluate(shadeInPage, SHADED_CELL)
-      for (const [kind, handler] of [['progress', 'savetext_clone'], ['solverSolve', 'savetext_solve'], ['solverComp', 'savetext_comp'],
-        ['replay', 'savetext_withreplay'], ['editWithSolution', 'savetext_edit']]) {
-        links[kind] = await solver.page.evaluate(linkOfButtonInPage, handler)
+      for (const [name, kind] of [['progress', 'duplicate'], ['solverSolve', 'solve'], ['solverComp', 'comp'],
+        ['replay', 'replay'], ['editWithSolution', 'edit']]) {
+        links[name] = await solver.page.evaluate(linkOfKindInPage, kind)
       }
       links.storedProgress = await solver.page.evaluate(storedProgressInPage)
     } finally {

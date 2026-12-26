@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { linkFromNewBoard, openPenpa, useBrowser } from './page.mjs'
-import { clickCell, downloadRecording, makeSurfaceSolveLink, openRecordingPage } from './replay.mjs'
+import { clickCell, downloadRecording, makeSurfaceSolveLink, openRecordingPage, pickModeInPage } from './replay.mjs'
 
 const browser = useBrowser()
 
@@ -23,12 +23,12 @@ describe('the recorder', () => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
     const cells = await page.evaluate((list) => list.map((i) => pu.centerlist[i]), [LEFT_CELL, RIGHT_CELL, NUMBER_CELL])
-    await page.click('#mo_surface_lb')
+    await page.evaluate(pickModeInPage, { mode: 'surface' })
     await clickCell(page, LEFT_CELL)
     await clickCell(page, RIGHT_CELL, { button: 'right' })
     await page.keyboard.press('Control+z')
     await page.keyboard.press('Control+y')
-    await page.click('#mo_number_lb')
+    await page.evaluate(pickModeInPage, { mode: 'number' })
     await clickCell(page, NUMBER_CELL)
     await page.keyboard.press('3')
     const { name, recording } = await downloadRecording(page)
@@ -65,12 +65,12 @@ describe('the recorder', () => {
   it('writes a Shape or Composite tool choice and a number orientation as mode changes', async (t) => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
-    await page.click('#mo_symbol_lb')
-    await page.dispatchEvent('#ms_star', 'mousedown')
-    await page.click('#mo_combi_lb')
-    await page.dispatchEvent('#combisub_akari', 'mousedown')
-    await page.click('#mo_number_lb')
-    await page.click('#rot_D_lb')
+    await page.evaluate(pickModeInPage, { mode: 'symbol' })
+    await page.evaluate(pickModeInPage, { mode: 'symbol', tool: 'star' })
+    await page.evaluate(pickModeInPage, { mode: 'combi' })
+    await page.evaluate(pickModeInPage, { mode: 'combi', tool: 'akari' })
+    await page.evaluate(pickModeInPage, { mode: 'number' })
+    await page.evaluate(() => pu.set_orientation('D'))
     const steps = (await downloadRecording(page)).recording.steps
     assert.deepEqual(steps.filter((s) => s.kind === 'mode').map(({ mode, submode, orientation }) => [mode, submode, orientation]), [
       ['symbol', 'circle_L', undefined],
@@ -86,7 +86,7 @@ describe('the recorder', () => {
   it('writes Escape and Ctrl+A as selection steps', async (t) => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
-    await page.click('#mo_number_lb')
+    await page.evaluate(pickModeInPage, { mode: 'number' })
     await clickCell(page, NUMBER_CELL)
     await page.keyboard.press('Escape')
     await page.keyboard.press('Control+a')
@@ -104,7 +104,7 @@ describe('the recorder', () => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
     await page.evaluate(() => document.addEventListener('keydown', (e) => { if (e.key === 'F2') pu.selection = [pu.centerlist[0]] }))
-    await page.click('#mo_number_lb')
+    await page.evaluate(pickModeInPage, { mode: 'number' })
     await page.keyboard.press('F2')
     const steps = (await downloadRecording(page)).recording.steps
     assert.deepEqual(steps.filter((s) => s.kind === 'unsupported'), [{ kind: 'unsupported', what: 'a selection change by key' }])
@@ -114,11 +114,11 @@ describe('the recorder', () => {
   it('refuses an Alt-click where it starts a rectangle selection and records it as a click elsewhere', async (t) => {
     const { context, page } = await openRecordingPage(browser(), query)
     t.after(() => context.close())
-    await page.click('#mo_surface_lb')
+    await page.evaluate(pickModeInPage, { mode: 'surface' })
     await page.keyboard.down('Alt')
     await clickCell(page, LEFT_CELL)
     await page.keyboard.up('Alt')
-    await page.click('#mo_line_lb')
+    await page.evaluate(pickModeInPage, { mode: 'line' })
     await page.keyboard.down('Alt')
     await clickCell(page, RIGHT_CELL)
     await page.keyboard.up('Alt')
@@ -143,14 +143,14 @@ describe('the recorder', () => {
     const { context, page } = await openPenpa(browser(), '?record=1' + await linkFromNewBoard(browser(), editLinkInPage))
     t.after(() => context.close())
     const cells = await page.evaluate(() => pu.centerlist.slice())
-    await page.click('#mo_number_lb')
+    await page.evaluate(pickModeInPage, { mode: 'number' })
     await clickCell(page, LEFT_CELL)
     await page.keyboard.press('5')
-    await page.click('#pu_a_label')
-    await page.click('#mo_surface_lb')
+    await page.evaluate(() => pu.mode_qa('pu_a'))
+    await page.evaluate(pickModeInPage, { mode: 'surface' })
     await clickCell(page, RIGHT_CELL)
-    await page.click('#pu_q_label')
-    await page.click('#mo_board_lb')
+    await page.evaluate(() => pu.mode_qa('pu_q'))
+    await page.evaluate(pickModeInPage, { mode: 'board' })
     await clickCell(page, NUMBER_CELL)
     const { recording } = await downloadRecording(page)
 

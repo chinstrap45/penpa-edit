@@ -6,7 +6,7 @@
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { jsRequest, openPenpa } from './page.mjs'
+import { jsRequest, linkOfKindInPage, openPenpa } from './page.mjs'
 import { RECORDINGS, changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops, writeRecording } from './recordings.mjs'
 import { endsGroup, engineCommit, engineDriver, roundTrips } from './replay.mjs'
 import { stable } from './settle.mjs'
@@ -77,7 +77,8 @@ function takeDrawsInPage () {
 }
 
 function modeChoicesInPage (choices) {
-  const shown = (mode) => document.getElementById(`mo_${mode}_lb`)?.offsetParent != null
+  const hidden = [pu.mmode === 'solve' && TOOL_TABLE.hidden.solve, pu.comp && TOOL_TABLE.hidden.contest].filter(Boolean)
+  const shown = (mode) => penpa_modes[pu.gridtype].mode.includes(mode) && !hidden.some((h) => h.modes.includes(mode))
   const mode = pu.mode[pu.mode.qa].edit_mode
   const [submode, style] = pu.mode[pu.mode.qa][mode]
   return [...choices.filter(([m]) => shown(m)), [mode, submode, style]]
@@ -111,13 +112,6 @@ function undoRedoAllInPage () {
     if (depth('command_redo') >= was) return `redo ${i + 1} of ${groups} left command_redo at ${was} entries`
   }
   return null
-}
-
-// The Clone link is the text `PenpaProgress.save` keeps for reloads.
-function cloneLinkInPage () {
-  savetext_clone()
-  const link = document.getElementById('savetextarea').value
-  return link.slice(link.indexOf('#'))
 }
 
 function diffLines (want, got) {
@@ -247,7 +241,8 @@ async function checkpoint ({ page, errors, at, state }) {
   }
   const dirtyAfter = await pageClean(', in undo-all then redo-all,')
   if (dirtyAfter) return { failure: dirtyAfter }
-  const link = await page.evaluate(cloneLinkInPage)
+  // The duplicate link is the text `PenpaProgress.save` keeps for reloads.
+  const link = await page.evaluate(linkOfKindInPage, 'duplicate')
   const dirtyClone = await pageClean(', in making the Clone link,')
   return dirtyClone ? { failure: dirtyClone } : { link }
 }

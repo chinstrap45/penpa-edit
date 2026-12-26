@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { before, describe, it } from 'node:test'
-import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfButtonInPage, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
+import { addContrastHelpers, ANSWER_CELL, buildNumberBoardInPage, GIVEN_CELL, linkFromNewBoard, linkOfKindInPage, makeNumberSolveLink, openSolvePage, setTheme, puzzleSolveLinkInPage, textRatio, typeDigitInPage, typedDigits, useBrowser, WCAG_AA_TEXT, withPage } from './page.mjs'
 import { outside, overlapping, readBarInPage, steady, tryTwice } from './desk-layout.mjs'
 import { galleryEntries, recordedEntries } from './gallery-puzzles.mjs'
 import { readRecording } from './recordings.mjs'
@@ -57,7 +57,7 @@ async function read (page) {
 
 const numberLinkWithoutAnswer = (browser) => withPage(browser, '', async (page) => {
   await page.evaluate(buildNumberBoardInPage, { given: GIVEN_CELL, answer: ANSWER_CELL })
-  return page.evaluate(linkOfButtonInPage, 'savetext_solve')
+  return page.evaluate(linkOfKindInPage, 'solve')
 })
 
 async function enterAnswer (page) {

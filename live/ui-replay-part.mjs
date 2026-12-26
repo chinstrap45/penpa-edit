@@ -1,4 +1,4 @@
-// The UI driver compared with the engine driver on Penpa+'s page and on the fork's page for the recording (`edit.html` for a setter's, else `solve.html`), split into parts run side by side. A PR replays the
+// The UI driver compared with the engine driver on the fork's page for the recording (`edit.html` for a setter's, else `solve.html`), split into parts run side by side. A PR replays the
 // hand-made recordings and a sample (the Safety net map's standing ruling, #6); REPLAY_UI_CORPUS=all (the nightly) replays every one. Not a check itself, so
 // `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
@@ -12,7 +12,6 @@ import { corpusTestTitle } from './ui-corpus-title.mjs'
 export const UI_REPLAY_PARTS = 4
 
 const TARGETS = [
-  { name: "Penpa+'s page", takes: () => true, options: {} },
   { name: 'solve.html', takes: (recording) => !isSetterRecording(recording), options: { solve: true } },
   { name: 'edit.html', takes: isSetterRecording, options: { edit: true } }
 ]
@@ -23,7 +22,7 @@ const TIER_C_SAMPLE = ['or-shading', 'slitherlink', 'sudoku-6x6', 'starbattle'].
 
 // The generated recordings (a header `tier`) replayed on every PR: one for each input the UI driver makes differently
 // from a plain press, so a change that breaks one fails the PR rather than the night.
-//   genre/compass: a drag along points halfway between two others on Penpa+'s page, aimed from its whole-pixel origin;
+//   genre/compass: a drag along points halfway between two others;
 //   genre/shimaguni: Surface's two-digit colour, a `1` and then a digit within main.js's 300 ms window;
 //   paint/multicolor-clear-keys: Multicolor's colour digits, remapped;
 //   genre-tool/combi-linedir: a press outside the frame, which makes no engine call, then a drag onto the board;

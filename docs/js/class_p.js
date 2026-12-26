@@ -268,7 +268,6 @@ class Puzzle {
     this.conflict_cells = []
     this.conflict_cell_values = []
     this.url = []
-    this.whole_draws_only = false // caneff: set while every redraw must draw the whole board (#987)
     this.ignored_line_types = {
       2: 1, // Black color
       5: 1, // Grey Color

@@ -1,7 +1,10 @@
+// What `engine.listTools()` offers per grid type and page, against `tool-table.expected.json`: the lists Penpa+'s menus showed on
+// each grid's links, taken before its page code went (#1014). The styles' own table is checked against the menus in test/tool-table.test.mjs.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { boardLinksInPage, gridTypeInPage, newGridInPage } from './edit-new-grid.mjs'
-import { linkFromNewBoard, openPenpa, useBrowser, useCompositeInPage, withPage } from './page.mjs'
+import { linkFromNewBoard, openPenpa, useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -18,30 +21,12 @@ const newGridLinks = (grid) => withPage(browser(), '', async (page) => {
   return page.evaluate(boardLinksInPage)
 })
 
-// Each tool `listTools()` gives, and each tool the menus show: an entry Penpa+ leaves out of this grid or this mode of
-// the page is hidden by `is_hidden` or `display: none`, on itself or an entry around it. `grid` is the open grid type.
-function menusInPage (grid) {
-  const shown = (node, box) => {
-    for (let n = node; n && n !== box; n = n.parentElement) {
-      if (n.classList.contains('is_hidden') || n.style.display === 'none') return false
-    }
-    return Boolean(node)
-  }
-  const subs = (mode) => {
-    const box = document.getElementById(`mode_${mode}`)
-    if (mode === 'symbol') {
-      return [...box.querySelectorAll('span[id^=ms_]')].filter((node) => shown(node, box)).map((node) => node.id.slice(3))
-    }
-    if (mode === 'combi') {
-      return penpa_modes[grid].combisub.filter((name) => shown(document.getElementById(`combisub_${name}`), box))
-    }
-    const radios = box ? [...box.querySelectorAll(`input[type=radio][id^="sub_${mode}"]`)] : []
-    const offered = radios.filter((radio) => shown(document.getElementById(`${radio.id}_lb`), box) && penpa_modes[grid].sub.includes(radio.id.slice(4)))
-    return offered.length ? offered.map((radio) => radio.value) : [null]
-  }
-  const menus = penpa_modes[grid].mode.filter((mode) => shown(document.getElementById(`mo_${mode}_lb`), null))
-    .flatMap((mode) => subs(mode).map((submode) => `${mode}/${submode}`))
-  return menus
+const EXPECTED = JSON.parse(readFileSync(new URL('tool-table.expected.json', import.meta.url), 'utf8'))
+
+// `edit` is a square's edit link; a grid lacks `notOnGrid[grid]`, a solve link also `hiddenOnSolve`, a competitive one also `hiddenOnContest`.
+function expectedTools (grid, kind) {
+  const without = [EXPECTED.notOnGrid[grid], kind !== 'edit' && EXPECTED.hiddenOnSolve, kind === 'contest' && EXPECTED.hiddenOnContest]
+  return EXPECTED.edit.filter((tool) => !without.some((list) => list && list.includes(tool)))
 }
 
 const listedInPage = () => engine.listTools().map((tool) => `${tool.mode}/${tool.submode}`)
@@ -49,77 +34,49 @@ const listedInPage = () => engine.listTools().map((tool) => `${tool.mode}/${tool
 async function onPage (query, options, act) {
   const opened = await openPenpa(browser(), query, options)
   try {
-    // index.html, where the menus are, has no Engine API to wait on.
-    await opened.page.evaluate(() => window.engine?.ready)
+    await opened.page.evaluate(() => window.engine.ready)
     return await act(opened.page)
   } finally {
     await opened.context.close()
   }
 }
 
-async function listsWhatTheMenusOffer (grid) {
+async function listsTheExpectedTools (grid) {
   const links = await newGridLinks(grid)
   for (const [kind, query] of Object.entries(links)) {
     const { opened, listed } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true }, async (page) =>
       ({ opened: await page.evaluate(gridTypeInPage), listed: await page.evaluate(listedInPage) }))
-    // The built pages have no menus, so they are read off index.html on the same link.
-    const menus = await onPage(query, {}, (page) => page.evaluate(menusInPage, grid))
     assert.equal(opened, grid)
-    assert.ok(listed.length > 0, `the ${kind} link offers tools`)
-    assert.deepEqual(listed, menus, `the ${kind} link`)
+    assert.deepEqual(listed, expectedTools(grid, kind), `the ${kind} link`)
   }
 }
 
-// Each Composite tool's styles as listed, against the style box Penpa+ shows once it is the tool.
-function compositeStylesInPage (tools) {
-  return tools.map((tool) => {
-    window.useCompositeInPage(tool.submode)
-    const box = ['line', 'lineE'].find((name) => document.getElementById(`style_${name}`).style.display !== 'none')
-    const shown = box ? [...document.querySelectorAll(`#style_${box} input[type=radio]`)].map((radio) => Number(radio.value)) : []
-    return { submode: tool.submode, listed: tool.listed, shown }
-  })
+const stylesInPage = () => {
+  const tools = engine.listTools()
+  return {
+    composites: Object.fromEntries(tools.filter((tool) => tool.mode === 'combi').map((tool) => [tool.submode, tool.styles.map((s) => s.style)])),
+    names: Object.fromEntries(tools.filter((tool) => ['lineE', 'wall', 'symbol', 'cage'].includes(tool.mode))
+      .flatMap((tool) => tool.styles.map(({ style, name }) => [`${tool.mode} ${style}`, name])))
+  }
 }
 
-async function listsTheStylesPenpaShows () {
+async function squareStyles () {
   const { solve } = await newGridLinks('square')
-  const listed = await onPage(solve, { solve: true }, (page) => page.evaluate(() => engine.listTools()
-    .filter((tool) => tool.mode === 'combi').map((tool) => ({ submode: tool.submode, listed: tool.styles.map((s) => s.style) }))))
-  const tools = await onPage(solve, {}, async (page) => {
-    await page.addScriptTag({ content: `window.useCompositeInPage = ${useCompositeInPage}` })
-    return page.evaluate(compositeStylesInPage, listed)
-  })
-  assert.ok(tools.some((tool) => tool.shown.length > 0), 'some Composite tool has styles')
-  assert.deepEqual(tools.map(({ submode, listed }) => [submode, listed]), tools.map(({ submode, shown }) => [submode, shown]))
+  return onPage(solve, { solve: true }, (page) => page.evaluate(stylesInPage))
 }
-
-// The styles whose menu label is words, as listed and as the menu words them.
-const worded = () => engine.listTools().filter((tool) => ['lineE', 'wall', 'symbol', 'cage'].includes(tool.mode))
-  .flatMap((tool) => tool.styles.map(({ style, name }) => ({ tool: `${tool.mode}/${tool.submode} ${style}`, id: `st_${tool.mode}${style}_lb`, name })))
-
-function wordedStylesInPage (styles) {
-  return styles.map((style) => ({ ...style, words: document.getElementById(style.id).textContent.trim().toLowerCase() }))
-    .filter(({ words }) => words.length > 1)
-}
-
-async function namesStylesAsTheMenusWordThem () {
-  const { solve } = await newGridLinks('square')
-  const listed = await onPage(solve, { solve: true }, (page) => page.evaluate(worded))
-  const styles = await onPage(solve, {}, (page) => page.evaluate(wordedStylesInPage, listed))
-  assert.ok(styles.length > 0, 'some styles are worded')
-  assert.deepEqual(styles.map(({ tool, name }) => [tool, name]), styles.map(({ tool, words }) => [tool, words]))
-}
-
-const SCENARIOS = { composite: listsTheStylesPenpaShows, names: namesStylesAsTheMenusWordThem }
-const scenario = (name) => SCENARIOS[name]?.() ?? listsWhatTheMenusOffer(name)
 
 describe('engine.listTools on every grid type', () => {
   for (const grid of GRIDS) {
-    it(`lists what the menus offer on a ${grid} grid's solve, competitive and edit links`, () => scenario(grid))
+    it(`lists a ${grid} grid's tools on its solve, competitive and edit links`, () => listsTheExpectedTools(grid))
   }
 
-  it('lists for each Composite tool the styles Penpa+ shows for it', () => scenario('composite'))
+  it('lists for each Composite tool its styles', async () => {
+    assert.deepEqual((await squareStyles()).composites, EXPECTED.compositeStyles)
+  })
 
-  it('names each worded style as the menu does', () => scenario('names'))
+  it('names each style', async () => {
+    assert.deepEqual((await squareStyles()).names, EXPECTED.styleNames)
+  })
 
   it('covers every grid type Penpa+ lists', async () => {
     assert.deepEqual([...GRIDS].sort(), (await linkFromNewBoard(browser(), () => Object.keys(penpa_modes))).sort())

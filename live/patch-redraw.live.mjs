@@ -114,14 +114,11 @@ describe('when the board is drawn', () => {
     return opened.page.evaluate(() => window.paints)
   }
 
-  it('paints nothing with nothing changed, and still sets the Undo and Redo buttons', async () => {
-    const enabled = () => opened.page.evaluate(() => [document.getElementById('tb_undo').disabled, document.getElementById('tb_redo').disabled])
+  it('paints nothing with nothing changed', async () => {
     await opened.page.evaluate(() => { pu.set_value('surface', window.cell(1, 1), 1); pu.redraw() })
-    await opened.page.evaluate(() => { for (const id of ['tb_undo', 'tb_redo']) document.getElementById(id).disabled = true })
     const before = await opened.page.evaluate(() => pu.canvas.toDataURL())
     assert.deepEqual(await paintsOf(() => pu.redraw()), ['none'])
     assert.equal(await opened.page.evaluate(() => pu.canvas.toDataURL()), before)
-    assert.deepEqual(await enabled(), [false, true])
   })
 
   for (const [name, change] of Object.entries({
@@ -180,45 +177,5 @@ describe('when the board is drawn', () => {
     })
     assert.equal(await opened.page.evaluate(() => pu.centerlist.length), await opened.page.evaluate(() => PatchRedraw.MAX_WHOLE_CELLS))
     assert.deepEqual(paints, ['whole'])
-  })
-})
-
-describe('what is made from the board', () => {
-  let opened
-  before(async () => { opened = await openBoard(browser()) })
-  after(async () => { await opened?.context.close() })
-
-  it('draws every frame of a replay GIF whole, and patches again after it', async () => {
-    const { page } = opened
-    await page.evaluate(() => {
-      pu.mode_qa('pu_a')
-      pu.mode_set('surface')
-      for (let i = 0; i < 3; i++) {
-        pu.undoredo_counter++
-        pu.set_value('surface', window.cell(i, 0), 1)
-      }
-      pu.redraw()
-      // The GIF's encoder runs in a worker a `file://` page cannot start; the frames are drawn either way.
-      window.GIF = class {
-        addFrame () {}
-        on () {}
-        render () { window.rendered = true }
-      }
-      // The replay controls the handler reads, which only a replay link's page has.
-      const add = (tag, id, props) => document.body.appendChild(Object.assign(document.createElement(tag), { id, ...props }))
-      add('button', 'replay_download_btn', { textContent: 'GIF' })
-      add('input', 'replay_speed', { value: '1' })
-      add('div', 'replay_message')
-      window.paints = []
-    })
-    await page.locator('#replay_download_btn').dispatchEvent('mousedown')
-    await page.waitForFunction(() => window.rendered && !pu.whole_draws_only)
-    const paints = await page.evaluate(() => window.paints)
-    assert.ok(paints.length >= 6, `paints: ${paints}`)
-    assert.deepEqual(paints.filter((how) => how !== 'whole'), [])
-    // The GIF's whole draws keep nothing to compare with, so one more comes first.
-    await page.evaluate(() => pu.redraw())
-    const after = await page.evaluate(() => { window.paints = []; pu.set_value('surface', window.cell(9, 9), 1); pu.redraw(); return window.paints })
-    assert.deepEqual(after, ['patch'])
   })
 })

@@ -1,12 +1,11 @@
 // The engine (`docs/js/class_p.js` and the grid classes) in Node: the page it is handed is this file's own `Puzzle.host`,
-// whose canvas draws nothing. It reaches what needs no page code: a new board (`make_class`, `create_newboard` in
-// general.js), the engine's calls and the links it writes. Opening a link is page code, so a check that loads one stays a
-// live file.
+// whose canvas draws nothing. It reaches a new board (`make_class`, `create_newboard` in general.js), the engine's calls,
+// the links it writes and opening one (`openLink`). What a page shows, and what `engine_bridge.js` adds, stay live checks.
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 
-const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'modes.js', 'tool_table.js', 'conflicts.js',
-  'class_p.js', 'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'general.js']
+const SCRIPTS = ['libs/zlib.js', 'header_text.js', 'style.js', 'customcolor.js', 'conversion.js', 'modes.js', 'tool_table.js', 'conflicts.js',
+  'class_p.js', 'class_square.js', 'class_hex.js', 'class_tri.js', 'class_pyramid.js', 'class_uniform.js', 'genre_tags.js', 'general.js']
 
 const source = (file) => readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
 const compiled = new Map()
@@ -16,7 +15,7 @@ const script = (file) => compiled.get(file) ?? compiled.set(file, new vm.Script(
 function setUpHost () {
   const draw = () => new Proxy({ measureText: () => ({ width: 0 }) }, { get: (ctx, name) => ctx[name] ?? (() => {}) })
   const canvas = () => ({ width: 0, height: 0, style: {}, getContext: draw })
-  globalThis.UserSettings = { gridtype: 'square', displaysize: 38, conflict_detection: 1, custom_colors_on: false, draw_edges: false, shorten_links: false, show_conflicts: false, panel_shown: false, starbattle_dots: 2, secondcolor: 2, color_theme: 1, shortcuts_enabled: true, sudoku_centre_size: 1, ignore_line_style: false }
+  globalThis.UserSettings = { gridtype: 'square', displaysize: 38, conflict_detection: 1, custom_colors_on: false, draw_edges: false, shorten_links: false, show_conflicts: false, panel_shown: false, starbattle_dots: 2, secondcolor: 2, color_theme: 1, shortcuts_enabled: true, sudoku_centre_size: 1, ignore_line_style: false, loadFromCookies: () => {} }
   Puzzle.host = {
     handSettings: (puzzle) => Object.assign(puzzle, UserSettings),
     connect (puzzle) {
@@ -40,15 +39,21 @@ const PAGE = `
   var location = { href: 'https://penpa.test/', hash: '' }
   var hasPenpaControls = () => false
   var getSelection = () => ''
-  var setControl = () => {}
   var setControlDisplay = () => {}
   var panel_pu = { draw_panel () {} }
+  var Panel = class { draw_panel () {} }
+  var Image = class { addEventListener () {} }
+  var PenpaProgress = { tryLoad: async () => null, getHash: () => 'a-hash' }
+  // What \`load\` writes a link's header to: every element is there and keeps what it is given.
+  var element = () => ({ style: {}, classList: { add () {}, remove () {} }, setAttribute () {}, removeAttribute () {} })
+  var elements = {}
+  var document = { getElementById: (id) => elements[id] || (elements[id] = element()), title: '' }
   var PenpaUI = new Proxy({}, { get: () => () => {} })
   var PenpaText = { get: (key) => key }
   var puzzleHost = null
   var pauseCover = {}
   var PatchRedraw = { paint () {}, forget () {} }
-  var sw_timer = { pause () {}, getTimeValues: () => ({ toString: () => '00:00:00' }), getTotalTimeValues: () => ({ toString: () => '00:00:00' }) }
+  var sw_timer = { start () {}, pause () {}, reset () {}, getTimeValues: () => ({ toString: () => '00:00:00' }), getTotalTimeValues: () => ({ toString: () => '00:00:00' }) }
   var Identity = { solveTitle: '', solveDefaultMessage: 'solved' }
   var DOMPurify = { sanitize: (text) => text }
   var pu
@@ -67,6 +72,13 @@ export function loadEngine () {
   if (unset.length) throw new Error(`the stub UserSettings has no ${unset.join(', ')}`)
   // Page boot's board, which `create_newboard` takes the mode state from.
   vm.runInContext("pu = make_class('square', { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0] }); pu.reset_frame()", context)
+  return context
+}
+
+// A fresh engine context holding the puzzle of `link` (its `#` part), loaded by `load` as page boot does.
+export async function openLink (link) {
+  const context = loadEngine()
+  await vm.runInContext(`load(${JSON.stringify(link.slice(1))}, 'url')`, context)
   return context
 }
 

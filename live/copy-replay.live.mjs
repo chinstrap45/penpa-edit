@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, serveDocs, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, UPSTREAM_SITE, useBrowser, waitForDesk } from './page.mjs'
+import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
 const browser = useBrowser()
 
@@ -27,10 +28,11 @@ async function copyLink (page) {
   return page.evaluate(() => navigator.clipboard.readText())
 }
 
-// The player on upstream's site is served from this checkout's `docs/`: the network is stubbed.
-
+// The link names upstream's site, so upstream's own player plays it, from upstream/master's `docs/`: the network is stubbed.
 async function playback (t, link) {
-  const { context, page } = await openPenpa(browser(), '', { url: link, setup: (context) => serveDocs(context, UPSTREAM_SITE.replace(/\/$/, '')) })
+  const upstream = unpackUpstreamDocs()
+  t.after(() => upstream.remove())
+  const { context, page } = await openPenpa(browser(), link.slice(link.indexOf('#')), { url: upstream.pageUrl })
   t.after(() => context.close())
   const forward = page.locator('#replay_forward_btn')
   await forward.waitFor()

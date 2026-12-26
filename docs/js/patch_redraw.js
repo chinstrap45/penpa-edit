@@ -221,7 +221,7 @@ const PatchRedraw = (function () {
     // Kept again only once the draw is through, so one that throws is followed by a whole one.
     drawn.delete(pu.canvas)
     // The other grids' draws have not been compared patch by patch.
-    if (pu.whole_draws_only || !(pu instanceof Puzzle_square) || pu.centerlist.length <= MAX_WHOLE_CELLS) {
+    if (!(pu instanceof Puzzle_square) || pu.centerlist.length <= MAX_WHOLE_CELLS) {
       whole(pu, false)
       return 'whole'
     }

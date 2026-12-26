@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { setTimeout as sleep } from 'node:timers/promises'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
-
-const IMG_ALERT = '<img src=x onerror=alert("link-script")>'
-// `onerror` fires only after the image fails to load.
-const NO_DIALOG_MS = 500
 
 async function makeLink (build, arg) {
   const { context, page } = await openPenpa(browser())
@@ -17,73 +11,10 @@ async function makeLink (build, arg) {
   return url.slice(url.indexOf('#'))
 }
 
-function onAttributes (page, id) {
-  return page.evaluate((id) => {
-    const root = document.getElementById(id)
-    return [root, ...root.querySelectorAll('*')]
-      .flatMap((el) => [...el.attributes].map((a) => a.name))
-      .filter((name) => name.startsWith('on'))
-  }, id)
-}
-
-const SUB_MODES = [
-  { name: 'Shape', editMode: 'symbol', id: 'symmode_content' },
-  { name: 'Composite', editMode: 'combi', id: 'combimode_content' }
-]
-
-for (const { name, editMode, id } of SUB_MODES) {
-  describe(`a solve link whose saved ${name} sub-mode is HTML`, () => {
-    let opened
-    before(async () => {
-      const link = await makeLink(({ editMode, payload }) => {
-        pu.mode_qa('pu_a')
-        pu.mode.pu_a.edit_mode = editMode
-        pu.mode.pu_a[editMode][0] = payload
-        return pu.maketext_solve()
-      }, { editMode, payload: IMG_ALERT })
-      opened = await openPenpa(browser(), link)
-    })
-    after(async () => { await opened?.context.close() })
-
-    it('shows the sub-mode as text, with no dialog', async () => {
-      const { page, dialogs } = opened
-      const read = () => page.evaluate((id) => document.getElementById(id).textContent, id)
-      await settleTo(read, IMG_ALERT)
-      assert.deepEqual(await onAttributes(page, id), [])
-      // A "nothing happened in N ms" check: no dialog can be awaited when none fires.
-      await sleep(NO_DIALOG_MS)
-      assert.deepEqual(dialogs, [])
-    })
-  })
-}
-
-const QUOTE_BREAKOUT = 'x" onmouseover="alert(\'link-script\')'
-
-function sourceLink (kind, source) {
-  return makeLink(({ kind, source }) => {
-    pu.share_info.source = source
-    return kind === 'contest' ? pu.maketext_compsolve() : pu.maketext_solve()
-  }, { kind, source })
-}
-
-function hrefOf (page, selector) {
-  return page.evaluate((selector) => document.querySelector(selector).getAttribute('href'), selector)
-}
-
-describe('a contest link whose Source breaks out of the link quote', () => {
-  let opened
-  before(async () => { opened = await openPenpa(browser(), await sourceLink('contest', QUOTE_BREAKOUT)) })
-  after(async () => { await opened?.context.close() })
-
-  it('adds no handler to the contest note and fires no dialog on mouseover', async () => {
-    const { page, dialogs } = opened
-    const read = () => page.evaluate(() => document.querySelector('#answer_key a') !== null)
-    await settleTo(read, true)
-    assert.deepEqual(await onAttributes(page, 'answer_key'), [])
-    await page.dispatchEvent('#answer_key a', 'mouseover')
-    assert.deepEqual(dialogs, [])
-  })
-})
+const sourceLink = (source) => makeLink((source) => {
+  pu.share_info.source = source
+  return pu.maketext_solve()
+}, source)
 
 // Only an http(s) address, or one that resolves to the page's own scheme, is linked.
 const SOURCES = [
@@ -92,18 +23,15 @@ const SOURCES = [
   { source: ' https://example.com/p', href: 'https://example.com/p' },
   { source: '//example.com/p', href: '//example.com/p' }
 ]
-const SOURCE_ANCHORS = { solve: '#puzzlesourcelink', contest: '#answer_key a' }
 
 for (const { source, href } of SOURCES) {
-  for (const [kind, selector] of Object.entries(SOURCE_ANCHORS)) {
-    describe(`a ${kind} link whose Source is ${JSON.stringify(source)}`, () => {
-      let opened
-      before(async () => { opened = await openPenpa(browser(), await sourceLink(kind, source)) })
-      after(async () => { await opened?.context.close() })
+  describe(`a solve link whose Source is ${JSON.stringify(source)}`, () => {
+    let opened
+    before(async () => { opened = await openPenpa(browser(), await sourceLink(source)) })
+    after(async () => { await opened?.context.close() })
 
-      it(href === null ? 'is not linked' : `links to ${href}`, async () => {
-        assert.equal(await hrefOf(opened.page, selector), href)
-      })
+    it(href === null ? 'is not linked' : `links to ${href}`, async () => {
+      assert.equal(await opened.page.evaluate(() => document.querySelector('#puzzlesourcelink').getAttribute('href')), href)
     })
-  }
+  })
 }

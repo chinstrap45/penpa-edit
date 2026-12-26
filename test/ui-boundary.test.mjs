@@ -177,6 +177,8 @@ const SOLVE_FILES_READING_PU = [
   'live/reset-layout.live.mjs',
   'live/settings-dialog.live.mjs',
   'live/shape-click.live.mjs',
+  'live/selection-outline.live.mjs',
+  'live/settings-penpa.live.mjs',
   'live/shortcut-sheet.live.mjs',
   'live/solve-forward.live.mjs',
   'live/solve-page.live.mjs',
@@ -192,7 +194,7 @@ const SOLVE_FILES_READING_PU = [
   'live/board-coordinates.mjs', // the cells Penpa+ draws, which the board coordinates' labels are checked against
   'live/check-live.mjs', // the deploy check reads the board each served page opened
   'live/edit-load.mjs', // the board read the same way on index.html and edit.html
-  'live/edit-new-grid.mjs', // drives and reads Penpa+'s own New grid dialog on index.html
+  'live/edit-new-grid.mjs', // builds and reads new grids on index.html
   'live/fuzz.mjs', // the fuzz steps and checks the engine itself
   'live/gallery-page.mjs', // reads the board a gallery entry opens
   'live/gallery-puzzles.mjs', // builds the review page's boards with Penpa+'s calls

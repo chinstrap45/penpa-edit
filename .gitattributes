@@ -104,4 +104,6 @@ test/engine-redo-move.test.mjs merge=ours
 test/engine-resize-solution.test.mjs merge=ours
 test/engine-link-stacks.test.mjs merge=ours
 test/engine-make-solution.test.mjs merge=ours
+test/engine-form-fields.test.mjs merge=ours
+test/engine-share-fields.test.mjs merge=ours
 test/make-solution.expected.json merge=ours

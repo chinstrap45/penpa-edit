@@ -18,7 +18,6 @@ linedirDragCases('index.html', browser, {
 
 linedirAngledCases('index.html', browser, {
   open: (query) => openPenpa(browser(), query),
-  offered: (page) => page.evaluate(() => !document.getElementById('li_linedir').classList.contains('is_hidden') && !document.getElementById('combisub_linedir').parentElement.classList.contains('is_hidden')),
   useLinedir,
   undo: (page) => page.evaluate(() => pu.undo())
 })

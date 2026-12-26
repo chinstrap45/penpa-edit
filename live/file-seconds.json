@@ -104,7 +104,6 @@
   "live/desk.live.mjs": 9,
   "live/change-watcher.live.mjs": 9,
   "live/round-trip.live.mjs": 9,
-  "live/share-fields.live.mjs": 6,
   "live/text-outline.live.mjs": 8,
   "live/picker-float.live.mjs": 8,
   "live/quiet-look.live.mjs": 8,
@@ -165,6 +164,5 @@
   "live/redraw.live.mjs": 0,
   "live/smoke.live.mjs": 0,
   "live/stale-selection.live.mjs": 0,
-  "live/constraint-all.live.mjs": 0,
   "live/use-browser.live.mjs": 0
 }

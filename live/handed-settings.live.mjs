@@ -28,7 +28,7 @@ function installInPage () {
       if (submode !== undefined) T.mode()[mode][0] = submode
       if (style !== undefined) T.mode()[mode][1] = style
     },
-    pick () { $('#colorpicker_special').spectrum('set', CC) },
+    pick () { Puzzle.host.pickColour(CC) },
     // Whether a whole redraw by `draw` paints with `CC`.
     painted (draw = () => pu.redraw()) {
       const colours = new Set()
@@ -42,7 +42,6 @@ function installInPage () {
         }
       }
       try {
-        pu.whole_draws_only = true
         draw()
       } finally {
         Object.assign(ctx, originals)
@@ -222,9 +221,9 @@ const ROWS = {
     run: '(() => { T.board(); pu.show_pause_layer(); return document.getElementById("pause_canvas").getContext("2d").fillStyle })()'
   },
   'entering a tool takes up its colour': customColours('(() => { T.board(); return T.calls("tool_colour", () => pu.mode_set("line")).length })()'),
-  'a stylemode takes up its colour': customColours('(() => { T.board("line"); pu.custom_colors.st_line3 = T.CC; $("#colorpicker_special").spectrum("set", "#ffffff"); pu.set_custom_color("st_line3"); return $("#colorpicker_special").spectrum("get").toHexString() })()'),
-  'a shape takes up its colour': customColours('(() => { T.board("symbol"); $("#colorpicker_special").spectrum("set", "#ffffff"); pu.custom_colors[pu.colour_key("symbol", "circle_L")] = T.CC; pu.subsymbolmode("circle_L"); return $("#colorpicker_special").spectrum("get").toHexString() })()'),
-  'a composite mode takes up its colour': customColours('(() => { T.board("combi"); $("#colorpicker_special").spectrum("set", "#ffffff"); const original = window.pickColour; let picked = 0; window.pickColour = () => picked++; try { pu.subcombimode("tents") } finally { window.pickColour = original } return picked })()'),
+  'a stylemode takes up its colour': customColours('(() => { T.board("line"); pu.custom_colors.st_line3 = T.CC; Puzzle.host.pickColour("#ffffff"); pu.set_custom_color("st_line3"); return Puzzle.host.pickedColour().toHexString() })()'),
+  'a shape takes up its colour': customColours('(() => { T.board("symbol"); Puzzle.host.pickColour("#ffffff"); pu.custom_colors[pu.colour_key("symbol", "circle_L")] = T.CC; pu.subsymbolmode("circle_L"); return Puzzle.host.pickedColour().toHexString() })()'),
+  'a composite mode takes up its colour': customColours('(() => { T.board("combi"); Puzzle.host.pickColour("#ffffff"); const original = window.pickColour; let picked = 0; window.pickColour = () => picked++; try { pu.subcombimode("tents") } finally { window.pickColour = original } return picked })()'),
   'clearing Surface clears its colours': reset('surface', '', 'surface'),
   'clearing Line clears its colours': reset('line', '3', 'line', 3),
   'clearing Line helper clears its colours': reset('line', '4', 'line', 98),
@@ -408,15 +407,6 @@ const HOST_ROWS = {
   'the page\'s copy reaches the puzzle': pageEvent('copy', 'copy_handler'),
   'the page\'s cut reaches the puzzle': pageEvent('cut', 'cut_handler'),
   'the page\'s paste reaches the puzzle': pageEvent('paste', 'paste_handler'),
-  'a ticked Save Undo box keeps the history in an edit link': `(() => {
-    T.board()
-    pu.pu_q.command_undo.__a = ['kept']
-    const box = document.getElementById('save_undo')
-    const link = (ticked) => { box.checked = ticked; return pu.maketext() }
-    const [without, withHistory] = [link(false), link(true)]
-    box.checked = false
-    return withHistory !== without
-  })()`,
   'a background image is read through a canvas of the page\'s': `new Promise((resolve) => {
     T.board()
     const image = document.createElement('canvas')

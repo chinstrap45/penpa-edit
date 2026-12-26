@@ -398,11 +398,17 @@ export function retitleInPage (title) {
 
 export const readSolverDigits = (page) => page.evaluate(() => JSON.stringify(pu.pu_a.number))
 
-// A save-dialog button's handler (`savetext_solve`, `savetext_clone`, ...) writes the link to the textarea at once only with link shortening off.
-export function linkOfButtonInPage (handler) {
-  UserSettings.shorten_links = false
-  window[handler]()
-  const url = document.getElementById('savetextarea').value
+// The page's link of one kind, from `#` on: a method of `pu`'s `maketext*`.
+export function linkOfKindInPage (kind) {
+  const write = {
+    edit: () => pu.maketext(),
+    solve: () => pu.maketext_solve(),
+    duplicate: () => pu.maketext_duplicate() + (pu.mmode === 'solve' ? '&l=solvedup' : ''),
+    comp: () => pu.maketext_compsolve(),
+    solution: () => pu.maketext_solve_solution(),
+    replay: () => pu.maketext_replay()
+  }[kind]
+  const url = write()
   return url.slice(url.indexOf('#'))
 }
 

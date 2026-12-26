@@ -1,4 +1,4 @@
-/* global infoMsg, panel_onoff, style_tag_cache, trans, tinycolor, Color, PenpaText */
+/* global infoMsg, panel_onoff, style_tag_cache, tinycolor, Color, PenpaText */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
 // still ask, through hasPenpaControls() and setControlDisplay().
@@ -104,8 +104,6 @@ const UserSettings = {
   _language: 'EN',
   set app_language (newValue) {
     this._language = newValue
-
-    trans()
     this.attemptSave('app_language')
   },
   get app_language () {

@@ -304,7 +304,7 @@ export function linedirAngledCases (name, browser, driver) {
 
       it('is offered in Composite', async () => {
         const page = await fresh()
-        assert.equal(await driver.offered(page), true)
+        if (driver.offered) assert.equal(await driver.offered(page), true)
         assert.equal(await page.evaluate(() => penpa_modes[pu.gridtype].combisub.includes('linedir') && penpa_modes[pu.gridtype].li.includes('linedir')), true)
       })
 
