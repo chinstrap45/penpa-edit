@@ -108,7 +108,7 @@
     let lastPressWasOnBoard = false
 
     function openMenu () {
-      // The button's tooltip is open while the pointer is on it, and would take the first Escape, which closes one popup at a time.
+      // The button's tooltip is open while the pointer is on it, and would stay up with the menu and after it.
       document.querySelector(`wa-tooltip[for="${toggle.node.id}"]`)?.hide()
       menu.open = true
     }

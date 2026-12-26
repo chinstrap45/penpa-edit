@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
+import { board, currentTool, hoverUntilTooltip, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
 import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
@@ -62,6 +62,15 @@ describe('the Board coordinates button', () => {
     await openMenuByArrow(page)
     await settleTo(() => page.getByRole('dialog').count(), 1)
     assert.equal(await page.getByRole('menu').count(), 0)
+  })
+
+  it('a right-click takes the button\'s tooltip down', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await hoverUntilTooltip(page, () => button(page).hover())
+    await button(page).click({ button: 'right' })
+    await settleTo(() => isOpen(page), true)
+    await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
   })
 
   it('a hold released over the menu leaves it open', async () => {
