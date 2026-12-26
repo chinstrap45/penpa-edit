@@ -756,7 +756,7 @@ describe('the corner name of the selected cells (#699)', () => {
 
 describe('the labels are drawn again when what they were drawn from changes (#1038)', () => {
   const changes = {
-    // With the corner name on, its room holds the gutter at both sizes, so only the size differs.
+    // At these sizes the corner name's room holds the gutter, so a new size or a slightly new text scale moves no label.
     'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 14)),
     'text scale': (page) => page.evaluate(() => document.querySelector('.ui-root').style.setProperty('--ui-text-scale', '1.01')),
     bold: (page) => page.evaluate(() => window.boardView.setWanted('coordinatesBold', !window.boardView.isWanted('coordinatesBold'))),
@@ -771,6 +771,7 @@ describe('the labels are drawn again when what they were drawn from changes (#10
   for (const [what, change] of Object.entries(changes)) {
     it(`draws the labels again after a change of ${what} alone`, async () => {
       const { context, page } = await openCornerNamed(browser())
+      await page.evaluate(() => window.boardView.setLook('size', 11))
       await selectCell(page, 5, 3)
       await keepNodes(page)
       await change(page)
