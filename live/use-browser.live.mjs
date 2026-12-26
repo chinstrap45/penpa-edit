@@ -11,6 +11,10 @@ describe('useBrowser', () => {
   before(async () => { shared = await browser().newContext() })
   after(async () => { await shared.close() })
 
+  it('runs in the browser PENPA_BROWSER names', () => {
+    assert.equal(browser().browserType().name(), process.env.PENPA_BROWSER || 'chromium')
+  })
+
   it('lets a test leave its context open', async () => {
     const { context } = await openPenpa(browser())
     const open = browser().contexts()

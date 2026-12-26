@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, firefox } from 'playwright'
 import { PNG } from 'pngjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -36,13 +36,21 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-// One Chromium per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
+// The browser the live files run in: Chromium, or Firefox when `PENPA_BROWSER` says `firefox`.
+export function browserUnderTest (name = process.env.PENPA_BROWSER) {
+  if (!name) return chromium
+  if (name === 'firefox') return firefox
+  throw new Error(`PENPA_BROWSER is firefox or unset, not ${name}`)
+}
+
+// One browser per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
 // if a page raised an error or logged a `console.error`. That check is registered inside a `t.after`, which node runs last, so an error a test's
 // own `t.after` (the context's close) raises is caught too; an `afterEach` runs before those. Read `browser()` in a `describe`'s hooks or tests,
 // never in a top-level `before`.
 export function useBrowser () {
   let browser
-  before(async () => { browser = await chromium.launch() })
+  const type = browserUnderTest()
+  before(async () => { browser = await type.launch() })
   beforeEach((t) => {
     const open = new Set(browser.contexts())
     t.after(() => Promise.all(browser.contexts().filter((context) => !open.has(context)).map((context) => context.close())))
