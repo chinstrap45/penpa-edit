@@ -90,6 +90,10 @@ describe('a failed solve-page autosave', () => {
     const saved = await page.locator('.ui-saved-notice').boundingBox()
     const copy = await page.locator('.ui-copy-notice').boundingBox()
     assert.ok(saved.y + saved.height <= copy.y, `the save warning (${saved.y} + ${saved.height}) ends above the copy notice (${copy.y})`)
+    const beside = { x: copy.x - 10, y: copy.y + copy.height / 2 }
+    assert.ok(saved.x < beside.x, 'the point is under the wider notice\'s span')
+    assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.ui-notices'), beside), null,
+      'the page beside the narrower notice takes its own clicks')
     // Playwright's click fails when another element would take it.
     await notice(page).getByRole('button', { name: 'Dismiss' }).click({ timeout: 5000 })
     await notice(page).waitFor({ state: 'hidden' })
