@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, board, DIGIT_CELL, makeNumberSolveLink, openPastePage, openPenpa, PENPA_MARK, PENPA_ORIGIN, serveDocs, setTheme, takePageErrors, textRatio, THEME_KEY, typeDigitInPage, useBrowser, WCAG_AA_TEXT, WELCOME_KEY, WELCOME_SEEN, SITE_NAME, linkFromNewBoard, LONG_RULES_PUZZLE, puzzleSolveLinkInPage } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -193,8 +193,9 @@ describe('solve.html while it loads', () => {
   }
 
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }]) {
-    it(`draws its card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
-      const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+    it(`draws a titled puzzle's card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
+      const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, title: 'Made up', author: '', rules: '' })
+      const { page, release } = await openHeld(t, link, { colorScheme: 'light' })
       await page.setViewportSize(viewport)
       const outlines = (await page.evaluate(loadingLookInPage)).cards.map(([name, box]) => [name, box])
       await release()
@@ -588,7 +589,7 @@ describe('solve.html when the desk cannot be built', () => {
     // A sleep, since the check is that nothing happens in this long.
     await page.waitForTimeout(SLOW_MS)
     const look = await page.evaluate(loadingLookInPage)
-    assert.deepEqual(look.cards.map(([card]) => card), ['mouse', 'board', 'pins', 'mode'])
+    assert.deepEqual(look.cards.map(([card]) => card), ['rules', 'mouse', 'board', 'pins', 'mode'])
     assert.equal(await heading(page).isVisible(), false)
     assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
     await release()

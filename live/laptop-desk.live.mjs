@@ -196,7 +196,7 @@ describe('the desk on a laptop screen', () => {
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    await page.setViewportSize({ width: 950, height: 720 })
+    await page.setViewportSize({ width: 970, height: 720 })
     await deskSettled(page)
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
     assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')

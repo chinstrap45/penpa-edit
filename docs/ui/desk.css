@@ -212,7 +212,7 @@ wa-tooltip kbd { margin-left: 4px; }
    not on the part; the part takes no pointer events, so it never hovers. */
 .ui-card-board .ui-head wa-button[disabled] { opacity: 1; }
 .ui-card-board .ui-head wa-button[disabled]::part(base) { color: var(--ui-head-faint); }
-.ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
+.ui-head wa-button:not([disabled]):hover::part(base) { background: var(--ui-head-ground); }
 .ui-head .ui-fold { margin-left: -6px; --wa-form-control-padding-inline: .3em; }
 .ui-head .ui-fold::part(base) { color: var(--ui-head-ink); }
 .ui-zoom, .ui-rules-text { display: flex; flex: none; align-items: center; }
@@ -230,8 +230,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-more wa-divider { --color: oklch(1 0 0 / .16); }
 .ui-item-icon { display: flex; width: calc(16px * var(--ui-text-scale)); }
 .ui-item-icon svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
-:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-:is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-of-type)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:last-of-type)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }

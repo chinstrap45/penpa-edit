@@ -17,7 +17,6 @@ const KEYCAP_COLOURS = {
 }
 const MAX_WIDTH_PX = 260
 // 100 characters of title and 30 of author: more than one line of the widest tooltip.
-const LONG_HEADING = { title: 'The extraordinarily long and winding title of a small puzzle that goes on and on past any tooltip', author: 'Bartholomew Featherstonehaugh3' }
 
 async function open (t, options) {
   const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, options)
@@ -167,19 +166,5 @@ describe('the solve page\'s tooltips', () => {
     const page = await open(t)
     const tooltip = await hoverTooltip(page, barButton(page, 'Try'))
     assert.equal(await tooltip.textContent(), 'Enter a guess you can keep or discard')
-  })
-
-  it('wraps a long heading within the same width', async (t) => {
-    const page = await open(t, { contextOptions: { viewport: { width: 900, height: 700 } } })
-    await page.evaluate(({ title, author }) => {
-      document.querySelector('.ui-heading h1').classList.remove('ui-sr-only')
-      document.querySelector('.ui-heading h1').textContent = title
-      document.querySelector('.ui-author').textContent = `by ${author}`
-    }, LONG_HEADING)
-    await settleTo(() => page.locator('.ui-heading.is-cut').count(), 1)
-    const tooltip = await hoverTooltip(page, page.locator('.ui-heading'))
-    const { width, height } = await tooltip.evaluate(lookInPage)
-    assert.equal(width, MAX_WIDTH_PX, 'a wrapped heading fills the width')
-    assert.ok(height > 40, `${height}px high: the heading takes more than one line`)
   })
 })

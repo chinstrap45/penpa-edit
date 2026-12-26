@@ -212,9 +212,9 @@
     })
     document.addEventListener('wa-select', (e) => {
       const dropdown = e.target.closest('wa-dropdown')
-      // The focus stays where the choice has put it, as in a link to copy by hand.
+      // The focus stays in a field or a dialog the choice has put it in, as a link to copy by hand is.
       dropdown?.addEventListener('wa-after-hide', () => setTimeout(() => {
-        if (dropdown.contains(document.activeElement)) {
+        if (dropdown.contains(document.activeElement) || document.activeElement.matches(HAND_BACK_BUTTON)) {
           focusBoard()
         }
       }), { once: true })

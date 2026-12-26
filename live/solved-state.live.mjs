@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseMore } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseMore, moreItem, openMore } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -236,15 +236,19 @@ describe('a paused board', () => {
     await button(page, 'Pause').click()
     const cover = page.getByRole('region', { name: 'Paused' })
     await cover.waitFor()
-    await settleTo(() => button(page, 'Restart').isDisabled(), true, 'Restart is disabled')
+    const isDisabled = (name) => moreItem(page, name).evaluate((item) => item.disabled)
+    await openMore(page)
+    await settleTo(() => isDisabled('Restart'), true, 'Restart is disabled')
+    assert.equal(await isDisabled('Penpa+'), false, 'Penpa+ works')
+    await page.keyboard.press('Escape')
     for (const card of ['Pinned', 'Mode', 'Recent']) {
       assert.equal(await cardIsInert(page, card), true, `${card} is disabled`)
     }
-    assert.equal(await button(page, 'Penpa+').isDisabled(), false, 'Penpa+ works')
     await cover.getByRole('button', { name: 'Resume' }).click()
     await cover.waitFor({ state: 'hidden' })
     assert.equal((await timer(page)).paused, false, 'the clock runs')
-    assert.equal(await button(page, 'Restart').isDisabled(), false, 'Restart works again')
+    await openMore(page)
+    assert.equal(await isDisabled('Restart'), false, 'Restart works again')
     assert.equal(await cardIsInert(page, 'Mode'), false, 'and so does Mode')
   })
 })

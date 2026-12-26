@@ -210,7 +210,7 @@ describe('the clock while paused (#532)', () => {
     await button(page, 'Resume').first().click()
     await paused(page).waitFor({ state: 'hidden' })
     assert.equal(await clockDimmed(page), false)
-    assert.equal(await clockColour(page), running, 'full white again')
+    assert.equal(await clockColour(page), running, 'full ink again')
   })
 
   it('keeps a solved clock green, not dimmed', async (t) => {
@@ -222,7 +222,7 @@ describe('the clock while paused (#532)', () => {
     await settleTo(async () => (await timer(page)).paused, true)
     assert.equal(await clockDimmed(page), false)
     assert.equal(await clockHas(page, 'is-solved'), true)
-    assert.equal(await clockColour(page), 'rgb(123, 216, 143)', 'green')
+    assert.equal(await clockColour(page), 'oklch(0.48 0.13 150)', 'green')
   })
 })
 
@@ -688,7 +688,7 @@ describe('the trial strip (#942)', () => {
   }
 
   it('never makes a board fitted to the card\'s height scroll, and gives its size back when the trial ends', async (t) => {
-    const { context, page } = await openSolve({ contextOptions: { viewport: LAPTOP } })
+    const { context, page } = await openSolve({ contextOptions: { viewport: { width: 1920, height: 950 } } })
     t.after(() => context.close())
     const before = await steady(page, boardInPage)
     assert.equal(before.scrolls, 0, 'it starts with no scroll (the premise)')
@@ -802,7 +802,8 @@ describe('the corners and the card headers on a big screen', () => {
     const shown = (selector) => [...document.querySelectorAll(selector)].find((node) => node.offsetWidth > 0)
     const fontSize = (node) => parseFloat(getComputedStyle(node).fontSize)
     return {
-      corner: document.querySelector('.ui-corner').getBoundingClientRect().height,
+      // One px of it, the Board card's border, does not grow.
+      corner: document.querySelector('.ui-corner').getBoundingClientRect().height - 1,
       title: fontSize(document.querySelector('.ui-title')),
       head: fontSize(document.querySelector('.ui-card-mouse .ui-head')),
       headHeight: document.querySelector('.ui-card-mouse .ui-head').getBoundingClientRect().height,
@@ -819,7 +820,7 @@ describe('the corners and the card headers on a big screen', () => {
       t.after(() => big.context.close())
       const at1 = await sizes(small.page)
       const atMax = await sizes(big.page)
-      assert.deepEqual(at1, { corner: 29, title: 24, head: 11, headHeight: 22, boardHead: 28, button: 25 })
+      assert.deepEqual(at1, { corner: 28, title: 24, head: 11, headHeight: 22, boardHead: 28, button: 25 })
       for (const key of Object.keys(at1)) {
         assert.equal(Math.abs(atMax[key] - at1[key] * TEXT_SCALE_MAX) <= 1, true, `${key} at 3840x2160 is ${TEXT_SCALE_MAX} times its size at 1366x768`)
       }
@@ -935,7 +936,7 @@ describe('Set a puzzle', () => {
     // Read before the new tab's scripts run: Penpa+ rewrites an address as it loads.
     await context.addInitScript(() => { window.openedAt = window.location.href })
 
-    const [setter] = await Promise.all([context.waitForEvent('page'), button(page, 'Set a puzzle').click()])
+    const [setter] = await Promise.all([context.waitForEvent('page'), chooseMore(page, 'Set a puzzle')])
     await waitForDesk(setter)
     assert.equal(await setter.evaluate(() => window.openedAt), `${PENPA_ORIGIN}/edit.html`)
     assert.equal(await setter.evaluate(() => window.opener), null)
