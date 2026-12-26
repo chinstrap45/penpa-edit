@@ -93,7 +93,7 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
     replace: ''
   },
   {
-    name: 'no stylesheet that only Penpa+\'s controls use',
+    name: 'no stylesheet the built pages have no use for',
     find: `            "./css/font-awesome.min.css",
             "./css/light_theme.css",
             "./css/base-structure.css",
@@ -118,7 +118,7 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
 `
   },
   {
-    name: 'no library that only Penpa+\'s controls use; spectrum.js stays, for its tinycolor',
+    name: 'no library the built pages have no use for; spectrum.js stays, for its tinycolor',
     find: `            "./js/libs/encoding.js",
             "./js/libs/vanillaSelectBox.js",
             "./js/libs/zlib.js",

@@ -98,8 +98,7 @@ describe('the address and title each built page names', () => {
   })
 })
 
-// Libraries and stylesheets only index.html's controls use.
-describe('the built pages and what only Penpa+\'s controls use', () => {
+describe('the libraries and stylesheets left out of the built pages', () => {
   const DROPPED = ['select2.full.js', 'encoding.js', 'canvas2svg.js', 'vanillaSelectBox.js', 'gif.js',
     'font-awesome.min.css', 'vanillaSelectBox.css', 'spectrum.css', 'select2.css']
   const named = (html) => DROPPED.filter((file) => html.includes(`/${file}"`))
@@ -114,9 +113,11 @@ describe('the built pages and what only Penpa+\'s controls use', () => {
     })
 
     it(`${name}'s stylesheet ids are the ones penpa_layer.js puts in its layer`, () => {
-      const layered = read('js/penpa_layer.js').match(/PENPA_STYLE_LINK_IDS = \[([^\]]*)\]/)[1]
+      const layer = read('js/penpa_layer.js')
+      const themeId = layer.match(/THEME_LINK_ID = '([^']+)'/)[1]
+      const layered = layer.match(/PENPA_STYLE_LINK_IDS = \[([^\]]*)\]/)[1]
       const linked = read(name).match(/style_sources_ids = \[([^\]]*)\]/)[1]
-      const ids = (list) => list.match(/[A-Za-z_]+/g).map((id) => id === 'THEME_LINK_ID' ? 'color_theme' : id)
+      const ids = (list) => list.match(/[A-Za-z_]+/g).map((id) => id === 'THEME_LINK_ID' ? themeId : id)
       assert.deepEqual(ids(layered), ids(linked))
     })
   }
