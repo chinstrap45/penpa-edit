@@ -307,15 +307,17 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       const view = await page.evaluate(bodyViewInPage)
       await page.mouse.click((view.left + view.right) / 2, (view.top + view.bottom) / 2)
       await afterChange(page)
-      for (const [key, coordinate, edge] of [['ArrowUp', 1, 1], ['ArrowDown', 1, 9], ['ArrowLeft', 0, 1], ['ArrowRight', 0, 9]]) {
-        const visited = []
+      // The cursor's box against the outermost cells', since a key at an edge wraps to the far side.
+      for (const [key, side, outermost] of [['ArrowUp', 'top', Math.min], ['ArrowDown', 'bottom', Math.max], ['ArrowLeft', 'left', Math.min], ['ArrowRight', 'right', Math.max]]) {
+        let reached = false
         for (let step = 1; step <= 8; step++) {
           await page.keyboard.press(key)
           await afterFollow(page)
           await assertCursorClear(page, `${key} ${step}`)
-          visited.push(await page.evaluate((at) => [pu.cursol % pu.nx0 - 1, Math.floor(pu.cursol / pu.nx0) - 1][at], coordinate))
+          const edge = outermost(...Object.values((await readCells(page)).cells).map((cell) => cell[side]))
+          reached ||= Math.abs((await cursorBox(page))[side] - edge) <= SLACK_PX
         }
-        assert.ok(visited.includes(edge), `${key} reached the edge: ${visited}`)
+        assert.ok(reached, `${key} reached the edge`)
       }
       await context.close()
     })
