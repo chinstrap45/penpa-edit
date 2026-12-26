@@ -8,7 +8,9 @@ export const SLACK_PX = 1
 // desk.js's gaps: between two cards of a column (a card bar's height), round and between the columns, and above and below them.
 export const CARD_GAP_PX = 10
 export const DESK_MARGIN_PX = 14
-export const TOP_MARGIN_PX = 12
+export const TOP_MARGIN_PX = 6
+// desk.css's controls over a side column, and the gap under them, at text scale 1.
+export const CORNER_GAP_PX = 5
 // tool-cards.js's MOUSE_BODY_SLACK_PX, and 1 px of rounding.
 export const MOUSE_SLACK_PX = 3
 export const MODE_MIN_HEIGHT_PX = 170
@@ -37,8 +39,6 @@ export const sameBox = (a, b, slack = SLACK_PX) => ['x', 'y', 'w', 'h'].every((e
 
 export const overlaps = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5
 
-// desk.css's --ui-bar-padding, the gap at the top bar's left end.
-export const BAR_PADDING_PX = 14
 // desk.css's padding of the Board card's body round the grid.
 export const CARD_PADDING_PX = 8
 // desk.js's widest a measure or a scaled hand-set width makes a side column, the right one's measured least aside.
@@ -59,13 +59,15 @@ export const RIGHT_COLUMN_MEASURED_MIN_PX = 370
 export const RIGHT_COLUMN_NARROW_MEASURED_MIN_PX = 290
 export const TEXT_SCALE_MAX = 2.25
 
-export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
+export function dockedFaults ({ desk, corner, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
   const columns = [left, ['Board'], right].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
+  // On the solve page only the right column has controls over it.
+  const isUnderCorner = (names) => right.includes(names[0])
   const faults = []
   const check = (what, got, want) => { if (Math.abs(got - want) > SLACK_PX) faults.push(`${what} is ${got}, not ${want}`) }
   let x = desk.x + DESK_MARGIN_PX
   for (const names of columns) {
-    let y = desk.y + TOP_MARGIN_PX
+    let y = desk.y + TOP_MARGIN_PX + (isUnderCorner(names) ? corner.h + CORNER_GAP_PX : 0)
     for (const name of names) {
       check(`${name}'s left`, cards[name].x, x)
       check(`${name}'s width`, cards[name].w, cards[names[0]].w)
@@ -75,6 +77,8 @@ export function dockedFaults ({ desk, cards }, { left = LEFT_CARDS, right = RIGH
     check(`the bottom of ${names.at(-1)}`, y - CARD_GAP_PX, desk.y + desk.h - TOP_MARGIN_PX)
     x += cards[names[0]].w + DESK_MARGIN_PX
   }
+  // A right side with no card shown keeps the width of its controls.
+  if (!right.some((name) => cards[name])) x += corner.w + DESK_MARGIN_PX
   check('the right end of the last column', x, desk.x + desk.w)
   return faults
 }
@@ -103,6 +107,7 @@ export function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
   return {
     desk: rect(document.querySelector('.ui-desk')),
+    corner: rect(document.querySelector('.ui-corner-right')),
     cards: Object.fromEntries(names.map((name) => {
       const node = document.querySelector(`section[aria-label="${name}"]`)
       return [name, node.offsetParent === null ? null : rect(node)]
@@ -119,10 +124,12 @@ async function dragFrom (page, point, dx, dy) {
 
 const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
-// The middle of a card's heading; the Board has none, so its header's middle.
+// The middle of a card's heading; the Board has none, so its tool name's place. Rules is headed by the puzzle's title.
 export const headPoint = async (page, name) => {
   const region = page.getByRole('region', { name })
-  return centre(await (name === 'Board' ? region.locator('.ui-head') : region.getByRole('heading', { name })).boundingBox())
+  const headings = { Board: '.ui-board-tool', Rules: '.ui-title, h2' }
+  const heading = headings[name] ? region.locator('.ui-head').locator(headings[name]).last() : region.getByRole('heading', { name })
+  return centre(await heading.boundingBox())
 }
 
 const MAX_TABS = 40
@@ -167,24 +174,20 @@ export async function moveCard (page, name, where, target) {
   await page.mouse.up()
 }
 
-export function readBarInPage () {
-  const bar = document.querySelector('.ui-bar')
-  const outer = bar.getBoundingClientRect()
-  const items = [...bar.children].filter((node) => !node.matches('.ui-spacer') && node.getBoundingClientRect().width > 0)
-    .map((node) => { const r = node.getBoundingClientRect(); return { name: node.matches('.ui-timer') ? 'clock' : node.textContent.trim(), x: r.x, y: r.y, w: r.width, h: r.height } })
-  const title = bar.querySelector('.ui-title')
-  const author = bar.querySelector('.ui-author')
-  return {
-    labelShown: bar.querySelector('.ui-answer-check').getBoundingClientRect().width > 0,
-    compact: bar.classList.contains('is-compact'),
-    cut: [title, author].some((node) => node.scrollWidth > node.clientWidth),
-    bar: { left: outer.left, right: outer.right },
-    items
-  }
+// The controls of the Board card's header and of the corners, each with the part it is in and the box that must hold it.
+export function readHeaderInPage () {
+  const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
+  const nameOf = (node) => node.matches('.ui-timer') ? 'clock' : node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
+  const CONTROLS = ':is(wa-button, .ui-timer, .ui-layer-switch, .ui-board-tool)'
+  const holders = [document.querySelector('.ui-card-board > .ui-head'), ...document.querySelectorAll('.ui-corner')]
+  return holders.flatMap((holder) => [...holder.querySelectorAll(CONTROLS)]
+    .filter((node) => !node.closest('.ui-view-panel') && node.getBoundingClientRect().width > 0)
+    .map((node) => ({ name: nameOf(node), part: node.closest('[class^="ui-board-"]:not(.ui-board-tool), .ui-corner').className.match(/(board|corner)-\w+/)[0], ...rect(node), holder: rect(holder) })))
 }
 
-export const overlapping = ({ items }) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
-export const outside = ({ bar, items }) => items.filter((item) => item.x < bar.left - SLACK_PX || item.x + item.w > bar.right + SLACK_PX).map((item) => item.name)
+export const overlapping = (items) => items.flatMap((a, i) => items.slice(i + 1).filter((b) => overlaps(a, b)).map((b) => `${a.name} / ${b.name}`))
+export const outside = (items) => items.filter(({ x, y, w, h, holder }) => x < holder.x - SLACK_PX || x + w > holder.x + holder.w + SLACK_PX ||
+  y < holder.y - SLACK_PX || y + h > holder.y + holder.h + SLACK_PX).map((item) => item.name)
 
 export async function tryTwice (page) {
   const tryButton = page.getByRole('button', { name: 'Try', exact: true })

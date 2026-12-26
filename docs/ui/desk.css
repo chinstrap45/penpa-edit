@@ -1,7 +1,7 @@
 body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(--ui-desk-ground); }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
-:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-base: 60px; --ui-bar-height: var(--ui-bar-base); --ui-text-scale: 1; }
+:root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-text-scale: 1; }
 .wa-dark { --ui-ink: #e3e6eb; }
 /* `.boot-dark`: the loading screen is dark before the desk sets `wa-dark`. */
 /* The `-plain` colours are hex on purpose: Chromium drops a near-grey hex's hue in an oklch mix, so the Solution tint stays amber; the same colour written in oklch mixes to mauve. */
@@ -30,10 +30,16 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-key-join { font-size: 0; }
 
 .ui-root {
-    --ui-bar-padding: 14px;
-    /* `--ui-text-scale` is set on this element (desk.js), so the bar and the cards' headers read it too. */
-    --ui-bar-height: round(calc(var(--ui-bar-base) * var(--ui-text-scale)), 1px);
-    --ui-bar-z: 950;
+    /* Whole pixels: a card's measured height rounds by its place on the desk, so a fractional header would measure differently in two places.
+       `--ui-text-scale` is set on this element (desk.js), so these grow with it. */
+    --ui-board-head-height: round(calc(28px * var(--ui-text-scale)), 1px);
+    --ui-side-head-height: round(calc(22px * var(--ui-text-scale)), 1px);
+    /* Ends where the Board card's header does, whose card has a 1px border above it. */
+    --ui-corner-height: calc(var(--ui-board-head-height) + 1px);
+    --ui-float-z: 950;
+    --ui-bar-ink: oklch(0.9548 0.0058 264.53);
+    --ui-bar-lift: oklch(1 0 0 / .1);
+    --ui-bar-soft-ink: oklch(0.8532 0.0166 262.75);
     /* White on it is 6.6:1. */
     --ui-neutral-colour: #585d68;
     --ui-chip-ink: oklch(0.2846 0.0073 95.32);
@@ -46,60 +52,51 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-root h1, .ui-root h2 { font: inherit; }
 [hidden] { display: none !important; }
 
-.ui-bar {
-    position: absolute;
-    left: 0; right: 0; top: 0;
-    height: var(--ui-bar-height);
+/* The page's own controls, over a side column: one dark bar cut in two. */
+.ui-side { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; }
+.ui-corner {
+    flex: none;
     display: flex;
     align-items: center;
-    gap: 2px;
-    --ui-bar-lift: oklch(1 0 0 / .1);
-    --ui-bar-soft-ink: oklch(0.8532 0.0166 262.75);
-    padding: 0 var(--ui-bar-padding);
+    gap: 1px;
+    box-sizing: border-box;
+    height: var(--ui-corner-height);
+    margin-bottom: 5px;
+    padding: 0 6px;
+    white-space: nowrap;
     background: var(--ui-bar-fill);
-    color: #eef0f4;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
-    z-index: var(--ui-bar-z);
+    color: var(--ui-bar-ink);
+    border-radius: var(--ui-radius-l);
 }
+.ui-corner-right { justify-content: flex-end; }
+.ui-corner-controls { flex: none; display: flex; align-items: center; gap: 1px; }
 /* The bar is dark in both themes. Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
-.ui-bar wa-button { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
-.ui-heading { position: absolute; left: var(--ui-bar-padding); top: 50%; transform: translateY(-50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
-.ui-root .ui-title { margin: 0; font-size: calc(var(--ui-text-xl) * var(--ui-text-scale)); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
-.ui-author { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); color: var(--ui-bar-soft-ink); }
-.ui-heading.is-cut { pointer-events: auto; }
-.ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-heading.is-cut .ui-author { flex: 1 1 0; }
-.ui-heading.is-author-gone { gap: 0; }
-.ui-heading.is-author-gone .ui-author { flex-grow: 0; }
-.ui-bar .ui-icon-button { --wa-form-control-padding-inline: calc(1em - 2px); }
+:is(.ui-corner, .ui-view-panel) wa-button { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
+.ui-corner wa-button { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(25px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
 /* Icons grow with the text (#946). */
 .ui-root .ui-icon-button svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
-.ui-bar.is-compact wa-button { --wa-form-control-height: calc(28px * var(--ui-text-scale)); --wa-form-control-padding-inline: .5em; }
-.ui-bar.is-compact .ui-timer { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
-.ui-bar.is-answer-gone .ui-answer-check { display: none; }
-.ui-spacer { flex: 1; }
-.ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale)); margin: 0 6px; background: oklch(1 0 0 / .16); }
-.ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-bar-lift); border-radius: 6px; overflow: hidden; }
-.ui-layer { padding: 4px 12px; border: 0; background: transparent; color: var(--ui-btn-ink); font: inherit; cursor: pointer; }
-.ui-layer:hover { background: var(--ui-bar-lift); }
+.ui-head-divider { flex: none; width: 1px; height: calc(14px * var(--ui-text-scale)); margin: 0 6px; background: var(--ui-head-faint); opacity: .5; }
+.ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-head-faint); border-radius: 6px; overflow: hidden; }
+.ui-layer { padding: 1px 8px; border: 0; background: transparent; color: var(--ui-head-ink); font: inherit; cursor: pointer; }
+.ui-layer:hover { background: var(--ui-head-ground); }
 .ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-solution-layer .ui-layer[aria-checked="true"] { background: oklch(0.55 0.14 60); }
-.ui-layer:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: -2px; }
-/* Share is the Setter bar's one filled button. */
-.ui-bar wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
-.ui-bar wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
+.ui-layer:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -2px; }
+/* Share is the corners' one filled button. */
+.ui-corner wa-button[variant="brand"]::part(base) { background: var(--ui-accent); border-color: var(--ui-accent); color: oklch(1 0 0); }
+.ui-corner wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .ui-desk {
     position: absolute;
-    left: 0; right: 0; top: var(--ui-bar-height); bottom: 0;
+    inset: 0;
     box-sizing: border-box;
     display: flex;
     padding: var(--ui-desk-top-margin) var(--ui-desk-margin);
     background: var(--ui-desk-ground);
     overflow: auto;
 }
-.ui-column { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
+.ui-column { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
 :root { --ui-split-line: oklch(0.8 0.018 90); --ui-split-grip: oklch(0.53 0.022 90); }
 .wa-dark { --ui-split-line: oklch(0.36 0.02 264); --ui-split-grip: oklch(0.68 0.018 264); }
 .ui-resize-bar { position: relative; flex: none; width: var(--ui-desk-margin); cursor: col-resize; touch-action: none; outline: none; }
@@ -113,7 +110,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-bar::before { bottom: auto; left: 50%; width: 100%; height: 2px; }
 .ui-card-bar::after { width: 36px; height: 4px; }
 .ui-resize-bar.is-still { visibility: hidden; }
-.ui-column:not(:has(> .ui-card:not([hidden]))) { display: none; }
 /* Short of room, Rules gives first, down to 55% of the column (Chris, 2026-11-17); the tool cards keep their whole content,
    so no chip is cut (Chris, 2026-12-05). */
 .ui-column > .ui-card { flex: 0 1 auto; }
@@ -162,8 +158,7 @@ wa-tooltip kbd { margin-left: 4px; }
     align-items: center;
     gap: 6px;
     box-sizing: border-box;
-    /* Whole pixels: a card's measured height rounds by its place on the desk, so a fractional header would measure differently in two places. */
-    height: round(calc(28px * var(--ui-text-scale)), 1px);
+    height: var(--ui-side-head-height);
     flex: none;
     padding: 0 10px;
     background: var(--ui-head-fill);
@@ -172,6 +167,39 @@ wa-tooltip kbd { margin-left: 4px; }
     user-select: none;
 }
 .ui-head { font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); }
+/* The clock sits in the middle of a wide Board. The right part's own least width, whatever its words, moves it left on a narrow one, so it
+   never follows the tool's name. That width holds View and the whole pick prompt. */
+.ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max(min(calc(78px * var(--ui-text-scale)), 29%), min(calc(330px * var(--ui-text-scale)), calc(100% - 280px * var(--ui-text-scale)))), 1fr); gap: calc(8px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 1px 6px 0; }
+.ui-card-board .ui-head:not(:has(> .ui-board-middle)) { grid-template-columns: max-content minmax(0, 1fr); }
+.ui-board-left, .ui-board-middle, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
+.ui-board-right { gap: calc(8px * var(--ui-text-scale)); }
+.ui-board-tool { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.ui-card-board .ui-head { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* The widths are in the header's own text size, so they grow with it. Too narrow for the prompt beside the rest, the header gives it the
+   room for as long as the pick lasts (#946). */
+@container (max-width: 46em) {
+    .ui-picking .ui-board-left, .ui-picking .ui-board-middle { display: none; }
+    .ui-picking .ui-board-right { grid-column: 1 / -1; }
+}
+/* A Board near its least width. */
+@container (max-width: 30em) {
+    .ui-board-left .ui-head-divider, :root:not(.ui-picking) .ui-board-tool { display: none; }
+    .ui-board-right { justify-content: flex-end; }
+}
+/* What is used mid-solve still fits a Board at its least width, 240px: an hour on the clock, and each button closer round its icon or word. */
+@container (max-width: 22em) {
+    .ui-card-board .ui-head :is(.ui-board-left, .ui-board-middle, .ui-view) wa-button { --wa-form-control-padding-inline: .1em; }
+    .ui-card-board .ui-head .ui-board-middle { margin-inline: calc(-6px * var(--ui-text-scale)); }
+    .ui-card-board .ui-head .ui-timer { min-width: 0; }
+}
+/* Rules is headed by the puzzle's title and author. The size buttons end the last line, on one of their own where it is full. */
+.ui-card-rules .ui-head { height: auto; min-height: var(--ui-side-head-height); }
+.ui-card-rules .ui-head:has(.ui-title:not(.ui-sr-only)) { align-items: flex-start; padding-block: 6px 7px; }
+.ui-heading { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.ui-root .ui-title { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: calc(24px * var(--ui-text-scale)); font-weight: 700; line-height: round(calc(28px * var(--ui-text-scale)), 1px); letter-spacing: 0; text-transform: none; color: var(--ui-title-ink); }
+.ui-author { min-width: 0; overflow-wrap: anywhere; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; line-height: round(calc(18px * var(--ui-text-scale)), 1px); letter-spacing: 0; text-transform: none; color: var(--ui-head-ink); }
+.ui-heading .ui-rules-text { align-self: flex-end; margin-left: auto; }
+.ui-card-rules .ui-head:has(.ui-title:not(.ui-sr-only)) .ui-fold { margin-top: calc(5px * var(--ui-text-scale)); }
 .ui-settings-group legend { font-size: var(--ui-text-xs); }
 .ui-head, .ui-settings-group legend { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-label-ink); }
 .ui-close, .ui-unpin-all { order: 2; margin-left: auto; }
@@ -180,17 +208,36 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-pins-hint { min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pins-hint-icon svg { vertical-align: -2px; }
 .ui-root .ui-head h2 { margin: 0; flex: none; }
-.ui-head wa-button { cursor: pointer; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(22px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; }
-.ui-root { --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
+.ui-head wa-button { cursor: pointer; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(18px * var(--ui-text-scale)); --wa-form-control-padding-inline: .65em; }
+.ui-card-board .ui-head wa-button { --wa-form-control-height: calc(24px * var(--ui-text-scale)); }
+.ui-root { --ui-title-ink: oklch(0.27 0.015 90); --ui-timer-dim: oklch(0.5 0.02 90); --ui-head-faint: oklch(0.6 0.02 90); --ui-head-ink: oklch(0.36 0.02 90); --ui-head-ground: oklch(0.36 0.02 90 / .1); }
 .ui-head wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-head-faint); }
-/* The zoom group is used while solving, so it is never faint. */
-.ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-head .ui-zoom wa-button::part(base) { color: var(--ui-head-ink); }
-.ui-head wa-button:hover::part(base) { background: var(--ui-head-ground); }
+/* The Board's controls are used while solving, so they are never faint. */
+.ui-card:hover .ui-head wa-button::part(base), .ui-head wa-button:focus-within::part(base), .ui-card-board .ui-head wa-button::part(base) { color: var(--ui-head-ink); }
+/* A disabled icon keeps at least 3:1. Web Awesome dims a disabled button on the host (`:host([disabled])`), so the opacity is reset there,
+   not on the part; the part takes no pointer events, so it never hovers. */
+.ui-card-board .ui-head wa-button[disabled] { opacity: 1; }
+.ui-card-board .ui-head wa-button[disabled]::part(base) { color: var(--ui-head-faint); }
+.ui-head wa-button:not([disabled]):hover::part(base) { background: var(--ui-head-ground); }
 .ui-head .ui-fold { margin-left: -6px; --wa-form-control-padding-inline: .3em; }
 .ui-head .ui-fold::part(base) { color: var(--ui-head-ink); }
-.ui-zoom, .ui-rules-text { order: 2; display: flex; flex: none; }
-:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-child)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-:is(.ui-zoom, .ui-rules-text) wa-button:not(:last-child)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.ui-zoom, .ui-rules-text { display: flex; flex: none; align-items: center; }
+/* View and "⋯" are on the corners' dark ground in both themes. */
+.ui-view-menu::part(body), .ui-more::part(menu) { padding: 6px; border: 0; border-radius: var(--ui-radius-l); background: var(--ui-bar-fill); color: var(--ui-bar-ink); box-shadow: 0 4px 16px oklch(0 0 0 / .45); outline: 1px solid oklch(1 0 0 / .16); }
+.ui-view { display: flex; }
+.ui-view-panel { display: flex; flex-direction: column; min-width: calc(230px * var(--ui-text-scale)); font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; }
+.ui-view-panel .ui-zoom { padding: 0 0 6px 10px; margin-bottom: 4px; border-bottom: 1px solid oklch(1 0 0 / .16); }
+.ui-zoom-name { margin-right: auto; }
+.ui-head .ui-view-panel wa-button { font-size: inherit; --wa-form-control-height: calc(30px * var(--ui-text-scale)); --wa-form-control-padding-inline: 10px; }
+.ui-card-board .ui-head .ui-view-panel wa-button::part(base) { color: var(--ui-btn-ink); }
+.ui-head .ui-view-panel wa-button:hover::part(base) { background: var(--ui-bar-lift); }
+.ui-more { --wa-color-text-normal: var(--ui-bar-ink); --wa-color-neutral-fill-normal: var(--ui-bar-lift); font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
+.ui-more wa-dropdown-item { color: var(--ui-bar-ink); }
+.ui-more wa-divider { --color: oklch(1 0 0 / .16); }
+.ui-item-icon { display: flex; width: calc(16px * var(--ui-text-scale)); }
+.ui-item-icon svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:first-of-type)::part(base) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.ui-zoom, .ui-rules-text) wa-button:not(:last-of-type)::part(base) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
@@ -281,7 +328,7 @@ wa-tooltip kbd { margin-left: 4px; }
 :is(.ui-card-pins, .ui-card-mode) .ui-list { --ui-fade: 36px; scroll-padding-bottom: var(--ui-fade); }
 :is(.ui-card-pins, .ui-card-mode) .ui-list.has-more::after { content: ''; display: block; position: sticky; bottom: -4px; height: var(--ui-fade); margin: calc(-1 * var(--ui-fade)) -4px 0; pointer-events: none; background: linear-gradient(transparent, var(--ui-list-ground) 85%); }
 /* A card's stacking context holds its floating list, so the card with an open list stacks above every card. */
-.ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-bar-z) - 1); }
+.ui-card:has(.ui-list:not([hidden])) { z-index: calc(var(--ui-float-z) - 1); }
 .ui-group-title { font-size: var(--ui-text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ui-muted-ink); margin: 8px 4px 3px; }
 .ui-entry { padding: 4px 8px; border-radius: var(--ui-radius-m); cursor: pointer; }
 .ui-entry:hover { background: #f0ede4; }
@@ -398,10 +445,11 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
-.ui-timer { font: 600 calc(var(--ui-text-l) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: oklch(1 0 0); flex: none; width: 4.4em; text-align: center; }
-.ui-timer.is-paused { color: #aab0bc; }
-.ui-timer.is-solved { color: #7bd88f; }
-.ui-answer-check { flex: none; margin-left: 6px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
+.ui-timer { font: 600 calc(var(--ui-text-m) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-head-ink); flex: none; min-width: 4.4em; text-align: center; }
+.ui-timer.is-paused { color: var(--ui-timer-dim); }
+.ui-timer.is-solved { color: oklch(0.48 0.13 150); }
+.ui-dark .ui-timer.is-solved { color: oklch(0.8058 0.1363 149.46); }
+.ui-answer-check { padding: 6px 10px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); white-space: nowrap; color: var(--ui-bar-soft-ink); }
 
 /* The trial strip, across the top of the Board card (#942). */
 .ui-root { --ui-trial-fill: oklch(0.9517 0.0508 88.57); --ui-trial-ink: oklch(0.3795 0.0810 72.61); --ui-trial-red: oklch(0.4750 0.1737 30.85); }
@@ -421,8 +469,9 @@ wa-tooltip kbd { margin-left: 4px; }
   .ui-trial-more { display: block; }
 }
 
-.ui-paused { position: absolute; inset: 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 6px; border-radius: var(--ui-radius-l); background: oklch(0.9314 0.0140 88.69); color: oklch(0.3637 0.0127 267.18); font-size: var(--ui-text-xl); font-weight: 700; }
+/* Under the header, whose Pause resumes. */
+.ui-paused { position: absolute; inset: var(--ui-board-head-height) 0 0; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; border-radius: 0 0 var(--ui-radius-l) var(--ui-radius-l); background: oklch(0.9314 0.0140 88.69); color: oklch(0.3637 0.0127 267.18); font-size: var(--ui-text-xl); font-weight: 700; }
 .ui-paused wa-button { margin-top: 14px; }
 .ui-body[inert] { opacity: 0.45; }
 
@@ -432,7 +481,7 @@ wa-tooltip kbd { margin-left: 4px; }
 
 .ui-dark .ui-card { background: var(--ui-card-fill); border-color: var(--ui-card-edge); }
 .ui-dark .ui-card-board { background: var(--ui-board-fill); }
-.ui-root.ui-dark { --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
+.ui-root.ui-dark { --ui-title-ink: oklch(0.96 0.006 264); --ui-timer-dim: oklch(0.7 0.015 264); --ui-head-faint: oklch(0.6 0.015 264); --ui-head-ink: oklch(0.93 0.008 264); --ui-head-ground: oklch(1 0 0 / .1); }
 .ui-dark .ui-head { background: var(--ui-head-fill); border-bottom-color: var(--ui-card-edge); color: #b9bfcb; }
 /* On the amber ground the usual inks fall below WCAG AA contrast, so the Solution layer draws these stronger. */
 .ui-solution-layer .ui-root:not(.ui-dark) .ui-head { color: var(--ui-note-ink); }
@@ -482,12 +531,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
 :root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: oklch(0.4321 0.0276 269.03); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
-/* A disabled icon keeps at least 3:1 on the bar. Web Awesome dims a disabled button on the host (`:host([disabled])`), so the opacity
-   is reset there, not on the part; the part takes no pointer events, so it never hovers. */
-.ui-bar wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
-.ui-bar wa-button::part(base):hover { background: var(--ui-bar-lift); }
-.ui-bar wa-button[disabled] { opacity: 1; }
-.ui-bar wa-button[disabled]::part(base) { color: oklch(0.58 0.015 264); }
+.ui-corner wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
+.ui-corner wa-button::part(base):hover { background: var(--ui-bar-lift); }
 /* Web Awesome fills a dialog's neutral buttons light in the dark theme. */
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"])::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"]):not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
@@ -652,20 +697,25 @@ body { overflow: hidden; }
 .boot { position: fixed; inset: 0; z-index: 1000; background: var(--ui-desk-ground); }
 .boot > * { display: none; position: absolute; box-sizing: border-box; }
 .boot-link .boot > * { display: block; }
-.boot-bar { left: 0; right: 0; top: 0; height: var(--ui-bar-height); background: var(--ui-bar-fill); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
-.boot-card { border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-l); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-card-fill) 28px); }
-/* The docked desk's default shape at text scale 1: desk.js's margins and card gap, the left column at its measured width, the
-   right at its measured least, Pinned with two rows of slots and Mode down to the bottom. The 1200px line and the narrow widths
+.boot-corner { top: var(--boot-margin); height: 29px; border-radius: var(--ui-radius-l); background: var(--ui-bar-fill); }
+.boot-card { border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-l); background: linear-gradient(var(--ui-head-fill) 22px, var(--ui-card-fill) 22px); }
+/* The docked desk's default shape at text scale 1: desk.js's margins and card gap, Rules as the header of a
+   titled puzzle, the left column at its measured width, the right at its measured least, Pinned with two rows of slots and Mode down to the bottom. The 1200px line and the narrow widths
    copy desk.js's NARROW_WINDOW_PX and least widths: this is drawn before it runs. */
-.boot { --boot-left: 260px; --boot-right: 370px; --boot-top: calc(var(--ui-bar-height) + 12px); --boot-pins: 166px; }
+.boot { --boot-left: 260px; --boot-right: 370px; --boot-margin: 6px; --boot-under-corner: 40px; --boot-left-top: var(--boot-margin); --boot-rules: 44px; --boot-pins: 160px; }
+/* The Setter page, whose new grid has no title. */
+.boot:has([data-side="left"]) { --boot-left-top: var(--boot-under-corner); --boot-rules: 24px; }
+.boot-corner[data-side="left"] { left: 14px; width: var(--boot-left); }
+.boot-corner[data-side="right"] { right: 14px; width: var(--boot-right); }
 @media (width < 1200px) { .boot { --boot-left: 205px; --boot-right: 290px; } }
-.boot-card[data-card="mouse"] { left: 14px; top: var(--boot-top); bottom: 12px; width: var(--boot-left); }
-.boot-card[data-card="board"] { left: calc(var(--boot-left) + 28px); right: calc(var(--boot-right) + 28px); top: var(--boot-top); bottom: 12px; background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }
-.boot-card[data-card="pins"] { right: 14px; top: var(--boot-top); width: var(--boot-right); height: var(--boot-pins); }
-.boot-card[data-card="mode"] { right: 14px; top: calc(var(--boot-top) + var(--boot-pins) + 10px); bottom: 12px; width: var(--boot-right); }
+.boot-card[data-card="rules"] { left: 14px; top: var(--boot-left-top); height: var(--boot-rules); width: var(--boot-left); background: var(--ui-head-fill); }
+.boot-card[data-card="mouse"] { left: 14px; top: calc(var(--boot-left-top) + var(--boot-rules) + 10px); bottom: var(--boot-margin); width: var(--boot-left); }
+.boot-card[data-card="board"] { left: calc(var(--boot-left) + 28px); right: calc(var(--boot-right) + 28px); top: var(--boot-margin); bottom: var(--boot-margin); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }
+.boot-card[data-card="pins"] { right: 14px; top: var(--boot-under-corner); width: var(--boot-right); height: var(--boot-pins); }
+.boot-card[data-card="mode"] { right: 14px; top: calc(var(--boot-under-corner) + var(--boot-pins) + 10px); bottom: var(--boot-margin); width: var(--boot-right); }
 body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 
-/* The kept-puzzle lists (Saved puzzles, Unsolved puzzles), and the Setter page's message under the bar. */
+/* The kept-puzzle lists (Saved puzzles, Unsolved puzzles), and the Setter page's message under the Board card's header. */
 .ui-puzzle-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ui-puzzle-row { display: flex; align-items: center; gap: 8px; }
 .ui-puzzle-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 10px; border: 1px solid var(--ui-card-edge); border-radius: 6px; background: transparent; color: var(--ui-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -675,7 +725,7 @@ body.engine-mounted .boot, body:has(> .ui-paste-page) .boot { display: none; }
 .ui-puzzle-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-puzzle-time { flex: none; opacity: .75; }
 .ui-saved-empty { margin: 0; }
-.ui-notices, .ui-saved-notice { position: absolute; top: var(--ui-bar-height); left: 50%; transform: translateX(-50%); z-index: calc(var(--ui-bar-z) - 1); }
+.ui-notices, .ui-saved-notice { position: absolute; top: calc(var(--ui-desk-top-margin) + var(--ui-corner-height)); left: 50%; transform: translateX(-50%); z-index: calc(var(--ui-float-z) - 1); }
 .ui-copy-notice, .ui-saved-notice { padding: 6px 12px; border-radius: var(--ui-radius-m); }
 /* The solve page's notices stack; the space beside the narrower one leaves the page under it clickable. */
 .ui-notices { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
@@ -708,7 +758,7 @@ wa-dialog.ui-share { --width: 560px; }
 .ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
-.ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
+.ui-show-solution { display: flex; align-items: center; gap: 10px; padding: 6px 10px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
 .ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
 wa-dialog.ui-tab-set { --width: 520px; }
 wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
@@ -745,11 +795,14 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-card-answer input[type=checkbox] { accent-color: var(--ui-accent); }
 .wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-status span) { color: oklch(0.788 0.017 263); }
 
-.ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
+.ui-coordinates-split { display: flex; align-items: center; }
+.ui-coordinates-toggle { flex: 1; }
+.ui-coordinates-toggle::part(base) { justify-content: flex-start; }
+.ui-coordinates-toggle::part(label) { display: flex; align-items: center; gap: 10px; }
 /* The look Web Awesome gives its own menus, so this one matches the Cards menu. */
 .ui-coordinates-menu { line-height: inherit; }
-.ui-coordinates-menu::part(body) { padding: .25em; border-radius: var(--wa-border-radius-m); background: var(--wa-color-surface-raised); box-shadow: var(--wa-shadow-m); }
-.ui-coordinates-arrow { position: absolute; right: 1px; bottom: 1px; display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.ui-coordinates-menu::part(body) { color: var(--wa-color-text-normal); padding: .25em; border-radius: var(--wa-border-radius-m); background: var(--wa-color-surface-raised); box-shadow: var(--wa-shadow-m); }
+.ui-coordinates-arrow { flex: none; display: grid; place-items: center; width: calc(26px * var(--ui-text-scale)); height: calc(26px * var(--ui-text-scale)); padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
 .ui-coordinates-arrow:hover, .ui-coordinates-arrow:focus-visible { opacity: 1; background: var(--ui-bar-lift); }
 .ui-coordinates-arrow:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: 0; }
 .ui-coordinates-toggle.is-on::part(base) { background: var(--ui-bar-lift); }
@@ -767,9 +820,10 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-coordinates-action:disabled { border-style: dashed; opacity: .5; cursor: not-allowed; }
 .ui-coordinates-why { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
 .ui-dark .ui-coordinates-picks { border-top-color: var(--ui-dark-edge); }
-/* The pick line all but keeps its width: the tool's name, with its tooltip, is cut first (#946). */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
-.ui-head .ui-pick-line { flex: 0 0.01 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
+/* The prompt keeps its width; the tool's name, with its tooltip, gives way (#946). */
+.ui-board-tool:has(.ui-pick-line:not([hidden])) .ui-tool-name { display: none; }
+.ui-head .ui-pick-line { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }

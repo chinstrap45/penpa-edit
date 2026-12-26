@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { LAPTOP, AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
-import { BAR_PADDING_PX } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -20,37 +19,6 @@ async function open (theme) {
   await setTheme(opened.page, theme)
   return opened
 }
-
-function barBoxes () {
-  const bar = document.querySelector('.ui-bar')
-  const heading = bar.querySelector('.ui-heading')
-  const rect = (node) => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
-  const controls = [...bar.children].filter((n) => n !== heading && !n.matches('.ui-spacer') && n.offsetWidth > 0)
-  return {
-    title: rect(heading.querySelector('.ui-title')),
-    controls: controls.map((node) => ({ ...rect(node), text: node.textContent.trim() })),
-    compact: bar.classList.contains('is-compact'),
-    barLeft: bar.getBoundingClientRect().left
-  }
-}
-
-describe('the top bar at 1366x768', () => {
-  for (const theme of ['light', 'dark']) {
-    it(`names Penpa+ once, in its text button, with the title at the left end and no control cut or crowded in the ${theme} theme`, async (t) => {
-      const { context, page } = await open(theme)
-      t.after(() => context.close())
-      const bar = page.locator('.ui-bar')
-      assert.equal(await bar.getByText('Penpa+', { exact: true }).count(), 1, 'one visible mention of Penpa+')
-      assert.equal(await bar.getByRole('link').count(), 0, 'and no credit link')
-      const boxes = await page.evaluate(barBoxes)
-      assert.equal(boxes.title.left, boxes.barLeft + BAR_PADDING_PX, 'the title is at the bar\'s padding')
-      assert.equal(boxes.compact, false, 'no button shrinks')
-      for (const control of boxes.controls) {
-        assert.equal(boxes.title.right <= control.left || boxes.title.left >= control.right, true, `the title clears ${control.text || 'a button'}: ${JSON.stringify([boxes.title, control])}`)
-      }
-    })
-  }
-})
 
 async function assertCredits (credits) {
   assert.deepEqual(await credits.locator('p').allTextContents(), [

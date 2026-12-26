@@ -197,23 +197,58 @@ export function shadeInPage (cell) {
   pu.redraw()
 }
 
-// The top bar's `wa-button` named `name` to screen readers. Not a role locator, which finds the native button inside its
+// The `wa-button` of the corners and the Board card's header named `name` to screen readers. Not a role locator, which finds the native button inside its
 // shadow root, and which a disabled button (Undo with nothing to undo) does not let the pointer reach.
-export const barButton = (page, name) => {
-  const buttons = page.locator('.ui-bar wa-button')
+export const controlButton = (page, name) => {
+  const buttons = page.locator(':is(.ui-corner, .ui-card-board > .ui-head) wa-button')
   const hasText = new RegExp(`^\\s*${name.replace(/[+]/g, '\\$&')}\\s*$`)
-  // An icon with text in it (Board coordinates) adds that text to the button's own, so an icon button is also found by its name span.
+  // An icon with text in it adds that text to the button's own, so an icon button is also found by its name span.
   return buttons.filter({ hasText }).or(buttons.filter({ has: page.locator('.ui-sr-only', { hasText }) }))
 }
 
 const itemText = (item) => ({ hasText: new RegExp(`^\\s*${item}\\s*$`) })
 
-export const setterMenuItem = (page, item) => page.locator('.ui-bar wa-dropdown-item', itemText(item))
+export const setterMenuItem = (page, item) => page.locator('.ui-corner-left wa-dropdown-item', itemText(item))
 
 export async function chooseSetterItem (page, item) {
   // A `has` locator is matched from inside the menu, so it names the item alone.
-  await page.locator('.ui-bar wa-dropdown').filter({ has: page.locator('wa-dropdown-item', itemText(item)) }).locator('wa-button[slot="trigger"]').click()
+  await page.locator('.ui-corner-left wa-dropdown').filter({ has: page.locator('wa-dropdown-item', itemText(item)) }).locator('wa-button[slot="trigger"]').click()
   await setterMenuItem(page, item).click()
+}
+
+// The "⋯" menu of the solve page.
+export const moreItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
+
+export async function openMore (page) {
+  await controlButton(page, 'More').click()
+  await moreItem(page, 'Restart').waitFor()
+}
+
+export async function chooseMore (page, name) {
+  await openMore(page)
+  await moreItem(page, name).click()
+}
+
+export const viewIsOpen = (page) => page.locator('.ui-view-menu').evaluate((node) => node.open)
+
+// Opens or closes the View menu with the mouse, which hands the focus back to the board as it closes.
+async function setView (page, open) {
+  if (await viewIsOpen(page) === open) return
+  const menu = page.locator('.ui-view-menu')
+  await menu.evaluate((node, type) => {
+    window.viewSettled = new Promise((resolve) => node.addEventListener(type, (e) => { if (e.target === node) resolve() }))
+  }, open ? 'wa-after-show' : 'wa-after-hide')
+  await controlButton(page, 'View').click()
+  await page.evaluate(() => window.viewSettled)
+}
+export const openView = (page) => setView(page, true)
+export const closeView = (page) => setView(page, false)
+
+// Presses one of the View menu's buttons, and closes the menu again.
+export async function pressInView (page, name, times = 1) {
+  await openView(page)
+  for (let i = 0; i < times; i++) await page.getByRole('button', { name, exact: true }).click()
+  await closeView(page)
 }
 
 // The keys the theme and the seen welcome had before the settings store (docs/js/settings_store.js), which a first load
@@ -479,10 +514,10 @@ export const fullDateInPage = (changed) => new Date(changed).toLocaleString([], 
 
 export const LAPTOP = { width: 1366, height: 768 }
 
-// Where a notice sits under the top bar: its gap below the bar, and how far its middle is off the page's.
-export const placeUnderBar = (notice) => notice.evaluate((node) => {
+// Where a notice sits under the Board card's header: its gap below it, and how far its middle is off the page's.
+export const placeUnderHeader = (notice) => notice.evaluate((node) => {
   const { left, right, top } = node.getBoundingClientRect()
-  return { gap: top - document.querySelector('.ui-bar').getBoundingClientRect().bottom, offCentre: Math.round((left + right) / 2 - innerWidth / 2) }
+  return { gap: top - document.querySelector('.ui-card-board > .ui-head').getBoundingClientRect().bottom, offCentre: Math.round((left + right) / 2 - innerWidth / 2) }
 })
 
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
@@ -662,7 +697,7 @@ export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize
 export const recentCard = (page) => page.getByRole('region', { name: 'Recent' })
 
 // In the Cards menu's order.
-export const CLOSEABLE_CARDS = ['Rules', 'Mouse', 'Pinned', 'Mode', 'Recent']
+export const CLOSEABLE_CARDS = ['Mouse', 'Pinned', 'Mode', 'Recent']
 
 export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', { name, exact: true })
 

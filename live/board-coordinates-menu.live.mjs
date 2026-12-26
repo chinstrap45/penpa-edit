@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { board, currentTool, hoverUntilTooltip, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting, openView, viewIsOpen } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
 import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
@@ -11,7 +11,11 @@ const KEYS = COORDINATE_KEYS
 // Labels on, with the one-time migration of an older browser's look already done, so the look is the quiet default.
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 
-const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
+const open = async (storage) => {
+  const opened = await openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
+  await openView(opened.page)
+  return opened
+}
 const CONTROLS = ['On', 'Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')
@@ -20,11 +24,13 @@ const labelSize = (page) => page.evaluate(() => {
 const focused = (page) => page.evaluate(() => {
   let f = document.activeElement
   while (f?.shadowRoot?.activeElement && f.localName !== 'wa-button') f = f.shadowRoot.activeElement
+  // The button's icon has digits of its own.
+  if (f?.matches('.ui-coordinates-toggle')) return f.querySelector(':scope > span').textContent
   return f?.getAttribute('aria-label') ?? f?.querySelector('.ui-sr-only')?.textContent ?? f?.textContent?.trim() ?? f?.tagName
 })
 const swatch = (page) => menu(page).getByLabel('Colour', { exact: true })
 
-describe('the Board coordinates button', () => {
+describe('the Board coordinates button in the View menu', () => {
   let opened
   afterEach(async () => { await opened?.context.close() })
 
@@ -62,15 +68,6 @@ describe('the Board coordinates button', () => {
     await openMenuByArrow(page)
     await settleTo(() => page.getByRole('dialog', { name: 'Board coordinates', exact: true }).count(), 1)
     assert.equal(await page.getByRole('menu').count(), 0)
-  })
-
-  it('a right-click takes the button\'s tooltip down', async () => {
-    opened = await open(ON)
-    const { page } = opened
-    await hoverUntilTooltip(page, () => button(page).hover())
-    await button(page).click({ button: 'right' })
-    await settleTo(() => isOpen(page), true)
-    await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
   })
 
   it('a hold released over the menu leaves it open', async () => {
@@ -119,7 +116,7 @@ describe('the Board coordinates button', () => {
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
     await page.mouse.down()
     await settleTo(() => isOpen(page), true, 'a hold opens it')
-    await page.mouse.move(box.x - 3 * box.width, box.y + box.height / 2)
+    await page.mouse.move(box.x - box.width / 2, box.y + box.height / 2)
     await page.mouse.up()
     await page.keyboard.press('Escape')
     await settleTo(() => isOpen(page), false)
@@ -185,7 +182,6 @@ describe('the Board coordinates button', () => {
     })
     for (const theme of ['light', 'dark']) {
       await setTheme(page, theme)
-      await page.mouse.click(1, 1)
       await page.evaluate(() => document.activeElement?.blur())
       const rest = await base()
       assert.equal(rest.background, rest.liftColor, `${theme}: the lift fill shows while on`)
@@ -355,13 +351,13 @@ describe('the Board coordinates button', () => {
     await settleTo(() => focused(page), BUTTON)
   })
 
-  it('a press outside closes it and the focus returns to the button', async () => {
+  it('a press outside closes it and View, and the focus returns to the View button', async () => {
     opened = await open(ON)
     const { page } = opened
     await openMenuByArrow(page)
     await page.mouse.click(3, 30)
-    await settleTo(() => isOpen(page), false)
-    await settleTo(() => focused(page), BUTTON)
+    await settleTo(async () => [await isOpen(page), await viewIsOpen(page)], [false, false])
+    await settleTo(() => focused(page), 'View')
   })
 
   it('a right press outside closes it', async () => {

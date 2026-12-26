@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
+import { linkFromNewBoard, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, openView } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -389,6 +389,7 @@ describe('the Setter page\'s "Show Solution" box', () => {
     await clickCell(page, ANSWER_AT)
     await settleTo(() => shaded(ANSWER_AT), true)
     await switchTo('Problem')
+    await openView(page)
   })
   afterEach(async () => { await opened?.context.close() })
 
@@ -403,10 +404,12 @@ describe('the Setter page\'s "Show Solution" box', () => {
   it('has no say on the Solution layer, where the answer always shows', async () => {
     await box().uncheck()
     await switchTo('Solution')
+    await openView(page)
     await settleTo(() => box().isDisabled(), true)
     assert.equal(await shaded(ANSWER_AT), true)
     await switchTo('Problem')
     await settleTo(() => shaded(ANSWER_AT), false)
+    await openView(page)
     assert.equal(await box().isChecked(), false)
   })
 })

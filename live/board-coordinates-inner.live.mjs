@@ -1,7 +1,7 @@
 // Its later `describe` blocks test Pick and Pick range and stay here to keep CI's live parts spread.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
+import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting, pressInView, openView, viewIsOpen } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, SLACK_PX, DRAWN_SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, assertLabelsReadable, zoomIn, scrollThird, showTheme, boardBoxesInPage, size, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, openMenuByArrow, startPick, startRange, openNumberedInsetBoard } from './board-coordinates.mjs'
 
@@ -222,6 +222,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await saveSetting(page, 'coordinatesSize', 24)
     await page.reload()
     await waitForDesk(page)
+    await openView(page)
     const zoomOut = page.getByRole('button', { name: 'Zoom out' })
     for (let i = 0; i < 12 && await zoomOut.isEnabled(); i++) await zoomOut.click()
     const { shown } = await page.evaluate(boardBoxesInPage)
@@ -250,7 +251,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 
   it('uncrops a zoomed board at its size, and does not refit it, when "Crop a blank border" goes off (#508)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
-    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await pressInView(page, 'Zoom in')
     const zoomed = await page.evaluate(boardBoxesInPage)
     assert.ok(isCropped(zoomed), 'the ring is cropped while zoomed')
     await flipSettingsSwitch(page, CROP_SWITCH)
@@ -469,24 +470,23 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const selectionOf = (page) => page.evaluate(() => ({ cursor: engine.getFocusRect()?.cell, selection: readEngineState().selection }))
   const history = (page) => page.evaluate(() => engine.getState().historyLength)
 
-  it('ends with nothing picked on a press off the board, which does nothing else: Fit pressed over a zoomed board\'s hidden cells', async () => {
+  it('ends with nothing picked on a press off the board, which does nothing else: View pressed over a zoomed board\'s hidden cells', async () => {
     const { context, page } = await open()
     await zoomIn(page)
-    // Scrolled to the bottom, the rows above the card lie under its header, where the Fit button is.
+    // Scrolled to the bottom, the rows above the card lie under its header, where the View button is.
     await page.evaluate(() => new Promise((resolve) => {
       const body = document.querySelector('section[aria-label="Board"] .ui-body')
       body.addEventListener('scroll', resolve, { once: true })
       body.scrollTop = body.scrollHeight
     }))
-    const zoomed = await page.evaluate(() => window.boardView.zoomedCellPx())
     const before = await texts(page, 'column')
-    const fit = await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'Fit', exact: true }).boundingBox()
+    const view = await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'View', exact: true }).boundingBox()
     await startPick(page)
-    await page.mouse.click(fit.x + fit.width / 2, fit.y + fit.height / 2)
+    await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2)
     await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('ui-picking')), false, 'the press ends pick mode')
     assert.deepEqual(await texts(page, 'column'), before, 'the labels count as before')
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), [], 'no pick is saved')
-    assert.equal(await page.evaluate(() => window.boardView.zoomedCellPx()), zoomed, 'the press does not reach Fit: the board stays zoomed')
+    assert.equal(await viewIsOpen(page), false, 'the press does not reach View')
     await context.close()
   })
 
@@ -569,6 +569,7 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await page.reload()
     await waitForDesk(page)
     await settleTo(() => texts(page, 'column'), range(-2, 7), 'the pick is back after a reload')
+    await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
     await settleTo(() => texts(page, 'column'), range(1, 5), 'Reset')
@@ -702,13 +703,12 @@ describe('Pick range, the labelled cells (#697)', () => {
       if (!line || line.hidden) return null
       const box = line.getBoundingClientRect()
       const head = line.closest('.ui-head')
-      const kids = [...head.children].filter((n) => n !== line && !n.hidden && n.getBoundingClientRect().width > 0)
+      const kids = [...head.querySelectorAll('wa-button, .ui-timer, .ui-tool-name')].filter((n) => !n.closest('.ui-view-panel') && n.getBoundingClientRect().width > 0)
       return {
         text: line.textContent,
         cut: line.scrollWidth > line.clientWidth,
         covers: [...document.querySelectorAll('.ui-grid-coordinate')].filter((n) => { const r = n.getBoundingClientRect(); return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top }).length,
         overlaps: kids.filter((n) => { const r = n.getBoundingClientRect(); return r.left < box.right - 0.5 && r.right > box.left + 0.5 }).map((n) => n.tagName),
-        afterSizeButton: Boolean(head.querySelector('.ui-change-size').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(line.compareDocumentPosition(head.querySelector('.ui-zoom')) & Node.DOCUMENT_POSITION_FOLLOWING),
         insideHead: box.top >= head.getBoundingClientRect().top && box.bottom <= head.getBoundingClientRect().bottom
       }
     })
@@ -720,12 +720,12 @@ describe('Pick range, the labelled cells (#697)', () => {
       await openMenu(page)
       await page.getByRole('button', { name: 'Pick', exact: true }).click()
       const { text, cut, overlaps } = await lineOf(page)
-      const nameCut = await page.locator('.ui-tool-text').evaluate((node) => node.scrollWidth > node.clientWidth)
-      assert.deepEqual({ text: text.endsWith('Escape'), cut, overlaps, nameCut }, { text: true, cut: false, overlaps: [], nameCut: true })
+      const nameShown = await page.locator('.ui-tool-name').isVisible()
+      assert.deepEqual({ text: text.endsWith('Escape'), cut, overlaps, nameShown }, { text: true, cut: false, overlaps: [], nameShown: false })
       await context.close()
     })
 
-    it('fits the header at 1366 x 768 with the add-rows icon, the Surface button and the zoom group, wrapping nothing and covering no control', async () => {
+    it('fits the header at 1366 x 768 with the clock and View, wrapping nothing and covering no control', async () => {
       const link = await linkFromNewBoard(browser(), insetFrameBoardInPage, { columns: COLUMNS, rows: ROWS, ring: 0, clue: false })
       const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new', storage: ON, contextOptions: { viewport: { width: 1366, height: 768 } } })
       await startRange(page)
@@ -745,7 +745,7 @@ describe('Pick range, the labelled cells (#697)', () => {
     })
 
     for (const theme of ['light', 'dark']) {
-      it(`shows each press's line beside BOARD and covers no label, in ${theme}`, async () => {
+      it(`shows each press's line and covers no label, in ${theme}`, async () => {
         const { context, page } = await open()
         await showTheme(page, theme)
         const expected = ['Click the first labelled cell · Escape', 'Click the last labelled cell · Escape']
@@ -753,7 +753,6 @@ describe('Pick range, the labelled cells (#697)', () => {
         for (const text of expected) {
           const line = await lineOf(page)
           assert.equal(line.text, text)
-          assert.equal(line.afterSizeButton, true, 'between the Change size button and the zoom buttons')
           assert.equal(line.insideHead, true)
           assert.equal(line.covers, 0, 'no label span is covered')
           assert.deepEqual(line.overlaps, [], 'no control is covered')

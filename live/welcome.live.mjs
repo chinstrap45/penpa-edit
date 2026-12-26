@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { settleTo } from './settle.mjs'
-import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSolvePage, barButton, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
+import { afterChange, dialogAtRest, DIGIT_CELL, makeNumberSolveLink, openSolvePage, controlButton, pretendHidden, setPageHidden, setTool, typedDigits, useBrowser, waitForDesk, SITE_NAME, savedSetting, saveSetting } from './page.mjs'
 import { clickCell } from './replay.mjs'
 
 const browser = useBrowser()
@@ -24,7 +24,7 @@ async function welcomeShownAfterLoad (page) {
 }
 
 async function replayFromHelp (page) {
-  await barButton(page, 'Help').click()
+  await controlButton(page, 'Help').click()
   await page.locator('wa-dialog[label="Help"]').getByRole('button', { name: 'Show the welcome' }).click()
   await welcome(page).waitFor()
   await page.getByRole('dialog', { name: 'Help' }).waitFor({ state: 'hidden' })
@@ -46,7 +46,7 @@ describe('the welcome dialog on a first visit', () => {
     assert.deepEqual(columns.map(({ top, ...column }) => column), [
       ['Pin your tools', 'Press Z, X, C, V, B or N to pick one. Tab or the mouse wheel steps through them all.'],
       ['Try a guess', 'Press Try, then keep or discard everything you entered since.'],
-      ['Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close it with ×, and the Cards menu brings it back.']
+      ['Make it yours', 'The cards sit in three columns. Drag a title to move a card and the bars to resize; fold one with its arrow, close any but Rules with ×, and the Cards menu brings it back.']
     ].map(([heading, line]) => ({ parts: ['svg', 'h3', 'p'], hidden: 'true', heading, line })))
     assert.equal(new Set(columns.map((column) => column.top)).size, 1, 'side by side')
     assert.equal(await welcomeBox(page).evaluate((host) => Math.round(host.shadowRoot.querySelector('[part~="dialog"]').getBoundingClientRect().width)), 660)

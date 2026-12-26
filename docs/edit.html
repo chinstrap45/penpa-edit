@@ -648,6 +648,7 @@
             "./ui/ui-kit.js",
             "./ui/board-view.js",
             "./ui/rules-card.js",
+            "./ui/view-menu.js",
             "./ui/desk.js",
             "./ui/tool-guide.js",
             "./ui/pin-list.js",
@@ -657,7 +658,7 @@
             "./ui/combobox.js",
             "./ui/tool-cards.js",
             "./ui/keys.js",
-            "./ui/top-bar.js",
+            "./ui/controls.js",
             "./ui/saved-puzzles.js",
             "./ui/share.js",
             "./ui/answer-check-card.js",
@@ -689,7 +690,9 @@
 
 <body>
 <div class="boot" aria-hidden="true">
-    <div class="boot-bar"></div>
+    <div class="boot-corner" data-side="left"></div>
+    <div class="boot-corner" data-side="right"></div>
+    <div class="boot-card" data-card="rules"></div>
     <div class="boot-card" data-card="mouse"></div>
     <div class="boot-card" data-card="board"></div>
     <div class="boot-card" data-card="pins"></div>

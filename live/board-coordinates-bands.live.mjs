@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { readRecording } from './recordings.mjs'
 import { SWITCH, FAR_SWITCH, bandsInPage, isShownInPage, shownLabels, GUTTER_PX, GUTTER_TINT, SLACK_PX, boardLinkOf, bodyViewInPage, drawnContrasts, screenshotPixels, readCells, showTheme, zoomIn, scrollBoard, assertBandsMatch, alignRowUnderTopBand, acrossTopBand, boardState, scrollPlace, afterFollow, cursorBox, assertCursorClear, SELECT_TOOL, SURFACE } from './board-coordinates.mjs'
@@ -140,7 +140,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       }
     }
     assert.ok(hidden > 0, 'some label reached a corner')
-    await page.getByRole('button', { name: 'Fit', exact: true }).click()
+    await pressInView(page, 'Fit')
     await afterChange(page)
     assert.ok((await page.evaluate(isShownInPage)).every(Boolean), 'every label shows on a board at rest')
     await context.close()
@@ -152,7 +152,7 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
       const { source } = (await readRecording('solve/sudoku-9x9')).header
       const { context, page } = await openSolvePage(browser(), source, { served: true, contextOptions: { viewport: { width: 1366, height: 768 } } })
       await flipSettingsSwitch(page, SWITCH)
-      for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+      await pressInView(page, 'Zoom in', 6)
       await scrollBoard(page, at, at)
       const labels = await page.evaluate(labelsInPage)
       const index = labels.findIndex((l) => `${l.axis} ${l.text} ${l.side}` === label)

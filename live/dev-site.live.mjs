@@ -121,7 +121,7 @@ describe('the dev mark', () => {
     for (const page of [await openSolve(open, DEV), await openEdit(open, DEV)]) {
       const stripBox = await strip(page).boundingBox()
       assert.equal(stripBox.y, 0)
-      assert.equal((await page.locator('.ui-bar').boundingBox()).y, stripBox.height)
+      assert.equal((await page.locator('.ui-desk').boundingBox()).y, stripBox.height)
       const desk = await page.locator('.ui-desk').boundingBox()
       assert.ok(desk.y + desk.height <= page.viewportSize().height, 'the desk ends inside the window')
     }
@@ -139,11 +139,11 @@ describe('the dev mark', () => {
     const { width, height } = page.viewportSize()
     const box = await chip.boundingBox()
     assert.ok(box.x + box.width <= width && box.y + box.height <= height && box.x > width / 2 && box.y > height / 2, 'the chip is in the lower right')
-    assert.equal((await page.locator('.ui-bar').boundingBox()).y, 0)
+    assert.equal((await page.locator('.ui-desk').boundingBox()).y, 0)
     await chip.click()
     assert.equal(await strip(page).isVisible(), true)
     assert.equal(await chip.isVisible(), false)
-    assert.equal((await page.locator('.ui-bar').boundingBox()).y, (await strip(page).boundingBox()).height)
+    assert.equal((await page.locator('.ui-desk').boundingBox()).y, (await strip(page).boundingBox()).height)
     await page.reload()
     await waitForDesk(page)
     assert.equal(await strip(page).isVisible(), true)

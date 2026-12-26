@@ -2,7 +2,7 @@
 // links opening on upstream's site. The spec's other stories are each held by their slice's own edit-*.live.mjs file.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { barButton, openPenpa, setTool, useBrowser, waitForDesk, waInput, DESK_SIZE, chooseSetterItem } from './page.mjs'
+import { controlButton, openPenpa, setTool, useBrowser, waitForDesk, waInput, DESK_SIZE, chooseSetterItem } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, shadingInPage } from './setter-page.mjs'
@@ -60,7 +60,7 @@ describe('a setter sets, shares, test-solves and gets back a puzzle on edit.html
   })
 
   it('test-solves from Share on solve.html, unsolved until the answer is entered', async () => {
-    await barButton(page, 'Share').click()
+    await controlButton(page, 'Share').click()
     await waInput(shareDialog(page), 'Title').fill(TITLE)
     const tab = opened.context.waitForEvent('page')
     await shareDialog(page).getByRole('button', { name: 'Test solve' }).click()

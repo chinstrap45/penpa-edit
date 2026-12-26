@@ -15,11 +15,11 @@ const CORNER_TOOL = { mode: 'sudoku', submode: '2' }
 // The Mode tree and an open picker list answer their own arrow keys, so of the tree only the row Tab stops on counts.
 function listControlsInPage () {
   const CONTROL = 'button, wa-button, input, a[href], [role=treeitem]'
-  window.reachControls = [...document.querySelectorAll(`.ui-bar :is(${CONTROL}), .ui-card :is(${CONTROL})`)].filter((c) =>
+  window.reachControls = [...document.querySelectorAll(`.ui-corner :is(${CONTROL}), .ui-card :is(${CONTROL})`)].filter((c) =>
     c.checkVisibility() && !c.disabled && !c.closest('[role=listbox]') &&
     (c.matches('[role=treeitem]') ? c.tabIndex === 0 : !c.closest('[role=tree]')))
   const name = (c) => (c.getAttribute('aria-label') ?? c.getAttribute('label') ?? c.textContent).trim()
-  return window.reachControls.map((c) => `${c.closest('section[aria-label]')?.getAttribute('aria-label') ?? 'Top bar'}: ${name(c)}`)
+  return window.reachControls.map((c) => `${c.closest('section[aria-label]')?.getAttribute('aria-label') ?? 'Corner'}: ${name(c)}`)
 }
 
 const focusedControlInPage = () => (document.activeElement === document.body ? null : window.reachControls.indexOf(document.activeElement))
@@ -48,7 +48,7 @@ describe('keyboard reach on the solve page', () => {
   })
   after(async () => { await opened?.context.close() })
 
-  it('Tab from the first control reaches every top-bar and card control, in the same order each lap', async () => {
+  it('Tab from the first control reaches every corner and card control, in the same order each lap', async () => {
     const { page } = opened
     const names = await page.evaluate(listControlsInPage)
     // More presses than there are controls and the open pickers' own, so a lap that loops is cut off rather than endless.

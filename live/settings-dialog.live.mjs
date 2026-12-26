@@ -90,7 +90,7 @@ describe('engine.getSettings and engine.setSetting', () => {
   it('lists the fixed settings and the theme, and no other', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    assert.deepEqual(Object.keys(await settings(page)).sort(), [...SETTING_NAMES, 'theme'].sort(), 'the fixed list, and the theme the top bar reads')
+    assert.deepEqual(Object.keys(await settings(page)).sort(), [...SETTING_NAMES, 'theme'].sort(), 'the fixed list, and the theme')
   })
 
   it('throws on an unknown name and on a value the setting does not take, and changes nothing', async (t) => {

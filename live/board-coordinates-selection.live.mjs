@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes } from './board-coordinates.mjs'
 
@@ -512,6 +512,7 @@ describe('the corner name of the selected cells (#699)', () => {
   const labelled = async (page, axis, text) => (await page.evaluate(labelsInPage)).find((l) => l.side === 'start' && l.axis === axis && l.text === text)
   const columnTexts = async (page) => (await page.evaluate(labelsInPage)).filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text)
   async function pickColumn4Row3 (page) {
+    await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
     await page.mouse.click((await labelled(page, 'column', '4')).cx, (await labelled(page, 'row', '3')).cy)
@@ -537,6 +538,7 @@ describe('the corner name of the selected cells (#699)', () => {
     await pickColumn4Row3(page)
     await select(page, [[5, 4]])
     await named(page, 'r2c2')
+    await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick range', exact: true }).click()
     await page.mouse.click((await labelled(page, 'column', '1')).cx, (await labelled(page, 'row', '1')).cy)
@@ -678,6 +680,7 @@ describe('the corner name of the selected cells (#699)', () => {
     const first = await labelled(page, 'column', '1')
     const last = await labelled(page, 'column', '9')
     const row = await labelled(page, 'row', '3')
+    await openView(page)
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
     await page.mouse.move(first.cx, row.cy)

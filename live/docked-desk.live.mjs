@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, DESK_MARGIN_PX, dockedFaults, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
+import { CARDS, dockedFaults, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
+import { cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -133,32 +133,41 @@ describe('the docked desk', () => {
     assert.equal(desk.cards.Rules.x, fresh.cards.Rules.x)
   })
 
-  for (const [side, names] of [['left', LEFT_CARDS], ['right', ['Pinned', 'Mode']]]) {
-    it(`removes the ${side} column when its cards are all closed, and the Board takes its width`, async () => {
-      const page = await open()
-      const before = await readDesk(page)
-      for (const name of names) await closeCard(page, name)
-      const after = await readDesk(page)
-      assert.deepEqual([...LEFT_CARDS, ...RIGHT_CARDS].filter((name) => names.includes(name) && after.cards[name]), [])
-      assert.equal(after.cards.Board.w, before.cards.Board.w + before.cards[names[0]].w + DESK_MARGIN_PX)
-      assert.deepEqual(dockedFaults(after), [])
-      await page.reload()
-      await waitForDesk(page)
-      assert.deepEqual(await readDesk(page), after)
-    })
-  }
+  it('narrows the right side to its controls when its cards are all closed, and the Board takes the rest', async () => {
+    const page = await open()
+    const before = await readDesk(page)
+    for (const name of ['Pinned', 'Mode']) await closeCard(page, name)
+    const after = await readDesk(page)
+    assert.deepEqual(RIGHT_CARDS.filter((name) => after.cards[name]), [])
+    assert.ok(after.corner.w < before.corner.w, JSON.stringify(after.corner))
+    assert.equal(after.cards.Board.w, before.cards.Board.w + before.corner.w - after.corner.w)
+    assert.deepEqual(dockedFaults(after), [])
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(await readDesk(page), after)
+  })
+
+  it('measures the left column beside the right side\'s controls, whose room the Board does not give up', async () => {
+    const page = await open(LAPTOP)
+    await saveSetting(page, 'layout', undefined)
+    await saveSetting(page, 'closedCards', ['pins', 'mode'])
+    await page.reload()
+    await waitForDesk(page)
+    await readDesk(page)
+    assert.equal(await cellSize(page), 51)
+  })
 
   it('measures a column the first time it shows, when its cards were closed on the first visit', async () => {
     const page = await open(DESKTOP, OTHER_PUZZLE)
     await saveSetting(page, 'layout', undefined)
-    await saveSetting(page, 'closedCards', ['rules', 'mouse'])
+    await saveSetting(page, 'closedCards', ['pins', 'mode'])
     await page.reload()
     await waitForDesk(page)
-    const right = (await readDesk(page)).cards.Pinned.w
-    await toggleInCardsMenu(page, 'Mouse')
+    const left = (await readDesk(page)).cards.Mouse.w
+    await toggleInCardsMenu(page, 'Pinned')
     const shown = await readDesk(page)
     assert.deepEqual(dockedFaults(shown), [])
-    assert.equal(shown.cards.Pinned.w, right)
+    assert.equal(shown.cards.Mouse.w, left)
     await page.reload()
     await waitForDesk(page)
     assert.deepEqual(await readDesk(page), shown)

@@ -64,7 +64,7 @@ describe('the board in the dark theme', () => {
 
 function lowContrastTextInPage (minRatio) {
   const { parse, over, ratio } = window.__helpers()
-  const texts = [...document.querySelectorAll('.ui-card *, .ui-bar *')].filter((n) =>
+  const texts = [...document.querySelectorAll('.ui-card *, .ui-corner *')].filter((n) =>
     // A disabled control is faded on purpose, and WCAG 1.4.3 asks no contrast of it.
     n.checkVisibility({ opacityProperty: true }) && !n.closest('.ui-sr-only, [disabled]') && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) &&
     // A card header button's one glyph is an icon, held to a graphic's contrast (quiet-look.live.mjs).
@@ -102,21 +102,20 @@ for (const theme of ['light', 'dark']) {
   })
 }
 
-describe('top-bar buttons', () => {
+describe('the header and corner buttons', () => {
   for (const theme of ['light', 'dark']) {
     it(`keep a findable disabled icon and a hover change in the ${theme} theme`, async () => {
       const { context, page } = await openIn(theme)
-      const buttons = page.locator('.ui-bar wa-button')
+      const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-board-middle) wa-button')
       const count = await buttons.count()
-      assert.ok(count >= 4, 'the bar has its buttons')
+      assert.ok(count >= 4, 'the page has its buttons')
       const read = (i) => buttons.nth(i).evaluate((node) => {
         const { parse, over, ratio } = window.__helpers()
         const base = node.shadowRoot.querySelector('[part~="base"]')
-        const bar = document.querySelector('.ui-bar')
-        const barGround = window.__groundOf(bar, parse, over)
+        const ground = window.__groundOf(node.parentElement, parse, over)
         // A disabled button is dimmed on the host, not on the base.
         const dim = (c) => [c[0], c[1], c[2], c[3] * window.__opacityOf(base)]
-        const fill = over(dim(parse(getComputedStyle(base).backgroundColor)), barGround)
+        const fill = over(dim(parse(getComputedStyle(base).backgroundColor)), ground)
         const icon = over(dim(parse(getComputedStyle(base).color)), fill)
         return { name: node.textContent.trim(), disabled: node.hasAttribute('disabled'), icon: ratio(icon, fill) }
       })
@@ -130,14 +129,14 @@ describe('top-bar buttons', () => {
       assert.ok(icons.disabled.length > 0, 'a disabled button was measured')
       assert.ok(Math.max(...icons.disabled) < Math.min(...icons.enabled), `a disabled icon (${icons.disabled}) looks dimmer than every enabled one (${icons.enabled})`)
 
-      const restart = page.locator('.ui-bar wa-button', { hasText: 'Restart' })
-      const fillOf = () => restart.evaluate((node) => {
+      const settings = page.locator('.ui-corner wa-button', { hasText: 'Settings' })
+      const fillOf = () => settings.evaluate((node) => {
         const { parse, over } = window.__helpers()
-        const barGround = window.__groundOf(document.querySelector('.ui-bar'), parse, over)
-        return over(parse(getComputedStyle(node.shadowRoot.querySelector('[part~="base"]')).backgroundColor), barGround)
+        const ground = window.__groundOf(node.parentElement, parse, over)
+        return over(parse(getComputedStyle(node.shadowRoot.querySelector('[part~="base"]')).backgroundColor), ground)
       })
       const rest = await fillOf()
-      await restart.hover()
+      await settings.hover()
       const hoverRatio = () => fillOf().then((hovered) => page.evaluate(([a, b]) => window.__helpers().ratio(a, b), [rest, hovered]))
       // The fill eases to its hover colour, so wait for the ratio to arrive rather than for the first change.
       const reached = await settle(async () => (await hoverRatio()) >= HOVER_AGAINST_REST, true)
@@ -292,7 +291,7 @@ describe('the dark theme elsewhere', () => {
     const neutral = inSettings.filter((b) => !b.variant || b.variant === 'neutral')
     assert.ok(neutral.length >= 2, `the dialog has neutral buttons: ${JSON.stringify(inSettings)}`)
     assert.deepEqual(neutral.filter((b) => b.fill >= DARK_BUTTON_LUMINANCE).map((b) => b.name), [], 'no neutral button is a light slab')
-    // A disabled button is dimmed on purpose, so it is held to the graphic bar, as in the top bar.
+    // A disabled button is dimmed on purpose, so it is held to the graphic contrast, as in the Board card's header.
     assert.deepEqual(inSettings.filter((b) => b.text < (b.disabled ? WCAG_GRAPHIC : WCAG_AA_TEXT)).map((b) => `${b.name} ${b.text.toFixed(2)}`), [], 'settings button text at 4.5:1')
 
     await showSection(page, 'Progress')

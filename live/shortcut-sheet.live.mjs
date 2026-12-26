@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings, SITE_NAME, barButton } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, openPenpa, openSettings, openSolvePage, typedDigits, useBrowser, setShortcuts, setTool, showSection, closeSettings, SITE_NAME, controlButton } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -41,7 +41,7 @@ describe('the Help sheet and its keyboard shortcuts', () => {
   it('the ? button beside the gear opens it, with the tips and the welcome', async (t) => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
-    const help = barButton(page, 'Help')
+    const help = controlButton(page, 'Help')
     assert.equal(await help.evaluate((node) => node.nextElementSibling?.getAttribute('data-button')), 'settings')
     await help.click()
     await sheetOf(page).waitFor({ state: 'attached' })

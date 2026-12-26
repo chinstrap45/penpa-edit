@@ -8,7 +8,7 @@
         '<rect x="9" y="9.2" width="5.2" height="4.6" rx="1.2"/>'
   const RESET_VALUE = 'reset-layout'
 
-  onDeskReady(({ bar, closeButtons, closeableCards, isCardClosed, isCardEmpty, setCardClosed, resetLayout, onCardAdded }) => {
+  onDeskReady(({ corners, closeButtons, closeableCards, isCardClosed, isCardEmpty, setCardClosed, resetLayout, onCardAdded }) => {
     const trigger = iconButton(CARDS_ICON, 'Cards', () => {})
     trigger.node.setAttribute('slot', 'trigger')
     const newItem = ([id, title]) => el('wa-dropdown-item', { type: 'checkbox', value: id }, [title])
@@ -47,6 +47,6 @@
       watchClose(id, button)
     })
 
-    bar.append(menu)
+    corners.right.append(menu)
   })
 })()
