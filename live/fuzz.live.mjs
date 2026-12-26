@@ -19,7 +19,7 @@ const PUZZLES = [
 const PLANT_PUZZLE = PUZZLES[0].name
 const PLANT_SEED = 1
 const PLANT_STEPS = 40
-const AFTER_DRAW = /(\r?\n {12}this\.draw\(\);\r?\n)/
+const AFTER_DRAW = /(\r?\n {12}PatchRedraw\.paint\(this, svgcall\);[^\n]*\n)/
 
 // Each plant: a source change to `class_p.js` that breaks one invariant, the failure the fuzz must report, and what the
 // saved recording's replay on the planted page must show: its report (null when it reaches the board the fuzz failed
