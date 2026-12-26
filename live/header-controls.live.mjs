@@ -11,6 +11,7 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
+const NARROW = { width: 1024, height: 768 }
 const WIDE = { width: 1920, height: 950 }
 const LARGEST = { width: 3840, height: 2160 }
 const RULES = LONG_RULES_PUZZLE.rules
@@ -101,7 +102,7 @@ describe('the page\'s controls', () => {
   }
 
   for (const [name, open] of Object.entries(PAGES)) {
-    for (const viewport of [LAPTOP, WIDE, LARGEST]) {
+    for (const viewport of [NARROW, LAPTOP, WIDE, LARGEST]) {
       it(`clear one another on the ${name} at ${viewport.width}x${viewport.height}, with the longest tool name, an hour on the clock and the pick prompt`, async () => {
         const page = await open({ viewport })
         await flipSettingsSwitch(page, 'Show board coordinates')
@@ -274,7 +275,8 @@ describe('the Rules card\'s header', () => {
   })
 
   it('wraps a long title and puts the author under it, cutting neither it nor the rules', async () => {
-    const page = await open({ title: LONG_TITLE, rules: 'One line.\nAnother line.' })
+    // Rules that just fit under that header, so a height measured without it cuts them.
+    const page = await open({ title: LONG_TITLE, rules: RULES.slice(0, 250) })
     const read = await page.evaluate(headInPage)
     assert.ok(read.lines > 1, `${read.lines} lines`)
     assert.equal(read.cut, false)

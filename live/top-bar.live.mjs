@@ -614,6 +614,8 @@ describe('the header and corner buttons', () => {
 
       const undo = barButton(page, 'Undo')
       await undo.hover({ force: true })
+      // The fill starts to change a frame after the hover.
+      await afterChange(page)
       await animationsDone(page)
       const { fill, ink } = await undo.evaluate(barButtonLookInPage)
       assert.equal(fill[3], 0, 'a disabled button gets no hover fill')
