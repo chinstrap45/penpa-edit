@@ -99,8 +99,11 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   neither going under its smallest height, which for Pinned, Mode and Recent is the whole of its content. Under a folded
   card, or with only folded cards below, it is a plain gap, and so is the Resize bar beside a column whose shown cards are all folded. What a Resize bar leaves is saved, until Reset layout.
 - **Automatic size**: a side column's width and a side card's height as the page chooses them. A column's width is measured
-  from its content only when no width is saved for it (a first visit, the first time it shows) and on Reset layout; a
-  width a **Resize bar** set is saved and wins. Each
+  only when no width is saved for it (a first visit, the first time it shows, a width an earlier measure left) and on Reset
+  layout; a width a **Resize bar** set is saved and wins. The measure leaves the Board card's body a square, whatever the shape of the
+  open puzzle's grid, or as near one as the columns' least widths let it be (260px left and 280px right, 200px and 260px in a window
+  under 1200px, times the text scale). Of the rest, the right column takes 370px (290px in a window under 1200px, times the text
+  scale), or more where a pinned name needs it, and the left column what is over, each up to 640px (#1107). Each
   side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
   the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Resize bar
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole

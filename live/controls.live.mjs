@@ -701,7 +701,7 @@ describe('the trial strip (#942)', () => {
     await settleTo(async () => (await steady(page, boardInPage)).height, before.height, 'the size it had')
   })
 
-  const NARROW_WINDOW = { width: 1024, height: 768 }
+  const NARROW_WINDOW = { width: 940, height: 768 }
 
   it('only slides the grid where the board has height to spare', async (t) => {
     const { context, page } = await openSolve({ contextOptions: { viewport: NARROW_WINDOW } })
@@ -732,7 +732,7 @@ describe('the trial strip (#942)', () => {
   const more = (page) => button(page, 'Keep all or discard all')
   const item = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
-  it('folds Keep all and Discard all into a menu at its end at 1024x768, nothing clipped', async (t) => {
+  it('folds Keep all and Discard all into a menu at its end at 940x768, nothing clipped', async (t) => {
     const page = await openNarrow(t)
     assert.deepEqual(await page.evaluate(stripInPage), ['Trial 2', 'Keep', 'Discard', 'Keep all or discard all'])
     await more(page).click()

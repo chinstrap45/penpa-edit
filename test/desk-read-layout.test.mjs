@@ -13,10 +13,21 @@ function readLayout (layout) {
 
 const DEFAULT_ORDER = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
 
+describe('a stored layout whose widths were measured another way', () => {
+  it('gives only the widths a bar set', () => {
+    assert.deepEqual(readLayout({ left: 300, right: 370, byHand: ['left'] }).read.widths, { left: 300 })
+    assert.deepEqual(readLayout({ left: 300, right: 370, byHand: [] }).read.widths, {})
+  })
+
+  it('takes the side whose bar moved last as set by hand where none is named', () => {
+    assert.deepEqual(readLayout({ left: 300, right: 370, lastBar: 'right' }).read.widths, { right: 370 })
+  })
+})
+
 describe('a stored layout the desk did not write', () => {
   it('gives no width that is not a number above zero', () => {
-    assert.deepEqual(readLayout({ left: 'wide', right: -5 }).read.widths, {})
-    assert.deepEqual(readLayout({ left: 500, right: 0 }).read.widths, { left: 500 })
+    assert.deepEqual(readLayout({ left: 'wide', right: -5, byHand: ['left', 'right'] }).read.widths, {})
+    assert.deepEqual(readLayout({ left: 500, right: 0, byHand: ['left', 'right'] }).read.widths, { left: 500 })
   })
 
   for (const [what, cards] of [
@@ -25,7 +36,7 @@ describe('a stored layout the desk did not write', () => {
     ['an added card twice', { left: ['rules', 'mouse', 'extra'], right: ['pins', 'mode', 'recent', 'extra'] }]
   ]) {
     it(`is read as none, with a warning, when its card order holds ${what}`, () => {
-      const { read, warnings } = readLayout({ left: 500, cards })
+      const { read, warnings } = readLayout({ left: 500, byHand: ['left'], cards })
       assert.deepEqual(read.widths, {})
       assert.deepEqual(read.order, DEFAULT_ORDER)
       assert.equal(read.savedOrder, undefined)

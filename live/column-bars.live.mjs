@@ -15,7 +15,8 @@ const SAVED_AT = { width: 1920, height: 950 }
 const LAPTOP_WIDE = { width: 1600, height: 900 }
 const LAPTOP = { width: 1366, height: 768 }
 // A window the narrower ones above are less than 20% narrower than, so a layout saved in it is squeezed there, not measured again.
-const SAVED_WIDE = { width: 1500, height: 950 }
+// Low enough that a square Board leaves the right column more than its pins' names need.
+const SAVED_WIDE = { width: 1500, height: 800 }
 const SQUARE_ISH = { width: 1280, height: 1000 }
 const SEEDED = { width: 900, height: 700 }
 // The side columns' widths at 1600×900 when the Board keeps its blank band beside the grid: each must be wider than this.
@@ -274,7 +275,7 @@ describe('the bars between the columns', () => {
       const saved = await readColumns(page)
       await page.setViewportSize(viewport)
       assert.deepEqual(dockedFaults(await readDesk(page)), [])
-      await assertNoBlank(page)
+      assert.equal((await readGrid(page)).cut, 0)
       assert.deepEqual(await cutPins(page), [])
       await page.setViewportSize(SAVED_WIDE)
       assert.deepEqual(await readColumns(page), saved)

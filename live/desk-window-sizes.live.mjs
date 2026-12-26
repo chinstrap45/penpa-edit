@@ -1,7 +1,7 @@
 // Nightly tier (#973); one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, readDeskInPage, RIGHT_COLUMN_NARROW_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
+import { CARD_PADDING_PX, CARDS, dragCardBar, dragColumnBar, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, MEASURE_VERSION, readDeskInPage, RIGHT_COLUMN_NARROW_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk, savedSetting, saveSetting } from './page.mjs'
 import { settleTo, stable } from './settle.mjs'
 import { itShowsWholeBoard, readBoard, TYPICAL_WINDOW } from './sweep-cases.mjs'
@@ -16,10 +16,8 @@ const SHORT_WIDE = { width: 1920, height: 600 }
 const TALL_NARROW = { width: 1080, height: 1920 }
 
 // LONG_RULES_PUZZLE on a grid so much taller than wide that a tall narrow window's Board, fitted to its height, leaves
-// width beside it, which a desk that is not tall would share out to the side columns.
+// width beside it.
 const TALL_GRID_PUZZLE = { ...LONG_RULES_PUZZLE, size: 3, rows: 20 }
-
-const uncutPinned = (page) => page.evaluate(() => window.deskReady.then((desk) => desk.fit.pinsCardWidthUncut()))
 
 let link
 let tallLink
@@ -57,12 +55,11 @@ describe('the desk on a fresh load at set window sizes', () => {
     })
   }
 
-  it('keeps each side column at its least width, the right one at the uncut Pinned width, beside a grid that leaves blank at 1080x1920', async () => {
+  it('keeps each side column at its least width beside a grid that leaves blank at 1080x1920', async () => {
     const page = await open(TALL_NARROW, TALL_GRID_PUZZLE)
     const { cards, body, grid } = await readBoard(page)
     assert.ok(Math.abs(cards.Mouse.w - LEFT_COLUMN_NARROW_MIN_PX) <= SLACK_PX, `the left column is ${cards.Mouse.w}px wide`)
-    const least = Math.max(RIGHT_COLUMN_NARROW_MEASURED_MIN_PX, await uncutPinned(page))
-    assert.ok(Math.abs(cards.Pinned.w - least) <= SLACK_PX, `the right column is ${cards.Pinned.w}px wide, not ${least}`)
+    assert.ok(Math.abs(cards.Pinned.w - RIGHT_COLUMN_NARROW_MIN_PX) <= SLACK_PX, `the right column is ${cards.Pinned.w}px wide`)
     assert.ok(body.w - grid.w > 2 * CARD_PADDING_PX + 2 * SLACK_PX, `the Board keeps the width its grid cannot use: ${JSON.stringify([body, grid])}`)
   })
 })
@@ -117,7 +114,7 @@ describe('a saved layout in a window much wider or narrower than it was measured
   it('scales a width a column bar set by the width ratio, within its least width and 640px', async () => {
     const page = await open(LAPTOP)
     await boxes(page)
-    await dragColumnBar(page, 'left', -80)
+    await dragColumnBar(page, 'left', 40)
     const before = await saved(page)
     assert.deepEqual(before.byHand, ['left'])
     await reloadAt(page, BIG)
@@ -136,7 +133,7 @@ describe('a saved layout in a window much wider or narrower than it was measured
     const measured = await saved(page)
     await page.setViewportSize(STEP_WIDER)
     await boxes(page)
-    await dragColumnBar(page, 'left', -40)
+    await dragColumnBar(page, 'left', 40)
     const dragged = await saved(page)
     assert.ok(STEP_WIDER_AGAIN.width > measured.deskWidth * 1.2, 'the last window is over 20% wider than the first measure (the premise)')
     await reloadAt(page, STEP_WIDER_AGAIN)
@@ -169,7 +166,7 @@ describe('a saved layout in a window much wider or narrower than it was measured
     assert.ok((await saved(page)).deskWidth > before.deskWidth * 1.2)
   })
 
-  const LAYOUT = { left: 500, right: 450, heights: { mouse: 220 }, folded: ['pins'] }
+  const LAYOUT = { left: 500, right: 450, measureVersion: MEASURE_VERSION, heights: { mouse: 220 }, folded: ['pins'] }
   for (const deskWidth of [undefined, 0, -5, 'wide']) {
     it(`keeps a layout whose recorded size is ${JSON.stringify(deskWidth) ?? 'missing'} exactly on its first load, records that window, and measures it again in one over 20% wider`, async () => {
       const page = await open(LAPTOP)
@@ -177,7 +174,7 @@ describe('a saved layout in a window much wider or narrower than it was measured
       await reloadAt(page, LAPTOP)
       const { desk } = await steady(page, readDeskInPage, CARDS)
       const first = await saved(page)
-      assert.deepEqual({ left: first.left, right: first.right, heights: first.heights, folded: first.folded }, LAYOUT)
+      assert.deepEqual({ left: first.left, right: first.right, measureVersion: first.measureVersion, heights: first.heights, folded: first.folded }, LAYOUT)
       assert.equal(first.deskWidth, desk.w, 'the window it loaded in is recorded')
       await reloadAt(page, BIG)
       const fresh = await freshBoxes(BIG)

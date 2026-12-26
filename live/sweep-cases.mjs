@@ -2,7 +2,7 @@
 // (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { CARDS, overlappingCards, readDeskInPage, RIGHT_COLUMN_MEASURED_MIN_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { CARDS, overlappingCards, readDeskInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage } from './page.mjs'
 import { cutPins } from './pin-card.mjs'
@@ -16,23 +16,21 @@ export const HUGE = SIDE_SIZES[4]
 export const TYPICAL_WINDOW = LAPTOP
 export const TYPICAL_SIDE = { id: 'sudoku-9x9', size: LAPTOP }
 
-// The floor of each gallery puzzle's cell size, per size above. A row is the size drawn while the right column was never narrower than
-// unfitted, except `large`'s, which is the size the fitted columns drew when it joined: it catches a later shrink only.
-// The 1920x1080 and 2560x1440 entries are lower than they were: at those sizes the text scale is above 1, and the card headers grow with it.
+// The floor of each gallery puzzle's cell size, per size above: the size drawn beside side columns that leave the Board a square.
 export const CELL_FLOORS = {
-  'sudoku-9x9': [53, 62, 69, 93, 126],
-  'sudoku-6x6': [76, 88, 99, 133, 180],
-  killer: [53, 62, 69, 93, 126],
-  starbattle: [41, 47, 53, 72, 97],
-  slitherlink: [89, 103, 115, 156, 210],
-  'or-shading': [89, 103, 115, 156, 210],
-  'long-rules': [48, 56, 63, 85, 114],
-  'outside-clues': [59, 68, 77, 104, 140],
-  rectangle: [35, 41, 46, 78, 120],
-  hex: [133, 155, 173, 234, 240],
-  triangle: [133, 155, 173, 240, 240],
-  'no-rules': [76, 88, 99, 133, 180],
-  large: [17, 20, 23, 31, 42]
+  'sudoku-9x9': [66, 70, 82, 101, 136],
+  'sudoku-6x6': [94, 101, 117, 145, 195],
+  killer: [66, 70, 82, 101, 136],
+  starbattle: [50, 54, 63, 78, 105],
+  slitherlink: [110, 118, 137, 169, 227],
+  'or-shading': [110, 118, 137, 169, 227],
+  'long-rules': [60, 64, 74, 92, 124],
+  'outside-clues': [73, 78, 91, 112, 151],
+  rectangle: [44, 47, 54, 67, 91],
+  hex: [165, 177, 206, 240, 240],
+  triangle: [165, 177, 206, 240, 240],
+  'no-rules': [94, 101, 117, 145, 195],
+  large: [22, 23, 27, 33, 45]
 }
 
 let entries = null
@@ -63,7 +61,10 @@ export function itFitsSideColumns (browser, id, size, floor) {
       const cell = await cellSize(page)
       assert.ok(cell >= floor, `the cell is ${cell}px, under the ${floor}px it was`)
       if (NOTHING_PINNED.includes(id)) {
-        assert.deepEqual(await page.evaluate(readHintInPage), { shown: true, cutBy: 0 }, 'the line that says how to pin is whole')
+        const hint = await page.evaluate(readHintInPage)
+        assert.equal(hint.shown, true, 'the line that says how to pin is shown')
+        // A narrower column ends it in an ellipsis (`empty-pins.live.mjs`).
+        if (desk.cards.Pinned.w >= RIGHT_COLUMN_WANTED_PX) assert.equal(hint.cutBy, 0, 'the line that says how to pin is whole')
       }
     } finally {
       await context.close()
@@ -86,9 +87,9 @@ export const readBoard = async (page) => ({ ...await readDesk(page), ...await pa
 
 // `open(viewport)` gives a solve page on a fresh load: the whole board in view, the side columns within the cap, no scroll.
 export function itShowsWholeBoard (open, viewport) {
-  // The right column's least width grows with the text scale (desk.js), and past the cap at the greatest scales.
+  // The right column's wanted width grows with the text scale (desk.js), and past the cap at the greatest scales.
   const scale = Math.min(TEXT_SCALE_MAX, Math.max(1, Math.min(viewport.width / 1600, viewport.height / 960)))
-  const rightCap = Math.max(SIDE_COLUMN_MAX_PX, Math.round(RIGHT_COLUMN_MEASURED_MIN_PX * scale))
+  const rightCap = Math.max(SIDE_COLUMN_MAX_PX, Math.round(RIGHT_COLUMN_WANTED_PX * scale))
   it(`shows the whole board, side columns within ${SIDE_COLUMN_MAX_PX}px (the right one within ${rightCap}px) and no scroll at ${viewport.width}x${viewport.height}`, async () => {
     const { cards, grid, scroll, inner } = await readBoard(await open(viewport))
     const caps = { Mouse: SIDE_COLUMN_MAX_PX, Pinned: rightCap }

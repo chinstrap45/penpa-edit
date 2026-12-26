@@ -12,10 +12,11 @@
   // A window narrower than this gives the side columns lower least widths, so the Board grows (#946).
   const NARROW_WINDOW_PX = 1200
   const isNarrowWindow = () => window.innerWidth < NARROW_WINDOW_PX
-  // The measured right column's least width at text scale 1, whatever is pinned and with Pinned closed too (Chris, 2026-12-04).
-  const rightMeasuredMinPx = () => (isNarrowWindow() ? 290 : 370)
-  const MEASURED_BOARD_ROOM_PX = 300
-  const LEFT_WIDTH_STEP_PX = 8
+  // The right column's measured width at text scale 1 where the square Board leaves room, whatever is pinned and with Pinned closed too
+  // (Chris, 2026-12-04, 2026-12-26).
+  const rightWantedPx = () => (isNarrowWindow() ? 290 : 370)
+  // Raised when the measure changes: widths measured by an earlier one are measured afresh.
+  const MEASURE_VERSION = 2
   const BAR_KEY_STEP_PX = 10
   const BAR_KEY_DIRECTIONS = { vertical: { ArrowLeft: -1, ArrowRight: 1 }, horizontal: { ArrowUp: -1, ArrowDown: 1 } }
   // A reading card scrolls inside; a tool card is never cut under its content. `addCard` adds to this table and the three below, so
@@ -37,7 +38,7 @@
   // The saved layout, one for every puzzle: `left` and `right`, the side columns' widths once measured or dragged; `board`, the Board's
   // width beside them in the window they were set in; `lastBar`, the side whose bar moved last; `cards`, each side column's ids top to
   // bottom once a card has moved; `heights`, each card a bar has set; `folded`; `deskWidth`, the desk's width it was measured or saved
-  // at; `byHand`, the sides whose width a column bar set.
+  // at; `byHand`, the sides whose width a column bar set; `measureVersion`, the MEASURE_VERSION the other widths were measured by.
   const SIDE_CARDS = ['rules', 'mouse', 'pins', 'mode', 'recent']
   const isCloseable = (id) => id !== 'rules'
   // Rules could once be closed, so a saved list can still name it.
@@ -187,7 +188,6 @@
     const saved = readSetting('layout', (stored) => stored !== null && typeof stored === 'object' &&
       (stored.cards === undefined || isCardOrder(stored.cards)), {}, 'a desk layout')
     const isSize = (value) => Number.isFinite(value) && value > 0
-    const widths = Object.fromEntries(SIDES.filter((side) => isSize(saved[side])).map((side) => [side, saved[side]]))
     // An added card's entries are kept for it from the start: the script adds it after the layout is read, and any save
     // before that would lose them.
     const isSideCard = (id) => SIDE_CARDS.includes(id) || isAddableId(id)
@@ -198,6 +198,8 @@
     const deskWidth = isSize(saved.deskWidth) ? saved.deskWidth : undefined
     // A layout saved before `byHand` was kept knows only the side whose bar moved last as set by hand.
     const byHand = new Set(Array.isArray(saved.byHand) ? SIDES.filter((side) => saved.byHand.includes(side)) : [lastBar].filter(Boolean))
+    const isKept = (side) => isSize(saved[side]) && (byHand.has(side) || saved.measureVersion === MEASURE_VERSION)
+    const widths = Object.fromEntries(SIDES.filter(isKept).map((side) => [side, saved[side]]))
     // `savedOrder` keeps the added cards too, each placed as it is claimed.
     const savedOrder = saved.cards && copyOrder(saved.cards)
     const order = copyOrder(saved.cards ?? DEFAULT_COLUMNS)
@@ -207,8 +209,6 @@
 
   // Exported to be read with no page.
   window.deskLayout = { readLayout }
-
-  const columnWidthFor = (deskWidth, widest) => Math.min(widest, Math.floor((deskWidth - 4 * DESK_MARGIN_PX - MEASURED_BOARD_ROOM_PX) / 2))
 
   function moveBarBy (bar, grab) {
     const orientation = bar.getAttribute('aria-orientation')
@@ -363,7 +363,7 @@
     // The desk's width is recorded so a later desk is compared with the one the layout was last set in.
     const save = () => {
       deskWidth = desk.clientWidth
-      settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, folded: [...folded], deskWidth, byHand: [...byHand] })
+      settingsStore.set('layout', { ...widths, board, lastBar, cards: orderToSave(), heights, folded: [...folded], deskWidth, byHand: [...byHand], measureVersion: MEASURE_VERSION })
     }
     const showOrder = () => Object.entries(columns).forEach(([side, node]) => node.append(...order[side].flatMap((id) => [cards[id].node, cards[id].bar])))
 
@@ -509,65 +509,27 @@
         describeBar(cards[id].bar, least, most, from)
       })
 
-    // Spare width is shared out to the side columns, each up to SIDE_COLUMN_MAX_PX. The right column then takes what its pins need, out of
-    // the left column and the spare width, never out of the grid. A desk taller than it is wide shares nothing out: the Board takes the rest.
+    // The Board card's width at which its body is as wide as it is tall. What a notice under the header takes is left in: it comes and goes.
+    const squareBoardWidth = () => {
+      const { node, head } = cards.board
+      return node.offsetWidth - node.clientWidth + node.clientHeight - head.offsetHeight
+    }
+
+    // The side columns share what a square Board leaves, whatever the open puzzle's shape, since every puzzle shares the widths (Chris,
+    // 2026-12-26). The right column takes what its pins need first, then the left the rest, each within its least width and
+    // SIDE_COLUMN_MAX_PX. The Board has what neither can take.
     function measureWidths () {
       // A side with no card keeps its controls' width.
       const bareSides = SIDES.filter((side) => isSideShown(side) && !hasShownCard(side))
       const width = bareSides.reduce((left, side) => left - foldedWidth(side) - DESK_MARGIN_PX, desk.clientWidth)
-      const columnHeight = columns.left.clientHeight
-      const hasLeft = hasShownCard('left')
-      const hasRight = hasShownCard('right')
-      const gaps = (2 + Number(hasLeft) + Number(hasRight)) * DESK_MARGIN_PX
-      const leftMin = hasLeft ? sideMinPx('left') : 0
-      let rightWidth = hasRight ? Math.max(columnWidthFor(width, UNMEASURED_WIDTH_PX.right), sideMinPx('right')) : 0
-
-      const boardMax = Math.max(MEASURED_BOARD_ROOM_PX, width - gaps - leftMin - rightWidth)
-      const boardWidth = Math.min(boardMax, fittedAt(boardMax))
-
-      const leftMax = hasLeft ? Math.max(leftMin, Math.min(SIDE_COLUMN_MAX_PX, width - gaps - boardWidth - rightWidth)) : 0
-      const hasMouse = isShownIn('left', 'mouse')
-      const showsRules = isShownIn('left', 'rules')
-      const hasRulesText = showsRules && !cards.rules.isBare
-      const rulesHeight = hasRulesText ? rulesCard.height : rulesCard.headHeight
-      const neededHeight = (w) => (hasMouse ? fit.mouseCardHeight(w) : 0) + (showsRules ? rulesHeight(cards.rules, w) : 0) +
-        (hasMouse && showsRules ? CARD_GAP_PX : 0)
-      // Both cards only get shorter as they widen, so the narrowest width that fits is found by halving.
-      let leftWidth = leftMax
-      if (hasLeft && neededHeight(leftMax) <= columnHeight) {
-        let [low, high] = [leftMin, leftMax]
-        while (high - low > LEFT_WIDTH_STEP_PX) {
-          const middle = Math.floor((low + high) / 2)
-          if (neededHeight(middle) <= columnHeight) {
-            high = middle
-          } else {
-            low = middle
-          }
-        }
-        leftWidth = neededHeight(low) <= columnHeight ? low : high
-      }
-      const sideRoom = width - gaps - boardWidth
-      const widened = (has, current, target) => (has ? clamp(target, current, Math.max(current, SIDE_COLUMN_MAX_PX)) : 0)
-      const isTall = isTallDesk()
-      if (!isTall) {
-        const leftShare = widened(hasLeft, leftWidth, Math.floor(sideRoom / 2))
-        rightWidth = widened(hasRight, rightWidth, sideRoom - leftShare)
-        leftWidth = widened(hasLeft, leftWidth, sideRoom - rightWidth)
-      }
-
-      if (hasRight) {
-        const least = Math.round(rightMeasuredMinPx() * textScale())
-        const wanted = clamp(fit.pinsCardWidthUncut(), least, Math.max(least, columnWidthFor(width, SIDE_COLUMN_MAX_PX)))
-        const measured = Math.min(wanted, width - gaps - boardWidth - leftMin)
-        const givenUp = rightWidth - measured
-        rightWidth = measured
-        if (givenUp < 0) {
-          leftWidth = Math.min(leftWidth, width - gaps - boardWidth - rightWidth)
-        } else if (hasRulesText && !isTall) {
-          leftWidth = widened(hasLeft, leftWidth, leftWidth + givenUp)
-        }
-      }
-      return { left: Math.floor(leftWidth), right: Math.floor(rightWidth) }
+      const shown = SIDES.filter(hasShownCard)
+      const room = width - (2 + shown.length) * DESK_MARGIN_PX - squareBoardWidth()
+      const [leftMin, rightMin] = SIDES.map((side) => (hasShownCard(side) ? Math.max(Math.round(columnMinPx(side) * textScale()), sideMinPx(side)) : 0))
+      const rightWanted = Math.round(rightWantedPx() * textScale())
+      const uncut = clamp(fit.pinsCardWidthUncut(), rightWanted, Math.max(rightWanted, SIDE_COLUMN_MAX_PX))
+      const right = clamp(room - leftMin, rightMin, Math.max(rightMin, uncut))
+      const left = clamp(room - right, leftMin, Math.max(leftMin, SIDE_COLUMN_MAX_PX))
+      return { left: Math.floor(left), right: Math.floor(right) }
     }
 
     function measureUnsaved () {

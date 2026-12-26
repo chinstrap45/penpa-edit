@@ -700,14 +700,15 @@ body { overflow: hidden; }
 .boot-corner { top: var(--boot-margin); height: 29px; border-radius: var(--ui-radius-l); background: var(--ui-bar-fill); }
 .boot-card { border: 1px solid var(--ui-card-edge); border-radius: var(--ui-radius-l); background: linear-gradient(var(--ui-head-fill) 22px, var(--ui-card-fill) 22px); }
 /* The docked desk's default shape at text scale 1: desk.js's margins and card gap, Rules as the header of a
-   titled puzzle, the left column at its measured width, the right at its measured least, Pinned with two rows of slots and Mode down to the bottom. The 1200px line and the narrow widths
-   copy desk.js's NARROW_WINDOW_PX and least widths: this is drawn before it runs. */
-.boot { --boot-left: 260px; --boot-right: 370px; --boot-margin: 6px; --boot-under-corner: 40px; --boot-left-top: var(--boot-margin); --boot-rules: 44px; --boot-pins: 160px; }
+   titled puzzle, Pinned with four slots and Mode down to the bottom. The columns share what a square Board leaves, as desk.js's measureWidths does. The 1200px line, the least widths,
+   the right column's wanted width and the left's most copy desk.js's: this is drawn before it runs. `--boot-room` is the window less four margins and the square Board: its height less the two
+   margins and the 28px header. Under 268px the pins' slots stand in one column (`.ui-pins`), so Pinned is 256px tall. */
+.boot { --boot-left-min: 260px; --boot-right-min: 280px; --boot-right-wanted: 370px; --boot-room: calc(100vw - 56px - (100vh - 40px)); --boot-right: clamp(var(--boot-right-min), var(--boot-room) - var(--boot-left-min), var(--boot-right-wanted)); --boot-left: clamp(var(--boot-left-min), var(--boot-room) - var(--boot-right), 640px); --boot-margin: 6px; --boot-under-corner: 40px; --boot-left-top: var(--boot-margin); --boot-rules: 44px; --boot-pins: clamp(160px, (268px - var(--boot-right)) * 1000, 256px); }
 /* The Setter page, whose new grid has no title. */
 .boot:has([data-side="left"]) { --boot-left-top: var(--boot-under-corner); --boot-rules: 24px; }
 .boot-corner[data-side="left"] { left: 14px; width: var(--boot-left); }
 .boot-corner[data-side="right"] { right: 14px; width: var(--boot-right); }
-@media (width < 1200px) { .boot { --boot-left: 205px; --boot-right: 290px; } }
+@media (width < 1200px) { .boot { --boot-left-min: 200px; --boot-right-min: 260px; --boot-right-wanted: 290px; } }
 .boot-card[data-card="rules"] { left: 14px; top: var(--boot-left-top); height: var(--boot-rules); width: var(--boot-left); background: var(--ui-head-fill); }
 .boot-card[data-card="mouse"] { left: 14px; top: calc(var(--boot-left-top) + var(--boot-rules) + 10px); bottom: var(--boot-margin); width: var(--boot-left); }
 .boot-card[data-card="board"] { left: calc(var(--boot-left) + 28px); right: calc(var(--boot-right) + 28px); top: var(--boot-margin); bottom: var(--boot-margin); background: linear-gradient(var(--ui-head-fill) 28px, var(--ui-board-fill) 28px); }

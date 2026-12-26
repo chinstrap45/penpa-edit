@@ -157,13 +157,13 @@ describe('solve.html while it loads', () => {
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'the page under it gives no scrollbar')
       const look = await page.evaluate(loadingLookInPage)
       assert.equal(look.ground, ground)
-      assert.deepEqual(look.corners, [['right', [1016, 6, 370, 29], 'rgb(43, 47, 56)']])
+      assert.deepEqual(look.corners, [['right', [1106, 6, 280, 29], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
         ['rules', [14, 6, 260, 44], 'none'],
         ['mouse', [14, 60, 260, 834], band],
-        ['board', [288, 6, 714, 888], boardBand],
-        ['pins', [1016, 40, 370, 160], band],
-        ['mode', [1016, 210, 370, 684], band]
+        ['board', [288, 6, 804, 888], boardBand],
+        ['pins', [1106, 40, 280, 160], band],
+        ['mode', [1106, 210, 280, 684], band]
       ])
       assert.deepEqual(await page.evaluate(framesInPage), NOTHING_SEEN)
       await release()
@@ -192,7 +192,7 @@ describe('solve.html while it loads', () => {
     })
   }
 
-  for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }]) {
+  for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 1920, height: 950 }]) {
     it(`draws a titled puzzle's card outlines where the cards then land, at ${viewport.width}x${viewport.height} (#946)`, async (t) => {
       const link = await linkFromNewBoard(browser(), puzzleSolveLinkInPage, { ...LONG_RULES_PUZZLE, title: 'Made up', author: '', rules: '' })
       const { page, release } = await openHeld(t, link, { colorScheme: 'light' })
