@@ -6,8 +6,8 @@ import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chooseLiveFiles, engineInputs, FILE_SECONDS_PATH, fuzzInputs, LIVE_GLOB } from '../live/run-live.mjs'
 
-// Chris's ruling (2026-12-24); raising it takes another one.
-const BUDGET_SECONDS = 3700
+// About 10% over the set's sum (#1014, Chris 2026-12-24); raising it takes Chris's ruling.
+const BUDGET_SECONDS = 3660
 
 // What is wrong with `seconds` for `perPr`, a PR's set, among `all` the live files; null when nothing is.
 function overBudget (perPr, all, seconds) {
