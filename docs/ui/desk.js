@@ -136,8 +136,7 @@
     const view = viewMenu.create(zoom)
     const headPart = (name, children = []) => el('div', { class: `ui-board-${name}` }, children)
     const tool = headPart('tool')
-    // The solve page alone has something for the middle: its clock.
-    const boardHead = { left: headPart('left'), ...(engine.isSetterPage ? {} : { middle: headPart('middle') }), right: headPart('right', [tool, view.node]) }
+    const boardHead = { left: headPart('left'), right: headPart('right', [tool, view.node]) }
     const rulesText = { smaller: headButton('\u2212', 'Smaller rules text'), bigger: headButton('+', 'Bigger rules text') }
     const cards = Object.fromEntries(['board', ...SIDE_CARDS].map((id) => [id, id === 'board'
       ? newBoardCard(boardHead)

@@ -75,9 +75,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-corner wa-button { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(25px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
 /* Icons grow with the text (#946). */
 .ui-root .ui-icon-button svg { width: calc(16px * var(--ui-text-scale)); height: calc(16px * var(--ui-text-scale)); }
-.ui-head-divider { flex: none; width: 1px; height: calc(14px * var(--ui-text-scale)); margin: 0 6px; background: var(--ui-head-faint); opacity: .5; }
+.ui-head-divider { flex: none; width: 1px; height: calc(14px * var(--ui-text-scale)); margin: 0 calc(9px * var(--ui-text-scale)); background: var(--ui-head-faint); opacity: .5; }
 .ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-head-faint); border-radius: 6px; overflow: hidden; }
-.ui-layer { padding: 1px 8px; border: 0; background: transparent; color: var(--ui-head-ink); font: inherit; cursor: pointer; }
+.ui-layer { min-height: calc(24px * var(--ui-text-scale)); padding: 1px 8px; border: 0; background: transparent; color: var(--ui-head-ink); font: inherit; cursor: pointer; }
 .ui-layer:hover { background: var(--ui-head-ground); }
 .ui-layer[aria-checked="true"] { background: var(--ui-accent); color: oklch(1 0 0); }
 .ui-solution-layer .ui-layer[aria-checked="true"] { background: oklch(0.55 0.14 60); }
@@ -167,30 +167,36 @@ wa-tooltip kbd { margin-left: 4px; }
     user-select: none;
 }
 .ui-head { font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); }
-/* The clock sits in the middle of a wide Board. The right part's own least width, whatever its words, moves it left on a narrow one, so it
-   never follows the tool's name. That width holds View and the whole pick prompt. */
-.ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: minmax(max-content, 1fr) max-content minmax(max(min(calc(78px * var(--ui-text-scale)), 29%), min(calc(330px * var(--ui-text-scale)), calc(100% - 280px * var(--ui-text-scale)))), 1fr); gap: calc(8px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 1px 6px 0; }
-.ui-card-board .ui-head:not(:has(> .ui-board-middle)) { grid-template-columns: max-content minmax(0, 1fr); }
-.ui-board-left, .ui-board-middle, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
+.ui-card-board .ui-head { container-type: inline-size; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: calc(20px * var(--ui-text-scale)); height: var(--ui-board-head-height); padding: 1px 6px 0; }
+.ui-board-left, .ui-board-right { display: flex; align-items: center; gap: 1px; min-width: 0; }
+/* The left group is spaced between what is drawn, so a control with little padding of its own takes a margin. */
+.ui-board-left .ui-icon-button { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
+.ui-board-left .ui-try { --wa-form-control-padding-inline: calc(6px * var(--ui-text-scale)); margin: 0 calc(-2px * var(--ui-text-scale)); }
+.ui-board-left :is(.ui-layer-switch, .ui-timer) { margin-left: calc(5px * var(--ui-text-scale)); }
+.ui-view > wa-button::part(caret) { margin-inline-start: calc(5px * var(--ui-text-scale)); }
 .ui-board-right { gap: calc(8px * var(--ui-text-scale)); }
 .ui-board-tool { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .ui-card-board .ui-head { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); font-weight: 500; letter-spacing: 0; text-transform: none; }
 /* The widths are in the header's own text size, so they grow with it. Too narrow for the prompt beside the rest, the header gives it the
    room for as long as the pick lasts (#946). */
 @container (max-width: 46em) {
-    .ui-picking .ui-board-left, .ui-picking .ui-board-middle { display: none; }
+    .ui-picking .ui-board-left { display: none; }
     .ui-picking .ui-board-right { grid-column: 1 / -1; }
 }
 /* A Board near its least width. */
 @container (max-width: 30em) {
     .ui-board-left .ui-head-divider, :root:not(.ui-picking) .ui-board-tool { display: none; }
+    .ui-board-left .ui-try { margin: 0; }
+    .ui-card-board .ui-head .ui-pick-line { white-space: normal; line-height: 1.15; padding-block: 0; }
     .ui-board-right { justify-content: flex-end; }
 }
 /* What is used mid-solve still fits a Board at its least width, 240px: an hour on the clock, and each button closer round its icon or word. */
 @container (max-width: 22em) {
-    .ui-card-board .ui-head :is(.ui-board-left, .ui-board-middle, .ui-view) wa-button { --wa-form-control-padding-inline: .1em; }
-    .ui-card-board .ui-head .ui-board-middle { margin-inline: calc(-6px * var(--ui-text-scale)); }
-    .ui-card-board .ui-head .ui-timer { min-width: 0; }
+    .ui-card-board .ui-head { gap: calc(4px * var(--ui-text-scale)); }
+    .ui-view > wa-button::part(caret) { margin-inline-start: 0; }
+    .ui-card-board .ui-head :is(.ui-board-left, .ui-view) wa-button { --wa-form-control-padding-inline: .1em; }
+    .ui-card-board .ui-head :is(.ui-timer, .ui-layer-switch) { margin: 0; }
+    .ui-card-board .ui-head .ui-layer { padding-inline: 1px; }
 }
 /* Rules is headed by the puzzle's title and author. The size buttons end the last line, on one of their own where it is full. */
 .ui-card-rules .ui-head { height: auto; min-height: var(--ui-side-head-height); }
@@ -446,7 +452,7 @@ wa-tooltip kbd { margin-left: 4px; }
 /* Inside the button: the chip clips what is drawn past its edge. */
 .ui-chip button:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: -3px; }
 
-.ui-timer { font: 600 calc(var(--ui-text-m) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-head-ink); flex: none; min-width: 4.4em; text-align: center; }
+.ui-timer { font: 600 calc(var(--ui-text-m) * var(--ui-text-scale)) var(--ui-font); font-variant-numeric: tabular-nums; color: var(--ui-head-ink); flex: none; }
 .ui-timer.is-paused { color: var(--ui-timer-dim); }
 .ui-timer.is-solved { color: oklch(0.48 0.13 150); }
 .ui-dark .ui-timer.is-solved { color: oklch(0.8058 0.1363 149.46); }

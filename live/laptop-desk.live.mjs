@@ -83,7 +83,7 @@ describe('the header and corner buttons on a laptop screen', () => {
     await controlButton(page, 'Try').click()
     await controlButton(page, 'Try').click()
     await page.mouse.move(0, 0)
-    const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-board-middle, .ui-trial) wa-button:visible')
+    const buttons = page.locator(':is(.ui-corner, .ui-board-left, .ui-trial) wa-button:visible')
     const names = await buttons.evaluateAll((hosts) => hosts.map((host) => host.querySelector('.ui-sr-only')?.textContent ?? host.textContent.trim()))
     assert.equal(names.length, await buttons.count(), 'every button of the header, the corner and the strip has a name')
     assert.deepEqual(names.sort(), Object.keys(want).sort(), 'every one of them is listed here')
@@ -195,12 +195,22 @@ describe('the desk on a laptop screen', () => {
     const text = label.locator('.ui-tool-text')
     await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'surface')))
     const oneLine = (await label.boundingBox()).height
-    await page.evaluate(() => engine.setTool(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex')))
-    await page.setViewportSize({ width: 970, height: 720 })
-    await deskSettled(page)
+    const longest = await page.evaluate(() => {
+      const length = (tool) => toolGuide.nameParts(tool).name.length
+      const tool = engine.listTools().filter((t) => t.mode === 'combi').reduce((a, b) => (length(b) > length(a) ? b : a))
+      engine.setTool(tool)
+      return toolGuide.chipLabel(tool)
+    })
+    // The name gets the room the left group leaves, so the width that cuts it follows the fonts: narrow the window until one does.
+    const isCut = () => text.evaluate((node) => node.scrollWidth > node.clientWidth)
+    for (let width = 970; width >= 850 && !(await isCut()); width -= 10) {
+      await page.setViewportSize({ width, height: 720 })
+      await deskSettled(page)
+    }
+    assert.equal(await isCut(), true, 'the label is cut short')
+    assert.equal(await text.evaluate((node) => getComputedStyle(node).textOverflow), 'ellipsis', 'with an ellipsis')
     assert.equal((await label.boundingBox()).height, oneLine, 'the label stays one line')
-    assert.equal(await text.evaluate((node) => node.scrollWidth > node.clientWidth), true, 'and is cut short')
-    assert.equal(await label.getAttribute('title'), await page.evaluate(() => toolGuide.chipLabel(engine.listTools().find((tool) => tool.mode === 'combi' && tool.submode === 'linex'))), 'its whole name is its tooltip')
+    assert.equal(await label.getAttribute('title'), longest, 'its whole name is its tooltip')
     await page.setViewportSize({ width: 750, height: 720 })
     const read = await deskSettled(page)
     assert.equal(read.cards.Board.w <= BOARD_MIN_PX + SLACK_PX, true, `the Board card is ${read.cards.Board.w}px wide`)

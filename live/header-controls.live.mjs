@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
   controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
-  openCardsMenu, openMore, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, useBrowser, viewIsOpen, waitForDesk
+  openCardsMenu, openMore, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, shadeManyInPage, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
 import { assertNear, dragColumnBar, FAR_PX, outside, overlapping, readHeaderInPage, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
@@ -39,7 +39,7 @@ describe('the page\'s controls', () => {
   async function placesOf (page) {
     const controls = (await page.evaluate(readHeaderInPage)).sort((a, b) => a.x - b.x)
     const inside = (part) => controls.filter((control) => control.part === part).map(({ name }) => name)
-    return { topLeft: inside('corner-left'), boardLeft: inside('board-left'), boardMiddle: inside('board-middle'), boardRight: inside('board-right'), topRight: inside('corner-right') }
+    return { topLeft: inside('corner-left'), boardLeft: inside('board-left'), boardRight: inside('board-right'), topRight: inside('corner-right') }
   }
 
   const divider = (page) => page.locator('.ui-board-left > .ui-head-divider')
@@ -51,12 +51,11 @@ describe('the page\'s controls', () => {
     const page = await openSolve()
     assert.deepEqual(await placesOf(page), {
       topLeft: [],
-      boardLeft: ['Undo', 'Redo', 'Try'],
-      boardMiddle: ['clock', 'Pause'],
+      boardLeft: ['Undo', 'Redo', 'Try', 'clock', 'Pause'],
       boardRight: ['ZSurface', 'View'],
       topRight: ['Cards', 'Help', 'Settings', 'More']
     })
-    assert.equal(await divider(page).isVisible(), true)
+    assert.equal(await divider(page).count(), 2)
     assert.deepEqual(await viewControls(page), ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates'])
     await openMore(page)
     const menu = page.locator('.ui-more')
@@ -70,7 +69,6 @@ describe('the page\'s controls', () => {
     assert.deepEqual(await placesOf(page), {
       topLeft: ['Puzzle', 'Grid'],
       boardLeft: ['Undo', 'Redo', 'ProblemSolution'],
-      boardMiddle: [],
       boardRight: ['Surface', 'View'],
       topRight: ['Test solve', 'Share', 'Cards', 'Help', 'Settings']
     })
@@ -96,6 +94,35 @@ describe('the page\'s controls', () => {
     assert.deepEqual([overlapping(read), outside(read)], [[], []], when)
   }
 
+  async function assertPickPromptFits (page) {
+    await openView(page)
+    await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
+    await page.getByRole('button', { name: 'Pick', exact: true }).click()
+    const prompt = page.locator('.ui-pick-line')
+    await prompt.waitFor()
+    await assertHeaderFits(page, 'the pick prompt')
+    // The open View menu hangs from this button, and the focus goes back to it.
+    assert.equal(await controlButton(page, 'View').isVisible(), true, 'View stays on show')
+    assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight), true, 'the prompt is whole')
+    const line = await prompt.boundingBox()
+    const others = (await page.evaluate(readHeaderInPage)).filter(({ name }) => !name.includes('Escape'))
+    assert.deepEqual(overlapping([...others, { name: 'the prompt', x: line.x, y: line.y, w: line.width, h: line.height }]), [], 'the prompt covers no control')
+  }
+
+  // The switch's halves, and the header's height, in the text scale's units.
+  const switchInPage = () => {
+    const scale = Number(getComputedStyle(document.querySelector('.ui-root')).getPropertyValue('--ui-text-scale'))
+    const halves = [...document.querySelectorAll('.ui-layer')].map((node) => node.getBoundingClientRect())
+    return { heights: halves.map((r) => r.height / scale), widths: halves.map((r) => r.width), head: document.querySelector('.ui-card-board > .ui-head').getBoundingClientRect().height - Math.round(28 * scale) }
+  }
+
+  async function assertSwitchTargets (page) {
+    const { heights, widths, head } = await steady(page, switchInPage)
+    assert.equal(heights.length, 2)
+    assert.ok(Math.min(...heights) >= 24 - SLACK_PX / 2 && Math.min(...widths) >= 24, JSON.stringify({ heights, widths }))
+    assert.equal(head, 0, 'the header is no taller')
+  }
+
   for (const [name, open] of Object.entries(PAGES)) {
     for (const viewport of [NARROW, LAPTOP, WIDE, LARGEST]) {
       it(`clear one another on the ${name} at ${viewport.width}x${viewport.height}, with the longest tool name, an hour on the clock and the pick prompt`, async () => {
@@ -103,16 +130,8 @@ describe('the page\'s controls', () => {
         await flipSettingsSwitch(page, 'Show board coordinates')
         await page.evaluate(fillHeaderInPage)
         await assertHeaderFits(page, 'the longest tool name')
-        await openView(page)
-        await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-        await page.getByRole('button', { name: 'Pick', exact: true }).click()
-        const prompt = page.locator('.ui-pick-line')
-        await prompt.waitFor()
-        await assertHeaderFits(page, 'the pick prompt')
-        assert.equal(await prompt.evaluate((node) => node.scrollWidth <= node.clientWidth), true, 'the prompt is whole')
-        const line = await prompt.boundingBox()
-        const others = (await page.evaluate(readHeaderInPage)).filter(({ name: control }) => !control.includes('Escape'))
-        assert.deepEqual(overlapping([...others, { name: 'the prompt', x: line.x, y: line.y, w: line.width, h: line.height }]), [], 'the prompt covers no control')
+        if (name === 'Setter page') await assertSwitchTargets(page)
+        await assertPickPromptFits(page)
       })
     }
   }
@@ -126,34 +145,100 @@ describe('the page\'s controls', () => {
     })
   }
 
-  it('keep Undo, Redo, Try, the clock, Pause and View clear of one another in a Board dragged to its least width', async () => {
-    const page = await openSolve()
-    await dragColumnBar(page, 'right', -FAR_PX)
-    await page.evaluate(fillHeaderInPage)
-    assert.deepEqual(await placesOf(page), { topLeft: [], boardLeft: ['Undo', 'Redo', 'Try'], boardMiddle: ['clock', 'Pause'], boardRight: ['View'], topRight: ['Cards', 'Help', 'Settings', 'More'] })
-    await assertHeaderFits(page, 'the least width')
-  })
-
-  it('keep the clock still as the tool changes, in the middle of a wide Board and left of it on a narrow one', async () => {
-    const page = await openSolve({ viewport: WIDE })
-    const middle = () => page.evaluate(() => {
-      const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return (r.left + r.right) / 2 }
-      return { clock: box('.ui-board-middle'), head: box('.ui-card-board > .ui-head') }
+  for (const [name, open, left] of [['solve page', openSolve, ['Undo', 'Redo', 'Try', 'clock', 'Pause']], ['Setter page', openSetter, ['Undo', 'Redo', 'ProblemSolution']]]) {
+    it(`keep the header's controls and the pick prompt clear of one another in a Board dragged to its least width on the ${name}, each a 24px target`, async () => {
+      const page = await open()
+      await flipSettingsSwitch(page, 'Show board coordinates')
+      await dragColumnBar(page, 'right', -FAR_PX)
+      if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
+      await page.evaluate(fillHeaderInPage)
+      assert.deepEqual((await placesOf(page)).boardLeft, left)
+      assert.deepEqual((await placesOf(page)).boardRight, ['View'])
+      await assertHeaderFits(page, 'the least width')
+      const small = (await page.evaluate(readHeaderInPage)).filter(({ name: control, part, w, h }) => part.startsWith('board') && control !== 'clock' && (w < 24 - SLACK_PX || h < 24 - SLACK_PX))
+      assert.deepEqual(small, [])
+      if (name === 'Setter page') await assertSwitchTargets(page)
+      await assertPickPromptFits(page)
     })
-    const wide = await middle()
-    assertNear(wide.clock, wide.head, 'the clock\'s middle')
+  }
+
+  // The space between each pair of neighbours in the Board header, left to right, measured between what is drawn: an icon, a word, a
+  // digit, a divider or the layer switch's border.
+  const drawnGapsInPage = () => {
+    const textBox = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect() }
+    const drawn = (node) => {
+      if (node.matches('.ui-head-divider, .ui-layer-switch, .ui-tool-name')) return node.getBoundingClientRect()
+      const icon = node.querySelector('svg')
+      return icon ? icon.getBoundingClientRect() : textBox(node)
+    }
+    const head = document.querySelector('.ui-card-board > .ui-head')
+    const nodes = [...head.querySelectorAll('.ui-board-left > *, .ui-tool-name, .ui-view > wa-button')].filter((node) => node.getBoundingClientRect().width > 0 && !node.matches('wa-tooltip'))
+    const boxes = nodes.map((node) => ({ isLeft: node.closest('.ui-board-left') !== null, ...drawn(node).toJSON() }))
+    const gaps = boxes.slice(1).map((box, i) => ({ gap: box.x - (boxes[i].x + boxes[i].width), between: boxes[i].isLeft && !box.isLeft }))
+    const dividers = nodes.flatMap((node, i) => node.matches('.ui-head-divider') ? [[gaps[i - 1].gap, gaps[i].gap]] : [])
+    return { inside: gaps.filter((gap) => !gap.between).map((gap) => gap.gap), between: gaps.find((gap) => gap.between).gap, dividers }
+  }
+
+  for (const [name, open] of Object.entries(PAGES)) {
+    for (const viewport of [NARROW, LAPTOP, WIDE]) {
+      it(`space each group more tightly than the groups, evenly round each divider, on the ${name} at ${viewport.width}x${viewport.height}`, async () => {
+        const page = await open({ viewport })
+        await page.evaluate(fillHeaderInPage)
+        await steady(page, readHeaderInPage)
+        const { inside, between, dividers } = await page.evaluate(drawnGapsInPage)
+        const read = JSON.stringify({ inside, between, dividers })
+        assert.ok(Math.max(...inside) < between - SLACK_PX, read)
+        assert.equal(dividers.length, name === 'solve page' ? 2 : 1)
+        for (const [before, after] of dividers) {
+          assert.ok(Math.abs(before - after) <= 2 && Math.min(before, after) >= 12 && Math.max(before, after) <= 18, read)
+        }
+      })
+    }
+  }
+
+  for (const [name, open] of Object.entries(PAGES)) {
+    it(`keep each group tighter than the groups in a Board dragged to its least width on the ${name}`, async () => {
+      const page = await open()
+      await dragColumnBar(page, 'right', -FAR_PX)
+      if (name === 'Setter page') await dragColumnBar(page, 'left', FAR_PX)
+      await page.evaluate(fillHeaderInPage)
+      await steady(page, readHeaderInPage)
+      const { inside, between } = await page.evaluate(drawnGapsInPage)
+      // A button's icon has up to 1.5px of its box clear on each side, which the drawn gap between two icons adds.
+      assert.ok(between - Math.max(...inside) > 3, JSON.stringify({ inside, between }))
+    })
+  }
+
+  it('move nothing on the left as the tool, the clock\'s digits or the solved tick change', async () => {
+    const page = await openSolve({ viewport: WIDE })
+    // Everything of the left group up to the clock, and the clock's own left edge.
+    const left = async () => (await steady(page, readHeaderInPage)).filter(({ part }) => part === 'board-left')
+      .filter(({ name }) => name !== 'Pause').map(({ name, x, w }) => ({ name, x, w: name === 'clock' ? 0 : w }))
+    const before = await left()
     await page.evaluate(fillHeaderInPage)
-    assert.deepEqual(await middle(), wide, 'a long tool name moves nothing')
-    await page.setViewportSize(LAPTOP)
-    await steady(page, readHeaderInPage)
-    const narrow = await middle()
-    assert.ok(narrow.clock < narrow.head - SLACK_PX, `left of the middle: ${JSON.stringify(narrow)}`)
+    assert.deepEqual(await left(), before, 'a long tool name and an hour on the clock')
+    await page.locator('.ui-timer').evaluate((node) => { node.textContent = '\u2713 3:00:55' })
+    assert.deepEqual(await left(), before, 'the solved tick')
   })
 
   const focusedName = (page) => page.evaluate(() => {
     const node = document.activeElement
     return node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim()
   })
+
+  for (const [name, open, rest] of [['solve page', openSolve, ['Redo', 'Try', 'Pause', 'View']], ['Setter page', openSetter, ['Redo', 'Problem', 'View']]]) {
+    it(`take the focus by Tab in the order drawn on the ${name}`, async () => {
+      const page = await open()
+      // Undo and Redo both enabled, so both take the focus.
+      await page.evaluate(shadeManyInPage, 2)
+      await page.evaluate(() => engine.undo())
+      await controlButton(page, 'Undo').focus()
+      for (const next of rest) {
+        await page.keyboard.press('Tab')
+        assert.equal(await focusedName(page), next)
+      }
+    })
+  }
 
   it('open View by keyboard, keep it open while − and + are pressed, move in it by the arrows, and close it with one Escape', async () => {
     const page = await openSolve()
