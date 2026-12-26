@@ -75,7 +75,8 @@ const SavedPuzzles = (function () {
 
   const removeThumbnail = (id) => removeThumbnailAt(SAVED_THUMB_KEY(id))
 
-  // The id of the puzzle being deleted, which is still the open one until its delete is stored.
+  // The id of the puzzle being deleted. The open one keeps its id until the delete is stored, and an edit made meanwhile must not give it a
+  // thumbnail again.
   let removingId = null
   function thumbnailLater () {
     const id = currentId

@@ -3,7 +3,7 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, THUMBNAIL_PAUSE_MS, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress } from './page.mjs'
+import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -217,8 +217,6 @@ describe('the Unsolved puzzles list on the Paste page', () => {
 })
 
 describe('a solve\'s thumbnail', () => {
-  const made = (page) => page.evaluate(() => window.thumbnailsMade)
-  const pause = (page) => page.evaluate(() => THUMBNAIL_PAUSE_MS)
   const storedThumb = (page) => page.evaluate(() => localforage.getItem(UNSOLVED_THUMB_KEY(PenpaProgress.getHash(pu.url))))
   const undoSteps = async (page) => (await storedSolveProgress(page))?.history.pu_a.command_undo.length
 
@@ -253,6 +251,23 @@ describe('a solve\'s thumbnail', () => {
     await page.reload()
     await waitForDesk(page)
     await settleTo(() => storedThumb(page), want)
+  })
+
+  it('is current after hiding the page right after an edit', async (t) => {
+    const page = await openHeld(t)
+    await page.evaluate(shadeInPage, DIGIT_CELL)
+    const want = await page.evaluate(() => boardThumbnail())
+    assert.notEqual(await storedThumb(page), want, 'the edit shows in a thumbnail')
+    await setPageHidden(page, true)
+    await settleTo(() => storedThumb(page), want)
+  })
+
+  it('is not made for a puzzle seen solved as the page is left', async (t) => {
+    const page = await openHeld(t)
+    await typeDigit(page, ANSWER_CELL, '2')
+    await settleTo(() => page.evaluate(() => localStorage.getItem(solvedMarkKey(engine.getOriginalPuzzleId())) !== null), true, 'the puzzle is seen solved')
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')))
+    assert.equal(await made(page), 0)
   })
 
   it('is not stored for a puzzle whose progress was cleared while it waited', async (t) => {

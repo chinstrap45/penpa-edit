@@ -4,7 +4,7 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, THUMBNAIL_PAUSE_MS, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage } from './page.mjs'
+import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
@@ -572,8 +572,6 @@ describe('the Setter page\'s thumbnail', () => {
     await page.evaluate(countThumbnailsInPage)
     return { page, id, base }
   }
-  const made = (page) => page.evaluate(() => window.thumbnailsMade)
-  const pause = (page) => page.evaluate(() => THUMBNAIL_PAUSE_MS)
   const undoSteps = async (page, id) => (await savedDataOf(page, id)).history.pu_q.command_undo.length
 
   it('is made once for a run of edits, after they stop, while each edit is saved', async (t) => {
@@ -596,6 +594,38 @@ describe('the Setter page\'s thumbnail', () => {
     assert.notEqual(want, before, 'the edit shows in a thumbnail')
     await reopen(page, base)
     await settleTo(() => savedThumbOf(page, id), want)
+  })
+
+  // Shades `cell` and returns what its thumbnail shows, which the one stored does not yet.
+  async function shadeUnmade (page, id, cell) {
+    await page.evaluate(shadeInPage, cell)
+    const want = await page.evaluate(() => boardThumbnail())
+    assert.notEqual(want, await savedThumbOf(page, id), 'the edit shows in a thumbnail')
+    return want
+  }
+
+  it('is current after hiding the page right after an edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    await setPageHidden(page, true)
+    await settleTo(() => savedThumbOf(page, id), want)
+  })
+
+  it('is current when the list reads it right after an edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    assert.equal(await page.evaluate((puzzle) => engine.savedPuzzles.thumbnail(puzzle), id), want)
+  })
+
+  it('is current when a delete is undone, and follows the next edit', async (t) => {
+    const { page, id } = await openHeld(t)
+    const want = await shadeUnmade(page, id, 12)
+    await page.evaluate(async (puzzle) => { window.putBack = await engine.savedPuzzles.remove(puzzle) }, id)
+    await page.evaluate(() => window.putBack())
+    assert.equal(await savedThumbOf(page, id), want)
+    const next = await shadeUnmade(page, id, 13)
+    await page.clock.runFor(await pause(page))
+    await settleTo(() => savedThumbOf(page, id), next)
   })
 
   // Holds the writes to `key` until `window.release` is resolved.

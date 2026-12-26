@@ -267,8 +267,8 @@ const THUMBNAIL_PAUSE_MS = 1000
 let waitingThumbnail = null
 let thumbnailWritten = Promise.resolve()
 
-// `stillOpen()` says, when it is made, whether the board drawn is still the puzzle of `key`.
-function keepThumbnailLater (key, stillOpen = () => true) {
+// `stillOpen()` says, when it is made, whether `key` is still to get one of the board drawn.
+function keepThumbnailLater (key, stillOpen) {
   clearTimeout(waitingThumbnail?.timer)
   waitingThumbnail = { key, stillOpen, timer: setTimeout(keepThumbnailNow, THUMBNAIL_PAUSE_MS) }
 }
@@ -335,7 +335,11 @@ const UnsolvedPuzzles = (function () {
   }
 
   return {
-    thumbnailLater: (hash) => keepThumbnailLater(UNSOLVED_THUMB_KEY(hash)),
+    // None for a puzzle seen solved by the time it is made: a closing page never gets to the save that would remove it.
+    thumbnailLater (hash) {
+      const puzzleId = engine.getOriginalPuzzleId()
+      keepThumbnailLater(UNSOLVED_THUMB_KEY(hash), () => !isSolved(puzzleId))
+    },
 
     // Keeps the open puzzle as the newest entry; a puzzle seen solved is left out.
     keep (hash) {
@@ -404,7 +408,7 @@ const UnsolvedPuzzles = (function () {
 // Whether this page keeps progress at all.
 const progressWanted = () => Boolean(pu.url && UserSettings.save_current_puzzle && pu.mmode === 'solve' && !pu.replay)
 
-// Resolves false, writing nothing, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
+// Resolves false, saving no progress, when Penpa+ would not save it. index.html and the Setter page keep Penpa+'s entry: PenpaProgress.save
 // does not wait for its write, so this repeats its conditions and its stored text and awaits the write.
 // MVP gap: a second copy of PenpaProgress.save's conditions, until the engine API owns saving.
 async function saveProgressNow () {
@@ -454,7 +458,7 @@ function saveProgressOnLeave () {
 }
 
 function onLeave (act) {
-  window.addEventListener('beforeunload', () => { act() })
+  window.addEventListener('beforeunload', act)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       act()

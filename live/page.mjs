@@ -896,8 +896,12 @@ export function shadeManyInPage (count) {
 // Stops the page's timers, which then run only as far as `page.clock.runFor` takes them.
 export async function holdClock (page) {
   await page.clock.install()
+  // `pauseAt` takes only a time the clock has not reached yet.
   await page.clock.pauseAt(Date.now() + 1000)
 }
+
+export const thumbnailsMade = (page) => page.evaluate(() => window.thumbnailsMade)
+export const thumbnailPause = (page) => page.evaluate(() => THUMBNAIL_PAUSE_MS)
 
 // In a page: from here, counts the thumbnails made in `window.thumbnailsMade`.
 export function countThumbnailsInPage () {
