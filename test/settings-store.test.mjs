@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { newBoardSolveLink, openSolvePage, useBrowser } from '../live/page.mjs'
 import { deletePreset, savePreset } from '../live/pin-card.mjs'
+import { loadScripts, memoryStorage } from './ui-sandbox.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']
@@ -76,6 +77,45 @@ describe('the cookies Penpa+ kept its settings in', () => {
     const { expired, script } = run(() => { if (++writes > 1) throw new Error('quota') })
     assert.throws(script, /quota/)
     assert.deepEqual(expired, [])
+  })
+})
+
+describe('a store from a newer version of the page', () => {
+  const KEY = 'chinstrap-settings'
+  const NEWER = '{"version":2,"later":{"theme":"dark"}}'
+  // One page's load of the store script over `storage`, with a Penpa+ cookie present.
+  function load (storage = memoryStorage({ [KEY]: NEWER })) {
+    const cookies = []
+    const document = {
+      get cookie () { return 'secondcolor=3' },
+      set cookie (text) { cookies.push(text) }
+    }
+    const { sandbox, warnings } = loadScripts(['js/settings_store.js'], { localStorage: storage, document })
+    return { store: sandbox.settingsStore, storage, warnings, cookies }
+  }
+
+  it('is left as it is, its Penpa+ cookies too, with one warning', () => {
+    const { store, storage, warnings, cookies } = load()
+    assert.equal(store.get('secondcolor'), undefined, 'the defaults')
+    store.set('theme', 'dark')
+    store.write(store.read())
+    assert.equal(storage.getItem(KEY), NEWER)
+    assert.deepEqual(cookies, [])
+    assert.equal(warnings.length, 1)
+  })
+
+  it('is left as it is by a page that was open before it was saved', () => {
+    const { store, storage } = load(memoryStorage())
+    storage.setItem(KEY, NEWER)
+    store.set('theme', 'dark')
+    assert.equal(storage.getItem(KEY), NEWER)
+  })
+
+  it('keeps a choice until the page reloads', () => {
+    const { store, storage } = load()
+    store.set('theme', 'dark')
+    assert.equal(store.get('theme'), 'dark')
+    assert.equal(load(storage).store.get('theme'), undefined)
   })
 })
 

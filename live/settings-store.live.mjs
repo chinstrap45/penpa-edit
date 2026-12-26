@@ -2,6 +2,7 @@
 // data keys left as they are.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { moveCard } from './desk-layout.mjs'
 import { AKARI_SOLVE, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, savedSetting, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
@@ -130,7 +131,7 @@ describe('the settings store (#826)', () => {
     await context.close()
   })
 
-  for (const [what, raw] of [['text that does not parse', '{"version":1,'], ['another shape', '[1]'], ['no settings object', '{"version":1}'], ['a newer version', '{"version":99,"settings":{"theme":"dark"}}']]) {
+  for (const [what, raw] of [['text that does not parse', '{"version":1,'], ['another shape', '[1]'], ['no settings object', '{"version":1}']]) {
     it(`opens a store holding ${what} at the defaults, and replaces it with one it reads`, async () => {
       const { context, page, errors } = await open({ [SETTINGS_KEY]: raw })
       assert.equal(await isDark(page), false)
@@ -141,6 +142,32 @@ describe('the settings store (#826)', () => {
       await context.close()
     })
   }
+
+  it('leaves a store from a newer version, and a Penpa+ cookie, as they are on both pages (#1004)', async () => {
+    const newer = '{"version":2,"settings":{"theme":"dark"}}'
+    const { context, page, errors } = await openSolvePage(browser(), AKARI_SOLVE, {
+      served: true, look: 'new', storage: { [SETTINGS_KEY]: newer }, cookies: [{ name: 'secondcolor', value: '3', url: PENPA_ORIGIN }]
+    })
+    const warnings = []
+    page.on('console', (message) => { if (message.type() === 'warning' && message.text().startsWith(SETTINGS_KEY)) warnings.push(message.text()) })
+    for (const address of [`${PENPA_ORIGIN}/solve.html${AKARI_SOLVE}`, `${PENPA_ORIGIN}/edit.html`]) {
+      warnings.length = 0
+      await page.goto('about:blank')
+      await page.goto(address)
+      await waitForDesk(page)
+      await page.waitForFunction(() => !document.querySelector('.ui-welcome'))
+      assert.equal(await isDark(page), false, `${address}: the defaults`)
+      await page.evaluate(() => { engine.setTheme('dark'); engine.setSetting('secondcolor', 3) })
+      await moveCard(page, 'Pinned', 'above', 'Mouse')
+      assert.equal(await isDark(page), true, `${address}: the choice holds on the page`)
+      assert.notEqual(await savedSetting(page, 'layout'), null, `${address}: the moved card is held`)
+      assert.equal((await entries(page))[SETTINGS_KEY], newer, address)
+      assert.equal(warnings.length, 1, `${address}: ${warnings.join('\n')}`)
+    }
+    assert.deepEqual((await context.cookies()).map(({ name, value }) => [name, value]), [['secondcolor', '3']])
+    assert.deepEqual(errors, [])
+    await context.close()
+  })
 
   it('is one store for the Solve page and the Setter page', async () => {
     const { context, page } = await open({})
