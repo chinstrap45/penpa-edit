@@ -33,8 +33,8 @@ const HISTORY_CHUNK = 64
 const HISTORY_CHUNK_PREFIX = 'chinstrap-history-v1:'
 const HistoryStore = (function () {
   // Per key, what this page's last head (or the one it read) holds: `{ writer, sweep, stacks: { name: { entries, blocks } } }`, a block
-  // being `{ id, stored }`. A head's `writer` is its own, the page's id and a count, and localStorage names the last head asked for. When
-  // that is not the one this page knows, another page may have removed blocks it names, so it writes all anew.
+  // being `{ id, stored }`. A head's `writer` is the page's id and a count of the histories it saved, and localStorage names the last
+  // head asked for. When that is not the one this page knows, another page may have removed blocks it names, so it writes all anew.
   const PAGE = crypto.randomUUID()
   let heads = 0
   const known = new Map()
@@ -58,9 +58,9 @@ const HistoryStore = (function () {
     async write (key, stackNames, linkOf) {
       const was = known.get(key)
       const own = was !== undefined && localStorage.getItem(writerKey(key)) === was.writer
-      const writer = `${PAGE}/${++heads}`
-      const next = { link: linkOf(), stacks: {}, writer }
-      const state = { writer, sweep: false, stacks: {} }
+      const next = { link: linkOf(), stacks: {} }
+      const state = { sweep: false, stacks: {} }
+      let changed = false
       const dead = []
       const fresh = []
       for (const layer of HISTORY_LAYERS) {
@@ -72,6 +72,7 @@ const HistoryStore = (function () {
           while (same < entries.length && entries[same] === before.entries[same]) {
             same++
           }
+          changed ||= same < entries.length || same < before.entries.length
           const blocks = before.blocks.slice(0, Math.floor(same / HISTORY_CHUNK))
           dead.push(...before.blocks.slice(blocks.length))
           const unstored = blocks.findIndex((block) => !block?.stored)
@@ -88,10 +89,12 @@ const HistoryStore = (function () {
       }
       // A page that read this head, or lost it to another, has not seen every block the key holds.
       const sweep = !own || was.sweep
+      // An unchanged history keeps its writer: a save made as the page leaves may be cut off, and the name must still match the head.
+      next.writer = state.writer = sweep || changed ? `${PAGE}/${++heads}` : was.writer
       known.set(key, state)
       // Without the name the next save takes the head for another page's and writes it all anew. An older head's name must not stay.
       try {
-        localStorage.setItem(writerKey(key), writer)
+        localStorage.setItem(writerKey(key), state.writer)
       } catch (err) {
         localStorage.removeItem(writerKey(key))
         console.warn('the history writer could not be kept:', err)
