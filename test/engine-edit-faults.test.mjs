@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
 
-/* global pu */
+/* global pu, cell, drag, multicolor */
 
 // Runs in the engine: a number, shape and colour helpers over board coordinates (x, y), and the Move tool's own drag.
 function defineHelpers () {
