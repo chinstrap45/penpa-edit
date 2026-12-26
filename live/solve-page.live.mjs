@@ -124,6 +124,25 @@ describe('the engine', () => {
     assert.equal(sizes.fits, true)
     assert.ok(Number.isInteger(sizes.fitted) && sizes.fitted >= 12 && sizes.fitted <= sizes.max)
   })
+  // The engine's New grid draws at Penpa+'s cell size and then puts the setting back, so the two differ until the reload.
+  it('fits a board drawn at another size than the setting in a handful of redraws, to the same cell size', async () => {
+    const fit = await opened.page.evaluate(async () => {
+      await engine.ready
+      engine.setCellSize(20)
+      const expected = engine.fitBoard(300, 300)
+      engine.setCellSize(20)
+      UserSettings._displaysize = 200
+      const redraw = window.redraw_grid
+      let redraws = 0
+      window.redraw_grid = () => { redraws++; redraw() }
+      const px = engine.fitBoard(300, 300)
+      window.redraw_grid = redraw
+      return { expected, px, redraws }
+    })
+    assert.equal(fit.px, fit.expected)
+    assert.ok(fit.redraws <= 5, `a fit takes a handful of redraws, not ${fit.redraws}`)
+  })
+
   it('reports the tool, the cell size and whether the board is solved in getState', async () => {
     const state = await opened.page.evaluate(async () => {
       await engine.ready
