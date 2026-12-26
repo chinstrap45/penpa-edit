@@ -1,7 +1,8 @@
-// index.html is no page of the fork's (ADR 0001 § Penpa+'s page and links). On a desktop-sized screen it forwards a solve link, a solve's
+// index.html is no page of the fork's (ADR 0001 § Penpa+'s page and links). On a screen that is not touch-first it forwards a solve link, a solve's
 // Clone or no link to solve.html and an edit link to edit.html, with the same query or `#` data, by `location.replace` so Back does not
 // return to it; solve.html sends an edit link on to edit.html. A link carrying the Penpa+ button's mark goes to upstream's site, as every
-// link does on a phone-sized screen (the fork's own page too), with no link to upstream's front page. A link with no `m` is an edit link,
+// link does on a touch-first screen (`pointer: coarse`: a phone or tablet), from the fork's own pages too, with no link to upstream's front page.
+// A window's width alone forwards nothing (#1003). A link with no `m` is an edit link,
 // as Penpa+ opens it in Edit mode. Served over one origin, as Pages serves the pages, with the forward kept (`forward: true`); the board is
 // compared by its givens, read the same way on both pages.
 import assert from 'node:assert/strict'
@@ -12,7 +13,10 @@ import { editLinkOfNewBoard, NO_M_LINK, shadingInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
-const PHONE_SIZE = { viewport: { width: 390, height: 844 } }
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true }
+const TABLET = { viewport: { width: 1024, height: 1366 }, hasTouch: true }
+// Half of a 1366 px laptop screen, with a mouse.
+const NARROW_WINDOW = { viewport: { width: 683, height: 700 } }
 
 const givens = (page) => page.evaluate(() => JSON.parse(JSON.stringify(pu.pu_q.number)))
 const pathOf = (page) => new URL(page.url()).pathname
@@ -30,6 +34,17 @@ async function openFork (path, data, contextOptions = DESK_SIZE) {
 }
 
 const openIndex = (data, contextOptions) => openFork('index.html', data, contextOptions)
+
+async function assertTouchFirstForwards (t, link, forkPage) {
+  for (const [screen, options] of [['phone', PHONE], ['tablet', TABLET]]) {
+    for (const path of ['index.html', forkPage]) {
+      const { context, page } = await openFork(path, link, options)
+      t.after(() => context.close())
+      await settleTo(() => withoutData(page), UPSTREAM, `${screen}, ${path}`)
+      assert.equal(dataOf(page), `${link}&${PENPA_MARK}`, `${screen}, ${path}: the link's data and the mark`)
+    }
+  }
+}
 
 const withoutData = (page) => page.url().split(/[?#]/)[0]
 
@@ -67,19 +82,13 @@ describe('a solve link opened on index.html', () => {
     assert.equal(page.url(), 'about:blank', 'Back goes to the page before the link')
   })
 
-  it('goes to upstream\'s site with the link unchanged and the mark on a phone-sized screen, on index.html and on the fork\'s own pages', async (t) => {
-    for (const path of ['index.html', 'solve.html']) {
-      const { context, page } = await openFork(path, hashLink, PHONE_SIZE)
-      t.after(() => context.close())
-      await settleTo(() => withoutData(page), UPSTREAM, path)
-      assert.equal(dataOf(page), `${hashLink}&${PENPA_MARK}`, `${path}: the link's data and the mark`)
-    }
-  })
+  it('goes to upstream\'s site with the link unchanged and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', (t) => assertTouchFirstForwards(t, hashLink, 'solve.html'))
 
-  it('goes to upstream\'s site on a touch screen, whatever its width', async (t) => {
-    const { context, page } = await openIndex(hashLink, { ...DESK_SIZE, hasTouch: true })
+  it('stays on solve.html in a narrow window with a mouse', async (t) => {
+    const { context, page } = await openFork('solve.html', hashLink, NARROW_WINDOW)
     t.after(() => context.close())
-    await settleTo(() => withoutData(page), UPSTREAM, 'a touch screen')
+    await waitForDesk(page)
+    assert.equal(pathOf(page), '/solve.html')
   })
 
   it('goes to upstream\'s site when the Penpa+ button marked it, in either form, with the mark once', async (t) => {
@@ -143,13 +152,13 @@ describe('an edit link opened on index.html', () => {
     })
   }
 
-  it('goes to upstream\'s site with the link and the mark on a phone-sized screen, on index.html and on the Setter page', async (t) => {
-    for (const path of ['index.html', 'edit.html']) {
-      const { context, page } = await openFork(path, editLink, PHONE_SIZE)
-      t.after(() => context.close())
-      await settleTo(() => withoutData(page), UPSTREAM, path)
-      assert.equal(dataOf(page), `${editLink}&${PENPA_MARK}`, `${path}: the link's data and the mark`)
-    }
+  it('goes to upstream\'s site with the link and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', (t) => assertTouchFirstForwards(t, editLink, 'edit.html'))
+
+  it('stays on edit.html in a narrow window with a mouse', async (t) => {
+    const { context, page } = await openFork('edit.html', editLink, NARROW_WINDOW)
+    t.after(() => context.close())
+    await waitForDesk(page)
+    assert.equal(pathOf(page), '/edit.html')
   })
 
   it('goes to upstream\'s site when it carries the Penpa+ mark', async (t) => {
@@ -191,23 +200,37 @@ describe('the site root with no link', () => {
     assert.equal(pathOf(page), '/solve.html')
   })
 
-  it('goes to upstream\'s front page, with no link or mark, on a phone-sized screen', async (t) => {
-    const { context, page } = await openFork('', '', PHONE_SIZE)
+  it('shows the Paste page in a narrow window with a mouse', async (t) => {
+    const { context, page } = await openFork('', '', NARROW_WINDOW)
+    t.after(() => context.close())
+    await page.locator('.ui-paste-page').waitFor()
+    assert.equal(pathOf(page), '/solve.html')
+  })
+
+  it('goes to upstream\'s front page, with no link or mark, on a touch-first screen', async (t) => {
+    const { context, page } = await openFork('', '', PHONE)
     t.after(() => context.close())
     await settleTo(() => page.url(), UPSTREAM, 'the front page')
   })
 })
 
-// The Review page frames solve.html and edit.html at set sizes: a frame's width is no phone, and a page on a disk is no site.
+// The Review page frames solve.html and edit.html: a framed page is left alone, and so is a page on a disk, which is no site.
 describe('a page the phone forward leaves alone', () => {
-  it('is solve.html in a narrow frame of a desktop-sized page', async (t) => {
+  it('is solve.html in a frame on a touch-first screen', async (t) => {
     const hashLink = await makeNumberSolveLink(browser())
-    const { context, page } = await openFork('solve.html', hashLink)
+    // The outer page has no forward of its own, so only the frame's is in question.
+    const host = `${PENPA_ORIGIN}/frame-host.html`
+    const { context, page } = await openPenpa(browser(), '', {
+      served: true,
+      forward: true,
+      contextOptions: TABLET,
+      ready: () => true,
+      url: host,
+      setup: (context) => context.route(host, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }))
+    })
     t.after(() => context.close())
-    await waitForDesk(page)
     const frameAddress = await page.evaluate(async (link) => {
       const frame = document.createElement('iframe')
-      frame.style.width = '390px'
       frame.src = `solve.html${link}`
       document.body.append(frame)
       await new Promise((resolve) => frame.addEventListener('load', resolve))
@@ -217,9 +240,9 @@ describe('a page the phone forward leaves alone', () => {
   })
 
   for (const name of ['index.html', 'solve.html', 'edit.html']) {
-    it(`is ${name} opened from disk at a phone size, marked link or not`, async (t) => {
+    it(`is ${name} opened from disk on a phone, marked link or not`, async (t) => {
       const link = await makeNumberSolveLink(browser())
-      const options = { solve: name === 'solve.html', edit: name === 'edit.html', contextOptions: PHONE_SIZE, ready: () => true }
+      const options = { solve: name === 'solve.html', edit: name === 'edit.html', contextOptions: PHONE, ready: () => true }
       for (const query of [link, `${link}&${PENPA_MARK}`]) {
         const { context, page } = await openPenpa(browser(), query, options)
         t.after(() => context.close())

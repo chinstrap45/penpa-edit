@@ -261,14 +261,14 @@
           return { MARK, param, isMarked, isEditLink, addressOfLink, withMark, upstreamAddress, withoutMark, originOf, withOrigin, puzzleDataOfLink }
         })()
 
-        const isPhoneSized = () => matchMedia('(pointer: coarse)').matches || window.innerWidth < 768
+        const isTouchFirst = () => matchMedia('(pointer: coarse)').matches
 
-        // A phone or tablet leaves for upstream's page with the link unchanged and marked, or for its front page when there is no link.
-        // By location.replace, so Back does not return here. A page opened over file:// stays, and so does one in a frame, whose width is
-        // the frame's (the Review page frames solve.html and edit.html).
+        // A touch-first screen (a phone or tablet, not a narrow desktop window) leaves for upstream's page with the link unchanged and marked, or for its front page when there is no link.
+        // By location.replace, so Back does not return here. A page opened over file:// stays, and so does one in a frame (the Review
+        // page frames solve.html and edit.html).
         // eslint-disable-next-line no-unused-vars -- a global the page's scripts call
         function forwardPhone () {
-          if (location.protocol !== 'file:' && window.self === window.top && isPhoneSized()) {
+          if (location.protocol !== 'file:' && window.self === window.top && isTouchFirst()) {
             location.replace(window.penpaLink.upstreamAddress(location.search + location.hash))
           }
         }

@@ -61,7 +61,7 @@ export function useBrowser () {
 }
 
 // Serves `docs/` at `base`. A page's forward (`forwardSolveLink`, `forwardPhone`: they leave index.html for solve.html or upstream's
-// site, and a phone-sized page for upstream's) is cut out of the page served, so a test opens the page it names whatever its size or
+// site, and a touch-first screen's page for upstream's) is cut out of the page served, so a test opens the page it names whatever its screen or
 // link; `forward: true` keeps it, for the tests of the forward.
 export function serveDocs (context, base, { forward = false } = {}) {
   const prefix = new URL(base).pathname.replace(/\/$/, '')
