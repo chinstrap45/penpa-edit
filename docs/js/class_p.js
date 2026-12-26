@@ -5710,19 +5710,19 @@ class Puzzle {
   re_combi_blwh (num) {
     if ((this.mode.qa === 'pu_q') || (this.mode.qa === 'pu_a' && !this.pu_q.symbol[num])) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
+        })
         this.drawing_mode = 1
       } else if (this[this.mode.qa].symbol[num][0] === 1) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
+        })
         this.drawing_mode = 2
       } else if (this[this.mode.qa].symbol[num][0] === 2) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
         this.drawing_mode = 0
       }
       this.redraw()
@@ -5732,19 +5732,19 @@ class Puzzle {
   re_combi_blwh_downright (num) {
     if ((this.mode.qa === 'pu_q') || (this.mode.qa === 'pu_a' && !this.pu_q.symbol[num])) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
+        })
         this.drawing_mode = 2
       } else if (this[this.mode.qa].symbol[num][0] === 2) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
+        })
         this.drawing_mode = 1
       } else if (this[this.mode.qa].symbol[num][0] === 1) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
         this.drawing_mode = 0
       }
       this.redraw()
@@ -5754,18 +5754,18 @@ class Puzzle {
   re_combi_blwh_move (num) {
     if ((this.mode.qa === 'pu_q') || (this.mode.qa === 'pu_a' && !this.pu_q.symbol[num])) {
       if (this.drawing_mode === 1) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [1, 'circle_M', 2]
+        })
       } else if (this.drawing_mode === 2) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [2, 'circle_M', 2]
+        })
       } else if (this.drawing_mode === 0) {
         if (this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
       }
       this.redraw()
@@ -5789,13 +5789,13 @@ class Puzzle {
       } else {
         return
       }
-      this.record('symbol', this.last)
-      if (this[this.mode.qa].symbol[this.last] && this[this.mode.qa].symbol[this.last][0] === arrowdirection && this[this.mode.qa].symbol[this.last][1] === 'tri') {
-        delete this[this.mode.qa].symbol[this.last]
-      } else {
-        this[this.mode.qa].symbol[this.last] = [arrowdirection, 'tri', 1]
-      }
-      this.record_replay('symbol', this.last)
+      this.editEntry('symbol', this.last, 0, () => {
+        if (this[this.mode.qa].symbol[this.last] && this[this.mode.qa].symbol[this.last][0] === arrowdirection && this[this.mode.qa].symbol[this.last][1] === 'tri') {
+          delete this[this.mode.qa].symbol[this.last]
+        } else {
+          this[this.mode.qa].symbol[this.last] = [arrowdirection, 'tri', 1]
+        }
+      })
       this.drawing_mode = -1
       this.last = -1
       this.redraw()
@@ -5805,13 +5805,13 @@ class Puzzle {
   re_combi_shaka_up (num) {
     if (this.types[0].indexOf(this.point[num].type) !== -1 && this.last === num) {
       if (!this[this.mode.qa].symbol[num] || (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][1] === 'tri')) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [8, 'ox_B', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [8, 'ox_B', 2]
+        })
       } else if (this[this.mode.qa].symbol[num] && this[this.mode.qa].symbol[num][0] === 8) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
       this.redraw()
     }
@@ -6055,19 +6055,19 @@ class Puzzle {
       // 50 - delete last symbol
       if (this.drawing_mode == 56) {
         if (!this[this.mode.qa].symbol[num] && !this[this.mode.qa].line[num]) { // Insert cross
-          this.record('line', num)
-          this[this.mode.qa].line[num] = 98
-          this.record_replay('line', num)
+          this.editEntry('line', num, 0, () => {
+            this[this.mode.qa].line[num] = 98
+          })
         }
       } else if (this.drawing_mode == 50) {
         if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-          this.record('line', num)
-          delete this[this.mode.qa].line[num]
-          this.record_replay('line', num)
+          this.editEntry('line', num, 0, () => {
+            delete this[this.mode.qa].line[num]
+          })
         } else if (this[this.mode.qa].symbol[num]) { // Remove Symbol
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
       }
       this.redraw()
@@ -6091,52 +6091,52 @@ class Puzzle {
 
     if (horizontal) {
       if (!this[this.mode.qa].line[num] && !this[this.mode.qa].symbol[num]) { // Insert cross
-        this.record('line', num)
-        this[this.mode.qa].line[num] = 98
-        this.record_replay('line', num)
+        this.editEntry('line', num, 0, () => {
+          this[this.mode.qa].line[num] = 98
+        })
         this.drawing_mode = 56
       } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.record('line', num)
-        delete this[this.mode.qa].line[num]
-        this.record_replay('line', num)
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = updir
-        this.record_replay('symbol', num)
+        this.editEntry('line', num, 0, () => {
+          delete this[this.mode.qa].line[num]
+        })
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = updir
+        })
         this.drawing_mode = 55
       } else if (this[this.mode.qa].symbol[num][0] === updir[0]) { // symbol in other direction
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = downdir
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = downdir
+        })
         this.drawing_mode = 54
       } else { // Remove symbol
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
         this.drawing_mode = 50
       }
     } else if (vertical) {
       if (!this[this.mode.qa].line[num] && !this[this.mode.qa].symbol[num]) { // Insert cross
-        this.record('line', num)
-        this[this.mode.qa].line[num] = 98
-        this.record_replay('line', num)
+        this.editEntry('line', num, 0, () => {
+          this[this.mode.qa].line[num] = 98
+        })
         this.drawing_mode = 56
       } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.record('line', num)
-        delete this[this.mode.qa].line[num]
-        this.record_replay('line', num)
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = leftdir
-        this.record_replay('symbol', num)
+        this.editEntry('line', num, 0, () => {
+          delete this[this.mode.qa].line[num]
+        })
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = leftdir
+        })
         this.drawing_mode = 53
       } else if (this[this.mode.qa].symbol[num][0] === leftdir[0]) { // Symbol in other direction
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = rightdir
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = rightdir
+        })
         this.drawing_mode = 52
       } else { // Remove symbol
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
         this.drawing_mode = 50
       }
     } else {
@@ -6194,25 +6194,25 @@ class Puzzle {
         }
         if (!this.grid_is_square()) [arrowdir, side] = this.re_combi_linedir_toward_drag(this.last, x - this.lastx, y - this.lasty)
         if (!this[this.mode.qa].line[side] && !this[this.mode.qa].symbol[side]) { // Insert symbol
-          this.record('symbol', side)
-          this[this.mode.qa].symbol[side] = arrowdir
-          this.record_replay('symbol', side)
+          this.editEntry('symbol', side, 0, () => {
+            this[this.mode.qa].symbol[side] = arrowdir
+          })
         } else if (this[this.mode.qa].line[side]) { // If cross, delete cross and insert symbol
-          this.record('line', side)
-          delete this[this.mode.qa].line[side]
-          this.record_replay('line', side)
-          this.record('symbol', side)
-          this[this.mode.qa].symbol[side] = arrowdir
-          this.record_replay('symbol', side)
+          this.editEntry('line', side, 0, () => {
+            delete this[this.mode.qa].line[side]
+          })
+          this.editEntry('symbol', side, 0, () => {
+            this[this.mode.qa].symbol[side] = arrowdir
+          })
         } else if (this[this.mode.qa].symbol[side]) { // If symbol in wrong direction, update symbol
           if (this[this.mode.qa].symbol[side][0] !== arrowdir[0]) {
-            this.record('symbol', side)
-            this[this.mode.qa].symbol[side] = arrowdir
-            this.record_replay('symbol', side)
+            this.editEntry('symbol', side, 0, () => {
+              this[this.mode.qa].symbol[side] = arrowdir
+            })
           } else {
-            this.record('symbol', side)
-            delete this[this.mode.qa].symbol[side]
-            this.record_replay('symbol', side)
+            this.editEntry('symbol', side, 0, () => {
+              delete this[this.mode.qa].symbol[side]
+            })
           }
         }
         this.redraw()
@@ -6419,15 +6419,15 @@ class Puzzle {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
       if (this.drawing_mode === 5 && num != this.last) {
         if (!this[this.mode.qa].surface[num] && !this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
+          })
         }
       } else if (this.drawing_mode === 6 && num != this.last) {
         if (this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
       } else {
         const line_style = this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1]
@@ -6602,15 +6602,15 @@ class Puzzle {
     if (this.drawing_mode != -1 && this.point[num].type === 0) {
       if (this.drawing_mode === 5 && num != this.last) {
         if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
+          })
         }
       } else if (this.drawing_mode === 6 && num != this.last) {
         if (this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
       } else {
         const line_style = 12
@@ -6630,31 +6630,31 @@ class Puzzle {
   re_combi_akari_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
+        })
       } else if (this[this.mode.qa].symbol[num][0] === 3) { // bulb is present then delete and place a dot
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
+        })
       } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
     } else if (!this.loop_counter &&
             (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4)) {
       if (!this[this.mode.qa].line[num]) { // Insert cross
-        this.record('line', num)
-        this[this.mode.qa].line[num] = 98
-        this.record_replay('line', num)
+        this.editEntry('line', num, 0, () => {
+          this[this.mode.qa].line[num] = 98
+        })
       } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.record('line', num)
-        delete this[this.mode.qa].line[num]
-        this.record_replay('line', num)
+        this.editEntry('line', num, 0, () => {
+          delete this[this.mode.qa].line[num]
+        })
       }
     }
     this.drawing_mode = -1
@@ -6667,20 +6667,20 @@ class Puzzle {
   re_combi_akari_up_reduced (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
+        })
       } else if (this[this.mode.qa].symbol[num][0] === 3) { // bulb is present then delete and place a dot
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [3, 'sun_moon', 2]
+        })
       }
     }
     this.drawing_mode = -1
@@ -6692,33 +6692,33 @@ class Puzzle {
   re_combi_akari_downright (num) {
     if (this.point[num].type === 0) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
+        })
         this.drawing_mode = 5 // placing dots
       } else if (this[this.mode.qa].symbol[num][0] === 3) { // bulb is present then delete and place a dot
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [8, 'ox_B', 1]
+        })
         this.drawing_mode = 5 // placing dots
       } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
         this.drawing_mode = 6 // removing dots
       }
     } else if (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4) {
       if (!this[this.mode.qa].line[num]) { // Insert cross
-        this.record('line', num)
-        this[this.mode.qa].line[num] = 98
-        this.record_replay('line', num)
+        this.editEntry('line', num, 0, () => {
+          this[this.mode.qa].line[num] = 98
+        })
       } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-        this.record('line', num)
-        delete this[this.mode.qa].line[num]
-        this.record_replay('line', num)
+        this.editEntry('line', num, 0, () => {
+          delete this[this.mode.qa].line[num]
+        })
       }
     }
     this.last = num
@@ -6754,13 +6754,13 @@ class Puzzle {
   re_combi_hashi_up (num) {
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [4, 'ox_G', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [4, 'ox_G', 2]
+        })
       } else if (this[this.mode.qa].symbol[num][0] === 4) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
     }
     this.drawing_mode = -1
@@ -6852,33 +6852,33 @@ class Puzzle {
                         !this.pu_q.symbol[num][1].includes('battleship'))))) {
       if (this.drawing_mode === 5) {
         if (this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
           this.redraw()
         }
         this.last = -1
       } else if (this.drawing_mode === 4) {
         if (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] !== 7) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [7, 'battleship_B', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [7, 'battleship_B', 2]
+          })
           this.redraw()
         }
         this.last = -1
       } else if (this.drawing_mode === 3) {
         if (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] !== 8) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [8, 'battleship_B', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [8, 'battleship_B', 2]
+          })
           this.redraw()
         }
         this.last = -1
       } else if (this.drawing_mode === 2) {
         if (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] !== 7) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [7, 'battleship_B', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [7, 'battleship_B', 2]
+          })
           this.redraw()
         }
         this.last = -1
@@ -6890,9 +6890,9 @@ class Puzzle {
         // battleshipdirection = 1 (left pointing), 0 (up pointing), 3 (right pointing), 2 (down pointing)
         const a = [6, 5, 4, 3]
         if (!this[this.mode.qa].symbol[this.last] || this[this.mode.qa].symbol[this.last][0] !== a[battleshipdirection]) {
-          this.record('symbol', this.last)
-          this[this.mode.qa].symbol[this.last] = [a[battleshipdirection], 'battleship_B', 2]
-          this.record_replay('symbol', this.last)
+          this.editEntry('symbol', this.last, 0, () => {
+            this[this.mode.qa].symbol[this.last] = [a[battleshipdirection], 'battleship_B', 2]
+          })
           this.redraw()
         }
         this.drawing_mode = -1
@@ -6909,38 +6909,38 @@ class Puzzle {
                         !this.pu_q.symbol[num][1].includes('battleship'))))) {
       if (this.drawing_mode === 1) {
         if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[this.last] = [2, 'battleship_B', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[this.last] = [2, 'battleship_B', 2]
+          })
         } else if (this[this.mode.qa].symbol[num][0] === 2) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[this.last] = [1, 'battleship_B', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[this.last] = [1, 'battleship_B', 2]
+          })
         } else if (this[this.mode.qa].symbol[num][0] === 1) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[this.last] = [8, 'battleship_B', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[this.last] = [8, 'battleship_B', 2]
+          })
         } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
       } else if (this.drawing_mode == 5 && (this.last === num)) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       } else if (this.drawing_mode == 4 && (this.last === num)) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[this.last] = [7, 'battleship_B', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[this.last] = [7, 'battleship_B', 2]
+        })
       } else if (this.drawing_mode == 3 && (this.last === num)) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[this.last] = [7, 'battleship_B', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[this.last] = [7, 'battleship_B', 2]
+        })
       } else if (this.drawing_mode == 2 && (this.last === num)) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
       this.redraw()
     }
@@ -7181,17 +7181,17 @@ class Puzzle {
 
     if (this.point[num].type === 0 && this.last === num && this.first === num) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = firstsymbol
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = firstsymbol
+        })
       } else if (this[this.mode.qa].symbol[num][0] === firstsymbol[0]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = secondsymbol
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = secondsymbol
+        })
       } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
     }
     this.drawing_mode = -1
