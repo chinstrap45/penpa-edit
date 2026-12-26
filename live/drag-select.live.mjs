@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { SELECT_TOOL, boardLinkOf } from './board-coordinates.mjs'
-import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
+import { cellCentres, newBoardSolveLink, openSolvePage, selectedCells as selected, setTool, shadedCellIndices, useBrowser } from './page.mjs'
 import { cellPixel } from './replay.mjs'
 
 const browser = useBrowser()
@@ -30,8 +30,6 @@ async function withBoard (tool, act, link) {
     await context.close()
   }
 }
-
-const selected = (page) => page.evaluate(() => pu.selection.map((num) => pu.centerlist.indexOf(num)))
 
 // `dx` and `dy` are in cells from the cell's centre.
 async function at (page, cell, dx = 0, dy = 0) {
@@ -104,13 +102,9 @@ describe('a drag the corner rule leaves alone (#1020)', () => {
     const link = await boardLinkOf(browser(), { columns: 6, rows: 6, gridtype: 'hex' })
     await withBoard(SELECT_TOOL, async (page) => {
       const [first, second] = [14, 15]
-      const [a, b] = await page.evaluate((cells) => cells.map((index) => {
-        const { x, y } = pu.point[pu.centerlist[index]]
-        return { x, y }
-      }), [first, second])
+      const { size, centres: [a, b] } = await cellCentres(page, [first, second])
       // In the cell's lower right, still inside the hexagon.
       const gap = b.x - a.x
-      const size = await page.evaluate(() => pu.size)
       assert.equal(2 * HEX_DEEP * gap / size > await page.evaluate(() => DRAG_CORNER_LIMIT), true, 'the point is one the square rule would ignore')
       const [from, to] = [await cellPixel(page, first), await cellPixel(page, second)]
       const pixels = HEX_DEEP * (to.x - from.x)
@@ -121,6 +115,6 @@ describe('a drag the corner rule leaves alone (#1020)', () => {
 
   it('a Surface drag, which selects no cells, paints a cell entered by its corner', () => withBoard({ mode: 'surface' }, async (page) => {
     await drag(page, await at(page, 7), await at(page, 14, DEEP, DEEP), { movePx: 0 })
-    assert.deepEqual(await page.evaluate(() => Object.keys(pu.pu_a.surface).map((num) => pu.centerlist.indexOf(Number(num)))), [7, 14])
+    assert.deepEqual(await shadedCellIndices(page), [7, 14])
   }))
 })
