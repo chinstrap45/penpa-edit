@@ -24,11 +24,10 @@ const CI_CONCURRENCY = 4
 export const LOCAL_HELPER_MAX = 10
 export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
 export const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
-// Each live file's seconds in a full run, the numbers `startOrder` and `partOf` go by (`research/live-file-seconds-2026-12.md`).
+// Each live file's seconds in a full run (`research/live-file-seconds-2026-12.md`).
 export const FILE_SECONDS_PATH = new URL('./file-seconds.json', import.meta.url)
 export const LIVE_GLOB = 'live/**/*.live.mjs'
 
-// The safety net's live files.
 export const SAFETY_NET_FILES = [
   'live/engine-replay-0.live.mjs',
   'live/engine-replay-1.live.mjs',
@@ -285,12 +284,12 @@ export function startOrder (files, seconds) {
   return [...files].sort((a, b) => of(b) - of(a))
 }
 
-// The k-th of n parts of `files`: longest first by `seconds`, each file to the part with the least so far. A file with no
-// entry counts as the longest one recorded.
+// Longest first, each to the lightest part, so the parts finish together. A file with no time weighs as the longest recorded
+// one, not `startOrder`'s Infinity, which would leave it a part to itself.
 export function partOf (files, k, n, seconds) {
   const unknown = Math.max(1, ...Object.values(seconds))
   const parts = Array.from({ length: n }, () => ({ total: 0, files: [] }))
-  for (const file of startOrder([...files].sort(), seconds)) {
+  for (const file of startOrder(files, seconds)) {
     const least = parts.reduce((a, b) => b.total < a.total ? b : a)
     least.files.push(file)
     least.total += seconds[file] ?? unknown

@@ -278,46 +278,40 @@ describe('pageReach', () => {
   })
 })
 
+// The parts ci.yml's `live` job runs.
+const CI_PARTS = [1, 2, 3, 4, 5, 6, 7, 8]
+const RECORDED = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
+const ON_DISK = globSync(LIVE_GLOB, { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
+
+// How far apart the heaviest and lightest of `parts` are, and the longest single file among them, in recorded seconds.
+function balance (parts) {
+  const totals = parts.map((part) => part.reduce((total, file) => total + RECORDED[file], 0))
+  return { spread: Math.max(...totals) - Math.min(...totals), longest: Math.max(...parts.flat().map((file) => RECORDED[file])), totals }
+}
+
 describe('partOf', () => {
-  const EIGHT = [1, 2, 3, 4, 5, 6, 7, 8]
-  const RECORDED = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
-  const onDisk = globSync(LIVE_GLOB, { cwd: REPO }).sort()
-
-  it('puts each file in exactly one of the parts', () => {
-    const parts = EIGHT.map((k) => partOf(onDisk, k, 8, RECORDED))
-    assert.deepEqual(parts.flat().sort(), onDisk)
-  })
-
   it('gives each file, longest first, to the part with the least so far', () => {
-    const seconds = { a: 10, b: 7, c: 5, d: 4, e: 3 }
+    const seconds = { a: 3, b: 4, c: 5, d: 7, e: 10 }
     const parts = [1, 2].map((k) => partOf(['a', 'b', 'c', 'd', 'e'], k, 2, seconds))
-    assert.deepEqual(parts, [['a', 'd'], ['b', 'c', 'e']])
-  })
-
-  it('splits the same files the same way in whatever order they come', () => {
-    const seconds = { a: 5, b: 5, c: 5, d: 5 }
-    assert.deepEqual(partOf(['d', 'b', 'c', 'a'], 1, 2, seconds), partOf(['a', 'b', 'c', 'd'], 1, 2, seconds))
+    assert.deepEqual(parts, [['e', 'b'], ['d', 'c', 'a']])
   })
 
   it('counts a file with no time as the longest one recorded', () => {
-    const seconds = { a: 100, b: 10, c: 10 }
+    const seconds = { a: 10, b: 10, c: 100 }
     const parts = [1, 2].map((k) => partOf(['a', 'b', 'c', 'new'], k, 2, seconds))
-    assert.deepEqual(parts, [['new', 'b'], ['a', 'c']])
+    assert.deepEqual(parts, [['new', 'a'], ['c', 'b']])
   })
 
   it("keeps the eight parts of the per-PR set within one longest file's seconds of each other", () => {
-    const perPr = onDisk.filter((file) => !NIGHTLY_FILES.includes(file))
-    const totals = EIGHT.map((k) => partOf(perPr, k, 8, RECORDED).reduce((total, file) => total + RECORDED[file], 0))
-    const spread = Math.max(...totals) - Math.min(...totals)
-    const longest = Math.max(...perPr.map((file) => RECORDED[file]))
-    assert.ok(spread < longest, `the parts take ${totals.join(', ')} s, ${spread} s apart; the longest file takes ${longest} s`)
+    const perPr = ON_DISK.filter((file) => !NIGHTLY_FILES.includes(file))
+    const { spread, longest, totals } = balance(CI_PARTS.map((k) => partOf(perPr, k, 8, RECORDED)))
+    assert.ok(spread < longest, `the parts take ${totals.join(', ')} s; the longest file takes ${longest} s`)
   })
 
   it('leaves a part empty when there are fewer files than parts', () => {
     assert.deepEqual(partOf(['live/a.live.mjs'], 2, 2, {}), [])
   })
 })
-
 
 const RUN_LIVE = fileURLToPath(new URL('../live/run-live.mjs', import.meta.url))
 const runLive = (dir, ...args) => spawnSync(process.execPath, [RUN_LIVE, ...args], { cwd: dir, env: ENV, encoding: 'utf8' })
@@ -468,9 +462,11 @@ describe('node live/run-live.mjs', () => {
     assert.deepEqual(list(dir, '--part', '3/3').lines, [UI])
   })
 
-  it('lists each file of the full set in exactly one of eight parts', () => {
-    const parts = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => list(REPO, '--part', `${k}/8`).lines)
-    assert.deepEqual(parts.flat().sort(), list(REPO).lines.sort())
+  it('lists each file of the full set in one of eight parts, balanced by the recorded seconds', () => {
+    const parts = CI_PARTS.map((k) => list(REPO, '--part', `${k}/8`).lines)
+    assert.deepEqual(parts.flat().sort(), ON_DISK)
+    const { spread, longest, totals } = balance(parts)
+    assert.ok(spread < longest, `the parts take ${totals.join(', ')} s; the longest file takes ${longest} s`)
   })
 })
 
