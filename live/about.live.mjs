@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { LAPTOP, AKARI_SOLVE, openPenpa, openSolvePage, useBrowser, openSettings, setTheme, showSection, waitForDesk, SITE_NAME } from './page.mjs'
 import { BAR_PADDING_PX } from './desk-layout.mjs'
+import { inFirefox } from './firefox.mjs'
 
 const browser = useBrowser()
 
@@ -106,7 +107,7 @@ describe('the About section in Settings', () => {
     assert.doesNotMatch(shown, /\bdesk\b/i)
   })
 
-  it('brings Shift+Tab that leaves the dialog back inside it, reaching an About link', async (t) => {
+  it('brings Shift+Tab that leaves the dialog back inside it, reaching an About link', inFirefox('about-shift-tab'), async (t) => {
     const { context, page } = await open('light')
     t.after(() => context.close())
     await openSettings(page)

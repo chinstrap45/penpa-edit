@@ -88,6 +88,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
+  `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, any other value an error), and `live/run-live.mjs` then
+  leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`). `npm test` stays Chromium.
   `live/run-live.mjs` holds the live files' flags (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh
   `live/file-seconds.json` from a full run after a change that moves a live file's time a lot, and add an entry for a new live file.
   `test/live-budget.test.mjs` (#974) holds the per-PR time budget; raising it takes Chris's ruling. The UI corpus nightly keeps
@@ -103,7 +105,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Workflows**:
   - `.github/workflows/pages.yml` deploys both sites on every push to `main` or `dev` and by hand (#893).
   - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over eight runners, split by their recorded seconds (job `live`), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
-  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926).
+  - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926), and the live files again in Firefox (#1060).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80, #324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
   - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979).

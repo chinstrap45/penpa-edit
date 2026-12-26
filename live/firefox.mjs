@@ -1,0 +1,62 @@
+// What the nightly's Firefox run (`PENPA_BROWSER=firefox`) leaves out of the live files, and the tests that are left out or
+// fail there. Every other live file runs in it, a new one too.
+
+const ENGINE_PAGE_ONLY = 'opens no solve, Setter or Paste page'
+const REPLAYS = 'replays recordings or the corpus, which hold what Chromium did'
+const CHROMIUM_TOOLS = "drives Chromium's own tools (newCDPSession)"
+const CHROMIUM_PIXELS = "its expected values are measured on Chromium's pixels: Firefox smooths ink into the next one"
+
+export const LEFT_OUT = {
+  'live/bad-links.live.mjs': ENGINE_PAGE_ONLY,
+  'live/bad-puzzlink.live.mjs': ENGINE_PAGE_ONLY,
+  'live/cage-key.live.mjs': ENGINE_PAGE_ONLY,
+  'live/canonical-state.live.mjs': ENGINE_PAGE_ONLY,
+  'live/coordinates-button-icon.live.mjs': CHROMIUM_PIXELS,
+  'live/engine-replay-0.live.mjs': REPLAYS,
+  'live/engine-replay-1.live.mjs': REPLAYS,
+  'live/engine-replay-2.live.mjs': REPLAYS,
+  'live/fuzz.live.mjs': ENGINE_PAGE_ONLY,
+  'live/handed-settings.live.mjs': ENGINE_PAGE_ONLY,
+  'live/header-text.live.mjs': ENGINE_PAGE_ONLY,
+  'live/linedir-drag-index.live.mjs': CHROMIUM_TOOLS,
+  'live/link-script.live.mjs': ENGINE_PAGE_ONLY,
+  'live/link-write.live.mjs': ENGINE_PAGE_ONLY,
+  'live/mode-values.live.mjs': ENGINE_PAGE_ONLY,
+  'live/new-grid-state.live.mjs': ENGINE_PAGE_ONLY,
+  'live/page-reach.live.mjs': ENGINE_PAGE_ONLY,
+  'live/patch-redraw.live.mjs': ENGINE_PAGE_ONLY,
+  'live/patch-redraw-sweep.live.mjs': ENGINE_PAGE_ONLY,
+  'live/recorder.live.mjs': ENGINE_PAGE_ONLY,
+  'live/replay.live.mjs': REPLAYS,
+  'live/round-trip.live.mjs': REPLAYS,
+  'live/safety-net.live.mjs': REPLAYS,
+  'live/share-base-url.live.mjs': ENGINE_PAGE_ONLY,
+  'live/smoke.live.mjs': ENGINE_PAGE_ONLY,
+  'live/solve-replay.live.mjs': REPLAYS,
+  'live/stale-selection.live.mjs': ENGINE_PAGE_ONLY,
+  'live/sudoku-corner-marks.live.mjs': ENGINE_PAGE_ONLY,
+  'live/tier-c.live.mjs': REPLAYS,
+  'live/ui-replay-0.live.mjs': REPLAYS,
+  'live/ui-replay-1.live.mjs': REPLAYS,
+  'live/ui-replay-2.live.mjs': REPLAYS,
+  'live/ui-replay-3.live.mjs': REPLAYS,
+  'live/undo-number.live.mjs': ENGINE_PAGE_ONLY,
+  'live/undo-reload.live.mjs': ENGINE_PAGE_ONLY,
+  'live/upstream-prs.live.mjs': ENGINE_PAGE_ONLY,
+  'live/use-browser.live.mjs': ENGINE_PAGE_ONLY
+}
+
+// Each a test, by the key its file passes to `inFirefox`: `skip` for one that cannot run there, `todo` for a known failure,
+// which runs and does not fail the run.
+export const TESTS = {
+  'about-shift-tab': { todo: "#1095: Shift+Tab in Settings' About section never leaves the dialog element" },
+  'cell-paste': { todo: "#1097: the paste event carries no Penpa+ cell data in Playwright's Firefox" },
+  'coordinates-menu-shift-tab': { todo: '#1096: Shift+Tab in the Board coordinates menu skips the arrow button' },
+  'spoken-keycaps': { skip: "reads the accessibility tree through Chromium's newCDPSession" }
+}
+
+// The `it` options of the test `key` in the browser this run uses.
+export function inFirefox (key) {
+  if (!Object.hasOwn(TESTS, key)) throw new Error(`inFirefox: no test ${key} in live/firefox.mjs`)
+  return process.env.PENPA_BROWSER === 'firefox' ? TESTS[key] : {}
+}

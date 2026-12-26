@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk } from './page.mjs'
+import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, allowClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -54,7 +54,7 @@ async function copied (page, button) {
 const steady = (link) => link.replace(/&[qr]=[^&]*/g, '')
 
 async function copiedReplay ({ context, page }) {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await allowClipboard(context)
   return copied(page, barButton(page, 'Copy replay link'))
 }
 
@@ -137,7 +137,7 @@ describe('the Setter page\'s links', () => {
     const opened = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
     t.after(() => opened.context.close())
     await waitForDesk(opened.page)
-    await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await allowClipboard(opened.context)
     await opened.page.evaluate(() => window.boardView.setWanted('coordinates', true))
     return opened
   }

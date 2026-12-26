@@ -2,9 +2,9 @@
 set -euo pipefail
 scripts=$(dirname "$0")
 title='Nightly seam failed'
-logdir=$1 url=$2 result=$3
+logdir=$1 url=$2 seam=$3 firefox=$4
 body=$(mktemp)
-if [[ $result == success ]]; then
+if [[ $seam == success && $firefox == success ]]; then
   {
     echo 'The nightly full seam is green again.'
     echo
@@ -14,15 +14,19 @@ if [[ $result == success ]]; then
   exit 0
 fi
 shopt -s nullglob
-logs=("$logdir"/*.log)
-{
-  echo 'The nightly full seam (`npm test` and every live file) failed on dev.'
+
+# Prints a heading and, under it, the tests that the logs given name as failed.
+failing() {
+  local heading=$1
+  shift
+  echo "## $heading"
   echo
-  echo '## Failing tests'
-  echo
-  if ((${#logs[@]})); then
+  if (($# == 0)); then
+    echo '- No part left a log; read the run.'
+  else
+    local all names
     all=$(mktemp)
-    cat "${logs[@]}" >"$all"
+    cat "$@" >"$all"
     # Node's non-TTY report closes with a "failing tests:" block of "test at <file:line:col>" then "✖ <title> (<duration>)";
     # a failing todo test is listed there with ⚠ instead.
     names=$(awk '
@@ -36,10 +40,28 @@ logs=("$logdir"/*.log)
     else
       echo "- No failing test is named in the log; read the run."
     fi
-  else
-    echo '- No part left a log; read the run.'
   fi
   echo
+}
+
+# A Firefox part's log is `firefox-<part>.log`; every other log is the Chromium seam's.
+chromium_logs=() firefox_logs=()
+for log in "$logdir"/*.log; do
+  case ${log##*/} in
+    firefox-*) firefox_logs+=("$log") ;;
+    *) chromium_logs+=("$log") ;;
+  esac
+done
+{
+  if [[ $seam == success ]]; then
+    echo 'The nightly Firefox run failed on dev.'
+  else
+    # shellcheck disable=SC2016 # the backticks are Markdown
+    echo 'The nightly full seam (`npm test` and every live file) failed on dev.'
+  fi
+  echo
+  [[ $seam == success ]] || failing 'Failing tests' "${chromium_logs[@]}"
+  [[ $firefox == success ]] || failing 'Failing tests in Firefox' "${firefox_logs[@]}"
   echo "Run: $url"
 } >"$body"
 bash "$scripts/file-issue-once.sh" "$title" "$body"

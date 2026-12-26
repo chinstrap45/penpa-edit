@@ -21,7 +21,8 @@ export const readPresets = async (page) => {
 }
 export const choosePreset = async (page, name) => {
   await openList(page)
-  await presetList(page).getByRole('option', { name, exact: true }).click()
+  // Low in the row: the Undo line of a long preset name, two lines tall, lies over the top of the first one.
+  await presetList(page).getByRole('option', { name, exact: true }).click({ position: { x: 8, y: 20 } })
   await closed(page)
 }
 export const nameField = (page) => pinnedCard(page).getByRole('textbox', { name: 'Preset name' })

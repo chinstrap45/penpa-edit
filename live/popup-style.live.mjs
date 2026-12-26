@@ -55,7 +55,7 @@ describe('a Penpa+ popup', () => {
       await page.evaluate(() => document.querySelector('.swal2-confirm').blur())
       // After a key press the browser rings a script's focus as it does a keyboard's.
       await page.keyboard.press('Shift')
-      await page.evaluate(() => document.querySelector('.swal2-confirm').focus())
+      await page.evaluate(() => document.querySelector('.swal2-confirm').focus({ focusVisible: true }))
       const ring = await page.evaluate(() => {
         const confirm = document.querySelector('.swal2-confirm')
         const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(confirm)

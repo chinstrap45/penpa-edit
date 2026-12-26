@@ -11,11 +11,13 @@
 //   --local         the local selection above, with --base
 //   --part <k>/<n>  runs the k-th of n parts, split by those seconds (`partOf`)
 //   --list          prints the chosen files, in start order, instead of running them
+// With `PENPA_BROWSER=firefox`, the chosen files less those `live/firefox.mjs` leaves out.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { globSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { LEFT_OUT } from './firefox.mjs'
 
 // At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
 // CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY.
@@ -335,6 +337,11 @@ function main () {
   const seconds = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
   let files = chosen.files
   let said = `live files: ${chosen.reason} (${files.length} files)`
+  if (process.env.PENPA_BROWSER === 'firefox') {
+    const kept = files.filter((file) => !Object.hasOwn(LEFT_OUT, file))
+    said += `; Firefox leaves out ${files.length - kept.length} of them (live/firefox.mjs)`
+    files = kept
+  }
   if (values.part !== undefined) {
     const [k, n] = values.part.split('/').map(Number)
     if (!(Number.isInteger(k) && Number.isInteger(n) && k >= 1 && k <= n)) throw new Error(`--part takes <k>/<n>, 1 <= k <= n: ${values.part}`)

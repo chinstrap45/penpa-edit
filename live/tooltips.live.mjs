@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { button, isOpen, openMenuByArrow } from './board-coordinates.mjs'
+import { inFirefox } from './firefox.mjs'
 
 const browser = useBrowser()
 
@@ -105,7 +106,7 @@ describe('the solve page\'s tooltips', () => {
     })
   }
 
-  it('draws a shortcut as keycaps, and assistive tech still reads it', async (t) => {
+  it('draws a shortcut as keycaps, and assistive tech still reads it', inFirefox('spoken-keycaps'), async (t) => {
     const page = await open(t)
     const buttons = [['Undo', ['Ctrl', 'Z'], 'Undo Ctrl+Z'], ['Redo', ['Ctrl', 'Y'], 'Redo Ctrl+Y'], ['Pause', ['F4'], 'Pause F4']]
     for (const [name, keys, spoken] of buttons) {

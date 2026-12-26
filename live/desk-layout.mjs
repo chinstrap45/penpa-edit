@@ -113,7 +113,10 @@ export function readDeskInPage (names) {
 async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()
-  await page.mouse.move(point.x + dx, point.y + dy, { steps: 5 })
+  // Kept inside the window: Firefox under Playwright gets no pointer event from outside it.
+  const { width, height } = page.viewportSize()
+  const inside = (at, size) => Math.min(Math.max(at, 1), size - 1)
+  await page.mouse.move(inside(point.x + dx, width), inside(point.y + dy, height), { steps: 5 })
   await page.mouse.up()
 }
 

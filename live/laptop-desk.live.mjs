@@ -397,7 +397,9 @@ describe('the desk on a laptop screen', () => {
         const read = await deskSettled(page)
         assert.equal(read.rulesButtons.length, 2)
         for (const button of read.rulesButtons) {
-          assert.deepEqual({ w: button.w, h: button.h }, { w: read.zoomButtons[0].w, h: read.zoomButtons[0].h })
+          // To a hundredth: Firefox gives two equal boxes widths that differ in the sixth decimal.
+          const size = ({ w, h }) => ({ w: w.toFixed(2), h: h.toFixed(2) })
+          assert.deepEqual(size(button), size(read.zoomButtons[0]))
         }
         const heights = Object.values(read.heads).map((head) => head.h)
         assert.deepEqual(new Set(heights).size, 1, `header heights ${heights}`)

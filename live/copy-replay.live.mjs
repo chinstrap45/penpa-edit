@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk } from './page.mjs'
+import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, allowClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
@@ -14,7 +14,7 @@ const button = (page) => barButton(page, 'Copy replay link')
 async function openSolver (t) {
   const opened = await openNumberBoard(browser())
   t.after(() => opened.context.close())
-  await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await allowClipboard(opened.context)
   return opened.page
 }
 

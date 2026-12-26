@@ -169,7 +169,8 @@ function closeWelcomeInPage () {
   }
   if (close()) return
   const watcher = new MutationObserver(() => { if (close()) watcher.disconnect() })
-  watcher.observe(document.body, { childList: true, subtree: true })
+  // Not `document.body`, which Firefox may not have yet on a page that is on its way elsewhere.
+  watcher.observe(document, { childList: true, subtree: true })
 }
 
 // No request leaves the box.
@@ -179,6 +180,7 @@ async function penpaContext (browser, { served, setup, contextOptions, forward }
   // The solve page's default theme is the system's: light here unless a test asks otherwise, whatever the machine's.
   const context = await browser.newContext({ colorScheme: 'light', ...contextOptions })
   await stubNetwork(context)
+  await writeErrorsOut(context)
   if (served) {
     await serveDocs(context, PENPA_ORIGIN, { forward })
   }
@@ -195,6 +197,30 @@ function penpaAddress (served, solve = false, edit = false) {
 function onErrors (page, add) {
   page.on('pageerror', (e) => add(e?.stack || String(e)))
   page.on('console', (m) => { if (m.type() === 'error') add(`console.error: ${m.text()}`) })
+}
+
+// Firefox reports an error object a page logs as `JSHandle@object`, where Chromium gives its name and message.
+// This makes a Firefox page hand such an object to the console already written out.
+export async function writeErrorsOut (context) {
+  if (context.browser().browserType().name() === 'firefox') await context.addInitScript(writeErrorsOutInPage)
+}
+
+function writeErrorsOutInPage () {
+  for (const level of ['error', 'warn']) {
+    const log = console[level].bind(console)
+    console[level] = (...args) => log(...args.map((a) => a instanceof Error || a instanceof DOMException ? `${a.name}: ${a.message}\n${a.stack}` : a))
+  }
+}
+
+// Moves the pointer off the page's controls and waits for their tooltips to close: one left open can cover the next control to click.
+export async function pointerAway (page) {
+  await page.mouse.move(0, 0)
+  await page.locator('wa-tooltip[open]').first().waitFor({ state: 'hidden' })
+}
+
+export async function allowClipboard (context) {
+  // Firefox has no such permission and lets a page under Playwright read and write the clipboard without one.
+  if (context.browser().browserType().name() === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 }
 
 export function shadeInPage (cell) {
@@ -519,9 +545,10 @@ export async function waitForDesk (page) {
 
 // The solve page where `query` ends on the paste page (no link, or one that does not load), so no desk and no welcome are waited for; a board
 // opened from it afterwards finds the welcome seen.
-export async function openPastePage (browser, query, { setup, contextOptions } = {}) {
+export async function openPastePage (browser, query, { served, setup, contextOptions } = {}) {
   const opened = await openPenpa(browser, query, {
     solve: true,
+    served,
     welcome: true,
     contextOptions,
     setup: async (context) => {

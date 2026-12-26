@@ -70,13 +70,14 @@ for (const height of HEIGHTS) {
           await settleTo(() => list().evaluate((node) => node.scrollHeight > node.clientHeight), true, 'the list is taller than its box (the premise)')
           const at = await rectOf(list())
           await page().mouse.move(at.x + at.width / 2, at.y + at.height / 2)
-          await page().mouse.wheel(0, 100000)
           const last = listOf(card()).getByRole(row).last()
           const reached = await settle(async () => {
+            // Again on each read: one wheel event scrolls Firefox a few hundred pixels only, however far it asks.
+            await page().mouse.wheel(0, 100000)
             const box = await rectOf(list())
             const { y, height: rowHeight } = await rectOf(last)
             return y >= box.y && y + rowHeight <= box.y + box.height + 1
-          }, true)
+          }, true, { patient: true })
           assert.equal(reached, true, 'the wheel brings the last row into the list\'s visible box')
         })
 

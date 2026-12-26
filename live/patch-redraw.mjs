@@ -1,7 +1,7 @@
 // What the patch redraw's live files share: a made-up board over PatchRedraw's size, and the comparison with a whole redraw.
 import assert from 'node:assert/strict'
 import { random } from './fuzz.mjs'
-import { openPenpa, useBrowser } from './page.mjs'
+import { openPenpa } from './page.mjs'
 
 export const SIDE = 24
 export const STEPS = 60
