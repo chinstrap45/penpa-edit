@@ -148,18 +148,22 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const marks = (await board(page)).entered
     const oldest = (await index(page))[0]
     await loadLink(page, await titledLink('The newest', AUTHOR))
-    // After the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that write lands.
-    // And after a save of this page's own, so none of its saves is still rewriting the list.
-    await saveNow(page)
-    await page.evaluate(async (oldest) => {
+    const storeFiller = () => page.evaluate(async (oldest) => {
       const filler = Array.from({ length: UNSOLVED_LIMIT - 1 }, (_, i) => ({ hash: `penpa_filler${i}`, data: '#m=solve&p=x', title: `Filler ${i}`, author: '', changed: i + 1, puzzleId: `id${i}` }))
       await localforage.setItem(UNSOLVED_INDEX_KEY, [...filler, oldest])
     }, oldest)
     await setTool(page, { mode: 'number', submode: '1' })
     await typeDigit(page, DIGIT_CELL, '7')
-    await saveNow(page)
+    // The filler goes in after the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that
+    // write lands. A save of this page's own can still be running as it is stored, and writes its short list back over it: so
+    // store again until a save leaves the list full.
+    const limit = await page.evaluate(() => UNSOLVED_LIMIT)
+    await settleTo(async () => {
+      await storeFiller()
+      await saveNow(page)
+      return (await index(page)).length
+    }, limit, undefined, { patient: true })
     const kept = await index(page)
-    assert.equal(kept.length, await page.evaluate(() => UNSOLVED_LIMIT))
     assert.equal(kept[0].title, 'The newest')
     assert.equal(kept.some((entry) => entry.hash === oldest.hash), false, 'the oldest left the index')
     await page.goto(page.url().split('#')[0] + oldest.data)
