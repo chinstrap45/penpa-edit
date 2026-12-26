@@ -31,7 +31,7 @@ import { readFile } from 'node:fs/promises'
 import { inflateRawSync } from 'node:zlib'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { checkpointWords, changedKeys, diffLine, entries, isSetterRecording, readExpectedFile, removeExpected, stepWords, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected } from './recordings.mjs'
-import { jsRequest, linkFromNewBoard, openPenpa, openReloader } from './page.mjs'
+import { jsRequest, linkFromNewBoard, openPenpa, openReloader, WELCOME_KEY, WELCOME_SEEN } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 // The replay page's clock is installed and paused at this instant before the page opens, so the timer and every
@@ -41,7 +41,15 @@ const CLOCK_START = new Date('2026-01-01T00:00:00Z')
 export async function pauseClock (context) {
   await context.clock.install({ time: CLOCK_START })
   await context.clock.pauseAt(CLOCK_START)
+  // The welcome could never close: Web Awesome waits for an animation frame to hide a dialog, and a paused clock gives none.
+  await context.addInitScript(seeWelcomeInPage, [WELCOME_KEY, WELCOME_SEEN])
 }
+
+function seeWelcomeInPage ([key, seen]) {
+  // A blank page has no origin to keep storage for.
+  if (location.protocol !== 'about:') localStorage.setItem(key, seen)
+}
+
 const CONTEXT_OPTIONS = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }
 const ROUND_TRIP_LANES = 4
 // The engine driver round-trips the duplicate link at the first and last checkpoint only, since a load boots a page and

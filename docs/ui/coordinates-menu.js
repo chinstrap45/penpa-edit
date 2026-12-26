@@ -70,7 +70,10 @@
 
     const controls = () => [showOn, showOff, twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
 
-    const focusFirstOnShow = () => menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
+    const focusFirst = () => controls()[0].focus()
+    const focusFirstOnShow = () => menu.addEventListener('wa-after-show', focusFirst, { once: true })
+    // A menu closed before it has finished opening never announces `wa-after-show`, and the next open may be the mouse's.
+    menu.addEventListener('wa-hide', () => menu.removeEventListener('wa-after-show', focusFirst))
 
     function showMenu () {
       const press = (first, second, isFirst) => {
@@ -240,13 +243,14 @@
     document.addEventListener('pointerdown', (e) => {
       lastPressWasOnBoard = e.composedPath().some((node) => node.matches?.('.ui-card-board canvas'))
     }, true)
-    menu.addEventListener('wa-after-hide', () => {
+    // After an Escape, Web Awesome focuses the arrow as soon as it has announced `wa-after-hide`, so the focus moves on in a microtask.
+    menu.addEventListener('wa-after-hide', () => queueMicrotask(() => {
       const here = document.activeElement
       const lost = !here || here === document.body || menu.contains(here)
       if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
         toggle.node.focus()
       }
-    })
+    }))
 
     window.addEventListener(OPTION_EVENT, showPressed)
     bar.append(split)
