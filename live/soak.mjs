@@ -16,11 +16,12 @@ import { median } from './time-solve.mjs'
 
 // How many times its start a measurement may end at. Set from runs of this driver over 3100 actions on 2026-12-25, on the
 // shared box at a load of 23-28, one with the autosave of before #978 and one with the fixed one:
-// - saveMs: before, 3.9 times on solve.html (2.2 to 8.6 ms) and 2.6 on the Setter page; after, 1.3 and 1.9 (the Setter
-//   page's link fills with the board, then stops). The start is a few milliseconds, so this ratio moves between runs.
-// - saveKB: before, 21 times on both pages; after, 2.7 and 3.5 (the history's head holds up to one unfilled block a
+// - saveMs: before, 3.7 times on solve.html and 2.7 on the Setter page; after, 1.5 and 1.7 (the Setter page's link fills
+//   with the board, then stops). The start is a few milliseconds, so this ratio moves between runs.
+// - saveKB: before, 21 times on both pages; after, 2.7 and 3.6 (the history's head holds up to one unfilled block a
 //   stack). The steadiest sign of a save that grows with the history.
-// - keyMs: before, 1.6 times; after, 1.5 at most. One sample of the fixed page read 3.6 times its start on the loaded box.
+// - keyMs: before, 1.3 times; after, 1.5 at most: a key press's drawing hides the save's growth at this length. Single
+//   samples of the fixed page have read up to 3.6 times its start on the loaded box.
 // - heapMB, nodes, listeners: 1.2, 1 and 1 times in both; the history in memory grows with the session.
 export const MARGINS = { keyMs: 2, saveMs: 2.5, saveKB: 6, heapMB: 1.5, nodes: 1.2, listeners: 1.2 }
 

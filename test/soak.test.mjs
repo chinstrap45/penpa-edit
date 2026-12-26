@@ -48,13 +48,13 @@ describe('the soak margin check', () => {
   const edit = [12950, 2858]
 
   it('fails the recorded runs of the old autosave on save time and save size', () => {
-    assert.deepEqual(crossedNames(recorded([100, 15.3, 2.2, 14.7, 9.8, ...solve], [2100, 19.9, 6.8, 255.7, 11.2, ...solve], [2600, 25.8, 9.1, 309.7, 11.5, ...solve], [3100, 23.8, 8.6, 367.2, 11.4, ...solve])), ['saveMs', 'saveKB'])
-    assert.deepEqual(crossedNames(recorded([100, 16.6, 2, 6.4, 10.3, ...edit], [2100, 16.9, 4.1, 108.5, 11.3, ...edit], [2600, 22.3, 5.2, 132.9, 11.4, ...edit], [3100, 23.2, 5.4, 158.1, 11.3, ...edit])), ['saveMs', 'saveKB'])
+    assert.deepEqual(crossedNames(recorded([100, 16.3, 2, 14.5, 9.8, ...solve], [2100, 21.3, 7.4, 256, 11.1, ...solve], [2600, 17.6, 5.8, 309.9, 11.3, ...solve], [3100, 26.7, 10.6, 367.5, 11.5, ...solve])), ['saveMs', 'saveKB'])
+    assert.deepEqual(crossedNames(recorded([100, 16.8, 1.9, 6.3, 10.3, ...edit], [2100, 21.3, 4.2, 108.4, 11.3, ...edit], [2600, 21.3, 5.2, 132.9, 11.2, ...edit], [3100, 21.3, 5.3, 158, 11.3, ...edit])), ['saveMs', 'saveKB'])
   })
 
   it('passes the recorded runs of the fixed autosave', () => {
-    assert.deepEqual(crossedMargins(recorded([100, 16.2, 2.2, 5.9, 9.8, ...solve], [2100, 19.7, 3, 13.1, 11.3, ...solve], [2600, 17.4, 2.2, 15.7, 11.7, ...solve], [3100, 17.1, 2.8, 17.6, 11.5, ...solve])), [])
-    assert.deepEqual(crossedMargins(recorded([100, 15.9, 2.1, 2.5, 10.3, ...edit], [2100, 56.6, 4, 8.2, 11.4, ...edit], [2600, 18.6, 3.6, 8.7, 11.5, ...edit], [3100, 23.2, 4.7, 10.3, 11.4, ...edit])), [])
+    assert.deepEqual(crossedMargins(recorded([100, 14.7, 2.4, 5.8, 9.8, ...solve], [2100, 21.5, 3.5, 13, 11.4, ...solve], [2600, 16.3, 3.1, 15.5, 11.6, ...solve], [3100, 24.5, 3.8, 17.4, 11.5, ...solve])), [])
+    assert.deepEqual(crossedMargins(recorded([100, 17.1, 2.1, 2.4, 10.3, ...edit], [2100, 21.4, 9.3, 8.1, 11.4, ...edit], [2600, 20.4, 3.5, 8.6, 11.3, ...edit], [3100, 19, 3.3, 10.2, 11.4, ...edit])), [])
   })
 
   it('refuses one sample, and a sample with a missing or zero measurement', () => {
