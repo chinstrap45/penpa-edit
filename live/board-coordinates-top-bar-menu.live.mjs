@@ -214,7 +214,8 @@ describe('the Board coordinates button', () => {
     await settleTo(() => focused(page), 'On')
     await page.keyboard.press('Space')
     await page.keyboard.press('Escape')
-    await settleTo(() => isOpen(page), false)
+    // The focus comes back once the menu has finished hiding, so a focus moved before that would be lost.
+    await settleTo(() => focused(page), BUTTON)
 
     await arrow(page).focus()
     await page.keyboard.press('Space')
@@ -249,7 +250,38 @@ describe('the Board coordinates button', () => {
       assert.deepEqual([await focused(page), await isOpen(page)], [control, true])
     }
     await page.keyboard.press('Tab')
-    await settleTo(() => isClosed(page), true, 'a Tab past the last control closes it')
+    await settleTo(() => isOpen(page), false, 'a Tab past the last control closes it')
+  })
+
+  it('opened again while it is still hiding, it shows and Escape still closes it', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await openMenuByArrow(page)
+    await menu(page).evaluate((node) => {
+      window.reopened = new Promise((resolve) => node.addEventListener('wa-hide', () => setTimeout(() => {
+        node.addEventListener('wa-after-show', () => resolve(node.open), { once: true })
+        node.querySelector('[slot="trigger"]').click()
+      }), { once: true }))
+    })
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => window.reopened), true)
+    await page.keyboard.press('Escape')
+    await settleTo(() => isOpen(page), false)
+  })
+
+  it('a key press\'s open cut short leaves a later mouse open\'s focus alone', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await menu(page).evaluate((node) => node.addEventListener('wa-show', () => setTimeout(() => { node.open = false }), { once: true }))
+    await arrow(page).focus()
+    await page.keyboard.press('Enter')
+    await settleTo(() => focused(page), BUTTON, 'the menu has finished hiding')
+    await menu(page).evaluate((node) => {
+      window.shown = new Promise((resolve) => node.addEventListener('wa-after-show', () => resolve(), { once: true }))
+    })
+    await arrow(page).click()
+    await page.evaluate(() => window.shown)
+    assert.equal(await focused(page), 'Board coordinates options')
   })
 
   it('a press outside closes it and the focus returns to the button', async () => {

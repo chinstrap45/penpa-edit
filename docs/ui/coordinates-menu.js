@@ -70,7 +70,10 @@
 
     const controls = () => [showOn, showOff, twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
 
-    const focusFirstOnShow = () => menu.addEventListener('wa-after-show', () => controls()[0].focus(), { once: true })
+    const focusFirst = () => controls()[0].focus()
+    const focusFirstOnShow = () => menu.addEventListener('wa-after-show', focusFirst, { once: true })
+    // A menu closed before it has finished opening never announces `wa-after-show`, and the next open may be the mouse's.
+    menu.addEventListener('wa-hide', () => menu.removeEventListener('wa-after-show', focusFirst))
 
     function showMenu () {
       const press = (first, second, isFirst) => {

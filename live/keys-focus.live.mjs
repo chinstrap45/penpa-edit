@@ -69,6 +69,45 @@ describe('the keyboard on the solve page', () => {
     await page.getByRole('button', { name: 'Resume' }).first().click()
   })
 
+  it('a mouse click that closes a bar menu hands focus back to the board', async () => {
+    const { page } = opened
+    const cards = page.getByRole('button', { name: 'Cards', exact: true })
+    await cards.click()
+    await settleTo(async () => (await focus(page)).host, 'WA-DROPDOWN-ITEM')
+    await cards.click()
+    await settleTo(() => pageBodyHasFocus(page), true)
+  })
+
+  const MENUS = { 'Cards menu': 'Cards', 'Board coordinates menu': 'Board coordinates options' }
+  for (const [menuName, trigger] of Object.entries(MENUS)) {
+    it(`a press made while the ${menuName} hides after Escape keeps the focus where it put it`, async () => {
+      const { page } = opened
+      const presses = {
+        BODY: () => clickCell(page, CELL),
+        // At its right end, which the hiding menu does not cover.
+        INPUT: async () => {
+          const box = await page.locator('.ui-card input:visible').last().boundingBox()
+          await page.mouse.click(box.x + box.width - 8, box.y + box.height / 2)
+        }
+      }
+      for (const [host, press] of Object.entries(presses)) {
+        await page.getByRole('button', { name: trigger, exact: true }).click()
+        await page.locator('wa-dropdown[open]').evaluate((node) => {
+          // Long enough for the press to land while the menu hides.
+          node.style.setProperty('--hide-duration', '1s')
+          window.menuIsHidden = false
+          window.menuHidden = new Promise((resolve) => node.addEventListener('wa-after-hide', () => { window.menuIsHidden = true; resolve() }, { once: true }))
+        })
+        await page.keyboard.press('Escape')
+        await press()
+        assert.equal(await page.evaluate(() => window.menuIsHidden), false, 'the press landed while the menu was hiding')
+        await page.evaluate(() => window.menuHidden)
+        await afterTimeouts(page)
+        assert.equal((await focus(page)).host, host)
+      }
+    })
+  }
+
   it('a key press that clicks a bar button leaves focus on it', async () => {
     const { page } = opened
     await page.getByRole('button', { name: 'Pause' }).focus()

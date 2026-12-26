@@ -391,10 +391,6 @@ export const textsOf = async (page, axis, side = 'start') => (await page.evaluat
 
 export const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
 
-export async function openCoordinatesMenu (page) {
-  await page.getByRole('button', { name: ARROW, exact: true }).click()
-}
-
 // Sudoku's Normal tool: it selects the cells it is pressed on.
 export const SELECT_TOOL = { mode: 'sudoku', submode: '1' }
 
@@ -473,12 +469,12 @@ export async function selectCell (page, column, row) {
 }
 
 export async function startPick (page) {
-  await openCoordinatesMenu(page)
+  await openMenuByArrow(page)
   await page.getByRole('button', { name: 'Pick', exact: true }).click()
 }
 
 export async function startRange (page) {
-  await openCoordinatesMenu(page)
+  await openMenuByArrow(page)
   await page.getByRole('button', { name: 'Pick range', exact: true }).click()
 }
 

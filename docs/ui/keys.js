@@ -169,7 +169,9 @@
 
     // A mouse click hands the keyboard back, so Enter does not click the button again; a key press (`detail` 0) keeps focus.
     document.addEventListener('click', (e) => {
-      if (e.detail > 0 && elementsOf(e.composedPath()).some((node) => node.matches(HAND_BACK_BUTTON))) {
+      const button = elementsOf(e.composedPath()).find((node) => node.matches(HAND_BACK_BUTTON))
+      // A menu the click opened takes the focus itself, but only while the focus has not moved.
+      if (e.detail > 0 && button && !button.closest('wa-dropdown')?.open) {
         focusBoardAfterWebAwesome()
       }
     })
@@ -191,9 +193,18 @@
         engine.releaseHolds()
       }
     })
+    // After an Escape, Web Awesome focuses a menu's trigger only once the menu has finished hiding, right after `wa-after-hide`, which
+    // would take the focus from a press made meanwhile.
+    let pressedSinceHide = false
+    document.addEventListener('pointerdown', () => { pressedSinceHide = true }, true)
+    document.addEventListener('wa-hide', () => { pressedSinceHide = false })
     document.addEventListener('wa-after-hide', (e) => {
       if (e.target.matches('wa-dialog')) {
         focusBoardAfterWebAwesome()
+      }
+      const focused = document.activeElement
+      if (e.target.matches('wa-dropdown') && pressedSinceHide && !e.target.contains(focused)) {
+        queueMicrotask(() => focused === document.body ? focusBoard() : focused.focus())
       }
     })
     document.addEventListener('wa-select', (e) => {
