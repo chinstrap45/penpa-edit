@@ -111,20 +111,12 @@
     <script>
         var ver = "3.2.4"; // Also defined in class_p.js
         let style_sources = [
-            "./css/font-awesome.min.css",
             "./css/light_theme.css",
-            "./css/base-structure.css",
-            "./css/vanillaSelectBox.css",
-            "./css/spectrum.css",
-            "./css/select2.css"
+            "./css/base-structure.css"
         ];
         let style_sources_ids = [
-            "font_awesome_css",
             "color_theme",
-            "base_structure",
-            "tab_setting_css",
-            "custom_color_css",
-            "constraints_settings_css"
+            "base_structure"
         ];
         const style_tag_cache = [];
         for (let i = 0; i < style_sources.length; i++) {
@@ -607,13 +599,8 @@
             "./js/libs/jquery-3.7.0.min.js",
             "./js/libs/purify.min.js",
             "./js/libs/CanvasRenderingContext2D.ext.js",
-            "./js/libs/encoding.js",
-            "./js/libs/vanillaSelectBox.js",
             "./js/libs/zlib.js",
-            "./js/libs/spectrum.js",
-            "./js/libs/canvas2svg.js",
-            "./js/libs/select2.full.js",
-            "./js/libs/gif.js"
+            "./js/libs/spectrum.js"
         ];
         for (let i = 0; i < library_sources.length; i++) {
             let script = document.createElement("script");

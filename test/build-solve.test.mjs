@@ -98,6 +98,30 @@ describe('the address and title each built page names', () => {
   })
 })
 
+// Libraries and stylesheets only index.html's controls use.
+describe('the built pages and what only Penpa+\'s controls use', () => {
+  const DROPPED = ['select2.full.js', 'encoding.js', 'canvas2svg.js', 'vanillaSelectBox.js', 'gif.js',
+    'font-awesome.min.css', 'vanillaSelectBox.css', 'spectrum.css', 'select2.css']
+  const named = (html) => DROPPED.filter((file) => html.includes(`/${file}"`))
+
+  it('index.html still loads them all, so the build is what leaves them out', () => {
+    assert.deepEqual(named(read('index.html')), DROPPED)
+  })
+
+  for (const name of ['solve.html', 'edit.html']) {
+    it(`${name} loads none of them`, () => {
+      assert.deepEqual(named(read(name)), [])
+    })
+
+    it(`${name}'s stylesheet ids are the ones penpa_layer.js puts in its layer`, () => {
+      const layered = read('js/penpa_layer.js').match(/PENPA_STYLE_LINK_IDS = \[([^\]]*)\]/)[1]
+      const linked = read(name).match(/style_sources_ids = \[([^\]]*)\]/)[1]
+      const ids = (list) => list.match(/[A-Za-z_]+/g).map((id) => id === 'THEME_LINK_ID' ? 'color_theme' : id)
+      assert.deepEqual(ids(layered), ids(linked))
+    })
+  }
+})
+
 // The controls of index.html's page, by id: none may be on a built page, bar the read-only boxes outside scripts read.
 describe('the built pages and Penpa+\'s controls', () => {
   const controlIds = (html) => [...html.matchAll(/<(button|input|select|textarea)\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[2])
