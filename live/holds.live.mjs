@@ -230,10 +230,7 @@ describe('after a hold', () => {
 
 function hexSolveLinkInPage (names) {
   UserSettings.gridtype = 'hex'
-  document.getElementById('nb_size1').value = 3
-  document.getElementById('nb_size2').value = 3
-  document.getElementById('nb_size3').value = 3
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 3, size2: 3 })
   UserSettings.tab_settings = names
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))

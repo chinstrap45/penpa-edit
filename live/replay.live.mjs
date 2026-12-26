@@ -6,8 +6,8 @@ import { readFile } from 'node:fs/promises'
 import { before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { penpaGridTypesInPage } from './edit-new-grid.mjs'
-import { jsRequest, shareOf, useBrowser, withPage } from './page.mjs'
+import { GRID_TYPES } from './edit-new-grid.mjs'
+import { jsRequest, shareOf, useBrowser } from './page.mjs'
 import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles } from './engine-replay-part.mjs'
 import { isSetterRecording, listRecordings, readExpected, readRecording } from './recordings.mjs'
 import { ANSWER_CELLS, CELL_ONLY_TOOLS, EDGE_DRAG, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
@@ -53,13 +53,12 @@ const ids = await listRecordings()
 
 describe('the setter recordings', () => {
   it('hold, for each of Penpa+\'s grid types, a setting session on both layers with Box', async () => {
-    const types = await withPage(browser(), '', (page) => page.evaluate(penpaGridTypesInPage))
     const recordings = await Promise.all(ids.map(readRecording))
     const covered = recordings.filter(isSetterRecording).filter(({ steps }) => {
       const modes = steps.filter((s) => s.kind === 'mode')
       return ['pu_q', 'pu_a'].every((layer) => modes.some((s) => s.layer === layer)) && modes.some((s) => s.mode === 'board')
     }).map(({ header }) => header.gridtype)
-    assert.deepEqual(types.filter((type) => !covered.includes(type)), [])
+    assert.deepEqual(GRID_TYPES.filter((type) => !covered.includes(type)), [])
   })
 })
 

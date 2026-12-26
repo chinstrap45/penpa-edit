@@ -10,9 +10,7 @@ const RIGHT_CELL = 6
 const NUMBER_CELL = 10
 
 function editLinkInPage () {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   const url = pu.maketext()
   return url.slice(url.indexOf('#'))
 }

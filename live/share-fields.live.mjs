@@ -11,9 +11,7 @@ const BOXES = ['saveinfotitle', 'saveinfoauthor', 'saveinfosource', 'saveinforul
 
 // The Share form's boxes hold other text, which no link may carry.
 function writeLinkInPage ({ fields, boxes, method, given, answer }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.surface[pu.centerlist[answer]] = 1
   Object.assign(pu.share_info, fields)

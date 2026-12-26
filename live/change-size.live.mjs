@@ -43,12 +43,8 @@ const openNumberBoard = async (options) => {
 }
 
 function boardLinkInPage ({ columns, rows, gridtype = 'square', space = 0, topClues = 0, topLine = null, turn = 0, flip = null }) {
-  document.getElementById('gridtype').value = gridtype
   UserSettings.gridtype = gridtype
-  document.getElementById('nb_size1').value = columns
-  document.getElementById('nb_size2').value = rows
-  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = space
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: columns, size2: rows, space: Array(4).fill(space) })
   pu.pu_q.number[pu.centerlist[0]] = [1, 1, '1']
   for (let k = 0; k < topClues; k++) pu.pu_q.number[2 + k + 2 * pu.nx0] = [String(k + 1), 1, '1']
   const [second, third] = [3 + 2 * pu.nx0, 4 + 2 * pu.nx0]

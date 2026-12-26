@@ -16,9 +16,7 @@ const SMOOTH_STEPS = 110
 
 // Runs in the page: a new SIDE x SIDE board, its digits, shades, symbols and lines made up, and every paint recorded.
 export function setUpInPage (side) {
-  document.getElementById('nb_size1').value = side
-  document.getElementById('nb_size2').value = side
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: side, size2: side })
   window.cell = (x, y) => pu.centerlist[y * side + x]
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) {

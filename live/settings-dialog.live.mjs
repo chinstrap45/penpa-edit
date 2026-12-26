@@ -746,9 +746,7 @@ describe('the keys', () => {
 
 // The sudoku board holds an author's answer because Penpa+ checks for conflicts only on a puzzle that has one.
 function settingBoardInPage ({ sudoku, colour, lineAnswer }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   const cell = (x, y) => pu.centerlist[y * 4 + x]
   const solveLink = (checked) => {
     pu.answer_check.clear()

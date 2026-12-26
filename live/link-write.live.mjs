@@ -34,9 +34,7 @@ const WRITERS = {
 
 // Runs on the fork's page and on upstream's, so nothing here may be the fork's own.
 function writeLinksInPage ({ cells, header, box, writers, digit }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[cells.given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[cells.answer]] = [2, 2, '1']
   pu.pu_q.surface[pu.centerlist[cells.shaded]] = 1

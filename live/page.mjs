@@ -317,10 +317,7 @@ export function useCompositeInPage (submode) {
 }
 
 export function puzzleSolveLinkInPage ({ title, author, rules, tabs, size = 10, rows = size, outsideClues = [] }) {
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = rows
-  for (const side of [1, 2, 3, 4]) document.getElementById(`nb_space${side}`).value = outsideClues.length ? 1 : 0
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: rows, space: Array(4).fill(outsideClues.length ? 1 : 0) })
   outsideClues.forEach((clue, i) => { pu.pu_q.number[pu.centerlist[i]] = [String(clue), 1, '1'] })
   pu.share_info.title = title
   pu.share_info.author = author
@@ -363,17 +360,13 @@ export function labelsInPage () {
 }
 
 export function buildNumberBoardInPage ({ given, answer }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
 }
 
 export const titledNumberLink = (browser, title, author) => withPage(browser, '', (page) => page.evaluate(({ given, answer, title, author }) => {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[given]] = [1, 1, '1']
   pu.pu_a.number[pu.centerlist[answer]] = [2, 2, '1']
   pu.share_info.title = title
@@ -467,9 +460,7 @@ export async function boardAgainstCard (page) {
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
 
 export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } = {}) {
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: size })
   if (names) UserSettings.tab_settings = names
   if (rules) pu.share_info.rules = rules
   if (drawEdges) UserSettings.draw_edges = true

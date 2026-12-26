@@ -8,9 +8,7 @@ const browser = useBrowser()
 
 // `console.error` is swallowed here so `useBrowser` does not fail the test on what redraw logs.
 function redrawInPage ({ tags, value, breakCheck }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.user_tags = tags
   for (const x of [0, 1]) pu.pu_q.number[pu.conflicts.xy_to_index(x, 0)] = [value, 1, '1']
   pu.solution = '[]' // `check_solution` runs the conflict check only on a puzzle with a stored answer

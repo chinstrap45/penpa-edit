@@ -60,9 +60,7 @@ export function roundTripAt ({ index, last, full }) {
 export const ANSWER_CELLS = [5, 9]
 
 function surfaceSolveLinkInPage (answerCells) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.answer_check.clear()
   pu.answer_check.add('sol_surface')
   for (const index of answerCells) pu.pu_a.surface[pu.centerlist[index]] = 1

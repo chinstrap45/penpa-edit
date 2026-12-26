@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { penpaBoardLinksInPage, penpaGridTypeInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
+import { boardLinksInPage, gridTypeInPage, newGridInPage } from './edit-new-grid.mjs'
 import { linkFromNewBoard, openPenpa, useBrowser, useCompositeInPage, withPage } from './page.mjs'
 
 const browser = useBrowser()
@@ -12,9 +12,10 @@ const GRIDS = [
 
 // The links of a new board of `grid`, the uniform grids at a small size.
 const newGridLinks = (grid) => withPage(browser(), '', async (page) => {
-  const boxes = ['square', 'sudoku', 'kakuro'].includes(grid) ? {} : { nb_size1: 3 }
-  await page.evaluate(penpaNewGridInPage, { type: grid, boxes })
-  return page.evaluate(penpaBoardLinksInPage)
+  // A Penrose grid's second size is its order.
+  const form = ['square', 'sudoku', 'kakuro'].includes(grid) ? {} : { size1: 3, ...(grid === 'penrose_P3' && { size2: 5 }) }
+  await page.evaluate(newGridInPage, { type: grid, form })
+  return page.evaluate(boardLinksInPage)
 })
 
 // Each tool `listTools()` gives, and each tool the menus show: an entry Penpa+ leaves out of this grid or this mode of
@@ -60,7 +61,7 @@ async function listsWhatTheMenusOffer (grid) {
   const links = await newGridLinks(grid)
   for (const [kind, query] of Object.entries(links)) {
     const { opened, listed } = await onPage(query, { [kind === 'edit' ? 'edit' : 'solve']: true }, async (page) =>
-      ({ opened: await page.evaluate(penpaGridTypeInPage), listed: await page.evaluate(listedInPage) }))
+      ({ opened: await page.evaluate(gridTypeInPage), listed: await page.evaluate(listedInPage) }))
     // The built pages have no menus, so they are read off index.html on the same link.
     const menus = await onPage(query, {}, (page) => page.evaluate(menusInPage, grid))
     assert.equal(opened, grid)
@@ -121,7 +122,7 @@ describe('engine.listTools on every grid type', () => {
   it('names each worded style as the menu does', () => scenario('names'))
 
   it('covers every grid type Penpa+ lists', async () => {
-    assert.deepEqual([...GRIDS].sort(), (await linkFromNewBoard(browser(), penpaGridTypesInPage)).sort())
+    assert.deepEqual([...GRIDS].sort(), (await linkFromNewBoard(browser(), () => Object.keys(penpa_modes))).sort())
   })
 
   it('throws where no puzzle is open', async () => {

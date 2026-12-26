@@ -30,7 +30,7 @@ describe('puzz.link import snapshots', () => {
         delete contents.command_replay
         return JSON.parse(JSON.stringify({
           contents,
-          genre_tags: $('#genre_tags_opt').select2('val'),
+          genre_tags: pu.user_tags,
           grid_size: [pu.nx0, pu.ny0],
           grid_type: pu.gridtype,
           mode: pu.mode,

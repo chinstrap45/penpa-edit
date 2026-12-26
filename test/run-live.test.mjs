@@ -55,7 +55,7 @@ describe('chooseLiveFiles', () => {
     })
   }
 
-  for (const path of ['docs/index.html', 'docs/js/progress_autosave.js', 'docs/js/libs/gif.worker.js',
+  for (const path of ['docs/index.html', 'docs/js/progress_autosave.js',
     'docs/css/base-structure.css', 'docs/css/dark_theme.css', 'docs/css/images/corners.png',
     'docs/fonts/fontawesome-webfont.woff2', 'docs/identity.js', 'live/tier-c.mjs', 'live/tier-c-puzzles.mjs',
     'live/engine-replay-0.live.mjs']) {

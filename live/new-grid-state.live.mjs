@@ -19,15 +19,7 @@ const GRIDS = {
 
 function makeGridInPage ([type, form, lines]) {
   UserSettings.gridtype = type
-  if (form.sudoku_size === 8) {
-    // Through Penpa+'s dialog, whose boxes name the size.
-    document.getElementById('gridtype').value = 'sudoku'
-    changetype()
-    document.getElementById('nb_sudoku6').checked = true
-    create_newboard()
-  } else {
-    create_newboard(type, { space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], ...form })
-  }
+  create_newboard(type, { space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], ...form })
   for (const [part, value] of lines) pu.mode_grid(part, value)
 }
 
@@ -73,18 +65,10 @@ const SCENARIOS = {
   'a redrawn board keeps its white space': () => onPage('', async (page) => {
     await page.evaluate(makeGridInPage, GRIDS['a Square grid with white space and dashed lines'])
     const spaces = await page.evaluate(() => {
-      document.getElementById('nb_space1').value = 3
       pu.reset_frame()
       return pu.space
     })
     assert.deepEqual(spaces, [1, 0, 2, 0])
-  }),
-  'a grid line label picks the line': () => onPage('', async (page) => {
-    const picked = await page.evaluate(() => {
-      for (const id of ['nb_grid2_lb', 'nb_out2_lb']) document.getElementById(id).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
-      return [pu.mode.grid, ['nb_grid2', 'nb_out2'].map((id) => document.getElementById(id).checked)]
-    })
-    assert.deepEqual(picked, [['2', '2', '2'], [true, true]])
   }),
   'a puzz.link import sets its white space': () => onPage('', async (page) => {
     const space = await page.evaluate((url) => {

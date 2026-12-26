@@ -349,10 +349,6 @@
     }
   }
 
-  // solve.html never uses Penpa Lite: every tool the grid supports is offered whatever the link's Tab set, which stays for the
-  // pins and the Tab cycle (`tabSet`). Penpa+ looks the function up by its global name when it runs.
-  window.advancecontrol_off = function () {}
-
   // Resolves when boot() has loaded the link's puzzle; rejects with boot()'s error or the error of what follows it here. Never
   // settles for an edit link on solve.html (the page leaves for edit.html) or a page with no link.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
@@ -1979,7 +1975,7 @@
       }))
     },
 
-    // An empty list is no Tab set. The setter's own tools stay as they are (`advancecontrol_off` above).
+    // An empty list is no Tab set. The setter's own tools stay as they are.
     setTabSet (names) {
       boardCanvas()
       requireSetterPage('setTabSet')

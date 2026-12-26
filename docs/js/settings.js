@@ -1,18 +1,12 @@
-/* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans, tinycolor, Color, PenpaText */
+/* global infoMsg, panel_onoff, style_tag_cache, trans, tinycolor, Color, PenpaText */
 
-// index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). The engine's files touch
-// a control only through hasPenpaControls(), setControl or Puzzle.host, and what a control held that the engine reads lives on Puzzle or in the
-// tool table.
-// eslint-disable-next-line no-unused-vars -- read by the engine's other files
+// index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
+// still ask, through hasPenpaControls() and setControlDisplay().
+// eslint-disable-next-line no-unused-vars -- read by upstream's files
 function hasPenpaControls () {
   return document.getElementById('tool-holder') !== null
 }
-function setControl (id, property, value) {
-  const control = document.getElementById(id)
-  if (control) {
-    control[property] = value
-  }
-}
+// eslint-disable-next-line no-unused-vars -- read by upstream's files
 function setControlDisplay (id, display) {
   const control = document.getElementById(id)
   if (control) {
@@ -65,7 +59,6 @@ const UserSettings = {
     appContainer?.classList[verb]('responsive')
     appContainer?.classList[flipVerb]('responsive-flip')
     appContainer?.classList[streamVerb]('streaming-mode')
-    setControl('responsive_settings_opt', 'value', modeInt)
 
     this.attemptSave('responsive_mode')
   },
@@ -79,7 +72,6 @@ const UserSettings = {
     const valueInt = newValue ? parseInt(newValue, 10) : 1
     this._timerbar_status = valueInt
 
-    setControl('timer_bar_opt', 'value', valueInt)
     document.getElementById('stop_watch').style.display = (valueInt === 2) ? 'none' : 'block'
     this.attemptSave('timerbar_status')
   },
@@ -90,7 +82,6 @@ const UserSettings = {
   _auto_save_history: false,
   set auto_save_history (newValue) {
     this._auto_save_history = newValue === '1' || newValue === 'true' || newValue === true
-    setControl('auto_save_history_opt', 'value', this._auto_save_history ? '1' : '0')
     this.attemptSave('auto_save_history')
   },
   get auto_save_history () {
@@ -103,7 +94,6 @@ const UserSettings = {
     const valueInt = newValue ? parseInt(newValue, 10) : 1
     this._mousemiddle_button = valueInt
 
-    setControl('mousemiddle_settings_opt', 'value', valueInt)
     this.attemptSave('mousemiddle_button')
   },
   get mousemiddle_button () {
@@ -115,7 +105,6 @@ const UserSettings = {
   set app_language (newValue) {
     this._language = newValue
 
-    setControl('language_opt', 'value', newValue)
     trans()
     this.attemptSave('app_language')
   },
@@ -128,8 +117,6 @@ const UserSettings = {
   set conflict_detection (newValue) {
     const valueInt = newValue ? parseInt(newValue, 10) : 1
     this._conflict_detection = valueInt
-
-    setControl('conflict_detection_opt', 'value', valueInt)
 
     this.attemptSave('conflict_detection')
 
@@ -146,7 +133,6 @@ const UserSettings = {
   _check_pencil_marks: false,
   set check_pencil_marks (newValue) {
     this._check_pencil_marks = parseBooleanish(newValue)
-    setControl('check_pencil_marks_opt', 'value', this._check_pencil_marks ? '1' : '0')
     if (window.pu) { pu.redraw() }
     this.attemptSave('check_pencil_marks')
   },
@@ -160,7 +146,6 @@ const UserSettings = {
     const valueInt = newValue ? parseInt(newValue, 10) : 1
     this._starbattle_dots = valueInt
 
-    setControl('starbattle_settings_opt', 'value', valueInt)
     this.attemptSave('starbattle_dots')
   },
   get starbattle_dots () {
@@ -173,7 +158,6 @@ const UserSettings = {
     const valueInt = newValue ? parseInt(newValue, 10) : 2
     this._secondcolor = valueInt
 
-    setControl('secondcolor_settings_opt', 'value', valueInt)
     this.attemptSave('secondcolor')
   },
   get secondcolor () {
@@ -186,7 +170,6 @@ const UserSettings = {
     const valueInt = newValue ? parseInt(newValue, 10) : 1
     this._sudoku_normal_size = valueInt
 
-    setControl('sudoku_settings_normal_opt', 'value', valueInt)
     this.attemptSave('sudoku_normal_size')
   },
   get sudoku_normal_size () {
@@ -201,7 +184,6 @@ const UserSettings = {
     const valueInt = newValue ? parseInt(newValue, 10) : 1
     this._sudoku_centre_size = valueInt
 
-    setControl('sudoku_settings_opt', 'value', valueInt)
     this.attemptSave('sudoku_centre_size')
   },
   get sudoku_centre_size () {
@@ -211,7 +193,6 @@ const UserSettings = {
   _outline_text: false,
   set outline_text (newValue) {
     this._outline_text = parseBooleanish(newValue)
-    setControl('outline_text_opt', 'value', this._outline_text ? '1' : '0')
     if (window.pu) { pu.redraw() }
     this.attemptSave('outline_text')
   },
@@ -230,12 +211,7 @@ const UserSettings = {
       // On
       const mode = pu.mode[pu.mode.qa].edit_mode
       pu.mode_set(mode) // Update mode UI, including custom color selector
-    } else {
-      // Off
-      setControlDisplay('style_special', 'none')
     }
-    setControl('custom_color_opt', 'value', valueInt)
-
     pu.redraw()
   },
   get custom_colors_on () {
@@ -246,7 +222,6 @@ const UserSettings = {
   _ignore_line_style: false,
   set ignore_line_style (newValue) {
     this._ignore_line_style = parseBooleanish(newValue)
-    setControl('ignore_line_style_opt', 'value', this._ignore_line_style ? '1' : '0')
     this.attemptSave('ignore_line_style')
   },
   get ignore_line_style () {
@@ -261,7 +236,6 @@ const UserSettings = {
 
     this._local_storage = (valueInt === 1)
 
-    setControl('allow_local_storage', 'value', valueInt)
     this.attemptSave('local_storage')
   },
   get local_storage () {
@@ -292,7 +266,6 @@ const UserSettings = {
 
     this._reload_button = valueInt
 
-    setControl('reload_button', 'value', valueInt)
     this.attemptSave('reload_button')
   },
   get reload_button () {
@@ -302,8 +275,6 @@ const UserSettings = {
   _shortcuts_enabled: 1,
   set shortcuts_enabled (newValue) {
     this._shortcuts_enabled = newValue
-
-    setControl('enable_shortcuts_opt', 'value', newValue ? 1 : 2)
   },
   get shortcuts_enabled () {
     return this._shortcuts_enabled
@@ -313,8 +284,6 @@ const UserSettings = {
   set gridtype (newValue) {
     newValue = newValue || 'square'
     this._gridtype = newValue
-
-    setControl('gridtype', 'value', newValue)
   },
   get gridtype () {
     return this._gridtype
@@ -344,7 +313,6 @@ const UserSettings = {
     let themeStylesheet = this._theme_urls[valueInt]
     if (!themeStylesheet) { themeStylesheet = this._theme_urls[THEME_LIGHT] }
 
-    setControl('theme_mode_opt', 'value', valueInt)
     if (style_tag_cache.color_theme) {
       style_tag_cache.color_theme.href = themeStylesheet
     } else {
@@ -352,7 +320,6 @@ const UserSettings = {
     }
 
     if (window.pu) {
-      pu.set_redoundocolor()
       pu.redraw()
     }
   },
@@ -375,8 +342,6 @@ const UserSettings = {
 
     this._displaysize = valueInt
 
-    setControl('nb_size3', 'value', valueInt)
-    setControl('nb_size3_r', 'value', valueInt)
     if (window.pu) { redraw_grid() }
   },
   get displaysize () {
@@ -386,7 +351,6 @@ const UserSettings = {
   _draw_edges: false,
   set draw_edges (newValue) {
     this._draw_edges = newValue
-    setControl('edge_button', 'textContent', PenpaText.get(newValue ? 'on' : 'off'))
 
     if (window.pu) {
       if (!newValue) {
@@ -403,7 +367,6 @@ const UserSettings = {
   _show_solution: true,
   set show_solution (newValue) {
     this._show_solution = newValue
-    setControl('visibility_button', 'textContent', PenpaText.get(newValue ? 'on' : 'off'))
 
     if (window.pu) {
       pu.redraw()
@@ -416,8 +379,6 @@ const UserSettings = {
   _shorten_links: false,
   set shorten_links (newValue) {
     this._shorten_links = parseBooleanish(newValue)
-    setControl('shorten_links_dropdown', 'value', this._shorten_links ? 1 : 0)
-    setControl('auto_shorten_chk', 'checked', this._shorten_links ? 'checked' : null)
     this.attemptSave('shorten_links')
   },
   get shorten_links () {
@@ -435,8 +396,6 @@ const UserSettings = {
      */
   set warn_long_links (newValue) {
     this._warn_long_links = parseBooleanish(newValue)
-    setControl('warn_long_links_dropdown', 'value', this._warn_long_links ? 1 : 0)
-    setControl('warn_long_links_chk', 'checked', this._warn_long_links ? 'checked' : null)
     this.attemptSave('warn_long_links')
   },
   get warn_long_links () {
@@ -447,9 +406,6 @@ const UserSettings = {
   set panel_shown (newValue) {
     if (newValue === undefined) { newValue = false }
     this._panel_shown = newValue
-
-    setControl('panel_button', 'value', newValue ? 1 : 2)
-    setControl('quick_panel_toggle', 'textContent', newValue ? PenpaText.get('on') : PenpaText.get('off'))
 
     panel_onoff()
   },
@@ -462,11 +418,6 @@ const UserSettings = {
     if (newValue === undefined) { newValue = false }
     this._quick_panel_btn = newValue
 
-    setControl('quick_panel_dropdown', 'value', newValue ? 1 : 2)
-    for (const id of ['quick_panel_toggle', 'quick_panel_toggle_label']) {
-      document.getElementById(id)?.classList[newValue ? 'remove' : 'add']('is_hidden')
-    }
-
     this.attemptSave('quick_panel_button')
   },
   get quick_panel_button () {
@@ -476,7 +427,6 @@ const UserSettings = {
   _resize_whitespace: false,
   set resize_whitespace (newValue) {
     this._resize_whitespace = newValue
-    setControl('resize_whitespace_button', 'textContent', PenpaText.get(newValue ? 'on' : 'off'))
   },
   get resize_whitespace () {
     return this._resize_whitespace
@@ -558,10 +508,6 @@ const UserSettings = {
       if (saved.tab_settings !== undefined) {
         UserSettings.tab_settings = saved.tab_settings
         this.chosen_tab_set = saved.tab_settings
-        if (UserSettings.tab_settings.length > 0) {
-          // document.getElementById('advance_button').value = "1";
-          advancecontrol_onoff('url')
-        }
       }
 
       this._settingsLoaded = true
@@ -600,26 +546,10 @@ for (const [field, name] of Object.entries(ENGINE_SETTINGS)) {
   })
 }
 
-// The colour a new shape takes; Penpa+ keeps it in its picker, a page with no picker here.
+// The colour a new shape takes, which Penpa+ kept in its picker
 let colourPicked = null
 function pickColour (colour) {
-  if (hasPenpaControls()) {
-    $('#colorpicker_special').spectrum('set', colour)
-  } else {
-    colourPicked = tinycolor(colour)
-  }
-}
-
-// The sub-mode and style rows of the tool in use, which only index.html has.
-const MODE_ROWS = ['line', 'lineE', 'number', 'symbol', 'special', 'cage', 'move', 'combi', 'sudoku']
-const STYLE_ROWS = ['surface', 'line', 'lineE', 'wall', 'number', 'symbol', 'special', 'cage', 'combi', 'sudoku']
-function showModeRows (mode) {
-  if (!hasPenpaControls()) return
-  for (const name of MODE_ROWS) setControlDisplay('mode_' + name, 'none')
-  for (const name of STYLE_ROWS) setControlDisplay('style_' + name, 'none')
-  setControlDisplay('orientation_button', 'none')
-  setControlDisplay('mode_' + mode, 'inline-block')
-  setControlDisplay('style_' + (mode === 'multicolor' ? 'surface' : mode), 'inline-block')
+  colourPicked = tinycolor(colour)
 }
 
 // The cover a paused puzzle draws over the board; general.js gives these to Puzzle.
@@ -680,8 +610,9 @@ const puzzleHost = {
   newCanvas: () => document.createElement('canvas'),
   showPanel: (shown) => { UserSettings.panel_shown = shown },
   pickColour: (colour) => pickColour(colour),
-  pickedColour: () => hasPenpaControls() ? $('#colorpicker_special').spectrum('get') : colourPicked,
-  showModeRows,
-  // A page with no "Save Undo" box leaves the history out of an edit link, as the box starts (#923).
-  keepsUndoInLink: () => Boolean(document.getElementById('save_undo')?.checked)
+  pickedColour: () => colourPicked,
+  // No page has the sub-mode and style rows
+  showModeRows: () => {},
+  // No page has a "Save Undo" box, so an edit link leaves the history out
+  keepsUndoInLink: () => false
 }

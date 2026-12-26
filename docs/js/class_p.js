@@ -1365,7 +1365,6 @@ class Puzzle {
     this.drop_stale_selection()
     this.mode[this.mode.qa].edit_mode = mode
     Puzzle.host.showModeRows(mode)
-    setControl('mo_' + mode, 'checked', true)
     this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end
     if (mode === 'symbol' && !this.panelflag) {
       // Show the panel on the first time landing and then respect user's choice
@@ -1398,21 +1397,11 @@ class Puzzle {
       if (cc) {
         Puzzle.host.pickColour(cc)
       }
-      setControlDisplay('style_special', 'inline')
-    } else {
-      setControlDisplay('style_special', 'none')
     }
-
-    // If panel is ON, show Mode info on header
-    setControl('float-key-header-lb', 'innerHTML', 'Mode: ' + mode_names[mode])
 
     if (mode === 'number') {
       // Update cursolS after mode switch, because it is not set in all modes.
       pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0)
-      const isNumberS = ['3', '9', '11'].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
-      const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-      setControl('closeBtn_input3', 'disabled', !enableLoadButton)
-      setControlDisplay('orientation_button', 'block')
     }
 
     if (!skipredraw) { this.redraw() }
@@ -1435,21 +1424,14 @@ class Puzzle {
     }
   }
 
-  // Writes to the mode in use; `mode` only names whose list `submode` is from. The button is set for code that still reads it.
+  // Writes to the mode in use; `mode` only names whose list `submode` is from.
   submode_check (mode, submode, skipredraw = false) {
     this.drop_stale_selection()
     const name = 'sub_' + mode + submode
-    // caneff: the tool table says whether the choice exists, as a page with no buttons has it too
+    // caneff: the tool table says whether the choice exists
     if (TOOL_TABLE.modes[mode]?.subs?.some(([value]) => value === String(submode))) {
-      setControl(name, 'checked', true)
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode)
       this.cursolcheck() // override
-
-      if (pu.mode[pu.mode.qa].edit_mode === 'number') {
-        const isNumberS = ['3', '9', '11'].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
-        const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-        setControl('closeBtn_input3', 'disabled', !enableLoadButton)
-      }
       if (!skipredraw) { this.redraw() } // Board cursor update
     }
     this.type = this.type_set() // Coordinate type to select
@@ -1474,7 +1456,6 @@ class Puzzle {
   stylemode_check (styleSet, style) {
     const name = 'st_' + styleSet + style
     if (TOOL_TABLE.styles[styleSet]?.some(([value]) => value === Number(style))) {
-      setControl(name, 'checked', true)
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10)
       panel_pu.draw_panel() // Panel update
     }
@@ -1492,8 +1473,6 @@ class Puzzle {
 
   subsymbolmode (mode, skipredraw = false) {
     this.mode[this.mode.qa].symbol[0] = mode
-    // caneff: textContent, since a link's saved mode name is untrusted
-    setControl('symmode_content', 'textContent', mode)
     if (this.custom_colors_on) {
       const cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode)
       Puzzle.host.pickColour(cc)
@@ -1504,22 +1483,14 @@ class Puzzle {
 
   subcombimode (mode, skipredraw = false) {
     this.mode[this.mode.qa].combi[0] = mode
-    setControl('combimode_content', 'textContent', mode)
-
-    // Display line/edge style selector for appropriate modes
-    let line_style = 'none'
-    let edge_style = 'none'
-    if (mode === 'linex' || mode === 'lineox' || mode === 'linedir' || mode === 'yajilin' ||
-            mode === 'rassisillai' || mode === 'tents') { line_style = 'inline-block' } else if (mode === 'edgex' || mode === 'edgexoi') { edge_style = 'inline-block' }
-    setControlDisplay('style_line', line_style)
-    setControlDisplay('style_lineE', edge_style)
 
     // Set default style for line/edge for older puzzle data
+    const linelike = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents'].includes(mode)
     if (this.mode[this.mode.qa].combi[1] === '') {
-      if (line_style !== 'none') {
+      if (linelike) {
         this.mode[this.mode.qa].combi[1] = 3
         this.stylemode_check('line', 3)
-      } else if (edge_style !== 'none') {
+      } else if (mode === 'edgex' || mode === 'edgexoi') {
         this.mode[this.mode.qa].combi[1] = 3
         this.stylemode_check('lineE', 3)
       }
@@ -1535,7 +1506,6 @@ class Puzzle {
   }
 
   mode_qa (mode) {
-    setControl(mode, 'checked', true)
     this.mode.qa = mode
     this.mode_set(this.mode[this.mode.qa].edit_mode) // includes redraw
     this.redraw() // cursol
@@ -4103,11 +4073,6 @@ class Puzzle {
           if (submode === '3' || submode === '9') {
             this.mouse_numberS(x, y, num, submode)
           } else if (this.number_multi_enabled()) { this.mouse_sudoku(x, y, num, ctrl_key) } else { this.mouse_number(x, y, num) }
-          if (pu.mouse_mode === 'down_left') {
-            const isNumberS = ['3', '9', '11'].includes(submode)
-            const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-            setControl('closeBtn_input3', 'disabled', !enableLoadButton)
-          }
           break
         case 'symbol':
           this.mouse_symbol(x, y, num)
@@ -8031,15 +7996,9 @@ class Puzzle {
       }
       panel_pu.draw_panel()
       PatchRedraw.paint(this, svgcall) // caneff: a large board repaints only what changed (#987)
-      this.set_redoundocolor()
     } catch (err) { // don't crash the UI
       console.error(err)
     }
-  }
-
-  set_redoundocolor () {
-    setControl('tb_redo', 'disabled', (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : '')
-    setControl('tb_undo', 'disabled', (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : '')
   }
 
   flushcanvas (svgcall) {
@@ -8960,16 +8919,13 @@ class Puzzle {
   }
 
   update_customcolor (color) {
-    let mode = this.mode[this.mode.qa].edit_mode
+    const mode = this.mode[this.mode.qa].edit_mode
     this.mode[this.mode.qa][mode][2] = color
 
     // Save custom color for this submode
     const [submode, style] = this.mode[this.mode.qa][mode]
     const name = this.colour_key(mode, submode, style)
-    if (mode === 'multicolor') { mode = 'surface' }
     if (color === null) { delete this.custom_colors[name] } else { this.custom_colors[name] = color }
-
-    if (mode === 'surface') { setControl('st_surface' + style + '_lb', 'style', 'background-color: ' + color) }
 
     panel_pu.draw_panel()
   }

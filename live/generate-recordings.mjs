@@ -7,7 +7,7 @@
 // tools the grid offers, and an answer on the Solution layer. The header's `tier` (`A`, `B` or `S`) marks a recording as generated.
 import { chromium } from 'playwright'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { penpaGridTypesInPage } from './edit-new-grid.mjs'
+import { GRID_TYPES } from './edit-new-grid.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
 import { writeRecording } from './recordings.mjs'
@@ -139,10 +139,7 @@ function solveLinkInPage () {
 
 function newBoardInPage ({ gridtype, size }) {
   UserSettings.gridtype = gridtype
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
-  document.getElementById('nb_size3').value = size
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: size })
 }
 
 class NoBoot extends Error {}
@@ -211,9 +208,7 @@ async function tierA (browser) {
 
 // Solve mode hides Arrow's button, but a solve link opens in the mode it was saved in: the one way a solver's click reaches `mouse_number`.
 function arrowBoardInPage () {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.mode_qa('pu_a')
   pu.mode_set('number')
   pu.submode_check('number', '2')
@@ -262,14 +257,10 @@ const solveLink = (browser, build) => withPage(browser, '', async (page) => {
 })
 
 function newEditLinkInPage ({ gridtype, side }) {
-  document.getElementById('gridtype').value = gridtype
-  changetype()
-  if (gridtype !== 'sudoku') {
-    document.getElementById('nb_size1').value = side
-    if (gridtype === 'square' || gridtype === 'kakuro') document.getElementById('nb_size2').value = side
-  }
   UserSettings.gridtype = gridtype
-  create_newboard()
+  // A Penrose grid's second size is its order.
+  const sizes = gridtype === 'sudoku' ? {} : { size1: side, size2: gridtype === 'penrose_P3' ? 5 : side }
+  create_newboard(gridtype, { ...newgrid_form(), ...sizes })
   return pu.maketext()
 }
 
@@ -319,8 +310,7 @@ async function setting (page, { modes, numberSubs }) {
 }
 
 async function tierS (browser) {
-  const types = await withPage(browser, '', (page) => page.evaluate(penpaGridTypesInPage))
-  return types.map((gridtype) => ({
+  return GRID_TYPES.map((gridtype) => ({
     id: `setter/${slug(gridtype)}`,
     tier: 'S',
     boards: [async () => {

@@ -22,9 +22,7 @@ function shadeAnswerButOneInPage () {
 // Two OR categories, a shaded cell and a black square on another: either one solves. `filled: false` ticks both
 // categories and draws in neither.
 function orAnswerLinkInPage ({ filled }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   const [shaded, boxed] = [5, 10]
   const cells = [pu.centerlist[shaded], pu.centerlist[boxed]]
   if (filled) {

@@ -7,7 +7,7 @@
 // `research/fork-audit-2026-11.md` whose fix the plant undoes.
 import { readFile } from 'node:fs/promises'
 import { Script } from 'node:vm'
-import { jsRequest, openPenpa } from './page.mjs'
+import { jsRequest } from './page.mjs'
 import { readExpected, readRecording } from './recordings.mjs'
 import { methodStart, replay } from './replay.mjs'
 

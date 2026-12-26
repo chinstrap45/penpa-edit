@@ -2979,7 +2979,7 @@ function decode_puzzlink(url) {
     // document.getElementById('advance_button').value = "1";
     document.getElementById("mode_break")?.classList.add('is_hidden'); // caneff: #923
     document.getElementById("mode_txt_space")?.classList.add('is_hidden'); // caneff: #923
-    advancecontrol_off("url");
+    // caneff: no Penpa Lite; every tool is offered whatever the link's Tab set
 
     var tabSelect = document.querySelector('ul.multi');
     var tabOptions = UserSettings.tab_settings;

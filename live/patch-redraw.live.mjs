@@ -173,9 +173,7 @@ describe('when the board is drawn', () => {
 
   it('draws a board at the size limit whole', async () => {
     const paints = await paintsOf(() => {
-      document.getElementById('nb_size1').value = 20
-      document.getElementById('nb_size2').value = 20
-      create_newboard()
+      create_newboard(undefined, { ...newgrid_form(), size1: 20, size2: 20 })
       window.paints = []
       pu.set_value('surface', pu.centerlist[0], 1)
       pu.redraw()

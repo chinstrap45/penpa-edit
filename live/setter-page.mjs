@@ -4,9 +4,7 @@ import { linkFromNewBoard, waitForDesk } from './page.mjs'
 
 // In a page: `given` is a digit put in the first cell. Returns the edit link's `#` part.
 export function editLinkInPage ({ columns, rows = columns, given }) {
-  document.getElementById('nb_size1').value = columns
-  document.getElementById('nb_size2').value = rows
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: columns, size2: rows })
   if (given !== undefined) {
     pu.mode_set('number')
     pu.cursol = pu.centerlist[0]

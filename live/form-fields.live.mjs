@@ -19,9 +19,7 @@ const onSetterPage = (act) => onPage('', async (page) => {
 }, { edit: true })
 
 function writeLinkInPage ({ method, solving, fields: { boxes, background, orientation, tabs } }) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.pu_q.number[pu.centerlist[0]] = [1, 1, '1']
   pu.pu_a.surface[pu.centerlist[1]] = 1
   if (boxes) boxes.forEach((id) => pu.answer_check.add(id))
@@ -48,9 +46,7 @@ const linkOf = (method, fields, solving) => onPage('', (page) => page.evaluate(w
 
 // What the answer holds with each One answer box ticked alone, as `<place in the answer>/<parts of the entry>`, a symbol's entry with the letter of its kind.
 function checkedByEachBox () {
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
   const cell = (i) => pu.centerlist[i]
   pu.pu_a.surface[cell(0)] = 1
   pu.pu_a.line[`${cell(1)},${cell(2)}`] = 3
