@@ -103,7 +103,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
   layout; a width a **Resize bar** set is saved and wins. The measure leaves the Board card's body a square, whatever the shape of the
   open puzzle's grid, or as near one as the columns' least widths let it be (260px left and 280px right, 200px and 260px in a window
   under 1200px, times the text scale). Of the rest, the right column takes 370px (290px in a window under 1200px, times the text
-  scale), or more where a pinned name needs it, and the left column what is over, each up to 640px (#1107). Each
+  scale), or more where a pinned name needs it, and the left column what is over, up to 640px each (the right one past that only where the text scale takes its 370px there) (#1107). Each
   side card is as tall as its content, Mode and Mouse as tall as the tallest of the pinned tools and the current tool, and
   the column's bottom shown card takes the rest of it. Where a column is too short, Rules (down to 55% of it, unless a Resize bar
   set a height in the column) and Mouse give their height and scroll inside; Pinned, Mode and Recent keep their whole

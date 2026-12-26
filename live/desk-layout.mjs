@@ -55,7 +55,7 @@ export const FOLDED_COLUMN_PX = 150
 export const BOARD_MIN_PX = 240
 // desk.js's mark of a layout whose widths it need not measure again.
 export const MEASURE_VERSION = 2
-// desk.js's measured right column at text scale 1 where a square Board leaves room (the `_NARROW_` one in a narrow window), and its greatest text scale
+// desk.js's measured right column at text scale 1 where a square Board leaves room and no pinned name needs more (the `_NARROW_` one in a narrow window), and its greatest text scale
 // (reached at 3840x2160).
 export const RIGHT_COLUMN_WANTED_PX = 370
 export const RIGHT_COLUMN_NARROW_WANTED_PX = 290

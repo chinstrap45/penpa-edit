@@ -2,10 +2,11 @@
 // (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { CARDS, overlappingCards, readDeskInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { CARDS, outside, overlapping, overlappingCards, readDeskInPage, readHeaderInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
-import { cellSize, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage } from './page.mjs'
+import { cellSize, linkFromNewBoard, LONG_RULES_PUZZLE, openPenpa, openSolvePage, puzzleSolveLinkInPage, waitForDesk } from './page.mjs'
 import { cutPins } from './pin-card.mjs'
+import { editLinkOfNewBoard } from './setter-page.mjs'
 
 export const SIDE_SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1440, height: 900 },
   { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]
@@ -107,4 +108,53 @@ export function linkFor (browser, puzzle) {
   const key = JSON.stringify(puzzle)
   if (!links.has(key)) links.set(key, linkFromNewBoard(browser, puzzleSolveLinkInPage, puzzle))
   return links.get(key)
+}
+
+export const NINE = { ...LONG_RULES_PUZZLE, size: 9 }
+// How far the Board card's body may be from a square.
+export const SQUARE_SLACK_PX = 10
+
+const OPEN_NINE = {
+  solve: async (browser, contextOptions) => openSolvePage(browser, await linkFor(browser, NINE), { contextOptions }),
+  setter: async (browser, contextOptions) => {
+    const opened = await openPenpa(browser, await editLinkOfNewBoard(browser, { columns: 9 }), { edit: true, contextOptions })
+    await waitForDesk(opened.page)
+    return opened
+  }
+}
+
+// A 9x9 with no saved layout.
+export function itLeavesASquareBoard (browser, pageName, viewport, leastCell) {
+  it(`leave the Board's body square on the ${pageName} page at ${viewport.width}x${viewport.height}, no control over another and no pin's name cut`, async () => {
+    const { context, page } = await OPEN_NINE[pageName](browser(), { viewport })
+    try {
+      const { body } = await readBoard(page)
+      assert.ok(Math.abs(body.w - body.h) <= SQUARE_SLACK_PX, `the body is ${body.w}x${body.h}`)
+      const cell = await cellSize(page)
+      assert.ok(cell >= leastCell, `the cell is ${cell}px`)
+      const head = await steady(page, readHeaderInPage)
+      assert.deepEqual([overlapping(head), outside(head)], [[], []])
+      assert.deepEqual(await cutPins(page), [])
+    } finally {
+      await context.close()
+    }
+  })
+}
+
+export const columnWidths = ({ cards }) => ({ left: cards.Mouse.w, right: cards.Pinned.w })
+
+export async function columnWidthsAt (browser, viewport, puzzle) {
+  const { context, page } = await openSolvePage(browser, await linkFor(browser, puzzle), { contextOptions: { viewport } })
+  const measured = columnWidths(await readDesk(page))
+  await context.close()
+  return measured
+}
+
+export function itIgnoresTheGrid (browser, viewport) {
+  it(`are the same for a wide grid, a tall grid and one with no rules as for a 9x9 at ${viewport.width}x${viewport.height}`, async () => {
+    const nine = await columnWidthsAt(browser(), viewport, NINE)
+    for (const other of [{ ...NINE, size: 20, rows: 5 }, { ...NINE, size: 5, rows: 20 }, { ...NINE, rules: '' }]) {
+      assert.deepEqual(await columnWidthsAt(browser(), viewport, other), nine, `${other.size}x${other.rows ?? other.size}, rules: ${Boolean(other.rules)}`)
+    }
+  })
 }

@@ -6,7 +6,7 @@ import { cellSize, openPenpa, resetLayoutInSettings, useBrowser, waitForDesk } f
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
-import { CELL_FLOORS, HUGE, itFitsSideColumns, LAPTOP, openGallery, readBoard, readDesk, SIDE_SIZES, TYPICAL_SIDE } from './sweep-cases.mjs'
+import { CELL_FLOORS, HUGE, itFitsSideColumns, itIgnoresTheGrid, itLeavesASquareBoard, LAPTOP, openGallery, readBoard, readDesk, SIDE_SIZES, TYPICAL_SIDE } from './sweep-cases.mjs'
 
 const UHD = { width: 3840, height: 2160 }
 const browser = useBrowser()
@@ -31,6 +31,11 @@ describe('the measured side columns on the gallery puzzles', () => {
       itFitsSideColumns(browser, id, size, cells[i])
     }
   }
+})
+
+describe('the default column widths', () => {
+  for (const page of ['solve', 'setter']) itLeavesASquareBoard(browser, page, { width: 1440, height: 800 }, 73)
+  itIgnoresTheGrid(browser, { width: 1920, height: 1000 })
 })
 
 describe('the right column of a desk with no saved layout', () => {
@@ -159,8 +164,8 @@ describe('the desk at the small and large ends (#946)', () => {
       await resetLayoutInSettings(page)
       const { desk, cards } = await readDesk(page)
       assert.equal(cards.Pinned.w, RIGHT_COLUMN_NARROW_MIN_PX)
-      const before = boardBeside(desk, LEFT_COLUMN_MIN_PX, RIGHT_COLUMN_MIN_PX)
-      assert.equal(cards.Board.w > before, true, `the Board is ${cards.Board.w}px, and was ${before}px`)
+      const besideWideLeasts = boardBeside(desk, LEFT_COLUMN_MIN_PX, RIGHT_COLUMN_MIN_PX)
+      assert.equal(cards.Board.w > besideWideLeasts, true, `the Board is ${cards.Board.w}px, ${besideWideLeasts}px beside the wide least widths`)
 
       await columnBar(page, 'left').focus()
       for (let i = 0; i < 30; i++) await page.keyboard.press('ArrowLeft')

@@ -12,8 +12,8 @@
   // A window narrower than this gives the side columns lower least widths, so the Board grows (#946).
   const NARROW_WINDOW_PX = 1200
   const isNarrowWindow = () => window.innerWidth < NARROW_WINDOW_PX
-  // The right column's measured width at text scale 1 where the square Board leaves room, whatever is pinned and with Pinned closed too
-  // (Chris, 2026-12-04, 2026-12-26).
+  // The right column's measured width at text scale 1 where the square Board leaves room and no pinned name needs more, with Pinned closed
+  // too (Chris, 2026-12-04, 2026-12-26).
   const rightWantedPx = () => (isNarrowWindow() ? 290 : 370)
   // Raised when the measure changes: widths measured by an earlier one are measured afresh.
   const MEASURE_VERSION = 2
@@ -249,7 +249,6 @@
     // Rules with no rules is its header alone, whatever the saved fold, which is every puzzle's.
     const isFolded = (id) => folded.has(id) || Boolean(cards[id].isBare)
     const isSideShown = (side) => hasShownCard(side) || Boolean(corners[side])
-    const isTallDesk = () => desk.clientHeight > desk.clientWidth
     const hasNoOpenCard = (side) => isSideShown(side) && !order[side].some(isOpen)
     const textScale = () => clamp(Math.min(desk.clientWidth / TEXT_SCALE_FROM.w, root.clientHeight / TEXT_SCALE_FROM.h), 1, TEXT_SCALE_MAX)
 
@@ -515,26 +514,29 @@
       return node.offsetWidth - node.clientWidth + node.clientHeight - head.offsetHeight
     }
 
+    const bareSides = () => SIDES.filter((side) => isSideShown(side) && !hasShownCard(side))
+    // The corners' buttons draw themselves only after the desk's first layout, and take no width until then.
+    let cornersDrawn = false
+
     // The side columns share what a square Board leaves, whatever the open puzzle's shape, since every puzzle shares the widths (Chris,
-    // 2026-12-26). The right column takes what its pins need first, then the left the rest, each within its least width and
-    // SIDE_COLUMN_MAX_PX. The Board has what neither can take.
+    // 2026-12-26). The right column takes what its pins need first, then the left the rest, neither under its least width nor
+    // over SIDE_COLUMN_MAX_PX, which the right column's wanted width passes at the greatest text scales. The Board has what neither can take.
     function measureWidths () {
       // A side with no card keeps its controls' width.
-      const bareSides = SIDES.filter((side) => isSideShown(side) && !hasShownCard(side))
-      const width = bareSides.reduce((left, side) => left - foldedWidth(side) - DESK_MARGIN_PX, desk.clientWidth)
+      const width = bareSides().reduce((left, side) => left - foldedWidth(side) - DESK_MARGIN_PX, desk.clientWidth)
       const shown = SIDES.filter(hasShownCard)
       const room = width - (2 + shown.length) * DESK_MARGIN_PX - squareBoardWidth()
-      const [leftMin, rightMin] = SIDES.map((side) => (hasShownCard(side) ? Math.max(Math.round(columnMinPx(side) * textScale()), sideMinPx(side)) : 0))
+      const [leftMin, rightMin] = SIDES.map((side) => (hasShownCard(side) ? Math.max(Math.round(columnMinPx(side) * textScale()), cornerWidth(side)) : 0))
       const rightWanted = Math.round(rightWantedPx() * textScale())
       const uncut = clamp(fit.pinsCardWidthUncut(), rightWanted, Math.max(rightWanted, SIDE_COLUMN_MAX_PX))
-      const right = clamp(room - leftMin, rightMin, Math.max(rightMin, uncut))
+      const right = hasShownCard('right') ? clamp(room - leftMin, rightMin, Math.max(rightMin, uncut)) : 0
       const left = clamp(room - right, leftMin, Math.max(leftMin, SIDE_COLUMN_MAX_PX))
       return { left: Math.floor(left), right: Math.floor(right) }
     }
 
     function measureUnsaved () {
       const unsaved = SIDES.filter((side) => widths[side] === undefined && hasShownCard(side))
-      if (!unsaved.length) {
+      if (!unsaved.length || (!cornersDrawn && bareSides().length)) {
         return
       }
       // A folded card's body measures nothing, so the columns are measured with every card unfolded.
@@ -549,7 +551,7 @@
 
     function layout () {
       root.style.setProperty('--ui-text-scale', textScale())
-      desk.classList.toggle('is-tall', isTallDesk())
+      desk.classList.toggle('is-tall', desk.clientHeight > desk.clientWidth)
       showSides()
       showFolds(isFolded)
       showCardBars()
@@ -730,7 +732,10 @@
     }))
     ;['pins', 'recent'].forEach((id) => toolHeights.observe(cards[id].node))
     // The other files fill the corners once the desk is up, and a side is never narrower than its controls.
-    const cornerSizes = new ResizeObserver(() => requestAnimationFrame(layout))
+    const cornerSizes = new ResizeObserver(() => {
+      cornersDrawn = true
+      requestAnimationFrame(layout)
+    })
     Object.values(corners).forEach((controls) => cornerSizes.observe(controls))
     window.addEventListener('resize', layout)
     window.addEventListener('resize', settleResize)
@@ -847,7 +852,7 @@
     desk.rulesText.smaller.addEventListener('click', () => stepRulesText(-1))
     desk.rulesText.bigger.addEventListener('click', () => stepRulesText(1))
     boardView.watch(desk.zoom, desk.cards.board.node)
-    // The side columns take what the Board's grid leaves, so they follow the grid's size. In the next frame, since a layout fits the board.
+    // In a window too narrow for the saved widths the side columns take what the grid leaves, so they follow its size. In the next frame, since a layout fits the board.
     // Fit is heard by itself: it can draw the grid at the same size in a card it has room to widen.
     new ResizeObserver(() => requestAnimationFrame(deskLayout.relayout)).observe(desk.cards.board.body.firstElementChild)
     desk.zoom.fit.addEventListener('click', deskLayout.relayout)

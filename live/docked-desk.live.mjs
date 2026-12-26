@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, LONG_NAMED_PIN, outside, overlapping, readDeskInPage, readHeaderInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
-import { cellSize, LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openPenpa, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, savedSetting, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
-import { cutPins, pinChips } from './pin-card.mjs'
-import { editLinkOfNewBoard } from './setter-page.mjs'
+import { CARDS, dockedFaults, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
+import { LONG_RULES_PUZZLE, loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
+import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
+import { columnWidths as widths, columnWidthsAt, itIgnoresTheGrid, itLeavesASquareBoard, linkFor as sharedLinkFor, NINE, readBoard, SQUARE_SLACK_PX } from './sweep-cases.mjs'
 
 const FREE_LAYOUT_KEY = 'chinstrap-solve-layout-v1'
 // The end of the key each closed card had before the settings store.
@@ -13,18 +13,12 @@ const CLOSED_KEY_SUFFIX = '-closed-v1'
 const browser = useBrowser()
 
 const LAPTOP = { width: 1366, height: 768 }
+const LAPTOP_WIDER = { width: 1440, height: 800 }
 const DESKTOP = { width: 1920, height: 1000 }
 const OTHER_PUZZLE = { ...LONG_RULES_PUZZLE, size: 8, rules: 'Shade some cells.' }
 
-const links = new Map()
-function linkFor (puzzle) {
-  const key = JSON.stringify(puzzle)
-  if (!links.has(key)) links.set(key, linkFromNewBoard(browser(), puzzleSolveLinkInPage, puzzle))
-  return links.get(key)
-}
-
+const linkFor = (puzzle) => sharedLinkFor(browser(), puzzle)
 const readDesk = (page) => steady(page, readDeskInPage, CARDS)
-const widths = ({ cards }) => ({ left: cards.Mouse.w, right: cards.Pinned.w })
 
 async function pinAlso (page, tool) {
   const pins = await pinChips(page).count()
@@ -105,7 +99,7 @@ describe('the docked desk', () => {
     assert.deepEqual(widths(await readDesk(page)), widths(first))
   })
 
-  it('measures both columns again from their content on Reset layout', async () => {
+  it('measures both columns again on Reset layout, the right one for a longer pinned name', async () => {
     const page = await open(DESKTOP, OTHER_PUZZLE)
     const first = widths(await readDesk(page))
     await loadLink(page, await linkFor(LONG_RULES_PUZZLE))
@@ -154,8 +148,8 @@ describe('the docked desk', () => {
     await saveSetting(page, 'closedCards', ['pins', 'mode'])
     await page.reload()
     await waitForDesk(page)
-    await readDesk(page)
-    assert.equal(await cellSize(page), 64)
+    const { cards, body } = await readBoard(page)
+    assert.ok(Math.abs(body.w - body.h) <= SQUARE_SLACK_PX, `the body is ${body.w}x${body.h}, beside a left column of ${cards.Mouse.w}px`)
   })
 
   it('measures a column the first time it shows, when its cards were closed on the first visit', async () => {
@@ -186,59 +180,14 @@ describe('the docked desk', () => {
 })
 
 describe('the default column widths', () => {
-  // How far the Board card's body may be from a square, and the least 9x9 cell, in each window.
-  const SQUARE_SLACK_PX = 10
-  const SQUARES = [[{ width: 1366, height: 768 }, 69], [{ width: 1440, height: 800 }, 73]]
-  const NINE = { ...LONG_RULES_PUZZLE, size: 9 }
-  const bodyInPage = () => {
-    const { width, height } = document.querySelector('.ui-card-board .ui-body').getBoundingClientRect()
-    return { width, height }
-  }
-  const openers = {
-    solve: async (viewport) => openSolvePage(browser(), await linkFor(NINE), { contextOptions: { viewport } }),
-    setter: async (viewport) => {
-      const opened = await openPenpa(browser(), await editLinkOfNewBoard(browser(), { columns: 9 }), { edit: true, contextOptions: { viewport } })
-      await waitForDesk(opened.page)
-      return opened
-    }
-  }
-  const measuredAt = async (viewport, puzzle) => {
-    const { context, page } = await openSolvePage(browser(), await linkFor(puzzle), { contextOptions: { viewport } })
-    const measured = widths(await readDesk(page))
-    await context.close()
-    return measured
-  }
-
-  for (const [viewport, leastCell] of SQUARES) {
-    for (const [name, open] of Object.entries(openers)) {
-      it(`leave the Board's body square on the ${name} page at ${viewport.width}x${viewport.height}, no control over another and no pin's name cut`, async () => {
-        const { page } = await open(viewport)
-        await readDesk(page)
-        const { width, height } = await page.evaluate(bodyInPage)
-        assert.ok(Math.abs(width - height) <= SQUARE_SLACK_PX, `the body is ${width}x${height}`)
-        const cell = await cellSize(page)
-        assert.ok(cell >= leastCell, `the cell is ${cell}px`)
-        const head = await steady(page, readHeaderInPage)
-        assert.deepEqual([overlapping(head), outside(head)], [[], []])
-        assert.deepEqual(await cutPins(page), [])
-      })
-    }
-  }
-
-  for (const viewport of [LAPTOP, DESKTOP]) {
-    it(`are the same for a wide grid, a tall grid and one with no rules as for a 9x9 at ${viewport.width}x${viewport.height}`, async () => {
-      const nine = await measuredAt(viewport, NINE)
-      for (const other of [{ ...NINE, size: 20, rows: 5 }, { ...NINE, size: 5, rows: 20 }, { ...NINE, rules: '' }]) {
-        assert.deepEqual(await measuredAt(viewport, other), nine, `${other.size}x${other.rows ?? other.size}, rules: ${Boolean(other.rules)}`)
-      }
-    })
-  }
+  for (const page of ['solve', 'setter']) itLeavesASquareBoard(browser, page, LAPTOP, 69)
+  itIgnoresTheGrid(browser, LAPTOP)
 
   // What the page saved before the Board was measured as a square.
   const OLD_LAYOUT = { left: 300, right: 370, board: 640, heights: {}, folded: [], deskWidth: LAPTOP.width }
 
   async function openWithLayout (layout) {
-    const { page } = await openers.solve(LAPTOP)
+    const { page } = await openSolvePage(browser(), await linkFor(NINE), { contextOptions: { viewport: LAPTOP } })
     await readDesk(page)
     await saveSetting(page, 'layout', layout)
     await page.reload()
@@ -248,10 +197,10 @@ describe('the default column widths', () => {
 
   it('replace widths measured before the Board was square, once', async () => {
     const page = await openWithLayout({ ...OLD_LAYOUT, byHand: [] })
-    const fresh = await measuredAt(LAPTOP, NINE)
+    const fresh = await columnWidthsAt(browser(), LAPTOP, NINE)
     assert.deepEqual(widths(await readDesk(page)), fresh)
     await pinAlso(page, LONG_NAMED_PIN)
-    await page.setViewportSize(SQUARES[1][0])
+    await page.setViewportSize(LAPTOP_WIDER)
     await page.reload()
     await waitForDesk(page)
     await readDesk(page)
@@ -261,6 +210,6 @@ describe('the default column widths', () => {
 
   it('leave a width set by hand before the Board was square, and measure the other side', async () => {
     const page = await openWithLayout({ ...OLD_LAYOUT, lastBar: 'left', byHand: ['left'] })
-    assert.deepEqual(widths(await readDesk(page)), { left: OLD_LAYOUT.left, right: (await measuredAt(LAPTOP, NINE)).right })
+    assert.deepEqual(widths(await readDesk(page)), { left: OLD_LAYOUT.left, right: (await columnWidthsAt(browser(), LAPTOP, NINE)).right })
   })
 })
