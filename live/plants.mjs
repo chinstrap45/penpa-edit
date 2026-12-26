@@ -10,9 +10,10 @@
 //
 // `FIELD_PLANTS`, for the readers of the other forms' state on Puzzle, are caught by `live/form-fields.live.mjs`.
 //
-// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `live/make-solution.live.mjs`.
+// `SOLUTION_PLANTS`, for what the answer check collects, are caught by `test/engine-make-solution.test.mjs`, and the
+// one marked `drawn` by `live/make-solution.live.mjs`.
 //
-// `STACK_PLANTS`, for the history stacks a link holds, are caught by `live/link-stacks.live.mjs`.
+// `STACK_PLANTS`, for the history stacks a link holds, are caught by `test/engine-link-stacks.test.mjs`.
 //
 // `NEW_GRID_PLANTS`, for the readers of the New grid state on Puzzle, are caught by `live/new-grid-state.live.mjs`.
 //
@@ -1250,7 +1251,7 @@ export const FIELD_PLANTS = [
   }
 ]
 
-// Planted bugs in `make_solution`, each caught by `live/make-solution.live.mjs`.
+// Planted bugs in `make_solution`, each caught by `test/engine-make-solution.test.mjs` or, `drawn`, `live/make-solution.live.mjs`.
 export const SOLUTION_PLANTS = [
   {
     id: 'several-answers-read-the-given-lines',
@@ -1318,7 +1319,7 @@ export const SOLUTION_PLANTS = [
   }
 ]
 
-// Planted bugs in the stack handling of the link writers, each caught by the `case` of `live/link-stacks.live.mjs` it names.
+// Planted bugs in the stack handling of the link writers, each caught by the `case` of `test/engine-link-stacks.test.mjs` it names.
 export const STACK_PLANTS = [
   {
     id: 'no-stack-is-emptied',

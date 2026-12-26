@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, useBrowser } from './page.mjs'
+import { inEngine, loadEngine } from './engine-node.mjs'
 
-const browser = useBrowser()
+/* global pu */
 
 const FROM = 20
 const TO = 22
@@ -26,10 +26,8 @@ function undoRedoMoveInPage ({ layer, from, to }) {
 
 describe('redo of a Move', () => {
   for (const layer of ['pu_q', 'pu_a']) {
-    it(`puts the number back at the cell it was moved to: ${layer}`, async (t) => {
-      const { context, page } = await openPenpa(browser())
-      t.after(() => context.close())
-      const { undone, redone } = await page.evaluate(undoRedoMoveInPage, { layer, from: FROM, to: TO })
+    it(`puts the number back at the cell it was moved to: ${layer}`, () => {
+      const { undone, redone } = inEngine(loadEngine(), undoRedoMoveInPage, { layer, from: FROM, to: TO })
       assert.deepEqual(undone, { atStart: true, atEnd: false })
       assert.deepEqual(redone, { atStart: false, atEnd: true })
     })

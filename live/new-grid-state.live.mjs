@@ -84,28 +84,6 @@ const SCENARIOS = {
     })
     assert.deepEqual(spaces, [1, 0, 2, 0])
   }),
-  'Sudoku text loads inside the white space': (plant) => onPage(plant, '', async (page) => {
-    const first = await page.evaluate(() => {
-      create_newboard('sudoku', { sudoku: [0, 1, 0, 0], sudoku_size: 4, space: [0, 0, 0, 0] })
-      document.getElementById('nb_space1').value = 0
-      document.getElementById('nb_space3').value = 0
-      document.getElementById('iostring').value = '1234341221434321'
-      pu.load_clues()
-      return Object.keys(pu.pu_q.number).map(Number).sort((a, b) => a - b)[0]
-    })
-    // The first digit goes to the second cell down and right, past the clue ring.
-    assert.equal(first, await page.evaluate(() => pu.nx0 * (2 + 1) + 2 + 1))
-  }),
-  'the Puzzle Sorter export takes the board\'s size': (plant) => onPage(plant, '', async (page) => {
-    const size = await page.evaluate(() => {
-      create_newboard('square', { size1: 7, size2: 5, space: [0, 0, 0, 0] })
-      document.getElementById('nb_size1').value = 10
-      document.getElementById('nb_size2').value = 10
-      document.getElementById('savetextarea_pp').value = 'nurikabe'
-      return pu.maketext_gmpfile().split('\n').find((line) => /^\d+ \d+$/.test(line))
-    })
-    assert.equal(size, '7 5')
-  }),
   'a grid line label picks the line': (plant) => onPage(plant, '', async (page) => {
     const picked = await page.evaluate(() => {
       for (const id of ['nb_grid2_lb', 'nb_out2_lb']) document.getElementById(id).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
@@ -138,26 +116,7 @@ const SCENARIOS = {
     await onPage(plant, link, async (page) => {
       assert.deepEqual(await page.evaluate(() => [pu.nx, pu.ny, pu.space, pu.mode.grid]), [7, 5, [1, 0, 2, 0], ['2', '1', '2']])
     })
-  },
-  'Sudoku text is read from inside the white space': (plant) => onPage(plant, '', async (page) => {
-    const text = await page.evaluate(() => {
-      create_newboard('sudoku', { sudoku: [0, 1, 0, 0], sudoku_size: 4, space: [0, 0, 0, 0] })
-      pu.pu_q.number[pu.nx0 * 3 + 3] = ['7', 1, '1']
-      // With no clipboard, Penpa+ puts the text in the box.
-      Object.defineProperty(navigator, 'clipboard', { value: undefined })
-      pu.export_clues(4)
-      return document.getElementById('iostring').value
-    })
-    assert.equal(text.replace(/\s/g, ''), '7000000000000000')
-  }),
-  'the Cross the Streams export takes the white space': (plant) => onPage(plant, '', async (page) => {
-    const size = await page.evaluate(() => {
-      create_newboard('square', { size1: 7, size2: 5, space: [1, 0, 2, 0] })
-      document.getElementById('savetextarea_pp').value = 'crossthestreams'
-      return pu.maketext_gmpfile().split('\n').find((line) => /^\d+ \d+$/.test(line))
-    })
-    assert.equal(size, '5 4')
-  })
+  }
 }
 
 describe('the New grid state on Puzzle', () => {

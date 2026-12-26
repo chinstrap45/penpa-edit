@@ -2,7 +2,7 @@
 /* global advancecontrol_onoff, infoMsg, panel_onoff, style_tag_cache, trans, tinycolor, Color, PenpaText */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). The engine's files touch
-// a control only through hasPenpaControls() or setControl, and what a control held that the engine reads lives on Puzzle or in the
+// a control only through hasPenpaControls(), setControl or Puzzle.host, and what a control held that the engine reads lives on Puzzle or in the
 // tool table.
 // eslint-disable-next-line no-unused-vars -- read by the engine's other files
 function hasPenpaControls () {

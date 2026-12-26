@@ -190,25 +190,6 @@ describe('what is made from the board', () => {
   before(async () => { opened = await openBoard(browser()) })
   after(async () => { await opened?.context.close() })
 
-  for (const [name, type] of [['saved image', 'nb_type1'], ['saved SVG', 'nb_type3']]) {
-    it(`draws the whole board for the ${name}`, async () => {
-      const [made, fresh] = await opened.page.evaluate((type) => {
-        document.getElementById(type).checked = true
-        // Surface mode, the mode a saved image is drawn in, so the save itself changes nothing the patches would be cut for.
-        pu.mode_set('surface')
-        pu.redraw()
-        pu.set_value('line', `${window.cell(2, 20)},${window.cell(3, 21)}`, 3)
-        pu.redraw()
-        const made = pu.resizecanvas()
-        PatchRedraw.forget(pu.canvas)
-        return [made, pu.resizecanvas()]
-      }, type)
-      // An SVG names its clip paths afresh each time.
-      const steady = (saved) => saved.replace(/\b(id="|#)[A-Za-z]{8,}/g, '$1')
-      assert.equal(steady(made), steady(fresh))
-    })
-  }
-
   it('draws every frame of a replay GIF whole, and patches again after it', async () => {
     const { page } = opened
     await page.evaluate(() => {

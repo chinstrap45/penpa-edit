@@ -80,8 +80,10 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 
 ## End-to-end seam
 
-- **Seam**: `npm run lint && npm test && npm run test:live:changed` (CI's own selection; a worker's local check before it pushes is the Narrowed command, whose live set is narrower and leaves the rest to CI). Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the cap counts the Playwright browsers, and stays spelled out so it does not move with `job-run`'s default (`research/live-memory-peaks-2026-12.md` § Why the seam's cap is 4G); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396; before you change it, read its header). `npm test` runs the Node checks under
-  `test/`, some of them in headless Chromium (Playwright).
+- **Seam**: `npm run lint && npm test && npm run test:live:changed` (CI's own selection; a worker's local check before it pushes is the Narrowed command, whose live set is narrower and leaves the rest to CI). Run it and the Narrowed command under `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 --`: the cap counts the Playwright browsers, and stays spelled out so it does not move with `job-run`'s default (`research/live-memory-peaks-2026-12.md` § Why the seam's cap is 4G); a launch that does not fit the free memory waits instead of being refused. `npm run lint` (`live/lint.mjs`, #396; before you change it, read its header), which also fails a line of
+  `docs/js/class_p.js` that names `document`, `$(`, `Swal` or `UserSettings`: the engine takes what a page supplies through `Puzzle.host`
+  (`docs/js/settings.js`). `npm test` runs the Node checks under
+  `test/` (the `engine-*` ones load the engine with no page, `test/engine-node.mjs`), some of them in headless Chromium (Playwright).
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
   since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s: its header says how, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.

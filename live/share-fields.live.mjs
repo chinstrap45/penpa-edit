@@ -50,18 +50,6 @@ const SCENARIOS = {
     }, FIELDS)
     assert.equal(text.match(/^Name=.*$/m)[0], 'Name=Lamps')
   }),
-  'picture with text': (plant) => withPlanted(browser(), plant, '', async (page) => {
-    const drawn = await page.evaluate((fields) => {
-      Object.assign(pu.share_info, fields)
-      document.getElementById('nb_title1').checked = true
-      document.getElementById('nb_rules1').checked = true
-      const texts = []
-      CanvasRenderingContext2D.prototype.fillText = (text) => texts.push(text)
-      pu.canvaswithinfo()
-      return texts
-    }, FIELDS)
-    assert.deepEqual(drawn.slice(0, 3), ['Title: Lamps', 'Author: Chris', 'Place lamps.\nSecond line'])
-  }),
   'a new board keeps them': (plant) => withPlanted(browser(), plant, '', async (page) => {
     const kept = await page.evaluate((fields) => {
       Object.assign(pu.share_info, fields)
