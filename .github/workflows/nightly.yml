@@ -1,7 +1,6 @@
 name: Nightly seam
 
 # A PR runs only the live files its change needs, so this full nightly run is where a skip-list mistake shows.
-# `ui-corpus.yml` replays every recording on the UI driver beside it.
 on:
   schedule:
     - cron: '37 4 * * *'

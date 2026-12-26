@@ -85,7 +85,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   (`docs/js/settings.js`). `npm test` runs the Node checks under
   `test/` (the `engine-*` ones load the engine with no page, `test/engine-node.mjs`), some of them in headless Chromium (Playwright).
   `npm run test:live` is every `live/**/*.live.mjs` file (`node:test` + Playwright); `npm run test:live:changed` runs the ones the change
-  since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s: its header says how, and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
+  since `origin/dev`'s merge base needs. The selection is `live/run-live.mjs`'s (`chooseLiveFiles`), and it prints which set it chose and why. In both commands, a page error or `console.error` on a page `openPenpa` or `openReloader` opened fails the test it
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
   `live/run-live.mjs` holds the live files' flags (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh
@@ -95,7 +95,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **Screenshot scripts** reach a Web Awesome dialog through `live/page.mjs`'s helpers: `openSettings`, `showSection`,
   `showSectionOf`, `flipSwitch`, `waInput`, `footerButton`. An open `wa-dialog` host reads as hidden, so wait on its
   `dialog` role.
-- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then only the live files `live/run-live.mjs --local` picks for the change since that ref (#969, #984; `live/run-live.mjs`'s header has the rule). CI's `live` job runs the wider selection above and is the gate.
+- **Narrowed**: `job-run --memory 4G --name seam-penpa-$$ --await-memory 1800 -- node live/run-narrowed.mjs --changed origin/dev`: `npm run lint`, `npm test`, then only the live files `live/run-live.mjs --local` picks for the change since that ref (#969, #984; the rule is `chooseLocalFiles` in `live/run-live.mjs`). CI's `live` job runs the wider selection above and is the gate.
 - **Deploy**: `npm run check:live`
   - The post-deploy step after every merge drain or `/implement` makes (`live/check-live.mjs`, #810, #893; its header has the usage
     and what it checks).

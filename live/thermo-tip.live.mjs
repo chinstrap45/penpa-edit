@@ -1,5 +1,3 @@
-// A press on the tip of a thermometer picks it up: dragging back shortens it, dragging on lengthens it, and one undo
-// puts it back as it was (#847). The bulb does the same from the start, and a click on it still clears (#867).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'

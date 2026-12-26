@@ -7,7 +7,7 @@ class Puzzle_tri extends Puzzle {
         this.n0 = parseInt(this.nx * 4 / 3 + 4);
         this.margin = 10;
         this.size = size;
-        this.space = [0, 0]; // caneff: make_class sets it (#917)
+        this.space = [0, 0]; // caneff: make_class sets it
         this.sudoku = [0, 0, 0, 0]; // This is for sudoku settings
         this.top_n = parseInt(this.n0 ** 2 + this.n0 * 2.5) - 1;
         this.width0 = this.nx + 1;
@@ -211,7 +211,7 @@ class Puzzle_tri extends Puzzle {
 
         var cut_corners = this.space[1];
         this.create_point();
-        this.space = [this.space[0]]; // caneff: the cut corners are read into the cell list above (#917)
+        this.space = [this.space[0]]; // caneff: the cut corners were read into cut_corners above
         var centerlists = [[this.top_n + 2 * this.n0 * this.space[0]]];
         this.cursol = this.centerlist[0];
         this.cursolS = 0;
@@ -309,7 +309,7 @@ class Puzzle_tri extends Puzzle {
                 switch (submode) {
                     case "tents":
                     case "linex":
-                    case "linedir": // caneff: Line + direction marks (#721)
+                    case "linedir": // caneff: Line + direction marks
                     case "yajilin":
                         type = [0, 2, 3, 4];
                         break;

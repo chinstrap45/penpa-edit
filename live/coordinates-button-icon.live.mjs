@@ -1,4 +1,3 @@
-// The Board coordinates button's icon (#752): a 2x2 grid with 1 2 above it and 1 2 beside it, read from the pixels the top bar draws.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { openSolvePage, useBrowser, DESK_SIZE } from './page.mjs'
@@ -19,7 +18,6 @@ it('the icon\'s four digits and grid are each at least 1px apart and none touche
   const digits = await svg.locator('text').allTextContents()
   assert.deepEqual(digits, ['1', '2', '1', '2'])
 
-  // Draws only the shapes of `part` (the grid, or one digit by its index) and reads the icon's pixels.
   const draw = async (part) => {
     await svg.evaluate((node, shown) => {
       const texts = [...node.querySelectorAll('text')]

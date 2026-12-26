@@ -1,6 +1,3 @@
-// The Setter page's Answer check card (#726, spec #723): on the desk by default, the layers drawn on the Solution layer ticked once for each
-// puzzle, the first time the card shows it with something drawn and no answer check, the One answer / Several answers switch, each ticked layer's options, the two warnings, the status line, the folded layer list and "Tick drawn layers". Driven by clicks; the solve
-// link the page writes is opened on `solve.html` and solved right and wrong.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { makeNumberSolveLink, openPenpa, openSolvePage, readCardsMenu, setTheme, setTool, toggleInCardsMenu, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
@@ -56,7 +53,7 @@ describe('the Setter page\'s Answer check card', () => {
   })
   afterEach(async () => { await opened?.context.close() })
 
-  // The card is closed while the answer is drawn and shown afterwards, so its first look at the puzzle finds every layer drawn.
+  // Drawn with the card closed, so its first look at the puzzle finds every layer drawn.
   const closeCard = () => toggleInCardsMenu(page, 'Answer check')
   const openCard = async () => {
     await toggleInCardsMenu(page, 'Answer check')
@@ -69,7 +66,6 @@ describe('the Setter page\'s Answer check card', () => {
     await openLayers(page)
   }
 
-  // The solve link as the page writes it, opened on solve.html; the solver enters `digit` in the number cell, or shades the cell.
   async function solveWith (link, entries) {
     const solve = await openSolvePage(browser(), hashOf(link))
     try {

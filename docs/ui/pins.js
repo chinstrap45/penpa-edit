@@ -7,10 +7,10 @@
   const { el, iconButton, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
-  // The pins last saved on any page, which a puzzle with no pins of its own starts from (#848). Its name does not start with
-  // STORAGE_PREFIX, so a read of "the puzzle's pins" never finds it.
+  // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
+  // read of a puzzle's pins never finds it.
   const LAST_KEY = 'chinstrap.pins-last'
-  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it (#848).
+  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
   const SETTER_KEY = STORAGE_PREFIX + 'setter'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
@@ -19,7 +19,7 @@
   const NEUTRAL_COLOUR = 'var(--ui-neutral-colour)'
   const PIN_SHAPE = '<path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z"/><path d="M8 8.5v6"/>'
   const UNPIN_ALL_ICON = `${PIN_SHAPE}<path d="M2 2l12 12"/>`
-  // A circled minus, not a ×: a tool's name can end in one ("○ △ □ ×, black").
+  // A circled minus, not a ×: a tool's name can hold one ("○ △ □ ×, black").
   const REMOVE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" ' +
         'stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg>'
 
@@ -29,14 +29,12 @@
   const CUE_GAP_PX = 3
   const CUE_LIFE_MS = 950
 
-  // The size grows with the text scale like the text beside the icon (#745), so the style names the size once and the attributes
-  // are what shows before the stylesheet applies.
+  // The style scales the icon with the text; the attributes are what shows before the stylesheet applies.
   const pinIcon = (filled, size = 14) => `<svg width="${size}" height="${size}" style="width: calc(${size}px * var(--ui-text-scale)); height: calc(${size}px * var(--ui-text-scale))" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" ` +
         `stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="${filled ? 'currentColor' : 'none'}">${PIN_SHAPE}</svg>`
 
-  // Where a long word of a pinned name may break, drawn as a hyphen at the line's end (Chris, 2026-12-06, #716): a soft hyphen, so
-  // only a chip's label carries it, never the tool catalog's names. A CamelCase word breaks at each case change; any other word
-  // that is wider than a chip's label breaks where this table says.
+  // Where a long word of a pinned name may break (Chris, 2026-12-06): a soft hyphen, put only in a chip's label, never in the tool
+  // catalog's names. A CamelCase word breaks at each case change; any other too-wide word needs an entry in BREAK_POINTS.
   const SOFT_HYPHEN = '\u00AD'
   const BREAK_POINTS = { battleship: 'Battle|ship', minesweeper: 'Mine|sweeper' }
   const breakable = (name) => name.split(' ').map((word) => {
@@ -63,7 +61,6 @@
 
     const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet() })
     window.pinList.list = list
-    // Set by the preset row (`window.pinBoard.offerUndoWith`), which owns the Undo line.
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
@@ -163,8 +160,8 @@
 
     const setPinTool = (pin) => engine.setTool(toolCall(pin))
 
-    // The engine's `change` comes a frame after the style button, so the style of the tool being left is taken now, and only
-    // then is the pin read: `pick()` gives the list's copy as it stands after that.
+    // The engine's `change` comes a frame after the style button, so the style of the tool being left is taken now; `pick()` reads the
+    // pin only after that.
     function applyPin (pick) {
       followTool()
       const pin = pick()
@@ -179,8 +176,8 @@
       applyPin(() => list.stepFrom(delta, engine.getTool()))
     }
 
-    // Enter steps the pins as Tab does, and Penpa+ never sees it, since Penpa+ would step its own Tab set; on a focused button keys.js
-    // gives Enter to the button before this runs. With no pins neither key is ours, so the browser keeps them.
+    // Penpa+ never sees Tab or Enter, since it would step its own Tab set. keys.js gives a focused button its Enter before this runs. With
+    // no pins neither key is ours.
     window.uiKeys.add((e) => {
       if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey) {
         return
@@ -197,7 +194,6 @@
       if (slot !== undefined && engine.getTool().mode !== NUMBER_MODE && !capsLockIsOn(e) && engine.getSettings().shortcuts_enabled) {
         e.preventDefault()
         if (slot < list.length) {
-          // As for Tab: a held Shift lends its tool no longer once the solver jumps away from it.
           engine.releaseHolds()
           applyPin(() => list.at(slot))
         }
@@ -205,9 +201,8 @@
       }
     })
 
-    // The wheel anywhere on the page: down steps forward through the pins and up goes back, and the page does not scroll under it. Where the pointer is over
-    // an element that can scroll, or inside one, the wheel is the page's, so the Rules card, a long list and a board zoomed past its
-    // card keep scrolling, and keep doing so at the end of their scroll. The body is `overflow: hidden`, so the page itself never scrolls.
+    // Over or inside an element that can scroll the wheel stays the page's, at the end of its scroll too. The body is `overflow: hidden`,
+    // so the page itself never scrolls.
     const wheel = createWheel()
     const canScroll = (node) => {
       const { overflowX, overflowY } = getComputedStyle(node)
@@ -229,17 +224,14 @@
     const strip = el('div', { class: 'ui-pins' })
     cards.pins.body.replaceChildren(strip)
     let chips = []
-    // 0 with nothing pinned, and for a closed card, whose strip measures nothing: the column's least width is the desk's.
     fit.pinsCardWidthUncut = () => {
       if (!chips.length) {
         return 0
       }
-      // Under max-content columns each chip takes the width that wraps nothing of its name.
       strip.style.gridTemplateColumns = 'repeat(2, max-content)'
       const widest = Math.max(...chips.map((chip) => chip.getBoundingClientRect().width))
       const around = cards.pins.node.offsetWidth - strip.clientWidth
       strip.style.gridTemplateColumns = ''
-      // A strip with no gap set reads `normal`, which is none.
       return Math.ceil(2 * widest + gapPx(getComputedStyle(strip).columnGap)) + around
     }
 
@@ -247,7 +239,6 @@
       list.replace([], (undo) => offerUndo('Unpinned all.', 'Undo unpin all', undo, { untilPinned: true }))
     })
     unpinAll.node.classList.add('ui-unpin-all')
-    // Assistive tech reads the words in the icon's place, and so does the tooltip, which has the line when it is cut.
     const PIN_BUTTON_WORDS = 'the pin button'
     const hintAround = (pinWords) => ['Click ', ...pinWords, ' beside a tool in Mode to pin it']
     const hintIcon = el('span', { class: 'ui-pins-hint-icon' })
@@ -256,19 +247,16 @@
       hintAround([hintIcon, el('span', { class: 'ui-sr-only' }, [PIN_BUTTON_WORDS])]))
     cards.pins.head.append(hint, unpinAll.node)
 
-    // A picture of where the next pin will go, with the shortcut key it will take: nothing to click, and nothing for assistive tech.
     const nextSlot = (slot) => el('div', { class: 'ui-slot', 'aria-hidden': 'true' },
       [el('span', { class: 'ui-chip-num' }, [slotKey(slot) ?? '']), el('span', { class: 'ui-slot-text' }, ['Next pin goes here'])])
 
     let dragged = null
 
-    // The drop line: a `.ui-drop-line` as the desk's card drop uses, in the strip only while a chip is dragged over a place it can land. It
-    // is taken out of the strip, not hidden, so the card-move line stays the only `.ui-drop-line` on the page at rest.
+    // Taken out of the strip, not hidden, so the card-move line stays the only `.ui-drop-line` on the page at rest.
     const dropLine = el('div', { class: 'ui-drop-line is-pin', 'aria-hidden': 'true' })
     const hideDropLine = () => dropLine.remove()
 
-    // The line goes when the pointer is over no chip: a gap, the Next pin slot, or off the strip, where a release drops nothing. A chip's own
-    // handler, which runs first, has placed the line for a pointer over a chip. `dragenter` and `dragover` both come, as for a chip.
+    // Over a gap or the Next pin slot a release drops nothing, so the line goes. A chip's own handler runs first and has placed the line.
     const overNoChip = (e) => {
       if (dragged && !e.target.closest?.('.ui-chip')) {
         hideDropLine()
@@ -290,22 +278,18 @@
     // Half the line's 4px thickness (`.ui-drop-line` in desk.css): the least a vertical line's centre stands from the strip's edge.
     const LINE_HALF_PX = 2
 
-    // Which side of `node` a drop at `e` lands on: the one rule the drop and the line both read. A chip that has its row to itself has
-    // its neighbours above and below, else beside it.
     function dropSide (node, e) {
       const { left, top, width, height } = node.getBoundingClientRect()
       const alone = width > strip.clientWidth / 2
       return { alone, before: alone ? e.clientY < top + height / 2 : e.clientX < left + width / 2 }
     }
 
-    // Whether `list.move(dragged, target, before)` would change nothing: the chip dropped on itself, or into the gap it already stands in.
     function movesNothing (target, before) {
       const from = list.indexOf(dragged)
       const into = list.indexOf(target) + (before ? 0 : 1)
       return from === list.indexOf(target) || into === from || into === from + 1
     }
 
-    // Draws the line in the gap on `side` of `node`, in the strip's own coordinates; the gap is the strip's, and a line at the strip's edge is kept inside it.
     function showDropLine (node, { alone, before }) {
       const frame = strip.getBoundingClientRect()
       const box = node.getBoundingClientRect()
@@ -325,7 +309,6 @@
       strip.append(dropLine)
     }
 
-    // The hold key works only in Sudoku, where `holdTools` lists it.
     function chipTitle (pin, slot) {
       const jumpKey = slotKey(slot)
       const holdKey = engine.holdTools().find((hold) => toolKey(hold.tool) === toolKey(pin))?.key
@@ -367,8 +350,8 @@
         // Firefox starts no drag without some data.
         e.dataTransfer.setData('text/plain', label)
       })
-      // A press that moved a few pixels before the release starts a drag, and a drag suppresses `click`: one that ends on
-      // the chip's own button is the solver's click. A reorder redraws the strip and detaches this button, which no point is over.
+      // A press that moved a few pixels starts a drag, which suppresses `click`: one that ends on the chip's own button is the solver's click.
+      // A reorder detaches this button, so no point is over it.
       node.addEventListener('dragend', (e) => {
         dragged = null
         hideDropLine()
@@ -408,10 +391,9 @@
     const removePin = (tool) => list.remove(tool, unpinUndoOffer(tool))
     const togglePin = (tool) => list.toggle(tool, unpinUndoOffer(tool))
 
-    // A pin icon button for whatever tool `toolNow()` returns: pressed while that tool is pinned, hidden for a tool the link
-    // does not list. `sync()` redraws it, and only touches the DOM when what it shows changed: `change` fires on every write
-    // Penpa+ makes to its page, the timer's tick and a board redraw included, and most leave the pin as it was. A `shortcut`
-    // names its key in the label, where the tool's name would be.
+    // A pin button for whatever tool `toolNow()` returns, hidden for a tool the link does not list. `sync()` touches the DOM only when
+    // what it shows changed: `change` fires on every write Penpa+ makes to its page, the timer's tick included. A `shortcut` names its key
+    // in the label, where the tool's name would be.
     function pinToggle (toolNow, shortcut = null) {
       const button = el('button', { type: 'button', class: 'ui-pin-toggle' })
       let drawn = ''
@@ -463,7 +445,6 @@
       if (cue && toolKey(engine.getTool()) !== cueKey) {
         dismissCue()
       }
-      // A tool a hold lends is no landing: it changes no pin.
       if (engine.getState().held) {
         return
       }
@@ -487,7 +468,6 @@
       }
     }
 
-    // The Board card's frame and label wear the current pin's colours; with none, desk.css's neutral ones.
     function paintBoard (paint) {
       const { style } = cards.board.node
       style.setProperty('--ui-tool-colour', paint?.colour ?? NEUTRAL_COLOUR)
@@ -515,7 +495,6 @@
       cards.board.showKeycapTab(index < 0 ? null : slotKey(index) ?? '')
     }
 
-    // The pin buttons are drawn here; the pins themselves are `window.pinList.list`.
     window.pinBoard = { toggleButton: pinToggle, offerUndoWith: (show) => { offerUndo = show } }
 
     render()

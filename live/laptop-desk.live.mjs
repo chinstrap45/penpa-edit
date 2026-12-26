@@ -1,7 +1,3 @@
-// solve.html on a laptop screen: the top bar keeps its title clear of the controls (at the left end,
-// else with smaller buttons, and only then cut short, the whole of it on hover), every top-bar button names itself on
-// hover, and the desk puts Rules over Mouse with no card over another and the right column in order down to the
-// desk's bottom. Read through bounding boxes and scroll sizes.
 // Nightly tier (#973); the heading clear of the controls at one laptop size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
@@ -21,9 +17,9 @@ const NARROW_BAR = { width: 1100, height: 720 }
 const ROOMY_BAR = { width: 1260, height: 720 }
 // Wide enough to keep LONG_HEADING whole.
 const WIDE_BAR = { width: 2000, height: 1080 }
-// desk.js's HEADING_GAP_PX: the least room the title keeps to the controls.
+// desk.js's HEADING_GAP_PX.
 const HEADING_GAP_PX = 12
-// desk.js's MIN_AUTHOR_PX: the least room a cut author is shown in.
+// desk.js's MIN_AUTHOR_PX.
 const MIN_AUTHOR_PX = 60
 const HEAD_MAX_PX = 30
 
@@ -32,7 +28,7 @@ const LONG_LINE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Line Normal'] }
 // Shape's Mouse rows stand taller than the card's least height at the left column's width, so Mouse is sized to them.
 const LONG_SHAPE_RULES = { ...LONG_RULES_FOURFOLD, tabs: ['Shape'] }
 
-// Runs in the page. The title grows one narrow letter at a time until the bar goes compact, so the title is the longest the left end takes beside full-size buttons whatever the font.
+// One narrow letter at a time, so the title ends at the longest the left end takes beside full-size buttons, whatever the font.
 async function growTitleUntilCompactInPage () {
   const bar = document.querySelector('.ui-bar')
   const title = bar.querySelector('.ui-title')
@@ -45,7 +41,6 @@ async function growTitleUntilCompactInPage () {
 }
 const growTitleUntilCompact = (page) => page.evaluate(growTitleUntilCompactInPage)
 
-// Runs in the page, on a card's header: its box and each shown item's.
 function headerBoxesInPage (head) {
   const box = (node) => { const r = node.getBoundingClientRect(); return { name: node.className || node.tagName, x: r.x, y: r.y, w: r.width, h: r.height } }
   return { outer: box(head), items: [...head.children].map(box).filter((item) => item.w > 0) }
@@ -69,7 +64,6 @@ function readDeskInPage (names) {
       return inner.top >= outer.top && inner.bottom <= outer.bottom
     })),
     zoomButtons: [...section('Board').querySelectorAll('.ui-head .ui-zoom wa-button')].map(rect),
-    // A joined group rounds only its outer corners.
     groupCorners: [...document.querySelectorAll('.ui-zoom, .ui-rules-text')].map((group) => [...group.querySelectorAll('wa-button')].map((button) => {
       const base = getComputedStyle(button.shadowRoot.querySelector('[part~="base"]'))
       return [parseFloat(base.borderTopLeftRadius) > 0, parseFloat(base.borderTopRightRadius) > 0]
@@ -81,7 +75,6 @@ function readDeskInPage (names) {
 const deskSettled = (page) => steady(page, readDeskInPage, CARDS)
 const near = (a, b) => Math.abs(a - b) <= SLACK_PX
 
-// The tooltips showing now, by text. A Web Awesome tooltip is marked `open` while it shows.
 const shownTooltips = async (page) => (await page.locator('wa-tooltip[open]').allTextContents()).map((t) => t.trim())
 describe('the top bar on a laptop screen', () => {
   let opened
@@ -269,7 +262,6 @@ describe('the top bar on a laptop screen', () => {
     assert.deepEqual(await hoverLabel('Resume', 'Resume F4'), ['Resume F4'])
   })
 
-  // The lengths the ticket names: a 60-character title and a 30-character author.
   const TOO_LONG = { ...LONG_RULES_PUZZLE, title: 'The extraordinarily long and winding title of a small puzzle', author: 'Bartholomew Featherstonehaugh3' }
   const WHOLE_HOVER = `${TOO_LONG.title} by ${TOO_LONG.author}`
 
@@ -310,7 +302,6 @@ describe('the top bar on a laptop screen', () => {
 
   it('shows a cut author at a width that says something, or not at all, whatever room the title leaves it (#640)', async () => {
     const page = await open({ ...LONG_RULES_PUZZLE, title: 'Long', author: 'An author with thirty letters!' }, NARROW_BAR)
-    // The title grows one narrow letter at a time, so the room left to the author passes through every width.
     const widths = await page.evaluate(async () => {
       const title = document.querySelector('.ui-title')
       const author = document.querySelector('.ui-author')
@@ -343,7 +334,6 @@ describe('the top bar on a laptop screen', () => {
     assert.deepEqual([wide.titleCut, wide.authorCut], [false, false], 'whole again')
     const back = await barAt(page, NARROW_BAR)
     assert.deepEqual(back.heading, narrow.heading, 'and cut to the same room again')
-    // Each frame's heading, over enough frames to show a placing that goes back and forth.
     const seen = await page.evaluate(async () => {
       const boxes = new Set()
       for (let frame = 0; frame < 30; frame++) {
@@ -571,8 +561,7 @@ describe('the desk holds together', () => {
     assert.equal(Math.abs(spare - padding) <= MOUSE_SLACK_PX, true, `Mouse has ${spare}px below the tallest tool's last row, its padding ${padding}px`)
   })
 
-  // The long-rules puzzle's tools need more than 45% of the column, so Rules stops at 55% and Mouse takes the rest (the controller's
-  // reading of Chris's ruling: the cap guarantees Mouse the lesser of its tallest tool and 45%).
+  // The controller's reading of Chris's ruling: the cap guarantees Mouse the lesser of its tallest tool and 45%.
   it('stops Rules at 55% of the column on the long-rules puzzle, whose tools need the rest', async () => {
     const page = await open(LAPTOPS[1], LONG_RULES_FOURFOLD)
     const read = await deskSettled(page)

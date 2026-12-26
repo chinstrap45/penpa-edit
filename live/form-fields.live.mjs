@@ -1,5 +1,3 @@
-// The answer check, the background image, Number's orientation and the Tab set live on Puzzle, not in Penpa+'s forms (#916, #918,
-// #919, #920). Each of `FIELD_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { LINK_KINDS, ROUND_TRIP_KINDS, useBrowser, waitForSettingsLoaded } from './page.mjs'
@@ -21,8 +19,6 @@ const onSetterPage = (plant, act) => onPage(plant, '', async (page) => {
   return act(page)
 }, { edit: true })
 
-// Runs in the page: a 4x4 board with a given and an answer, `fields` set on the puzzle, and the link `method` writes of it,
-// written as a solve page writes it if `solving`.
 function writeLinkInPage ({ method, solving, fields: { boxes, background, orientation, tabs } }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
@@ -51,8 +47,7 @@ function writeLinkInPage ({ method, solving, fields: { boxes, background, orient
 
 const linkOf = (plant, method, fields, solving) => onPage(plant, '', (page) => page.evaluate(writeLinkInPage, { method, solving, fields }))
 
-// Runs in the page: one mark of every layer on the Solution layer, then what the answer holds with each One answer box ticked alone,
-// as `<place in the answer>/<parts of the entry>`, a symbol's entry with the letter of its kind.
+// What the answer holds with each One answer box ticked alone, as `<place in the answer>/<parts of the entry>`, a symbol's entry with the letter of its kind.
 function checkedByEachBox () {
   document.getElementById('nb_size1').value = 6
   document.getElementById('nb_size2').value = 6
@@ -97,7 +92,6 @@ const CHECKED_BY_EACH_BOX = {
   sol_mine: ['5/2I']
 }
 
-// The field `read` returns, on the page the link of `kind` opens. A solve clone is the clone a solve page writes, marked `solvedup`.
 async function roundTrip (plant, kind, fields, read, arg) {
   const solving = kind === 'solve clone'
   const link = await linkOf(plant, LINK_KINDS[solving ? 'clone' : kind], fields, solving)
@@ -238,7 +232,6 @@ const SCENARIOS = {
     }, TAB_SET)
     assert.deepEqual(kept, TAB_SET)
   }),
-  // On Penpa+'s page: its Tab settings box writes the set, and the Tab key goes through it.
   'the Tab settings box and the Tab key use the puzzle\'s set': (plant) => onPage(plant, '', async (page) => {
     const chosen = await page.evaluate(() => {
       const select = document.getElementById('mode_choices')

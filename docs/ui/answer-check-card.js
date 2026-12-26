@@ -1,19 +1,11 @@
-// The Setter page's Answer check card (#726, prototype variant B of #723): one list of the layers an answer check can compare, a One answer /
-// Several answers switch, the layers drawn on the Solution layer first and ticked once for each puzzle, a ticked layer's options
-// under it, a warning on a layer drawn but not ticked or ticked with nothing drawn, a status line above the list, the list folded under "All layers"
-// (opened by itself when a new warning appears), and "Tick drawn layers" once a layer is drawn. `LAYERS` is the table of
-// Penpa+'s answer check boxes (`and` for One answer, `or` for Several answers; null where Penpa+ has none); `engine.getAnswerCheck` and
-// `engine.setAnswerCheck` read and write them. Only edit.html loads this file. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el, onDeskReady, readSetting } = window.uiKit
 
-  // The Saved puzzles ids of the puzzles whose drawn layers were ticked once already, so a setter's own unticking is kept through a reload.
-
-  // `implies` marks an option whose box Penpa+ reads as the layer's own check, so ticking it alone checks the layer.
+  // `implies`: Penpa+ reads this option's box as the layer's own check.
   const option = (name, and, or, implies = false) => ({ name, and, or, implies })
-  // `boxName` is the name Penpa+'s boxes carry (`sol_<boxName>`, `sol_or_<boxName>`), the layer's key unless it says otherwise.
   const layer = (key, name, options = [], boxName = key) => ({ key, name, and: `sol_${boxName}`, or: `sol_or_${boxName}`, options })
   const LAYERS = [
     layer('surface', 'Shading', [option('Match exact colours', 'sol_surface_exact', 'sol_or_surface_exact', true)]),
@@ -41,7 +33,6 @@
   const column = (several) => (several ? 'or' : 'and')
   const idsOf = (layer) => [layer, ...layer.options]
 
-  // Whether `layer` is checked in `ticked` (a Set of box ids) of one column: its own box, or an option that Penpa+ reads as the check.
   const isOn = (layer, ticked, several) => {
     const col = column(several)
     return ticked.has(layer[col]) || layer.options.some((option) => option.implies && option[col] && ticked.has(option[col]))
@@ -56,10 +47,8 @@
     return isDrawn ? DRAWN_WARNING : EMPTY_WARNING
   }
 
-  // The ids that tick each drawn layer, in the column of `several`.
   const drawnIds = (drawn, several) => new Set(LAYERS.filter((layer) => drawn.includes(layer.key)).map((layer) => layer[column(several)]))
 
-  // Moving between columns carries each tick across, where the other column has the box, and drops it where it has none.
   function carry (ticked, fromSeveral, toSeveral) {
     const [from, to] = [column(fromSeveral), column(toSeveral)]
     const next = new Set()
@@ -82,8 +71,7 @@
 
     const apply = (ticked) => engine.setAnswerCheck({ ticked: [...ticked] })
 
-    // The first time the card shows a puzzle with something drawn and no answer check, the drawn layers are ticked; a puzzle that has a check
-    // keeps it. Either settles the puzzle, whose ticks are the setter's from then on.
+    // Once per puzzle, so a setter's own unticking survives a reload.
     function tickOnce () {
       const id = engine.savedPuzzles.currentId()
       const done = readSetting('answerTicked', (stored) => Array.isArray(stored), [], 'a list of Saved puzzles ids')
@@ -207,7 +195,7 @@
         el('div', { class: 'ui-answer-status' }, [el('span', {}, [status]), ...(drawn.length ? [tick] : [])]),
         list
       )
-      // The list is drawn afresh, so a keyboard user's place is put back.
+      // Drawn afresh, so a keyboard user's place is put back.
       if (focused !== undefined) {
         [...card.body.querySelectorAll('[data-place]')].find((node) => node.dataset.place === focused)?.focus()
       }

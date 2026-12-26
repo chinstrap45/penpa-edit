@@ -1,6 +1,4 @@
-// The Setter page's Background dialog (#732): an image to trace from, with the values of Penpa+'s Edit Background. Each field applies as it
-// changes (#875), as Penpa+'s own does, and the dialog stays open until the setter closes it, so the board shows the result behind it;
-// a value the engine refuses or an image that does not load shows its message in the dialog.
+// The dialog stays open until the setter closes it, so the board shows the result behind it.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -14,7 +12,6 @@
 
   onDeskReady(({ bar }) => {
     const url = el('wa-input', { label: 'Image address', placeholder: 'https://…', autocomplete: 'off', spellcheck: 'false' })
-    // A blank field is null, which the engine takes for the image's own width or height.
     const numbers = engine.listBackgroundNumbers().map(({ key, label, unit, blank }) => ({
       key, node: el('wa-input', { label: `${label} (${unit})`, type: 'number', placeholder: blank ? 'The image\'s own' : undefined })
     }))
@@ -75,7 +72,6 @@
         .map(({ key, node }) => [key, node.value === '' ? null : Number(node.value)])),
       ...Object.fromEntries(switches.map(({ key, node }) => [key, node.checked]))
     })
-    // A box's `change` fires when it loses focus or takes Enter; a switch's, when it is flipped.
     ;[url, ...numbers.map(({ node }) => node), ...switches.map(({ node }) => node)].forEach((node) => node.addEventListener('change', () => set(typed())))
     remove.addEventListener('click', () => set({ url: '' }))
 

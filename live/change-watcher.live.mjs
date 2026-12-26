@@ -1,5 +1,3 @@
-// The bridge's change watcher: the solve UI's own redraws on `change` (the coordinates' labels, the trial's depth, a
-// tooltip outside the UI's root) are no page change for the engine, and Penpa+'s popups still are.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { assertQuiet, newBoardSolveLink, openSolvePage, useBrowser } from './page.mjs'
@@ -36,7 +34,7 @@ describe('the engine while the solve UI redraws itself', () => {
     await assertQuiet(page)
   })
 
-  // A pointer moving over the board is a press call that neither redraws nor changes the tool, so it is no change for the UI.
+  // A pointer move is a press call that neither redraws nor changes the tool.
   it('stays quiet while the pointer moves over the board with no button held', async () => {
     const { page } = opened
     await page.evaluate(() => { window.changes = 0; engine.on('change', () => { window.changes++ }) })

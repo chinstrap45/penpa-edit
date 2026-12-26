@@ -1,12 +1,9 @@
-// The Mouse card is drawn like every other card: its border, title bar and body background equal the Rules card's, no
-// row has a fill, and the click labels are bold in the card's text colour, in the light and the dark theme.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { animationsDone, newBoardSolveLink, openSolvePage, useBrowser, setTheme } from './page.mjs'
 
 const browser = useBrowser()
 
-// Runs in the page: the computed look of one card's frame, its title bar and body.
 function readLookInPage (name) {
   const card = document.querySelector(`section[aria-label="${name}"]`)
   const style = (node, props) => Object.fromEntries(props.map((p) => [p, getComputedStyle(node)[p]]))

@@ -1,5 +1,4 @@
-// The Setter page's Transform dialog (#731): turn and flip the grid, with Undo for the last turn or flip, and place the board on the page.
-// The actions are read from `engine.listTransforms()`. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 

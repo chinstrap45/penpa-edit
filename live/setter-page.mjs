@@ -1,10 +1,8 @@
-// What the Setter page's live files share: a new board's edit link, the `#` part of a link, a page opened again on an address, and Saved
-// puzzles as the page stores it.
+// Penpa+'s own objects stay in this file, since a live file that opens the solve page may not read them (test/ui-boundary.test.mjs).
 /* global HistoryStore, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY -- the page defines them */
 import { linkFromNewBoard, waitForDesk } from './page.mjs'
 
-// In a page: a new Square board of `columns` by `rows`, as Penpa+'s New grid makes it, with the digit `given` in its first cell when there is
-// one. Returns its edit link's `#` part.
+// In a page: `given` is a digit put in the first cell. Returns the edit link's `#` part.
 export function editLinkInPage ({ columns, rows = columns, given }) {
   document.getElementById('nb_size1').value = columns
   document.getElementById('nb_size2').value = rows
@@ -19,7 +17,6 @@ export function editLinkInPage ({ columns, rows = columns, given }) {
   return url.slice(url.indexOf('#'))
 }
 
-// The edit link of a new board, made on index.html: `board` as `editLinkInPage` takes it.
 export const editLinkOfNewBoard = (browser, board) => linkFromNewBoard(browser, editLinkInPage, board)
 
 export const hashOf = (link) => link.slice(link.indexOf('#'))
@@ -28,7 +25,7 @@ export const hashOf = (link) => link.slice(link.indexOf('#'))
 // cell shaded on the Problem layer. Made with general.js's `encrypt_data` from that format's text.
 export const NO_M_LINK = '#p=tcwxCoBQDAPQ/R+jc4ZWKYhXKUUUQQRRkDqJd/8UvMIngWR6CkU/gP+cy7Td+yp5jjm63OsJKfYS0ygfzFvUi7WB064='
 
-// In a page: the board's size and the cells shaded on the Problem layer, to tell NO_M_LINK's board from another.
+// In a page: enough to tell NO_M_LINK's board from another.
 export const shadingInPage = () => ({ nx: pu.nx, ny: pu.ny, shaded: Object.keys(pu.pu_q.surface).length })
 
 // Opens `address` in `page` and waits for the desk. `page.goto` to a link that differs only in its `#` would not reload, so the page leaves first.
@@ -41,12 +38,11 @@ export async function reopen (page, address) {
 // In a page: the board gains a column on its left, which renumbers every cell.
 export const widenBoardInPage = () => pu.resize_left(1, 'white')
 
-// Saved puzzles' list as stored, and one puzzle's data or thumbnail, read under saved_puzzles.js's own key names.
 export const savedIndexOf = (page) => page.evaluate(() => localforage.getItem(SAVED_INDEX_KEY))
 export const savedDataOf = (page, id) => page.evaluate((puzzleId) => HistoryStore.read(SAVED_PUZZLE_KEY(puzzleId)), id)
 export const savedThumbOf = (page, id) => page.evaluate((puzzleId) => localforage.getItem(SAVED_THUMB_KEY(puzzleId)), id)
 
-// In a page: the numbers on the Problem and the Solution layer, as `[cell index, digit]` pairs.
+// In a page: `[cell index, digit]` pairs.
 export function numbersByLayerInPage () {
   const numbers = (layer) => Object.entries(pu[layer].number).map(([cell, [digit]]) => [pu.centerlist.indexOf(Number(cell)), String(digit)])
   return { problem: numbers('pu_q'), solution: numbers('pu_a') }

@@ -1,6 +1,3 @@
-// `edit.html`'s Saved puzzles (#727): the open puzzle is kept as it changes and comes back on a reload with no link, a list of up to 100 opens and
-// deletes any of them, a reload keeps its undo and redo history (#789), each row shows a thumbnail of its board (#775), the 101st drops the oldest and says so, a failed write (whose message sits above the cards), an unreadable list and a puzzle whose data is gone are shown, and a
-// second tab opens a copy of a puzzle another tab has open. Driven through the page's own controls and `engine`.
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
@@ -13,8 +10,7 @@ const browser = useBrowser()
 
 const editLink = () => editLinkOfNewBoard(browser(), { columns: 6 })
 const notice = (page) => page.getByRole('alert').textContent()
-// The board as drawn: what a puzzle holds that `engine` does not report. A typed number stays after the cell's selection is gone.
-// The same empty cell is selected first, so the mark of the last typed cell does not tell a reloaded board from the one before.
+// The same empty cell is selected first, so the last typed cell's selection mark does not tell a reloaded board from the one before.
 async function boardPicture (page) {
   await setTool(page, { mode: 'number', submode: '1' })
   await clickCell(page, 0)
@@ -22,7 +18,6 @@ async function boardPicture (page) {
 }
 const historyLength = (page) => page.evaluate(() => engine.getState().historyLength)
 
-// Types `count` givens, one per cell, so a puzzle is told from another by how many changes it holds.
 async function typeGivens (page, count) {
   await setTool(page, { mode: 'number', submode: '1' })
   for (let cell = 0; cell < count; cell++) {
@@ -39,7 +34,6 @@ const historyOn = (page) => page.evaluate(() => {
 })
 const numbersOf = (page) => page.evaluate(numbersByLayerInPage)
 
-// The board after each step of `action` ('undo' or 'redo'), until there is no more to take.
 async function walk (page, action) {
   const states = []
   while (await page.evaluate((name) => engine[name](), action)) {
@@ -60,7 +54,6 @@ async function typeInCells (page, [first, last], digit) {
   await page.keyboard.press(digit)
 }
 
-// Replaces the stored entry of the newest puzzle with what `damage` makes of it, then reopens the page.
 async function reopenWithEntry (page, base, damage) {
   await page.evaluate(() => engine.savedPuzzles.whenWritten())
   const [{ id }] = await indexOf(page)
@@ -72,7 +65,6 @@ async function reopenWithEntry (page, base, damage) {
 const rows = (page) => page.locator('.ui-puzzle-row')
 const thumbBox = (page, row) => rows(page).nth(row).locator('.ui-puzzle-thumb')
 
-// What the first row's thumbnail shows: its size on screen and as stored, and how many colours its pixels have.
 const thumbOfFirstRow = (page) => rows(page).first().locator('.ui-puzzle-thumb img').evaluate(async (img) => {
   await img.decode()
   const canvas = document.createElement('canvas')
@@ -410,7 +402,6 @@ describe('the Setter page\'s Saved puzzles', () => {
     await openEditPage(await editLink())
     await typeGivens(page, 1)
     await settleTo(async () => (await indexOf(page))?.length, 1)
-    // The storage is filled to the limit, the oldest holding the title the notice must name.
     const limit = await page.evaluate(() => SAVED_LIMIT)
     assert.equal(limit, 100, 'the limit the spec names')
     await page.evaluate(async () => {
@@ -520,7 +511,6 @@ describe('the Setter page\'s Saved puzzles', () => {
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     const second = (await indexOf(page))[0].id
     const before = await savedDataOf(page, second)
-    // Every write waits for the page's word, so the change below is still being kept when the list is clicked.
     await page.evaluate(() => {
       const setItem = localforage.setItem.bind(localforage)
       window.releaseWrites = Promise.withResolvers()

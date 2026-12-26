@@ -1,4 +1,3 @@
-// `live/build-solve.mjs`: `docs/solve.html` is built from `docs/index.html`, never edited by hand.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -59,7 +58,7 @@ describe('the Setter page build', () => {
   })
 })
 
-// What a link preview and a tab show: each built page names itself, not index.html's site root (#954).
+// What a link preview and a tab show: each built page names itself, not index.html's site root.
 describe('the address and title each built page names', () => {
   const FORK = 'https://chinstrap45.github.io/penpa-edit/'
   const head = (name) => {

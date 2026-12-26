@@ -1,5 +1,3 @@
-// The one settings store (#826): every fork setting in one localStorage key, the old keys read into it once and removed,
-// data keys left as they are.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { moveCard } from './desk-layout.mjs'

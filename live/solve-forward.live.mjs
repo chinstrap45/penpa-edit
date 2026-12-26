@@ -1,10 +1,5 @@
-// index.html is no page of the fork's (ADR 0001 § Penpa+'s page and links). On a screen that is not touch-first it forwards a solve link, a solve's
-// Clone or no link to solve.html and an edit link to edit.html, with the same query or `#` data, by `location.replace` so Back does not
-// return to it; solve.html sends an edit link on to edit.html. A link carrying the Penpa+ button's mark goes to upstream's site, as every
-// link does on a touch-first screen (`pointer: coarse`: a phone or tablet), from the fork's own pages too, with no link to upstream's front page.
-// A window's width alone forwards nothing (#1003). A link with no `m` is an edit link,
-// as Penpa+ opens it in Edit mode. Served over one origin, as Pages serves the pages, with the forward kept (`forward: true`); the board is
-// compared by its givens, read the same way on both pages.
+// index.html is no page of the fork's (ADR 0001 § Penpa+'s page and links): it forwards. Served over one origin, as Pages serves the pages,
+// with the forward kept (`forward: true`); the board is compared by its givens, read the same way on both pages.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { DESK_SIZE, makeNumberSolveLink, openPenpa, PENPA_MARK, PENPA_ORIGIN, UPSTREAM_SITE as UPSTREAM, useBrowser, waitForDesk, withPage } from './page.mjs'

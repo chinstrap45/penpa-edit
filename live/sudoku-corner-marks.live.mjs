@@ -1,6 +1,4 @@
-// Sudoku corner mode in Solution mode: the first mark of a cell lands top-left, whether or not the puzzle's
-// given layer holds a small number (a killer's cage total). Real keys on Penpa+'s page; the board is read as the
-// engine saves it (`pu.pu_a.numberS`).
+// A killer's cage total is a small number on the given layer. The board is read as the engine saves it (`pu.pu_a.numberS`).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { useBrowser, withPage } from './page.mjs'

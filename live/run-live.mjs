@@ -1,31 +1,16 @@
-// Runs the live files a change needs. The nightly tier (`NIGHTLY_FILES`, #971) is in the full set only, the one a push to
-// `dev` and `nightly.yml` run (no `--base`): every other set below leaves it out, even for a change to one of its files.
-// A change to an input of the engine side (a file `docs/index.html`
-// loads, or one the engine side's tests import or read) runs every other live file, but the fuzz only when a changed file
-// is an input of the fuzz (`fuzzInputs`). Otherwise a change with a path off the skip list outside `live/` and `test/` runs
-// every live file but the engine side's, and a change made only of skip-list paths outside `live/` and `test/` every live
-// file but the safety net's. A change made only of `live/` and `test/` files and skip-list paths, at least one in `live/`
-// or `test/`, runs each changed live test file and every live file that imports or names a changed path, directly or
-// through others, plus every live file but the safety net's when a `docs/ui/` path changed (`importersOf`); its other
-// skip-list paths add nothing. An empty change, a run with no `--base`, and a detection that fails run the full set.
+// Runs the live files a change needs: `chooseLiveFiles`, or with `--local` `chooseLocalFiles`, the worker's own check before it pushes, which
+// leaves the rest to CI's `live` job. An empty change, a run with no `--base`, and a detection that fails run the full set.
+// The nightly tier (`NIGHTLY_FILES`) is in the full set only, even for a change to one of its files; `--local` names such a file.
+// The UI fuzz's own test (`live/ui-fuzz.live.mjs`) tests the fuzz tool, so a `docs/ui/` change does not pick it, and the nightly's full set runs
+// it (Chris, 2026-12-20).
+// A changed file whose every changed line is a comment, in its old and new version alike, is dropped from the change (`isCommentOnly`); a change with nothing left
+// runs no live file.
 // The files start longest first (`startOrder`, from `live/file-seconds.json`), at most `LIVE_CONCURRENCY` at once.
-// `--list` prints them in that order.
-// `--local` is the worker's own check before it pushes (#969): only the changed live test files and the live files that
-// import or name a changed `live/` or `test/` path (`chooseLocalFiles`); an engine-side input or a `docs/ui/` path adds
-// nothing, since CI's `live` job, which keeps the selection above, is the gate for them. A change with no such file runs
-// no live file; a detection that fails still runs the full set. A changed or importing nightly-tier file is named, not run.
-// In both selections a changed file whose every changed line is a comment, in its old and new version alike, is
-// dropped from the change (`isCommentOnly`, #984): it adds no live file, no importer and no full set, and a change left
-// with nothing runs no live file. A line is a comment only when,
-// trimmed, it is empty or starts with its file type's comment marker; a line of code with a trailing comment is code, and a
-// file type with no marker listed is never comment-only. A `/*` line must close on its own line, an HTML comment must end the
-// line at its first `-->`, and `#!` is code. `--local` also leaves a changed helper to CI when more than
-// `LOCAL_HELPER_MAX` live files import it: it adds none of them. `live files:` names each such file and helper.
 // Usage: node live/run-live.mjs [--base <ref>] [--local] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
 //   --local         the local selection above, with --base
 //   --part <k>/<n>  runs the k-th of n parts
-//   --list          prints the chosen files instead of running them
+//   --list          prints the chosen files, in start order, instead of running them
 import { execFileSync, spawnSync } from 'node:child_process'
 import { globSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
@@ -33,7 +18,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 // At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
-// CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY (#879).
+// CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY.
 const LOCAL_CONCURRENCY = 5
 const CI_CONCURRENCY = 4
 export const LOCAL_HELPER_MAX = 10
@@ -176,7 +161,6 @@ export function isCommentOnly (path, lines) {
   return isComment !== undefined && lines.length > 0 && lines.every((line) => line.trim() === '' || isComment(line.trim()))
 }
 
-// The lines `path` adds and removes against `base`; an untracked file is all added.
 function changedLines (base, path) {
   const tracked = git('ls-files', '--', path).length > 0
   if (!tracked && statSync(path, { throwIfNoEntry: false })?.isFile()) {
@@ -220,8 +204,7 @@ function importersOf (changed, allFiles, reach) {
   return { files, reason: head + `${files.length} live files (${parts.join('; ')})` }
 }
 
-// Each live file among `allFiles` mapped to the paths it imports or names, itself included. Throws when a module cannot
-// be read.
+// Throws when a module cannot be read.
 export function liveReach (root, allFiles) {
   return new Map(allFiles.map((file) => [file, withImports(root, [], [file])]))
 }
@@ -285,16 +268,12 @@ function withImports (root, seeds, files) {
   return inputs
 }
 
-// The engine side's inputs: what its page loads (`pageReach`), what its live files among `liveFiles` import and name
-// (`withImports`), and `ENGINE_HARNESS`. Throws when the page or a module cannot be read.
 export function engineInputs (root, liveFiles) {
   return withImports(root, [...pageReach(root, ENGINE_PAGE), ...ENGINE_HARNESS],
     ENGINE_FILES.filter((file) => liveFiles.includes(file)))
 }
 
-// The fuzz's inputs, a part of the engine side's: `FUZZ_SCRIPTS`, what it imports and names, and
-// `ENGINE_HARNESS`. Its page loads the engine's other scripts too; a change to one of them alone is left to the
-// nightly's full set.
+// The fuzz's page loads the engine's other scripts too; a change to one of them alone is left to the nightly's full set.
 export function fuzzInputs (root, liveFiles) {
   return withImports(root, [...FUZZ_SCRIPTS, ...ENGINE_HARNESS], [FUZZ_FILE].filter((file) => liveFiles.includes(file)))
 }
@@ -320,8 +299,8 @@ function changedSince (base) {
   return [...new Set([...git('diff', '--name-only', '--no-renames', base), ...untracked])].sort()
 }
 
-// The files `chooseLiveFiles` (`chooseLocalFiles` when `local`) picks for the change since `ref`; when the change, the engine side's inputs or a live file's
-// imports cannot be read, the full set, saying why, so a broken detection never skips a test.
+// When the change, the engine side's inputs or a live file's imports cannot be read: the full set, saying why, so a broken detection never skips
+// a test.
 function detect (ref, all, local) {
   try {
     const [base] = git('merge-base', ref, 'HEAD')

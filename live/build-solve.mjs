@@ -1,8 +1,6 @@
-// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so a change to `index.html`'s head
-// reaches the solve page. Its page, from the header to the script loader, is left out (`DRAWING_ELEMENTS`). Each edit names the exact text it
-// replaces, and that text must occur once in `index.html`: when that text moves, the build fails and says which edit,
-// rather than shipping a page that silently lacks our part. `edit.html` is the solve page with `EDIT_EDITS` on top. To change our
-// part of a page, change EDITS or EDIT_EDITS and rerun this script; `test/build-solve.test.mjs` fails when the committed file differs from the build.
+// Builds `docs/solve.html` and `docs/edit.html` from `docs/index.html` plus our parts, so a change to `index.html`'s head reaches them.
+// Each edit's `find` must occur exactly once in `index.html`, so a moved line fails the build by name instead of shipping a page without our part.
+// To change our part of a page, change EDITS or EDIT_EDITS and rerun; `test/build-solve.test.mjs` fails when the committed file differs from the build.
 // edit.html is the Setter page (#724, spec #723): the same engine_bridge.js and docs/ui/, plus
 // the setter's own cards and dialogs that only it loads, run it with `window.solvePage.setterPage` set (`engine.isSetterPage`,
 // `getLayer`, `setLayer`; GLOSSARY.md's Setter page says what that changes), and `openPenpa`'s `edit: true` opens it.
@@ -221,9 +219,6 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
   }
 ]
 
-// What the Setter page changes in the solve page: it has a puzzle even with no link (Penpa+'s default grid), is flagged for the
-// bridge, which keeps the link in Edit mode and the solver's clock, solved state, saved progress and crop off, and alone loads
-// the setter's own cards and dialogs.
 export const EDIT_EDITS = [
   {
     name: 'the Setter page flag',
@@ -303,8 +298,6 @@ export const EDIT_EDITS = [
 
 const occurrences = (text, part) => text.split(part).length - 1
 
-// `listName` names `edits` in this file, for the message of an edit whose text `source` no longer holds once.
-// `text`, written with `\n`, with the line ends of `html`.
 const inEolOf = (html, text) => text.replaceAll('\n', html.includes('\r\n') ? '\r\n' : '\n')
 
 function applyEdits (indexHtml, edits, source, listName) {
@@ -345,7 +338,6 @@ const DRAWING_ELEMENTS = `<div id="puzzle-container" style="visibility:hidden;he
 const PAGE_START = '<header id="header">'
 const PAGE_END = '<script type="text/javascript">'
 
-// Replaces index.html's page, from its header to its script loader, with DRAWING_ELEMENTS.
 function dropPenpaPage (html) {
   const start = html.indexOf(PAGE_START)
   const end = html.indexOf(PAGE_END, start)
@@ -358,7 +350,6 @@ function dropPenpaPage (html) {
 // `indexHtml` is the text of `docs/index.html`; returns the text of `docs/solve.html`.
 export const buildSolve = (indexHtml) => dropPenpaPage(applyEdits(indexHtml, EDITS, 'index.html', 'EDITS'))
 
-// Returns the text of `docs/edit.html`.
 export const buildEdit = (indexHtml) => applyEdits(buildSolve(indexHtml), EDIT_EDITS, 'solve.html', 'EDIT_EDITS')
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

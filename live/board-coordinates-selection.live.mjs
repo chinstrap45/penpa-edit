@@ -1,5 +1,3 @@
-// The selection band behind the labels of the selected rows and columns of the board coordinates. Label positions are read against the
-// cells Penpa+ draws. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool } from './page.mjs'
@@ -17,7 +15,6 @@ const WHOLE_PX_SLACK = 0.001
 const ROUNDING_SLACK_PX = 0.5 + WHOLE_PX_SLACK
 
 describe('the selection band behind the labels of the selected rows and columns (#527)', () => {
-  // The pitch between two cells' centres, from columns 5 and 6's start labels.
   async function columnPitch (page) {
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start' && l.axis === 'column')
     return labels.find((l) => l.text === '6').cx - labels.find((l) => l.text === '5').cx
@@ -40,7 +37,6 @@ describe('the selection band behind the labels of the selected rows and columns 
   it('bands every row and column of cells that share neither, each once', async () => {
     const { context, page } = await openNine()
     await useTool(page, SELECT_TOOL)
-    // (2, 3), (2, 7) and (6, 7): column 2 holds two of them and row 7 two.
     await page.evaluate(() => { pu.selection = [[2, 3], [2, 7], [6, 7]].map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() })
     assert.deepEqual(await bandedAs(page, labelNames([2, 6], [3, 7])), labelNames([2, 6], [3, 7]))
     await context.close()
@@ -91,8 +87,7 @@ describe('the selection band behind the labels of the selected rows and columns 
   })
 
   describe('in a tool that selects no cells, the last press', () => {
-    // Surface paints the cell it is pressed on, so a press and a drag draw as well as mark.
-    // The point on the border between two cells, `at` of the way along the line between their centres.
+    // Surface paints the cell it is pressed on.
     const between = (a, b, at = 0.5) => ({ x: a.x + (b.x - a.x) * at, y: a.y + (b.y - a.y) * at })
 
     it('stays on the cell a drag began at, and does not follow the mouse', async () => {
@@ -202,7 +197,6 @@ describe('the selection band behind the labels of the selected rows and columns 
     await context.close()
   })
 
-  // Runs in the page: the coordinates layer's box, the gutter's width, and every band as drawn (the label's box moved by the band's own translate).
   const bandsInPage = () => {
     const box = document.querySelector('.ui-grid-coordinates').getBoundingClientRect()
     return {
@@ -269,7 +263,6 @@ describe('the selection band behind the labels of the selected rows and columns 
     await zoomIn(page)
     const view = await page.evaluate(bodyViewInPage)
     await page.mouse.click(view.left + 120, view.top + 120)
-    // Read as the scroll event ends, before the next frame redraws the labels, so a scroll listener that leaves the bands alone shows.
     const { bands } = await scrollThird(page, bandsInPage)
     const slid = await page.evaluate(stickOffsetsInPage)
     assert.ok(bands.length > 0, 'the bands are drawn')
@@ -285,7 +278,6 @@ describe('the selection band behind the labels of the selected rows and columns 
     await context.close()
   })
 
-  // The red channel of each [x, y] of a screenshot of the page.
   const pixelsInPage = async ({ base64, points }) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob())
     const canvas = document.createElement('canvas')
@@ -306,7 +298,7 @@ describe('the selection band behind the labels of the selected rows and columns 
       const bandAt = (axis, side) => bands.find((b) => b.axis === axis && b.side === side)
       const columnX = Math.round((near.left + near.right) / 2)
       const rowY = Math.round((bandAt('row', 'start').top + bandAt('row', 'start').bottom) / 2)
-      // Off the band: the next column over and the next row up, whose labels carry no band.
+      // Off the band: two columns over and two rows up, whose labels carry no band.
       const [otherX, otherY] = [columnX + (near.right - near.left) * 2, rowY - (bandAt('row', 'start').bottom - bandAt('row', 'start').top) * 2]
       const [left, top, right, bottom] = [layer.left, layer.top, layer.right, layer.bottom].map(Math.round)
       // Per side: the border pixel and the gutter's first pixel, under the band and off it, and a pixel 3 deeper in the gutter, which only the band colours.
@@ -352,7 +344,7 @@ describe('the selection band behind the labels of the selected rows and columns 
     assert.equal((await bandedAs(page, labelNames(5, 3))).length, 4, 'banded before the switch is off')
     await openSettings(page)
     await showSection(page, 'Page')
-    // Flipped and read in one task, before the next frame redraws the labels, so a switch that waits for that redraw shows.
+    // Flipped and read in one task, so a switch that leaves the band to a later redraw shows.
     const left = await page.evaluate((name) => {
       const switchNode = [...document.querySelectorAll('wa-switch')].find((node) => node.textContent.includes(name))
       switchNode.checked = false
@@ -466,7 +458,6 @@ describe('the selection band behind the labels of the selected rows and columns 
   }
 })
 
-// The name of the selected cells in the top-left corner of the gutters (#699).
 describe('the corner name of the selected cells (#699)', () => {
   const select = selectCells
   const open = () => openCornerNamed(browser())
@@ -520,7 +511,6 @@ describe('the corner name of the selected cells (#699)', () => {
 
   const labelled = async (page, axis, text) => (await page.evaluate(labelsInPage)).find((l) => l.side === 'start' && l.axis === axis && l.text === text)
   const columnTexts = async (page) => (await page.evaluate(labelsInPage)).filter((l) => l.axis === 'column' && l.side === 'start').map((l) => l.text)
-  // Pick: the cell of column 4, row 3 becomes row 1, column 1, so columns 1 to 3 read -2, -1, 0.
   async function pickColumn4Row3 (page) {
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick', exact: true }).click()
@@ -547,7 +537,6 @@ describe('the corner name of the selected cells (#699)', () => {
     await pickColumn4Row3(page)
     await select(page, [[5, 4]])
     await named(page, 'r2c2')
-    // The range of picked rows and columns 1 to 3.
     await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
     await page.getByRole('button', { name: 'Pick range', exact: true }).click()
     await page.mouse.click((await labelled(page, 'column', '1')).cx, (await labelled(page, 'row', '1')).cy)
@@ -578,7 +567,6 @@ describe('the corner name of the selected cells (#699)', () => {
     await context.close()
   })
 
-  // The corner square, the box of each of the name's two lines' text (the second empty for one cell) and each line's font size, in viewport px.
   function cornerNameLayoutInPage () {
     const node = document.querySelector('.ui-grid-corner-name')
     const [main, unit] = [...node.children].map((line) => {
@@ -669,7 +657,7 @@ describe('the corner name of the selected cells (#699)', () => {
     await flipSettingsSwitch(page, SWITCH)
     await page.evaluate(() => window.boardView.setLook('size', 11))
     await zoomIn(page)
-    // How far column 1's and row 1's labels lie from the gutters' inner corner, before and right after the switch, in one task, so no later redraw hides a stale place.
+    // Read before and right after the switch in one task, so no later redraw hides a stale place.
     const { before, after } = await page.evaluate(() => {
       const offsets = () => {
         const gutter = parseFloat(getComputedStyle(document.querySelector('.ui-body > .ui-coordinates-on')).paddingLeft)
@@ -695,7 +683,7 @@ describe('the corner name of the selected cells (#699)', () => {
     await page.mouse.move(first.cx, row.cy)
     await settleTo(async () => (await columnTexts(page))[0], '1', 'the preview from column 1')
     const gutter = await page.evaluate(gutterInPage)
-    // From column 9 the columns before it read -8 to 0, wider names than any of 1 to 9.
+    // From column 9 the columns before it read -7 to 0, wider names than any of 1 to 9.
     await page.mouse.move(last.cx, row.cy, { steps: 4 })
     await settleTo(async () => (await columnTexts(page))[0], '-7', 'the preview from column 9')
     assert.equal(await page.evaluate(gutterInPage), gutter)

@@ -1,7 +1,6 @@
 // In-page steps and reads of Penpa+'s own New grid dialog on `index.html`.
 
-// What Penpa+'s own New grid dialog makes on `index.html` for `{ type, boxes }`: the type picked in its list, which sets that type's boxes, then the
-// boxes by element id, as a person fills them in.
+// Penpa+'s own New grid dialog: `changetype()` sets the type's boxes, so `boxes` (by element id) are filled after it.
 export function penpaNewGridInPage ({ type, boxes }) {
   document.getElementById('gridtype').value = type
   changetype()
@@ -16,27 +15,23 @@ export function penpaNewGridInPage ({ type, boxes }) {
   create_newboard()
 }
 
-// Penpa+'s own New grid list on `index.html`, in its order.
 export const penpaGridTypesInPage = () => [...document.getElementById('gridtype').options].map((option) => option.value)
 
-// The type of the grid the page holds, and that grid's solve, competitive and edit links.
 export const penpaGridTypeInPage = () => pu.gridtype
 export function penpaBoardLinksInPage () {
   const hash = (url) => url.slice(url.indexOf('#'))
   return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }
 }
 
-// What Penpa+'s dialog shows in `boxes` (element ids) once `type` is picked in its list, as numbers.
 export function penpaBoxValuesInPage ({ type, boxes }) {
   document.getElementById('gridtype').value = type
   changetype()
   return boxes.map((id) => Number(document.getElementById(id).value))
 }
 
-// The grid the page holds, read the same way on `index.html` and `edit.html`: its type, its size in cells and its edit link's text, less what
-// follows the page and not the grid: the cell and canvas sizes and the background image's data on the link's first line, the Sudoku's four white
-// space boxes (written by the dialog, not read back from a link), and the line of the tool in use. A Triangle link opened again, on either page, reads
-// its white space `[border]` back as `[border,null]`, so that null goes too; the cut corners are in the link's list of cells.
+// The grid's edit link, less what follows the page and not the grid: the cell and canvas sizes and the background image on the first line, a Sudoku's
+// four white space boxes (the dialog writes them; a link never reads them back) and the line of the tool in use. A Triangle link opened again reads
+// its white space `[border]` back as `[border,null]`.
 export function gridInPage () {
   const url = pu.maketext()
   let text = decrypt_data(url.slice(url.indexOf('p=') + 2))

@@ -1,4 +1,3 @@
-// The two locators page.mjs gives a screenshot script for a Web Awesome dialog's text fields and footer buttons.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { footerButton, openPenpa, openSettings, showSection, useBrowser, waInput, waitForDesk, DESK_SIZE, chooseSetterItem } from './page.mjs'
@@ -29,7 +28,7 @@ describe('the dialog locators', () => {
     // The open host reads as hidden, so the wait is on the role.
     const shown = page.getByRole('dialog', { name: 'New grid' })
     await shown.waitFor()
-    // Create, not the footer's first button, is the one that refuses this with a message and leaves the dialog open.
+    // Create refuses 0 columns and leaves the dialog open, so only Close can hide it.
     await waInput(dialog, 'Columns').fill('0')
     await footerButton(dialog, 'Create').click()
     await dialog.getByRole('alert').waitFor()

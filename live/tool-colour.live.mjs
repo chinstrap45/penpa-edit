@@ -1,6 +1,3 @@
-// A tool with no colour swatch of its own (every Special tool, Shape and Cage style) starts at its default and has a
-// colour control on the Mode card: the control shows the colour the next shape gets, remembers a pick for that tool
-// alone, and a colour picked in another tool never reaches it (#866).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { afterChange, newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
@@ -28,7 +25,6 @@ async function drawThermo (page, indexes) {
   await page.mouse.up()
 }
 
-// The colour Penpa+ draws the next shape in, as `#rrggbb`.
 const drawnColour = (page) => page.evaluate(() => tinycolor(pu.get_customcolor()).toHexString())
 
 const thermoColours = (page, layer) => page.evaluate((layer) => (pu[`${layer}_col`].thermo ?? []).filter(Boolean), layer)

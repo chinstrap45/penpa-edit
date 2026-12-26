@@ -25,7 +25,6 @@ function pressButton(id, check) {
     }
 }
 
-// The Pause and Start buttons' actions.
 function pauseSolveTimer() {
     pu.show_pause_layer();
     sw_timer.pause();
@@ -57,7 +56,7 @@ onload = function() {
     this.ondown_key = ondown_key;
 
     // Update genre tags
-    // caneff: the genre picker and the colour picker are controls of index.html's (#923)
+    // caneff: the genre picker and the colour picker are controls of index.html's
     if (hasPenpaControls()) {
     $('#genre_tags_opt').on('change', function(event, callid) {
         pu.update_genre_tags($(this).select2('val'), callid);
@@ -97,7 +96,7 @@ onload = function() {
     });
     }
 
-    boot().catch(bootFailed); // caneff: a failed load shows an error dialog, not a dead page
+    boot().catch(bootFailed);
 
     document.addEventListener("beforeunload", function(eve) {
         eve.returnValue = "Move page.";
@@ -119,7 +118,7 @@ onload = function() {
     let restrict_modes = ["line", "linex", "linedir", "lineox", "yajilin", "rassisillai"];
 
     function restrict_mouse(num) {
-        if (window.engine && engine.isPointCropped(num)) { // caneff: a cropped ring cell takes no click or drag (#507)
+        if (window.engine && engine.isPointCropped(num)) { // caneff: a cropped ring cell takes no click or drag
             return true;
         }
         let current_mode = pu.mode[pu.mode.qa].edit_mode;
@@ -271,7 +270,7 @@ onload = function() {
                             }
                         }
                     }
-                    // No redraw for a move that selects the same cells (#52).
+                    // No redraw for a move that selects the same cells.
                     if (pu.selection.length !== selected.size || !pu.selection.every((n) => selected.has(n))) {
                         pu.redraw();
                     }
@@ -639,7 +638,7 @@ onload = function() {
                         break;
                     case "i": //Ctrl+i
                     case "I":
-                        if (UserSettings.panel_shown && // caneff: #923
+                        if (UserSettings.panel_shown &&
                             (typeof panel_select !== "undefined") &&
                             (panel_select < panel_pu.cont.length) &&
                             pu.mode[pu.mode.qa].edit_mode !== "symbol") {
@@ -720,7 +719,7 @@ onload = function() {
             const surfaceCode = surfaceKeys[key];
 
             if (surfaceCode) {
-                present_style = pu.mode[pu.mode.qa].surface[1] === Number(surfaceCode.slice("st_surface".length)); // caneff: #923
+                present_style = pu.mode[pu.mode.qa].surface[1] === Number(surfaceCode.slice("st_surface".length));
                 if (!present_style) {
                     pressButton(surfaceCode, "stylemode_check");
                     e.preventDefault();
@@ -804,7 +803,7 @@ onload = function() {
             if (mappedCode) {
                 // Change to the main mode for this shortcut
                 let m = mappedCode[0];
-                let present_mode = pu.mode[pu.mode.qa].edit_mode === m; // caneff: the model, not index.html's button (#923)
+                let present_mode = pu.mode[pu.mode.qa].edit_mode === m;
                 if (!present_mode) {
                     pu.mode_set(m);
                     detected = true;
@@ -813,7 +812,7 @@ onload = function() {
                 // Change to the submode if needed
                 if (mappedCode.length > 1) {
                     let sm = mappedCode[1];
-                    let present_submode = String(pu.mode[pu.mode.qa][m][0]) === sm.slice("sub_".length + m.length); // caneff: #923
+                    let present_submode = String(pu.mode[pu.mode.qa][m][0]) === sm.slice("sub_".length + m.length);
                     if (!present_submode) {
                         pressButton(sm, "submode_check");
                         detected = true;
@@ -846,7 +845,7 @@ onload = function() {
                         if (result.isConfirmed) {
                             pu.mode_qa("pu_q");
                             document.getElementById('dvique').style.borderColor = Color.BLACK_LIGHT;
-                            setControl("title", "textContent", PenpaText.get('setter_mode_while_solving')); // caneff: #923
+                            setControl("title", "textContent", PenpaText.get('setter_mode_while_solving'));
                         }
                     })
                 } else {
@@ -872,7 +871,7 @@ onload = function() {
                         if (result.isConfirmed) {
                             pu.mode_qa("pu_a");
                             document.getElementById('dvique').style.borderColor = Color.GREEN_LIGHT;
-                            setControl("title", "innerHTML", PenpaText.get(pu.solution ? 'solver_mode_answer' : 'solver_mode')); // caneff: #923
+                            setControl("title", "innerHTML", PenpaText.get(pu.solution ? 'solver_mode_answer' : 'solver_mode'));
                         }
                     })
                 } else {
@@ -886,7 +885,7 @@ onload = function() {
 
         if (key === "F4") { //function_key
             if (sw_timer.isPaused()) {
-                startSolveTimer(); // caneff: #923
+                startSolveTimer();
             } else {
                 pauseSolveTimer();
             }
@@ -902,7 +901,7 @@ onload = function() {
     }
 
     // caneff: ends the hold `key` lent, as its key-up would, but leaves no release stamp: a key-down right after is no
-    // quick release-and-type (#923)
+    // quick release-and-type
     releaseSudokuHold = function(key) {
         if (pu.mode[pu.mode.qa].edit_mode !== "sudoku") return;
         if (present_submode) {
@@ -1006,7 +1005,6 @@ onload = function() {
     var undo_button = document.getElementById("tb_undo");
     var redo_button = document.getElementById("tb_redo");
 
-    // caneff: Undo and Redo are buttons of index.html's (#923)
     if (undo_button) {
     undo_button.addEventListener("touchstart", undoDown, {passive: false});
     undo_button.addEventListener("mousedown", undoDown, {passive: false});
@@ -1117,7 +1115,7 @@ onload = function() {
 
         // Middle click for switching problem and solution
         // Applicable only in setter mode
-        if (pu.mmode !== "solve") { // caneff: not the title of index.html's header (#923)
+        if (pu.mmode !== "solve") {
             if (UserSettings.mousemiddle_button === 2) { // If user setting is yes
                 if (ondown_key === "mousedown" && e.button === 1) {
                     if (pu.mode.qa === "pu_a") {
@@ -2099,7 +2097,6 @@ onload = function() {
     }
 
     // Background image handling
-    // caneff: the dialog is index.html's (#923)
     if (hasPenpaControls()) {
     document.getElementById("edit_bg_image").addEventListener('click', () => {
         document.getElementById('modal-bg-image').style.display = 'block';
@@ -2133,7 +2130,7 @@ onload = function() {
 
 
     // Adding on change events for general settings
-    // caneff: every control from here to the timer buttons is index.html's (#923)
+    // caneff: every control from here to the timer buttons is index.html's
     if (hasPenpaControls()) {
     // Theme Setting
     document.getElementById("theme_mode_opt").onchange = function() {
@@ -2341,7 +2338,6 @@ onload = function() {
         UserSettings.shorten_links = this.checked;
     }
 
-    // Warn on long links setting
     document.getElementById("warn_long_links_dropdown").onchange = function() {
         UserSettings.warn_long_links = String(this.value) === "1";
     }
@@ -2350,7 +2346,7 @@ onload = function() {
     }
 
     // Timer pause and unpause
-    document.getElementById("sw_pause").addEventListener("click", pauseSolveTimer); // caneff: #923
+    document.getElementById("sw_pause").addEventListener("click", pauseSolveTimer);
     document.getElementById("sw_start").addEventListener("click", startSolveTimer);
     }
 

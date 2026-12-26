@@ -1,8 +1,6 @@
-// The fuzz (`research/fork-audit-2026-11.md` § Test plan item 4, modelled on `sudokupad-scripts/live/fuzz/`): random
-// steps of the recording vocabulary (`live/replay.mjs`) on one puzzle, made through the replay's engine driver, with
-// the solving invariants checked at every checkpoint: no page error, one `draw()` per `redraw()`, undo-all then
-// redo-all gives back the same canonical state, and a save/load round trip gives back the same canonical state. A
-// failing run is saved as a recording. Not a check itself, so `live/**/*.live.mjs` skips it.
+// The fuzz (`research/fork-audit-2026-11.md` § Test plan item 4): random steps of the recording vocabulary (`live/replay.mjs`) on one puzzle,
+// made through the replay's engine driver, with the solving invariants checked at every checkpoint. A failing run is saved as a recording.
+// Not a check itself, so `live/**/*.live.mjs` skips it.
 // Not checked: that the redo stacks survive a save (`maketext_duplicate` drops them by design), and the edit-mode
 // share link, which a solver does not save progress in.
 import { join } from 'node:path'
@@ -13,8 +11,8 @@ import { RECORDINGS, changedKeys, diffLine, entries, stepWords, withoutDuplicate
 import { endsGroup, engineCommit, engineDriver, roundTrips } from './replay.mjs'
 import { stable } from './settle.mjs'
 
-// Where a failing run's recording goes, as `fuzz/<puzzle>-seed-<seed>` among the recordings. It has no expected file
-// until the bug is fixed and `npm run recordings:approve` writes one, so `live/engine-replay-<k>.live.mjs` fails on it until then.
+// A failing run's recording goes here with no expected file, so `live/engine-replay-<k>.live.mjs` fails on it until the bug is fixed and
+// `npm run recordings:approve` writes one.
 const FUZZ_RECORDINGS = fileURLToPath(new URL('fuzz/', RECORDINGS))
 export const FUZZ_SEEDS = [1, 2, 3]
 export const FUZZ_STEPS = 60
@@ -34,12 +32,12 @@ const KEY_CHOICES = [
 ]
 const WEIGHTS = { gesture: 45, key: 25, mode: 10, undo: 10, redo: 7, double: 3 }
 const MAX_MOVES = 3
-// A drag's next point is within this many cell sizes of its last, as a hand's drag goes.
+// In cell sizes, from the drag's last point.
 export const DRAG_REACH = 1.5
 const RIGHT_BUTTON = 0.25
 const CTRL_HELD = 0.1
 const LEAVES_CANVAS = 0.1
-// The pointer leaving the canvas, as `onOut` in `main.js` calls the engine.
+// As `onOut` in `main.js` calls the engine.
 const OUT_STEP = { kind: 'pointer', action: 'out', button: null, ctrl: false, x: 0, y: 0, num: 0 }
 
 // mulberry32
@@ -53,7 +51,7 @@ export function random (seed) {
   }
 }
 
-// Runs in the page: counts each outermost redraw's draws, nested redraws included, since check_solution can redraw from inside redraw.
+// Counts the draws of each outermost redraw: check_solution can redraw from inside redraw.
 // The fuzz's boards are drawn whole; one over PatchRedraw.MAX_WHOLE_CELLS would draw once per patch.
 function countDrawsInPage () {
   window.fuzzDraws = []
@@ -85,8 +83,7 @@ function modeChoicesInPage (choices) {
   return [...choices.filter(([m]) => shown(m)), [mode, submode, style]]
 }
 
-// Runs in the page: every point a click can land on in the current mode (`coord_point` in `main.js` picks only points
-// of a type in `pu.type`), on the canvas, as { x, y, num }, and the cell size.
+// Every point a click can land on in the current mode: `coord_point` in `main.js` picks only points of a type in `pu.type`.
 export function pointsInPage () {
   const canvas = document.getElementById('canvas')
   const points = []
@@ -98,9 +95,7 @@ export function pointsInPage () {
   return { points, size: pu.size }
 }
 
-// Runs in the page: undoes every group, then redoes as many groups as it undid, so a redo pending before stays pending.
-// Penpa+'s replay flag keeps the replay log as it was, so the run goes on from the board the steps made. Returns why it
-// stopped early, or null.
+// Redoes only as many groups as it undid, so a redo pending before stays pending. Penpa+'s replay flag keeps the replay log as it was.
 function undoRedoAllInPage () {
   const depth = (stack) => pu.pu_a[stack].__a.length
   let groups = 0
@@ -118,7 +113,7 @@ function undoRedoAllInPage () {
   return null
 }
 
-// Runs in the page: the `#` part of the Clone link solve mode saves, the text `PenpaProgress.save` keeps for reloads.
+// The Clone link is the text `PenpaProgress.save` keeps for reloads.
 function cloneLinkInPage () {
   savetext_clone()
   const link = document.getElementById('savetextarea').value
@@ -177,8 +172,8 @@ async function saveRecording (dir, { puzzle, seed, page, final, steps }) {
 }
 
 export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECORDINGS, served = false, setup: pageSetup }) {
-  // The page's progress autosave (progress_autosave.js) makes a Clone link after each edit and tool change, boot's included; the
-  // fuzz makes its own at each check, and a planted bug in `maketext_duplicate` must fire only there. So the autosave is a stub.
+  // progress_autosave.js makes a Clone link after each edit and tool change, and a planted bug in `maketext_duplicate` must fire only at the
+  // fuzz's own checks, so the autosave is a stub.
   const setup = async (context) => {
     await context.route(jsRequest('progress_autosave.js'), (route) => route.fulfill({
       contentType: 'text/javascript', body: 'async function saveProgressNow() { return false }'
@@ -190,8 +185,7 @@ export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECOR
   const trips = roundTrips(browser, { served, setup })
   const readRaw = () => page.evaluate(readEngineState)
   const steps = []
-  // The save/load round trips under way, in step order, each with the steps made and the board read at its checkpoint.
-  // They run beside the steps, so a later checkpoint can fail before an earlier round trip has.
+  // Round trips run beside the steps, so a later checkpoint can fail before an earlier round trip has.
   const pending = []
   const earliestTripFailure = async () => {
     for (const trip of pending) {
@@ -218,7 +212,6 @@ export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECOR
         try {
           await apply(step)
         } catch (e) {
-          // Playwright's message is the page's error's, behind its own prefix and before the page's stack.
           return await fail(`${at} threw: ${e.message.split('\n')[0].replace(/^page\.evaluate: (Error: )?/, '')}`)
         }
         if (!endsGroup(step)) continue

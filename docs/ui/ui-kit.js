@@ -7,7 +7,6 @@
   const CUT_SLACK_PX = 0.01
   // Pauses the clock and, on a paused board, the one key that resumes it.
   const PAUSE_KEY = 'F4'
-  // How long a passing notice stays up.
   const NOTICE_VISIBLE_MS = 8000
 
   function el (tag, attrs = {}, children = []) {
@@ -17,18 +16,16 @@
     return node
   }
 
-  // A tool's name as page text, from `toolGuide.nameParts`: the mode apart, for desk.css to draw smaller. Its text stays the full name.
   const toolNameNodes = ({ mode, name }) => (mode ? [el('span', { class: 'ui-mode' }, [mode]), ` ${name}`] : [name])
 
-  // Whether `node`'s ellipsis is cutting its text. Measured in fractions of a pixel, which `scrollWidth` rounds away.
+  // Measured with a range, in fractions of a pixel, which `scrollWidth` rounds away.
   function isCut (node) {
     const range = document.createRange()
     range.selectNodeContents(node)
     return range.getBoundingClientRect().width > node.getBoundingClientRect().width + CUT_SLACK_PX
   }
 
-  // Puts the tool's full name in `label`, or its short one where the full one does not fit. Returns whether the label now
-  // shows less than the full name.
+  // Returns whether the label now shows less than the full name.
   function fitToolName (label, parts) {
     label.replaceChildren(...toolNameNodes(parts))
     if (parts.short && isCut(label)) {
@@ -38,9 +35,8 @@
     return isCut(label)
   }
 
-  // Returns the draw of a strip of chips, each `{ node, fitName }`, with `empty` in their place when there are none. Names are
-  // fitted as drawn and again whenever the strip changes size: a card resized, shown again, or its text scale changed. The
-  // latter in the next frame, since a fit that changes the size inside the observer's own callback is reported as a page error.
+  // Names are fitted as drawn and again whenever the strip changes size, in the next frame: a fit that changes the size inside the
+  // observer's own callback is reported as a page error.
   function chipStrip (strip) {
     let chips = []
     const fit = () => chips.forEach((chip) => chip.fitName())
@@ -79,8 +75,7 @@
     return tooltip
   }
 
-  // `shortcut` (such as 'Ctrl+Z') as one keycap per key. The "+" between them is drawn at no size: it keeps the tooltip's text,
-  // which is what assistive tech reads, naming the shortcut as it is written.
+  // The "+" is drawn at no size: it keeps the tooltip's text, which assistive tech reads, naming the shortcut as written.
   function keycaps (shortcut) {
     return shortcut.split('+').flatMap((key, i) => {
       const cap = el('kbd', {}, [key])
@@ -118,10 +113,9 @@
       el('wa-button', { slot: 'footer', appearance: 'plain', 'data-dialog': 'close' }, ['Close']), ...buttons])
   }
 
-  // A dialog that is a form: `fields` over the line that says what is wrong. The form's submit (Enter, where the browser submits
-  // implicitly) and a button's click, through `run`, both run `submit`. A call does nothing while one is on, since Enter
-  // ignores a disabled button, or after one resolved true: the page is then about to reload.
-  // `say(message)` shows a message on that line; `say(null)` hides it.
+  // The form's submit (Enter, where the browser submits implicitly) and a button's click, through `run`, both run `submit`. A call
+  // does nothing while one is on, since Enter ignores a disabled button, or after one resolved true: the page is then about to
+  // reload. `say(message)` shows a message under the fields; `say(null)` hides it.
   function formDialog ({ label, className, fields, buttons, submit }) {
     const problem = el('p', { class: 'ui-form-problem', role: 'alert', hidden: '' })
     const form = el('form', { class: 'ui-form-fields' }, [...fields, problem])
@@ -147,7 +141,7 @@
     return { dialog: dialog({ label, className, children: [form], buttons }), say, run }
   }
 
-  // Copies what `read` returns, the `name` link, and resolves what the page says of it: `{ text, message, failed }`.
+  // Never rejects: resolves `{ text, message, failed }`.
   async function copyLink (name, read) {
     let text
     try {
@@ -280,7 +274,6 @@
     return window.deskReady.then(build, () => {})
   }
 
-  // A wa-dialog asking `label` with `text` under it, a plain `cancel` button and a danger `confirm` one that runs `onConfirm`.
   // Both buttons close it. The caller adds the node to the page and opens it with `.open = true`.
   function confirmDialog ({ label, text, cancel, confirm, onConfirm }) {
     const dialog = el('wa-dialog', { label }, [text,
@@ -309,7 +302,7 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
 
-  // The part of a scrolling box that shows: its padding box, in viewport coordinates.
+  // The padding box, in viewport coordinates.
   function visibleBox (node) {
     const box = node.getBoundingClientRect()
     const left = box.left + node.clientLeft
@@ -317,8 +310,6 @@
     return { left, top, right: left + node.clientWidth, bottom: top + node.clientHeight }
   }
 
-  // `value` when `isValid` takes it; else `fallback`, with a console warning naming `where` it was and `what` it should
-  // hold, so the loss is never silent.
   function accept (value, isValid, fallback, where, what) {
     if (!isValid(value)) {
       console.warn(`${where} does not hold ${what} in the form this page saves. Nothing is read from it, and the next write replaces it.`)
@@ -327,8 +318,7 @@
     return value
   }
 
-  // What an earlier visit stored under `key`, parsed as JSON: `fallback` for none, and, with a console warning, for a value
-  // that is unreadable or that `isValid` refuses (another version's, or edited by hand).
+  // The JSON stored under `key`; `fallback` for none and, with a console warning, for one that is unreadable or that `isValid` refuses.
   function readStored (key, isValid, fallback, what) {
     const raw = localStorage.getItem(key)
     if (raw === null) {
@@ -344,7 +334,7 @@
     return accept(stored, isValid, fallback, key, what)
   }
 
-  // The setting `name` out of the settings store: `fallback` when it is left out or refused, as `readStored` refuses.
+  // `fallback` when the setting is left out or refused, as `readStored` refuses.
   function readSetting (name, isValid, fallback, what) {
     const value = settingsStore.get(name)
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)

@@ -1,4 +1,3 @@
-// What the Redirect script and the checks of it and of its links share. Not a check itself, so `test/**/*.test.mjs` skips it.
 export const REDIRECT_SCRIPT = new URL('../userscript/penpa-redirect.user.js', import.meta.url)
 export const UPSTREAM_URL = 'https://swaroopg92.github.io/penpa-edit/'
 export const ZWEGNER_URL = 'https://zwegner.github.io/penpa-edit/'

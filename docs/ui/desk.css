@@ -1,28 +1,26 @@
 body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(--ui-desk-ground); }
 
 /* The page dialogs' font and text colour; Penpa's popups sit outside `.ui-root`, so they name them too. */
-/* `--ui-text-scale` is 1 until desk.js sets the desk's on `.ui-root`. */
 :root { --ui-font: system-ui, -apple-system, "Segoe UI", sans-serif; --ui-ink: #23262c; --ui-bar-base: 60px; --ui-bar-height: var(--ui-bar-base); --ui-text-scale: 1; }
 .wa-dark { --ui-ink: #e3e6eb; }
-/* The desk, its cards and its bar; the loading screen, the failure message and the paste page wear them too. The loading screen is dark before the desk sets `wa-dark`. */
+/* `.boot-dark`: the loading screen is dark before the desk sets `wa-dark`. */
 /* The `-plain` colours are hex on purpose: Chromium drops a near-grey hex's hue in an oklch mix, so the Solution tint stays amber; the same colour written in oklch mixes to mauve. */
 :root { --ui-desk-plain: #e7e4dc; --ui-card-plain: #fbfaf7; --ui-head-plain: #ece8de; --ui-bar-plain: #2b2f38; }
 :root { --ui-desk-ground: var(--ui-desk-plain); --ui-card-fill: var(--ui-card-plain); --ui-head-fill: var(--ui-head-plain); --ui-card-edge: oklch(0.8394 0.0186 89.38); --ui-board-fill: oklch(1 0 0); --ui-bar-fill: var(--ui-bar-plain); }
 .wa-dark, .boot-dark .boot { --ui-desk-plain: #16181d; --ui-card-plain: #22252c; --ui-head-plain: #2b2f38; --ui-desk-ground: var(--ui-desk-plain); --ui-card-fill: var(--ui-card-plain); --ui-head-fill: var(--ui-head-plain); --ui-card-edge: oklch(0.3678 0.0217 267.44); --ui-board-fill: var(--ui-card-plain); }
-/* The Setter page while the Solution layer is drawn (top-bar.js sets the class): amber in every surface but the board, so the colours a setter draws with read true. */
+/* Amber on every surface but the board, so the colours a setter draws with read true. */
 :root.ui-solution-layer { --ui-tint: oklch(0.75 0.15 70); --ui-desk-ground: color-mix(in oklch, var(--ui-desk-plain) 82%, var(--ui-tint)); --ui-card-fill: color-mix(in oklch, var(--ui-card-plain) 93%, var(--ui-tint)); --ui-head-fill: color-mix(in oklch, var(--ui-head-plain) 80%, var(--ui-tint)); --ui-bar-fill: color-mix(in oklch, var(--ui-bar-plain) 72%, var(--ui-tint)); }
 :root.ui-solution-layer.wa-dark { --ui-desk-ground: color-mix(in oklch, var(--ui-desk-plain) 73%, var(--ui-tint)); --ui-card-fill: color-mix(in oklch, var(--ui-card-plain) 85%, var(--ui-tint)); --ui-head-fill: color-mix(in oklch, var(--ui-head-plain) 67%, var(--ui-tint)); --ui-bar-fill: color-mix(in oklch, var(--ui-bar-plain) 58%, var(--ui-tint)); }
 :root { --ui-muted-ink: oklch(0.5241 0.0250 92.68); --ui-field-edge: oklch(0.8394 0.0186 89.38); --ui-label-ink: oklch(0.5101 0.0252 92.69); --ui-note-ink: oklch(0.4704 0.0239 94.78); --ui-dark-edge: oklch(0.4321 0.0276 269.03); }
 
-/* The solve page's text sizes and corners. Off the scale: the board's coordinate labels, the change-size dialog's board label, `em` sizes, the tool cue, pills, circles and Web Awesome's own. */
 :root { --ui-text-xs: 11px; --ui-text-s: 13px; --ui-text-m: 14px; --ui-text-l: 16px; --ui-text-xl: 22px; --ui-radius-s: 4px; --ui-radius-m: 6px; --ui-radius-l: 10px; }
 
-/* One accent blue, the board selection's (`SELECTION_COLOUR` in `engine_bridge.js`). Filled controls keep `--ui-accent` in both themes; rings and outlines lighten on a dark ground. */
+/* The accent is the board selection's blue (`SELECTION_COLOUR` in `engine_bridge.js`). */
 :root { --ui-accent: oklch(0.55 0.13 255); --ui-accent-light: oklch(0.7 0.11 255); --ui-accent-deep: oklch(0.48 0.13 255); --ui-accent-pale: oklch(0.74 0.09 255); --ui-accent-tint: oklch(0.94 0.025 255); --ui-accent-shade: oklch(0.36 0.055 255); --ui-accent-ring: var(--ui-accent); }
 .wa-dark { --ui-accent-ring: var(--ui-accent-light); }
 /* Web Awesome's brand blue, named again on each theme class, where its own theme sets it. */
 :root, .wa-light, .wa-dark { --wa-color-brand-fill-loud: var(--ui-accent); --wa-color-brand-border-loud: var(--ui-accent); --wa-color-brand-on-loud: oklch(1 0 0); --wa-color-focus: var(--ui-accent-ring); }
-/* Web Awesome's tooltips in the cards' look, over its theme's own values. They sit outside `.ui-root`, in the body. */
+/* Web Awesome's tooltips sit outside `.ui-root`, in the body. */
 :root, .wa-light { --wa-tooltip-background-color: oklch(1 0 0); --wa-tooltip-content-color: oklch(0.3 0.015 90); --wa-tooltip-border-color: oklch(0.85 0.018 90); --wa-tooltip-shadow: oklch(0.2 0.02 90 / .22); }
 .wa-dark { --wa-tooltip-background-color: oklch(0.32 0.016 264); --wa-tooltip-content-color: oklch(0.93 0.008 264); --wa-tooltip-border-color: oklch(0.46 0.02 264); --wa-tooltip-shadow: oklch(0 0 0 / .45); }
 :root, .wa-light, .wa-dark { --wa-tooltip-border-width: 1px; --wa-tooltip-border-style: solid; --wa-tooltip-border-radius: var(--ui-radius-m); --wa-tooltip-font-size: var(--ui-text-s); }
@@ -46,7 +44,6 @@ wa-tooltip kbd { margin-left: 4px; }
     font: var(--ui-text-s)/1.35 var(--ui-font);
 }
 .ui-root h1, .ui-root h2 { font: inherit; }
-/* One rule for every element the code hides: a class that sets `display` would otherwise show it. */
 [hidden] { display: none !important; }
 
 .ui-bar {
@@ -56,7 +53,6 @@ wa-tooltip kbd { margin-left: 4px; }
     display: flex;
     align-items: center;
     gap: 2px;
-    /* A faint white laid over the bar's own ground. */
     --ui-bar-lift: oklch(1 0 0 / .1);
     --ui-bar-soft-ink: oklch(0.8532 0.0166 262.75);
     padding: 0 var(--ui-bar-padding);
@@ -65,14 +61,13 @@ wa-tooltip kbd { margin-left: 4px; }
     box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
     z-index: var(--ui-bar-z);
 }
-/* The bar's buttons are on a dark ground in both themes (a menu opened from it is not). Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
+/* The bar is dark in both themes. Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
 .ui-bar wa-button { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
 .ui-heading { position: absolute; left: var(--ui-bar-padding); top: 50%; transform: translateY(-50%); display: flex; align-items: baseline; gap: 12px; white-space: nowrap; pointer-events: none; }
 .ui-root .ui-title { margin: 0; font-size: calc(var(--ui-text-xl) * var(--ui-text-scale)); font-weight: 600; line-height: 1.1; color: oklch(1 0 0); }
 .ui-author { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); color: var(--ui-bar-soft-ink); }
 .ui-heading.is-cut { pointer-events: auto; }
 .ui-heading.is-cut > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* A basis of 0: the author takes only what the title leaves. */
 .ui-heading.is-cut .ui-author { flex: 1 1 0; }
 .ui-heading.is-author-gone { gap: 0; }
 .ui-heading.is-author-gone .ui-author { flex-grow: 0; }
@@ -84,7 +79,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-bar.is-answer-gone .ui-answer-check { display: none; }
 .ui-spacer { flex: 1; }
 .ui-bar-divider { flex: none; width: 1px; height: calc(24px * var(--ui-text-scale)); margin: 0 6px; background: oklch(1 0 0 / .16); }
-/* The Setter page's Problem / Solution switch: two buttons that read as one control, the shown layer filled. */
 .ui-layer-switch { flex: none; display: flex; border: 1px solid var(--ui-bar-lift); border-radius: 6px; overflow: hidden; }
 .ui-layer { padding: 4px 12px; border: 0; background: transparent; color: var(--ui-btn-ink); font: inherit; cursor: pointer; }
 .ui-layer:hover { background: var(--ui-bar-lift); }
@@ -96,8 +90,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-bar wa-button[variant="brand"]::part(base):hover { background: var(--ui-accent-deep); }
 .ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The docked desk: a side column, the Board and a side column, a bar between each. desk.js sets the `--ui-*` sizes it
-   lays the desk out by on `.ui-desk`. */
 .ui-desk {
     position: absolute;
     left: 0; right: 0; top: var(--ui-bar-height); bottom: 0;
@@ -107,10 +99,7 @@ wa-tooltip kbd { margin-left: 4px; }
     background: var(--ui-desk-ground);
     overflow: auto;
 }
-/* Scrolls only once the tool cards, with the reading cards at their least, are taller than the desk. */
 .ui-column { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
-/* A thin strip with a grip mark, in the gap between a side column and the Board or between two cards of a column; the
-   whole gap takes the pointer. */
 :root { --ui-split-line: oklch(0.8 0.018 90); --ui-split-grip: oklch(0.53 0.022 90); }
 .wa-dark { --ui-split-line: oklch(0.36 0.02 264); --ui-split-grip: oklch(0.68 0.018 264); }
 .ui-resize-bar { position: relative; flex: none; width: var(--ui-desk-margin); cursor: col-resize; touch-action: none; outline: none; }
@@ -123,12 +112,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-card-bar::before, .ui-card-bar::after { top: 50%; transform: translate(-50%, -50%); }
 .ui-card-bar::before { bottom: auto; left: 50%; width: 100%; height: 2px; }
 .ui-card-bar::after { width: 36px; height: 4px; }
-/* Under a folded card, or with only folded cards below, there is no height to set; beside an all-folded column, no width. */
 .ui-resize-bar.is-still { visibility: hidden; }
 .ui-column:not(:has(> .ui-card:not([hidden]))) { display: none; }
-/* Each side card is as tall as its content or the height its bar set (desk.js), and the bottom shown one takes the rest of
-   its column. Short of room, Rules and Mouse give and scroll inside, Rules first and down to 55% of the column (Chris,
-   2026-11-17); the tool cards keep their whole content, so no chip is cut (Chris, 2026-12-05). */
+/* Short of room, Rules gives first, down to 55% of the column (Chris, 2026-11-17); the tool cards keep their whole content,
+   so no chip is cut (Chris, 2026-12-05). */
 .ui-column > .ui-card { flex: 0 1 auto; }
 .ui-column > .ui-card:not([hidden], .is-folded):not(:has(~ .ui-card:not([hidden], .is-folded))) { flex-grow: 1; }
 .ui-column > .ui-card-rules { flex-shrink: 1000; min-height: max(var(--ui-rules-min-height), min(var(--ui-rules-need, var(--ui-rules-min-height)), 55%, var(--ui-rules-spare, 55%))); }
@@ -143,22 +130,19 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-column > .ui-card-mode { flex-shrink: 0; min-height: 170px; }
 .ui-column > .ui-card-recent { flex-shrink: 0; min-height: 56px; }
 .ui-column > .ui-card.is-sized { flex-shrink: 1; }
-/* A tool card made taller than its content gives only that extra back. */
 .ui-column > :is(.ui-card-pins, .ui-card-recent).is-sized { min-height: min-content; }
 .ui-column > .ui-card-mode.is-sized { min-height: max(170px, var(--ui-content-height, 170px)); }
 .ui-column .ui-body { flex: 1 1 auto; min-height: 0; }
-/* A folded card is its title bar; the rest of its room goes to the bottom unfolded card. */
 .ui-column > .ui-card.is-folded { flex: none; min-height: 0; }
 .ui-card.is-folded .ui-body { display: none; }
 /* The title bar's buttons that act on the body go with it (Chris, 2026-12-05). */
 .ui-card.is-folded :is(.ui-rules-text, .ui-unpin-all, .ui-pins-hint) { display: none; }
 .ui-card.is-folded .ui-head { border-bottom: 0; border-radius: var(--ui-radius-l); }
-/* A side card moves by its title bar: desk.js lifts it and draws the line in the slot it would land in. */
 .ui-column .ui-head { cursor: grab; touch-action: none; }
 .ui-root.is-moving-card, .ui-root.is-moving-card * { cursor: grabbing !important; }
 .ui-column > .ui-card.is-lifted { opacity: .5; outline: 2px dashed var(--ui-accent-ring); outline-offset: -2px; }
 .ui-drop-line { position: absolute; z-index: 40; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--ui-accent-ring); pointer-events: none; }
-/* A line between chips side by side stands upright; the strip's own drop line has no room band under it. */
+/* The strip's own drop line has no room band under it. */
 .ui-drop-line.is-pin.is-vertical { width: 4px; margin: 0 0 0 -2px; }
 .ui-drop-line.is-pin::after { display: none; }
 .ui-drop-line::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--ui-drop-room, 0px); background: var(--ui-accent-ring); opacity: .25; }
@@ -177,7 +161,6 @@ wa-tooltip kbd { margin-left: 4px; }
     display: flex;
     align-items: center;
     gap: 6px;
-    /* One height for every card, with or without controls; the controls are sized to fit inside it. */
     box-sizing: border-box;
     /* Whole pixels: a card's measured height rounds by its place on the desk, so a fractional header would measure differently in two places. */
     height: round(calc(28px * var(--ui-text-scale)), 1px);
@@ -212,15 +195,12 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-body { padding: 10px 12px; min-height: 48px; overflow: auto; }
 :where(.ui-card:not(.ui-card-board)) .ui-body { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 
-/* White, so the white canvas shows no box; the coordinates' gutter is the solver's background colour, which is this white until chosen. */
 .ui-card-board { background: var(--ui-board-fill); flex: 1 1 0; min-width: var(--ui-board-min-width); min-height: 200px; }
 .ui-card-board .ui-body { flex: 1 1 auto; min-height: 0; padding: 8px; display: flex; }
-/* The UI root reverts Penpa+'s stylesheets, the board's own white ground included. Centred while it fits; when the
-   board outgrows the card it starts at the top left and the body scrolls. */
-/* The coloured frame is the one line round the board. Penpa+'s 1px border on the mounted board stays, unseen, so the board does
-   not move; the ground stops inside it, or it would draw the line again. */
+/* The UI root reverts Penpa+'s stylesheets, the board's white ground included. `margin: auto` centres a board that fits and lets
+   an outgrown one scroll from the top left. */
+/* Penpa+'s 1px border stays, transparent, so the board does not move; the ground is clipped inside it, or it would draw the line again. */
 .ui-card-board .ui-body > * { margin: auto; flex: none; position: relative; background: #fff; border-color: transparent; box-shadow: none; background-clip: padding-box; }
-/* A desk taller than it is wide puts the fitted grid at the top of the card, still centred across it. */
 .ui-desk.is-tall .ui-card-board .ui-body > * { margin: 0 auto auto; }
 .ui-card-board canvas { background: #fff; }
 .ui-card-board .ui-body > .ui-coordinates-on { --ui-coordinates-gutter: max(calc(var(--ui-coord-size) * var(--ui-text-scale) * 30 / 19), var(--ui-corner-name-room, 0px)); padding: var(--ui-coordinates-gutter) 0 0 var(--ui-coordinates-gutter); box-sizing: content-box; width: auto; --ui-gutter-ground: var(--ui-coord-band, var(--ui-board-fill)); background-color: var(--ui-gutter-ground); }
@@ -242,12 +222,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-divider[data-axis="column"][data-side="end"] { top: auto; bottom: 0; transform: translateY(var(--ui-stick-end-y, 0px)); }
 .ui-gutter-divider[data-axis="row"][data-side="end"] { left: auto; right: 0; transform: translateX(var(--ui-stick-end-x, 0px)); }
 .ui-grid-coordinate-cornered { visibility: hidden; }
-/* The corner square where the two gutters meet, slid with them. Its two lines are centred as one block, so the first stays put when the second is empty.
-   board-view.js sets the size drawn, from 62% of a label's, and widens the gutter (--ui-corner-name-room) to hold it. */
+/* The two lines are centred as one block, and the second keeps its height when empty, so the first stays put. */
 .ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * var(--ui-text-scale) * .62); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-coord-ink-light); user-select: none; }
 .ui-grid-corner-unit { font-size: .7em; height: 1em; }
 .ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
-/* A gutter band keeps to its edge of the card as the labels it lies behind do, and is as long as the board shows. */
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }
 .ui-gutter-band[data-edge="top"], .ui-gutter-band[data-edge="bottom"] { left: var(--ui-stick-x); right: calc(0px - var(--ui-stick-end-x)); height: var(--ui-coordinates-gutter); }
@@ -256,8 +234,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-band[data-edge="left"] { left: var(--ui-stick-x); }
 .ui-gutter-band[data-edge="bottom"] { bottom: calc(0px - var(--ui-stick-end-y)); }
 .ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
-/* The selection band sits behind its label's text and rides the label's own slide. The label is moved by a half-pixel translate, so board-view.js gives the band
-   its own translate (--ui-band-x, --ui-band-y) that brings its four edges, with the size it sets (--ui-band-width, --ui-band-height), onto whole pixels. Square corners. */
+/* The label sits on a half-pixel translate, so board-view.js gives the band its own translate and size to land its edges on whole pixels. */
 .ui-grid-coordinate-selected::before, .ui-dark .ui-grid-on-canvas .ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
 .ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }
 .ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }
@@ -268,12 +245,10 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-rules-item-text { min-width: 0; }
 .ui-rules-line a { color: var(--ui-accent-deep); }
 
-/* A two-part name's mode, beside its sub-mode. */
 .ui-mode { font-size: .86em; opacity: .72; }
 
-/* The current pin's chip, 24px tall in the 28px header; a tool that is not pinned has the neutral colour and no keycap tab. */
 .ui-tool-name { --ui-pin-colour: var(--ui-tool-colour, var(--ui-neutral-colour)); --ui-pin-ink: var(--ui-tool-ink, oklch(1 0 0)); --ui-pin-ring: var(--ui-tool-ring, var(--ui-pin-colour)); display: flex; align-items: center; box-sizing: border-box; height: calc(24px * var(--ui-text-scale)); margin-left: auto; padding-right: 10px; font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); line-height: 1.2; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ui-chip-ink);
-    /* One line with the whole name as its tooltip, so a long name never makes the header taller. */
+    /* One line, so a long name never makes the header taller. */
     min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; border-radius: var(--ui-radius-m); }
 .ui-tool-name > .ui-chip-num { width: calc(24px * var(--ui-text-scale)); font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); }
 .ui-tool-name > .ui-chip-num[hidden] + .ui-tool-mark { margin-left: 10px; }
@@ -321,7 +296,6 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-trow { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: var(--ui-radius-m); cursor: pointer; user-select: none; }
 .ui-trow:hover { background: #f0ede4; }
 .ui-trow[aria-selected="true"] { background: var(--ui-accent-tint); font-weight: 700; }
-/* While searching the highlight is the only lit row: neither the current tool nor the row under the pointer is filled. */
 .ui-searching .ui-trow:is([aria-selected="true"], :hover):not(.ui-tbest) { background: none; }
 .ui-tl1 > .ui-trow { font-weight: 700; font-size: var(--ui-text-xs); letter-spacing: .04em; text-transform: uppercase; color: oklch(0.3482 0.0173 93.25); margin-top: 2px; }
 .ui-tchev { width: 14px; flex: none; color: var(--ui-muted-ink); transition: transform .12s; }
@@ -362,8 +336,8 @@ wa-tooltip kbd { margin-left: 4px; }
 @keyframes ui-cue-out { to { opacity: 0; } }
 
 .ui-pins, .ui-recent { gap: 6px; margin-bottom: 6px; }
-/* Two columns, or one where two would be narrower than a chip needs to keep its words whole (120px at 13px text; Chris, 2026-12-06, #716, so a one-column desk's card holds two chips a row); 3px is
-   half the strip's gap. */
+/* One column where two would be narrower than a chip needs to keep its words whole (120px; Chris, 2026-12-06); 3px is half the
+   strip's gap. */
 .ui-pins { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc(50% - 3px), min(100%, calc(120px * var(--ui-text-scale)))), 1fr)); }
 .ui-recent { display: flex; flex-wrap: wrap; }
 .ui-card-pins .ui-body { padding: 6px 10px; }
@@ -386,15 +360,15 @@ wa-tooltip kbd { margin-left: 4px; }
 /* One width, lettered or blank, so the labels line up. */
 .ui-chip-num { display: flex; flex: none; align-self: stretch; align-items: center; justify-content: center; width: calc(28px * var(--ui-text-scale)); margin-right: 8px; background: var(--ui-pin-colour); color: var(--ui-pin-ink, oklch(1 0 0)); font: 700 calc(var(--ui-text-s) * var(--ui-text-scale)) ui-monospace, monospace; }
 .ui-chip-label { overflow: hidden; text-overflow: ellipsis; }
-/* A Pinned name is never cut (Chris, 2026-12-04): its mode is a line above it, and it wraps between words, then at a break point pins.js put in the word (a soft hyphen),
-   and inside a word only as a last resort (Chris, 2026-12-06, #716). Every chip and slot keeps room for the two lines, so a row's height does not follow its pins. */
+/* A Pinned name is never cut (Chris, 2026-12-04): it wraps between words, then at pins.js's soft hyphens, inside a word only as a
+   last resort (Chris, 2026-12-06). Every chip and slot keeps room for two lines, so a row's height does not follow its pins. */
 .ui-pins .ui-chip, .ui-pins .ui-slot { min-height: calc(40px * var(--ui-text-scale)); }
 .ui-pins .ui-chip-label { min-width: 0; padding: 3px 0; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; line-height: 1.15; }
 .ui-pins .ui-chip-label .ui-mode { display: block; font-size: .78em; line-height: 1.15; }
 .ui-preset-row { --ui-preset-row-height: max(28px, calc(var(--ui-text-s) * 1.35 * var(--ui-text-scale) + 10px)); display: flex; gap: 6px; align-items: center; height: var(--ui-preset-row-height); margin-top: 6px; }
 .ui-preset-row > .ui-picker, .ui-preset-row > wa-input { flex: 1; min-width: 0; }
 .ui-preset-row > wa-button { flex: none; }
-/* A button or field in a card's body reads the text scale like the card's text (#745); a wa-button does not inherit its size. */
+/* A wa-button does not inherit its size, so it is given the card's text scale here. */
 .ui-card .ui-body :is(wa-button, wa-input) { font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); }
 .ui-preset-save { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--ui-field-edge); }
 .ui-dark .ui-preset-save { border-left-color: var(--ui-dark-edge); }
@@ -412,12 +386,11 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-undo-bar { position: relative; z-index: 5; margin-top: 6px; padding: 2px 6px; border-radius: var(--ui-radius-m); background: oklch(0.9547 0.0137 92.98); font-size: var(--ui-text-s); }
 .ui-undo-bar:empty { display: none; }
 .ui-undo-btn { margin-left: 6px; border: 0; background: transparent; color: var(--ui-accent-deep); text-decoration: underline; cursor: pointer; font: inherit; }
-/* The margin keeps the minus off the label's end, where a click aimed at the label would land on it. */
 .ui-chip-unpin { display: flex; flex: none; align-items: center; padding: 0 8px; margin-left: 4px; }
 .ui-chip .ui-pin-toggle { padding: 0 8px; }
 .ui-chip .ui-pin-toggle { opacity: .55; }
-/* A pin's minus takes no room of its own (Chris, 2026-12-06, #716): it lies over the end of the name, in the chip's own fill (current
-   tint and hover included, whatever the theme), only while the chip is pointed at or holds focus (a pointer reaches it through the chip's hover first). */
+/* A pin's minus takes no room of its own (Chris, 2026-12-06): it lies over the end of the name, in the chip's own fill, while the
+   chip is hovered or holds focus. */
 .ui-pins .ui-chip { position: relative; }
 .ui-pins .ui-chip-unpin { position: absolute; top: 0; right: 0; bottom: 0; margin: 0; background: inherit; border-radius: 0 var(--ui-radius-m) var(--ui-radius-m) 0; opacity: 0; }
 .ui-pins .ui-chip:is(:hover, :focus-within) .ui-chip-unpin { opacity: .6; }
@@ -494,7 +467,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-dark { --ui-chip-ink: oklch(0.9241 0.0075 260.73); --ui-chip-ground: oklch(0.2844 0.0158 264.28); }
 .ui-dark .ui-chip { background: var(--ui-chip-ground); border-color: oklch(0.3825 0.0236 265.69); }
 .ui-dark .ui-chip:hover { background: #2f343e; }
-/* The ring is lightened: the pin's own colour is under 3:1 against its dark tint, and the neutral grey further under. */
+/* Lightened: a dark pin colour, and the neutral grey more so, is under 3:1 against its dark tint. */
 .ui-dark .ui-chip.is-current, .ui-dark .ui-tool-name { --ui-ring-colour: color-mix(in srgb, var(--ui-pin-colour) 65%, oklch(1 0 0)); border-color: var(--ui-ring-colour); background: color-mix(in srgb, var(--ui-pin-colour) 20%, var(--ui-chip-ground)); }
 /* A white ring, so a style dot still shows on the dark label. */
 .ui-dark .ui-tool-name .ui-dot { border-color: oklch(1 0 0); }
@@ -503,28 +476,24 @@ wa-tooltip kbd { margin-left: 4px; }
 
 /* The dark board: Penpa+'s own dark canvas ground (dark_theme.css `#canvas`), which the UI root's revert of Penpa+'s stylesheets drops. */
 .ui-dark .ui-card-board .ui-body > *, .ui-dark .ui-card-board canvas { --ui-gutter-ground: #000; background-color: var(--ui-gutter-ground); }
-/* The board's white is the brightest thing on a dark page. A filter, so no canvas pixel changes; it dims the board with its
-   coordinate gutter and bands as one piece. */
+/* A filter, so no canvas pixel changes, and the board dims with its gutter and bands as one piece. */
 .ui-dark .ui-card-board .ui-body.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
 /* A light ring round a colour swatch, so a dark one (dark grey) still shows against its dark button. */
 .ui-dark .ui-swatch { stroke: rgba(255, 255, 255, .65); }
 
-/* The button greys of the dark theme's dialogs; the top bar writes in their ink. */
 :root { --ui-btn-fill: oklch(0.3678 0.0217 267.44); --ui-btn-hover: oklch(0.4321 0.0276 269.03); --ui-btn-edge: oklch(0.4321 0.0276 269.03); --ui-btn-ink: oklch(0.9548 0.0058 264.53); }
-/* The top bar is dark in both themes. A disabled icon keeps at least 3:1 on it. Web Awesome dims a disabled button on the host
-   (`:host([disabled])`), so the host's opacity is reset there, not on the part; it also gives that part no pointer events, so it
-   never hovers. */
+/* A disabled icon keeps at least 3:1 on the bar. Web Awesome dims a disabled button on the host (`:host([disabled])`), so the opacity
+   is reset there, not on the part; the part takes no pointer events, so it never hovers. */
 .ui-bar wa-button::part(base) { background: transparent; border-color: transparent; color: var(--ui-btn-ink); }
 .ui-bar wa-button::part(base):hover { background: var(--ui-bar-lift); }
 .ui-bar wa-button[disabled] { opacity: 1; }
 .ui-bar wa-button[disabled]::part(base) { color: oklch(0.58 0.015 264); }
-/* Web Awesome fills the Settings dialog's buttons light in the dark theme. */
+/* Web Awesome fills a dialog's neutral buttons light in the dark theme. */
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"])::part(base) { background: var(--ui-btn-fill); border-color: var(--ui-btn-edge); color: var(--ui-btn-ink); }
 .wa-dark wa-dialog wa-button:is(:not([variant]), [variant="neutral"]):not([appearance="plain"]):not([disabled])::part(base):hover { background: var(--ui-btn-hover); }
 
 .ui-settings-group { border: 0; border-top: 1px solid #ddd7c8; margin: 0 0 12px; padding: 8px 0 0; display: grid; gap: 10px; }
 .ui-settings-group legend { padding: 0 8px 0 0; }
-/* Settings: a rail of sections beside the chosen one. Its height holds whatever the section, and each side scrolls on its own. */
 wa-dialog.ui-settings { --width: 680px; }
 wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-set {
@@ -641,7 +610,6 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-size-bottom { grid-area: 3 / 2; }
 .ui-size-side { display: flex; gap: 4px; }
 .ui-size-left, .ui-size-right { flex-direction: column-reverse; }
-/* A refused button stays pressable, to say why. */
 .ui-size-side wa-button[data-refused] { opacity: .45; }
 .ui-size-note { min-height: 1.4em; margin: 14px 0 0; color: var(--ui-note-ink); font-size: var(--ui-text-s); }
 .ui-dark .ui-size-board { border-color: oklch(0.7554 0.0208 263.3); background: oklch(0.268 0.0147 264.3); color: oklch(0.9301 0.0057 264.5); }
@@ -656,8 +624,6 @@ wa-dialog.ui-settings::part(body) { padding: 0; overflow: hidden; }
 .ui-shortcut-text .ui-tag { margin-left: 4px; }
 .ui-dark .ui-shortcut kbd { border-color: oklch(0.3565 0.0232 266.10); }
 
-/* Penpa's SweetAlert popups (the answer check's among them) take the page dialog's look. solve.html alone loads this
-   sheet, so index.html's popups keep SweetAlert's own. */
 /* `!important` beats the sheet SweetAlert adds after this one, and the inline styles it sets on a popup's parts. */
 .swal2-container .swal2-popup { display: block !important; width: 420px; padding: 20px 22px 18px; text-align: left; font-family: var(--ui-font); background: var(--wa-color-surface-raised); color: var(--ui-ink); border-radius: var(--wa-border-radius-l); }
 .swal2-container .swal2-icon { display: none !important; }
@@ -681,8 +647,7 @@ wa-dialog.ui-welcome { --width: 660px; }
 .ui-dark .ui-welcome-columns { --ui-pic-ground: oklch(0.22 0.012 264); --ui-pic-paper: oklch(0.34 0.018 264); --ui-pic-line: oklch(0.46 0.02 264); --ui-pic-ink: oklch(0.92 0.008 264); }
 .ui-dark .ui-welcome p { color: oklch(0.8 0.012 264); }
 
-/* The loading screen (live/build-solve.mjs puts it first in the body): the default layout's outlines in the cards' own
-   colours, over the page until the desk or the paste page is there. A page with no link shows the ground alone. */
+/* The loading screen (live/build-solve.mjs): the default layout's outlines. A page with no link shows the ground alone. */
 body { overflow: hidden; }
 .boot { position: fixed; inset: 0; z-index: 1000; background: var(--ui-desk-ground); }
 .boot > * { display: none; position: absolute; box-sizing: border-box; }
@@ -734,13 +699,11 @@ wa-dialog.ui-share { --width: 560px; }
 .ui-new-grid-fields { align-items: end; }
 .ui-new-grid-fields > wa-switch { grid-column: 1 / -1; }
 
-/* The Setter page's Transform dialog (#731). */
 .ui-transform [role="group"] + [role="group"] { margin-top: 14px; }
 .ui-transform h3 { margin: 0 0 6px; }
 .ui-transform-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-transform-note { margin: 8px 0 0; min-height: 1.4em; }
 
-/* The Setter page's Background dialog and "Show Solution" box (#732). */
 .ui-show-solution { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--ui-bar-soft-ink); cursor: pointer; }
 .ui-show-solution:has(:disabled) { opacity: .5; cursor: default; }
 wa-dialog.ui-tab-set { --width: 520px; }
@@ -755,7 +718,6 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-tab-head:has(.ui-tab-toggle:focus-visible) { outline: 2px solid var(--ui-accent-ring); outline-offset: -2px; }
 .ui-tab-count { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 18px; height: 18px; margin-left: auto; padding: 0 5px; border-radius: 9px; background: var(--wa-color-brand-fill-loud); color: var(--wa-color-brand-on-loud); letter-spacing: 0; }
 
-/* The Setter page's Answer check card (#726). */
 .ui-card-answer .ui-body { overflow: auto; padding: 10px 12px; }
 .ui-answer-switch { display: flex; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); overflow: hidden; margin-bottom: 8px; }
 .ui-answer-switch button { flex: 1; padding: 5px 0; border: 0; background: transparent; color: var(--ui-ink); font: inherit; cursor: pointer; }
@@ -779,7 +741,6 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-card-answer input[type=checkbox] { accent-color: var(--ui-accent); }
 .wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-status span) { color: oklch(0.788 0.017 263); }
 
-/* The Board coordinates button: a body that toggles, and a small arrow in its corner that opens the menu (coordinates-menu.js). */
 .ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
 .ui-coordinates-menu { display: block; position: absolute; right: 1px; bottom: 1px; }
 .ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
@@ -800,8 +761,7 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-coordinates-action:disabled { border-style: dashed; opacity: .5; cursor: not-allowed; }
 .ui-coordinates-why { margin: 0; font-size: var(--ui-text-xs); color: var(--ui-muted-ink); }
 .ui-dark .ui-coordinates-picks { border-top-color: var(--ui-dark-edge); }
-/* The pick line all but keeps its width: the tool's name, with its tooltip, is cut first (#946).
-   Pick mode: a crosshair over the board, a prompt dark on pale yellow in the Board card's header, and a purple fill on the cell under the pointer. */
+/* The pick line all but keeps its width: the tool's name, with its tooltip, is cut first (#946). */
 .ui-picking .ui-card-board canvas { cursor: crosshair !important; }
 .ui-head .ui-pick-line { flex: 0 0.01 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 1px 8px; border-radius: 4px; background: oklch(0.9616 0.0773 98.92); color: oklch(0.2781 0.0296 256.85); font-size: var(--ui-text-xs); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }

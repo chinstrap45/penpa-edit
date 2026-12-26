@@ -1,4 +1,3 @@
-// The outlines of a selected cell and of the cursor, made with the mouse and read as pixels off the board's canvas.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { afterChange, BLACK_SURFACE, boardCanvasInPage, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser, SELECTION_BLUE } from './page.mjs'
@@ -13,8 +12,7 @@ const WINDOW = { viewport: { width: 1900, height: 1500 } }
 // The middle cell of a 9x9 board, whose centre is the board's, and its left neighbour.
 const CELL = 40
 const LEFT_OF_CELL = 39
-// Where a click lands, in cells from the middle cell's centre: on the centre, on its top left corner, and in its top left quarter.
-// A row of pixels read for the white rim, in cells from the middle cell's centre: where it starts, its height and its length.
+// Offsets are in cells from the middle cell's centre. A row of pixels read for the white rim: where it starts (`from`, `down`) and its `length`.
 const ON_CELL = 0
 const ON_CORNER = -0.5
 const IN_QUARTER = -0.25
@@ -22,9 +20,8 @@ const ACROSS_CELL_EDGE = { from: -0.6, down: ON_CELL, length: 0.3 }
 // The cursor's diamond in a quarter is a square about 0.28 cells wide round the click.
 const ACROSS_DIAMOND_EDGE = { from: IN_QUARTER - 0.22, down: IN_QUARTER, length: 0.16 }
 
-// Runs in the page, on the board's canvas: how many pixels of a square 1.6 cells wide round the click are of the colour
-// `colour` and how many are red or orange, and the pixels of the row `row`, each as 'blue' (the colour `colour`), 'white'
-// or 'other'.
+// Runs in the page, on the board's canvas: `blues` and `warm` (red or orange) count pixels of a square 1.6 cells wide round the click; `across`
+// is the row `row`, each pixel 'blue' (the colour `colour`), 'white' or 'other'.
 function readInPage (canvas, { colour, cellPx, at, row }) {
   const scratch = document.createElement('canvas').getContext('2d')
   scratch.fillStyle = colour
@@ -49,7 +46,6 @@ function readInPage (canvas, { colour, cellPx, at, row }) {
   return { blues, warm, across }
 }
 
-// Clicks the board `at` cells from its centre, both across and down.
 async function clickBoard (page, canvas, { cellPx, at }) {
   const box = await canvas.asElement().boundingBox()
   await page.mouse.click(box.x + box.width / 2 + at * cellPx, box.y + box.height / 2 + at * cellPx)

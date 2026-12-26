@@ -16,10 +16,10 @@
   const TEXT_ENTRY = 'input, textarea, select, [contenteditable], wa-input, wa-select'
   const OPEN_MENU = 'wa-dropdown[open], wa-select[open]'
   const OPEN_DIALOG = 'wa-dialog[open]'
-  // The Mode card's tool tree takes its own arrows, Enter, Space and Home; none of them is a board key.
+  // A tree takes its own arrows, Enter, Space, Home and End, so a key in it never goes to the board.
   const TOOL_TREE = '[role=tree]'
   const PLAIN_CONTROL = 'button, wa-button, .ui-card'
-  // The keys that press a focused button. Penpa+ cancels Space's default, which would stop the press.
+  // Penpa+ cancels Space's default, which would stop a focused button's press.
   const BUTTON = 'button, wa-button'
   const PRESS_KEYS = [' ', 'Enter']
   const BOARD = '.ui-card-board canvas'
@@ -71,7 +71,7 @@
     return focused
   }
 
-  // The board takes keys from the body, and nothing else on the page is focusable by default: blurring is returning focus.
+  // The board takes keys from the body, so blurring is returning focus.
   function focusBoard () {
     if (!document.querySelector(OPEN_DIALOG)) {
       focusedElement()?.blur()
@@ -88,14 +88,12 @@
     if (dialog.contains(document.activeElement)) {
       return
     }
-    // A `tabindex` of -1 marks a control Tab passes over.
     const controls = [...dialog.querySelectorAll(DIALOG_CONTROL)].filter((control) => !control.disabled && control.getAttribute('tabindex') !== '-1' && control.checkVisibility());
     (fromEnd ? controls.at(-1) : controls[0])?.focus()
   }
 
-  // The files that own keys of their own add a handler: it answers 'ui', 'browser' or nothing for a key the board would
-  // otherwise get, and the first answer wins. It runs only for a key the board may have (pause, popups, focus and browser
-  // keys first).
+  // A handler answers 'ui', 'browser' or nothing for a key the board would otherwise get; the first answer wins. Pause, popups, focus
+  // and browser keys are decided before any handler runs.
   const keyHandlers = []
   // A file that owns a key builds its sheet row from the same table its handler reads, so the row goes when the key does.
   const SHEET_GROUPS = ['Board', 'Tools', 'Page']
@@ -161,8 +159,7 @@
       return answerOfHandlers(e)
     })
 
-    // The browser's Tab may leave an open dialog (headless Chromium lets it reach the body): bring it back to the dialog's
-    // first control, or its last after Shift+Tab. Runs after the browser has moved focus.
+    // Tab may leave an open dialog (headless Chromium lets it reach the body). The timeout runs after the browser has moved focus.
     document.addEventListener('keydown', (e) => {
       const dialog = document.querySelector(OPEN_DIALOG)
       if (e.key === 'Tab' && dialog) {
@@ -170,8 +167,7 @@
       }
     }, true)
 
-    // A mouse click on a button of the bar or of a card's head hands the keyboard back, so Enter does not click it again.
-    // A key press that clicks it (`detail` 0) keeps focus: the keyboard user is still on it.
+    // A mouse click hands the keyboard back, so Enter does not click the button again; a key press (`detail` 0) keeps focus.
     document.addEventListener('click', (e) => {
       if (e.detail > 0 && elementsOf(e.composedPath()).some((node) => node.matches(HAND_BACK_BUTTON))) {
         focusBoardAfterWebAwesome()

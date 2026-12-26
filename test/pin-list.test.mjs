@@ -1,5 +1,3 @@
-// The Pin model and the wheel accumulator (docs/ui/pin-list.js), run in Node with no page. Also which UI files reach
-// `window.pinBoard`, and for what.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -274,7 +272,6 @@ describe('the wheel', () => {
 
   it('reads lines as 40 pixels and pages as a step', () => {
     const wheel = createWheel()
-    // 40 and 80 pixels add up; a third line makes 120, a notch.
     assert.deepEqual([1, 1, 1].map((d, i) => wheel.steps(event(d, i * 10, 1))), [0, 0, 1])
     assert.equal(createWheel().steps(event(1, 0, 2)), 1)
   })

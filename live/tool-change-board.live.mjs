@@ -1,4 +1,3 @@
-// A change of tool on `solve.html`, made in each way below, draws nothing over the grid or its border ink.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { afterChange, animationsDone, newBoardSolveLink, openSolvePage, recentCard, useBrowser, useTool, waitForTool } from './page.mjs'
@@ -59,7 +58,7 @@ describe('a tool change', () => {
     assert.deepEqual(await page.evaluate(() => window.__stopWatch()), [])
   }
 
-  // Pins Line then Sudoku Corner, and starts from the unpinned Sudoku Normal, the pins last left at Sudoku Corner.
+  // Starts from the unpinned Sudoku Normal, the pins last left at Sudoku Corner.
   async function start () {
     const { page } = opened
     await page.evaluate((pins) => window.pinList.list.replace(pins), [LINE, CORNER].map((t) => ({ ...t, style: null })))

@@ -22,18 +22,15 @@ async function readyForAxe (opened, theme) {
   // The page's `body` is 0 high with `overflow: hidden`; axe counts the fixed desk inside it as clipped and skips all its text.
   await opened.page.addStyleTag({ content: 'body.engine-mounted { height: 100vh; }' })
   await setTheme(opened.page, theme)
-  // The colours ease to the new theme's; axe reads them only once the easing is over.
   await animationsDone(opened.page)
   return opened
 }
 
-// WCAG AA: 4.5:1, or 3:1 for large text (24px, or 18.66px and bold).
 const AA_LARGE_TEXT = 3
 
-// Runs in the page: axe's colour-contrast violations as one line each, plus the text it could not judge and this measures
-// instead. Axe cannot read the panel colour behind a dialog's slotted text (it sits in Web Awesome's shadow DOM), so it
-// reports that text as `bgOverlap`; those nodes are measured through the flat tree. Other undecided nodes (a one-character
-// glyph, a swatch's letter on its colour) stay unjudged here; `dark-theme.live.mjs` measures the swatches.
+// Axe cannot read the panel colour behind a dialog's slotted text (it sits in Web Awesome's shadow DOM) and reports it as `bgOverlap`;
+// those nodes are measured through the flat tree. Other undecided nodes (a one-character glyph, a swatch's letter) stay unjudged
+// here; `dark-theme.live.mjs` measures the swatches.
 async function violationsInPage ({ aaText, aaLargeText, scope }) {
   const { violations, incomplete } = await axe.run(scope ? document.querySelector(scope) : document, { runOnly: ['color-contrast'], elementRef: true })
   const lines = violations.flatMap((v) => v.nodes.map((n) => {

@@ -1,4 +1,4 @@
-// A plain wa-dialog, so Web Awesome closes it on Escape and keys.js keeps that Escape from the board. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
@@ -8,7 +8,6 @@
   const LIGHT_BLUE = 'oklch(0.6 0.13 255)'
   const WHITE = 'oklch(1 0 0)'
 
-  // A pinned tool's chip: its colour down the left edge under its key, the chosen one ringed in that colour.
   const chip = (x, y, colour, key, chosen) => `<rect x="${x}" y="${y}" width="72" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="${chosen ? colour : 'var(--ui-pic-line)'}" stroke-width="${chosen ? 2 : 1}"/>` +
     `<path d="M${x + 5} ${y}h15v24h-15a5 5 0 0 1-5-5v-14a5 5 0 0 1 5-5z" fill="${colour}"/>` +
     `<text x="${x + 10}" y="${y + 16}" font-size="11" font-weight="700" text-anchor="middle" fill="${WHITE}">${key}</text>` +
@@ -26,7 +25,6 @@
     '<rect x="98" y="56" width="64" height="24" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ui-pic-ink)">Discard</text>'
 
-  // The Setter page's layer switch on Solution, over a grid with an answer digit in it.
   const ANSWERING = '<rect x="18" y="22" width="60" height="60" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-ink)" stroke-width="2"/>' +
     '<path d="M48 22v60M18 52h60" stroke="var(--ui-pic-line)"/>' +
     '<text x="33" y="44" font-size="18" text-anchor="middle" fill="var(--ui-pic-ink)">4</text>' +
@@ -36,7 +34,6 @@
     `<rect x="98" y="56" width="64" height="24" rx="5" fill="${BLUE}"/>` +
     `<text x="130" y="72" font-size="12" font-weight="600" text-anchor="middle" fill="${WHITE}">Solution</text>`
 
-  // Three columns of cards, the right column's lower card dashed as closed, the cursor on its ×.
   const ARRANGING = '<rect x="14" y="16" width="40" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<rect x="60" y="16" width="60" height="72" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
     '<rect x="126" y="16" width="40" height="32" rx="5" fill="var(--ui-pic-paper)" stroke="var(--ui-pic-line)"/>' +
@@ -69,7 +66,6 @@
   onDeskReady(() => {
     const root = document.querySelector('.ui-root')
 
-    // Built afresh and removed on wa-after-hide, the end of its closing animation, when `onClosed` runs.
     function start (onClosed = () => {}) {
       const dialog = el('wa-dialog', { class: 'ui-welcome', label: `Welcome to ${Identity.appOwner}` }, [
         el('div', { class: 'ui-welcome-columns' }, COLUMNS.map(column)),

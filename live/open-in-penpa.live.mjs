@@ -1,4 +1,3 @@
-// The Penpa+ button leaves the solve page for upstream's site (#906); the fork's own index.html has no page to come back to (#907).
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { board, DIGIT_CELL, UPSTREAM_PAGE, PENPA_MARK, makeNumberSolveLink, MARK_CELL, SHADED_CELL, openSolvePage, setTool, shadeInPage, useBrowser, waitForDesk } from './page.mjs'

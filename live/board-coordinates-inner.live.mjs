@@ -1,7 +1,4 @@
-// The "Number the inner grid only" switch of the board coordinates: on a grid inside a thick frame with outside clues around it, and on a
-// thick frame inset in the grid by an unframed ring of cells. Label positions are read against the cells Penpa+ draws. The shared reads are in
-// board-coordinates.mjs. About half the file, its later `describe` blocks, tests Pick and Pick range (#696, #697): they stay here to keep
-// CI's live parts spread.
+// Its later `describe` blocks test Pick and Pick range and stay here to keep CI's live parts spread.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, boardCanvasInPage, linkFromNewBoard, puzzleSolveLinkInPage, LONG_RULES_PUZZLE, insetFrameBoardInPage, labelsInPage, openSolvePage, useBrowser, useTool, typedDigits, waitForDesk, openSettings, showSection, flipSwitch, flipSettingsSwitch, closeSettings, cellSize, setTool, afterChange, COORDINATE_KEYS, saveSetting } from './page.mjs'
@@ -84,7 +81,6 @@ describe('"Number the inner grid only" on a grid inside a thick frame with outsi
 })
 
 describe('"Number the inner grid only" on a thick frame inset in the grid by an unframed ring of cells (#362, #502)', () => {
-  // Runs in the page, given the board canvas: the box (viewport px) round the thick frame's edges, read from `pu.frame` itself.
   function frameBoxInPage (canvas) {
     const origin = canvas.getBoundingClientRect()
     const ends = Object.keys(pu.frame).filter((edge) => pu.frame[edge] === 2).flatMap((edge) => edge.split(',').map((id) => pu.point[id]))
@@ -96,7 +92,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     }
   }
 
-  // The gap, in px, between the thick frame and the nearest label box on each side.
   async function gapsToFrame (page) {
     const handle = await page.evaluateHandle(boardCanvasInPage)
     let frame
@@ -155,7 +150,7 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('paints no part of the canvas in the gutter round a cropped board (#502)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     const { shown } = await page.evaluate(boardBoxesInPage)
-    // Just outside the board's left edge and its top edge, at the middle of each: in the gutter, where the cropped ring's canvas would reach.
+    // In the gutter, where the cropped ring's canvas would reach.
     const hit = (x, y) => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.id, [x, y])
     assert.notEqual(await hit(shown.left - 10, (shown.top + shown.bottom) / 2), 'canvas', 'left gutter')
     assert.notEqual(await hit((shown.left + shown.right) / 2, shown.top - 10), 'canvas', 'top gutter')
@@ -312,7 +307,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   it('does not crop a ring that holds a solver\'s entry, and crops it again when the entry is gone (#502)', async () => {
     const { context, page } = await openBoard({ columns: 11, rows: 11, ring: 1 })
     assert.ok(isCropped(await page.evaluate(boardBoxesInPage)), 'the empty ring is cropped at first')
-    // The ring's top row, above the first framed column: the cell no framed cell is on.
     await page.evaluate((id) => { pu.pu_a.number[id] = ['5', 2, '1']; pu.redraw() }, RING_TOP_CELL)
     await settleTo(async () => isCropped(await page.evaluate(boardBoxesInPage)), false, 'the entry in the ring brings the board back')
     await assertLabelsOffTheBoard(page, 'a solver entry in the ring')
@@ -340,9 +334,8 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
     await context.close()
   })
 
-  // A click or drag in the board's white margin whose nearest point is a cropped ring cell is ignored. A ring cell's inner half is
-  // what shows of it: a click there reaches the canvas, and its nearest point is the hidden cell.
-  // A canvas spot as a page pixel, in cells from the canvas's left and top edge (a negative number counts from its right or bottom edge).
+  // A cropped ring cell's inner half still shows: a click there reaches the canvas, and its nearest point is the hidden cell.
+  // Spots are in cells from the canvas's left and top edge; a negative number counts from its right or bottom.
   async function canvasSpot (page, [across, down]) {
     const cell = await cellSize(page)
     const canvas = await page.evaluateHandle(boardCanvasInPage)
@@ -355,7 +348,6 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   }
   // Point-grid indexes (`row * NX0 + column`): a cell's centre lies `index - 1` cells from the canvas's edge, as the ring cell's lies one.
   const centreOf = ({ row, column }) => [column - 1, row - 1]
-  // The framed cell beside the margin on each side, and the spot in the inner half of the ring cell beyond it.
   const SIDES = {
     left: { framed: { row: 4, column: 3 }, margin: [1.25, 3] },
     top: { framed: { row: 3, column: 4 }, margin: [3, 1.25] },
@@ -458,12 +450,11 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
   })
 })
 
-// The labels button menu's Pick and Reset (#696): a press on a cell makes it row 1, column 1, and every row and column the board shows is then labelled from it.
 describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const COLUMNS = 7
   const ROWS = 7
   const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1' }
-  // A 7 x 7 grid with a framed 5 x 5 inside it and a clue on its ring, so the ring is not cropped away.
+  // A clue on the ring, so the ring is not cropped away.
   const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 1, clue: true, ...options }, storage)
   const cellAt = cellOf(COLUMNS)
   const press = pressOf(cellAt)
@@ -523,7 +514,6 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     assert.equal(await history(page), before.history, 'no undo step')
     assert.deepEqual(await typedDigits(page), before.digits, 'no digit')
     assert.deepEqual(await selectionOf(page), before.selection, 'the selection is as it was')
-    // The press ended pick mode, so the next press is the board's again.
     const next = await cellAt(page, 3, 3)
     await page.mouse.click(next.x, next.y)
     assert.notDeepEqual(await selectionOf(page), before.selection, 'a later press selects')
@@ -580,11 +570,11 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   })
 })
 
-// The prompt of pick mode sits in the Board card's header (Chris, 2026-12-06, Decision 4), and Pick range's two presses.
+// The prompt of pick mode sits in the Board card's header (Chris, 2026-12-06, Decision 4).
 describe('Pick range, the labelled cells (#697)', () => {
   const COLUMNS = 12
   const ROWS = 9
-  // Every label on every side, the inner grid's rule off, so the labels are the grid's own columns and rows.
+  // The inner grid's rule off, so the labels are the grid's own columns and rows.
   const ON = { [COORDINATE_KEYS.coordinates]: '1', [COORDINATE_KEYS.marker]: '1', 'chinstrap-solve-number-grid-only-v1': 'all', [COORDINATE_KEYS.sides]: '1' }
   const open = (options = {}, storage = ON) => openInsetBoard(browser(), { columns: COLUMNS, rows: ROWS, ring: 0, clue: false, ...options }, storage)
   const cellAt = cellOf(COLUMNS)

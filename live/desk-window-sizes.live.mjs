@@ -1,7 +1,3 @@
-// solve.html's desk on a fresh load at odd window shapes: a side column keeps to SIDE_COLUMN_MAX_PX (at the greatest text scale the right one to its measured least), a tall narrow window
-// gives the Board the width, and the board is whole in view with the page unscrolled. Read through the cards' boxes and the
-// document's scroll size. A saved layout is measured again in a window more than 20% wider or narrower than the one it was
-// measured or last saved in, read through the saved layout and the cards' boxes.
 // Nightly tier (#973); one window size is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
@@ -84,7 +80,6 @@ const boxes = async (page) => {
   const { cards } = await steady(page, readDeskInPage, CARDS)
   return Object.fromEntries(Object.entries(cards).map(([name, c]) => [name, c && { w: c.w, h: c.h }]))
 }
-// A width a column bar set, scaled from the layout's desk width to `deskWidth` within its least width and the cap.
 const scaled = (layout, side, deskWidth) =>
   Math.min(SIDE_COLUMN_MAX_PX, Math.max(LEFT_COLUMN_MIN_PX, Math.round(layout[side] * deskWidth / layout.deskWidth)))
 

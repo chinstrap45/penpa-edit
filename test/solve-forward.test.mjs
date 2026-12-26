@@ -1,4 +1,3 @@
-// penpaLink: which part of a shared link holds the puzzle, the Penpa+ mark, and the origins a pasted link may come from.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
@@ -99,8 +98,8 @@ describe('the address a link opens on', () => {
   })
 })
 
-// engine_bridge.js tells a puzz.link link from a Penpa+ link with its own copy of the test Penpa+'s Load URL makes (import_url in general.js,
-// upstream's file, left as it is): an upstream change to that test fails here.
+// engine_bridge.js tells a puzz.link link from a Penpa+ link with its own copy of the test Penpa+'s Load URL makes (import_url in
+// general.js): a change to either alone fails here.
 describe('the Setter page\'s puzz.link test', () => {
   const source = (file) => readFileSync(new URL(`../docs/js/${file}`, import.meta.url), 'utf8')
 

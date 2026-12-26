@@ -1,5 +1,3 @@
-// The Engine API calls that pick a mode's sub-mode and style, on solve.html: every tool `listTools` lists is switched
-// to, and each of `MODE_PLANTS` (`live/plants.mjs`) with a scenario here turns it red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { MODE_PLANTS, plantSetup } from './plants.mjs'

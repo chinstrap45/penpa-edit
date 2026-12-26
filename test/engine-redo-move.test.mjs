@@ -7,8 +7,7 @@ import { inEngine, loadEngine } from './engine-node.mjs'
 const FROM = 20
 const TO = 22
 
-// Draws a number at FROM, records a Move of it to TO as the Move tool does (the history entry with the start point of each array, then the cell moved)
-// and returns where the number stood after the undo and after the redo.
+// The Move tool's history entry holds the start point of each array, then the cell moved to.
 function undoRedoMoveInEngine ({ layer, from, to }) {
   pu.mode.qa = layer
   const start = pu.centerlist[from]

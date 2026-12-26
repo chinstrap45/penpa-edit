@@ -63,7 +63,6 @@ describe('redraw', () => {
   })
 })
 
-// Runs in the page: counts every `redraw` from here on in `window.redraws`.
 function countRedraws () {
   const redraw = pu.redraw
   window.redraws = 0
@@ -99,7 +98,6 @@ describe('redraws per action on the solve page', () => {
   })
   after(async () => { await opened?.context.close() })
 
-  // The redraws `act` caused, once the page has drawn what followed it.
   const redrawsOf = async (act) => {
     await afterChange(page)
     await page.evaluate(() => { window.redraws = 0 })
@@ -126,7 +124,6 @@ describe('redraws per action on the solve page', () => {
     assert.deepEqual(counts.filter(({ from, again, expected }) => from !== 1 || again !== expected), [])
   })
 
-  // Penpa+'s own switch, under `engine.setTool`.
   it('draws once on every pu.mode_set', async () => {
     const counts = []
     for (const mode of new Set((await listedTools(page)).map((t) => t.mode))) {

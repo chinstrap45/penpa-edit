@@ -1,5 +1,3 @@
-// The board coordinates' look (#694): the quiet defaults, the one-time migration of a browser that had them on, the five fields
-// in Settings, and each field's Default button. `look: 'new'` opens a browser that never saw the old look.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, flipSettingsSwitch, openSettings, closeSettings, showSection, waitForDesk, useTool, COORDINATE_KEYS, savedSetting } from './page.mjs'

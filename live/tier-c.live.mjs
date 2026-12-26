@@ -1,6 +1,3 @@
-// Tier C (`live/tier-c.mjs`): full solves on solve links with an answer check. The answer-aimed fuzz solves every
-// puzzle with several seeds of the generator and checks that no page error is raised and that the answer check reads
-// unsolved until the last correct entry and solved after it.
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'

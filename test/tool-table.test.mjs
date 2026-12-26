@@ -1,6 +1,5 @@
-// The tool table (`docs/js/tool_table.js`) against `docs/index.html`'s menus, which stay the source of truth for what
-// Penpa+ offers (#913): a menu entry the table lacks fails, and so does a row the menus lack. The page is read with its
-// scripts off, so the menus are as the file writes them.
+// The tool table (`docs/js/tool_table.js`) against `docs/index.html`'s menus, the source of truth for what Penpa+ offers.
+// The page is read with its scripts off, so the menus are as the file writes them.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'

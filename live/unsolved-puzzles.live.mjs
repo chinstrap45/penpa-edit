@@ -1,5 +1,3 @@
-// The Paste page's Unsolved puzzles (#611): each solve progress save also keeps an index entry, and `solve.html` with no puzzle lists the
-// puzzles this browser holds progress for and has not seen solved, newest first, to open with a click. Driven through the page's own controls.
 /* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -147,7 +145,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const marks = (await board(page)).entered
     const oldest = (await index(page))[0]
     await loadLink(page, await titledLink('The newest', AUTHOR))
-    // After the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that write lands (#834).
+    // After the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that write lands.
     // And after a save of this page's own, so none of its saves is still rewriting the list.
     await saveNow(page)
     await page.evaluate(async (oldest) => {

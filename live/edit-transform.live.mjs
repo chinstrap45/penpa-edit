@@ -1,5 +1,3 @@
-// The Setter page's Transform dialog (#731, spec #723): each rotate and flip gives the puzzle Penpa+'s own control gives, and Undo puts the puzzle back; a turn, a flip and its Undo survive a reload.
-// Driven by clicks, and compared with `index.html`, where Penpa+'s own buttons are pressed.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, chooseSetterItem } from './page.mjs'
@@ -8,8 +6,7 @@ import { editLinkOfNewBoard } from './setter-page.mjs'
 
 const browser = useBrowser()
 
-// What a transform does to the page, read the same way on `index.html` and `edit.html`: the turn and the flips, and where the corner cells and the given's cell
-// lie from the board's middle, in cell widths (the board's place in its window and its zoom are not the puzzle's).
+// Cells are placed from the board's middle in cell widths: the board's place in its window and its zoom are not the puzzle's.
 function orientationInPage () {
   const cells = pu.centerlist
   const corners = [cells[0], cells[pu.nx - 1], cells[cells.length - pu.nx], cells[cells.length - 1]]
@@ -24,7 +21,7 @@ function orientationInPage () {
   }
 }
 
-// Penpa+'s own Transform control, as a person presses it on `index.html`: the button of that id, which main.js acts on at `mousedown`.
+// Penpa+'s own Transform buttons, which main.js acts on at `mousedown`.
 function penpaTransformInPage (ids) {
   for (const id of ids) {
     document.getElementById(id).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
@@ -35,7 +32,6 @@ const SIZE = { columns: 6, rows: 4 }
 const dialog = (page) => page.locator('wa-dialog.ui-transform')
 const press = (page, name) => dialog(page).getByRole('button', { name, exact: true }).click()
 
-// What a person presses, with the id of Penpa+'s own button for it.
 const CONTROLS = {
   'Rotate left': 'rt_left',
   'Rotate right': 'rt_right',
@@ -92,7 +88,6 @@ describe('the Setter page\'s Transform dialog', () => {
     }
   })
 
-  // Reloads once every save begun has finished, so what the reload shows is what was kept, and nothing is waited for by time.
   async function reloaded () {
     await page.evaluate(() => engine.savedPuzzles.whenWritten())
     await page.reload()

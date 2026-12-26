@@ -16,7 +16,7 @@ class Puzzle_hex extends Puzzle {
         this.center_n0 = this.center_n;
         this.sudoku = [0, 0, 0, 0]; // This is for sudoku settings
         this.size = size;
-        this.space = [0]; // caneff: make_class sets it (#917)
+        this.space = [0]; // caneff: make_class sets it
         this.onoff_symbolmode_list = {
             "cross": 6,
             "arrow_cross": 6,
@@ -218,7 +218,7 @@ class Puzzle_hex extends Puzzle {
     }
 
     reset_frame() {
-        // caneff: the white space is on Puzzle, not read from the New grid boxes (#917)
+        // caneff: the white space is on Puzzle, not read from the New grid boxes
         this.create_point();
         this.centerlist = [parseInt((this.nx * 3 + 1) ** 2 * 0.5 + (this.nx * 3) * 0.5 * (this.nx % 2))];
         this.cursol = this.centerlist[0];
@@ -307,7 +307,7 @@ class Puzzle_hex extends Puzzle {
                 switch (submode) {
                     case "tents":
                     case "linex":
-                    case "linedir": // caneff: Line + direction marks (#721)
+                    case "linedir": // caneff: Line + direction marks
                     case "yajilin":
                         type = [0, 2, 3, 4];
                         break;

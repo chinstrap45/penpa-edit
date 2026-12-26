@@ -60,14 +60,13 @@ async function boot() {
             }
             await load(url, type = 'localstorage', origurl = paramArray.p); // caneff: awaited so bootFailed sees a failure
         } else {
-            await load(urlParam); // caneff: awaited so bootFailed sees a failure
+            await load(urlParam);
         }
     } else {
         create();
     }
 }
 
-// caneff: shown in place of a dead page when boot() throws
 function bootFailed(e) {
     errorMsg(PenpaText.get('link_load_failed') + "<br>" + DOMPurify.sanitize(String(e)));
     boot_parameters(); // caneff: the failed link left its own grid type's defaults in the inputs, which create would read
@@ -116,7 +115,7 @@ function create() {
 }
 
 function add_constraints() {
-    if (!hasPenpaControls()) return; // caneff: the list is a control of index.html's (#923)
+    if (!hasPenpaControls()) return;
     let constraints = document.getElementById('constraints_settings_opt');
     penpa_constraints['options_groups'].forEach(function(element, index) {
         let optgroup = document.createElement("optgroup");
@@ -137,7 +136,7 @@ function add_constraints() {
 }
 
 function init_genre_tags() {
-    if (!hasPenpaControls()) return; // caneff: the picker is a control of index.html's (#923)
+    if (!hasPenpaControls()) return;
     let genre_tags = document.getElementById('genre_tags_opt');
     for (let child of genre_tags.childNodes) {
         genre_tags.removeChild(child);
@@ -167,7 +166,7 @@ function init_genre_tags() {
 }
 
 function set_genre_tags(user_tags, callid = 'none') {
-    // caneff: with no picker the tags go to the puzzle as the picker would give them back: only listed ones, in the list's order (#923)
+    // caneff: with no picker the tags go to the puzzle as the picker would give them back: only listed ones, in the list's order
     if (!hasPenpaControls()) {
         const listed = penpa_tags.options_groups.flatMap(group => penpa_tags.options[group]);
         pu.user_tags = listed.filter(tag => user_tags.includes(tag));
@@ -179,7 +178,7 @@ function set_genre_tags(user_tags, callid = 'none') {
 }
 
 function set_answer_setting_table_to(and_or) {
-    if (!hasPenpaControls()) return; // caneff: the table is a control of index.html's (#923)
+    if (!hasPenpaControls()) return;
     const table = document.getElementById("answersetting");
 
     let display;
@@ -208,9 +207,8 @@ function set_answer_setting_table_to(and_or) {
     [...ors].forEach((elem) => elem.setAttribute("style", `display: ${display[1]};`));
 }
 
-// caneff: what Penpa+'s New grid dialog holds, as `make_class` takes it (#917)
 function newgrid_form() {
-    // caneff: with no dialog, what its boxes start out holding (#923)
+    // caneff: with no dialog, what its boxes start out holding
     if (!hasPenpaControls()) {
         return { size1: 10, size2: 10, space: [0, 0, 0, 0], sudoku: [0, 0, 0, 0], sudoku_size: 9, rotational: 0, variation: 0.1 };
     }
@@ -233,7 +231,7 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
     var size = UserSettings.displaysize;
     if (12 <= size && size <= 90) {
         var mode = pu.mode;
-        const tags = pu.user_tags; // caneff: New grid keeps the genre tags, as index.html's picker does (#923)
+        const tags = pu.user_tags; // caneff: New grid keeps the genre tags, as index.html's picker does
         pu = make_class(gridtype, form);
         pu.mode = mode;
         pu.user_tags = tags;
@@ -271,7 +269,7 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
 
         // constraints
         if (!hasPenpaControls()) {
-            // caneff: nothing to show or hide (#923)
+            // caneff: nothing to show or hide
         } else if (gridtype === "square" || gridtype === "sudoku" || gridtype === "kakuro" || gridtype === "hex") {
             document.getElementById('constraints').style.display = 'inline';
             $('select').toggleSelect2(true);
@@ -285,7 +283,7 @@ function create_newboard(gridtype = UserSettings.gridtype, form = newgrid_form()
 }
 
 function set_display_labels(gridtype) {
-    if (!hasPenpaControls()) return; // caneff: the New grid dialog is index.html's (#923)
+    if (!hasPenpaControls()) return;
     var type = ["name_size2", "nb_size2", "name_space2", "name_space3", "name_space4", "nb_space2", "nb_space3", "nb_space4"];
     var type2 = ["name_space1", "nb_space1"];
     var type3 = ["nb_size_lb", "nb_space_lb", "name_size1", "nb_size1"]; // off - for sudoku
@@ -778,7 +776,7 @@ function make_class(gridtype, form, loadtype = 'new') {
 }
 
 function changetype() {
-    if (!hasPenpaControls()) return; // caneff: it reads and fills the New grid dialog, which is index.html's (#923)
+    if (!hasPenpaControls()) return;
     UserSettings.gridtype = document.getElementById("gridtype").value;
     set_display_labels(UserSettings.gridtype)
     switch (UserSettings.gridtype) {
@@ -1231,7 +1229,7 @@ function panel_toggle() {
 
 function panel_onoff() {
     if (!hasPenpaControls()) {
-        pu.redraw(); // caneff: no panel to move (#923)
+        pu.redraw();
         return;
     }
     if (UserSettings.panel_shown) {
@@ -1258,7 +1256,7 @@ function can_use_lite() {
 }
 
 function advancecontrol_toggle() {
-    if (!hasPenpaControls()) return; // caneff: Penpa Lite hides index.html's mode buttons (#923)
+    if (!hasPenpaControls()) return;
     let currentState = PenpaUI.liteModeButton.getAttribute('data-mode');
     if (currentState === "disable") {
         advancecontrol_onoff("off");
@@ -1268,7 +1266,7 @@ function advancecontrol_toggle() {
 }
 
 function advancecontrol_onoff(loadtype = "new") {
-    if (!hasPenpaControls()) return; // caneff: as advancecontrol_toggle (#923)
+    if (!hasPenpaControls()) return;
     if (!can_use_lite() || loadtype === "off") {
         // Lite Version OFF, Display all the modes
         // Display the mode break line again
@@ -1465,7 +1463,7 @@ var filename_input_pattern = /[^\\\/:\*\?"\<\>\|]+/v;
  * explanatory text to them. Called once from boot() and again in trans_text().
  */
 function set_input_patterns() {
-    if (!hasPenpaControls()) return; // caneff: the file name boxes are index.html's (#923)
+    if (!hasPenpaControls()) return;
     [
         'saveimagename',
         'savetextname'
@@ -2000,11 +1998,10 @@ async function import_url(urlstring) {
             );
         }
 
-        setControlDisplay("modal-load", "none"); // caneff: #923
+        setControlDisplay("modal-load", "none");
     } else if (urlstring.match(/\/puzz.link\/p\?|pzprxs\.vercel\.app\/p\?|\/pzv\.jp\/p(\.html)?\?/)) {
-        // caneff: a failed import keeps the dialog open (#18)
         if (import_puzzlink(urlstring)) {
-            setControlDisplay("modal-load", "none"); // caneff: #923
+            setControlDisplay("modal-load", "none");
         }
     } else {
         Swal.fire({
@@ -2024,7 +2021,7 @@ function load_feedback() {
 }
 
 function show_shortcuts() {
-    if (!hasPenpaControls()) return; // caneff: the list is index.html's; the solve UI has its own (#923)
+    if (!hasPenpaControls()) return;
     document.getElementById("modal-keys").style.display = 'block';
 }
 
@@ -2065,7 +2062,6 @@ async function load(urlParam, type = 'url', origurl = null) {
     UserSettings.displaysize = rtext_para[3];
 
     var parsedSpaces = JSON.parse(rtext[1]);
-    // caneff: the link's New grid values go to make_class, not into the dialog's boxes (#917)
     const form = {
         size1: parseInt(rtext_para[1], 10),
         size2: parseInt(rtext_para[2], 10),
@@ -2088,19 +2084,19 @@ async function load(urlParam, type = 'url', origurl = null) {
     if (rtext_para[15]) {
         let ptitle = rtext_para[15].replace(/^Title\:\s/, '');
         if (ptitle !== "Title: ") {
-            // caneff: the field holds the text as typed; the page shows it with textContent (#21)
+            // caneff: the field holds the text as typed; the page shows it with textContent
             pu.share_info.title = HEADER_TEXT.line.decode(ptitle);
         }
     }
     if (rtext_para[16]) {
         let pauthor = rtext_para[16].replace(/^Author\:\s/, '');
         if (pauthor != "") {
-            pu.share_info.author = HEADER_TEXT.line.decode(pauthor); // caneff: see Title (#21)
+            pu.share_info.author = HEADER_TEXT.line.decode(pauthor);
         }
     }
     if (rtext_para[17] && rtext_para[17] !== "") {
-        psource = HEADER_TEXT.line.decode(rtext_para[17]); // caneff: it reaches only a field value and an href attribute, never HTML (#21)
-        set_source_href(document.getElementById("puzzlesourcelink"), psource); // caneff: no javascript: link (#11)
+        psource = HEADER_TEXT.line.decode(rtext_para[17]); // caneff: it reaches only a field value and an href attribute, never HTML
+        set_source_href(document.getElementById("puzzlesourcelink"), psource);
         document.getElementById("puzzlesource").innerHTML = "Source";
         pu.share_info.source = psource;
     }
@@ -2118,8 +2114,8 @@ async function load(urlParam, type = 'url', origurl = null) {
     UserSettings.loadFromCookies("others");
 
     if (rtext_para[18] && rtext_para[18] !== "") {
-        document.getElementById("puzzlerules")?.classList.add("rules-present"); // caneff: a control of index.html's (#923)
-        // caneff: the field holds the text as typed; pu.rules is its HTML form for display (#21)
+        document.getElementById("puzzlerules")?.classList.add("rules-present");
+        // caneff: the field holds the text as typed; pu.rules is its HTML form for display
         let rules_text = HEADER_TEXT.rules.decode(rtext_para[18]);
         pu.rules = header_text_to_html(rules_text);
         document.getElementById("ruletext").innerHTML = pu.rules;
@@ -2259,7 +2255,7 @@ async function load(urlParam, type = 'url', origurl = null) {
     set_genre_tags(pu.user_tags, callid = 'load');
 
     // Set some genre specific settings
-    if (pu.user_tags.includes("alphabet")) { // caneff: the puzzle's tags, which a page with no picker holds too (#923)
+    if (pu.user_tags.includes("alphabet")) {
         UserSettings.shortcuts_enabled = false;
     }
 
@@ -2580,7 +2576,7 @@ async function load(urlParam, type = 'url', origurl = null) {
 
         sw_timer.reset();
         pu.undoredo_disable = true;
-        // caneff: the replay's controls are index.html's; a page without them shows the link's board alone (#923)
+        // caneff: the replay's controls are index.html's; a page without them shows the link's board alone
         if (hasPenpaControls()) show_replay_controls(paramArray);
     }
 
@@ -2592,7 +2588,6 @@ async function load(urlParam, type = 'url', origurl = null) {
     pu.load_compat_fixes();
 }
 
-// caneff: the part of `load` that sets up index.html's replay controls, for a replay link (#923)
 function show_replay_controls(paramArray) {
     // hide everything except grid
     document.getElementById("top_button").style.display = "none";
@@ -2637,7 +2632,6 @@ function show_replay_controls(paramArray) {
     document.getElementById("replay_pause").style.display = "none";
     document.getElementById("replay_pause_btn").style.display = "none";
 
-    // Hide the timer and its buttons
     document.getElementById("timer").style.display = "none";
     document.getElementById("stop_watch").style.display = "none";
     document.getElementById("sw_start").style.display = "none";
@@ -2646,7 +2640,6 @@ function show_replay_controls(paramArray) {
     document.getElementById("sw_stop").style.display = "none";
     document.getElementById("sw_hide").style.display = "none";
 
-    // Hide the undo and redo buttons
     document.getElementById("bottom_button").style.display = "none";
     document.getElementById("tb_undo").style.display = "none";
     document.getElementById("tb_redo").style.display = "none";
@@ -2677,7 +2670,7 @@ function show_replay_controls(paramArray) {
         if (qstr.stime) {
             disptext += 'Time: ' + qstr.stime + " (d:h:m:s:ts)";
         }
-        document.getElementById("puzzletitle").textContent = disptext; // caneff: the title and author are text (#21)
+        document.getElementById("puzzletitle").textContent = disptext; // caneff: link-supplied text, never HTML
         document.getElementById("puzzletitle").style.display = '';
 
         // Calculate Total MS for later use
@@ -2687,7 +2680,7 @@ function show_replay_controls(paramArray) {
     }
 }
 
-// caneff: the largest group id in any loaded undo, redo or replay entry (the id is entry[4])
+// caneff: the group id is entry[4]
 function largest_undo_group() {
     let largest = 0;
     for (const store of [pu.pu_q, pu.pu_a, pu.pu_q_col, pu.pu_a_col]) {
@@ -2771,7 +2764,7 @@ function loadver1(paramArray, rtext) {
         set_solvemode();
     }
 
-    // caneff: the old format names the grid choices by their radios' ids (#917)
+    // caneff: the old format names the grid choices by their radios' ids
     pu.mode.grid = [7, 8, 9].map(i => rtext_para[i].slice(-1));
 
     // Drawing
@@ -3131,7 +3124,7 @@ function loadqa_arrayver1(qa, rtext_qa) {
 function set_solvemode(type = "url") {
     pu.mmode = "solve";
     pu.mode.qa = "pu_a";
-    if (!hasPenpaControls()) return; // caneff: the rest dresses index.html's controls for solving (#923)
+    if (!hasPenpaControls()) return;
     document.getElementById("title").innerHTML = PenpaText.get('solver_mode');
     document.getElementById("nb_size3_r").value = UserSettings.displaysize;
     document.getElementById("newsize").style.display = "inline";
@@ -3192,7 +3185,7 @@ function set_solvemode(type = "url") {
 function set_contestmode() {
     pu.undoredo_disable = true;
     pu.comp = true;
-    if (!hasPenpaControls()) return; // caneff: the rest hides index.html's controls (#923)
+    if (!hasPenpaControls()) return;
     // Disable Share, Undo/Redo buttons, IO sudoku
     document.getElementById("title").innerHTML = PenpaText.get('contest_mode');
     document.getElementById("savetext").style.display = "none";
@@ -3205,12 +3198,12 @@ function set_contestmode() {
     document.getElementById("mo_move_lb").classList.add('is_hidden');
     document.getElementById("puzzlesourcelink").style.display = "none";
     let sourceUrl = pu.share_info.source;
-    // caneff: the Source never enters the HTML, where a quote in it could add an attribute (#11).
+    // caneff: the Source never enters the HTML, where a quote in it could add an attribute.
     document.getElementById("answer_key").innerHTML = PenpaText.get('contest_answer', '#');
     set_source_href(document.querySelector("#answer_key a"), sourceUrl);
 }
 
-// caneff: a Source comes from the link, so a scheme such as javascript: must never become a link (#11).
+// caneff: a Source comes from the link, so a scheme such as javascript: must never become a link.
 function set_source_href(anchor, source) {
     let address = source.trim();
     if (/^(https?:)?\/\//i.test(address)) {
@@ -3221,7 +3214,7 @@ function set_source_href(anchor, source) {
 }
 
 function set_solvemodetitle() {
-    if (!hasPenpaControls()) return; // caneff: the header is index.html's (#923)
+    if (!hasPenpaControls()) return;
     var title = document.getElementById("title");
     title.innerHTML = PenpaText.get('solver_mode_answer');
     title.addEventListener("click", display_answercheck);
@@ -3281,14 +3274,14 @@ function hide_element_by_id(s) {
     element.parentElement.style.contentVisibility = 'hidden';
 }
 
-// caneff: outside scripts read the puzzle's text off these boxes (GLOSSARY.md, Public names); nothing reads it back (#923)
+// caneff: outside scripts read the puzzle's text off these boxes (GLOSSARY.md, Public names); nothing reads it back
 function publish_share_text() {
     for (const [key, id] of Object.entries({ title: "saveinfotitle", author: "saveinfoauthor", rules: "saveinforules" })) {
         document.getElementById(id).value = pu.share_info[key];
     }
 }
 
-// caneff: gives each part `data-part` with its id as the name, so an outside reader keeps it when the id changes (#923)
+// caneff: gives each part `data-part` with its id as the name, so an outside reader keeps it when the id changes
 function name_public_parts(ids) {
     ids.forEach(id => document.getElementById(id)?.setAttribute("data-part", id));
     publish_share_text();
@@ -3297,12 +3290,12 @@ function name_public_parts(ids) {
 function update_title() {
     let { title, author } = pu.share_info;
 
-    document.getElementById("puzzletitle").textContent = title; // caneff: title and author are text (#21)
-    document.getElementById("puzzleauthor").textContent = author; // caneff: see above (#21)
+    document.getElementById("puzzletitle").textContent = title; // caneff: title and author are text
+    document.getElementById("puzzleauthor").textContent = author;
 
     let auth_str = (author ? (title ? ' by ' + author : author) : '');
     let auth_tit_str = (title ? title : (auth_str ? '' : 'Puzzle')) + auth_str;
-    document.title = (auth_tit_str ? auth_tit_str + ' - ' + Identity.appOwner : Identity.appOwner); // caneff: the tab names the fork (#375)
+    document.title = (auth_tit_str ? auth_tit_str + ' - ' + Identity.appOwner : Identity.appOwner);
 }
 
 // Polyfills

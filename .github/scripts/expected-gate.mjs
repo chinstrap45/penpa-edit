@@ -1,8 +1,6 @@
-// The expected-file gate: a PR may change a recording's expected file only when a ticket it closes listed that
-// recording's id before the fix started, under a `## Expected changes` heading, one `- \`<id>\`: <the change in words>`
-// bullet per id. The fix started at the earliest author date of the PR's commits, which a rebase or an amend keeps. A
-// new expected file is not a re-approval and passes unlisted. Every change, listed or not, goes into the PR comment in
-// plain words.
+// The expected-file gate: a PR may change a recording's expected file only when a ticket it closes listed that recording's id before
+// the fix started, under a `## Expected changes` heading, one `- \`<id>\`: <the change in words>` bullet per id. The fix started at the
+// earliest author date of the PR's commits, which a rebase or an amend keeps. A new expected file passes unlisted.
 //
 // Run by `.github/workflows/ci.yml` on a pull request:
 //   node .github/scripts/expected-gate.mjs <pr> <base-sha> <head-sha> <comment-file>
@@ -93,7 +91,7 @@ const ISSUE_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   } }
 }`
 
-// Every version of a ticket's body, oldest first: GitHub keeps each edit's whole body, the oldest being the original.
+// Oldest first: GitHub keeps each edit's whole body, the oldest being the original.
 function ticketVersions (repo, number) {
   const [owner, name] = repo.split('/')
   const { data } = JSON.parse(gh('api', 'graphql', '-f', `query=${ISSUE_QUERY}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${number}`))

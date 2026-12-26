@@ -1,6 +1,3 @@
-// The Setter page's New grid dialog (#728, #729, spec #723): each of Penpa+'s grid types makes the grid Penpa+'s own New grid dialog makes for the
-// same values, as a new Saved puzzles entry beside the puzzle open before, and shows only that type's fields; refused values show a message and leave
-// the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
@@ -26,13 +23,12 @@ const press = async (page) => {
   await chooseSetterItem(page, 'New grid')
   return dialog(page)
 }
-// The click that makes the grid, with the reload it ends in: listened for first, since the reload can come before the click returns.
+// `load` is listened for first: the reload can come before the click returns.
 const create = async (page) => { await Promise.all([page.waitForEvent('load'), dialog(page).getByRole('button', { name: 'Create' }).click()]) }
 const createRefused = (page) => dialog(page).getByRole('button', { name: 'Create' }).click()
 
 const sideCase = (type, side) => ({ type, fill: (page) => fillNumber(page, 'Side', side), boxes: { nb_size1: side } })
 
-// Each case: the type, what a person does in the dialog, and the boxes Penpa+'s own dialog is given for the same values.
 const CASES = {
   'a Square grid with white space': {
     type: 'square',
@@ -119,7 +115,6 @@ const CASES = {
   }
 }
 
-// The fields the dialog shows for each of the 11 types #729 adds, each with the box of Penpa+'s own dialog it is.
 const SIDE = { Side: 'nb_size1' }
 const FIELDS = {
   hex: { ...SIDE, 'White space on each side': 'nb_space1' },

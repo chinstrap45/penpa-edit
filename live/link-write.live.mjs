@@ -1,7 +1,6 @@
-// The links the fork's engine writes carry the same bytes as the links Penpa+'s own code writes for the same puzzle state (ruled by
-// Chris, 2026-12-21, kept by Split order, #88 decision 6, #909). Each `pu.maketext*` method is called on the fork and on upstream's
-// unchanged code (`live/upstream-docs.mjs`), and what follows the page address must match: the fork's links may name their own pages.
-// The links upstream-links.live.mjs opens on upstream are written by the save dialog; this file compares the writers themselves.
+// The links the fork's engine writes carry the same bytes as the links Penpa+'s own code writes for the same puzzle state (ruled by Chris,
+// 2026-12-21). What follows the page address must match: the fork's links may name their own pages. upstream-links.live.mjs opens links the save
+// dialog writes; this file compares the writers themselves.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, describe, it } from 'node:test'
@@ -25,7 +24,6 @@ const HEADER = {
 }
 const ANSWER_CHECK_BOX = 'sol_surface'
 
-// The `pu.maketext*` method that writes each kind of link.
 const WRITERS = {
   edit: 'maketext',
   solve: 'maketext_solve_solution',
@@ -34,8 +32,7 @@ const WRITERS = {
   replay: 'maketext_replay'
 }
 
-// Runs in the page, on the fork's and on upstream's: a square grid with a given, an author's answer, header fields, an answer check
-// and a solver's entries, then every link kind. Nothing here is the fork's, so both pages run the same steps.
+// Runs on the fork's page and on upstream's, so nothing here may be the fork's own.
 function writeLinksInPage ({ cells, header, box, writers, digit }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4
@@ -70,7 +67,6 @@ function writeLinksInPage ({ cells, header, box, writers, digit }) {
   return links
 }
 
-// The text from the first `?` or `#`: the page address is the one thing the two may differ in.
 const afterAddress = (link) => link.slice(link.search(/[?#]/))
 
 async function linksOf (pageUrl, setup) {

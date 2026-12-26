@@ -7398,7 +7398,7 @@ class Puzzle_deltoidal_trihexagonal extends Puzzle_truncated_square {
 }
 
 class Puzzle_penrose_P3 extends Puzzle {
-    constructor(side, order, size, rotational, variation) { // caneff: the New grid values come in (#917)
+    constructor(side, order, size, rotational, variation) { // caneff: the New grid values come in
         //盤面情報
         super('penrose_P3');
         this.nx = side;

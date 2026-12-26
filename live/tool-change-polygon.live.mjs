@@ -21,7 +21,6 @@ async function isOpen (page) {
   return (await polygons(page)).length === before
 }
 
-// A polygon with two clicked corners and the pointer resting on a third, which Penpa+ keeps as the last vertex.
 async function openPolygon (page) {
   await setTool(page, { mode: 'special', submode: 'polygon' })
   const corners = CORNERS

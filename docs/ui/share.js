@@ -1,5 +1,4 @@
-// The Setter page's Share dialog (#725): the puzzle's title, author, source, rules, genre and answer message, a button per link that copies it,
-// Copy for Discord, and Test solve, which opens the solve link in a tab kept for it. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
@@ -13,7 +12,6 @@
     ['replay', 'Penpa+\'s replay link, with the Solution layer as the replay.']
   ]
 
-  // The engine's links, each with this puzzle's Row 1, column 1.
   const linkOf = (name) => window.boardView.withOrigin(engine.getLinks()[name])
 
   // Discord's message limit without Nitro.
@@ -65,7 +63,6 @@
       }
     }
 
-    // Reads the links when asked: a click copies the puzzle as it is then.
     async function copy (name, read = () => linkOf(name), warn = () => '') {
       const { text, message, failed } = await copyLink(name, read)
       tell(failed ? message : `${message}${warn(text)}`, failed, text)
@@ -79,7 +76,6 @@
     }
     const forDiscord = copyButton('Copy for Discord', () => copy('Discord', discordLink,
       (text) => text.length > DISCORD_LIMIT ? ` It is over Discord's ${DISCORD_LIMIT}-character limit without Nitro.` : ''))
-    // Buttons that share a link's row, since they copy that link in another form.
     const beside = { solve: [forDiscord] }
     const rows = LINKS.map(([name, hint]) => {
       const buttons = [copyButton(`Copy ${name} link`, () => copy(name)), ...(beside[name] ?? [])]

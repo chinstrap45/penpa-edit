@@ -123,7 +123,7 @@ describe('conflict checks', () => {
   })
 
   describe('consecutive pairs', () => {
-    // A valid 4x4 sudoku. Its cells (0, 0) and (0, 1) hold 1 and 3, which are not consecutive.
+    // Cells (0, 0) and (0, 1) hold 1 and 3, which are not consecutive.
     const solved = [[1, 2, 3, 4], [3, 4, 1, 2], [2, 1, 4, 3], [4, 3, 2, 1]]
       .flatMap((row, y) => row.map((value, x) => [x, y, value]))
 

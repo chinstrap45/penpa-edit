@@ -57,7 +57,7 @@ describe('an edit link opened on solve.html', () => {
   })
 })
 
-// Stores a board with a second given where boot() looks for the solve progress of the open edit link (PenpaProgress.tryLoad).
+// Stored where boot() looks for the open edit link's solve progress (PenpaProgress.tryLoad).
 async function storeProgressForLinkInPage () {
   pu.pu_q.number[pu.centerlist[1]] = [3, 1, '1']
   await localforage.setItem(PenpaProgress.getHash(pu.url), pu.maketext_duplicate())

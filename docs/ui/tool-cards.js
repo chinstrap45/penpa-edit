@@ -14,8 +14,7 @@
     return tool.styles.find((s) => s.style === style) ?? null
   }
 
-  // White or black, whichever reads better on `colour`: no one ink holds a mid tone at 4.5:1, and the better of these two never falls
-  // under it.
+  // No one ink holds a mid tone at 4.5:1; the better of white and black never falls under it.
   function inkOn (colour) {
     const lum = luminance(colour)
     return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? '#ffffff' : '#000000'
@@ -67,7 +66,6 @@
     return effect.split(SECOND_COLOUR_DOT).flatMap((text, i) => (i === 0 || !secondColour ? [text] : [dot(secondColour), text]))
   }
 
-  // Split on the capture, so the modifiers are the odd parts.
   const MODIFIERS = /(Ctrl|Shift|Alt)/
 
   function gestureNodes (gesture) {
@@ -87,8 +85,6 @@
     const row = (gesture, effect, cls, extra = []) => el('div', { class: `ui-mrow ${cls}` }, [
       el('span', { class: 'ui-mg' }, gestureNodes(gesture)), el('span', { class: 'ui-md' }, [...effectNodes(effect, secondColour), ...extra])
     ])
-    // A gesture that does nothing gets no row, on this grid or any, nor does one that only repeats its click row: a tool
-    // with few actions takes little of a short screen.
     const squareCells = engine.hasSquareCells()
     const shown = ([, effect, needs]) => effect !== NOTHING && effect !== AS_A_CLICK && (squareCells || !needs?.squareOnly)
     const main = [['Left click', rows.left], ['Right click', rows.right], ['Drag', rows.drag], ['Digit', rows.digit ?? NOTHING]]
@@ -99,9 +95,7 @@
     ]))
   }
 
-  // The tallest of `tools`' heights, each kept in `heights` by tool and `size` (a width and text size), so a change of tool
-  // measures only a tool not seen at that size. `measure(unseen)` gives the missing heights, in order; a height of 0 was
-  // read with no layout (its card closed) and is not kept.
+  // A height of 0 was read with no layout (the card closed), so it is not kept.
   function tallestOf (heights, tools, size, measure) {
     const keyOf = (tool) => `${toolKey(tool)}@${size}`
     const unseen = tools.filter((tool) => !heights.has(keyOf(tool)))
@@ -219,7 +213,6 @@
       input.value = current ? chipLabel(current) : ''
     }
 
-    // The focus returns to the board by leaving the picker: nothing else on the page takes keys.
     function close () {
       if (!open) {
         return
@@ -238,7 +231,6 @@
 
     function filter () {
       none.hidden = toolTree.search(input.value) > 0
-      // The best match is the first row, under its headings.
       if (toolTree.searching()) {
         list.scrollTop = 0
       }
@@ -276,7 +268,6 @@
           toolTree.focusSelected()
         }
       } else if (e.target !== input && e.target.closest('[role=treeitem]') && (e.key === 'Backspace' || (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey))) {
-        // A letter typed with the focus in the tree is a search the field would have taken.
         e.preventDefault()
         input.focus()
         input.value = e.key === 'Backspace' ? input.value.slice(0, -1) : input.value + e.key
@@ -290,7 +281,7 @@
       }
     })
 
-    // A toggle button of one of the card's groups: it drops focus after a click so a key press goes to the board.
+    // Drops focus after a click, so a key press goes to the board.
     function pressButton ({ pressed, ...attrs }, onClick, children = []) {
       const button = el('button', { type: 'button', ...attrs, 'aria-pressed': String(pressed) }, children)
       button.addEventListener('click', () => {
@@ -309,7 +300,6 @@
       const colourTool = tool.mode === 'surface' || tool.mode === MULTICOLOR_MODE
       tool.styles.forEach((s) => {
         const button = pressButton({ class: 'ui-stylebtn', pressed: s.style === style, 'aria-label': s.name, title: s.name }, () => {
-          // A Multicolor swatch colours the selected cells, as a digit key does; any other style is only picked.
           if (tool.mode === MULTICOLOR_MODE) {
             engine.colourSelection(s.style)
           } else {
@@ -343,7 +333,6 @@
       return [el('div', { class: 'ui-sub' }, ['Draw on edges']), group]
     }
 
-    // The colour the tool's next shape gets, for a tool with no colour swatch among its styles (#866).
     function colourGroup (colour) {
       const picker = el('input', { type: 'color', class: 'ui-toolcolour', 'aria-label': 'Colour', value: colour })
       picker.addEventListener('input', () => engine.setToolColour(picker.value))
@@ -391,7 +380,6 @@
             { mode: current.mode, modeName: current.mode, submode: current.submode, submodeName: null, name: current.mode, labels: [], styles: [] }
 
     const titleBarName = el('span', { class: 'ui-tool-name', 'data-testid': 'board-tool-name' })
-    // A small copy of the current pin's chip, whose keycap tab only whoever holds the pins can letter.
     const keycapTab = el('span', { class: 'ui-chip-num', hidden: '' })
     // `letter` null: no pin, so no keycap tab; '' is a pin with no jump key.
     cards.board.showKeycapTab = (letter) => {
@@ -407,16 +395,14 @@
 
     const surfaceTool = tools.find((t) => t.mode === 'surface')
 
-    // The tools Mode and Mouse are sized for: the pins and the current tool, so stepping through the pins
-    // never changes either card's height. Read only after pins.js is up.
+    // The pins and the current tool, so stepping through the pins never changes either card's height. Read only after pins.js is up.
     function sizedTools () {
       const keys = new Set([...window.pinList.list.snapshot(), engine.getTool()].map(toolKey))
       return tools.filter((tool) => keys.has(toolKey(tool)))
     }
 
-    // `change` fires on every write Penpa+ makes to its page, the timer's tick and a board redraw included, and most find the
-    // same tool as the last: drawing the cards again for those is wasted work. (The UI's own writes fire none: `desk.js` has the
-    // engine ignore its root.)
+    // `change` fires on every write Penpa+ makes to its page, the timer's tick included; most find the same tool, so those are not
+    // redrawn. (The UI's own writes fire none: `desk.js` has the engine ignore its root.)
     let drawn = ''
     function render () {
       const current = engine.getTool()
@@ -441,7 +427,6 @@
       titleBarMark.replaceChildren(...(mark ? [mark] : []))
       // The bare tool word: the family word is on the chips and the Mouse card (#957).
       titleBarText.replaceChildren(nameParts(tool).name)
-      // The label keeps to one line and may be cut short (desk.css), so its whole name, family word included, is its tooltip.
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
       mode.render(tool, { style: current.style, orientation, edges: settings.draw_edges, colour: toolColour })
@@ -461,8 +446,6 @@
         return node.offsetHeight - body.offsetHeight + mode.measure(sizedTools(), cardWidth - (node.offsetWidth - body.offsetWidth))
       }
       relayout()
-      // A pin added or dropped, or a current tool outside the pins, changes what the two cards are sized for; the desk is
-      // laid out again only when that changes the height either card needs at its width.
       const needs = () => [[cards.mouse.node, fit.mouseCardHeight], [cards.mode.node, fit.modeCardHeight]]
         .map(([node, height]) => (node.matches('[hidden], .is-folded') ? '' : `${node.offsetWidth}:${height(node.offsetWidth)}`)).join(' ')
       let sizedFor = sizedTools().map(toolKey).join(' ')

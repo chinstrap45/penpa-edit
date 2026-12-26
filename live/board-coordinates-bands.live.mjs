@@ -1,4 +1,3 @@
-// The gutter bands behind board-coordinate labels slid over a zoomed and scrolled board. The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, boardCanvasInPage, flipSettingsSwitch, openSettings, closeSettings, afterChange, useTool } from './page.mjs'
@@ -10,9 +9,7 @@ const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
 
 const THEMES = [['light', GUTTER_TINT], ['dark', [0, 0, 0]]]
-// Scroll positions as fractions of the board's scroll room: the middle and the four corners.
 const SPOTS = [['the middle', 0.5, 0.5], ['the top left', 0, 0], ['the top right', 1, 0], ['the bottom left', 0, 1], ['the bottom right', 1, 1]]
-// The edge a label of each axis and side lies on.
 const EDGE_OF = { 'column start': 'top', 'row start': 'left', 'column end': 'bottom', 'row end': 'right' }
 // Sudoku's Normal tool: it selects the cells it is pressed on.
 
@@ -25,7 +22,6 @@ async function openZoomed (options = { columns: 9, rows: 9 }) {
 
 const assertBandsNow = async (page, message, edges) => assertBandsMatch(await page.evaluate(bandsInPage), await page.evaluate(bodyViewInPage), message, edges)
 
-// With the labels taken out of sight, every pixel of every band is the gutter's colour: nothing of the puzzle shows through.
 async function assertBandsPlain (page, colour, message) {
   const style = await page.addStyleTag({ content: '.ui-grid-coordinate { visibility: hidden !important }' })
   const { bands } = await page.evaluate(bandsInPage)
@@ -107,8 +103,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     await context.close()
   })
 
-  // A label of one edge is hidden where its box reaches into the gutter of an edge across it, when either of the two edges
-  // is banded, and shows everywhere else. An edge with no band has its gutter at rest, on the layer's own edge.
   async function assertCornersClear (page, message) {
     const { layer, bands } = await page.evaluate(bandsInPage)
     const labels = await page.evaluate(labelsInPage)
@@ -190,7 +184,6 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     })
   }
 
-  // Whether the board canvas is painted other than white at the middle of `cell`.
   async function isPainted (page, cell) {
     const canvas = await page.evaluateHandle(boardCanvasInPage)
     try {
@@ -282,12 +275,11 @@ describe('the gutter bands behind labels slid over the board (#632)', () => {
     await context.close()
   })
 
-  // C1: from the middle of the board no step leaves a cell under a far band, so the far edge is set up for it.
+  // From the middle of the board no step leaves a cell under a far band, so the far edge is set up for it.
   it('scrolls when ArrowRight moves the cursor to a cell that shows whole but reaches under the right band', async () => {
     const { context, page } = await openZoomed()
     await useTool(page, SELECT_TOOL)
     await scrollBoard(page, 0.5, 0.5)
-    // Scrolled back until a cell ends a few px short of the card's far side.
     const view = await page.evaluate(bodyViewInPage)
     const ends = Object.values((await readCells(page)).cells).map((c) => c.right).filter((end) => end < view.right)
     await page.evaluate((by) => { document.querySelector('section[aria-label="Board"] .ui-body').scrollLeft += by }, Math.max(...ends) - view.right + 5)

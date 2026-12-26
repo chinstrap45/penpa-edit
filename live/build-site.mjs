@@ -1,7 +1,6 @@
-// Writes the folder GitHub Pages deploys (spec #887): the `main` checkout's `docs/` at the root, the `dev` checkout's
-// `docs/` under `dev/` with every page marked noindex, and at `dev/penpa-redirect.user.js` a copy of `dev`'s Redirect
-// script that sends links to the dev site and updates from it. Each line the copy changes must occur exactly once in the
-// script, so the copy can never update from prod or send links there.
+// Writes the folder GitHub Pages deploys: the `main` checkout's `docs/` at the root, the `dev` checkout's `docs/` under `dev/` with every
+// page marked noindex, and at `dev/penpa-redirect.user.js` a copy of `dev`'s Redirect script that sends links to the dev site and updates
+// from it. Each line the copy changes must occur exactly once in the script, so the copy can never update from prod or send links there.
 // Usage: node live/build-site.mjs <main checkout> <dev checkout> <out>   (`out` must not exist)
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -9,7 +8,6 @@ import { join } from 'node:path'
 const USERSCRIPT = 'userscript/penpa-redirect.user.js'
 const NOINDEX = '<meta name="robots" content="noindex">'
 
-// Replaces the one line of `text` that `line` matches with `to(...match)`.
 function rewrite (text, name, line, to) {
   const found = [...text.matchAll(new RegExp(line, 'gm'))].length
   if (found !== 1) throw new Error(`${USERSCRIPT}: the ${name} line occurs ${found} times, not once`)
@@ -17,7 +15,6 @@ function rewrite (text, name, line, to) {
 }
 
 function devScript (text) {
-  // The prod address, read from the script's own FORK_URL line.
   let prod
   text = rewrite(text, 'const FORK_URL', /^( *const FORK_URL = ')([^'\r\n]*)'/.source, (all, start, url) => {
     prod = url

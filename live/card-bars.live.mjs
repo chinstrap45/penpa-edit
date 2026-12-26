@@ -1,5 +1,3 @@
-// The bars between the cards of a side column on `solve.html`'s docked desk: dragged or moved with the arrow keys, the
-// height kept, what an over-full column does, and a folded card's title bar. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { assertNear as near, BAR_KEY_STEP_PX, cardBar, CARDS, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, readDeskInPage, RULES_MIN_HEIGHT_PX, steady, tabTo } from './desk-layout.mjs'
@@ -12,7 +10,6 @@ const browser = useBrowser()
 const LAPTOP = { width: 1366, height: 768 }
 const DESKTOP = { width: 1920, height: 1000 }
 const SHORT = { width: 1920, height: 560 }
-// Rules, Pinned, Mode and Mouse in the left column.
 const ONE_COLUMN = { left: ['Rules', 'Pinned', 'Mode', 'Mouse'], right: ['Recent'] }
 
 let link
@@ -22,7 +19,6 @@ const heights = async (page) => Object.fromEntries(Object.entries((await readDes
 const body = (page, name) => page.getByRole('region', { name, exact: true }).locator('.ui-body')
 const overflow = (page, name) => body(page, name).evaluate((node) => node.scrollHeight - node.clientHeight)
 
-// Each pin chip that does not lie whole inside the Pinned card's body.
 const cutChips = (page) => pinnedCard(page).evaluate((card) => {
   const view = card.querySelector('.ui-body').getBoundingClientRect()
   return [...card.querySelectorAll('.ui-chip')].filter((chip) => {
@@ -187,7 +183,6 @@ describe('the bars between the cards of a column', () => {
     })
     await settleTo(() => pinChips(page).count(), 3)
     const ship = pinChips(page).first()
-    // Each word of the label lies on one line, inside the chip's main button.
     const split = await ship.evaluate((chip) => {
       const label = chip.querySelector('.ui-chip-label')
       const room = chip.querySelector('.ui-chip-main').getBoundingClientRect()

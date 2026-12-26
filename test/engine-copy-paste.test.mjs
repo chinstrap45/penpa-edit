@@ -36,7 +36,6 @@ function copyPasteInEngine ({ gridtype, base, source, selectionOrder, target }) 
     .sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2])
 }
 
-// Every order a 2x2 block's four cells can be selected from a corner in; cell 0 is the top left, 1 the top right, 2 the bottom left, 3 the bottom right.
 const SELECTION_ORDERS = { 'top left': [0, 1, 2, 3], 'bottom right': [3, 2, 1, 0], 'top right': [1, 0, 3, 2], 'bottom left': [2, 3, 0, 1] }
 
 // A 2x2 block of cells numbered 1 to 4 in reading order, `rowGap` rows apart (2 on grids whose odd rows are offset).

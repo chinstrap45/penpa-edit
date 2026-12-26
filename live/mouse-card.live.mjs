@@ -1,6 +1,5 @@
-// The Mouse card on `solve.html` says true things: each gesture a row names is performed for real on a cleared board and the change is checked against the row.
-// Each change is written one entry per line as `layer@kind=value`: `kind` names the board points the key holds (a cell, a
-// corner, an edge's middle), so a check says where a mark went without hard-coding Penpa+'s point numbers.
+// Each change is one entry per line as `layer@kind=value`: `kind` names the board points the key holds (a cell, a corner, an edge's middle),
+// so a check says where a mark went without hard-coding Penpa+'s point numbers.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, shareOf, useBrowser } from './page.mjs'
@@ -10,7 +9,7 @@ import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
-// Cells of the 6x6 board, as indices of `pu.centerlist`: A B C in a row clear of the edges, D under A, E under B.
+// Indices of `pu.centerlist` on the 6x6 board: A B C in a row clear of the edges, D E F under them.
 const A = 14
 const B = 15
 const C = 16
@@ -30,8 +29,7 @@ const rightClick = (where, mods = []) => ({ act: 'click', where, button: 'right'
 const doubleClick = (where) => ({ act: 'dblclick', where })
 const drag = (cells, mods = []) => ({ act: 'drag', path: cells.map((c) => (typeof c === 'number' ? at(c) : c)), button: 'left', mods })
 const rightDrag = (cells, mods = []) => ({ ...drag(cells, mods), button: 'right' })
-// A right drag as a touchpad sends it, dispatched on the canvas with button 2 held throughout.
-// Penpa+ listens for the mouse events only (main.js), so the pointer events are there to match the sequence, not to act.
+// A right drag as a touchpad sends it. Penpa+ listens for the mouse events only (main.js): the pointer events match the sequence and do not act.
 const touchpadRightDrag = (cells) => ({ ...rightDrag(cells), act: 'touchpad' })
 const key = (name, mods = []) => ({ act: 'key', name, mods })
 const press = (cells) => ({ ...drag(cells), act: 'press' })
@@ -70,7 +68,6 @@ const GREEN_X = sym([4, 'ox_E', 2])
 const GREY_X = sym([4, 'ox_G', 2])
 const ARROW_LEFT = sym([5, 'inequality', 2], 'edge')
 const ARROW_RIGHT = sym([7, 'inequality', 2], 'edge')
-// A right drag A → B → C in Line + direction marks.
 const LINEDIR_STROKE = [...times(2, `line@cell-cell=${LINE}`), ...times(2, ARROW_RIGHT)]
 const SURFACE_7 = 'surface@cell=7'
 const NUMBER_5 = 'number@cell=["5",2,"1"]'
@@ -91,8 +88,7 @@ const manyAndClear = (over3, over2, line) => [
   ['starting on a mark clears many', [over3], [stage(over2, cleared(times(2, line)))]]
 ]
 const EDGES_ABC = [rightEdge(A), rightEdge(B), rightEdge(C)]
-// A right drag from an edge marks each edge it passes; one starting on a cell centre marks nothing (Penpa+ starts the
-// marking only when the press lands on an edge).
+// Penpa+ starts the marking only when the press lands on an edge, so a right drag from a cell centre marks nothing.
 const crossEdgeCases = (layerAndKind = 'line@edge') => [
   ['× on each edge it passes', [], [stage(rightDrag(EDGES_ABC), times(3, `${layerAndKind}=${CROSS}`))]],
   ['starting on a × clears them', [rightDrag(EDGES_ABC)], [stage(rightDrag(EDGES_ABC), times(3, `${layerAndKind}=-`))]],
@@ -112,7 +108,6 @@ const selectingTool = ({ digit, removeDrag = false, double = [['selects every ce
   'Double click': double,
   Digit: [digit]
 })
-// The quarter and side Number tools: clicks move their cursor to the nearest spot of `kind`, a digit writes there.
 // The board keeps its cursors through a restart, so each case first puts it on C.
 const cursorTool = (offset, kind, digitLine) => ({
   'Left click': [['moves the cursor to the nearest spot and selects the cell', [click({ cell: C, ...offset })],
@@ -141,8 +136,7 @@ const mineTool = (...marks) => ({
   Drag: [['starting on a marked cell clears many', [click(at(A)), click(at(B))], [stage(drag([A, B, C]), times(2, 'symbol@cell=-'))]]],
   'Right drag': manyAndClear(rightDrag([A, B, C]), rightDrag([A, B]), STAR_CROSS)
 })
-// Thermometers, arrows and frames: a drag draws through cells, a click on the first cell erases it. Each is a list of
-// points in the layer named for the tool, written `layer+n` for one of n points added.
+// Each is a list of points in the layer named for the tool, written `layer+n` for one of n points added.
 const specialTool = (layer) => ({
   // Penpa+ empties an erased one's list of points, leaving it in place.
   'Left click': [['on its first cell erases it', [drag([A, B, C])], [stage(click(at(A)), [`${layer}+0`, `${layer}-3`])]]],
@@ -159,8 +153,7 @@ const MOVE_NUMBER = ['moves a number to an empty cell',
 const MOVE_SHAPE = ['moves a shape to an empty cell',
   [useTool({ mode: 'symbol', submode: 'circle_L' }), click(at(A))], [stage(drag([A, C]), ['symbol@cell=-', sym([1, 'circle_L', 1])])]]
 
-// Cage lines join points a quarter cell in from the corners (point type 4). `CAGE_STYLE` is the cage tools' first
-// style, `OTHER_CAGE_STYLE` another of theirs.
+// Cage lines join points a quarter cell in from the corners (point type 4). `CAGE_STYLE` is the cage tools' first style.
 const cageLine = (value) => `cage@type4-type4=${value}`
 const CAGE = { mode: 'cage', submode: '1' }
 const CAGE_STYLE = 10
@@ -467,9 +460,7 @@ const CASES = {
   'move/3': { ...MOVE_CLICKS, Drag: [MOVE_SHAPE] }
 }
 
-// The Shape tools' cases, by the two ways Penpa+ handles a shape: one whose variants a digit picks, and one whose parts
-// a digit switches on and off (Penpa+'s `onoff_symbolmode_list`). `shape` is the tool's sub-mode. The board keeps its
-// cursor through a restart, so a cursor case first puts it on C. `parts` is how many parts Penpa+ gives an on/off shape.
+// By the two ways Penpa+ handles a shape: variants a digit picks, or parts a digit switches on and off (`onoff_symbolmode_list`, which gives `parts`).
 const shapeMark = (shape, variant) => sym([variant, shape, 1])
 const SHAPE_CASES = {
   variants: {
@@ -638,8 +629,8 @@ async function runCase (page, tool, setup, stages) {
   return changes
 }
 
-// Runs a case and returns each stage's change beside the expected one. Most gestures also move Penpa+'s cursors, which
-// the card names only for the tools it serves, so a case whose expected lines name no cursor is read without them.
+// Most gestures also move Penpa+'s cursors, which the card names only for the tools it serves, so a case whose expected lines name no cursor
+// is read without them.
 async function checkedChanges (page, tool, setup, stages) {
   const expected = stages.map(([, change]) => [...change].sort())
   const seesCursor = expected.flat().some((line) => line.startsWith('cursor'))
@@ -655,8 +646,7 @@ const byGesture = ({ left, right, drag, digit, more }) => Object.fromEntries([['
 // The words of a Given row, the card's other way to name no change.
 const LEFT_ALONE = 'left alone'
 
-// The rows whose words and cases disagree on whether the board changes: a row reading `nothing` (the card's `—`) or
-// LEFT_ALONE whose cases expect a change, or another whose cases expect none. `stagesOf(cases)` gives each case's stages.
+// The rows whose words and cases disagree on whether the board changes.
 function unlikeRows (label, rows, byRow, nothing, stagesOf) {
   const saysNoChange = (text) => text.startsWith(nothing) || text === LEFT_ALONE
   return Object.entries(rows).filter(([g]) => byRow[g])
@@ -740,7 +730,7 @@ describe('the Mouse card against the board', () => {
   }
 })
 
-// The card's rows as drawn, for every tool the page offers: `{ 'mode/sub-mode': [[gesture, effect]] }`.
+// `{ 'mode/sub-mode': [[gesture, effect]] }`, as drawn, for every tool the page offers.
 async function drawnRows (page) {
   const keys = await page.evaluate(() => engine.listTools().map((t) => toolGuide.toolKey(t)))
   const drawn = {}
@@ -752,7 +742,6 @@ async function drawnRows (page) {
   return drawn
 }
 
-// The rows that do something on a grid of square cells only: a rectangle drawn with Alt, and Shift's corner mark.
 const squareOnlyRows = (drawn) => Object.entries(drawn).flatMap(([k, rows]) => rows.map(([gesture]) => gesture)
   .filter((gesture) => /^Alt\+|^Shift\+digit/.test(gesture)).map((gesture) => `${k} ${gesture}`))
 const noted = (drawn) => Object.values(drawn).flat().filter(([, effect]) => /square grids/.test(effect))
@@ -779,7 +768,6 @@ describe('rows only a grid of square cells has (#639)', () => {
       const drawn = await drawnRows(page)
       assert.deepEqual({ rows: squareOnlyRows(drawn), noted: noted(drawn) }, { rows: [], noted: [] })
 
-      // Two neighbouring cells with nothing in them.
       const [a, b] = await page.evaluate(() => {
         const free = (id) => !pu.pu_q.number[id] && pu.centerlist.includes(id)
         const first = pu.centerlist.find((id) => free(id) && pu.point[id].adjacent.some(free))

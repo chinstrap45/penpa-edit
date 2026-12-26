@@ -1,9 +1,3 @@
-// The live run's selection (`live/run-live.mjs`): a change to an input of the engine side runs every live file, a change
-// with another path off the skip list outside `live/` and `test/` every one but the engine side's, a change made only of
-// skip-list paths outside `live/` and `test/` every one but the safety net's, a change made only of `live/` and `test/`
-// files and skip-list paths the changed live test files and the importers of the changed modules (with every one but the
-// safety net's for a `docs/ui/` path), only the full set holds the nightly tier (#971), and the parts CI spreads them over
-// hold each file once.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { globSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -17,7 +11,6 @@ import { chooseLiveFiles, isCommentOnly, LOCAL_HELPER_MAX, ENGINE_FILES, engineI
 
 const SOLVE_UI_FILES = ['live/pins.live.mjs', 'live/mouse-card.live.mjs', 'live/desk.live.mjs', 'live/tools.live.mjs']
 const ALL = [...SAFETY_NET_FILES, ...SOLVE_UI_FILES, UI_FUZZ_FILE].sort()
-// What each live file imports, itself included: A and B import live/shared.mjs, C imports test/other.mjs, D nothing.
 const [A, B, C, D] = SOLVE_UI_FILES
 const REACH = new Map(ALL.map((file) => [file, new Set([file])]))
 REACH.get(A).add('live/shared.mjs')
@@ -80,7 +73,7 @@ describe('chooseLiveFiles', () => {
     assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side: every live file but the nightly tier's/)
   })
 
-  // Off the skip list but outside index.html's reach: the UI driver's replays still run (they replay on solve.html).
+  // Off the skip list but outside index.html's reach: the UI driver's replays still run.
   for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/js/penpa_layer.js', 'docs/gallery.js',
     'userscript/penpa-redirect.user.js',
     '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {
@@ -296,8 +289,7 @@ describe('partOf', () => {
 
   it('puts the four heavy board-coordinates live files in different parts of the four CI runs (#561)', () => {
     const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
-    // The look file (#694), the menu file (#695) and the typical cases (#972) are light and sort after the four, so their parts keep
-    // their places.
+    // The look file, the menu file and the typical cases are light and sort after the four, so their parts keep their places.
     const light = ['live/board-coordinates-text-look.live.mjs', 'live/board-coordinates-top-bar-menu.live.mjs',
       'live/board-coordinates-typical.live.mjs']
     const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-') && !light.includes(file))
@@ -574,7 +566,7 @@ describe('node live/run-live.mjs --local and a widely imported helper (#984)', (
 
 // The replay parts are spread over files by hand (`live/engine-replay-<k>.live.mjs`), and `SAFETY_NET_FILES` is a hand-kept
 // list: a part file left off it would run as an ordinary live file and skip the safety net's rules. The part counts are read
-// from the part modules' text, since the runner must not import them (they open a browser when imported).
+// from the part modules' text, since the runner must not import them (they load Playwright when imported).
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const partCount = (file, name) => Number(readFileSync(join(ROOT, file), 'utf8').match(new RegExp(`export const ${name} = (\\d+)`))[1])
 const REPLAY_PART_KINDS = [
@@ -582,7 +574,6 @@ const REPLAY_PART_KINDS = [
   { kind: 'UI', glob: 'live/ui-replay-*.live.mjs', count: partCount('live/ui-replay-part.mjs', 'UI_REPLAY_PARTS') }
 ]
 
-// What is wrong with `SAFETY_NET_FILES` against the part files `onDisk`, one sentence each.
 function replayPartProblems (onDisk) {
   return REPLAY_PART_KINDS.flatMap(({ kind, glob, count }) => {
     const prefix = glob.replace('*.live.mjs', '')

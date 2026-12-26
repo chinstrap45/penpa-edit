@@ -1,6 +1,4 @@
 import fc from 'fast-check'
-// The UI fuzz's rules (`live/ui-fuzz/rules.mjs`) on hand-made snapshots: each rule fires on a bad page and holds on a
-// good one, without a browser. Also its unpin action (`live/ui-fuzz/actions.mjs`) on a fake page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { KINDS, UNPIN_SELECTOR } from '../live/ui-fuzz/actions.mjs'
@@ -10,11 +8,9 @@ const LIGHT = 'rgb(251, 250, 247)'
 const DARK = 'rgb(34, 37, 44)'
 const COLUMN_OF = { Rules: 'left', Mouse: 'left', Pinned: 'right', Mode: 'right', Recent: 'right' }
 const card = (name, x, y, width, height, extra = {}) => ({ name, column: COLUMN_OF[name] ?? null, folded: false, shown: true, rect: { x, y, width, height }, heading: { text: name, lines: 1 }, background: LIGHT, ...extra })
-// A side column from y 72 to 888, as the quiet page's are; `scrollHeight` past 816 makes it one that scrolls.
 const column = (x, width, extra = {}) => ({ rect: { x, y: 72, width, height: 816 }, scrollTop: 0, scrollHeight: 816, clientHeight: 816, ...extra })
 const pin = (shortcut, label, current = false) => ({ shortcut, label, current })
 
-// A snapshot of a quiet solve page at 1400x900, as `page-state.mjs` reads one: each field a test leaves alone holds.
 function quietPage (overrides = {}) {
   return {
     window: { width: 1400, height: 900 },
@@ -412,7 +408,6 @@ describe('the actions inside a closable card (#342)', () => {
     }
   })
 
-  // A page where every card is open and `foldedName` is folded: only its Unfold button shows, and nothing else answers.
   const pageWithFolded = (foldedName) => ({
     evaluate: async () => { throw new Error('asked the page before checking the card') },
     getByRole: () => ({

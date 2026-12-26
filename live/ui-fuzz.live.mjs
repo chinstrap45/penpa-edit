@@ -1,9 +1,3 @@
-// The solve page's UI fuzz (`live/ui-fuzz/`): a scripted action list holding every action kind runs clean, rules included,
-// on every puzzle of its set, `--focus` raises its area's share of the actions, a run whose time limit passes before its
-// first list gives no verdict, and `npm run fuzz:ui` on a page that throws on one action, or breaks a rule on one, finds
-// it and shrinks it. A planted solve-UI bug (`UI_PLANTS`, `live/plants.mjs`) is found the same way, and that one test also
-// proves the replay chain once (#880): the printed command, puzzle and focus and all, fails again on the same step, even on
-// a reordered puzzle list, and the same seed runs as many lists clean with no plant in.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import fc from 'fast-check'
@@ -138,7 +132,7 @@ async function fuzzCommand (args, target) {
 
 // Hunts, shrinks and checks the plant is found and shrunk to its action. `replays` also proves the tool's replay chain: the
 // printed command fails again on the same step, so does a reordered puzzle list. That is a property of the tool, so one test
-// pays for it and the others do not (#880).
+// pays for it and the others do not.
 async function findsAndShrinks (target, error, { hunt = plantHunt(1), focus = PLANT_FOCUS, last = /^pick tool \d+ in the Mode card/, only = true, replays = false } = {}) {
   const { output, result: found } = await fuzzCommand([...hunt, ...focus.flatMap((area) => ['--focus', area])], target)
   assert.equal(found.failed, true, `the run finds the plant, got ${output}`)

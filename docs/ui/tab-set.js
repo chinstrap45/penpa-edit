@@ -1,5 +1,3 @@
-// The Setter page's Tab set dialog (#733): which of Penpa+'s modes the links carry to solvers, searched and grouped by family, a box
-// for each mode and each family, written as it is ticked.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'

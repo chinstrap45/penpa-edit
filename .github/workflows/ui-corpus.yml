@@ -1,6 +1,6 @@
 name: UI corpus
 
-# Every PR replays only a sample on the UI driver, inside the seam's budget; this run replays the rest. A difference fails the run.
+# Every PR replays only a sample on the UI driver, inside the seam's budget; this run replays every recording.
 on:
   schedule:
     - cron: '47 5 * * *'
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-tests
       # A full solve's comparison takes tens of seconds on a loaded runner, past the seam's 60 s per test.
-      # The log goes to a file for the report job; `shell: bash` runs with pipefail, which keeps node's exit as the step's.
+      # `shell: bash` runs with pipefail, which keeps node's exit as the step's through the tee.
       - shell: bash
         run: |
           node --test --test-concurrency=4 --test-timeout=180000 "live/ui-replay-*.live.mjs" 2>&1 | tee "$RUNNER_TEMP/ui-corpus.log"

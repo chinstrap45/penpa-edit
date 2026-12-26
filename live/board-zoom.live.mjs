@@ -1,4 +1,3 @@
-// The Board card's zoom on solve.html: the card follows the cursor while zoomed, and a zoom the solver set survives a layout change until Fit.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { afterChange, boardCanvasInPage, openSolvePage, solveLinkOfImport, useBrowser, cellSize, setTheme } from './page.mjs'
@@ -18,7 +17,6 @@ const openSudoku = async () => {
 
 const button = (page, name) => page.locator(BOARD).getByRole('button', { name })
 
-// Where the cursor cell lies against the card body's visible box, in CSS px (negative or over the box means hidden).
 const cursorAgainstBody = (page) => page.evaluate((selector) => {
   const body = document.querySelector(`${selector} .ui-body`)
   const rect = engine.getFocusRect()

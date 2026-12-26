@@ -1,4 +1,4 @@
-// One name per tool across the Mode card (the picker rows add the plain name before the Penpa+ one), the Mouse card's headline text, the Pinned chips and the Recent chips (how they are drawn is `tool-name-look.live.mjs`'s). The UI is found by role and accessible name where it has one, else by its class or test id; the tool is set through `engine`.
+// How the names are drawn is `tool-name-look.live.mjs`'s.
 import assert from 'node:assert/strict'
 import { before, after, describe, it } from 'node:test'
 import { chipName, labelOf, listedTools, newBoardSolveLink, openSolvePage, setTool, shareOf, useBrowser, withPage } from './page.mjs'

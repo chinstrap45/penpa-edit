@@ -208,8 +208,6 @@ function regionsInPage (nums) {
   return regions
 }
 
-// ---- Slitherlink ----
-
 // The edges of a board of `rows` by `cols` cells, each between two corners (numbered row by row over the corners'
 // `rows + 1` by `cols + 1` grid), with the cells (row by row) it borders: the horizontal edges of each corner row, then
 // the vertical edges below it.
@@ -307,8 +305,6 @@ function slitherlinkInPage () {
   for (const [num, p] of pu.point.entries()) if (p && (p.type === 2 || p.type === 3)) mids[`${p.x},${p.y}`] = num
   return { rows: ys.length, cols: xs.length, clues, cornerNums, mids }
 }
-
-// ---- Reading a board ----
 
 function cellsInPage () {
   const cells = pu.centerlist.map((num) => ({ num, x: pu.point[num].x, y: pu.point[num].y }))

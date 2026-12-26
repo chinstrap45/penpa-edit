@@ -1,5 +1,4 @@
-// The reads and steps the board-coordinates live files share: the New Grid form filled in page, the cells Penpa+ draws, the card's visible area, and the
-// contrast and sliding checks. Not a check itself, so `live/**/*.live.mjs` skips it.
+// Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { animationsDone, boardCanvasInPage, contrastHelpersInPage, WCAG_AA_TEXT, linkFromNewBoard, labelsInPage, setTheme, OLD_GUTTER_TINT, insetFrameBoardInPage, openSolvePage, openSettings, showSection, closeSettings, afterChange, useTool, flipSettingsSwitch } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -20,7 +19,7 @@ export const SLACK_PX = 1.5
 export const DRAWN_SLACK_PX = 4
 
 // `space` is the blank lines on every side's start (top and left) as one number, or [top, bottom, left, right]. Each side of `added` ('t', 'b',
-// 'l' or 'r') gets the line of cells just past the grid put back into that space, as Box mode does and a saved puzzle keeps (#702).
+// 'l' or 'r') gets the line of cells just past the grid put back into that space, as Box mode does and a saved puzzle keeps.
 function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square', added = [] }) {
   document.getElementById('gridtype').value = gridtype
   UserSettings.gridtype = gridtype
@@ -62,8 +61,7 @@ export const readCells = async (page) => {
   try { return await page.evaluate(cellRectsInPage, canvas) } finally { await canvas.dispose() }
 }
 
-// Runs in the page: the Board card's visible area (its padding box, viewport px), and how far its body scrolls. Measured here from the
-// DOM, apart from the desk's own reading of the same box, so the check does not agree with the code by construction.
+// Measured from the DOM, apart from the desk's own reading of the same box, so the check does not agree with the code by construction.
 export function bodyViewInPage () {
   const body = document.querySelector('section[aria-label="Board"] .ui-body')
   const r = body.getBoundingClientRect()
@@ -72,7 +70,7 @@ export function bodyViewInPage () {
   return { left, top, right: left + body.clientWidth, bottom: top + body.clientHeight, scrollsX: body.scrollWidth - body.clientWidth, scrollsY: body.scrollHeight - body.clientHeight }
 }
 
-// The width of the gutter the labels sit in, at text scale 1 (desk.css `--ui-coordinates-gutter`). A label whose centre is nearer the card's edge
+// The gutter's width with the old look's 19 px labels, at text scale 1 (desk.css `--ui-coordinates-gutter`). A label whose centre is nearer the card's edge
 // than this lies under the other axis's labels, or is clipped by the card, so only the labels beyond it are checked against the card.
 export const GUTTER_PX = 30
 
@@ -80,7 +78,6 @@ export const GUTTER_PX = 30
 export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
 export const GUTTER_TINT = [228, 225, 216]
 
-// Runs in the page, given a screenshot as base64: its pixels, as [r, g, b].
 async function pixelsOfPngInPage (base64) {
   const image = new Image()
   image.src = `data:image/png;base64,${base64}`
@@ -108,21 +105,17 @@ function contrastOf (pixels) {
   return { ratio: Math.max(...pixels.map((pixel) => ratio(ground, pixel))), ground }
 }
 
-// Runs in the page: whether each label is visible, in document order.
 export const isShownInPage = () => [...document.querySelectorAll('.ui-grid-coordinate')].map((node) => getComputedStyle(node).visibility === 'visible')
 
-// Runs in the page: the gutter bands that show, by edge, and the coordinates layer's box. One evaluate, since a redraw replaces the
-// bands: a locator's evaluateAll queries and measures in two round trips, so a band replaced between them measures 0,0.
+// One evaluate, since a redraw replaces the bands: a locator's evaluateAll queries and measures in two round trips, so a band replaced between them measures 0,0.
 export const bandsInPage = () => {
   const box = (n) => { const r = n.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }
   const shown = [...document.querySelectorAll('.ui-gutter-band')].filter((n) => n.getClientRects().length)
   return { layer: box(document.querySelector('.ui-grid-coordinates')), bands: Object.fromEntries(shown.map((n) => [n.dataset.edge, box(n)])) }
 }
 
-// Whether `box` lies inside `view`, give or take `slack` px on each side.
 export const isInside = (box, view, slack = 0) => box.left >= view.left - slack && box.top >= view.top - slack && box.right <= view.right + slack && box.bottom <= view.bottom + slack
 
-// The visible labels that lie whole inside the Board card's visible area.
 export async function shownLabels (page) {
   const view = await page.evaluate(bodyViewInPage)
   const labels = await page.evaluate(labelsInPage)
@@ -130,7 +123,6 @@ export async function shownLabels (page) {
   return labels.filter((l, i) => shown[i] && isInside(l, view))
 }
 
-// The contrast of each of `wanted`, every label unless given, as drawn: a screenshot of its box.
 export async function drawnContrasts (page, wanted) {
   const labels = wanted ?? await page.evaluate(labelsInPage)
   const contrasts = []
@@ -141,13 +133,11 @@ export async function drawnContrasts (page, wanted) {
   return contrasts
 }
 
-// Turns the page to `theme` and waits until the desk shows it, and its colours have settled.
 export async function showTheme (page, theme) {
   await setTheme(page, theme)
   await animationsDone(page)
 }
 
-// Every label drawn on the open page reads at WCAG AA against what is drawn behind it, in both themes.
 export async function assertLabelsReadable (page) {
   for (const theme of ['light', 'dark']) {
     await showTheme(page, theme)
@@ -165,15 +155,12 @@ export async function zoomIn (page) {
   assert.ok(view.scrollsX > 100 && view.scrollsY > 100, `the zoomed board scrolls both ways (${view.scrollsX} x ${view.scrollsY})`)
 }
 
-// Runs in the page: how far the labels are slid to keep to the card's edges (desk.css reads these two variables).
 export const stickOffsetsInPage = () => {
   const style = document.querySelector('.ui-grid-coordinates').style
   return { x: style.getPropertyValue('--ui-stick-x'), y: style.getPropertyValue('--ui-stick-y') }
 }
 
-// Scrolls the Board card's body a third of the way along each axis and returns the slide the labels had when the scroll event ended. The
-// handler is added after the desk's own, so it runs second, before the next frame can redraw the labels (they are redrawn every frame
-// while the coordinates are on), which would hide a missing scroll listener.
+// The handler is added after the desk's own, so it runs second and reads the slide the desk's scroll listener made, before a queued change can redraw the labels.
 export const scrollThird = (page, read = stickOffsetsInPage) => page.evaluate((read) => new Promise((resolve) => {
   const body = document.querySelector('section[aria-label="Board"] .ui-body')
   // eslint-disable-next-line no-new-func -- runs a function's source in the page
@@ -216,8 +203,6 @@ export async function scrollBoard (page, fx, fy) {
   await afterChange(page)
 }
 
-// The bands the card's visible area calls for: one on each labelled edge the board is scrolled past, as deep as the gutter and as
-// long as the visible board.
 function expectedBands (view, layer, edges = EDGES) {
   const seen = { left: Math.max(view.left, layer.left), top: Math.max(view.top, layer.top), right: Math.min(view.right, layer.right), bottom: Math.min(view.bottom, layer.bottom) }
   const covers = { top: view.top > layer.top, left: view.left > layer.left, bottom: view.bottom < layer.bottom, right: view.right < layer.right }
@@ -238,8 +223,6 @@ export function assertBandsMatch ({ layer, bands }, view, message, edges) {
   }
 }
 
-// Scrolls on from the middle until a row of cells starts a few px under the card's top, so a cell there shows whole in the card
-// and the top band covers its upper part.
 export async function alignRowUnderTopBand (page) {
   await scrollBoard(page, 0.5, 0.5)
   const view = await page.evaluate(bodyViewInPage)
@@ -249,8 +232,7 @@ export async function alignRowUnderTopBand (page) {
   return page.evaluate(bodyViewInPage)
 }
 
-// A point on the top band over a cell, a point on that cell's column well below the band, a point on the band two columns on,
-// and the box of the cell under that last point, which a drag from `below` through `under` to `along` reaches only over the band.
+// A drag from `below` through `under` to `along` reaches `target` only over the top band.
 export async function acrossTopBand (page) {
   const view = await alignRowUnderTopBand(page)
   const { cells } = await readCells(page)
@@ -261,7 +243,6 @@ export async function acrossTopBand (page) {
   return { under, below: { x: under.x, y: view.top + 200 }, along, target: cellAt(along)[1] }
 }
 
-// What a press can change: the history, the cursor's cell, and the rows and columns of the selection or the last press.
 export const boardState = (page) => page.evaluate(() => JSON.stringify({ history: engine.getState().historyLength, cursor: engine.getFocusRect()?.cell, marked: engine.getMarkedAxes() }))
 
 export const scrollPlace = (page) => page.evaluate(() => { const body = document.querySelector('section[aria-label="Board"] .ui-body'); return [body.scrollLeft, body.scrollTop] })
@@ -351,7 +332,6 @@ const sorted = (set) => [...set].sort((a, b) => a - b)
 
 export const own = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side)
 
-// Every row and column Penpa+ draws is numbered, on the start side, beside or over its cells.
 export async function assertNumbersPenpasLines (page) {
   const { cells } = await readCells(page)
   const keys = Object.keys(cells).map((k) => k.split(',').map(Number))
@@ -372,7 +352,6 @@ export async function assertNumbersPenpasLines (page) {
   })
 }
 
-// Runs in the page: the board's box with its gutter, what the box shows of the canvas (its content box), and the whole canvas.
 export function boardBoxesInPage () {
   const box = document.getElementById('dvique')
   const style = getComputedStyle(box)
@@ -388,7 +367,6 @@ export const size = (box) => ({ width: box.right - box.left, height: box.bottom 
 
 export const isCropped = ({ shown, canvas }) => size(canvas).width - size(shown).width > 1
 
-// Every label is outside what the board paints: its box's content, which is the canvas on an uncropped board and the clipped canvas on a cropped one.
 export async function assertLabelsOffTheBoard (page, what) {
   const { shown } = await page.evaluate(boardBoxesInPage)
   for (const l of await page.evaluate(labelsInPage)) {
@@ -426,10 +404,9 @@ export const SELECT_TOOL = { mode: 'sudoku', submode: '1' }
 
 export const bandedInPage = () => [...document.querySelectorAll('.ui-grid-coordinate-selected')].map((n) => `${n.dataset.axis} ${n.textContent} ${n.dataset.side}`).sort()
 
-// The names a band on these columns and rows reads, on the sides drawn: every column of `columns` and every row of `rows`.
 export const labelNames = (columns, rows, sides = ['start', 'end']) => sides.flatMap((side) => [...[columns].flat().map((c) => `column ${c} ${side}`), ...[rows].flat().map((r) => `row ${r} ${side}`)]).sort()
 
-// Viewport point at the centre of the cell in column `column` and row `row` (1-based), from the labels' own centres.
+// 1-based.
 export async function cellPoint (page, column, row) {
   const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
   return { x: labels.find((l) => l.axis === 'column' && l.text === String(column)).cx, y: labels.find((l) => l.axis === 'row' && l.text === String(row)).cy }
@@ -440,14 +417,12 @@ export async function press (page, { x, y }) {
   await afterChange(page)
 }
 
-// What the band reads once it has settled on `expected`.
 export const bandedAs = (page, expected) => settle(() => page.evaluate(bandedInPage), expected)
 
 export const nameIn = () => document.querySelector('.ui-grid-corner-name')?.textContent ?? null
 
 export const named = (page, expected) => settleTo(() => page.evaluate(nameIn), expected, 'the corner name')
 
-// What the first start label and the board box draw now.
 export const readLook = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate[data-side="start"]')
   const style = getComputedStyle(label)
@@ -494,7 +469,6 @@ export async function openNineByNine (browser) {
   return opened
 }
 
-// Clicks the cell with the Sudoku tool, which selects it.
 export async function selectCell (page, column, row) {
   await useTool(page, SELECT_TOOL)
   const point = await cellPoint(page, column, row)

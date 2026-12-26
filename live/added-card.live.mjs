@@ -1,5 +1,3 @@
-// A card another script adds through `deskReady`'s `addCard` (#850): it docks, drags, folds, closes and keeps its place
-// like a built-in side card, and a saved layout naming it loads whole whether or not the script adds it again.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { ADDED_MIN_HEIGHT_PX, cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, steady } from './desk-layout.mjs'
@@ -17,7 +15,6 @@ let link
 const readDesk = (page) => steady(page, readDeskInPage, NAMES)
 const storedLayout = (page) => savedSetting(page, 'layout')
 
-// Adds the card and fills its body, as a script would.
 const addFilledCard = (page, options = ADDED) => page.evaluate((options) => window.deskReady.then((desk) => {
   desk.addCard(options).append('A line the script wrote.')
 }), options)
@@ -130,7 +127,6 @@ describe('a card added by another script', () => {
       return { height: node.offsetHeight, scrolls: body.scrollHeight > body.clientHeight, columnFits: column.scrollHeight <= column.clientHeight }
     })
     assert.deepEqual({ ...sizes, height: sizes.height >= ADDED_MIN_HEIGHT_PX }, { height: true, scrolls: true, columnFits: true }, JSON.stringify(sizes))
-    // The bar above it can take its room down to that least height.
     const bar = cardBar(page, 'Mouse')
     const [now, most] = await Promise.all(['aria-valuenow', 'aria-valuemax'].map((name) => bar.getAttribute(name)))
     assert.equal(Number(most) - Number(now), sizes.height - ADDED_MIN_HEIGHT_PX)

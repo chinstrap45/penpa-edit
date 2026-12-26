@@ -1,4 +1,3 @@
-// A tool the table does not know falls back to the engine's name. The Mouse rows are `research/mouse-card-wording-2026-11.md`, each checked by performing its gesture.
 (function () {
   'use strict'
 
@@ -15,7 +14,7 @@
     ['move', 'Moving things']
   ]
 
-  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description]. The plain name is a search term, a chip's tooltip (followed by the full name on a shortened or cut chip) and the first name of the tree's row, with `chipLabel` after it in parentheses.
+  // 'mode/sub-mode' (a mode with none: 'mode/'; a Composite's sub-mode is its id, 'combi/akari') -> [group, plain name, description].
   const TOOL_WORDING = {
     'surface/': ['shade', 'Shade cells', 'Click paints the chosen colour, right the second colour; drag paints many.'],
     'multicolor/': ['shade', 'Colour selected cells', 'Select cells, then type a digit or pick a colour.'],
@@ -83,7 +82,6 @@
     return { mode, submode: submode === '' ? null : submode, style: null }
   }
   const findTool = (tools, like) => tools.find((t) => toolKey(t) === toolKey(like))
-  // The tool's identity and style, copied; a tool that carries no style reads `null`.
   const toolRef = ({ mode, submode, style }) => ({ mode, submode, style: style ?? null })
   // The argument `engine.setTool` takes for a ref: a null style is left out, so the tool keeps the style it has.
   const toolCall = ({ mode, submode, style }) => ({ mode, submode, ...(style == null ? {} : { style }) })
@@ -164,23 +162,19 @@
     return { group, trail: [tool.modeName], label, plainName, description, rank: 0 }
   }
 
-  // A search first matches each typed word as typed, case aside. Only when that finds nothing does it match loosely, ignoring
-  // spaces and punctuation, so "linex" finds Penpa+'s "Line x" and "Helper (x)" is not widened to every "x". Each field is
-  // squashed alone and the fields are joined by a space, which a squashed word never holds, so a loose word cannot match
-  // across two fields. A word of only symbols ("×") squashes to nothing and stays as typed.
+  // Loose matching ignores spaces and punctuation, and runs only when the exact one finds nothing: "linex" finds Penpa+'s "Line x", yet
+  // "Helper (x)" is not widened to every "x". Fields are squashed alone and joined by a space, so a loose word cannot match across two.
+  // A word of only symbols ("×") squashes to nothing and stays as typed.
   const squash = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   const looseText = (fields) => fields.map(squash).join(' ')
-  // "center" is the American spelling of the "centre" the labels use.
   const searchWords = (text) => text.trim().toLowerCase().replace(/center/g, 'centre').split(/\s+/).filter(Boolean)
   const looseWords = (text) => searchWords(text).map((word) => squash(word) || word)
   const matchesSearch = (haystack, words) => words.every((word) => haystack.includes(word))
 
-  // Left click, Right click, Drag, Digit and extra rows as [gesture, effect], for each tool. The words are
-  // `research/mouse-card-wording-2026-11.md`, every row checked on the board; a click that cycles reads `A → B → clear`.
-  // An effect says what appears on the board; the dot token in one is drawn in the second colour (`SECOND_COLOUR_DOT`).
+  // The words are `research/mouse-card-wording-2026-11.md`, every row checked on the board. An effect says what appears on the board; a
+  // click that cycles reads `A → B → clear`.
   const CYCLE_END = 'clear'
   const clearing = (noun) => `starting on ${noun}: clear it`
-  // A row's third part: its gesture works on a grid of square cells alone, so no other grid's card has the row.
   const SQUARE_ONLY = { squareOnly: true }
   const REMOVE_DRAG = ['Ctrl/Shift+drag', 'from a selected cell: those cells leave the selection']
   const selectRows = (what, double) => [
@@ -398,7 +392,7 @@
     'move/3': move('a shape')
   }
 
-  // The two row sets of the Shape tools. Which one a shape gets is the tool's `onOff`, Penpa+'s `onoff_symbolmode_list`.
+  // Which set a shape gets is the tool's `onOff`, Penpa+'s `onoff_symbolmode_list`.
   const SHAPE_ROWS = {
     variants: {
       left: `the shape's first variant → ${CYCLE_END}; on another variant: the first variant`,
@@ -464,7 +458,6 @@
     angleloop: 'Angle loop'
   }
 
-  // What a shape's name leaves out, for its description and so for the search.
   const SHAPE_NOTES = Object.fromEntries(['B', 'G', 'W'].map((colour) => [`arrow_N_${colour}`, 'Notched arrow']))
 
   const submodeLabel = (tool) => (tool.mode === 'symbol' && SHAPE_NAMES[tool.submode]) || tool.submodeName
@@ -483,7 +476,6 @@
   // The one name a Recent chip may shorten, when the full name does not fit it (Chris, 2026-12-02; never Pinned, 2026-12-04).
   const SHORT_NAMES = { 'number/7': 'Candidates' }
 
-  // A two-part name's `mode` is drawn smaller and muted beside its `name`; a one-part name has no mode.
   function nameParts (tool) {
     const short = SHORT_NAMES[toolKey(tool)]
     if (!tool.submodeName) {
@@ -505,8 +497,7 @@
     return plainName ? { title: plainName } : {}
   }
 
-  // The full name follows the plain name on a chip that no longer shows it (`hidden`: shortened or cut), and always on a
-  // tool with a short name, whose plain name reads like it.
+  // `hidden`: the chip is shortened or cut. A tool with a short name always gets the full name, since its plain name reads like it.
   function chipTooltip (tool, hidden) {
     const plainName = tooltipAttrs(tool).title
     const label = chipLabel(tool)

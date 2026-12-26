@@ -1,4 +1,3 @@
-// The top bar of `solve.html`: undo, redo, trial mode, Restart, Pause, the timer, and the theme it applies.
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
@@ -172,7 +171,7 @@ describe('Pause', () => {
     t.after(() => context.close())
     await button(page, 'Pause').click()
     await page.getByRole('region', { name: 'Paused' }).waitFor()
-    await button(page, 'Resume').first().click() // the top bar's; the cover has one too
+    await button(page, 'Resume').first().click()
     await page.getByRole('region', { name: 'Paused' }).waitFor({ state: 'hidden' })
     assert.equal((await timer(page)).paused, false)
   })
@@ -498,7 +497,7 @@ describe('Trial', () => {
     await press(page, 'Try')
     await button(page, 'Pause').click()
     for (const name of names) await assertDisabled(page, name, true, `${name} while paused`)
-    await button(page, 'Resume').first().click() // the top bar's; the cover has one too
+    await button(page, 'Resume').first().click()
     for (const name of names) await assertDisabled(page, name, false, `${name} after Resume`)
   })
 
@@ -551,7 +550,6 @@ describe('Trial', () => {
   })
 })
 
-// The bar's controls in DOM order, each by its accessible text, a divider as '|'.
 const barOrder = () => [...document.querySelector('.ui-bar').children]
   .filter((node) => !node.matches('.ui-heading, .ui-spacer'))
   .map((node) => {
@@ -579,7 +577,6 @@ async function openDeepTrial (options) {
 
 const DEEP_TRIAL_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'Restart', 'Penpa+', 'Copy replay link', 'Set a puzzle', 'Cards', 'Board coordinates', 'Board coordinates options', 'Help', 'Settings']
 
-// A bar button's drawn parts, each colour as the RGBA bytes it paints.
 function barButtonLookInPage (node) {
   const { parse } = window.__helpers()
   const base = node.shadowRoot.querySelector('[part~="base"]')
@@ -587,7 +584,7 @@ function barButtonLookInPage (node) {
   return { fill: parse(style.backgroundColor), edge: parse(style.borderTopColor)[3], ink: parse(style.color) }
 }
 
-// desk.css's --ui-bar-lift, as the ticket gives it.
+// desk.css's --ui-bar-lift.
 const BAR_LIFT = 'oklch(1 0 0 / .1)'
 
 const paintOf = (page, css) => page.evaluate((c) => window.__helpers().parse(c), css)
@@ -883,7 +880,7 @@ describe('the top bar and the card headers on a big screen', () => {
     })
   }
 
-  // What a card's body shows of its buttons, fields and pin icons (#745): Pinned's "Save pins…" and the pin beside Mode's search
+  // What a card's body shows of its buttons, fields and pin icons: Pinned's "Save pins…" and the pin beside Mode's search
   // were left at their 1x size. Both states of the preset row are measured: Save pins… shown, then the name row it opens.
   const bodyControlSizes = async (page) => {
     const before = await shownBodyControls(page)

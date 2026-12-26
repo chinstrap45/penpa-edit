@@ -31,7 +31,7 @@ const git = (root, args, input) => {
   return out.stdout
 }
 
-// Every file git tracks or would add (an untracked one counts: the seam runs before the commit) that `.gitattributes` gives `merge=ours`, asked of git itself so no pattern is read twice.
+// Tracked and untracked files (the seam runs before the commit) that `.gitattributes` gives `merge=ours`, asked of git itself so no pattern is read twice.
 export function ownedFiles (root) {
   const tracked = git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']).split('\0').filter(Boolean)
   const attrs = git(root, ['check-attr', '-z', '--stdin', 'merge'], tracked.join('\0') + '\0').split('\0')

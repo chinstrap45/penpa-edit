@@ -1,7 +1,3 @@
-// Pin presets of `solve.html`: the Pinned card's "Pin presets" combobox loads a built-in set (for one genre, or the genres
-// its name lists, filed by genre group) or one the solver saved, replacing the puzzle's pins. Typing filters the list; a star files a preset under Favourites;
-// a saved set can be deleted, with an undo; a load, a same-name save and an unpin can be undone. Saved sets and stars are kept in localStorage and offered on every puzzle. The UI is
-// found by role and accessible name; the pins are read by walking them with Tab and by `engine.getTool()`.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { addContrastHelpers, allTabs, animationsDone, computedColour, currentTool, newBoardSolveLink, openSolvePage, setTheme, useBrowser, waitForDesk, WCAG_AA_TEXT, savedSetting, saveSetting, setTool } from './page.mjs'
@@ -48,8 +44,6 @@ const seedSavedPresets = async (page, presets) => {
 
 const chipCount = (page) => pinChips(page).getByRole('button', { name: /^Unpin / }).count()
 
-// A pick hands the keyboard back to the puzzle: focus is off the Pinned card, the preset's pins are loaded, and Tab lands on
-// one of them without the focus returning to the card.
 const focusInPinnedCard = (page) => page.evaluate(() => document.activeElement?.closest('.ui-card-pins') !== null)
 const assertTabCyclesPins = async (page, keys) => {
   await settleTo(() => focusInPinnedCard(page), false, 'focus left the Pinned card')
@@ -58,7 +52,7 @@ const assertTabCyclesPins = async (page, keys) => {
   assert.equal(await focusInPinnedCard(page), false, 'focus is still off the Pinned card after Tab')
 }
 
-// Chris's list of 2026-12-02 (#613), in the order the preset list shows it.
+// Chris's list of 2026-12-02, in the order the preset list shows it.
 const SUDOKU = 'Sudoku, Kakuro, Skyscrapers'
 const SUDOKU_LINES = 'Sudoku with lines and marks'
 const PATHS = 'Masyu, Anglers, Hotaru beam, Pencils, Paths with walls'
@@ -393,7 +387,6 @@ describe('the save form', () => {
     assert.equal(await focusInPinnedCard(page), false, 'the focus left the card')
   })
 
-  // The preset field's text grows with the desk's size, and the row and the form that takes its place grow with it.
   it('holds the preset field, and a name form as tall, on a large desk', async (t) => {
     const large = await openSolvePage(browser(), await link(['Line Normal']), { contextOptions: { viewport: { width: 2400, height: 1350 } } })
     t.after(() => large.context.close())

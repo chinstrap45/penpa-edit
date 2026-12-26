@@ -1,12 +1,11 @@
-// The recorder: with `?record=1` in the page's query, writes the solver's inputs as the steps of a recording
-// (GLOSSARY.md) and offers them as a download, with the engine state they reached as its final board. Without the
-// flag it does nothing. The format is `live/replay.mjs`'s, and so is the check that a replay reaches that board: a
-// recording whose board did not start from its link (saved progress, saved settings, a second board) or that holds an
-// input the recorder does not see (a script's write to `pu`) fails it.
-// The engine fields canonical state (`live/canonical-state.mjs`) is written from, as plain JSON data, so a state read
-// from a live page and one read back from a recording file are the same. The timer and the progress kept in storage
-// under `md5(pu.url)` are never read. Global, so the live tests read the page with the same function.
-// A setter's page (any mode but Solve) adds the Problem layer and the cells of the grid, which Box changes.
+// The recorder: with `?record=1` in the page's query, writes the solver's inputs as the steps of a recording (GLOSSARY.md) and
+// offers them as a download, with the engine state they reached as its final board. The format and the replay check are
+// `live/replay.mjs`'s: a recording whose board did not start from its link (saved progress, saved settings, a second board) or
+// that holds an input the recorder does not see (a script's write to `pu`) fails it.
+// readEngineState gives the engine fields canonical state (`live/canonical-state.mjs`) is written from, as plain JSON data, so
+// a state read from a live page and one read back from a recording file are the same. The timer and stored progress are
+// never read. Global, so the live tests read the page with the same function. A setter's page (any mode but Solve) adds
+// the Problem layer and the cells of the grid, which Box changes.
 function readEngineState () {
   const plain = (board) => Object.fromEntries(Object.entries(pu[board]).map(([k, v]) => [k, v instanceof Stack ? v.__a : v]))
   const editMode = pu.mode[pu.mode.qa].edit_mode
@@ -62,8 +61,7 @@ function readEngineState () {
     return mode === 'number' ? { kind: 'mode', ...layer, mode, submode, style, orientation } : { kind: 'mode', ...layer, mode, submode, style }
   }
 
-  // The hook (tool_calls.js) reports an outermost call, so a call the engine makes from inside another is not a step of its own, and
-  // Penpa+'s own replay (`undo(true)`) is not reported. Only a call on the `pu` an input event has reached is a step.
+  // Only a call on the `pu` an input event has reached is a step; the hook (tool_calls.js) reports outermost calls only and no replay.
   PuzzleCalls.subscribe({
     before (call) {
       if (call.puzzle !== hookedPu) return
@@ -84,7 +82,6 @@ function readEngineState () {
     }
   })
 
-  // The recorder follows the `pu` the first input event finds, and a new one at the next input after a load.
   function hook () {
     if (typeof pu === 'undefined' || !pu || pu === hookedPu) return
     hookedPu = pu

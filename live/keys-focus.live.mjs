@@ -1,7 +1,3 @@
-// Where the keyboard goes on `solve.html`: Tab steps pins only from the board, a dialog keeps Tab and every key to itself,
-// a mouse click on a bar or card-head button hands focus back to the board, and Escape in the pin-name field clears it.
-// Real key presses and clicks; focus is read as the page's `document.activeElement` (a Web Awesome control is its host element),
-// the board by what Penpa+ would save.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { board, currentTool, newBoardSolveLink, NURIKABE_IMPORT, openSolvePage, solveLinkOfImport, setTool, useBrowser, openSettings } from './page.mjs'
@@ -112,12 +108,11 @@ describe('with Settings open', () => {
     const { page } = opened
     const before = await boardAndTool(page)
     for (let i = 0; i < TABS_PAST_THE_DIALOG; i++) await page.keyboard.press('Tab')
-    // Each Tab queued a timeout that returns focus to the dialog; one still queued would refocus it after the next test blurs it.
-    // The 150 ms timer always runs after those zero-delay ones, whatever the box's load: the wait is an ordering barrier, not a duration.
+    // Each Tab queued a zero-delay timeout that refocuses the dialog, and one left over would refocus it after the next test blurs it. The 150 ms
+    // timer always runs after them: an ordering barrier, not a duration.
     await afterTimeouts(page)
     await settleTo(() => focusIsInDialog(page), true, 'focus is still in the dialog')
     await page.keyboard.press('5')
-    // X picks the second pin: the tool changes if the key leaks.
     await page.keyboard.press('x')
     assert.equal(await boardAndTool(page), before)
   })

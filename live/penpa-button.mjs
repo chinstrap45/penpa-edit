@@ -1,8 +1,6 @@
-// The link the solve page's Penpa+ button sends to upstream's site.
 import { openSolvePage, shadeInPage, typeDigitInPage, UPSTREAM_PAGE } from './page.mjs'
 
-// Opens `link` on the solve page, enters `digit` in cell `digitCell` and shades `shadedCell`, presses the Penpa+ button, and returns the
-// `#` part of the address it went to (the network is stubbed, so upstream's page is not loaded).
+// The `#` part of the address the Penpa+ button goes to after the entries; the network is stubbed, so upstream's page is not loaded.
 export async function linkOfPenpaButton (browser, link, { digitCell, digit, shadedCell }) {
   const { context, page } = await openSolvePage(browser, link, { served: true })
   try {

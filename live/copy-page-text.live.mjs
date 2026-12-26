@@ -1,4 +1,3 @@
-// Ctrl+C and Ctrl+X on `solve.html` while page text is selected: the browser copies the text, and the board's cells are left alone.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser } from './page.mjs'

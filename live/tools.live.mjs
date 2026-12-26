@@ -1,7 +1,3 @@
-// The tool catalog and the Mode and Mouse cards of `solve.html`: the engine lists every tool a link offers and
-// applies a whole one, the Mode card's tree picks any of them, and the Mouse card and the board's title bar say what
-// the current one does. The UI is found by role and accessible name or test id, the board by what Penpa+ would save
-// (`readEngineState`, defined by recorder.js).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { after, before, describe, it } from 'node:test'
@@ -23,7 +19,6 @@ const shaded = (page) => page.evaluate(() => Object.fromEntries(Object.entries(r
 
 const tools = (page) => page.evaluate(() => engine.listTools())
 
-// Each tool whose `onOff` or `drawsOnEdges` differs from what the page's own Penpa+ lists say for its grid.
 const toolFactsDifferingFromPenpa = () => {
   const state = pu.mode[pu.mode.qa]
   const saved = { edit: state.edit_mode, draw: UserSettings._draw_edges }

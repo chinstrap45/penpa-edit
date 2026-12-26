@@ -1,6 +1,4 @@
-// A killer cage's solve-history keys do not depend on the board's cell size. The keys are point pairs; on a
-// triangular or uniform grid their order came from a sort of pixel distances in `fix_points` (class_p.js), whose
-// rounding differs at each cell size.
+// On a triangular or uniform grid `fix_points` (class_p.js) sorts edges by pixel distances, whose rounding differs at each cell size.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
@@ -13,9 +11,7 @@ const browser = useBrowser()
 // Penpa+'s default cell size, which every recording was made at, and the largest its size setter takes.
 const SIZES = [RECORDED_CELL_PX, 90]
 
-// The cage recordings on a triangular and a uniform grid, and a square grid's. A square grid never calls `fix_points`,
-// so its leg checks only that the comparison passes where the order never moved; that square keys are unchanged is
-// shown by its engine replay against its expected file.
+// A square grid never calls `fix_points`: its leg checks only that the comparison passes where the order never moved.
 const RECORDINGS = ['grid/tri-cage', 'grid/uniform-cage', 'stamp/cage-killer']
 
 function setSizeInPage (px) {

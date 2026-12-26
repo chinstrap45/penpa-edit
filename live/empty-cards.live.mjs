@@ -1,5 +1,3 @@
-// What a link leaves empty is hidden on `solve.html`: the title, the Rules card of a link with no rules and the Recent
-// card with no tool to switch to yet, or no chips. Hidden is not closed: nothing the solver stored is written. Cards are read through their boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, newBoardSolveLink, openCardsMenu, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'

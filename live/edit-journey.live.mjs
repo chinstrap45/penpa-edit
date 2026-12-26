@@ -1,7 +1,3 @@
-// One setter's whole path through the Setter page, end to end (spec #723's closing check). An edit link opened on index.html and on
-// solve.html lands on edit.html; givens go on the Problem layer and the answer on the Solution layer; the Answer check card, on the desk,
-// ticks the drawn layer; Share's Test solve opens solve.html with the answer check, unsolved until the answer is entered; edit.html with no link brings the
-// puzzle back, and Saved puzzles lists it by its title.
 // Blind to: phones and tablets; a real desktop browser (this is headless Chromium over file://); the redirect userscript; and the
 // links opening on upstream's site. The spec's other stories are each held by their slice's own edit-*.live.mjs file.
 import assert from 'node:assert/strict'

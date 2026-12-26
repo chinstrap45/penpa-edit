@@ -1,9 +1,6 @@
-// One snapshot of the solve page, what the UI fuzz's crash signals and rules (`rules.mjs`) read after every action:
-// the window, each card's place, rectangle, heading and background, each side column's box and scroll, the Board label and the name of the engine's tool, the Board
-// card's scroll, the pins, Recent, Pinned's undo line, the theme, the dialogs, the undo state and the board, and the page's
-// errors so far. `rules.mjs` says what each field holds. Not a check itself.
+// One snapshot of the solve page, what the UI fuzz's crash signals and rules (`rules.mjs`) read after every action. `rules.mjs` says what each
+// field holds. Not a check itself.
 
-// Runs in the page.
 function pageStateInPage () {
   const rect = (node) => {
     const { x, y, width, height } = node.getBoundingClientRect()

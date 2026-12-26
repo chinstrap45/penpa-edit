@@ -1,5 +1,3 @@
-// The Setter page's Load dialog (#730, spec #723): a Penpa+ edit link and a puzz.link link each open as a new Saved puzzles entry, with the
-// puzzle Penpa+'s own page loads from them; a link that cannot be read shows a message and leaves the open puzzle. Driven by clicks.
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { NURIKABE_IMPORT, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, footerButton, chooseSetterItem } from './page.mjs'
@@ -9,10 +7,8 @@ import { editLinkOfNewBoard, NO_M_LINK, savedIndexOf as indexOf, shadingInPage }
 
 const browser = useBrowser()
 
-// An edit link for a board of `size` with one given in its first cell.
 const editLinkWithGiven = (size) => editLinkOfNewBoard(browser(), { columns: size, given: '7' })
 
-// The puzzle `index.html` has after Load URL takes `link`: what Penpa+ loads from it.
 const penpaPuzzleOf = (link) => withPage(browser(), '', async (page) => {
   await page.evaluate((l) => import_url(l), link)
   return page.evaluate(puzzleInPage)
@@ -58,7 +54,7 @@ describe('the Setter page\'s Load dialog', () => {
     assert.equal(new Set(stored.map((entry) => entry.id)).size, 2, 'the puzzle open before stays as its own entry')
   })
 
-  // Penpa+ opens a link with no `m` in Edit mode too (loadver1 in general.js); its own Load URL cannot read one, so the board is checked against the link's.
+  // Penpa+ opens a link with no `m` in Edit mode (loadver1 in general.js), but its Load URL cannot read one, so the board is checked against the link's.
   it('opens a Penpa+ link with no m as a new entry, in Edit mode', async () => {
     await submitLink(page, `https://chinstrap45.github.io/penpa-edit/edit.html${NO_M_LINK}`)
     await page.waitForEvent('load')

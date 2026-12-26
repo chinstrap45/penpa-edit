@@ -55,7 +55,6 @@ describe('the solved flag of a number answer check', () => {
     await page.evaluate(() => { pu.user_tags = ['classic'] })
     await page.evaluate(typeDigitInPage, { index: ANSWER_CELL, digit: '2' })
     await settleTo(() => page.evaluate(() => pu.sol_flag), 1, 'the board is solved (the premise)')
-    // The given 1 shares row 0 with this cell.
     await page.evaluate(typeDigitInPage, { index: SAME_ROW_CELL, digit: '1' })
     assert.notEqual(await page.evaluate(() => pu.conflict_cells.length), 0, 'the move makes a conflict (the premise)')
     assert.equal(await page.evaluate(() => pu.sol_flag), 0)

@@ -1,5 +1,3 @@
-// A Pinned chip's name on `solve.html`: the mode word a small line above it, never cut or shortened at any card width, and a
-// chip height that one row of two-line names does not change.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CARDS, overlappingCards, readDeskInPage, RIGHT_COLUMN_MIN_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
@@ -12,13 +10,12 @@ const browser = useBrowser()
 
 const SIZES = [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }, { width: 2560, height: 1440 }]
 const LAPTOP = SIZES[1]
-// desk.js's text scale at the laptop, and at a window big enough for the greatest.
 const TEXT_SCALES = [[LAPTOP, 1], [{ width: 3840, height: 2160 }, TEXT_SCALE_MAX]]
 // desk.css's least height of a chip, its two 1px borders outside it.
 const CHIP_MIN_HEIGHT_PX = 40
 const CHIP_BORDERS_PX = 2
-// The words a chip breaks inside (Chris, 2026-12-06, #716), at a soft hyphen that pins.js put in them, shown here as a bar: a word
-// wider than the chip's 120px least width, at the default card and at the least one.
+// The words a chip breaks inside (Chris, 2026-12-06), at a soft hyphen pins.js put in them, shown here as a bar: a word wider than the chip's
+// 120px least width.
 const BROKEN_AT_DEFAULT = SIZES.map((size) => [size, []])
 const BROKEN_AT_LEAST_WIDTH = [[LAPTOP, ['Double|Mines', 'Mine|sweeper'], false], [SIZES[2], [], true], [SIZES[3], [], true]]
 const tool = (mode, submode = null) => ({ mode, submode, style: null })
@@ -47,8 +44,6 @@ const pin = async (page, tools) => {
   await settleTo(() => pinChips(page).count(), tools.length)
 }
 
-// Each Pinned chip as drawn: what of its name is outside it, how many lines the name itself takes under the mode word, the
-// words broken across lines, and the boxes of its parts.
 const readChipsInPage = () => [...document.querySelectorAll('section[aria-label="Pinned"] .ui-chip')].map((chip) => {
   const main = chip.querySelector('.ui-chip-main')
   const label = main.querySelector('.ui-chip-label')
@@ -104,7 +99,6 @@ const readChipsInPage = () => [...document.querySelectorAll('section[aria-label=
 
 const readChips = (page) => page.evaluate(readChipsInPage)
 
-// Every listed tool pinned in turn, four at a time, each chip read as drawn.
 const readEveryTool = async (page) => {
   const count = await page.evaluate(() => engine.listTools().length)
   const chips = []
@@ -117,7 +111,6 @@ const readEveryTool = async (page) => {
   return chips
 }
 
-// A soft hyphen is shown as a bar, where the word may break.
 const splitWords = (chips) => [...new Set(chips.flatMap((c) => c.split.map((word) => word.replaceAll('\u00AD', '|'))))].sort()
 
 describe('every tool pinned in turn in a fresh layout', () => {

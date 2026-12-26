@@ -12,7 +12,6 @@ const MODULE = fileURLToPath(new URL('../live/upstream-docs.mjs', import.meta.ur
 const ROOT = mkdtempSync(join(tmpdir(), 'upstream-docs-'))
 after(() => rmSync(ROOT, { recursive: true, force: true }))
 
-// The message `unpackUpstreamDocs` throws when run in `cwd`.
 function failureIn (cwd) {
   const script = `import(${JSON.stringify(MODULE)}).then((m) => { try { m.unpackUpstreamDocs() } catch (e) { console.log(e.message); return }; console.log('no throw') })`
   const { stdout, status } = spawnSync(process.execPath, ['-e', script], {

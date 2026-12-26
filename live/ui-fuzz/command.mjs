@@ -1,6 +1,5 @@
-// The UI fuzz's command line: `npm run fuzz:ui -- [--seed <n>] [--minutes <m>] [--puzzle <name>] [--max-steps <n>]
-// [--path <printed path>] [--focus <area> ...]`, read. The verdict lines a run prints are in `verdict.mjs`, which imports
-// no package, so the nightly's did-not-run step can load it before `npm ci`. Not a check itself.
+// Reads the UI fuzz's command line (usage at the top of `run.mjs`). The verdict lines a run prints are in `verdict.mjs`, which imports no
+// package, so the nightly's did-not-run step can load it before `npm ci`. Not a check itself.
 import { parseArgs } from 'node:util'
 import { AREAS } from './actions.mjs'
 

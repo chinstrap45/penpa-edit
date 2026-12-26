@@ -23,7 +23,6 @@ const versionOf = (text) => text.match(VERSION_LINE)[1]
 // Tampermonkey updates an installed copy only on a version rise, so a header change (a new @match) needs one as much as the code.
 const withoutVersion = (text) => text.replace(VERSION_LINE, '')
 
-// True when dotted version `a` is greater than `b`, compared number by number.
 function isGreater (a, b) {
   const [left, right] = [a, b].map((version) => version.split('.').map(Number))
   for (let i = 0; i < Math.max(left.length, right.length); i++) {
@@ -33,7 +32,6 @@ function isGreater (a, b) {
   return false
 }
 
-// Throws when `head` differs from `base` other than in its @version line, and its @version is not above `base`'s.
 function assertVersionBumped (base, head) {
   if (withoutVersion(base) === withoutVersion(head)) return
   assert.ok(isGreater(versionOf(head), versionOf(base)), `the script changed but @version stays ${versionOf(head)} (dev: ${versionOf(base)})`)
@@ -61,7 +59,7 @@ describe('the Redirect script', () => {
     assertVersionBumped(onDev, readFileSync(REDIRECT_SCRIPT, 'utf8'))
   })
 
-  // A manager tells scripts apart by @namespace plus @name, so a new name would install a second copy beside the old one (#643).
+  // A manager tells scripts apart by @namespace plus @name, so a new name would install a second copy beside the old one.
   it('keeps the @name and @namespace an installed copy is known by', () => {
     const { name, namespace } = headerOf()
     assert.equal(name, 'Penpa+ to ChinStrap')

@@ -7,7 +7,7 @@ import { settleTo } from './settle.mjs'
 const browser = useBrowser()
 
 const IMG_ALERT = '<img src=x onerror=alert("link-script")>'
-// How long a dialog from that payload's `onerror`, which fires after the image fails to load, is waited for.
+// `onerror` fires only after the image fails to load.
 const NO_DIALOG_MS = 500
 
 async function makeLink (build, arg) {
@@ -50,7 +50,7 @@ for (const { name, editMode, id } of SUB_MODES) {
       const read = () => page.evaluate((id) => document.getElementById(id).textContent, id)
       await settleTo(read, IMG_ALERT)
       assert.deepEqual(await onAttributes(page, id), [])
-      // A "nothing happened in N ms" check (CODING_STANDARDS.md rule 4): no dialog can be awaited when none fires.
+      // A "nothing happened in N ms" check: no dialog can be awaited when none fires.
       await sleep(NO_DIALOG_MS)
       assert.deepEqual(dialogs, [])
     })
@@ -85,8 +85,7 @@ describe('a contest link whose Source breaks out of the link quote', () => {
   })
 })
 
-// Each Source and the `href` it gets in a solve link's Source link and in a contest note: only an http(s) address,
-// or one that resolves to the page's own scheme, is linked.
+// Only an http(s) address, or one that resolves to the page's own scheme, is linked.
 const SOURCES = [
   { source: 'javascript:alert("link-script")', href: null },
   { source: 'https://example.com/puzzle?id=1', href: 'https://example.com/puzzle?id=1' },

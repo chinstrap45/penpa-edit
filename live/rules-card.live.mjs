@@ -1,5 +1,3 @@
-// The Rules card of `solve.html`: one block per line, list items that hang, long strings and URLs that wrap, URLs
-// as links that open in a new tab, rules text that stays text, and no card when the link has no rules.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { loadLink, newBoardSolveLink, openSolvePage, useBrowser } from './page.mjs'

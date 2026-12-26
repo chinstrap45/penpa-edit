@@ -1,4 +1,3 @@
-// A puzz.link import that fails (audit C10): the previous board stays, an error shows, and no clue is NaN or null.
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
 import { settleTo } from './settle.mjs'

@@ -1,6 +1,3 @@
-// The calls that pick a mode's sub-mode and style take them as values, and the engine reads the choice from its own
-// state: each of `MODE_PLANTS` (`live/plants.mjs`) turns its scenario here red.
-// These run on index.html, where Penpa+'s own handlers get every key; `mode-values-engine.live.mjs` has the Engine API's.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { MODE_PLANTS, plantSetup } from './plants.mjs'
@@ -8,7 +5,6 @@ import { openPenpa, takePageErrors, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
-// Runs in the page: the current layer's `[sub-mode, style]` of `mode`, the tool in use, and whether each button of `ids` is pressed.
 const readInPage = ({ mode, ids }) => ({
   tool: pu.mode[pu.mode.qa].edit_mode,
   values: pu.mode[pu.mode.qa][mode].slice(0, 2),

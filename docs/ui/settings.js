@@ -1,4 +1,4 @@
-// The Settings dialog. The Bridge keeps conflict detection off for this puzzle only, per puzzle. Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
+// Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
@@ -44,7 +44,6 @@
     ['reload_button', 'Ask before leaving the page']
   ]
   const SHORTCUTS_ROW = ['shortcuts_enabled', 'Z, X, C, V, B and N shortcuts']
-  // The Setter page's own section.
   const SETTER_ROWS = [['mousemiddle_button', 'Middle mouse button', [[1, 'Does nothing'], [2, 'Switches Problem / Solution']]]]
 
   const PENPA_URL = 'https://github.com/swaroopg92/penpa-edit'
@@ -58,11 +57,9 @@
 
   const newTabLink = (href, text) => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, [text])
 
-  // The Settings file (#845): the store's `{ version, settings }` and a field naming it.
+  // Fixed, never `Identity.appOwner`: a file already saved must still import if the page's name changes.
   const FILE_TAG = 'Penpa (chinstrap45 fork) settings'
 
-  // Fixed, never `Identity.appOwner`: a file already saved must still import if the page's name changes.
-  // The store a Settings file holds, brought up to this version's; an Error whose message says why when it is not one.
   function readSettingsFile (text) {
     let file
     try {
@@ -97,7 +94,6 @@
     const panels = sections.map(([title, children], i) => el('div', { role: 'tabpanel', id: `ui-set-panel-${i}`, 'aria-labelledby': `ui-set-tab-${i}`, 'data-tab-panel': title.toLowerCase() }, children))
     const rail = el('div', { class: 'ui-set-rail', role: 'tablist', 'aria-label': 'Sections', 'aria-orientation': 'vertical' }, tabs)
     const pane = el('div', { class: 'ui-set-pane' }, panels)
-    // A section that is not there is a caller's mistake, never a quiet move to another tab.
     function indexOfSection (title) {
       const index = sections.findIndex(([name]) => name === title)
       if (index < 0) {
@@ -177,7 +173,6 @@
 
     const clearRow = el('div', { class: 'ui-setting ui-setting-buttons' }, [clear, cleared])
 
-    // The Setter page's section: its own settings, and Penpa+'s "Clear cookies" for the saved ones.
     function setterSection () {
       const note = el('span', { class: 'ui-settings-note', role: 'status' })
       const button = el('wa-button', { size: 's', variant: 'danger', appearance: 'outlined' }, ['Clear saved settings'])
@@ -213,8 +208,7 @@
       BRIGHTNESS_CHOICES.map((percent) => el('wa-option', { value: String(percent) }, [`${percent}%`])))
     brightness.addEventListener('change', () => setBrightness(Number(brightness.value)))
 
-    // The board's display options, one switch each, saved as it changes. An option `under` another is a sub-setting of it,
-    // hidden, not disabled, while that one is off: a switch that cannot be used has nothing to offer.
+    // An option `under` another is hidden, not disabled, while that one is off.
     const ALL_BOARD_OPTIONS = [
       { name: 'coordinates', label: 'Show board coordinates' },
       { name: 'innerGridOnly', label: 'Number the inner grid only', under: 'coordinates' },
@@ -239,7 +233,6 @@
       SIZE_CHOICES.map((px) => el('wa-option', { value: String(px) }, [`${px} px`])))
     sizeSelect.addEventListener('change', () => setLook('size', Number(sizeSelect.value)))
 
-    // A colour field says which of its states is in force: unset, a colour, or (the ink only) the page's text colour.
     const colourField = (label, lookName) => {
       const picker = el('input', { type: 'color', 'aria-label': label })
       const state = el('span', { class: 'ui-colour-state' })
@@ -359,7 +352,6 @@
       ['About', [about, contact]]])
     const dialog = el('wa-dialog', { class: 'ui-settings', label: 'Settings', 'data-dialog': 'settings' }, [sections.node])
     // Done before the dialog opens, not on its `wa-show`, which can come after the visitor's first click.
-    // On the section named `section`, and with the row of the option `show` in view.
     function openDialog ({ section, show } = {}) {
       const current = engine.getSettings()
       controls.forEach((show, name) => show(current[name]))

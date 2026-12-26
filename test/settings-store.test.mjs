@@ -1,7 +1,5 @@
-// A fork setting is written only through the settings store (docs/js/settings_store.js, #826). Every other write to
-// localStorage in our pages' scripts is data, and listed here: a new one fails until it is listed, or moved into the store.
-// The storage scope (docs/js/dev_storage.js, #888) writes no key of its own: on the `/dev/` copy of the site it prefixes the
-// key of every write listed here, and of the store's, and on prod each keeps the name it is listed under.
+// A fork setting is written only through the settings store (docs/js/settings_store.js). Every other write to localStorage in
+// our pages' scripts is data, and listed here: a new one fails until it is listed, or moved into the store.
 // A setting put back to its default leaves no key in the store; that one is checked on the solve page, in headless Chromium.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -27,8 +25,6 @@ const DATA_WRITES = {
   'docs/ui/pins.js': ['setItem(LAST_KEY)', 'setItem(storageKey)']
 }
 
-// The writes `text` makes to localStorage, as `method(key)`; a use that is neither a write nor a plain read (an index, an
-// assigned property, another name for it) is given as its line. Comment lines do not count.
 function writes (text) {
   const found = new Set()
   for (const line of text.split('\n').filter((l) => !/^\s*(\/\/|\/?\*)/.test(l))) {
@@ -49,7 +45,6 @@ const scripts = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).f
 })
 
 describe('the cookies Penpa+ kept its settings in', () => {
-  // The store script, run over a cookie jar and a localStorage that may refuse a write.
   function run (setItem) {
     const expired = []
     const sandbox = {

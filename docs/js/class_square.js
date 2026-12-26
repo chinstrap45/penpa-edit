@@ -16,7 +16,7 @@ class Puzzle_square extends Puzzle {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        this.space = [0, 0, 0, 0]; // caneff: make_class and the puzz.link decoder set it (#917)
+        this.space = [0, 0, 0, 0]; // caneff: make_class and the puzz.link decoder set it
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,
@@ -177,7 +177,7 @@ class Puzzle_square extends Puzzle {
     }
 
     reset_frame() {
-        // caneff: the white space is on Puzzle, not read from the New grid boxes (#917)
+        // caneff: the white space is on Puzzle, not read from the New grid boxes
         this.corner_table = [];
         this.create_point();
 
@@ -4223,7 +4223,7 @@ class Puzzle_sudoku extends Puzzle_square {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        // caneff: the Sudoku options and white space are on Puzzle, not read from the New grid boxes (#917)
+        // caneff: the Sudoku options and white space are on Puzzle, not read from the New grid boxes
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,
@@ -4305,7 +4305,7 @@ class Puzzle_kakuro extends Puzzle_square {
         this.height = this.height_c;
         this.canvasx = this.width_c * this.size;
         this.canvasy = this.height_c * this.size;
-        this.space = [0, 0, 0, 0]; // caneff: make_class and the puzz.link decoder set it (#917)
+        this.space = [0, 0, 0, 0]; // caneff: make_class sets it
         this.size = size;
         this.onoff_symbolmode_list = {
             "cross": 4,

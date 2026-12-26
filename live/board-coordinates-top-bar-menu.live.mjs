@@ -1,6 +1,3 @@
-// The Board coordinates button and its menu (#695): a click on the body toggles the labels, the corner arrow, a right-click or a hold
-// opens the menu, whose Show and Sides chips, size slider and color swatch change the labels, save as Settings' fields do, and refit the board.
-// Real clicks, presses and drags; the labels are read as drawn.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
@@ -15,7 +12,6 @@ const KEYS = COORDINATE_KEYS
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
-// Shut for good: Web Awesome ignores an open that comes while its hide animation still runs.
 const isClosed = isMenuShut
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')

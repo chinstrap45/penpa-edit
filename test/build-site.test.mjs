@@ -1,4 +1,3 @@
-// `live/build-site.mjs`: the folder Pages deploys, built from a `main` checkout and a `dev` checkout.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'

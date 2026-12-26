@@ -8,7 +8,7 @@ export const importsOf = (source) => [...source.matchAll(
   /^\s*(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)/gm
 )].map((m) => m[1] ?? m[2] ?? m[3])
 
-// Every module and package `file` imports, itself included, followed through the relative imports. `read` gives a module's source.
+// `read` gives a module's source.
 export function importChain (file, read = (path) => readFileSync(path, 'utf8'), seen = new Set()) {
   if (seen.has(file)) return seen
   seen.add(file)

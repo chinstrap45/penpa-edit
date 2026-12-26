@@ -1,5 +1,3 @@
-// The docked desk of `solve.html`: a side column, the Board and a side column filling the window, one layout for every
-// puzzle, its column widths measured only on a first visit and on Reset layout. Read through the cards' boxes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { CARDS, DESK_MARGIN_PX, dockedFaults, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
@@ -7,7 +5,6 @@ import { LONG_RULES_PUZZLE, linkFromNewBoard, loadLink, openSolvePage, puzzleSol
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
-// The free desk's layout, which the docked desk never reads.
 const FREE_LAYOUT_KEY = 'chinstrap-solve-layout-v1'
 // The end of the key each closed card had before the settings store.
 const CLOSED_KEY_SUFFIX = '-closed-v1'
@@ -110,7 +107,6 @@ describe('the docked desk', () => {
   it('measures both columns again from their content on Reset layout', async () => {
     const page = await open(DESKTOP, OTHER_PUZZLE)
     const first = widths(await readDesk(page))
-    // Long rules and a long-named pin, which both columns were not measured for.
     await loadLink(page, await linkFor(LONG_RULES_PUZZLE))
     await pinAlso(page, LONG_NAMED_PIN)
     assert.deepEqual(widths(await readDesk(page)), first)
@@ -154,7 +150,6 @@ describe('the docked desk', () => {
 
   it('measures a column the first time it shows, when its cards were closed on the first visit', async () => {
     const page = await open(DESKTOP, OTHER_PUZZLE)
-    // As a first visit with both cards closed: no saved layout.
     await saveSetting(page, 'layout', undefined)
     await saveSetting(page, 'closedCards', ['rules', 'mouse'])
     await page.reload()

@@ -1,4 +1,3 @@
-// `npm run check:live` (`live/check-live.mjs`), run against `docs/`, or a built two-site folder, served from a local address.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
@@ -18,7 +17,6 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 const browser = useBrowser()
 
-// `changed` maps a path to what the site serves in its place (null: not found).
 async function serve (t, changed = {}, root = DOCS) {
   const server = createServer(async (request, response) => {
     const file = decodeURIComponent(new URL(request.url, 'http://x').pathname).slice(1)
@@ -37,7 +35,6 @@ async function serve (t, changed = {}, root = DOCS) {
   return `http://127.0.0.1:${server.address().port}/`
 }
 
-// Only the local site answers.
 const offline = (context) => stubNetwork(context, (url) => url.hostname !== '127.0.0.1')
 
 const puzzle = (id) => listedPuzzles().filter((entry) => entry.id === id)
@@ -89,7 +86,6 @@ test('a mismatch at the root or under /dev/ names the file and the site', async 
     ['prod: ui/desk.js differs', 'dev: ui/welcome.js differs', 'dev: penpa-redirect.user.js answers HTTP 404'])
 })
 
-// A clone whose origin holds a `main` and a `dev` that differ: small pages, the real site builder and Redirect script.
 async function twoBranches (t) {
   const dir = await tempDir(t)
   const [origin, clone] = [join(dir, 'origin'), join(dir, 'clone')]
@@ -145,7 +141,6 @@ test('a reload that does not open is named with the file that failed', async (t)
 
 const planted = async (file, code) => ({ [file]: `${await readFile(new URL(file, DOCS), 'utf8')}\n;${code}` })
 
-// Runs `code` a moment after the page counts as opened.
 const afterOpened = (code) => planted('ui/welcome.js', `const wait = setInterval(() => {
   if (!window.pinList?.list || !document.querySelector('.ui-bar')) return
   clearInterval(wait)
@@ -195,7 +190,6 @@ async function run (script, url, repo) {
   return { status, output }
 }
 
-// Serves what the two branches hold, with a stale page at the root and a stale script under /dev/.
 async function staleSite (t) {
   const { dir, clone } = await twoBranches(t)
   const out = join(dir, 'site')

@@ -1,6 +1,4 @@
-// One solver's walk through the board coordinates on solve.html, as a solver drives them: the top-bar labels button, the quiet
-// look, 4 sides from the menu, Pick, Letters, Pick range, the corner name, and the sides, the pick and the range kept through a reload. Each feature has its
-// own file; this one guards them working together.
+// Each feature has its own file; this one guards them working together.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openSolvePage, useBrowser, flipSettingsSwitch, useTool, waitForDesk } from './page.mjs'
@@ -31,7 +29,6 @@ describe('board coordinates, one solver\'s walk', () => {
     const link = await boardLinkOf(browser(), { columns: 9, rows: 9 })
     const { context, page } = await openSolvePage(browser(), link, { served: true, look: 'new' })
 
-    // The labels button toggles the labels, pressed while they are on; the quiet look by default.
     assert.equal(await pressed(page), 'false')
     await button(page).click()
     await settleTo(() => pressed(page), 'true', 'the button shows pressed')
@@ -42,13 +39,11 @@ describe('board coordinates, one solver\'s walk', () => {
     assert.equal(look.color, 'rgb(138, 138, 138)')
     assert.equal(look.weight, '400')
 
-    // The menu's 4 sides chip.
     await openMenu(page)
     await page.getByRole('button', { name: '4 sides', exact: true }).click()
     await settleTo(() => texts(page, 'column', 'end'), numbers(1, 9), 'bottom labels after 4 sides')
     await page.keyboard.press('Escape')
 
-    // Pick: r3c3 becomes row 1, column 1, and the press does nothing else on the board.
     const before = await boardState(page)
     const r3c3 = await cellAt(page, '3', '3')
     const r7c7 = await cellAt(page, '7', '7')
@@ -59,7 +54,6 @@ describe('board coordinates, one solver\'s walk', () => {
     assert.deepEqual(await texts(page, 'row'), numbers(-1, 7), 'rows count from the pick')
     assert.equal(await boardState(page), before, 'the picking press added no undo step and changed no selection')
 
-    // Letters: the two labels before 1 read A, B.
     await flipSettingsSwitch(page, LETTERS_SWITCH)
     await settleTo(() => texts(page, 'column'), ['A', 'B', ...numbers(1, 7)], 'letters before 1')
 
@@ -71,7 +65,6 @@ describe('board coordinates, one solver\'s walk', () => {
     await settleTo(() => texts(page, 'column'), numbers(1, 5), 'columns outside the range are unlabelled')
     assert.deepEqual(await texts(page, 'row'), numbers(1, 5), 'rows outside the range are unlabelled')
 
-    // Corner name: three cells in the picked row, all inside the labelled range, by their count, at a readable size.
     await flipSettingsSwitch(page, CORNER_SWITCH)
     await useTool(page, { mode: 'number', submode: '1' })
     await drag(page, await cellAt(page, '1', '1'), await cellAt(page, '3', '1'))
@@ -79,7 +72,6 @@ describe('board coordinates, one solver\'s walk', () => {
     const nameSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ui-grid-corner-name')).fontSize))
     assert.ok(nameSize >= 10 - 0.05, `the corner name is at least 10px, got ${nameSize}`)
 
-    // A reload keeps the sides, the pick (the range's labels count from it) and the range.
     await page.reload()
     await waitForDesk(page)
     await settleTo(() => texts(page, 'column'), numbers(1, 5), 'the columns of the range, counted from the pick, after a reload')

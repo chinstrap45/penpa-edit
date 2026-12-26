@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# `result` is the seam's outcome: on success the script only comments on the open issue.
 scripts=$(dirname "$0")
 title='Nightly seam failed'
 logdir=$1 url=$2 result=$3

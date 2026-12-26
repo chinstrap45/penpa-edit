@@ -1,4 +1,3 @@
-// `solve.html` never shows the engine's bare elements (#627): while its scripts load, and when the link's puzzle cannot be loaded.
 // Frames are watched by an init script that hit-tests the viewport on every animation frame.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -39,7 +38,6 @@ function watchFramesInPage () {
 const framesInPage = () => ({ looked: window.framesLooked > 0, seen: window.penpaSeen.slice(0, 5) })
 const NOTHING_SEEN = { looked: true, seen: [] }
 
-// A context of its own that serves `docs/`, every other address stubbed.
 async function servedContext (t, { colorScheme = 'light' } = {}) {
   const context = await browser().newContext({ viewport: VIEWPORT, colorScheme })
   t.after(() => context.close())
@@ -58,7 +56,6 @@ async function pageWithErrors (context) {
 
 const otherTheme = (theme) => theme === 'dark' ? 'light' : 'dark'
 
-// A served context with the frames watched, in a system of theme `colorScheme` and with the theme `saved`, if any;
 // `seen: false` is a first visit.
 async function watchedContext (t, { saved, colorScheme, seen = true }) {
   const context = await servedContext(t, { colorScheme })
@@ -74,7 +71,7 @@ const UI_SCRIPT_REQUEST = /\/ui\/.*\.js(\?|$)/
 // The bridge is the last of our scripts before the UI's, so once it ran the page is as loaded as it gets.
 const bridgeRanInPage = () => window.engine && window.framesLooked > 2
 
-// Opens the served solve page with every script matching `holds` held back until `release()`. `how` is `watchedContext`'s.
+// `how` is `watchedContext`'s.
 async function openHeld (t, query, how, { holds = UI_SCRIPT_REQUEST, ready = bridgeRanInPage } = {}) {
   const context = await watchedContext(t, how)
   const held = []
@@ -368,7 +365,6 @@ const throwFrom = (call) => (context) => context.route(scriptRoute('ui/board-vie
 window.boardView.${call} = () => { throw new Error('planted desk build failure') }`
 }))
 
-// Opens the served solve page with `setup(context)`'s breakage; `seen: false` is a first visit.
 async function openBroken (t, query, setup, { theme = 'light', colorScheme, seen = true } = {}) {
   const context = await watchedContext(t, { saved: theme, colorScheme, seen })
   await setup?.(context)
@@ -393,7 +389,6 @@ async function failureShown (page, { framesWatched = true } = {}) {
 }
 
 const BOOM = 'throw new Error("boom")'
-// Serves `file` as a script that throws as it starts, in place of its own text or, with `after`, after it.
 const throwsAtLoad = (file, { after = false } = {}) => (context) => context.route(scriptRoute(file), (route) => route.fulfill({
   contentType: 'text/javascript',
   body: after ? `${readFileSync(new URL(`../docs/${file}`, import.meta.url), 'utf8')}\n${BOOM}` : BOOM

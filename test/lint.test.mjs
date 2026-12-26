@@ -1,5 +1,3 @@
-// The lint (`live/lint.mjs`): its scope is read from `.gitattributes`, never from a second list, and a missing
-// tool fails it.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -16,7 +14,6 @@ function scratch (files, owned) {
   return committedTree({ ...files, '.gitattributes': owned.map((pattern) => `${pattern} merge=ours\n`).join('') }).dir
 }
 
-// Links the repo's installed StandardJS in; shellcheck is the system's, found on PATH.
 function withTools (dir) {
   mkdirSync(join(dir, 'node_modules'), { recursive: true })
   symlinkSync(dirname(createRequire(import.meta.url).resolve('standard/package.json')), join(dir, 'node_modules/standard'))

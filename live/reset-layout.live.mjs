@@ -1,6 +1,3 @@
-// Reset layout arranges the desk for the window and the puzzle: the board as tall as the desk, its card only as
-// wide as the board needs (capped so the side columns keep their room), and the spare width going to the side columns.
-// Read through the cards' bounding boxes, the board canvas's drawn size and the bodies' scroll sizes.
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { BOARD_MIN_PX, DESK_MARGIN_PX, dragColumnBar, LEFT_COLUMN_MIN_PX, overlaps, CARDS, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_UNMEASURED_PX, TOP_MARGIN_PX } from './desk-layout.mjs'

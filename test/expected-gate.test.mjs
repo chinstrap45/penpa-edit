@@ -1,7 +1,4 @@
-// The expected-file gate (`.github/scripts/expected-gate.mjs`) on hand-built inputs: which changed expected files a
-// PR's tickets listed in advance, and the plain-words diff its PR comment carries. The GitHub and git calls that feed
-// it are proven by the PR runs of `.github/workflows/ci.yml`; the `main` describe below runs the script itself on a
-// scratch repo with a stubbed `gh`.
+// The GitHub and git calls that feed the gate are proven only by the PR runs of `.github/workflows/ci.yml`.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -151,9 +148,6 @@ describe('expectedDiff', () => {
   })
 })
 
-// `main` and `diffLines` end to end: the script runs as `ci.yml` runs it, in a scratch git repo laid out like the fork's
-// (the recordings module's directory, `<id>` + its expected suffix beside its steps file), with `gh` stubbed to answer `pr view` and the ticket's
-// body edits.
 describe('main, on a scratch repo with a stubbed gh', () => {
   const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '.github', 'scripts', 'expected-gate.mjs')
   const DIR = `${RECORDINGS_DIR}genre`
@@ -166,8 +160,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   const ROOT = mkdtempSync(join(tmpdir(), 'expected-gate-'))
   after(() => rmSync(ROOT, { recursive: true, force: true }))
 
-  // Base: `box` and `gone` (each with `a = 1`) and `kept`; the head commit is `change(write)`'s result. With `later`,
-  // one more commit dated LATER_DAY follows it, adding a file that is no expected file.
+  // With `later`, one more commit dated LATER_DAY follows the head, adding a file that is no expected file.
   function scratchRepo (change, later) {
     const root = mkdtempSync(join(ROOT, 'repo-'))
     let day = COMMIT_DAY

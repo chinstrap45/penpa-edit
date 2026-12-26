@@ -1,4 +1,3 @@
-// The Share fields (title, author, source, rules, message, solver name) live on Puzzle, not in Penpa+'s Share form (#915).
 // Each of `SHARE_PLANTS` (`live/plants.mjs`) turns its scenario here red.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -12,8 +11,7 @@ const browser = useBrowser()
 const FIELDS = { title: 'Lamps', author: 'Chris', source: 'https://example.test/lamps', rules: 'Place lamps.\nSecond line', message: 'Well done', solver: 'Solver S' }
 const BOXES = ['saveinfotitle', 'saveinfoauthor', 'saveinfosource', 'saveinforules', 'custom_message', 'saveinfosolver']
 
-// A 4x4 board with a given, a shaded cell of the answer under the answer check, and `fields` on the puzzle. The Share
-// form's boxes hold other text, which no link may carry.
+// The Share form's boxes hold other text, which no link may carry.
 function writeLinkInPage ({ fields, boxes, method, given, answer }) {
   document.getElementById('nb_size1').value = 4
   document.getElementById('nb_size2').value = 4

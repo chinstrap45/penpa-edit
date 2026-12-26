@@ -1,6 +1,3 @@
-// The review page (`docs/gallery.html`): a list of representative puzzles, each opened in `solve.html` (a built one in `edit.html` when the
-// Setter page is picked) inside an iframe whose size the reviewer picks, with Previous / Next and the arrow keys stepping through the list and the puzzle,
-// page and size kept in the page's address.
 // Nightly tier (#973); the file's freshness and the first puzzle's own board are in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -108,7 +105,6 @@ describe('the review page', () => {
   })
 })
 
-// The entry that shows what "Number the inner grid only" does: a 6x6 grid inside a thick frame, a one-cell clue margin around it.
 describe('the "Outside clues" entry', () => {
   const numbers = (labels, axis, side) => labels.filter((l) => l.axis === axis && l.side === side).map((l) => l.text)
 

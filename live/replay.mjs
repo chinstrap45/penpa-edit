@@ -85,7 +85,7 @@ export async function cellPixel (page, index) {
   return pointPixel(page, await page.evaluate((index) => pu.centerlist[index], index))
 }
 
-// Whether each number on the board sits in a cell or on an edge or corner.
+// `edge` stands for an edge or a corner.
 export const numberPlaces = (page) => page.evaluate(() => Object.keys(readEngineState().pu_a.number ?? {}).map((key) => (pu.centerlist.includes(Number(key)) ? 'cell' : 'edge')))
 
 export async function makeSurfaceSolveLink (browser) {
@@ -166,10 +166,8 @@ function modeInPage (mode) {
 // button: `subsymbolmode` and `subcombimode`.
 const TOOL_MODES = ['symbol', 'combi']
 
-// Switches to a mode step's layer, mode, sub-mode (or tool), style and orientation, each only when it differs, so a step that
-// repeats the current choice makes no input. `choose` makes the input that chooses each: `layer` and `mode` given the name,
-// `submode` and `style` given their radio button's id in the mode panel and then the two values `submode_check` and
-// `stylemode_check` take, `tool` given the mode and the tool's name, and `orientation` given its direction.
+// Each choice is made only when it differs, so a step that repeats the current choice makes no input. `choose.submode` and `choose.style` are
+// given their radio button's id in the mode panel, then the two values `submode_check` and `stylemode_check` take.
 async function switchMode (page, step, choose) {
   // Multicolor takes Surface's styles.
   const styleSet = step.mode === 'multicolor' ? 'surface' : step.mode
@@ -189,7 +187,6 @@ async function switchMode (page, step, choose) {
   }
 }
 
-// The engine driver: each step as the engine call its input made.
 export const engineDriver = { start: startEngineDriver, checkpointAfter: endsGroup }
 
 function startEngineDriver (page) {
@@ -405,7 +402,6 @@ export const uiDriver = {
   checkpointAfter: uiCheckpointAfter
 }
 
-// The UI driver on `solve.html` and `edit.html`, whose tools are picked in the Mode card.
 const cardUiDriver = {
   start: (page, steps) => startUiDriver(page, steps, modeCardChoices),
   checkpointAfter: uiCheckpointAfter
@@ -569,8 +565,6 @@ function startUiDriver (page, steps, choices) {
     return switchMode(page, target, choices(page, target, clickInPanel, () => { mousePixel = null }))
   }
 
-  // The key that makes a key step's call: a Multicolor colour is the digit, or Alt and the digit, `main.js` remaps to
-  // it; a two-digit Surface colour is its second digit, pressed within the window after its `1`.
   async function keyFor (step) {
     if (isTwoDigitColour(step)) {
       if (!quick.has(stepsMade - 1)) throw noKey(step)
@@ -584,7 +578,7 @@ function startUiDriver (page, steps, choices) {
   }
 
   return async (step) => {
-    // `main.js` reads a two-digit colour only from a digit let go of within 300 ms of a `1`.
+    // 1 ms keeps the digit inside `main.js`'s 300 ms window after a `1`.
     clock += quick.has(stepsMade) ? 1 : STEP_GAP_MS
     // A solver scrolls a board taller than the window into view before solving: Chromium sends no event to a pointer
     // below the viewport, and the gesture leaves the canvas.
@@ -676,12 +670,10 @@ function finalReport ({ id, recording, state, errors }) {
   ].join('\n')
 }
 
-// Loads links in pages that boot afresh for each (`openReloader`, given `options`), in ROUND_TRIP_LANES lanes, each
-// lane one load after another, since each waits on a page load. `load(link, want, read)` resolves to `{ got, errors }`:
-// the board `read(page)` gives once it equals `want` or stops changing, and the errors of that load; or to null when
-// the same link, its timer reading aside, was loaded for the same `want` before, since that load checked the same. A
-// page that does not load rejects it with an error marked `notLoaded`. `close()` waits for every load and closes the
-// pages.
+// Loads links in pages booted afresh for each (`openReloader`, given `options`), in ROUND_TRIP_LANES lanes, each lane one load after another.
+// `load(link, want, read)` resolves to `{ got, errors }`, `got` the board `read(page)` gives once it equals `want` or stops changing; or to null
+// when the same link, its timer reading aside, was loaded for the same `want` before. A page that does not load rejects with an error marked
+// `notLoaded`.
 export function roundTrips (browser, options) {
   const lanes = Array.from({ length: ROUND_TRIP_LANES }, () => ({ done: Promise.resolve(), reloader: null }))
   const loaded = new Set()
@@ -718,7 +710,6 @@ function withoutTimer (link) {
     key + inflateRawSync(Buffer.from(data, 'base64')).toString().split('\n').filter((line) => !TIMER_LINE.test(line)).join('\n'))
 }
 
-// Runs in the page: the edit link Share writes for a setter's puzzle (`maketext` in class_p.js).
 function editLinkInPage () {
   return pu.maketext()
 }
@@ -738,8 +729,7 @@ export function methodStart (name) {
 const HANDLER = methodStart('(?:mouse|key)_\\w+')
 const CLASS_P_URL = jsRequest('class_p.js')
 
-// Each handler of `class_p.js` with the times it was called, from the page's JS coverage (Playwright's `coverage`
-// entries); a handler V8 reports no entry for was never called.
+// From the page's JS coverage (Playwright's `coverage` entries); a handler V8 reports no entry for was never called.
 function handlerCallsOf (entries) {
   const classP = entries.find((e) => CLASS_P_URL.test(e.url))
   if (!classP) throw new Error('the JS coverage has no entry for class_p.js')

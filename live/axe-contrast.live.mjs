@@ -1,7 +1,3 @@
-// WCAG AA colour contrast on `solve.html`, read by axe-core's `color-contrast` rule on the loaded page: with a puzzle
-// loaded, with Settings open, with another dialog open and on the welcome dialog, in each theme. A planted low-contrast
-// colour must fail it, so a pass is a check that can fail.
-// `edit.html` is read once in each theme: a puzzle loaded, the Solution layer drawn.
 // Nightly tier (#973); the pass with a puzzle loaded, in each theme, is in `sweeps-typical.live.mjs`.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -157,7 +153,6 @@ describe('the contrast check', () => {
   })
 })
 
-// A link that does not load ends on the paste page, where no desk is built; the popup is raised on that page too.
 for (const theme of ['light', 'dark']) {
   describe(`WCAG AA contrast without a desk, ${theme} theme`, () => {
     async function openBrokenIn (t, { edit = false } = {}) {

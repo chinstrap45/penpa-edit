@@ -142,15 +142,13 @@ class Conflicts {
     check_sudoku(alphabet = false) {
         const data = this.get_data('number_grid');
         const n = data.length;
-        // caneff: box shape by grid size, one entry per sudoku size Penpa+ draws.
+        // caneff: box shape by grid size
         const box = SUDOKU_BOX_SIZE[n];
         if (!box || data[0].length !== n) {
-            // Not a sudoku size
             return;
         }
         const box_cells = this.sudoku_box_cells(n, box);
         this.check_latin_square(alphabet);
-        // Check boxes
         for (let i = 0; i < n; i++) {
             for (let j = 0; j < n; j++) {
                 const el = data[i][j];
@@ -182,9 +180,8 @@ class Conflicts {
         }
     }
 
-    // caneff: the boxes are the drawn region lines (as `check_irregular` reads them) once they split the grid into
-    // regions of at most n cells, else the size default: a region larger than that means the lines are still partly
-    // drawn, and skipping its cells would switch the box check off for them.
+    // caneff: the boxes are the drawn region lines (as `check_irregular` reads them) if no region has more than n cells, else
+    // the size default: a larger region means the lines are still partly drawn, and skipping its cells would leave them unchecked.
     sudoku_box_cells(n, [box_h, box_w]) {
         const regions = this.pu.getregiondata(n, n, "full");
         const cells_of = {};
@@ -525,7 +522,7 @@ class Conflicts {
         const symbol_indices = Object.keys(this.pu.pu_q.symbol);
         for (let index of symbol_indices) {
             const symbol = this.pu.pu_q.symbol[index];
-            // caneff: only grey bars and white circles are bars; any other symbol is not.
+            // caneff: only grey bars and `circle_SS` circles are bars
             if (!Array.isArray(symbol) || (symbol[1] !== "bars_G" && symbol[1] !== "circle_SS")) {
                 // Not a grey bar.
                 continue;
