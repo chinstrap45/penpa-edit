@@ -278,28 +278,38 @@ describe('pageReach', () => {
   })
 })
 
+// The parts ci.yml's `live` job runs.
+const CI_PARTS = [1, 2, 3, 4, 5, 6, 7, 8]
+const RECORDED = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
+const ON_DISK = globSync(LIVE_GLOB, { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
+
+// How far apart the heaviest and lightest of `parts` are, and the longest single file among them, in recorded seconds.
+function balance (parts) {
+  const totals = parts.map((part) => part.reduce((total, file) => total + RECORDED[file], 0))
+  return { spread: Math.max(...totals) - Math.min(...totals), longest: Math.max(...parts.flat().map((file) => RECORDED[file])), totals }
+}
+
 describe('partOf', () => {
-  it('puts each file in exactly one of the parts, the engine replays in different parts', () => {
-    const parts = [1, 2, 3, 4].map((k) => partOf(ALL, k, 4))
-    assert.deepEqual(parts.flat().sort(), ALL)
-    const engineParts = ['live/engine-replay-0.live.mjs', 'live/engine-replay-1.live.mjs', 'live/engine-replay-2.live.mjs']
-      .map((file) => parts.findIndex((part) => part.includes(file)))
-    assert.equal(new Set(engineParts).size, 3)
+  it('gives each file, longest first, to the part with the least so far', () => {
+    const seconds = { a: 3, b: 4, c: 5, d: 7, e: 10 }
+    const parts = [1, 2].map((k) => partOf(['a', 'b', 'c', 'd', 'e'], k, 2, seconds))
+    assert.deepEqual(parts, [['e', 'b'], ['d', 'c', 'a']])
   })
 
-  it('puts the four heavy board-coordinates live files in different parts of the four CI runs (#561)', () => {
-    const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
-    // The look file, the menu file and the typical cases are light and sort after the four, so their parts keep their places.
-    const light = ['live/board-coordinates-text-look.live.mjs', 'live/board-coordinates-top-bar-menu.live.mjs',
-      'live/board-coordinates-typical.live.mjs']
-    const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-') && !light.includes(file))
-    assert.equal(files.length, 4)
-    const parts = files.map((file) => [1, 2, 3, 4].find((k) => partOf(onDisk, k, 4).includes(file)))
-    assert.equal(new Set(parts).size, 4, `the files ${files.join(', ')} ran in parts ${parts.join(', ')}`)
+  it('counts a file with no time as the longest one recorded', () => {
+    const seconds = { a: 10, b: 10, c: 100 }
+    const parts = [1, 2].map((k) => partOf(['a', 'b', 'c', 'new'], k, 2, seconds))
+    assert.deepEqual(parts, [['new', 'a'], ['c', 'b']])
+  })
+
+  it("keeps the eight parts of the per-PR set within one longest file's seconds of each other", () => {
+    const perPr = ON_DISK.filter((file) => !NIGHTLY_FILES.includes(file))
+    const { spread, longest, totals } = balance(CI_PARTS.map((k) => partOf(perPr, k, 8, RECORDED)))
+    assert.ok(spread < longest, `the parts take ${totals.join(', ')} s; the longest file takes ${longest} s`)
   })
 
   it('leaves a part empty when there are fewer files than parts', () => {
-    assert.deepEqual(partOf(['live/a.live.mjs'], 2, 2), [])
+    assert.deepEqual(partOf(['live/a.live.mjs'], 2, 2, {}), [])
   })
 })
 
@@ -449,7 +459,14 @@ describe('node live/run-live.mjs', () => {
 
   it('lists only its own part with --part', () => {
     const { dir } = scratchRepo()
-    assert.deepEqual(list(dir, '--part', '3/3').lines, [PINS])
+    assert.deepEqual(list(dir, '--part', '3/3').lines, [UI])
+  })
+
+  it('lists each file of the full set in one of eight parts, balanced by the recorded seconds', () => {
+    const parts = CI_PARTS.map((k) => list(REPO, '--part', `${k}/8`).lines)
+    assert.deepEqual(parts.flat().sort(), ON_DISK)
+    const { spread, longest, totals } = balance(parts)
+    assert.ok(spread < longest, `the parts take ${totals.join(', ')} s; the longest file takes ${longest} s`)
   })
 })
 
