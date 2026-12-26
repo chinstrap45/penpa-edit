@@ -268,7 +268,7 @@ describe('the Rules card\'s header', () => {
   }
 
   const card = (page) => page.getByRole('region', { name: 'Rules' })
-  const fold = (page) => card(page).getByRole('button', { name: 'Fold the Rules card' })
+  const fold = (page) => card(page).getByRole('button', { name: 'Fold the Rules card', exact: true })
 
   // Each part's box, and how many lines the title takes.
   const headInPage = () => {
