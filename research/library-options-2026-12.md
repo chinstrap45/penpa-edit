@@ -1,0 +1,30 @@
+# Libraries outside Web Awesome that could make the site faster, sturdier or more useful (2026-12-26)
+
+Asked by Chris. Web Awesome's own components are in `web-awesome-component-audit-2026-12.md`. Nothing here is adopted.
+
+## Worth a look
+
+1. **A puzzle solver on the Setter page** (does it have an answer, is it the only one).
+   [Noqx](https://github.com/T0nyX1ang/noqx/) is built on Penpa+'s own editor, claims 180+ puzzle types, runs wholly in the
+   browser (clingo as WebAssembly, rules in Python through PyScript), and is Apache 2.0 or GPL 3.0, our choice. The
+   alternative is [cspuz_core](https://github.com/semiexp/cspuz_core) (Rust and C++ as WebAssembly), the engine behind
+   puzz.link solvers; GitHub shows its license as "Other", so read it first.
+   Not checked: download size, speed on real boards, how much code reads our board into it.
+   Related ruling: #824 (closed, `.out-of-scope/personal-tool-hooks.md`) refused a hook to solvers on Chris's own machine and
+   sent solver checks to grid-hunts or a userscript. An in-page solver is a different thing, but needs a fresh ruling.
+2. **Firefox in the nightly run.** No new library: Playwright, already installed, drives it. CI runs Chromium only;
+   `live/patch-redraw.mjs` can run in Firefox by hand.
+3. **esbuild at deploy**, stripping comments and spaces. Trial with 0.25.12 (`--minify-whitespace --minify-syntax`, names kept)
+   on the scripts `docs/solve.html` names: 582 KB gzipped to 448 KB (23% less), each file gzipped alone. It helps a first
+   visit on a slow connection; it does nothing for typing or drawing. Neither load time nor correct behaviour was tested.
+
+## Not worth it
+
+- **fflate or pako for `zlib.js`**: making the link was about 1.2 ms per save in all (`solve-session-slowdown-2026-12.md`).
+- **idb-keyval for localForage**: localForage has had no push since July 2024 by one comparison, but it works, and the swap
+  risks people's saved progress to drop about 9 KB.
+- **A canvas library (Konva, Pixi)**: it means rewriting the engine's drawing code; #987 already draws only what changed.
+- **Error reporting (Sentry-like)**: the ones found need a server to receive reports, and would send solvers' data off the page.
+- **TypeScript as a checker of our JavaScript**: a trial of 7.0.2 on `docs/ui/` and eight of our `docs/js/` files gave 828 errors.
+  814 were undeclared globals or unknown properties. None of the ones read looked like a real bug; not all were read.
+  Reconsider with #819 (native modules), which removes most of the globals.
