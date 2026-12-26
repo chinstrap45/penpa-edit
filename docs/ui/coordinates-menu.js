@@ -30,8 +30,6 @@
     const chip = (text) => el('button', { type: 'button', class: 'ui-coordinates-chip' }, [text])
     const name = (text) => el('span', { class: 'ui-coordinates-name' }, [text])
     const showOn = chip('On')
-    // Web Awesome focuses it on every open.
-    showOn.autofocus = true
     const showOff = chip('Off')
     const groupRow = (label, ...buttons) => el('div', { class: 'ui-coordinates-row', role: 'group', 'aria-label': label }, [name(label), ...buttons])
     const show = groupRow('Show', showOn, showOff)
@@ -88,6 +86,8 @@
     menu.addEventListener('wa-show', () => {
       // The popover has no way to name its dialog.
       menu.dialog.ariaLabel = 'Board coordinates'
+      // Web Awesome focuses it once open. Set any earlier, the browser would focus it as the page loads, which a framed page logs as an error.
+      showOn.autofocus = true
       showMenu()
     })
 
