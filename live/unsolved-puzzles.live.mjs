@@ -1,7 +1,7 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, board, DIGIT_CELL, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -55,7 +55,10 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     await rows(page).first().waitFor()
     assert.deepEqual(await rowNames(page), [TITLE])
     assert.match(await rows(page).first().locator('.ui-puzzle-author').textContent(), new RegExp(AUTHOR))
-    assert.notEqual((await rows(page).first().locator('.ui-puzzle-time').textContent()).trim(), '', 'a last change is shown')
+    const time = rows(page).first().locator('.ui-puzzle-time')
+    assert.equal(await time.textContent(), 'just now')
+    const [{ changed }] = await index(page)
+    assert.equal(await time.getAttribute('title'), await page.evaluate(fullDateInPage, changed))
     assert.match(await rows(page).first().locator('img').getAttribute('src'), /^data:image\//)
   })
 

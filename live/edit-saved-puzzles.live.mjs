@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { fullDateInPage, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
@@ -125,6 +125,17 @@ describe('the Setter page\'s Saved puzzles', () => {
     const sizeOf = (locator) => locator.evaluate((node) => [node.offsetWidth, node.offsetHeight])
     assert.deepEqual(await sizeOf(thumbBox(page, 1)), await sizeOf(thumbBox(page, 0)))
     assert.deepEqual(await sizeOf(rows(page).nth(1)), await sizeOf(rows(page).nth(0)))
+  })
+
+  it('says how long ago a puzzle changed, with the date and time on hover', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await chooseSetterItem(page, 'Saved puzzles')
+    const time = rows(page).first().locator('.ui-puzzle-time')
+    assert.equal(await time.textContent(), 'just now')
+    const [{ changed }] = await indexOf(page)
+    assert.equal(await time.getAttribute('title'), await page.evaluate(fullDateInPage, changed))
   })
 
   it('keeps and lists a puzzle whose thumbnail cannot be written, and drops its old thumbnail', async () => {

@@ -464,6 +464,9 @@ export async function boardAgainstCard (page) {
   }
 }
 
+// A puzzle list's full date and time, as this browser writes it.
+export const fullDateInPage = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
 
 export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } = {}) {
