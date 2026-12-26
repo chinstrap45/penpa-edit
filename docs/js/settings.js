@@ -611,6 +611,18 @@ function pickColour (colour) {
   }
 }
 
+// The sub-mode and style rows of the tool in use, which only index.html has.
+const MODE_ROWS = ['line', 'lineE', 'number', 'symbol', 'special', 'cage', 'move', 'combi', 'sudoku']
+const STYLE_ROWS = ['surface', 'line', 'lineE', 'wall', 'number', 'symbol', 'special', 'cage', 'combi', 'sudoku']
+function showModeRows (mode) {
+  if (!hasPenpaControls()) return
+  for (const name of MODE_ROWS) setControlDisplay('mode_' + name, 'none')
+  for (const name of STYLE_ROWS) setControlDisplay('style_' + name, 'none')
+  setControlDisplay('orientation_button', 'none')
+  setControlDisplay('mode_' + mode, 'inline-block')
+  setControlDisplay('style_' + (mode === 'multicolor' ? 'surface' : mode), 'inline-block')
+}
+
 // The cover a paused puzzle draws over the board; general.js gives these to Puzzle.
 // eslint-disable-next-line no-unused-vars
 const pauseCover = {
@@ -668,8 +680,9 @@ const puzzleHost = {
   },
   newCanvas: () => document.createElement('canvas'),
   showPanel: (shown) => { UserSettings.panel_shown = shown },
-  pickColour,
+  pickColour: (colour) => pickColour(colour),
   pickedColour: () => hasPenpaControls() ? $('#colorpicker_special').spectrum('get') : colourPicked,
+  showModeRows,
   genreTags: () => $('#genre_tags_opt').select2('val'),
   // A page with no "Save Undo" box leaves the history out of an edit link, as the box starts (#923).
   keepsUndoOut: () => Boolean(document.getElementById('save_undo')?.checked)

@@ -1435,6 +1435,7 @@ class Puzzle {
   mode_set (mode, loadtype = 'new', skipredraw = false) {
     this.drop_stale_selection()
     this.mode[this.mode.qa].edit_mode = mode
+    Puzzle.host.showModeRows(mode) // caneff: the sub-mode and style rows are index.html's (#923, #924)
     setControl('mo_' + mode, 'checked', true) // caneff: a button of index.html's (#923)
     this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end (#52)
     if (mode === 'symbol' && !this.panelflag) {

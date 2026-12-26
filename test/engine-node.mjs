@@ -28,6 +28,7 @@ function setUpHost () {
     },
     newCanvas: canvas,
     showPanel: () => {},
+    showModeRows: () => {},
     pickColour: () => {},
     pickedColour: () => null,
     keepsUndoOut: () => Boolean(globalThis.saveUndo)
