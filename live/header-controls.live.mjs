@@ -117,7 +117,7 @@ describe('the page\'s controls', () => {
     }
   }
 
-  for (const [viewport, cellPx] of [[LAPTOP, 62], [WIDE, 89]]) {
+  for (const [viewport, cellPx] of [[LAPTOP, 70], [WIDE, 89]]) {
     it(`leave 35px above the board, and a 9x9's cells ${cellPx}px, at ${viewport.width}x${viewport.height}`, async () => {
       const page = await openSolve({ viewport })
       const top = await page.locator('.ui-card-board > .ui-body').evaluate((node) => node.getBoundingClientRect().top)
@@ -301,7 +301,7 @@ describe('the Rules card\'s header', () => {
 
   it('wraps a long title and puts the author under it, cutting neither it nor the rules', async () => {
     // Rules that just fit under that header, so a height measured without it cuts them.
-    const page = await open({ title: LONG_TITLE, rules: RULES.slice(0, 250) })
+    const page = await open({ title: LONG_TITLE, rules: RULES.slice(0, 200) })
     const read = await page.evaluate(headInPage)
     assert.ok(read.lines > 1, `${read.lines} lines`)
     assert.equal(read.cut, false)

@@ -124,5 +124,5 @@
 
   const forgetTextSize = () => settingsStore.set('rulesText', undefined)
 
-  window.rulesCard = { parseRules, hasRules, heading, show, headHeight, height, showTextSize, stepTextSize, forgetTextSize }
+  window.rulesCard = { parseRules, hasRules, heading, show, height, showTextSize, stepTextSize, forgetTextSize }
 })()
