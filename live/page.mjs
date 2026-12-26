@@ -39,6 +39,9 @@ export function takePageErrors () {
 
 export const browserUnderTest = (name) => inFirefoxRun(name) ? firefox : chromium
 
+// Without it Firefox can hold a read of the clipboard for a paste button no test presses, and the test times out.
+const FIREFOX_PREFS = { 'dom.events.testing.asyncClipboard': true }
+
 // One browser per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
 // if a page raised an error or logged a `console.error`. That check is registered inside a `t.after`, which node runs last, so an error a test's
 // own `t.after` (the context's close) raises is caught too; an `afterEach` runs before those. Read `browser()` in a `describe`'s hooks or tests,
@@ -46,7 +49,7 @@ export const browserUnderTest = (name) => inFirefoxRun(name) ? firefox : chromiu
 export function useBrowser () {
   let browser
   const type = browserUnderTest()
-  before(async () => { browser = await type.launch() })
+  before(async () => { browser = await type.launch(type === firefox ? { firefoxUserPrefs: FIREFOX_PREFS } : {}) })
   beforeEach((t) => {
     const open = new Set(browser.contexts())
     t.after(() => Promise.all(browser.contexts().filter((context) => !open.has(context)).map((context) => context.close())))
@@ -214,8 +217,14 @@ export async function pointerAway (page) {
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
 }
 
+// The clipboard's text, '' while it holds none: Firefox refuses a read of an empty clipboard, where Chromium gives ''.
+export const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText().catch((e) => {
+  if (e.name === 'NotAllowedError') return ''
+  throw e
+}))
+
 export async function allowClipboard (context) {
-  // Firefox has no such permission and lets a page under Playwright read and write the clipboard without one.
+  // Firefox has no such permission: `FIREFOX_PREFS` lets a page read the clipboard.
   if (context.browser().browserType().name() === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 }
 

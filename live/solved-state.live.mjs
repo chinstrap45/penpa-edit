@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, allowClipboard } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -94,7 +94,7 @@ describe('the solved dialog', () => {
     assert.equal(shown, `Solved in ${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`, 'it is the clock\'s time')
     await dialogButton(page, 'Copy replay link').click()
     await settleTo(() => dialogButton(page, 'Copied').count(), 1, 'the button says it copied')
-    const link = await page.evaluate(() => navigator.clipboard.readText())
+    const link = await readClipboard(page)
     assert.equal(link, await page.evaluate(() => window.boardView.withOrigin(engine.getReplayLink())), 'the replay link is on the clipboard')
   })
 })

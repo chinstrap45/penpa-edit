@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, allowClipboard } from './page.mjs'
+import { barButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, allowClipboard, readClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -46,8 +46,8 @@ async function pickCell (page, { row, col }) {
 async function copied (page, button) {
   await page.evaluate(() => navigator.clipboard.writeText(''))
   await button.click()
-  await settleTo(() => page.evaluate(() => navigator.clipboard.readText()).then((text) => text !== ''), true, 'the clipboard is written')
-  return page.evaluate(() => navigator.clipboard.readText())
+  await settleTo(() => readClipboard(page).then((text) => text !== ''), true, 'the clipboard is written')
+  return readClipboard(page)
 }
 
 // A replay link's `q` and `r` differ on every encoding.

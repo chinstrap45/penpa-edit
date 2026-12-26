@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput, allowClipboard } from './page.mjs'
+import { barButton, UPSTREAM_SITE, openPenpa, openSolvePage, setTool, sourceInPage, useBrowser, waitForDesk, DESK_SIZE, waInput, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
@@ -56,8 +56,6 @@ async function fillShare (page) {
   await dialog.getByLabel('Rules', { exact: true }).fill(RULES)
   await dialog.getByLabel('Message when solved').fill(MESSAGE)
 }
-
-const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 
 describe('the Setter page\'s Share dialog', () => {
   let opened

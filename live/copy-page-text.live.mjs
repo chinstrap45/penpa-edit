@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser, allowClipboard } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { inFirefox } from './firefox.mjs'
 
@@ -8,7 +8,6 @@ const browser = useBrowser()
 
 const solvedDialog = (page) => page.getByRole('dialog', { name: 'Puzzle solved' })
 const message = (page) => page.locator('.ui-solved-message')
-const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 const clearClipboard = (page) => page.evaluate(() => navigator.clipboard.writeText(''))
 
 async function openWithClipboard () {

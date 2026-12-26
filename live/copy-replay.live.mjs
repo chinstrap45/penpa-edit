@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, allowClipboard } from './page.mjs'
+import { barButton, DIGIT_CELL, MARK_CELL, openNumberBoard, openPenpa, PENPA_MARK, readSolverDigits, SHADED_CELL, typeDigitInPage, UPSTREAM_PAGE, useBrowser, waitForDesk, allowClipboard, readClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
 
@@ -25,7 +25,7 @@ async function enter (page, moves) {
 async function copyLink (page) {
   await button(page).click()
   await settleTo(() => page.getByRole('status').filter({ hasText: 'Copied the replay link.' }).count(), 1, 'the page says it copied')
-  return page.evaluate(() => navigator.clipboard.readText())
+  return readClipboard(page)
 }
 
 // The link names upstream's site, so upstream's own player plays it, from upstream/master's `docs/`: the network is stubbed.
