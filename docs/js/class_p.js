@@ -6987,92 +6987,63 @@ class Puzzle {
     return neighbors
   }
 
-  re_combi_star_reduced (num) {
-    const star_type = 2
-    if (this.point[num].type === 0) {
-      if (!this[this.mode.qa].symbol[num]) {
+  // A Star or Mines press. A cell steps through `marks` and then clears; a dot ([0, ...]) or a clear is what a drag then
+  // repeats. `clearsNeighbours`: the first mark takes the dots around the cell away in the same undo step. `onCorners`: any
+  // other point toggles the small circle.
+  re_combi_marks (num, marks, { clearsNeighbours = true, onCorners = true } = {}) {
+    const symbol = this[this.mode.qa].symbol
+    const type = this.point[num].type
+    if (type === 0) {
+      if (!symbol[num]) {
         this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
-        const neighbors = this.get_neighbors(num)
-        for (let i = 0; i < neighbors.length; i++) {
-          if (this[this.mode.qa].symbol[neighbors[i]]) {
-            this.record('symbol', neighbors[i], this.undoredo_counter)
-            delete this[this.mode.qa].symbol[neighbors[i]]
-            this.record_replay('symbol', neighbors[i], this.undoredo_counter)
+        if (clearsNeighbours) {
+          for (const near of this.get_neighbors(num)) {
+            if (symbol[near]) this.editEntry('symbol', near, this.undoredo_counter, () => { delete symbol[near] })
           }
         }
-        this.record('symbol', num, this.undoredo_counter)
-        this[this.mode.qa].symbol[num] = [star_type, 'star', 2]
-        this.record_replay('symbol', num, this.undoredo_counter)
+        this.editEntry('symbol', num, this.undoredo_counter, () => { symbol[num] = marks[0] })
       } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
-        this.drawing_mode = 2
+        const at = marks.findIndex((mark) => mark[0] === symbol[num][0])
+        const next = at === -1 ? undefined : marks[at + 1]
+        this.editEntry('symbol', num, 0, () => {
+          if (next) symbol[num] = next
+          else delete symbol[num]
+        })
+        if (!next) this.drawing_mode = 2
+        else if (next[0] === 0) this.drawing_mode = 1
       }
-      this.redraw()
+    } else if (onCorners && [1, 2, 3, 4].includes(type)) {
+      this.editEntry('symbol', num, 0, () => {
+        if (symbol[num]) delete symbol[num]
+        else symbol[num] = [12, 'circle_SS', 2]
+      })
+    } else {
+      return
     }
+    this.redraw()
+  }
+
+  re_combi_star_reduced (num) {
+    this.re_combi_marks(num, [[2, 'star', 2]], { onCorners: false })
   }
 
   re_combi_star (num) {
-    const star_type = 2
-    switch (this.point[num].type) {
-      case 0:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
-          // Disabling dots clean up for ipad/mobile until better solution is figured
-          // let neighbors = this.get_neighbors(num);
-          // for (let i = 0; i < neighbors.length; i++) {
-          //     if (this[this.mode.qa].symbol[neighbors[i]]) {
-          //         this.record("symbol", neighbors[i], this.undoredo_counter);
-          //         delete this[this.mode.qa].symbol[neighbors[i]];
-          //     }
-          // }
-          this.record('symbol', num, this.undoredo_counter)
-          this[this.mode.qa].symbol[num] = [star_type, 'star', 2]
-          this.record_replay('symbol', num, this.undoredo_counter)
-        } else if (this[this.mode.qa].symbol[num][0] === star_type) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          this.record_replay('symbol', num)
-          this.drawing_mode = 1
-        } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
-          this.drawing_mode = 2
-        }
-        this.redraw()
-        break
-      case 1:
-      case 2:
-      case 3:
-      case 4:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          this.record_replay('symbol', num)
-        } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
-        }
-        this.redraw()
-        break
-    }
+    // Dot clean-up is off for ipad/mobile until a better solution is figured
+    this.re_combi_marks(num, [[2, 'star', 2], [0, 'star', 2]], { clearsNeighbours: false })
   }
 
   re_combi_star_downright (num) {
     switch (this.point[num].type) {
       case 0:
         if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [0, 'star', 2]
+          })
           this.drawing_mode = 1
         } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
           this.drawing_mode = 2
         }
         this.redraw()
@@ -7082,13 +7053,13 @@ class Puzzle {
       case 3:
       case 4:
         if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
+          })
         } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
         this.redraw()
         break
@@ -7099,182 +7070,46 @@ class Puzzle {
     if (this.point[num].type === 0) {
       if (this.drawing_mode === 1 &&
                 (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] != 0)) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [0, 'star', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [0, 'star', 2]
+        })
       } else if (this.drawing_mode === 2 && this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
       this.redraw()
     }
   }
 
   re_combi_mines_reduced (num) {
-    if (this.point[num].type === 0) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
-        const neighbors = this.get_neighbors(num)
-        for (let i = 0; i < neighbors.length; i++) {
-          if (this[this.mode.qa].symbol[neighbors[i]]) {
-            this.record('symbol', neighbors[i], this.undoredo_counter)
-            delete this[this.mode.qa].symbol[neighbors[i]]
-            this.record_replay('symbol', neighbors[i], this.undoredo_counter)
-          }
-        }
-        this.record('symbol', num, this.undoredo_counter)
-        this[this.mode.qa].symbol[num] = [4, 'sun_moon', 2]
-        this.record_replay('symbol', num, this.undoredo_counter)
-      } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
-        this.drawing_mode = 2
-      }
-      this.redraw()
-    }
+    this.re_combi_marks(num, [[4, 'sun_moon', 2]], { onCorners: false })
   }
 
   re_combi_mines (num) {
-    switch (this.point[num].type) {
-      case 0:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
-          const neighbors = this.get_neighbors(num)
-          for (let i = 0; i < neighbors.length; i++) {
-            if (this[this.mode.qa].symbol[neighbors[i]]) {
-              this.record('symbol', neighbors[i], this.undoredo_counter)
-              delete this[this.mode.qa].symbol[neighbors[i]]
-              this.record_replay('symbol', neighbors[i], this.undoredo_counter)
-            }
-          }
-          this.record('symbol', num, this.undoredo_counter)
-          this[this.mode.qa].symbol[num] = [4, 'sun_moon', 2]
-          this.record_replay('symbol', num, this.undoredo_counter)
-        } else if (this[this.mode.qa].symbol[num][0] === 4) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          this.record_replay('symbol', num)
-          this.drawing_mode = 1
-        } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
-          this.drawing_mode = 2
-        }
-        this.redraw()
-        break
-      case 1:
-      case 2:
-      case 3:
-      case 4:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          this.record_replay('symbol', num)
-        } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
-        }
-        this.redraw()
-        break
-    }
+    this.re_combi_marks(num, [[4, 'sun_moon', 2], [0, 'star', 2]])
   }
 
   re_combi_doublemines_reduced (num) {
-    if (this.point[num].type === 0) {
-      if (!this[this.mode.qa].symbol[num]) {
-        this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
-        const neighbors = this.get_neighbors(num)
-        for (let i = 0; i < neighbors.length; i++) {
-          if (this[this.mode.qa].symbol[neighbors[i]]) {
-            this.record('symbol', neighbors[i], this.undoredo_counter)
-            delete this[this.mode.qa].symbol[neighbors[i]]
-            this.record_replay('symbol', neighbors[i], this.undoredo_counter)
-          }
-        }
-        this.record('symbol', num, this.undoredo_counter)
-        this[this.mode.qa].symbol[num] = [4, 'sun_moon', 2]
-        this.record_replay('symbol', num, this.undoredo_counter)
-      } else if (this[this.mode.qa].symbol[num][0] === 4) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [5, 'sun_moon', 2]
-        this.record_replay('symbol', num)
-      } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
-        this.drawing_mode = 2
-      }
-      this.redraw()
-    }
+    this.re_combi_marks(num, [[4, 'sun_moon', 2], [5, 'sun_moon', 2]], { onCorners: false })
   }
 
   re_combi_doublemines (num) {
-    switch (this.point[num].type) {
-      case 0:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.undoredo_counter = this.undoredo_counter + 1 // caneff: never reuses a group id (#1040)
-          const neighbors = this.get_neighbors(num)
-          for (let i = 0; i < neighbors.length; i++) {
-            if (this[this.mode.qa].symbol[neighbors[i]]) {
-              this.record('symbol', neighbors[i], this.undoredo_counter)
-              delete this[this.mode.qa].symbol[neighbors[i]]
-              this.record_replay('symbol', neighbors[i], this.undoredo_counter)
-            }
-          }
-          this.record('symbol', num, this.undoredo_counter)
-          this[this.mode.qa].symbol[num] = [4, 'sun_moon', 2]
-          this.record_replay('symbol', num, this.undoredo_counter)
-        } else if (this[this.mode.qa].symbol[num][0] === 4) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [5, 'sun_moon', 2]
-          this.record_replay('symbol', num)
-        } else if (this[this.mode.qa].symbol[num][0] === 5) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          this.record_replay('symbol', num)
-          this.drawing_mode = 1
-        } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
-          this.drawing_mode = 2
-        }
-        this.redraw()
-        break
-      case 1:
-      case 2:
-      case 3:
-      case 4:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          this.record_replay('symbol', num)
-        } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
-        }
-        this.redraw()
-        break
-    }
+    this.re_combi_marks(num, [[4, 'sun_moon', 2], [5, 'sun_moon', 2], [0, 'star', 2]])
   }
 
   re_combi_mines_downright (num) {
     switch (this.point[num].type) {
       case 0:
         if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [0, 'star', 2]
+          })
           this.drawing_mode = 1
         } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
           this.drawing_mode = 2
         }
         this.redraw()
@@ -7284,13 +7119,13 @@ class Puzzle {
       case 3:
       case 4:
         if (!this[this.mode.qa].symbol[num]) {
-          this.record('symbol', num)
-          this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
+          })
         } else {
-          this.record('symbol', num)
-          delete this[this.mode.qa].symbol[num]
-          this.record_replay('symbol', num)
+          this.editEntry('symbol', num, 0, () => {
+            delete this[this.mode.qa].symbol[num]
+          })
         }
         this.redraw()
         break
@@ -7301,13 +7136,13 @@ class Puzzle {
     if (this.point[num].type === 0) {
       if (this.drawing_mode === 1 &&
                 (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] != 0)) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = [0, 'star', 2]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = [0, 'star', 2]
+        })
       } else if (this.drawing_mode === 2 && this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
       this.redraw()
     }

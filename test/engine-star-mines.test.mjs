@@ -1,0 +1,58 @@
+// What a press of each Star and Mines method leaves on the board, and what one undo takes back.
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { inEngine, loadEngine } from './engine-node.mjs'
+
+/* global pu */
+
+// Runs in the engine: presses `method` once per mark and once more, then undoes every press.
+function pressAndUndo ({ method, presses }) {
+  pu.mode.qa = 'pu_a'
+  const cell = pu.conflicts.xy_to_index(2, 2)
+  const beside = pu.point[cell].neighbor[0] // a dot on the cell's edge
+  const corner = pu.point[pu.conflicts.xy_to_index(6, 6)].surround[0]
+  const at = (k) => pu.pu_a.symbol[k] ? JSON.parse(JSON.stringify(pu.pu_a.symbol[k])) : null
+  pu.pu_a.symbol[beside] = [8, 'ox_B', 1]
+  const pressed = []
+  for (let i = 0; i < presses; i++) {
+    pu[method](cell)
+    pressed.push([at(cell), at(beside)])
+  }
+  const undone = []
+  for (let i = 0; i < presses; i++) {
+    pu.undo()
+    undone.push([at(cell), at(beside)])
+  }
+  const corners = [0, 1].map(() => {
+    pu[method](corner)
+    return at(corner)
+  })
+  return { pressed, undone, corners }
+}
+
+const dot = [0, 'star', 2]
+const sun = [4, 'sun_moon', 2]
+const moon = [5, 'sun_moon', 2]
+const star = [2, 'star', 2]
+const circle = [12, 'circle_SS', 2]
+const neighbour = [8, 'ox_B', 1]
+
+describe('the Star and Mines presses', () => {
+  for (const [method, marks, keepsNeighbour, onCorners] of [
+    ['re_combi_star', [star, dot], true, true],
+    ['re_combi_star_reduced', [star], false, false],
+    ['re_combi_mines', [sun, dot], false, true],
+    ['re_combi_mines_reduced', [sun], false, false],
+    ['re_combi_doublemines', [sun, moon, dot], false, true],
+    ['re_combi_doublemines_reduced', [sun, moon], false, false]
+  ]) {
+    it(`${method} steps through its marks and then clears, one undo per press`, () => {
+      const got = inEngine(loadEngine(), pressAndUndo, { method, presses: marks.length + 1 })
+      const beside = keepsNeighbour ? neighbour : null
+      const states = [...marks, null]
+      assert.deepEqual(got.pressed, states.map((mark) => [mark, beside]))
+      assert.deepEqual(got.undone, [...[null, ...marks].reverse().slice(0, -1).map((mark) => [mark, beside]), [null, neighbour]])
+      assert.deepEqual(got.corners, onCorners ? [circle, null] : [null, null])
+    })
+  }
+})
