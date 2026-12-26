@@ -35,6 +35,17 @@ async function openFork (path, data, contextOptions = DESK_SIZE) {
 
 const openIndex = (data, contextOptions) => openFork('index.html', data, contextOptions)
 
+async function assertTouchFirstForwards (t, link, forkPage) {
+  for (const [screen, options] of [['phone', PHONE], ['tablet', TABLET]]) {
+    for (const path of ['index.html', forkPage]) {
+      const { context, page } = await openFork(path, link, options)
+      t.after(() => context.close())
+      await settleTo(() => withoutData(page), UPSTREAM, `${screen}, ${path}`)
+      assert.equal(dataOf(page), `${link}&${PENPA_MARK}`, `${screen}, ${path}: the link's data and the mark`)
+    }
+  }
+}
+
 const withoutData = (page) => page.url().split(/[?#]/)[0]
 
 describe('a solve link opened on index.html', () => {
@@ -71,16 +82,7 @@ describe('a solve link opened on index.html', () => {
     assert.equal(page.url(), 'about:blank', 'Back goes to the page before the link')
   })
 
-  it('goes to upstream\'s site with the link unchanged and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', async (t) => {
-    for (const [screen, options] of [['phone', PHONE], ['tablet', TABLET]]) {
-      for (const path of ['index.html', 'solve.html']) {
-        const { context, page } = await openFork(path, hashLink, options)
-        t.after(() => context.close())
-        await settleTo(() => withoutData(page), UPSTREAM, `${screen}, ${path}`)
-        assert.equal(dataOf(page), `${hashLink}&${PENPA_MARK}`, `${screen}, ${path}: the link's data and the mark`)
-      }
-    }
-  })
+  it('goes to upstream\'s site with the link unchanged and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', (t) => assertTouchFirstForwards(t, hashLink, 'solve.html'))
 
   it('stays on solve.html in a narrow window with a mouse', async (t) => {
     const { context, page } = await openFork('solve.html', hashLink, NARROW_WINDOW)
@@ -150,16 +152,7 @@ describe('an edit link opened on index.html', () => {
     })
   }
 
-  it('goes to upstream\'s site with the link and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', async (t) => {
-    for (const [screen, options] of [['phone', PHONE], ['tablet', TABLET]]) {
-      for (const path of ['index.html', 'edit.html']) {
-        const { context, page } = await openFork(path, editLink, options)
-        t.after(() => context.close())
-        await settleTo(() => withoutData(page), UPSTREAM, `${screen}, ${path}`)
-        assert.equal(dataOf(page), `${editLink}&${PENPA_MARK}`, `${screen}, ${path}: the link's data and the mark`)
-      }
-    }
-  })
+  it('goes to upstream\'s site with the link and the mark on a touch-first screen, at a phone\'s width and a tablet\'s', (t) => assertTouchFirstForwards(t, editLink, 'edit.html'))
 
   it('stays on edit.html in a narrow window with a mouse', async (t) => {
     const { context, page } = await openFork('edit.html', editLink, NARROW_WINDOW)
