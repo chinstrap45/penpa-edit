@@ -64,7 +64,7 @@ const COPY_PROPS = ['number', 'symbol', 'surface', 'line', 'lineE']
 const LIST_FEATURES = ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe', 'killercages', 'polygon']
 
 // caneff: an exact surface answer entry is [cell, colour...]; links and saves hold the colours in the order they were pressed (#1065)
-const sortSolutionColours = (text) => text.replace(/\[(\d+),(\d+(?:,\d+)+)\]/g, (_, cell, colours) => `[${cell},${colours.split(',').sort((a, b) => a - b)}]`)
+const sortSolutionColours = (text) => typeof text !== 'string' ? text : text.replace(/\[(\d+),(\d+(?:,\d+)+)\]/g, (_, cell, colours) => `[${cell},${colours.split(',').sort((a, b) => a - b)}]`)
 
 // List of substitutions to make in the puzzle JSON data structure to compress/decompress
 // it. Strings like "grid" get substituted with a string like zG (no quotes). The

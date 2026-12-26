@@ -69,6 +69,15 @@ describe('the answer check on Multicolor cells', () => {
     assert.equal(solved, 1)
   })
 
+  it('leaves a board unsolved when the answer it holds is not text', () => {
+    const solved = run(() => {
+      pu.solution = [[]]
+      pu.check_solution()
+      return pu.sol_flag
+    })
+    assert.equal(solved, 0)
+  })
+
   it('refuses other colours', () => {
     assert.equal(run(solveInEngine, { option: 'sol_surface_exact', stored: [1, 3], keys: [1, 4] }).solved, 0)
   })
