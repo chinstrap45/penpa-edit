@@ -746,8 +746,10 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .wa-dark :is(.ui-answer-hint, .ui-answer-option:not(.ui-answer-warn), .ui-answer-status span) { color: oklch(0.788 0.017 263); }
 
 .ui-coordinates-split { position: relative; display: inline-flex; flex: none; }
-.ui-coordinates-menu { display: block; position: absolute; right: 1px; bottom: 1px; }
-.ui-coordinates-arrow { display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+/* The look Web Awesome gives its own menus, so this one matches the Cards menu. */
+.ui-coordinates-menu { line-height: inherit; }
+.ui-coordinates-menu::part(body) { padding: .25em; border-radius: var(--wa-border-radius-m); background: var(--wa-color-surface-raised); box-shadow: var(--wa-shadow-m); }
+.ui-coordinates-arrow { position: absolute; right: 1px; bottom: 1px; display: grid; place-items: center; width: 14px; height: 12px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
 .ui-coordinates-arrow:hover, .ui-coordinates-arrow:focus-visible { opacity: 1; background: var(--ui-bar-lift); }
 .ui-coordinates-arrow:focus-visible { outline: 2px solid var(--ui-accent-light); outline-offset: 0; }
 .ui-coordinates-toggle.is-on::part(base) { background: var(--ui-bar-lift); }
