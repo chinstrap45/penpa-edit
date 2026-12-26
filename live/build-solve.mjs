@@ -93,6 +93,45 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
     replace: ''
   },
   {
+    name: 'no stylesheet the built pages have no use for',
+    find: `            "./css/font-awesome.min.css",
+            "./css/light_theme.css",
+            "./css/base-structure.css",
+            "./css/vanillaSelectBox.css",
+            "./css/spectrum.css",
+            "./css/select2.css"
+        ];
+        let style_sources_ids = [
+            "font_awesome_css",
+            "color_theme",
+            "base_structure",
+            "tab_setting_css",
+            "custom_color_css",
+            "constraints_settings_css"
+`,
+    replace: `            "./css/light_theme.css",
+            "./css/base-structure.css"
+        ];
+        let style_sources_ids = [
+            "color_theme",
+            "base_structure"
+`
+  },
+  {
+    name: 'no library the built pages have no use for; spectrum.js stays, for its tinycolor',
+    find: `            "./js/libs/encoding.js",
+            "./js/libs/vanillaSelectBox.js",
+            "./js/libs/zlib.js",
+            "./js/libs/spectrum.js",
+            "./js/libs/canvas2svg.js",
+            "./js/libs/select2.full.js",
+            "./js/libs/gif.js"
+`,
+    replace: `            "./js/libs/zlib.js",
+            "./js/libs/spectrum.js"
+`
+  },
+  {
     name: 'solve UI styles, and what the loading screen reads',
     find: '    <!-- SCRIPTS -->\n',
     replace: `    <style>
