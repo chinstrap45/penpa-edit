@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { newBoardSolveLink, openSolvePage, useBrowser } from '../live/page.mjs'
 import { deletePreset, savePreset } from '../live/pin-card.mjs'
-import { memoryStorage } from './ui-sandbox.mjs'
+import { loadScripts, memoryStorage } from './ui-sandbox.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIRS = ['docs/js', 'docs/ui']
@@ -81,23 +81,17 @@ describe('the cookies Penpa+ kept its settings in', () => {
 })
 
 describe('a store from a newer version of the page', () => {
+  const KEY = 'chinstrap-settings'
   const NEWER = '{"version":2,"later":{"theme":"dark"}}'
-  // One page's load of the store script, over a storage that already holds `NEWER`.
-  function load () {
-    const storage = memoryStorage({ 'chinstrap-settings': NEWER })
-    const warnings = []
+  // One page's load of the store script over `storage`, with a Penpa+ cookie present.
+  function load (storage = memoryStorage({ [KEY]: NEWER })) {
     const cookies = []
-    const sandbox = {
-      window: {},
-      console: { warn: (message) => warnings.push(message) },
-      localStorage: storage,
-      document: {
-        get cookie () { return 'secondcolor=3' },
-        set cookie (text) { cookies.push(text) }
-      }
+    const document = {
+      get cookie () { return 'secondcolor=3' },
+      set cookie (text) { cookies.push(text) }
     }
-    runInNewContext(readFileSync(join(ROOT, STORE), 'utf8'), sandbox)
-    return { store: sandbox.window.settingsStore, storage, warnings, cookies }
+    const { sandbox, warnings } = loadScripts(['js/settings_store.js'], { localStorage: storage, document })
+    return { store: sandbox.settingsStore, storage, warnings, cookies }
   }
 
   it('is left as it is, its Penpa+ cookies too, with one warning', () => {
@@ -105,17 +99,23 @@ describe('a store from a newer version of the page', () => {
     assert.equal(store.get('secondcolor'), undefined, 'the defaults')
     store.set('theme', 'dark')
     store.write(store.read())
-    assert.equal(storage.getItem('chinstrap-settings'), NEWER)
+    assert.equal(storage.getItem(KEY), NEWER)
     assert.deepEqual(cookies, [])
     assert.equal(warnings.length, 1)
-    assert.equal(store.VERSION, 1)
+  })
+
+  it('is left as it is by a page that was open before it was saved', () => {
+    const { store, storage } = load(memoryStorage())
+    storage.setItem(KEY, NEWER)
+    store.set('theme', 'dark')
+    assert.equal(storage.getItem(KEY), NEWER)
   })
 
   it('keeps a choice until the page reloads', () => {
-    const { store } = load()
+    const { store, storage } = load()
     store.set('theme', 'dark')
     assert.equal(store.get('theme'), 'dark')
-    assert.equal(load().store.get('theme'), undefined)
+    assert.equal(load(storage).store.get('theme'), undefined)
   })
 })
 

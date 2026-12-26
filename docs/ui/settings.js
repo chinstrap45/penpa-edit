@@ -73,7 +73,7 @@
     if (file === null || typeof file !== 'object' || file.file !== FILE_TAG) {
       throw new Error('That file is not a settings file from this page.')
     }
-    if (Number.isInteger(file.version) && file.version > settingsStore.VERSION) {
+    if (settingsStore.isNewer(file)) {
       throw new Error('That settings file is from a newer version of this page. Update the page, then import it again.')
     }
     const store = settingsStore.upgrade(file)
@@ -278,7 +278,19 @@
 
     const fileNote = el('span', { class: 'ui-settings-note', role: 'status' })
     const exportButton = el('wa-button', { size: 's' }, ['Export settings'])
+    // Over a newer version's store the file would hold this page's defaults, and the import would be of those.
+    const NEWER_STORE = 'The settings saved in this browser are from a newer version of this page.'
+    const showProblem = (message) => {
+      fileNote.textContent = ''
+      fileProblem.textContent = message
+      fileProblem.hidden = false
+    }
     exportButton.addEventListener('click', () => {
+      fileProblem.hidden = true
+      if (settingsStore.hasNewerStore()) {
+        showProblem(`${NEWER_STORE} Reload to update the page, then export them.`)
+        return
+      }
       const { version, settings } = settingsStore.read()
       const body = JSON.stringify({ file: FILE_TAG, version, settings }, null, 2)
       const link = el('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: `penpa-settings-${new Date().toLocaleDateString('en-CA')}.json` })
@@ -297,12 +309,11 @@
       try {
         const imported = readSettingsFile(await file.text())
         if (settingsStore.hasNewerStore()) {
-          throw new Error('The settings saved in this browser are from a newer version of this page, so they were not replaced. Reload to update the page, then import again.')
+          throw new Error(`${NEWER_STORE} They were not replaced: reload to update the page, then import again.`)
         }
         settingsStore.write(imported)
       } catch (e) {
-        fileProblem.textContent = e.message
-        fileProblem.hidden = false
+        showProblem(e.message)
         return
       }
       location.reload()
