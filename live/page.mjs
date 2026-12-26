@@ -306,6 +306,17 @@ export function shadeFirstCellInPage () {
 }
 
 export const shadedCellsInPage = () => Object.keys(pu.pu_a.surface).length
+// Indices of `pu.centerlist`: the selected cells in the order selected, and the answer's shaded ones.
+export const selectedCells = (page) => page.evaluate(() => pu.selection.map((num) => pu.centerlist.indexOf(num)))
+export const shadedCellIndices = (page) => page.evaluate(() => Object.keys(pu.pu_a.surface).map((num) => pu.centerlist.indexOf(Number(num))))
+// Each cell's centre in Penpa+'s canvas units, and `size`, the units its grid is drawn to.
+export const cellCentres = (page, cells) => page.evaluate((cells) => ({
+  size: pu.size,
+  centres: cells.map((index) => {
+    const { x, y } = pu.point[pu.centerlist[index]]
+    return { x, y }
+  })
+}), cells)
 export const userTagsInPage = () => pu.user_tags
 export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
 export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')

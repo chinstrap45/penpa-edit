@@ -8,6 +8,9 @@ let isAltKeyHeld = e => e.altKey;
 // caneff: set by onload, which holds the key handlers' state
 let releaseSudokuHold = null;
 
+// caneff: how far into a cell's corner, in cells along both axes together, a selecting drag's move is ignored
+const DRAG_CORNER_LIMIT = 0.65;
+
 const MULTICOLOR_REMAP = [10, 1, 8, 3, 4, 2, 5, 6, 7, 9, 0, 11, 12];
 
 // Calls `check` with what the mode panel's radio button `id` chooses (`sub_<mode><sub-mode>` or `st_<set><style>`); an id
@@ -228,7 +231,8 @@ onload = function() {
                     if (pu.selection.length !== selected.size || !pu.selection.every((n) => selected.has(n))) {
                         pu.redraw();
                     }
-                } else {
+                // caneff: skipping a cell's corner keeps a diagonal drag from clipping a third cell
+                } else if (!obj.corner) {
                     pu.mouse_mode = "move";
                     pu.mouseevent(x, y, num);
                 }
@@ -928,6 +932,8 @@ onload = function() {
         obj.y = y;
         obj.num = num;
         obj.index = pu.point[num].index;
+        obj.corner = eventmode === 'move' && pu.grid_is_square() &&
+            Math.abs(x - pu.point[num].x) + Math.abs(y - pu.point[num].y) > DRAG_CORNER_LIMIT * pu.size;
         return obj;
     }
 
