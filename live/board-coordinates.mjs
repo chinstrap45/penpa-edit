@@ -471,14 +471,19 @@ export async function selectCell (page, column, row) {
   return point
 }
 
+// The menu fades out over the Board, and a press on a cell under it before then lands on the menu.
+const menuGone = (page) => page.locator('.ui-coordinates-panel').waitFor({ state: 'hidden' })
+
 export async function startPick (page) {
   await openMenuByArrow(page)
   await page.getByRole('button', { name: 'Pick', exact: true }).click()
+  await menuGone(page)
 }
 
 export async function startRange (page) {
   await openMenuByArrow(page)
   await page.getByRole('button', { name: 'Pick range', exact: true }).click()
+  await menuGone(page)
 }
 
 // A new grid with a framed inner grid inset in it, with the coordinates on.
