@@ -463,6 +463,17 @@ export async function boardAgainstCard (page) {
   }
 }
 
+// A puzzle list's full date and time, as this browser writes it.
+export const fullDateInPage = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+
+export const LAPTOP = { width: 1366, height: 768 }
+
+// Where a notice sits under the top bar: its gap below the bar, and how far its middle is off the page's.
+export const placeUnderBar = (notice) => notice.evaluate((node) => {
+  const { left, right, top } = node.getBoundingClientRect()
+  return { gap: top - document.querySelector('.ui-bar').getBoundingClientRect().bottom, offCentre: Math.round((left + right) / 2 - innerWidth / 2) }
+})
+
 export const DESK_SIZE = { viewport: { width: 1400, height: 900 } }
 
 export function newBoardSolveLinkInPage ({ names, rules, drawEdges, size = 6 } = {}) {

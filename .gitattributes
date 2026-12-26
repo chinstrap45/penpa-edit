@@ -47,6 +47,7 @@ test/snapshots.test.mjs merge=ours
 test/settings-store.test.mjs merge=ours
 test/constraints.test.mjs merge=ours
 test/header-text.test.mjs merge=ours
+test/changed-text.test.mjs merge=ours
 test/canonical-state.test.mjs merge=ours
 test/ui-fuzz-rules.test.mjs merge=ours
 test/ui-fuzz-nightly.test.mjs merge=ours

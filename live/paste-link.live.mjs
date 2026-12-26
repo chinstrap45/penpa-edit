@@ -385,7 +385,8 @@ describe('the Paste page\'s Open, keys and wording', () => {
     const focused = () => bare.page.evaluate(() => {
       const node = document.activeElement
       const host = node.closest('wa-input, wa-button') ?? node
-      return host.id || host.textContent.replace(/\s+/g, ' ').trim().replace(/ ?[A-Z][a-z]{2} \d.*$/, '')
+      // A row's own button says its last change too, so it is read by its title alone.
+      return host.id || (host.querySelector('.ui-puzzle-title') ?? host).textContent.replace(/\s+/g, ' ').trim()
     })
     await bare.box.focus()
     const seen = [await focused()]
