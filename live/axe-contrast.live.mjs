@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark']) {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())
       await page.getByRole('button', { name: 'Board coordinates options', exact: true }).click()
-      const menu = page.locator('wa-dropdown.ui-coordinates-menu')
+      const menu = page.locator('.ui-coordinates-menu')
       await menu.getByRole('button', { name: 'Off', exact: true }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [], 'off')

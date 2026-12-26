@@ -14,7 +14,7 @@
   const BROWSER_CTRL_DIGIT = /^Digit[1-9]$/
 
   const TEXT_ENTRY = 'input, textarea, select, [contenteditable], wa-input, wa-select'
-  const OPEN_MENU = 'wa-dropdown[open], wa-select[open]'
+  const OPEN_MENU = 'wa-dropdown[open], wa-popover[open], wa-select[open]'
   const OPEN_DIALOG = 'wa-dialog[open]'
   // A tree takes its own arrows, Enter, Space, Home and End, so a key in it never goes to the board.
   const TOOL_TREE = '[role=tree]'

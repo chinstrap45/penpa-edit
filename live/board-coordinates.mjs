@@ -438,7 +438,7 @@ export const button = (page) => page.getByRole('button', { name: BUTTON, exact: 
 
 export const arrow = (page) => page.getByRole('button', { name: ARROW, exact: true })
 
-export const menu = (page) => page.locator('wa-dropdown.ui-coordinates-menu')
+export const menu = (page) => page.locator('.ui-coordinates-menu')
 
 export const isOpen = (page) => menu(page).evaluate((node) => node.open)
 
@@ -449,8 +449,13 @@ export const sidesOf = (page) => page.evaluate(() => [...new Set([...document.qu
 export const settingsSwitch = (page) => page.locator('wa-dialog[open] wa-switch', { hasText: SWITCH })
 
 export const openMenuByArrow = async (page) => {
+  // The menu grows as it opens, so a press aimed before the end can miss its control.
+  await menu(page).evaluate((node) => {
+    window.menuShown = false
+    node.addEventListener('wa-after-show', () => { window.menuShown = true }, { once: true })
+  })
   await arrow(page).click()
-  await settleTo(() => isOpen(page), true)
+  await settleTo(() => page.evaluate(() => window.menuShown), true)
 }
 
 export const SURFACE = { mode: 'surface', submode: null }

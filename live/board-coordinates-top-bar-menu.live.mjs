@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
+import { board, currentTool, newBoardSolveLink, typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
 import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
@@ -12,6 +12,7 @@ const KEYS = COORDINATE_KEYS
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
+const CONTROLS = ['On', 'Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')
   return label ? parseFloat(getComputedStyle(label).fontSize) : null
@@ -53,6 +54,50 @@ describe('the Board coordinates button', () => {
     await settleTo(() => isOpen(page), true, 'a hold opens it')
     await page.mouse.up()
     assert.equal(await savedSetting(page, 'coordinates'), true, 'the release of a hold does not toggle')
+  })
+
+  it('its panel is a dialog, not a menu', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await openMenuByArrow(page)
+    await settleTo(() => page.getByRole('dialog').count(), 1)
+    assert.equal(await page.getByRole('menu').count(), 0)
+  })
+
+  it('a hold released over the menu leaves it open', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    const box = await button(page).boundingBox()
+    await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
+    await page.mouse.down()
+    await settleTo(() => isOpen(page), true, 'a hold opens it')
+    await menu(page).getByText('Sides', { exact: true }).hover()
+    await page.mouse.up()
+    // A "nothing happened" check: a close would follow the release's click.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 150)))
+    assert.equal(await isOpen(page), true)
+  })
+
+  it('pin keys and digits pressed in it do not reach the board', async () => {
+    opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), ['Line Normal', 'Sudoku Corner']), { served: true, look: 'new', storage: ON })
+    const { page } = opened
+    const boardAndTool = async () => [await board(page), await currentTool(page)]
+    await useTool(page, { mode: 'number', submode: '1' })
+    await clickCell(page, 12)
+    const before = await boardAndTool()
+    const pressKeys = async () => { for (const key of ['7', 'z', 'x']) await page.keyboard.press(key) }
+    await openMenuByArrow(page)
+    await settleTo(() => focused(page), 'On')
+    await pressKeys()
+    assert.deepEqual(await boardAndTool(), before, 'from a control')
+    await menu(page).getByText('Sides', { exact: true }).click()
+    await pressKeys()
+    assert.deepEqual(await boardAndTool(), before, 'after a press on the panel itself')
+    await page.keyboard.press('Escape')
+    await settleTo(() => isOpen(page), false)
+    await clickCell(page, 12)
+    await pressKeys()
+    assert.notDeepEqual(await boardAndTool(), before, 'the same keys do reach it once the menu is closed')
   })
 
   it('a hold released off the button leaves the next Enter on it a toggle', async () => {
@@ -245,12 +290,21 @@ describe('the Board coordinates button', () => {
     await settleTo(() => focused(page), 'On')
     await page.keyboard.press('Shift+Tab')
     assert.deepEqual([await focused(page), await isOpen(page)], ['Board coordinates options', true])
-    for (const control of ['On', 'Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']) {
+    for (const control of CONTROLS) {
       await page.keyboard.press('Tab')
       assert.deepEqual([await focused(page), await isOpen(page)], [control, true])
     }
     await page.keyboard.press('Tab')
     await settleTo(() => isOpen(page), false, 'a Tab past the last control closes it')
+
+    await openMenuByArrow(page)
+    await settleTo(() => focused(page), 'On', 'a mouse open')
+    for (const control of CONTROLS.slice(1)) {
+      await page.keyboard.press('Tab')
+      assert.deepEqual([await focused(page), await isOpen(page)], [control, true])
+    }
+    await page.keyboard.press('Tab')
+    await settleTo(() => isOpen(page), false, 'a Tab past the last control closes it after a mouse open')
   })
 
   it('opened again while it is still hiding, it shows and Escape still closes it', async () => {
@@ -260,28 +314,23 @@ describe('the Board coordinates button', () => {
     await menu(page).evaluate((node) => {
       window.reopened = new Promise((resolve) => node.addEventListener('wa-hide', () => setTimeout(() => {
         node.addEventListener('wa-after-show', () => resolve(node.open), { once: true })
-        node.querySelector('[slot="trigger"]').click()
+        document.querySelector('.ui-coordinates-arrow').click()
       }), { once: true }))
     })
     await page.keyboard.press('Escape')
     assert.equal(await page.evaluate(() => window.reopened), true)
+    assert.equal(await menu(page).getByText('Sides', { exact: true }).isVisible(), true)
     await page.keyboard.press('Escape')
     await settleTo(() => isOpen(page), false)
   })
 
-  it('a key press\'s open cut short leaves a later mouse open\'s focus alone', async () => {
+  it('an open cut short returns the focus to the button', async () => {
     opened = await open(ON)
     const { page } = opened
     await menu(page).evaluate((node) => node.addEventListener('wa-show', () => setTimeout(() => { node.open = false }), { once: true }))
     await arrow(page).focus()
     await page.keyboard.press('Enter')
-    await settleTo(() => focused(page), BUTTON, 'the menu has finished hiding')
-    await menu(page).evaluate((node) => {
-      window.shown = new Promise((resolve) => node.addEventListener('wa-after-show', () => resolve(), { once: true }))
-    })
-    await arrow(page).click()
-    await page.evaluate(() => window.shown)
-    assert.equal(await focused(page), 'Board coordinates options')
+    await settleTo(() => focused(page), BUTTON)
   })
 
   it('a press outside closes it and the focus returns to the button', async () => {
@@ -291,6 +340,14 @@ describe('the Board coordinates button', () => {
     await page.mouse.click(3, 30)
     await settleTo(() => isOpen(page), false)
     await settleTo(() => focused(page), BUTTON)
+  })
+
+  it('a right press outside closes it', async () => {
+    opened = await open(ON)
+    const { page } = opened
+    await openMenuByArrow(page)
+    await page.mouse.click(3, 30, { button: 'right' })
+    await settleTo(() => isOpen(page), false)
   })
 
   it('a lost focus closes it', async () => {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
 import { settleTo } from './settle.mjs'
+import { button, isOpen, openMenuByArrow } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -131,6 +132,12 @@ describe('the solve page\'s tooltips', () => {
       await settleTo(() => page.evaluate(() => document.activeElement.localName), 'wa-dropdown-item')
       await page.keyboard.press('Escape')
       await page.locator('wa-dropdown-item').first().waitFor({ state: 'hidden' })
+    },
+    'the Board coordinates menu': async (page) => {
+      await openMenuByArrow(page)
+      await button(page).hover()
+      await page.keyboard.press('Escape')
+      await settleTo(() => isOpen(page), false)
     }
   }
   for (const [name, openAndClose] of Object.entries(CLOSED)) {

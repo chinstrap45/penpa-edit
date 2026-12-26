@@ -92,7 +92,7 @@ describe('the keyboard on the solve page', () => {
       }
       for (const [host, press] of Object.entries(presses)) {
         await page.getByRole('button', { name: trigger, exact: true }).click()
-        await page.locator('wa-dropdown[open]').evaluate((node) => {
+        await page.locator('wa-dropdown[open], wa-popover[open]').evaluate((node) => {
           // Long enough for the press to land while the menu hides.
           node.style.setProperty('--hide-duration', '1s')
           window.menuIsHidden = false
