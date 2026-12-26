@@ -13,6 +13,7 @@ function pressAndUndo ({ method, presses }) {
   const corner = pu.point[pu.conflicts.xy_to_index(6, 6)].surround[0]
   const at = (k) => pu.pu_a.symbol[k] ? JSON.parse(JSON.stringify(pu.pu_a.symbol[k])) : null
   pu.pu_a.symbol[beside] = [8, 'ox_B', 1]
+  pu.set_value('number', corner, ['1', 2, '1']) // an earlier step, which undoing the presses leaves
   const pressed = []
   for (let i = 0; i < presses; i++) {
     pu[method](cell)
@@ -27,7 +28,7 @@ function pressAndUndo ({ method, presses }) {
     pu[method](corner)
     return at(corner)
   })
-  return { pressed, undone, corners }
+  return { pressed, undone, earlier: at(beside) && Boolean(pu.pu_a.number[corner]), corners }
 }
 
 const dot = [0, 'star', 2]
@@ -52,6 +53,7 @@ describe('the Star and Mines presses', () => {
       const states = [...marks, null]
       assert.deepEqual(got.pressed, states.map((mark) => [mark, beside]))
       assert.deepEqual(got.undone, [...[null, ...marks].reverse().slice(0, -1).map((mark) => [mark, beside]), [null, neighbour]])
+      assert.equal(got.earlier, true)
       assert.deepEqual(got.corners, onCorners ? [circle, null] : [null, null])
     })
   }
