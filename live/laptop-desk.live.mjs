@@ -585,8 +585,8 @@ describe('the desk holds together', () => {
 
   it('sizes Mouse for a pin added before a reload, the same as after a window resize', async () => {
     const page = await open(LAPTOPS[1], LONG_LINE_RULES)
-    // The page opens on Surface, outside the pins; on the Line pin, Mouse is sized for Line alone.
-    await page.keyboard.press('Tab')
+    // The page opens on Surface, outside the pins; on the Line pin, Mouse is sized for Line alone. Enter, since Tab steps nothing with one pin.
+    await page.keyboard.press('Enter')
     const lineOnly = (await deskSettled(page)).cards
     await page.evaluate(() => {
       const rows = (tool) => window.toolGuide.mouseRows(tool).more.length

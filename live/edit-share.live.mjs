@@ -165,7 +165,7 @@ describe('the Setter page\'s Share dialog', () => {
     }
   })
 
-  it('shows every copy button without scrolling on a 1366x768 window, the solve links first and filled', async () => {
+  it('opens on every copy button without scrolling on a 1366x768 window, the solve links first and filled, the first focused', async () => {
     await page.setViewportSize({ width: 1366, height: 768 })
     const dialog = shareDialog(page)
     // `fillShare` left the dialog scrolled to its last field.
@@ -182,8 +182,8 @@ describe('the Setter page\'s Share dialog', () => {
         const box = button.getBoundingClientRect()
         return box.top < body.top || box.bottom > Math.min(body.bottom, window.innerHeight)
       }).map((button) => button.textContent)
-      return { scrolled: scroller.scrollTop, cut }
-    }), { scrolled: 0, cut: [] })
+      return { scrolled: scroller.scrollTop, cut, focused: document.activeElement.textContent }
+    }), { scrolled: 0, cut: [], focused: 'Copy solve link' })
   })
 
   it('puts the details under their heading after the links, Title and Author side by side', async () => {
