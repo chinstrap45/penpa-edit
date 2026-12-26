@@ -1,0 +1,33 @@
+name: Soak nightly
+
+# A long scripted session that fails when the page slows or its save keeps growing (#979, `live/soak.mjs`). No PR runs it.
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# Two overlapping runs could file the same failure twice.
+concurrency:
+  group: soak-nightly
+  cancel-in-progress: false
+
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-tests
+      - run: npm run soak 2>&1 | tee "$RUNNER_TEMP/soak.log"
+        # A step cut off by its own limit fails, and files the issue; a job cut off by its limit is cancelled, and would not.
+        timeout-minutes: 45
+        # `bash` sets pipefail, so the pipe to tee keeps the soak's exit status.
+        shell: bash
+      - if: failure()
+        run: bash .github/scripts/soak-issue.sh "$RUNNER_TEMP/soak.log" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}

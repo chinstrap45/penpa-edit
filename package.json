@@ -9,6 +9,7 @@
     "fuzz:ui:nightly": "node live/ui-fuzz/nightly.mjs",
     "measure": "node live/measure.mjs",
     "time:solve": "node live/time-solve.mjs",
+    "soak": "node live/soak.mjs",
     "recordings:approve": "node live/approve-recordings.mjs",
     "lint": "node live/lint.mjs"
   },

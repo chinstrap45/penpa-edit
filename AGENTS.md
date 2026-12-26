@@ -104,6 +104,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80, #324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
+  - `.github/workflows/soak-nightly.yml` runs `npm run soak` nightly and files or comments on the issue `Nightly soak failed` (#979).
   - `.github/scripts/require-checks.sh` makes `test` and `expected-files` required on `dev`, not strict (#970; its header says why).
 - **Expected-file changes** (#33): a ticket whose fix changes a recording's expected file lists each recording before the
   fix, under a `## Expected changes` heading, one bullet per id: a backticked id, a colon, the change in words. The
@@ -114,7 +115,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
-- **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. Not part of the seam, run by
+- **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. `npm run soak` (`live/soak.mjs`, #979: slowdown and save growth over a long session) runs only nightly or by hand. Not part of the seam, run by
   hand: `npm run time:solve` (`live/time-solve.mjs`, #397: four solve-page timings, the baseline `perf-baseline.json`); `npm run measure` (`live/measure.mjs`,
   #32), which replays the whole corpus with JS coverage on and hunts every plant (nothing
   enforces when; its last tables are in `research/safety-net-measure-2026-11.md`); and `npm run fuzz:ui` (`live/ui-fuzz/run.mjs`, #195: random action lists on `solve.html`; its header gives the flags).
