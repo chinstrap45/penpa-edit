@@ -126,6 +126,10 @@
   let boardBox = null
   let coordinatesLayer = null
   let drawnLabels = []
+  // What the labels were drawn from, and the corner name's node and widest text among them.
+  let drawnStamp = null
+  let widestName = null
+  let cornerNode = null
   let gutterBands = []
   let hasSquareLabels = false
   let markedLabels = []
@@ -181,16 +185,44 @@
     return { columns: count(axes.columns, pick.col), rows: count(axes.rows, pick.row) }
   }
 
+  // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off, or
+  // where the strip would straddle the canvas's edge. Otherwise the layer, and so the labels, move in against what the grid draws.
+  function placeLayer (axes) {
+    const gutter = coordinatesGutter()
+    const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
+    const gap = frameGap >= gutter ? frameGap : 0
+    coordinatesLayer.style.inset = gap ? `${gap}px` : ''
+    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
+    return { gutter, box: coordinatesLayer.getBoundingClientRect() }
+  }
+
+  // Everything a label, divider or gutter band depends on; the selection is not part of it.
+  function stampOf ({ axes, rows, labels, drawn }, { gutter, box }) {
+    // Positions are kept from the layer's corner to 1/16 px, so a scrolled board is the same drawing.
+    const from = (list, origin) => list.map(({ at, text, band }) => [Math.round((at - origin) * 16), text, band])
+    return JSON.stringify([
+      Boolean(axes), Boolean(rows), labels.columns.length, labels.rows.length, from(drawn.columns, box.left), from(drawn.rows, box.top),
+      box.width, box.height, gutter, isWanted('farLabels'), isWanted('cornerName'),
+      // Size, weight, colours and text scale are inline custom properties on these two.
+      body.style.cssText, document.documentElement.style.cssText, getComputedStyle(coordinatesLayer).fontFamily, engine.getShownTheme()
+    ])
+  }
+
   function drawCoordinates () {
     const wanted = isWanted('coordinates')
     boardBox.classList.toggle('ui-coordinates-on', wanted)
     boardBox.classList.toggle('ui-coordinates-four-sides', wanted && isWanted('farLabels'))
     showPickLine()
-    coordinatesLayer.replaceChildren()
-    hasSquareLabels = false
-    drawnLabels = []
-    gutterBands = []
+    const clear = () => {
+      coordinatesLayer.replaceChildren()
+      drawnStamp = null
+      cornerNode = null
+      hasSquareLabels = false
+      drawnLabels = []
+      gutterBands = []
+    }
     if (!wanted) {
+      clear()
       endPick()
       return
     }
@@ -204,22 +236,24 @@
       return { axes, rows, labels, drawn: axes ? withinRange(labels, savedRangeInGrid()) : labels }
     }
     let { axes, rows, labels, drawn } = read()
-    const widest = axes && isWanted('cornerName') ? widestCellName(drawn) : null
+    // A pick draws a shade that follows the pointer, so it always draws afresh.
+    if (!isPicking && drawnStamp !== null && drawnStamp === stampOf({ axes, rows, labels, drawn }, placeLayer(axes))) {
+      stickCoordinates()
+      markSelectedLabels()
+      showCornerName()
+      return
+    }
+    clear()
+    widestName = axes && isWanted('cornerName') ? widestCellName(drawn) : null
     // While picking, the gutter keeps its width: a resize would pull the cells from under the pointer.
     // A gutter of another width moves the cells, so the labels are read again.
-    if (!isPicking && showCornerRoom(widest)) {
+    if (!isPicking && showCornerRoom(widestName)) {
       ({ axes, rows, labels, drawn } = read())
     }
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
-    const gutter = coordinatesGutter()
-    // A blank ring the crop keeps (an outside-clue margin) moves the layer, and so the labels, in against what the grid draws. Labels that
-    // number that ring stay at the edge, as do all of them with the crop off, or where the strip would straddle the canvas's edge.
-    const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
-    const gap = frameGap >= gutter ? frameGap : 0
-    coordinatesLayer.style.inset = gap ? `${gap}px` : ''
-    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
-    const box = coordinatesLayer.getBoundingClientRect()
+    const placed = placeLayer(axes)
+    const { gutter, box } = placed
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
         class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
@@ -249,7 +283,8 @@
     }
     stickCoordinates()
     markSelectedLabels()
-    showCornerName(widest)
+    showCornerName()
+    drawnStamp = isPicking ? null : stampOf({ axes, rows, labels, drawn }, placed)
   }
 
   function cornerNameOf (cells, box) {
@@ -297,18 +332,28 @@
     return coordinatesGutter() !== before
   }
 
-  function showCornerName (widest) {
-    const marked = widest === null ? null : engine.getMarkedAxes()
+  function showCornerName () {
+    const marked = widestName === null ? null : engine.getMarkedAxes()
     if (!marked) {
+      cornerNode?.remove()
+      cornerNode = null
       return
     }
-    const gutter = coordinatesGutter()
     const [name, unit] = cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())
-    const node = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [el('span', {}, [name]), el('span', { class: 'ui-grid-corner-unit' }, [unit])])
-    coordinatesLayer.append(node)
-    const size = parseFloat(getComputedStyle(node).fontSize)
-    const [width] = cornerTextWidths([widest], size)
-    node.style.fontSize = `${Math.min(Math.max(cornerNameMinPx(), size), (size * (gutter - CORNER_NAME_SLACK_PX)) / width)}px`
+    const isNew = !cornerNode
+    if (isNew) {
+      const gutter = coordinatesGutter()
+      cornerNode = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [el('span'), el('span', { class: 'ui-grid-corner-unit' })])
+      coordinatesLayer.append(cornerNode)
+    }
+    const [nameLine, unitLine] = cornerNode.children
+    nameLine.textContent = name
+    unitLine.textContent = unit
+    if (isNew) {
+      const size = parseFloat(getComputedStyle(cornerNode).fontSize)
+      const [width] = cornerTextWidths([widestName], size)
+      cornerNode.style.fontSize = `${Math.min(Math.max(cornerNameMinPx(), size), (size * (coordinatesGutter() - CORNER_NAME_SLACK_PX)) / width)}px`
+    }
   }
 
   function markSelectedLabels () {
