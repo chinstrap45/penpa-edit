@@ -1,32 +1,17 @@
-// In-page steps and reads of Penpa+'s own New grid dialog on `index.html`.
+// In-page steps and reads of a board made by `create_newboard`, as a New grid of the Setter page does it.
 
-// Penpa+'s own New grid dialog: `changetype()` sets the type's boxes, so `boxes` (by element id) are filled after it.
-export function penpaNewGridInPage ({ type, boxes }) {
-  document.getElementById('gridtype').value = type
-  changetype()
-  for (const [id, value] of Object.entries(boxes)) {
-    const box = document.getElementById(id)
-    if (typeof value === 'boolean') {
-      box.checked = value
-    } else {
-      box.value = value
-    }
-  }
-  create_newboard()
+// The grid types New grid offers, in its order.
+export const GRID_TYPES = ['square', 'sudoku', 'hex', 'tri', 'pyramid', 'iso', 'kakuro', 'tetrakis_square', 'truncated_square', 'snub_square', 'cairo_pentagonal', 'rhombitrihexagonal', 'deltoidal_trihexagonal', 'penrose_P3']
+
+export function newGridInPage ({ type, form }) {
+  UserSettings.gridtype = type
+  create_newboard(type, { ...newgrid_form(), ...form })
 }
 
-export const penpaGridTypesInPage = () => [...document.getElementById('gridtype').options].map((option) => option.value)
-
-export const penpaGridTypeInPage = () => pu.gridtype
-export function penpaBoardLinksInPage () {
+export const gridTypeInPage = () => pu.gridtype
+export function boardLinksInPage () {
   const hash = (url) => url.slice(url.indexOf('#'))
   return { solve: hash(pu.maketext_solve()), contest: hash(pu.maketext_compsolve()), edit: hash(pu.maketext()) }
-}
-
-export function penpaBoxValuesInPage ({ type, boxes }) {
-  document.getElementById('gridtype').value = type
-  changetype()
-  return boxes.map((id) => Number(document.getElementById(id).value))
 }
 
 // The grid's edit link, less what follows the page and not the grid: the cell and canvas sizes and the background image on the first line, a Sudoku's

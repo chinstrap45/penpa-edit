@@ -7,13 +7,11 @@
 // tools the grid offers, and an answer on the Solution layer. The header's `tier` (`A`, `B` or `S`) marks a recording as generated.
 import { chromium } from 'playwright'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { penpaGridTypesInPage } from './edit-new-grid.mjs'
+import { GRID_TYPES } from './edit-new-grid.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
 import { writeRecording } from './recordings.mjs'
-import {
-  ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, pointPixel, settleExpected
-} from './replay.mjs'
+import { ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, offeredModesInPage, pickModeInPage, pointPixel, settleExpected } from './replay.mjs'
 import { stable } from './settle.mjs'
 
 const COMMIT = engineCommit()
@@ -139,10 +137,7 @@ function solveLinkInPage () {
 
 function newBoardInPage ({ gridtype, size }) {
   UserSettings.gridtype = gridtype
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
-  document.getElementById('nb_size3').value = size
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: size })
 }
 
 class NoBoot extends Error {}
@@ -163,37 +158,23 @@ async function record (browser, query, act, header) {
   }
 }
 
-function tierAInPage (shapeTools) {
-  const pairs = []
-  const visible = (id) => document.getElementById(id)?.offsetParent != null
-  for (const label of document.querySelectorAll('[id^="mo_"][id$="_lb"]')) {
-    if (!visible(label.id)) continue
-    const mode = label.id.slice(3, -3)
-    if (mode === 'symbol') {
-      for (const tool of shapeTools) pairs.push({ mode, tool, name: tool })
-    } else if (mode === 'combi') {
-      for (const el of document.querySelectorAll('[id^="combisub_"]')) pairs.push({ mode, tool: el.id.slice(9), name: el.id.slice(9) })
-    } else {
-      pu.mode_set(mode)
-      const subs = [...document.querySelectorAll(`input[name="mode_${mode}"]`)].filter((e) => visible(e.id + '_lb'))
-      if (!subs.length) pairs.push({ mode, name: '' })
-      // Number's 1/4 and Side labels are drawn by CSS and hold no text.
-      for (const e of subs) pairs.push({ mode, sub: e.value, name: document.getElementById(e.id + '_lb').textContent || `sub ${e.value}` })
-    }
-  }
-  return pairs
+async function tierAPairs (page, shapeTools) {
+  const offered = await page.evaluate(offeredModesInPage)
+  const composites = await page.evaluate(() => TOOL_TABLE.composites.map((c) => c.submode))
+  return offered.flatMap(({ mode, subs }) => {
+    if (mode === 'symbol') return shapeTools.map((tool) => ({ mode, tool, name: tool }))
+    if (mode === 'combi') return composites.map((tool) => ({ mode, tool, name: tool }))
+    // Number's 1/4 and Side have no label.
+    return subs.length ? subs.map(([sub, label]) => ({ mode, sub, name: label || `sub ${sub}` })) : [{ mode, name: '' }]
+  })
 }
 
-async function chooseMode (page, { mode, sub, tool }) {
-  await page.click(`#mo_${mode}_lb`)
-  if (sub) await page.click(`#sub_${mode}${sub}_lb`)
-  if (tool) await page.dispatchEvent(`#${mode === 'symbol' ? 'ms_' : 'combisub_'}${tool}`, 'mousedown')
-}
+const chooseMode = (page, choice) => page.evaluate(pickModeInPage, choice)
 
 async function tierA (browser) {
   const query = await makeSurfaceSolveLink(browser)
   const { context, page } = await openPenpa(browser, query)
-  const pairs = await page.evaluate(tierAInPage, SHAPE_TOOLS).finally(() => context.close())
+  const pairs = await tierAPairs(page, SHAPE_TOOLS).finally(() => context.close())
   const idOf = (pair, ...more) => `${FOLDER[pair.mode]}/${slug([pair.mode, pair.name, ...more].filter(Boolean).join(' '))}`
   return [
     ...pairs.map((pair) => ({ id: idOf(pair), tier: 'A', boards: [async () => ({ query })], act: (page) => inMode(page, pair) })),
@@ -211,9 +192,7 @@ async function tierA (browser) {
 
 // Solve mode hides Arrow's button, but a solve link opens in the mode it was saved in: the one way a solver's click reaches `mouse_number`.
 function arrowBoardInPage () {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.mode_qa('pu_a')
   pu.mode_set('number')
   pu.submode_check('number', '2')
@@ -241,7 +220,7 @@ async function inMode (page, pair) {
   }
   await chooseMode(page, pair)
   // Number's orientation buttons show only on square grids.
-  const turn = async () => { if (await page.isVisible('#rot_D_lb')) await page.click('#rot_D_lb') }
+  const turn = () => page.evaluate(() => { if (['square', 'sudoku', 'kakuro'].includes(pu.gridtype)) pu.set_orientation('D') })
   await gestures(page, { beforeCtrl: pair.mode === 'number' ? turn : undefined })
 }
 
@@ -262,23 +241,16 @@ const solveLink = (browser, build) => withPage(browser, '', async (page) => {
 })
 
 function newEditLinkInPage ({ gridtype, side }) {
-  document.getElementById('gridtype').value = gridtype
-  changetype()
-  if (gridtype !== 'sudoku') {
-    document.getElementById('nb_size1').value = side
-    if (gridtype === 'square' || gridtype === 'kakuro') document.getElementById('nb_size2').value = side
-  }
   UserSettings.gridtype = gridtype
-  create_newboard()
+  // A Penrose grid's second size is its order.
+  const sizes = gridtype === 'sudoku' ? {} : { size1: side, size2: gridtype === 'penrose_P3' ? 5 : side }
+  create_newboard(gridtype, { ...newgrid_form(), ...sizes })
   return pu.maketext()
 }
 
-function setterToolsInPage () {
-  const shown = (id) => document.getElementById(id)?.offsetParent != null
-  const modes = [...document.querySelectorAll('[id^="mo_"][id$="_lb"]')].filter((l) => shown(l.id)).map((l) => l.id.slice(3, -3))
-  pu.mode_set('number')
-  const numberSubs = [...document.querySelectorAll('input[name="mode_number"]')].filter((e) => shown(e.id + '_lb')).map((e) => e.value)
-  return { modes, numberSubs }
+async function setterTools (page) {
+  const offered = await page.evaluate(offeredModesInPage)
+  return { modes: offered.map((o) => o.mode), numberSubs: offered.find((o) => o.mode === 'number').subs.map(([value]) => value) }
 }
 
 async function clickAt (page, cell, ...keys) {
@@ -308,7 +280,7 @@ async function setting (page, { modes, numberSubs }) {
   await clickAt(page, CELLS.ctrl)
   await page.keyboard.press('Control+z')
   await page.keyboard.press('Control+y')
-  await page.click('#pu_a_label')
+  await page.evaluate(() => pu.mode_qa('pu_a'))
   await chooseMode(page, { mode: 'number', sub: '1' })
   await clickAt(page, CELLS.right, '4')
   await chooseMode(page, { mode: 'surface' })
@@ -319,20 +291,15 @@ async function setting (page, { modes, numberSubs }) {
 }
 
 async function tierS (browser) {
-  const types = await withPage(browser, '', (page) => page.evaluate(penpaGridTypesInPage))
-  return types.map((gridtype) => ({
+  return GRID_TYPES.map((gridtype) => ({
     id: `setter/${slug(gridtype)}`,
     tier: 'S',
     boards: [async () => {
       const link = await withPage(browser, '', (page) => page.evaluate(newEditLinkInPage, { gridtype, side: SETTER_SIDE }))
       return { query: linkHash(link) }
     }],
-    act: async (page) => setting(page, await page.evaluate(setterToolsInPage))
+    act: async (page) => setting(page, await setterTools(page))
   }))
-}
-
-function shownModesInPage () {
-  return [...document.querySelectorAll('[id^="mo_"][id$="_lb"]')].filter((l) => l.offsetParent != null).map((l) => l.id.slice(3, -3))
 }
 
 async function tierB (browser) {
@@ -355,8 +322,8 @@ async function tierB (browser) {
   for (const [grid, size] of Object.entries(GRID_BOARDS)) {
     const query = await solveLink(browser, (p) => p.evaluate(newBoardInPage, { gridtype: grid === 'uniform' ? UNIFORM_TILING : grid, size }))
     const { context, page } = await openPenpa(browser, query)
-    const modes = await stable(() => page.evaluate(shownModesInPage)).finally(() => context.close())
-    for (const mode of modes) {
+    const offered = await stable(() => page.evaluate(offeredModesInPage)).finally(() => context.close())
+    for (const { mode } of offered) {
       recordings.push({ id: `grid/${grid}-${mode}`, tier: 'B', boards: [async () => ({ query })], act: (p) => inMode(p, { mode }) })
     }
   }

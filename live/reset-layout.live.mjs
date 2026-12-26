@@ -22,9 +22,7 @@ const SHORT_RULES = 'Put a digit from 1 to 9 in every cell.'
 const RULES = Array.from({ length: 6 }, (_, i) => `Paragraph ${i + 1}: put a digit from 1 to 9 in every cell so no row, column or box repeats one, and the clues around the grid hold.`).join('\n\n')
 
 function solveLinkInPage ({ cols, rows, rules }) {
-  document.getElementById('nb_size1').value = cols
-  document.getElementById('nb_size2').value = rows
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: cols, size2: rows })
   pu.share_info.rules = rules
   const url = pu.maketext_solve()
   return url.slice(url.indexOf('#'))

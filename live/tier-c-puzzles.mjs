@@ -394,9 +394,7 @@ const OR_SIZE = 5
 const OR_CELLS = [1, 2, 7, 10, 13, 14, 17, 21, 23]
 
 function newBoardInPage (size) {
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: size })
 }
 
 // An answer in two OR categories, both filled: the author shades OR_CELLS and puts a black square in

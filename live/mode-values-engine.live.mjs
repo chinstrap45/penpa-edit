@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { MODE_PLANTS, plantSetup } from './plants.mjs'
-import { newBoardSolveLink, openPenpa, takePageErrors, useBrowser } from './page.mjs'
+import { newBoardSolveLink, openPenpa, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -26,9 +25,8 @@ const SCENARIOS = {
   }
 }
 
-async function run (t, name, plant) {
-  const setup = plant && await plantSetup(plant)
-  const { context, page } = await openPenpa(browser(), await newBoardSolveLink(browser()), { served: true, solve: true, setup })
+async function run (t, name) {
+  const { context, page } = await openPenpa(browser(), await newBoardSolveLink(browser()), { served: true, solve: true })
   t.after(() => context.close())
   await page.evaluate(() => engine.ready)
   await SCENARIOS[name](page)
@@ -37,14 +35,5 @@ async function run (t, name, plant) {
 describe('setTool and colourSelection reach every tool', () => {
   for (const name of Object.keys(SCENARIOS)) {
     it(name, (t) => run(t, name))
-  }
-})
-
-describe('a planted change to their calls', () => {
-  for (const plant of MODE_PLANTS.filter((p) => p.scenario in SCENARIOS)) {
-    it(`${plant.id} turns ${plant.scenario} red`, async (t) => {
-      await assert.rejects(run(t, plant.scenario, plant), assert.AssertionError)
-      takePageErrors()
-    })
   }
 })

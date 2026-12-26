@@ -21,16 +21,9 @@ export const DRAWN_SLACK_PX = 4
 // `space` is the blank lines on every side's start (top and left) as one number, or [top, bottom, left, right]. Each side of `added` ('t', 'b',
 // 'l' or 'r') gets the line of cells just past the grid put back into that space, as Box mode does and a saved puzzle keeps.
 function newBoardInPage ({ columns, rows, space = 0, gridtype = 'square', added = [] }) {
-  document.getElementById('gridtype').value = gridtype
   UserSettings.gridtype = gridtype
-  document.getElementById('nb_size1').value = columns
-  document.getElementById('nb_size2').value = rows
   const [top, bottom, left, right] = Array.isArray(space) ? space : [space, 0, space, 0]
-  document.getElementById('nb_space1').value = top
-  document.getElementById('nb_space2').value = bottom
-  document.getElementById('nb_space3').value = left
-  document.getElementById('nb_space4').value = right
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: columns, size2: rows, space: [top, bottom, left, right] })
   const rowOf = (id) => Math.floor(id / pu.nx0)
   const columnOf = (id) => id % pu.nx0
   const [firstId, lastId] = [Math.min(...pu.centerlist), Math.max(...pu.centerlist)]

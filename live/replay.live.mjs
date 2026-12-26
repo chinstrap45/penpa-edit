@@ -6,11 +6,11 @@ import { readFile } from 'node:fs/promises'
 import { before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { penpaGridTypesInPage } from './edit-new-grid.mjs'
-import { jsRequest, shareOf, useBrowser, withPage } from './page.mjs'
+import { GRID_TYPES } from './edit-new-grid.mjs'
+import { jsRequest, shareOf, useBrowser } from './page.mjs'
 import { REPLAY_CALL, REPLAY_PARTS, assertPartFiles } from './engine-replay-part.mjs'
 import { isSetterRecording, listRecordings, readExpected, readRecording } from './recordings.mjs'
-import { ANSWER_CELLS, CELL_ONLY_TOOLS, EDGE_DRAG, cellPixel, clickCell, compareDrivers, downloadRecording, makeSurfaceSolveLink, openRecordingPage, replay, uiDriver } from './replay.mjs'
+import { ANSWER_CELLS, CELL_ONLY_TOOLS, cellPixel, clickCell, compareDrivers, downloadRecording, EDGE_DRAG, makeSurfaceSolveLink, openRecordingPage, pickModeInPage, replay, uiDriver } from './replay.mjs'
 import { FLOOR_MS } from './settle.mjs'
 import { UI_REPLAY_CALL, UI_REPLAY_PARTS, uiReplayPartIds } from './ui-replay-part.mjs'
 
@@ -53,13 +53,12 @@ const ids = await listRecordings()
 
 describe('the setter recordings', () => {
   it('hold, for each of Penpa+\'s grid types, a setting session on both layers with Box', async () => {
-    const types = await withPage(browser(), '', (page) => page.evaluate(penpaGridTypesInPage))
     const recordings = await Promise.all(ids.map(readRecording))
     const covered = recordings.filter(isSetterRecording).filter(({ steps }) => {
       const modes = steps.filter((s) => s.kind === 'mode')
       return ['pu_q', 'pu_a'].every((layer) => modes.some((s) => s.layer === layer)) && modes.some((s) => s.mode === 'board')
     }).map(({ header }) => header.gridtype)
-    assert.deepEqual(types.filter((type) => !covered.includes(type)), [])
+    assert.deepEqual(GRID_TYPES.filter((type) => !covered.includes(type)), [])
   })
 })
 
@@ -80,7 +79,7 @@ describe('the engine driver', () => {
 
   it('replays a recorded solve to the state the recording page reached', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_surface_lb')
+      await page.evaluate(pickModeInPage, { mode: 'surface' })
       await clickCell(page, ANSWER_CELLS[0])
       await clickCell(page, RIGHT_CELL, { button: 'right' })
       await page.keyboard.down('Control')
@@ -121,15 +120,15 @@ describe('the engine driver', () => {
 
   it('replays a Shape and a Composite tool choice and a number orientation', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_symbol_lb')
-      await page.dispatchEvent('#ms_star', 'mousedown')
+      await page.evaluate(pickModeInPage, { mode: 'symbol' })
+      await page.evaluate(pickModeInPage, { mode: 'symbol', tool: 'star' })
       await clickCell(page, ANSWER_CELLS[0])
       await page.keyboard.press('2')
-      await page.click('#mo_combi_lb')
-      await page.dispatchEvent('#combisub_akari', 'mousedown')
+      await page.evaluate(pickModeInPage, { mode: 'combi' })
+      await page.evaluate(pickModeInPage, { mode: 'combi', tool: 'akari' })
       await clickCell(page, RIGHT_CELL)
-      await page.click('#mo_number_lb')
-      await page.click('#rot_D_lb')
+      await page.evaluate(pickModeInPage, { mode: 'number' })
+      await page.evaluate(() => pu.set_orientation('D'))
       await clickCell(page, CTRL_CELL)
       await page.keyboard.press('3')
     })
@@ -143,8 +142,8 @@ describe('the engine driver', () => {
   // `re_combi_akari_up_reduced` runs only once `main.js` has copied the mouse's `ondown_key` onto `pu` on a mousedown.
   it('replays a Composite click that behaves one way for a mouse and another for touch', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_combi_lb')
-      await page.dispatchEvent('#combisub_akari', 'mousedown')
+      await page.evaluate(pickModeInPage, { mode: 'combi' })
+      await page.evaluate(pickModeInPage, { mode: 'combi', tool: 'akari' })
       await clickCell(page, RIGHT_CELL)
       await clickCell(page, RIGHT_CELL)
     })
@@ -156,7 +155,7 @@ describe('the engine driver', () => {
 
   it('replays Escape and Ctrl+A', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_number_lb')
+      await page.evaluate(pickModeInPage, { mode: 'number' })
       await clickCell(page, CTRL_CELL)
       await page.keyboard.press('Escape')
       await page.keyboard.press('3')
@@ -173,7 +172,7 @@ describe('the engine driver', () => {
   // A script's write to `pu` stands in for an input the recorder does not see.
   it('refuses a recording whose replay ends on a board the recording page did not reach', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_number_lb')
+      await page.evaluate(pickModeInPage, { mode: 'number' })
       await clickCell(page, CTRL_CELL)
       await page.evaluate(() => { pu.selection = [] })
       await page.keyboard.press('3')
@@ -318,7 +317,7 @@ describe('the UI driver', () => {
 
   it('replays a recorded number entry through the keyboard to the engine driver\'s states', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_number_lb')
+      await page.evaluate(pickModeInPage, { mode: 'number' })
       await clickCell(page, DRAG_FROM)
       await page.keyboard.press('3')
       await page.keyboard.press('ArrowRight')
@@ -359,11 +358,11 @@ describe('the UI driver', () => {
   // the two keys' codes are told apart.
   it('replays a recorded Sudoku entry with Delete through the keyboard to the engine driver\'s states', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_sudoku_lb')
-      await page.click('#sub_sudoku2_lb')
+      await page.evaluate(pickModeInPage, { mode: 'sudoku' })
+      await page.evaluate(pickModeInPage, { mode: 'sudoku', sub: '2' })
       await clickCell(page, DRAG_FROM)
       await page.keyboard.press('5')
-      await page.click('#sub_sudoku1_lb')
+      await page.evaluate(pickModeInPage, { mode: 'sudoku', sub: '1' })
       await page.keyboard.press('Delete')
     })
     assert.ok(recording.steps.some((s) => s.call === 'key_space' && s.args[0] === 46), 'the recording holds Delete (the premise)')
@@ -374,7 +373,7 @@ describe('the UI driver', () => {
 
   it('replays a drag that leaves the canvas to the engine driver\'s states', async () => {
     const { state, recording } = await record(query, async (page) => {
-      await page.click('#mo_surface_lb')
+      await page.evaluate(pickModeInPage, { mode: 'surface' })
       const from = await cellPixel(page, DRAG_FROM)
       const to = await cellPixel(page, DRAG_TO)
       const box = await page.locator('#canvas').boundingBox()
@@ -390,9 +389,9 @@ describe('the UI driver', () => {
   })
 
   // `z` and `v` are main.js's shortcuts to Sudoku and back to Surface; the press after them is made without a move.
-  it('presses where the mouse last was after a mode change it made in the panel', async () => {
+  it('presses where the mouse last was after a mode change that made no input', async () => {
     const { recording } = await record(query, async (page) => {
-      await page.click('#mo_surface_lb')
+      await page.evaluate(pickModeInPage, { mode: 'surface' })
       await clickCell(page, DRAG_FROM)
       await page.keyboard.press('z')
       await page.keyboard.press('v')
@@ -409,7 +408,7 @@ describe('the UI driver', () => {
   it('replays keys pressed further apart than main.js\'s key windows as separate keys', async () => {
     const { recording } = await record(query, async (page) => {
       await page.clock.install()
-      await page.click('#mo_surface_lb')
+      await page.evaluate(pickModeInPage, { mode: 'surface' })
       await page.keyboard.press('1')
       await page.clock.fastForward(KEY_PAUSE_MS)
       await page.keyboard.press('1')
@@ -430,9 +429,9 @@ describe('the UI driver', () => {
       ['Sudoku\'s Backspace', [{ kind: 'key', call: 'key_space', args: [8, false, false] }], 'no key makes key_space(8, false, false)'],
       ['a Multicolor colour key outside Multicolor', [{ kind: 'key', call: 'key_number', args: [3] }], 'no key makes key_number(3)'],
       ['a Multicolor style', [{ kind: 'mode', mode: 'multicolor', submode: '', style: 3 }],
-        'no input for a Multicolor style alone: its button makes a key call too'],
+        'no input for a Multicolor style alone: a colour key makes it'],
       ['a mode with no such style', [{ kind: 'mode', mode: 'surface', submode: '', style: 99 }],
-        'no button st_surface99_lb in the mode panel'],
+        'mode surface has no sub-mode  and style 99 to switch to'],
       ['an unsupported step', [{ kind: 'unsupported', what: 'alt-drag rectangle selection' }],
         'no mouse or keyboard input for a step of kind unsupported (alt-drag rectangle selection)']
     ]) {

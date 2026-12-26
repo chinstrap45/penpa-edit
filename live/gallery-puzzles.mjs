@@ -3,11 +3,8 @@ import { readRecording } from './recordings.mjs'
 import { LONG_RULES_PUZZLE, insetFrameBoardInPage, newBoardSolveLinkInPage, puzzleSolveLinkInPage, withPage } from './page.mjs'
 
 export function shadedHexBoardInPage ({ side, title, author, rules }) {
-  document.getElementById('gridtype').value = 'hex'
   UserSettings.gridtype = 'hex'
-  document.getElementById('nb_size1').value = side
-  document.getElementById('nb_space1').value = 0
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: side, space: [0, 0, 0, 0] })
   pu.centerlist.forEach((cell, i) => {
     if (i % 10 === 4) pu.pu_q.number[cell] = [String(1 + Math.floor(i / 10) % 9), 1, '1']
     if (i % 3 === 0) pu.pu_a.surface[cell] = 1

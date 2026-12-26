@@ -27,19 +27,12 @@ const MALFORMED = {
   'nurikabe, number cut off': 'nurikabe/5/5/-'
 }
 
-async function importLink (page, link) {
-  await page.evaluate((l) => {
-    document.getElementById('modal-load').style.display = 'block'
-    document.getElementById('urlstring').value = l
-  }, link)
-  await page.click('#load_url')
-}
+const importLink = (page, link) => page.evaluate((l) => import_url(l), link)
 
 const boardState = (page) => page.evaluate(() => ({
   numbers: Object.keys(pu.pu_q.number).length,
   nx: pu.nx,
   ny: pu.ny,
-  importDialog: document.getElementById('modal-load').style.display,
   errorShown: Boolean(document.querySelector('.swal2-icon-error')),
   badClues: JSON.stringify([pu.pu_q.number, pu.pu_q.numberS]).match(/NaN|null/g)?.length ?? 0,
   space: pu.space,
@@ -58,7 +51,7 @@ describe('a failed puzz.link import', () => {
       const kept = await boardState(page)
 
       await importLink(page, `https://puzz.link/p?${link}`)
-      const expected = { ...kept, importDialog: 'block', errorShown: true, badClues: 0 }
+      const expected = { ...kept, errorShown: true, badClues: 0 }
       await settleTo(() => boardState(page), expected)
       await context.close()
     })

@@ -132,6 +132,11 @@ ${DEV_STORAGE.replace(/^(?=.)/gm, '        ')}    </script>
 `
   },
   {
+    name: 'no constraint list, which only index.html\'s controls read',
+    find: '            "./js/constraints.js",\n',
+    replace: ''
+  },
+  {
     name: 'solve UI styles, and what the loading screen reads',
     find: '    <!-- SCRIPTS -->\n',
     replace: `    <style>

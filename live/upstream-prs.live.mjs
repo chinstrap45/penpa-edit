@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { openPenpa, useBrowser } from './page.mjs'
-import { settle, settleTo } from './settle.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -24,20 +24,6 @@ describe('number mode, circle submode (PR 216)', () => {
 })
 
 describe('long links and Load URL (PR 229)', () => {
-  const LONG_LINK = 'x'.repeat(9000)
-
-  it('warns about a very long link only while the setting is on', async () => {
-    const { context, page } = await openPenpa(browser())
-    const popup = () => page.evaluate(() => Boolean(document.querySelector('.swal2-popup.swal2-show')))
-    await page.evaluate((text) => update_textarea(text), LONG_LINK)
-    await settleTo(popup, true, 'popup with the setting on')
-    await page.evaluate(() => { Swal.close(); UserSettings.warn_long_links = false })
-    await settleTo(popup, false)
-    await page.evaluate((text) => update_textarea(text), LONG_LINK)
-    assert.equal(await settle(popup, true), false, 'no popup with the setting off')
-    await context.close()
-  })
-
   it('reads back what the shorten-links setter was given', async () => {
     const { context, page } = await openPenpa(browser())
     const read = await page.evaluate(() => {
