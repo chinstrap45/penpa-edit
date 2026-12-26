@@ -237,18 +237,18 @@ describe('the Board coordinates button', () => {
     assert.deepEqual(await states(), ['true', 'false'])
   })
 
-  it('Tab reaches the Size slider (#939)', async () => {
+  it('Tab walks every control with the menu open, and a Tab past the last closes it (#939, #1054)', async () => {
     opened = await open(ON)
     const { page } = opened
     await arrow(page).focus()
     await page.keyboard.press('Enter')
     await settleTo(() => focused(page), 'On')
-    const seen = []
-    for (let i = 0; i < 6 && seen.at(-1) !== 'Size'; i++) {
+    for (const control of ['Off', '2 sides', '4 sides', 'Colour', 'Size', 'Pick', 'Reset', 'Pick range', 'Reset range', 'More settings…']) {
       await page.keyboard.press('Tab')
-      seen.push(await focused(page))
+      assert.deepEqual([await focused(page), await isOpen(page)], [control, true])
     }
-    assert.deepEqual(seen, ['Off', '2 sides', '4 sides', 'Colour', 'Size'])
+    await page.keyboard.press('Tab')
+    await settleTo(() => isClosed(page), true, 'a Tab past the last control closes it')
   })
 
   it('a press outside closes it and the focus returns to the button', async () => {

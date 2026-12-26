@@ -211,6 +211,11 @@
     })
 
     panel.addEventListener('keydown', (e) => {
+      // Web Awesome closes a dropdown on Tab; the focusout below closes it once the focus has left.
+      if (e.key === 'Tab') {
+        e.stopPropagation()
+        return
+      }
       const all = controls()
       const from = e.composedPath().find((node) => all.includes(node))
       const vertical = { ArrowUp: -1, ArrowDown: 1 }[e.key]
