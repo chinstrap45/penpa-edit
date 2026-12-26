@@ -1,4 +1,4 @@
-// Blind to: phones and tablets; a real desktop browser (this is headless Chromium over file://); the redirect userscript; and the
+// Blind to: phones and tablets; a real desktop browser (this is a headless browser over file://); the redirect userscript; and the
 // links opening on upstream's site. The spec's other stories are each held by their slice's own edit-*.live.mjs file.
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'

@@ -1,6 +1,11 @@
 // What the nightly's Firefox run (`PENPA_BROWSER=firefox`) leaves out of the live files, and the tests that are left out or
 // fail there. Every other live file runs in it, a new one too.
 
+export function inFirefoxRun (name = process.env.PENPA_BROWSER) {
+  if (name && name !== 'firefox') throw new Error(`PENPA_BROWSER is firefox or unset, not ${name}`)
+  return name === 'firefox'
+}
+
 const ENGINE_PAGE_ONLY = 'opens no solve, Setter or Paste page'
 const REPLAYS = 'replays recordings or the corpus, which hold what Chromium did'
 const CHROMIUM_TOOLS = "drives Chromium's own tools (newCDPSession)"
@@ -42,8 +47,8 @@ export const LEFT_OUT = {
   'live/ui-replay-3.live.mjs': REPLAYS,
   'live/undo-number.live.mjs': ENGINE_PAGE_ONLY,
   'live/undo-reload.live.mjs': ENGINE_PAGE_ONLY,
-  'live/upstream-prs.live.mjs': ENGINE_PAGE_ONLY,
-  'live/use-browser.live.mjs': ENGINE_PAGE_ONLY
+  'live/upstream-links.live.mjs': ENGINE_PAGE_ONLY,
+  'live/upstream-prs.live.mjs': ENGINE_PAGE_ONLY
 }
 
 // Each a test, by the key its file passes to `inFirefox`: `skip` for one that cannot run there, `todo` for a known failure,
@@ -55,8 +60,7 @@ export const TESTS = {
   'spoken-keycaps': { skip: "reads the accessibility tree through Chromium's newCDPSession" }
 }
 
-// The `it` options of the test `key` in the browser this run uses.
 export function inFirefox (key) {
   if (!Object.hasOwn(TESTS, key)) throw new Error(`inFirefox: no test ${key} in live/firefox.mjs`)
-  return process.env.PENPA_BROWSER === 'firefox' ? TESTS[key] : {}
+  return inFirefoxRun() ? TESTS[key] : {}
 }

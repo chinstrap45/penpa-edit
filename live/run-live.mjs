@@ -17,7 +17,7 @@ import { globSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { LEFT_OUT } from './firefox.mjs'
+import { inFirefoxRun, LEFT_OUT } from './firefox.mjs'
 
 // At most this many files at once: node runs one per core otherwise, and a Chromium per live file hangs the shared box.
 // CI's runners have 4 cores, so it keeps 4 (GitHub sets `CI`); the shared 32-core box runs LOCAL_CONCURRENCY.
@@ -337,7 +337,7 @@ function main () {
   const seconds = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
   let files = chosen.files
   let said = `live files: ${chosen.reason} (${files.length} files)`
-  if (process.env.PENPA_BROWSER === 'firefox') {
+  if (inFirefoxRun()) {
     const kept = files.filter((file) => !Object.hasOwn(LEFT_OUT, file))
     said += `; Firefox leaves out ${files.length - kept.length} of them (live/firefox.mjs)`
     files = kept

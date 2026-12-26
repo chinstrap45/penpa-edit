@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { AKARI_SOLVE, addContrastHelpers, animationsDone, barButton, closeSettings, computedColour, hoverUntilTooltip, NO_TOOLTIP_MS, openCardsMenu, openSettings, openSolvePage, setTheme, useBrowser, WCAG_AA_TEXT, pointerAway } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { button, isOpen, openMenuByArrow } from './board-coordinates.mjs'
 import { inFirefox } from './firefox.mjs'
@@ -27,8 +27,7 @@ async function open (t, options) {
 }
 
 async function hoverTooltip (page, target) {
-  await page.mouse.move(0, 0)
-  await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
+  await pointerAway(page)
   await hoverUntilTooltip(page, () => target.hover({ force: true }))
   await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   await animationsDone(page)

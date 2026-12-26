@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox } from 'playwright'
 import { PNG } from 'pngjs'
+import { inFirefoxRun } from './firefox.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -36,12 +37,7 @@ export function takePageErrors () {
   return pageErrors.flatMap((errs) => errs.splice(0))
 }
 
-// The browser the live files run in: Chromium, or Firefox when `PENPA_BROWSER` says `firefox`.
-export function browserUnderTest (name = process.env.PENPA_BROWSER) {
-  if (!name) return chromium
-  if (name === 'firefox') return firefox
-  throw new Error(`PENPA_BROWSER is firefox or unset, not ${name}`)
-}
+export const browserUnderTest = (name) => inFirefoxRun(name) ? firefox : chromium
 
 // One browser per file. After each test it closes any context the test opened (one from a `before` hook is older and stays) and fails the test
 // if a page raised an error or logged a `console.error`. That check is registered inside a `t.after`, which node runs last, so an error a test's
@@ -208,14 +204,14 @@ export async function writeErrorsOut (context) {
 function writeErrorsOutInPage () {
   for (const level of ['error', 'warn']) {
     const log = console[level].bind(console)
-    console[level] = (...args) => log(...args.map((a) => a instanceof Error || a instanceof DOMException ? `${a.name}: ${a.message}\n${a.stack}` : a))
+    console[level] = (...args) => log(...args.map((a) => a instanceof Error ? `${a.name}: ${a.message}\n${a.stack}` : a))
   }
 }
 
 // Moves the pointer off the page's controls and waits for their tooltips to close: one left open can cover the next control to click.
 export async function pointerAway (page) {
   await page.mouse.move(0, 0)
-  await page.locator('wa-tooltip[open]').first().waitFor({ state: 'hidden' })
+  await settleTo(() => page.locator('wa-tooltip[open]').count(), 0)
 }
 
 export async function allowClipboard (context) {

@@ -53,8 +53,7 @@ describe('a Penpa+ popup', () => {
       assert.equal(got.text.fontFamily, want.panel.fontFamily)
       assert.equal(got.focused.boxShadow, 'none', 'no SweetAlert purple ring on a focused button')
       await page.evaluate(() => document.querySelector('.swal2-confirm').blur())
-      // After a key press the browser rings a script's focus as it does a keyboard's.
-      await page.keyboard.press('Shift')
+      // Asked for: a browser need not draw the keyboard's ring on a focus a script gave.
       await page.evaluate(() => document.querySelector('.swal2-confirm').focus({ focusVisible: true }))
       const ring = await page.evaluate(() => {
         const confirm = document.querySelector('.swal2-confirm')

@@ -1,4 +1,5 @@
 // What the patch redraw's live files share: a made-up board over PatchRedraw's size, and the comparison with a whole redraw.
+// The nightly's Firefox run leaves them out: run either by hand there, after a change to the patch drawing, with `PENPA_BROWSER=firefox node --test`.
 import assert from 'node:assert/strict'
 import { random } from './fuzz.mjs'
 import { openPenpa } from './page.mjs'

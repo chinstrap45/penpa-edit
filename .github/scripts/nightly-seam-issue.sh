@@ -15,7 +15,6 @@ if [[ $seam == success && $firefox == success ]]; then
 fi
 shopt -s nullglob
 
-# Prints a heading and, under it, the tests that the logs given name as failed.
 failing() {
   local heading=$1
   shift

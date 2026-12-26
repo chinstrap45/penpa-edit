@@ -89,7 +89,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   happened in (`useBrowser`), the network is stubbed, and waits use `settle` or `settleTo`, never a sleep.
   The nightly tier, `NIGHTLY_FILES` there (#971), is in no selected set, only in the full one (`npm run test:live`). An edit to one of its files runs it neither locally nor on the PR: run it by hand (`node --test <file>`).
   `PENPA_BROWSER=firefox` runs them in Firefox instead of Chromium (unset is Chromium, any other value an error), and `live/run-live.mjs` then
-  leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`). `npm test` stays Chromium.
+  leaves out what `live/firefox.mjs` lists, with its reasons; a known Firefox failure is marked there by ticket (`inFirefox`).
   `live/run-live.mjs` holds the live files' flags (#879; the measurements are `research/live-file-seconds-2026-12.md`). Refresh
   `live/file-seconds.json` from a full run after a change that moves a live file's time a lot, and add an entry for a new live file.
   `test/live-budget.test.mjs` (#974) holds the per-PR time budget; raising it takes Chris's ruling. The UI corpus nightly keeps
