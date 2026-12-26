@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore } from './page.mjs'
+import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore, allowClipboard, readClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -49,15 +49,15 @@ async function pickCell (page, { row, col }) {
 async function copied (page, press) {
   await page.evaluate(() => navigator.clipboard.writeText(''))
   await press()
-  await settleTo(() => page.evaluate(() => navigator.clipboard.readText()).then((text) => text !== ''), true, 'the clipboard is written')
-  return page.evaluate(() => navigator.clipboard.readText())
+  await settleTo(() => readClipboard(page).then((text) => text !== ''), true, 'the clipboard is written')
+  return readClipboard(page)
 }
 
 // A replay link's `q` and `r` differ on every encoding.
 const steady = (link) => link.replace(/&[qr]=[^&]*/g, '')
 
 async function copiedReplay ({ context, page }) {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await allowClipboard(context)
   return copied(page, () => chooseMore(page, 'Copy replay link'))
 }
 
@@ -140,7 +140,7 @@ describe('the Setter page\'s links', () => {
     const opened = await openPenpa(browser(), link, { edit: true, served: true, contextOptions: DESK_SIZE })
     t.after(() => opened.context.close())
     await waitForDesk(opened.page)
-    await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await allowClipboard(opened.context)
     await opened.page.evaluate(() => window.boardView.setWanted('coordinates', true))
     return opened
   }

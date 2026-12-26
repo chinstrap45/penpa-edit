@@ -63,10 +63,14 @@ describe('the review page', () => {
 
   it('steps with the arrow keys while focus is in the list, and opens a clicked entry', async () => {
     const { page } = await open()
+    // Each board is waited for before the next key: a key pressed while a frame loads can be lost to it.
+    await boardFrame(page, IDS[0])
     await page.locator(`#puzzle-list [data-id="${IDS[0]}"]`).focus()
     await page.keyboard.press('ArrowDown')
     assert.equal(await selectedId(page), IDS[1])
+    await boardFrame(page, IDS[1])
     await page.keyboard.press('ArrowDown')
+    await boardFrame(page, IDS[2])
     await page.keyboard.press('ArrowUp')
     assert.equal(await selectedId(page), IDS[1])
     await page.locator('#puzzle-list [data-id="killer"]').click()
@@ -102,6 +106,8 @@ describe('the review page', () => {
     const { page } = await open('?puzzle=nope&size=7x7')
     assert.equal(await selectedId(page), IDS[0])
     assert.equal(await page.getByRole('combobox', { name: 'Size' }).inputValue(), 'fill')
+    // Closing while the frame still reads its saved progress aborts that read, which Firefox reports as a page error.
+    await boardFrame(page, IDS[0])
   })
 })
 

@@ -2,9 +2,10 @@
 // draw's clip need a browser. The sweeps over board set-ups and shapes are the nightly tier's (`patch-redraw-sweep.live.mjs`).
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { assertLooksWhole, changed, openBoard, randomRun, STEPS, useBoardBrowser } from './patch-redraw.mjs'
+import { assertLooksWhole, changed, openBoard, randomRun, STEPS } from './patch-redraw.mjs'
+import { useBrowser } from './page.mjs'
 
-const browser = useBoardBrowser()
+const browser = useBrowser()
 
 // Each a change of one thing, by Penpa+'s own calls, `solve` on the solver's layer.
 const CHANGES = {

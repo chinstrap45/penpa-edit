@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { ADDED_MIN_HEIGHT_PX, cardBar, CARDS, dockedFaults, dragCardBar, dragColumnBar, moveCard, readDeskInPage, steady } from './desk-layout.mjs'
-import { LAPTOP, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, savedSetting, toggleInCardsMenu, useBrowser, waitForDesk } from './page.mjs'
+import { LAPTOP, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, resetLayoutInSettings, savedSetting, toggleInCardsMenu, useBrowser, waitForDesk, pointerAway } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -63,10 +63,13 @@ describe('a card added by another script', () => {
     await dragCardBar(page, ADDED.title, 40)
     assert.notEqual((await readDesk(page)).cards[ADDED.title].h, height, 'the bar drag changed the height')
     await page.getByRole('button', { name: `Fold the ${ADDED.title} card`, exact: true }).click()
+    await pointerAway(page)
     await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).click()
     const moved = await readDesk(page)
     assert.deepEqual(dockedFaults(moved, { left: ['Rules', ADDED.title, 'Mouse'] }), [])
     await page.getByRole('button', { name: `Fold the ${ADDED.title} card`, exact: true }).click()
+    // Left where it is, the pointer would hover the Mouse card's fold button as the reloaded page draws it here, before the card is added.
+    await pointerAway(page)
     await reload(page)
     await addFilledCard(page)
     assert.equal(await page.getByRole('button', { name: `Unfold the ${ADDED.title} card`, exact: true }).count(), 1)

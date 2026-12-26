@@ -220,9 +220,9 @@ describe('Tab with one pin', () => {
     const { page } = opened
     await setTool(page, { mode: 'surface', submode: null })
     await page.evaluate(() => document.activeElement.blur())
-    // The first Tab after a blur lands nowhere; the second reaches the page's first button.
+    // In Chromium the first Tab after a blur lands nowhere and the second reaches the page's first button; in Firefox the first does.
     await page.keyboard.press('Tab')
-    await page.keyboard.press('Tab')
+    if (await page.evaluate(() => document.activeElement === document.body)) await page.keyboard.press('Tab')
     assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Fold the Mouse card')
     await afterChange(page)
     assert.equal((await currentTool(page)).mode, 'surface')

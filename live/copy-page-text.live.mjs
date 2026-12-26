@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, readSolverDigits, useBrowser, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
+import { inFirefox } from './firefox.mjs'
 
 const browser = useBrowser()
 
 const solvedDialog = (page) => page.getByRole('dialog', { name: 'Puzzle solved' })
 const message = (page) => page.locator('.ui-solved-message')
-const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 const clearClipboard = (page) => page.evaluate(() => navigator.clipboard.writeText(''))
 
 async function openWithClipboard () {
-  const opened = await openNumberBoard(browser())
-  await opened.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const opened = await openNumberBoard(browser(), { served: true })
+  await allowClipboard(opened.context)
   return opened
 }
 
@@ -36,7 +36,7 @@ describe('copy and cut with page text selected', () => {
     assert.equal((await readClipboard(page)).trim(), selected)
   })
 
-  it('Ctrl+C with no page text selected still copies the selected cells, and they paste back', async (t) => {
+  it('Ctrl+C with no page text selected still copies the selected cells, and they paste back', inFirefox('cell-paste'), async (t) => {
     const { context, page } = await openWithClipboard()
     t.after(() => context.close())
     await clickCell(page, DIGIT_CELL)

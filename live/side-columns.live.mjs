@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { CARDS, columnBar, DESK_MARGIN_PX, FOLDED_COLUMN_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, NARROW_WINDOW_PX, overlappingCards, RIGHT_COLUMN_MIN_PX, RIGHT_COLUMN_NARROW_MIN_PX, RIGHT_COLUMN_NARROW_WANTED_PX, RIGHT_COLUMN_WANTED_PX, sameBox, SIDE_COLUMN_MAX_PX, TEXT_SCALE_MAX } from './desk-layout.mjs'
-import { cellSize, openPenpa, resetLayoutInSettings, useBrowser, waitForDesk } from './page.mjs'
+import { cellSize, openPenpa, resetLayoutInSettings, useBrowser, waitForDesk, pointerAway } from './page.mjs'
 import { editLinkOfNewBoard } from './setter-page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -273,6 +273,7 @@ describe('the desk at the small and large ends (#946)', () => {
       await page.reload()
       await waitForDesk(page)
       assert.equal((await readDesk(page)).cards.Rules.w, folded.Rules.w, 'a reload keeps it narrow')
+      await pointerAway(page)
       await press(page, 'Unfold the Rules card')
       const back = (await readDesk(page)).cards
       assert.deepEqual([back.Rules.w, back.Board.w], [before.Rules.w, before.Board.w], 'unfolding gives the widths back')
