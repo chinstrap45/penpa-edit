@@ -131,11 +131,13 @@ describe('when the board is drawn', () => {
     // Setting it redraws.
     'a setting changes': () => { UserSettings.draw_edges = !UserSettings.draw_edges },
     'a custom colour changes': () => { pu.custom_colors.st_surface1 = 'rgba(200, 30, 120, 0.6)'; pu.redraw() },
-    'a background image arrives': () => {
-      const image = document.createElement('canvas')
-      image.width = image.height = 40
-      pu.bg_image = pu.bg_image_canvas = image
-      pu.redraw()
+    'a background image arrives, then another of its size': () => {
+      for (let i = 0; i < 2; i++) {
+        const image = document.createElement('canvas')
+        image.width = image.height = 40
+        pu.bg_image = pu.bg_image_canvas = image
+        pu.redraw()
+      }
     },
     'the canvas is sized again': () => { pu.canvas_size_setting(); pu.redraw() },
     'the board is new': () => { create_newboard() }
