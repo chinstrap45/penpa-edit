@@ -1,5 +1,6 @@
 // The lint: StandardJS over the JavaScript and shellcheck (error severity) over the shell scripts that
-// `.gitattributes` marks `merge=ours`, so upstream's files never take a style change of ours.
+// `.gitattributes` marks `merge=ours`, so upstream's files never take a style change of ours. The engine file is also
+// failed on any line that names the page's `document`, `$(`, `Swal` or `UserSettings`.
 // StandardJS comes from `node_modules`; shellcheck is the system's, found on PATH (`sudo apt-get install shellcheck`; GitHub's
 // ubuntu runners ship it), never a copy downloaded while the lint runs (Chris, 2026-11-24).
 // Usage: node live/lint.mjs   (from the repo root; exits non-zero on a finding, a missing tool or an empty scope)
@@ -11,9 +12,18 @@ import { fileURLToPath } from 'node:url'
 
 const JS_EXTENSIONS = ['.js', '.mjs']
 const SHELL_EXTENSIONS = ['.sh']
-// docs/js/class_p.js stays here until "Delete class_p.js's dead UI code and lint it engine-only" reformats it, and
 // docs/js/general.js and docs/js/main.js keep upstream's style: reformatting one would bury each change to it.
-export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/class_p.js', 'docs/js/general.js', 'docs/js/main.js']
+export const NOT_LINTED = ['docs/ui/vendor/', 'docs/gallery-puzzles.js', 'docs/js/general.js', 'docs/js/main.js']
+
+// The engine takes what a page supplies through Puzzle.host, so no line of it names the page's (#924).
+const ENGINE_ONLY = 'docs/js/class_p.js'
+const PAGE_CODE = /\bdocument\b|\$\(|\bSwal\b|\bUserSettings\b/
+
+function pageCode (root, files) {
+  if (!files.includes(ENGINE_ONLY)) return []
+  return readFileSync(join(root, ENGINE_ONLY), 'utf8').split('\n').flatMap((line, at) =>
+    PAGE_CODE.test(line) ? [`${ENGINE_ONLY}:${at + 1}: page code in the engine (document, $(, Swal or UserSettings): ${line.trim()}`] : [])
+}
 
 const git = (root, args, input) => {
   const out = spawnSync('git', args, { cwd: root, input, encoding: 'utf8', maxBuffer: 1 << 28 })
@@ -96,7 +106,7 @@ export function runLint (root, env = process.env) {
   if (!scope.js.length || !scope.shell.length) {
     return [`lint scope is empty (${scope.js.length} JavaScript files, ${scope.shell.length} shell scripts): .gitattributes marks nothing`]
   }
-  return [...attempt(() => standard(root, scope.js)), ...attempt(() => shellcheck(root, scope.shell, env))]
+  return [...attempt(() => standard(root, scope.js)), ...attempt(() => pageCode(root, scope.js)), ...attempt(() => shellcheck(root, scope.shell, env))]
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
