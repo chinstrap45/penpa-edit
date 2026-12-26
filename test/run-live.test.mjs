@@ -279,29 +279,45 @@ describe('pageReach', () => {
 })
 
 describe('partOf', () => {
-  it('puts each file in exactly one of the parts, the engine replays in different parts', () => {
-    const parts = [1, 2, 3, 4].map((k) => partOf(ALL, k, 4))
-    assert.deepEqual(parts.flat().sort(), ALL)
-    const engineParts = ['live/engine-replay-0.live.mjs', 'live/engine-replay-1.live.mjs', 'live/engine-replay-2.live.mjs']
-      .map((file) => parts.findIndex((part) => part.includes(file)))
-    assert.equal(new Set(engineParts).size, 3)
+  const EIGHT = [1, 2, 3, 4, 5, 6, 7, 8]
+  const RECORDED = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
+  const onDisk = globSync(LIVE_GLOB, { cwd: REPO }).sort()
+
+  it('puts each file in exactly one of the parts', () => {
+    const parts = EIGHT.map((k) => partOf(onDisk, k, 8, RECORDED))
+    assert.deepEqual(parts.flat().sort(), onDisk)
   })
 
-  it('puts the four heavy board-coordinates live files in different parts of the four CI runs (#561)', () => {
-    const onDisk = globSync('live/**/*.live.mjs', { cwd: fileURLToPath(new URL('..', import.meta.url)) }).sort()
-    // The look file, the menu file and the typical cases are light and sort after the four, so their parts keep their places.
-    const light = ['live/board-coordinates-text-look.live.mjs', 'live/board-coordinates-top-bar-menu.live.mjs',
-      'live/board-coordinates-typical.live.mjs']
-    const files = onDisk.filter((file) => file.startsWith('live/board-coordinates-') && !light.includes(file))
-    assert.equal(files.length, 4)
-    const parts = files.map((file) => [1, 2, 3, 4].find((k) => partOf(onDisk, k, 4).includes(file)))
-    assert.equal(new Set(parts).size, 4, `the files ${files.join(', ')} ran in parts ${parts.join(', ')}`)
+  it('gives each file, longest first, to the part with the least so far', () => {
+    const seconds = { a: 10, b: 7, c: 5, d: 4, e: 3 }
+    const parts = [1, 2].map((k) => partOf(['a', 'b', 'c', 'd', 'e'], k, 2, seconds))
+    assert.deepEqual(parts, [['a', 'd'], ['b', 'c', 'e']])
+  })
+
+  it('splits the same files the same way in whatever order they come', () => {
+    const seconds = { a: 5, b: 5, c: 5, d: 5 }
+    assert.deepEqual(partOf(['d', 'b', 'c', 'a'], 1, 2, seconds), partOf(['a', 'b', 'c', 'd'], 1, 2, seconds))
+  })
+
+  it('counts a file with no time as the longest one recorded', () => {
+    const seconds = { a: 100, b: 10, c: 10 }
+    const parts = [1, 2].map((k) => partOf(['a', 'b', 'c', 'new'], k, 2, seconds))
+    assert.deepEqual(parts, [['new', 'b'], ['a', 'c']])
+  })
+
+  it("keeps the eight parts of the per-PR set within one longest file's seconds of each other", () => {
+    const perPr = onDisk.filter((file) => !NIGHTLY_FILES.includes(file))
+    const totals = EIGHT.map((k) => partOf(perPr, k, 8, RECORDED).reduce((total, file) => total + RECORDED[file], 0))
+    const spread = Math.max(...totals) - Math.min(...totals)
+    const longest = Math.max(...perPr.map((file) => RECORDED[file]))
+    assert.ok(spread < longest, `the parts take ${totals.join(', ')} s, ${spread} s apart; the longest file takes ${longest} s`)
   })
 
   it('leaves a part empty when there are fewer files than parts', () => {
-    assert.deepEqual(partOf(['live/a.live.mjs'], 2, 2), [])
+    assert.deepEqual(partOf(['live/a.live.mjs'], 2, 2, {}), [])
   })
 })
+
 
 const RUN_LIVE = fileURLToPath(new URL('../live/run-live.mjs', import.meta.url))
 const runLive = (dir, ...args) => spawnSync(process.execPath, [RUN_LIVE, ...args], { cwd: dir, env: ENV, encoding: 'utf8' })
@@ -449,7 +465,12 @@ describe('node live/run-live.mjs', () => {
 
   it('lists only its own part with --part', () => {
     const { dir } = scratchRepo()
-    assert.deepEqual(list(dir, '--part', '3/3').lines, [PINS])
+    assert.deepEqual(list(dir, '--part', '3/3').lines, [UI])
+  })
+
+  it('lists each file of the full set in exactly one of eight parts', () => {
+    const parts = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => list(REPO, '--part', `${k}/8`).lines)
+    assert.deepEqual(parts.flat().sort(), list(REPO).lines.sort())
   })
 })
 
