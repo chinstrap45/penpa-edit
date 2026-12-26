@@ -200,12 +200,19 @@
   function stampOf ({ axes, rows, labels, drawn }, { gutter, box }) {
     // Positions are kept from the layer's corner to 1/16 px, so a scrolled board is the same drawing.
     const from = (list, origin) => list.map(({ at, text, band }) => [Math.round((at - origin) * 16), text, band])
+    const look = getComputedStyle(coordinatesLayer)
     return JSON.stringify([
       Boolean(axes), Boolean(rows), labels.columns.length, labels.rows.length, from(drawn.columns, box.left), from(drawn.rows, box.top),
       box.width, box.height, gutter, isWanted('farLabels'), isWanted('cornerName'),
-      // Size, weight, colours and text scale are inline custom properties on these two.
-      body.style.cssText, document.documentElement.style.cssText, getComputedStyle(coordinatesLayer).fontFamily, engine.getShownTheme()
+      // Size, weight and colours are inline custom properties on the body; the text scale is inherited from the desk's root.
+      body.style.cssText, look.getPropertyValue('--ui-text-scale'), look.fontFamily, engine.getShownTheme()
     ])
+  }
+
+  function showSelection () {
+    stickCoordinates()
+    markSelectedLabels()
+    showCornerName()
   }
 
   function drawCoordinates () {
@@ -235,21 +242,20 @@
       // Mid-pick it is still the saved range, so the labels change once.
       return { axes, rows, labels, drawn: axes ? withinRange(labels, savedRangeInGrid()) : labels }
     }
-    let { axes, rows, labels, drawn } = read()
+    let grid = read()
     // A pick draws a shade that follows the pointer, so it always draws afresh.
-    if (!isPicking && drawnStamp !== null && drawnStamp === stampOf({ axes, rows, labels, drawn }, placeLayer(axes))) {
-      stickCoordinates()
-      markSelectedLabels()
-      showCornerName()
+    if (!isPicking && drawnStamp !== null && drawnStamp === stampOf(grid, placeLayer(grid.axes))) {
+      showSelection()
       return
     }
     clear()
-    widestName = axes && isWanted('cornerName') ? widestCellName(drawn) : null
+    widestName = grid.axes && isWanted('cornerName') ? widestCellName(grid.drawn) : null
     // While picking, the gutter keeps its width: a resize would pull the cells from under the pointer.
     // A gutter of another width moves the cells, so the labels are read again.
     if (!isPicking && showCornerRoom(widestName)) {
-      ({ axes, rows, labels, drawn } = read())
+      grid = read()
     }
+    const { axes, rows, labels, drawn } = grid
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
     const placed = placeLayer(axes)
@@ -281,10 +287,8 @@
     if (isPicking) {
       coordinatesLayer.append(...pickLayer(box))
     }
-    stickCoordinates()
-    markSelectedLabels()
-    showCornerName()
-    drawnStamp = isPicking ? null : stampOf({ axes, rows, labels, drawn }, placed)
+    showSelection()
+    drawnStamp = isPicking ? null : stampOf(grid, placed)
   }
 
   function cornerNameOf (cells, box) {
@@ -340,20 +344,17 @@
       return
     }
     const [name, unit] = cornerNameOf(marked.cells, coordinatesLayer.getBoundingClientRect())
-    const isNew = !cornerNode
-    if (isNew) {
+    if (!cornerNode) {
       const gutter = coordinatesGutter()
       cornerNode = el('span', { class: 'ui-grid-corner-name', style: `width:${gutter}px;height:${gutter}px` }, [el('span'), el('span', { class: 'ui-grid-corner-unit' })])
       coordinatesLayer.append(cornerNode)
+      const size = parseFloat(getComputedStyle(cornerNode).fontSize)
+      const [width] = cornerTextWidths([widestName], size)
+      cornerNode.style.fontSize = `${Math.min(Math.max(cornerNameMinPx(), size), (size * (gutter - CORNER_NAME_SLACK_PX)) / width)}px`
     }
     const [nameLine, unitLine] = cornerNode.children
     nameLine.textContent = name
     unitLine.textContent = unit
-    if (isNew) {
-      const size = parseFloat(getComputedStyle(cornerNode).fontSize)
-      const [width] = cornerTextWidths([widestName], size)
-      cornerNode.style.fontSize = `${Math.min(Math.max(cornerNameMinPx(), size), (size * (coordinatesGutter() - CORNER_NAME_SLACK_PX)) / width)}px`
-    }
   }
 
   function markSelectedLabels () {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -754,45 +754,11 @@ describe('the corner name of the selected cells (#699)', () => {
   }
 })
 
-describe('the labels are kept while only the selection moves (#1038)', () => {
-  const keepNodes = (page) => page.evaluate(() => {
-    window.keptLabels = [...document.querySelectorAll('.ui-grid-coordinate')]
-    window.addedElements = 0
-    window.addedWatcher?.disconnect()
-    window.addedWatcher = new MutationObserver((records) => {
-      window.addedElements += records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeType === Node.ELEMENT_NODE).length
-    })
-    window.addedWatcher.observe(document.querySelector('.ui-grid-coordinates'), { childList: true, subtree: true })
-  })
-  const keptNodes = (page) => page.evaluate(() => {
-    const now = [...document.querySelectorAll('.ui-grid-coordinate')]
-    return { labels: now.length, same: now.filter((node, i) => node === window.keptLabels[i]).length, added: window.addedElements }
-  })
-  const allKept = { labels: 36, same: 36, added: 0 }
-
-  it('keeps the same label nodes over an arrow key and a digit, moving the highlight and naming the new cell', async () => {
-    const { context, page } = await openCornerNamed(browser())
-    await selectCell(page, 5, 3)
-    await named(page, 'r3c5')
-    await keepNodes(page)
-    await page.keyboard.press('ArrowRight')
-    await named(page, 'r3c6')
-    assert.deepEqual(await bandedAs(page, labelNames(6, 3)), labelNames(6, 3))
-    await page.keyboard.press('ArrowDown')
-    await named(page, 'r4c6')
-    assert.deepEqual(await keptNodes(page), allKept, 'after the arrow keys')
-    await useTool(page, { mode: 'number', submode: '1' })
-    await page.keyboard.press('5')
-    await afterChange(page)
-    assert.equal(await page.evaluate(() => Object.keys(pu.pu_a.number).length + Object.keys(pu.pu_q.number).length), 1, 'the digit is typed')
-    assert.deepEqual(await bandedAs(page, labelNames(6, 4)), labelNames(6, 4))
-    assert.equal(await page.evaluate(nameIn), 'r4c6')
-    assert.deepEqual(await keptNodes(page), allKept, 'after the digit')
-    await context.close()
-  })
-
+describe('the labels are drawn again when what they were drawn from changes (#1038)', () => {
   const changes = {
+    // With the corner name on, its room holds the gutter at both sizes, so only the size differs.
     'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 14)),
+    'text scale': (page) => page.evaluate(() => document.querySelector('.ui-root').style.setProperty('--ui-text-scale', '1.01')),
     bold: (page) => page.evaluate(() => window.boardView.setWanted('coordinatesBold', !window.boardView.isWanted('coordinatesBold'))),
     font: (page) => page.evaluate(() => { document.querySelector('.ui-grid-coordinates').style.fontFamily = 'serif' }),
     'text colour': (page) => page.evaluate(() => window.boardView.setLook('ink', '#ff0000')),
@@ -804,7 +770,7 @@ describe('the labels are kept while only the selection moves (#1038)', () => {
   }
   for (const [what, change] of Object.entries(changes)) {
     it(`draws the labels again after a change of ${what} alone`, async () => {
-      const { context, page } = await openNineByNine(browser())
+      const { context, page } = await openCornerNamed(browser())
       await selectCell(page, 5, 3)
       await keepNodes(page)
       await change(page)

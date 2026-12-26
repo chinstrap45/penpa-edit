@@ -167,7 +167,7 @@ describe('the Board coordinates button', () => {
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 3 })
     await page.mouse.up()
-    assert.notEqual(await focused(page), 'Size', 'the slider no longer holds the focus')
+    await settleTo(async () => (await focused(page)) === 'Size', false, 'the slider no longer holds the focus')
     await page.keyboard.press('7')
     await settleTo(() => typedDigits(page), ['7'])
   })
