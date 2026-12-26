@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink } from './page.mjs'
+import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -751,5 +751,35 @@ describe('the corner name of the selected cells (#699)', () => {
     const labels = (await page.evaluate(labelsInPage)).filter((l) => l.side === 'start')
     await page.mouse.click(labels.find((l) => l.axis === 'column' && l.text === String(column)).cx, labels.find((l) => l.axis === 'row' && l.text === String(row)).cy)
     await afterChange(page)
+  }
+})
+
+describe('the labels are drawn again when what they were drawn from changes (#1038)', () => {
+  const changes = {
+    // At these sizes the corner name's room holds the gutter, so a new size or a slightly new text scale moves no label.
+    'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 14)),
+    'text scale': (page) => page.evaluate(() => document.querySelector('.ui-root').style.setProperty('--ui-text-scale', '1.01')),
+    bold: (page) => page.evaluate(() => window.boardView.setWanted('coordinatesBold', !window.boardView.isWanted('coordinatesBold'))),
+    font: (page) => page.evaluate(() => { document.querySelector('.ui-grid-coordinates').style.fontFamily = 'serif' }),
+    'text colour': (page) => page.evaluate(() => window.boardView.setLook('ink', '#ff0000')),
+    'band colour': (page) => page.evaluate(() => window.boardView.setLook('band', '#00ff00')),
+    'highlight colour': (page) => page.evaluate(() => window.boardView.setLook('highlight', '#0000ff')),
+    theme: (page) => setTheme(page, 'dark'),
+    zoom: (page) => zoomIn(page),
+    grid: (page) => page.evaluate(() => { create_newboard(undefined, { ...newgrid_form(), size1: 9, size2: 8 }); pu.redraw() })
+  }
+  for (const [what, change] of Object.entries(changes)) {
+    it(`draws the labels again after a change of ${what} alone`, async () => {
+      const { context, page } = await openCornerNamed(browser())
+      await page.evaluate(() => window.boardView.setLook('size', 11))
+      await selectCell(page, 5, 3)
+      await keepNodes(page)
+      await change(page)
+      // Some of these only restyle the page, so a key brings the next draw.
+      await page.keyboard.press('ArrowRight')
+      await afterChange(page)
+      assert.equal((await keptNodes(page)).same, 0, 'none of the old label nodes is left')
+      await context.close()
+    })
   }
 })

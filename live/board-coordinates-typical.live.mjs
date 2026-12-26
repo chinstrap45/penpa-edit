@@ -2,10 +2,10 @@
 // are in the other board-coordinates live files, the nightly tier's (`live/run-live.mjs`). The shared reads are in board-coordinates.mjs.
 import assert from 'node:assert/strict'
 import { describe, it, afterEach } from 'node:test'
-import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting } from './page.mjs'
+import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -377,5 +377,30 @@ describe('the Board coordinates button and its menu (#695)', () => {
     await two.click()
     await settleTo(() => sidesOf(page), ['start'])
     assert.equal(await savedSetting(page, 'farLabels'), null)
+  })
+})
+
+describe('the labels are kept while only the selection moves (#1038)', () => {
+  const allKept = { labels: 36, same: 36, added: 0 }
+
+  it('keeps the same label nodes over an arrow key and a digit, moving the highlight and naming the new cell', async () => {
+    const { context, page } = await openCornerNamed(browser())
+    await selectCell(page, 5, 3)
+    await named(page, 'r3c5')
+    await keepNodes(page)
+    await page.keyboard.press('ArrowRight')
+    await named(page, 'r3c6')
+    assert.deepEqual(await bandedAs(page, labelNames(6, 3)), labelNames(6, 3))
+    await page.keyboard.press('ArrowDown')
+    await named(page, 'r4c6')
+    assert.deepEqual(await keptNodes(page), allKept, 'after the arrow keys')
+    await useTool(page, { mode: 'number', submode: '1' })
+    await page.keyboard.press('5')
+    await settleTo(() => typedDigits(page), ['5'], 'the digit is typed')
+    await afterChange(page)
+    assert.deepEqual(await bandedAs(page, labelNames(6, 4)), labelNames(6, 4))
+    assert.equal(await page.evaluate(nameIn), 'r4c6')
+    assert.deepEqual(await keptNodes(page), allKept, 'after the digit')
+    await context.close()
   })
 })

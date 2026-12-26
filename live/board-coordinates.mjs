@@ -493,3 +493,18 @@ export async function openCornerNamed (browser) {
 
 // Selects `cells`, each [column, row], 1-based on a 9 by 9 board whose pick has not moved label 1.
 export const selectCells = (page, cells) => page.evaluate((list) => { pu.selection = list.map(([c, r]) => (r + 1) * pu.nx0 + c + 1); pu.redraw() }, cells)
+
+// Remembers the label nodes, and counts the elements added to the layer from now on.
+export const keepNodes = (page) => page.evaluate(() => {
+  window.keptLabels = [...document.querySelectorAll('.ui-grid-coordinate')]
+  window.addedElements = 0
+  window.addedWatcher?.disconnect()
+  window.addedWatcher = new MutationObserver((records) => {
+    window.addedElements += records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeType === Node.ELEMENT_NODE).length
+  })
+  window.addedWatcher.observe(document.querySelector('.ui-grid-coordinates'), { childList: true, subtree: true })
+})
+export const keptNodes = (page) => page.evaluate(() => {
+  const now = [...document.querySelectorAll('.ui-grid-coordinate')]
+  return { labels: now.length, same: now.filter((node, i) => node === window.keptLabels[i]).length, added: window.addedElements }
+})
