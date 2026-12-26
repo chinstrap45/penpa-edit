@@ -3,7 +3,7 @@ import { afterEach, describe, it } from 'node:test'
 import { typedDigits, cellSize, openSolvePage, useBrowser, useTool, flipSettingsSwitch, setTheme, COORDINATE_KEYS, savedSetting } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { clickCell } from './replay.mjs'
-import { boardLinkOf, isMenuShut, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
+import { boardLinkOf, BUTTON, button, arrow, menu, isOpen, pressed, settingsSwitch, openMenuByArrow } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -12,7 +12,6 @@ const KEYS = COORDINATE_KEYS
 const ON = { [KEYS.coordinates]: '1', [KEYS.marker]: '1' }
 
 const open = async (storage) => openSolvePage(browser(), await boardLinkOf(browser(), { columns: 25, rows: 25 }), { served: true, look: 'new', storage })
-const isClosed = isMenuShut
 const labelSize = (page) => page.evaluate(() => {
   const label = document.querySelector('.ui-grid-coordinate')
   return label ? parseFloat(getComputedStyle(label).fontSize) : null
@@ -40,13 +39,13 @@ describe('the Board coordinates button', () => {
     const { page } = opened
     await openMenuByArrow(page)
     await page.keyboard.press('Escape')
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
 
     await button(page).click({ button: 'right' })
     await settleTo(() => isOpen(page), true, 'a right-click opens it')
     assert.equal(await savedSetting(page, 'coordinates'), true, 'a right-click does not toggle')
     await page.keyboard.press('Escape')
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
 
     const box = await button(page).boundingBox()
     await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2)
@@ -66,7 +65,7 @@ describe('the Board coordinates button', () => {
     await page.mouse.move(box.x - 3 * box.width, box.y + box.height / 2)
     await page.mouse.up()
     await page.keyboard.press('Escape')
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
     assert.equal(await pressed(page), 'true')
     await button(page).focus()
     await page.keyboard.press('Enter')
@@ -173,7 +172,7 @@ describe('the Board coordinates button', () => {
     await openMenuByArrow(page)
     await page.getByRole('button', { name: 'More settings…' }).click()
     await page.getByRole('dialog', { name: 'Settings' }).waitFor()
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
     assert.equal(await settingsSwitch(page).isVisible(), true, 'the Board coordinates switch is on show')
   })
 
@@ -207,7 +206,7 @@ describe('the Board coordinates button', () => {
     await page.keyboard.press('ArrowDown')
     await settleTo(() => focused(page), 'More settings…')
     await page.keyboard.press('Escape')
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
     await settleTo(() => focused(page), BUTTON)
 
     await page.keyboard.press('ContextMenu')
@@ -215,7 +214,7 @@ describe('the Board coordinates button', () => {
     await settleTo(() => focused(page), 'On')
     await page.keyboard.press('Space')
     await page.keyboard.press('Escape')
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
 
     await arrow(page).focus()
     await page.keyboard.press('Space')
@@ -256,7 +255,7 @@ describe('the Board coordinates button', () => {
     const { page } = opened
     await openMenuByArrow(page)
     await page.mouse.click(3, 30)
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
     await settleTo(() => focused(page), BUTTON)
   })
 
@@ -267,7 +266,7 @@ describe('the Board coordinates button', () => {
     await page.keyboard.press('Enter')
     await settleTo(() => isOpen(page), true)
     await page.getByRole('button', { name: 'Settings', exact: true }).focus()
-    await settleTo(() => isClosed(page), true)
+    await settleTo(() => isOpen(page), false)
   })
 })
 

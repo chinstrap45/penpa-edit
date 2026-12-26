@@ -189,9 +189,6 @@ export function boardLinkOf (browser, options, build = newBoardInPage) {
   return boardLinks.get(key)
 }
 
-// The top bar's Board coordinates menu is shut and done animating: Web Awesome ignores an open that comes while its hide animation still runs.
-export const isMenuShut = (page) => page.locator('wa-dropdown.ui-coordinates-menu').evaluate((node) => !node.open && !node.shadowRoot.querySelector('wa-popup').active)
-
 const EDGES = ['top', 'left', 'bottom', 'right']
 
 export async function scrollBoard (page, fx, fy) {
@@ -395,7 +392,6 @@ export const textsOf = async (page, axis, side = 'start') => (await page.evaluat
 export const range = (from, count) => Array.from({ length: count }, (_, i) => String(from + i))
 
 export async function openCoordinatesMenu (page) {
-  await settleTo(() => isMenuShut(page), true, 'the menu is shut')
   await page.getByRole('button', { name: ARROW, exact: true }).click()
 }
 

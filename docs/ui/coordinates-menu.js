@@ -233,13 +233,14 @@
     document.addEventListener('pointerdown', (e) => {
       lastPressWasOnBoard = e.composedPath().some((node) => node.matches?.('.ui-card-board canvas'))
     }, true)
-    menu.addEventListener('wa-after-hide', () => {
+    // After an Escape, Web Awesome focuses the arrow as soon as it has announced `wa-after-hide`, so the focus moves on in a microtask.
+    menu.addEventListener('wa-after-hide', () => queueMicrotask(() => {
       const here = document.activeElement
       const lost = !here || here === document.body || menu.contains(here)
       if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
         toggle.node.focus()
       }
-    })
+    }))
 
     window.addEventListener(OPTION_EVENT, showPressed)
     bar.append(split)
