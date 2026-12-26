@@ -54,6 +54,7 @@ export function random (seed) {
 }
 
 // Runs in the page: counts each outermost redraw's draws, nested redraws included, since check_solution can redraw from inside redraw.
+// The fuzz's boards are drawn whole; one over PatchRedraw.MAX_WHOLE_CELLS would draw once per patch.
 function countDrawsInPage () {
   window.fuzzDraws = []
   const { redraw, draw } = pu

@@ -1853,6 +1853,8 @@ onload = function() {
                         let frame_ms = 500 / parseFloat(document.getElementById("replay_speed").value);
                         let original_position = pu[pu.mode.qa]["command_undo"].__a.length;
 
+                        pu.whole_draws_only = true; // caneff: a GIF's frames are drawn whole (#987)
+
                         //go to first frame of solve
                         while (pu[pu.mode.qa]["command_undo"].__a.length !== 0) {
                             pu.undo(replay = true);
@@ -1881,6 +1883,7 @@ onload = function() {
                         while (pu[pu.mode.qa]["command_undo"].__a.length !== original_position) {
                             pu.undo(replay = true);
                         }
+                        pu.whole_draws_only = false;
                     }, 5);
                 }
                 e.preventDefault();
@@ -2396,4 +2399,4 @@ function clear_storage_all() {
         html: '<h2 class="info">' + PenpaText.get('local_storage_cleared') + '</h2>',
         icon: 'info'
     });
-}
+}
