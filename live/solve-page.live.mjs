@@ -124,7 +124,8 @@ describe('the engine', () => {
     assert.equal(sizes.fits, true)
     assert.ok(Number.isInteger(sizes.fitted) && sizes.fitted >= 12 && sizes.fitted <= sizes.max)
   })
-  // The engine's New grid draws at Penpa+'s cell size and then puts the setting back, so the two differ until the reload.
+  // The engine's New grid draws at Penpa+'s cell size and then puts the setting back, so the two differ until the reload. The
+  // state is set here by hand: the reload ends it, so a click cannot hold it open for the redraws to be counted.
   it('fits a board drawn at another size than the setting in a handful of redraws, to the same cell size', async () => {
     const fit = await opened.page.evaluate(async () => {
       await engine.ready
