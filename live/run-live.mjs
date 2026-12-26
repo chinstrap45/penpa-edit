@@ -9,7 +9,7 @@
 // Usage: node live/run-live.mjs [--base <ref>] [--local] [--part <k>/<n>] [--list]
 //   --base <ref>    the change is the working tree, untracked files included, against its merge base with <ref>
 //   --local         the local selection above, with --base
-//   --part <k>/<n>  runs the k-th of n parts
+//   --part <k>/<n>  runs the k-th of n parts, split by those seconds (`partOf`)
 //   --list          prints the chosen files, in start order, instead of running them
 import { execFileSync, spawnSync } from 'node:child_process'
 import { globSync, readFileSync, statSync } from 'node:fs'
@@ -25,11 +25,10 @@ export const LOCAL_HELPER_MAX = 10
 export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
 const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
 export const nodeTestArgs = (files) => ['--test', ...NODE_TEST_FLAGS, ...files]
-// Each live file's seconds in a full run, the numbers `startOrder` sorts by (`research/live-file-seconds-2026-12.md`).
+// Each live file's seconds in a full run (`research/live-file-seconds-2026-12.md`).
 export const FILE_SECONDS_PATH = new URL('./file-seconds.json', import.meta.url)
 export const LIVE_GLOB = 'live/**/*.live.mjs'
 
-// The safety net's live files, heaviest first, so `partOf` spreads the slowest across the parts.
 export const SAFETY_NET_FILES = [
   'live/engine-replay-0.live.mjs',
   'live/engine-replay-1.live.mjs',
@@ -286,9 +285,17 @@ export function startOrder (files, seconds) {
   return [...files].sort((a, b) => of(b) - of(a))
 }
 
-export function partOf (files, k, n) {
-  const ordered = [...SAFETY_NET_FILES.filter((file) => files.includes(file)), ...files.filter((file) => !SAFETY_NET_FILES.includes(file))]
-  return ordered.filter((_, i) => i % n === k - 1)
+// Longest first, each to the lightest part, so the parts finish together. A file with no time weighs as the longest recorded
+// one, not `startOrder`'s Infinity, which would leave it a part to itself.
+export function partOf (files, k, n, seconds) {
+  const unknown = Math.max(1, ...Object.values(seconds))
+  const parts = Array.from({ length: n }, () => ({ total: 0, files: [] }))
+  for (const file of startOrder(files, seconds)) {
+    const least = parts.reduce((a, b) => b.total < a.total ? b : a)
+    least.files.push(file)
+    least.total += seconds[file] ?? unknown
+  }
+  return parts[k - 1].files
 }
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean)
@@ -325,15 +332,16 @@ function main () {
   if (all.length === 0) throw new Error(`no live file matches ${LIVE_GLOB} under ${process.cwd()}`)
   if (values.local && values.base === undefined) throw new Error('--local needs --base')
   const chosen = values.base === undefined ? { files: all, reason: 'no --base: the full set' } : detect(values.base, all, values.local)
+  const seconds = JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8'))
   let files = chosen.files
   let said = `live files: ${chosen.reason} (${files.length} files)`
   if (values.part !== undefined) {
     const [k, n] = values.part.split('/').map(Number)
     if (!(Number.isInteger(k) && Number.isInteger(n) && k >= 1 && k <= n)) throw new Error(`--part takes <k>/<n>, 1 <= k <= n: ${values.part}`)
-    files = partOf(files, k, n)
+    files = partOf(files, k, n, seconds)
     said += `, part ${k} of ${n}: ${files.length} files`
   }
-  files = startOrder(files, JSON.parse(readFileSync(FILE_SECONDS_PATH, 'utf8')))
+  files = startOrder(files, seconds)
   console.error(said)
   if (values.list) {
     if (files.length) console.log(files.join('\n'))

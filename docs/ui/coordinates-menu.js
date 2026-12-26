@@ -1,4 +1,3 @@
-// The menu is a wa-dropdown with controls in place of items, so every way of opening it is ours.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
@@ -22,16 +21,10 @@
   const SIZE_STEP = SIZE_CHOICES[1] - SIZE_CHOICES[0]
 
   onDeskReady(({ bar }) => {
-    const toggle = iconButton(ICON, 'Board coordinates', () => {
-      if (held) {
-        held = false
-        return
-      }
-      setWanted('coordinates', !isWanted('coordinates'))
-    })
+    const toggle = iconButton(ICON, 'Board coordinates', () => setWanted('coordinates', !isWanted('coordinates')))
     toggle.node.classList.add('ui-coordinates-toggle')
 
-    const arrow = el('button', { type: 'button', slot: 'trigger', class: 'ui-coordinates-arrow', title: 'Board coordinates options' }, [el('span', { class: 'ui-sr-only' }, ['Board coordinates options'])])
+    const arrow = el('button', { type: 'button', id: 'ui-coordinates-arrow', class: 'ui-coordinates-arrow', title: 'Board coordinates options' }, [el('span', { class: 'ui-sr-only' }, ['Board coordinates options'])])
     arrow.insertAdjacentHTML('afterbegin', CHEVRON)
 
     const chip = (text) => el('button', { type: 'button', class: 'ui-coordinates-chip' }, [text])
@@ -64,16 +57,11 @@
     const resetRangeButton = action('Reset', { 'aria-label': 'Reset range' })
     const labelled = groupRow('Labelled cells', pickRange, resetRangeButton)
 
-    const panel = el('div', { class: 'ui-coordinates-panel', role: 'group', 'aria-label': 'Board coordinates' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
-    const menu = el('wa-dropdown', { class: 'ui-coordinates-menu', placement: 'bottom-end' }, [arrow, panel])
-    const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, menu])
+    const panel = el('div', { class: 'ui-coordinates-panel' }, [show, sides, colourRow, sizeRow, origin, labelled, why, more])
+    const menu = el('wa-popover', { class: 'ui-coordinates-menu', for: arrow.id, placement: 'bottom-end', distance: 0, 'without-arrow': '' }, [panel])
+    const split = el('span', { class: 'ui-coordinates-split' }, [toggle.node, arrow, menu])
 
     const controls = () => [showOn, showOff, twoSides, fourSides, swatch, slider, pick, reset, pickRange, resetRangeButton, more].filter((control) => !control.disabled)
-
-    const focusFirst = () => controls()[0].focus()
-    const focusFirstOnShow = () => menu.addEventListener('wa-after-show', focusFirst, { once: true })
-    // A menu closed before it has finished opening never announces `wa-after-show`, and the next open may be the mouse's.
-    menu.addEventListener('wa-hide', () => menu.removeEventListener('wa-after-show', focusFirst))
 
     function showMenu () {
       const press = (first, second, isFirst) => {
@@ -95,6 +83,13 @@
       why.textContent = refusal ?? ''
       why.hidden = refusal === null
     }
+    menu.addEventListener('wa-show', () => {
+      // The popover has no way to name its dialog.
+      menu.dialog.ariaLabel = 'Board coordinates'
+      // Web Awesome focuses it once open. Set any earlier, the browser would focus it as the page loads, which a framed page logs as an error.
+      showOn.autofocus = true
+      showMenu()
+    })
 
     // aria-pressed belongs on the button inside the Web Awesome host, which is the control assistive tech reads.
     async function showPressed () {
@@ -105,21 +100,18 @@
       toggle.node.classList.toggle('is-on', on)
     }
 
-    // A hold released on the button still ends in a click, which must not toggle. Released elsewhere it brings none, so the flag
-    // clears after the release's own click, if any.
+    // A hold's release still ends in a click, on the button or on what holds both it and the place of release. It must neither
+    // toggle nor close the menu as a press outside. The flag clears after it, if it comes.
     let held = false
+    window.addEventListener('click', (e) => {
+      if (held) {
+        e.stopPropagation()
+      }
+    }, true)
     let holdTimer = null
     let lastPressWasOnBoard = false
 
-    function openMenu (focusFirst) {
-      // The button's tooltip is open while the pointer is on it, and would take the first Escape, which closes one popup at a time.
-      document.querySelector(`wa-tooltip[for="${toggle.node.id}"]`)?.hide()
-      showMenu()
-      menu.open = true
-      if (focusFirst) {
-        focusFirstOnShow()
-      }
-    }
+    const openMenu = () => { menu.open = true }
 
     const endHold = () => clearTimeout(holdTimer)
     toggle.node.addEventListener('pointerdown', (e) => {
@@ -133,7 +125,7 @@
             setTimeout(() => { held = false })
           }
           types.forEach((type) => window.addEventListener(type, release, true))
-          openMenu(false)
+          openMenu()
         }, HOLD_MS)
       }
     })
@@ -142,21 +134,12 @@
     }
     toggle.node.addEventListener('contextmenu', (e) => {
       e.preventDefault()
-      openMenu(false)
+      openMenu()
     })
     toggle.node.addEventListener('keydown', (e) => {
       if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
         e.preventDefault()
-        openMenu(true)
-      }
-    })
-    // Web Awesome toggles the menu on the arrow's click; a key press (detail 0) also takes the focus in.
-    arrow.addEventListener('click', (e) => {
-      if (!menu.open) {
-        showMenu()
-        if (e.detail === 0) {
-          focusFirstOnShow()
-        }
+        openMenu()
       }
     })
 
@@ -227,30 +210,33 @@
       ;(sideways || all[(all.indexOf(from) + vertical + all.length) % all.length]).focus()
     })
 
-    // Web Awesome closes a dropdown on Tab; the focusout below closes it once the focus has left.
-    menu.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
-        e.stopPropagation()
-      }
-    })
-
     // Only a focus moved outside closes it, not a blur to the page, which the slider's release is.
-    menu.addEventListener('focusout', (e) => {
-      if (e.relatedTarget && !menu.contains(e.relatedTarget)) {
+    split.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && e.relatedTarget !== arrow && !menu.contains(e.relatedTarget)) {
         menu.open = false
       }
     })
     document.addEventListener('pointerdown', (e) => {
       lastPressWasOnBoard = e.composedPath().some((node) => node.matches?.('.ui-card-board canvas'))
+      // Web Awesome waits for a click, which a right press or a drag never makes.
+      if (!split.contains(e.target)) {
+        menu.open = false
+      }
     }, true)
-    // After an Escape, Web Awesome focuses the arrow as soon as it has announced `wa-after-hide`, so the focus moves on in a microtask.
-    menu.addEventListener('wa-after-hide', () => queueMicrotask(() => {
+    menu.addEventListener('wa-after-hide', () => {
+      // Opened again while it was hiding: the end of Web Awesome 3.16's hide took down what that open put up, on these two parts of
+      // its own, so they are put back as its open sets them.
+      if (menu.open) {
+        menu.popup.active = true
+        menu.dialog.setAttribute('open', '')
+        return
+      }
       const here = document.activeElement
-      const lost = !here || here === document.body || menu.contains(here)
+      const lost = !here || here === document.body || split.contains(here)
       if (lost && !lastPressWasOnBoard && !document.querySelector('wa-dialog[open]')) {
         toggle.node.focus()
       }
-    }))
+    })
 
     window.addEventListener(OPTION_EVENT, showPressed)
     bar.append(split)

@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       # A PR's checkout is its merge commit, whose first parent is the base it merges into.
       - uses: actions/checkout@v6

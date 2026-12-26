@@ -53,7 +53,7 @@
   const AFTER_CLOSE_QUIET_MS = 600
   let closedAt = -Infinity
   const noteClose = (e) => {
-    if (e.target.matches('wa-dialog, wa-dropdown')) {
+    if (e.target.matches('wa-dialog, wa-dropdown, wa-popover')) {
       closedAt = performance.now()
     }
   }

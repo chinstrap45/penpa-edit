@@ -3,11 +3,11 @@
 Vendored, not installed: nothing here is in `package.json`. Web Awesome **3.16.0** (free tier, MIT, `LICENSE.md` here)
 and **esbuild 0.28.2**. The bundle also holds Web Awesome's own dependencies, Lit 3.3.3 (BSD-3-Clause; its licence
 comments are kept at the end of the bundle) and Floating UI 1.8.1 (MIT; its build carries no licence comment).
-Built on 2026-12-26 (#1055).
+Built on 2026-12-26 (#1058).
 
 | File | What | Size (bytes) |
 |---|---|---|
-| `webawesome.iife.js` | the ten components in `entry.js` (button, dialog, divider, dropdown, dropdown item, input, option, select, switch, tooltip), one classic-script IIFE with no autoloader and no base path | 319,833 |
+| `webawesome.iife.js` | the eleven components in `entry.js` (button, dialog, divider, dropdown, dropdown item, input, option, popover, select, switch, tooltip), one classic-script IIFE with no autoloader and no base path | 328,276 |
 | `webawesome-default-theme.css` | `dist/styles/themes/default.css` with its `@import`s inlined (theme tokens, light and `.wa-dark`) | 51,824 |
 | `entry.js` | the bundle's entry: one import per component | |
 

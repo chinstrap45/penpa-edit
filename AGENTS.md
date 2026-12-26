@@ -102,7 +102,7 @@ Before you write or review code: read `CODING_STANDARDS.md`.
 - **CI**: runs the seam on PRs into spec-<p>
 - **Workflows**:
   - `.github/workflows/pages.yml` deploys both sites on every push to `main` or `dev` and by hand (#893).
-  - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over four runners (job `live`), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
+  - `.github/workflows/ci.yml` runs on every PR and push to `dev`: `npm run lint` and `npm test` (job `unit`) and the live files over eight runners, split by their recorded seconds (job `live`), behind job `test`, which fails unless both passed; on a PR also the expected-file gate (job `expected-files`, below).
   - `.github/workflows/nightly.yml` runs CI's jobs on `dev` every night with the full set (#268, #926).
   - `.github/workflows/ui-corpus.yml` replays every recording on the UI driver nightly (#80, #324).
   - `.github/workflows/ui-fuzz-nightly.yml` runs `npm run fuzz:ui:nightly` (`live/ui-fuzz/nightly.mjs`) nightly (#234); its manual dispatch has a `dry_run` input.
