@@ -893,6 +893,22 @@ export function shadeManyInPage (count) {
   pu.redraw()
 }
 
+// Stops the page's timers, which then run only as far as `page.clock.runFor` takes them.
+export async function holdClock (page) {
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 1000)
+}
+
+// In a page: from here, counts the thumbnails made in `window.thumbnailsMade`.
+export function countThumbnailsInPage () {
+  window.thumbnailsMade = 0
+  const make = window.boardThumbnail
+  window.boardThumbnail = () => {
+    window.thumbnailsMade++
+    return make()
+  }
+}
+
 // In a page: every history stack of the puzzle, as text.
 export const historyStacksInPage = () => JSON.stringify(HISTORY_LAYERS
   .map((layer) => ['command_undo', 'command_redo', 'command_replay'].map((stack) => pu[layer][stack].__a)))
