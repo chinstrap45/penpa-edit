@@ -131,7 +131,7 @@ describe('the selection of index.html', () => {
   it('is still Penpa+\'s red', async (t) => {
     const { context, page } = await openPenpa(browser(), await link(), { served: true, contextOptions: WINDOW })
     t.after(() => context.close())
-    await page.locator('#mo_sudoku_lb').click()
+    await page.evaluate(() => pu.mode_set('sudoku'))
     const canvas = await page.evaluateHandle(() => document.getElementById('canvas'))
     await clickBoard(page, canvas, { cellPx: INDEX_CELL_PX, at: ON_CELL })
     const read = await readBoard(canvas, { cellPx: INDEX_CELL_PX, at: ON_CELL })

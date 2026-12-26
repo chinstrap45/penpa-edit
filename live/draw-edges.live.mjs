@@ -128,7 +128,7 @@ describe('the Draw on edges value index.html saved', () => {
     contexts.push(context)
     await page.evaluate(() => sw_timer.pause())
     const want = await page.evaluate(() => !UserSettings.draw_edges)
-    await page.evaluate(() => document.getElementById('edge_button').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })))
+    await page.evaluate((want) => { UserSettings.draw_edges = want }, want)
     await page.evaluate(typeDigitInPage, { index: DIGIT_CELL, digit: '7' })
     await settleTo(() => storedDrawEdges(page, link), want, 'index.html saved the flipped value')
     await page.goto(PENPA_ORIGIN + '/solve.html' + link)

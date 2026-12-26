@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { MODE_PLANTS, plantSetup } from './plants.mjs'
-import { openPenpa, takePageErrors, useBrowser } from './page.mjs'
+import { openPenpa, useBrowser } from './page.mjs'
 
 const browser = useBrowser()
 
-const readInPage = ({ mode, ids }) => ({
+const readInPage = (mode) => ({
   tool: pu.mode[pu.mode.qa].edit_mode,
-  values: pu.mode[pu.mode.qa][mode].slice(0, 2),
-  pressed: ids.map((id) => document.getElementById(id).checked)
+  values: pu.mode[pu.mode.qa][mode].slice(0, 2)
 })
-const read = (page, mode, ...ids) => page.evaluate(readInPage, { mode, ids })
+const read = (page, mode) => page.evaluate(readInPage, mode)
 const subModeOf = async (page, mode) => (await read(page, mode)).values[0]
 
 // Runs in the page: a clock that moves a second at every look, so no two keys fall inside main.js's quick-release window.
@@ -29,26 +27,22 @@ const SCENARIOS = {
   async remembered (page) {
     await page.evaluate(() => { pu.mode[pu.mode.qa].number.splice(0, 2, '5', 2) })
     await setMode(page, 'number')
-    assert.deepEqual(await read(page, 'number', 'sub_number5', 'st_number2'), { tool: 'number', values: ['5', 2], pressed: [true, true] })
+    assert.deepEqual(await read(page, 'number'), { tool: 'number', values: ['5', 2] })
   },
 
   async values (page) {
     await setMode(page, 'number')
     await page.evaluate(() => { pu.submode_check('number', 3); pu.stylemode_check('number', '2') })
-    assert.deepEqual(await read(page, 'number', 'sub_number3', 'st_number2'), { tool: 'number', values: ['3', 2], pressed: [true, true] })
+    assert.deepEqual(await read(page, 'number'), { tool: 'number', values: ['3', 2] })
     await page.evaluate(() => { pu.submode_check('number', '99'); pu.stylemode_check('number', 99) })
-    assert.deepEqual((await read(page, 'number')).values, ['3', 2], 'a choice with no button changes nothing')
+    assert.deepEqual((await read(page, 'number')).values, ['3', 2], 'a choice the tool does not offer changes nothing')
   },
 
   async composite (page) {
-    for (const [tool, style] of [['linex', 'st_line3'], ['edgex', 'st_lineE3']]) {
-      await page.evaluate((tool) => {
-        document.getElementById('st_line2').checked = true
-        document.getElementById('st_lineE2').checked = true
-        pu.mode[pu.mode.qa].combi.splice(0, 2, tool, '')
-      }, tool)
+    for (const tool of ['linex', 'edgex']) {
+      await page.evaluate((tool) => { pu.mode[pu.mode.qa].combi.splice(0, 2, tool, '') }, tool)
       await setMode(page, 'combi')
-      assert.deepEqual(await read(page, 'combi', style), { tool: 'combi', values: [tool, 3], pressed: [true] })
+      assert.deepEqual(await read(page, 'combi'), { tool: 'combi', values: [tool, 3] })
     }
   },
 
@@ -77,19 +71,19 @@ const SCENARIOS = {
   async multicolorKeys (page) {
     await setMode(page, 'multicolor')
     await page.keyboard.press('2')
-    assert.deepEqual(await read(page, 'multicolor', 'st_surface8'), { tool: 'multicolor', values: ['', 8], pressed: [true] })
+    assert.deepEqual(await read(page, 'multicolor'), { tool: 'multicolor', values: ['', 8] })
   },
 
   async multicolorAltKeys (page) {
     await setMode(page, 'multicolor')
     await page.keyboard.press('Alt+1')
-    assert.deepEqual(await read(page, 'multicolor', 'st_surface11'), { tool: 'multicolor', values: ['', 11], pressed: [true] })
+    assert.deepEqual(await read(page, 'multicolor'), { tool: 'multicolor', values: ['', 11] })
   },
 
   async surfaceKey (page) {
     await setMode(page, 'surface')
     await page.keyboard.press('2')
-    assert.deepEqual(await read(page, 'surface', 'st_surface8'), { tool: 'surface', values: ['', 8], pressed: [true] })
+    assert.deepEqual(await read(page, 'surface'), { tool: 'surface', values: ['', 8] })
   },
 
   async tab (page) {
@@ -115,21 +109,11 @@ const SCENARIOS = {
     assert.deepEqual([(await read(page, 'sudoku')).tool, await subModeOf(page, 'sudoku')], ['sudoku', '2'])
   },
 
-  async clicks (page) {
-    await setMode(page, 'number')
-    await page.dispatchEvent('#sub_number5_lb', 'mousedown')
-    await page.dispatchEvent('#st_number2_lb', 'mousedown')
-    await page.dispatchEvent('#sub_txt', 'mousedown') // a label with no button
-    assert.deepEqual(await read(page, 'number', 'sub_number5', 'st_number2'), { tool: 'number', values: ['5', 2], pressed: [true, true] })
-  },
-
-  // Each radio button is ticked against the sub-mode, so only the engine's own state can give the right cage.
   async cage (page) {
     await setMode(page, 'cage')
     const seen = await page.evaluate(() => {
-      const press = (submode, otherButton) => {
+      const press = (submode) => {
         pu.submode_check('cage', submode)
-        document.getElementById(otherButton).checked = true
         pu.cageselection = []
         pu.drawing_mode = -1
         pu.mouse_mode = 'down_left'
@@ -139,10 +123,9 @@ const SCENARIOS = {
         pu.mouse_cage(0, 0, pu.centerlist[12])
         return got
       }
-      const killer = press('1', 'sub_cage2')
-      const free = press('2', 'sub_cage1')
+      const killer = press('1')
+      const free = press('2')
       pu.submode_check('cage', '1')
-      document.getElementById('sub_cage2').checked = true
       const drawn = () => { pu.redraw(); return document.getElementById('canvas').toDataURL() }
       pu.selection = []
       const bare = drawn()
@@ -150,12 +133,6 @@ const SCENARIOS = {
       return { killer, free, highlighted: drawn() !== bare }
     })
     assert.deepEqual(seen, { killer: { killerCells: 1, lineMode: -1 }, free: { killerCells: 0, lineMode: 100 }, highlighted: true })
-  },
-
-  async multicolorClick (page) {
-    await setMode(page, 'multicolor')
-    await page.dispatchEvent('#st_surface8_lb', 'mousedown')
-    assert.deepEqual(await read(page, 'multicolor', 'st_surface8'), { tool: 'multicolor', values: ['', 8], pressed: [true] })
   },
 
   async gokigen (page) {
@@ -169,8 +146,8 @@ const SCENARIOS = {
   }
 }
 
-async function run (t, name, plant) {
-  const { context, page } = await openPenpa(browser(), '', { served: true, setup: plant && await plantSetup(plant) })
+async function run (t, name) {
+  const { context, page } = await openPenpa(browser(), '', { served: true })
   t.after(() => context.close())
   await SCENARIOS[name](page)
 }
@@ -178,14 +155,5 @@ async function run (t, name, plant) {
 describe('a sub-mode and a style are given as values', () => {
   for (const name of Object.keys(SCENARIOS)) {
     it(name, (t) => run(t, name))
-  }
-})
-
-describe('a planted change to a caller of submode_check or stylemode_check', () => {
-  for (const plant of MODE_PLANTS.filter((p) => p.scenario in SCENARIOS)) {
-    it(`${plant.id} turns ${plant.scenario} red`, async (t) => {
-      await assert.rejects(run(t, plant.scenario, plant), assert.AssertionError)
-      takePageErrors()
-    })
   }
 })

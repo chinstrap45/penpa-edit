@@ -21,10 +21,11 @@ function orientationInPage () {
   }
 }
 
-// Penpa+'s own Transform buttons, which main.js acts on at `mousedown`.
-function penpaTransformInPage (ids) {
-  for (const id of ids) {
-    document.getElementById(id).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+// The engine calls each turn and flip makes; a turn also fits the board to the window.
+function engineTransformInPage (methods) {
+  for (const method of methods) {
+    pu[method]()
+    if (method === 'rotate_left' || method === 'rotate_right') pu.rotate_size()
   }
 }
 
@@ -32,11 +33,11 @@ const SIZE = { columns: 6, rows: 4 }
 const dialog = (page) => page.locator('wa-dialog.ui-transform')
 const press = (page, name) => dialog(page).getByRole('button', { name, exact: true }).click()
 
-const CONTROLS = {
-  'Rotate left': 'rt_left',
-  'Rotate right': 'rt_right',
-  'Flip left and right': 'rt_LR',
-  'Flip top and bottom': 'rt_UD'
+const METHODS = {
+  'Rotate left': 'rotate_left',
+  'Rotate right': 'rotate_right',
+  'Flip left and right': 'rotate_LR',
+  'Flip top and bottom': 'rotate_UD'
 }
 
 describe('the Setter page\'s Transform dialog', () => {
@@ -62,9 +63,9 @@ describe('the Setter page\'s Transform dialog', () => {
     'both flips, then rotate right': ['Flip left and right', 'Flip top and bottom', 'Rotate right']
   }
   for (const [name, names] of Object.entries(SEQUENCES)) {
-    it(`gives the puzzle Penpa+'s own control gives: ${name}`, async () => {
+    it(`gives the puzzle the engine's own calls give: ${name}`, async () => {
       const expected = await withPage(browser(), link, async (penpa) => {
-        await penpa.evaluate(penpaTransformInPage, names.map((control) => CONTROLS[control]))
+        await penpa.evaluate(engineTransformInPage, names.map((control) => METHODS[control]))
         return penpa.evaluate(orientationInPage)
       })
       for (const control of names) {

@@ -349,10 +349,6 @@
     }
   }
 
-  // solve.html never uses Penpa Lite: every tool the grid supports is offered whatever the link's Tab set, which stays for the
-  // pins and the Tab cycle (`tabSet`). Penpa+ looks the function up by its global name when it runs.
-  window.advancecontrol_off = function () {}
-
   // Resolves when boot() has loaded the link's puzzle; rejects with boot()'s error or the error of what follows it here. Never
   // settles for an edit link on solve.html (the page leaves for edit.html) or a page with no link.
   const { promise: ready, resolve: resolveBoot, reject: rejectBoot } = Promise.withResolvers()
@@ -1337,8 +1333,8 @@
 
   const isImageReady = (image) => Boolean(image?.complete && image.naturalWidth > 0)
 
-  // What Penpa+'s Transform dialog (`#rotation`) does: `run` is what main.js's click handler of each button calls (a turn refits
-  // the board to the window after it). The two that only move and fit the board have no `inverse` and are not undone.
+  // Penpa+'s transforms: `run` does one (a turn refits the board to the
+  // window after it). The two that only move and fit the board have no `inverse` and are not undone.
   const TRANSFORMS = {
     rotateLeft: { label: 'Rotate left', inverse: 'rotateRight', run: () => { pu.rotate_left(); pu.rotate_size() } },
     rotateRight: { label: 'Rotate right', inverse: 'rotateLeft', run: () => { pu.rotate_right(); pu.rotate_size() } },
@@ -1979,7 +1975,7 @@
       }))
     },
 
-    // An empty list is no Tab set. The setter's own tools stay as they are (`advancecontrol_off` above).
+    // An empty list is no Tab set. The setter's own tools stay as they are.
     setTabSet (names) {
       boardCanvas()
       requireSetterPage('setTabSet')

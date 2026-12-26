@@ -12,9 +12,7 @@ const GIVEN_AT = 7
 const ANSWER_AT = 14
 
 function boardLinkInPage (given) {
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
   pu.mode_set('surface')
   pu.undoredo_counter++
   pu.set_surface(pu.centerlist[given], 4)
@@ -24,9 +22,7 @@ function boardLinkInPage (given) {
 
 function boardLinkAtSizeInPage ({ given, size }) {
   UserSettings.displaysize = size
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
   pu.mode_set('surface')
   pu.undoredo_counter++
   pu.set_surface(pu.centerlist[given], 4)

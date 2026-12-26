@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { NO_M_LINK } from './setter-page.mjs'
 import { AKARI_SOLVE, DESK_SIZE, openPenpa, openSolvePage, SETTINGS_KEY, settingsEntry, PENPA_ORIGIN, useBrowser, waitForDesk, waitForSettingsLoaded } from './page.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -222,7 +223,8 @@ describe('conflict detection', () => {
   it('"off for this puzzle" is on again when another puzzle loads in the same page', async () => {
     const { context, page } = await openPenpa(browser(), '', { served: true })
     await setThenSaveOthers(page, OFF_THIS_PUZZLE)
-    await page.evaluate((q) => load(PenpaIO.getPuzzleDataFromUrl(location.origin + '/' + q), 'local'), AKARI_SOLVE)
+    await page.evaluate((q) => import_url(location.origin + '/' + q), AKARI_SOLVE)
+    await settleTo(() => page.evaluate(() => pu.mmode), 'solve', 'the second puzzle loaded')
     assert.equal(await readConflictDetection(page), ON)
     await context.close()
   })

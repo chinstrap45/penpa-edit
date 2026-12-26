@@ -16,9 +16,7 @@ const AUTHOR = 'Setter & Co'
 const RULES = 'Shade a<b cells.\nSecond line.'
 
 function linksInPage ({ title, author, rules }) {
-  document.getElementById('nb_size1').value = 6
-  document.getElementById('nb_size2').value = 6
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 6, size2: 6 })
   pu.share_info.title = title
   pu.share_info.author = author
   pu.share_info.rules = rules

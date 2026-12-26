@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { buildNumberBoardInPage, PENPA_MARK, ANSWER_CELL, GIVEN_CELL, linkOfButtonInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
+import { buildNumberBoardInPage, PENPA_MARK, ANSWER_CELL, GIVEN_CELL, linkOfKindInPage, openPenpa, shadeInPage, typeDigitInPage, useBrowser, withPage } from './page.mjs'
 import { linkOfPenpaButton } from './penpa-button.mjs'
 import { settle } from './settle.mjs'
 import { unpackUpstreamDocs } from './upstream-docs.mjs'
@@ -71,20 +71,17 @@ describe('links the fork writes, opened on upstream/master', () => {
       const cells = { given: GIVEN_CELL, answer: ANSWER_CELL, shaded: SHADED_CELL }
       await page.evaluate(buildNumberBoardInPage, cells)
       board = await page.evaluate(decorateBoardInPage, { cells, header: HEADER })
-      for (const [kind, handler] of [['edit', 'savetext_edit'], ['duplicate', 'savetext_clone'], ['solve', 'savetext_solve'],
-        ['comp', 'savetext_comp'], ['solution', 'savetext_withsolution']]) {
-        links[kind] = await page.evaluate(linkOfButtonInPage, handler)
-      }
+      for (const kind of ['edit', 'clone', 'unanswered', 'contest', 'solve']) links[kind] = await page.evaluate(linkOfKindInPage, kind)
     })
-    const solver = await openPenpa(browser(), links.solution)
+    const solver = await openPenpa(browser(), links.solve)
     try {
       const givens = await settle(() => solver.page.evaluate(() => Object.keys(pu.pu_q.number).length), 1)
       assert.equal(givens, 1, 'the solver\'s page has loaded the solution link')
       await solver.page.evaluate(typeDigitInPage, { index: OTHER_CELL, digit: TYPED_DIGIT })
       await solver.page.evaluate(shadeInPage, SHADED_CELL)
-      for (const [kind, handler] of [['progress', 'savetext_clone'], ['solverSolve', 'savetext_solve'], ['solverComp', 'savetext_comp'],
-        ['replay', 'savetext_withreplay'], ['editWithSolution', 'savetext_edit']]) {
-        links[kind] = await solver.page.evaluate(linkOfButtonInPage, handler)
+      for (const [name, kind] of [['progress', 'clone'], ['solverSolve', 'unanswered'], ['solverComp', 'contest'],
+        ['replay', 'replay'], ['editWithSolution', 'edit']]) {
+        links[name] = await solver.page.evaluate(linkOfKindInPage, kind)
       }
       links.storedProgress = await solver.page.evaluate(storedProgressInPage)
     } finally {
@@ -99,10 +96,10 @@ describe('links the fork writes, opened on upstream/master', () => {
   const NO_ANSWER = () => ['pu_a.number = {}']
   const KINDS = {
     edit: { mode: '', comp: false, solution: false, lines: () => [AUTHOR_ANSWER()] },
-    duplicate: { mode: '', comp: false, solution: false, lines: () => [AUTHOR_ANSWER()] },
-    solve: { mode: 'solve', comp: false, solution: false, lines: NO_ANSWER },
-    comp: { mode: 'solve', comp: true, solution: false, lines: NO_ANSWER },
-    solution: { mode: 'solve', comp: false, solution: true, lines: NO_ANSWER },
+    clone: { mode: '', comp: false, solution: false, lines: () => [AUTHOR_ANSWER()] },
+    unanswered: { mode: 'solve', comp: false, solution: false, lines: NO_ANSWER },
+    contest: { mode: 'solve', comp: true, solution: false, lines: NO_ANSWER },
+    solve: { mode: 'solve', comp: false, solution: true, lines: NO_ANSWER },
     progress: { mode: 'solve', comp: false, solution: true, lines: () => [...SOLVER_ANSWER(), 'pu_a.command_undo.length = 2'] },
     storedProgress: { mode: 'solve', comp: false, solution: true, lines: () => [...SOLVER_ANSWER(), 'pu_a.command_undo.length = 2'] },
     solverSolve: { mode: 'solve', comp: false, solution: false, lines: NO_ANSWER },
@@ -130,7 +127,7 @@ describe('links the fork writes, opened on upstream/master', () => {
   }
 
   it('opens the link the solve page\'s Penpa+ button sends to upstream\'s site, on upstream\'s code, with the puzzle and the solver\'s entries', async () => {
-    const sent = await linkOfPenpaButton(browser(), links.solution, { digitCell: OTHER_CELL, digit: TYPED_DIGIT, shadedCell: SHADED_CELL })
+    const sent = await linkOfPenpaButton(browser(), links.solve, { digitCell: OTHER_CELL, digit: TYPED_DIGIT, shadedCell: SHADED_CELL })
     assert.equal(sent.endsWith(`&${PENPA_MARK}`), true, 'the link carries the mark')
     const onUpstream = await openAndRead(upstream.pageUrl, sent)
     const onFork = await openAndRead(undefined, sent)

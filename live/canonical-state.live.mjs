@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { before, describe, it } from 'node:test'
 import { canonicalState, readEngineState, REPLAY_TIMESTAMP } from './canonical-state.mjs'
-import { ANSWER_CELL, GIVEN_CELL, makeNumberSolveLink, openPenpa, typeDigitInPage, useBrowser } from './page.mjs'
+import { ANSWER_CELL, GIVEN_CELL, linkOfKindInPage, makeNumberSolveLink, openPenpa, typeDigitInPage, useBrowser } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -94,11 +94,7 @@ describe('canonical state on a live page', () => {
     assert.equal(solved, 'sol_flag = 1', 'the board is solved (the premise)')
     const state = await read(source.page)
     assert.match(state, /^selection = \[\d+\]$/m, 'a cell is selected (the premise)')
-    const link = await source.page.evaluate(() => {
-      savetext_clone()
-      return document.getElementById('savetextarea').value
-    })
-    const copy = await openPenpa(browser(), link.slice(link.indexOf('#')))
+    const copy = await openPenpa(browser(), await source.page.evaluate(linkOfKindInPage, 'clone'))
     t.after(() => copy.context.close())
     const expected = state.replace(/^selection = .*$/m, 'selection = []')
     await settleTo(() => read(copy.page), expected)

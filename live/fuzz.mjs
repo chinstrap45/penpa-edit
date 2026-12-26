@@ -6,9 +6,9 @@
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
-import { jsRequest, openPenpa } from './page.mjs'
+import { jsRequest, linkOfKindInPage, openPenpa } from './page.mjs'
 import { RECORDINGS, changedKeys, diffLine, entries, stepWords, withoutDuplicateDrops, writeRecording } from './recordings.mjs'
-import { endsGroup, engineCommit, engineDriver, roundTrips } from './replay.mjs'
+import { endsGroup, engineCommit, engineDriver, offeredModesInPage, roundTrips } from './replay.mjs'
 import { stable } from './settle.mjs'
 
 // A failing run's recording goes here with no expected file, so `live/engine-replay-<k>.live.mjs` fails on it until the bug is fixed and
@@ -76,11 +76,16 @@ function takeDrawsInPage () {
   return window.fuzzDraws.splice(0)
 }
 
-function modeChoicesInPage (choices) {
-  const shown = (mode) => document.getElementById(`mo_${mode}_lb`)?.offsetParent != null
+function currentModeInPage () {
   const mode = pu.mode[pu.mode.qa].edit_mode
   const [submode, style] = pu.mode[pu.mode.qa][mode]
-  return [...choices.filter(([m]) => shown(m)), [mode, submode, style]]
+  return [mode, submode, style]
+}
+
+// `choices` the page offers, and the mode it is in.
+async function modeChoices (page, choices) {
+  const offered = (await page.evaluate(offeredModesInPage)).map(({ mode }) => mode)
+  return [...choices.filter(([mode]) => offered.includes(mode)), await page.evaluate(currentModeInPage)]
 }
 
 // Every point a click can land on in the current mode: `coord_point` in `main.js` picks only points of a type in `pu.type`.
@@ -111,13 +116,6 @@ function undoRedoAllInPage () {
     if (depth('command_redo') >= was) return `redo ${i + 1} of ${groups} left command_redo at ${was} entries`
   }
   return null
-}
-
-// The Clone link is the text `PenpaProgress.save` keeps for reloads.
-function cloneLinkInPage () {
-  savetext_clone()
-  const link = document.getElementById('savetextarea').value
-  return link.slice(link.indexOf('#'))
 }
 
 function diffLines (want, got) {
@@ -202,7 +200,7 @@ export async function fuzz (browser, puzzle, { seed, count, saveDir = FUZZ_RECOR
     // The board loads after `pu` exists.
     await stable(() => readRaw().then(canonicalState))
     await page.evaluate(countDrawsInPage)
-    const modes = await page.evaluate(modeChoicesInPage, MODE_CHOICES)
+    const modes = await modeChoices(page, MODE_CHOICES)
     const apply = engineDriver.start(page)
     const rand = random(seed)
     while (steps.length < count) {
@@ -247,7 +245,8 @@ async function checkpoint ({ page, errors, at, state }) {
   }
   const dirtyAfter = await pageClean(', in undo-all then redo-all,')
   if (dirtyAfter) return { failure: dirtyAfter }
-  const link = await page.evaluate(cloneLinkInPage)
+  // The Clone link is the text `PenpaProgress.save` keeps for reloads.
+  const link = await page.evaluate(linkOfKindInPage, 'clone')
   const dirtyClone = await pageClean(', in making the Clone link,')
   return dirtyClone ? { failure: dirtyClone } : { link }
 }

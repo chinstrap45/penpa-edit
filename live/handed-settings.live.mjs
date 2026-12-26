@@ -1,10 +1,8 @@
 // The settings the engine reads are fields on Puzzle, handed over by Penpa+'s settings code, and the page supplies the listeners and
-// the background image's canvas (#1002): each read takes a changed setting on the open board. Each of `SETTING_PLANTS`
-// (`live/plants.mjs`) turns its row here red. Node cannot see it: the engine runs only in a page.
+// the background image's canvas (#1002): each read takes a changed setting on the open board. Node cannot see it: the engine runs only in a page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { openPenpa, serveDocs, useBrowser } from './page.mjs'
-import { plantSetup, SETTING_PLANTS, withPlanted } from './plants.mjs'
+import { openPenpa, serveDocs, useBrowser, withPage } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -30,7 +28,7 @@ function installInPage () {
       if (submode !== undefined) T.mode()[mode][0] = submode
       if (style !== undefined) T.mode()[mode][1] = style
     },
-    pick () { $('#colorpicker_special').spectrum('set', CC) },
+    pick () { Puzzle.host.pickColour(CC) },
     // Whether a whole redraw by `draw` paints with `CC`.
     painted (draw = () => pu.redraw()) {
       const colours = new Set()
@@ -44,7 +42,6 @@ function installInPage () {
         }
       }
       try {
-        pu.whole_draws_only = true
         draw()
       } finally {
         Object.assign(ctx, originals)
@@ -106,16 +103,6 @@ const customColours = (run) => ({ setting: 'custom_colors_on', values: [1, 2], r
 
 // Draws `key` of `layer` with a colour of its own.
 const drawn = (put) => customColours(`(() => { const c = T.board(); ${put}; return T.painted() })()`)
-
-// One row per branch of `reset_selectedmode`: clears the tool, and answers whether the colour survived.
-const reset = (mode, submode, key, value = 1) => customColours(`(() => {
-  const c = T.board()
-  T.sub('${mode}', ${JSON.stringify(submode)})
-  pu.pu_q.${key} = { [c]: ${value} }
-  pu.pu_q_col.${key} = { [c]: T.CC }
-  pu.reset_selectedmode()
-  return pu.pu_q_col.${key}?.[c] ?? null
-})()`)
 
 // `re_line` with the stroke in state `drawingMode`, over an edge that already has style `before`.
 const reLine = (drawingMode, before) => customColours(`(() => {
@@ -224,19 +211,9 @@ const ROWS = {
     run: '(() => { T.board(); pu.show_pause_layer(); return document.getElementById("pause_canvas").getContext("2d").fillStyle })()'
   },
   'entering a tool takes up its colour': customColours('(() => { T.board(); return T.calls("tool_colour", () => pu.mode_set("line")).length })()'),
-  'a stylemode takes up its colour': customColours('(() => { T.board("line"); pu.custom_colors.st_line3 = T.CC; $("#colorpicker_special").spectrum("set", "#ffffff"); pu.set_custom_color("st_line3"); return $("#colorpicker_special").spectrum("get").toHexString() })()'),
-  'a shape takes up its colour': customColours('(() => { T.board("symbol"); $("#colorpicker_special").spectrum("set", "#ffffff"); pu.custom_colors[pu.colour_key("symbol", "circle_L")] = T.CC; pu.subsymbolmode("circle_L"); return $("#colorpicker_special").spectrum("get").toHexString() })()'),
-  'a composite mode takes up its colour': customColours('(() => { T.board("combi"); $("#colorpicker_special").spectrum("set", "#ffffff"); const original = window.pickColour; let picked = 0; window.pickColour = () => picked++; try { pu.subcombimode("tents") } finally { window.pickColour = original } return picked })()'),
-  'clearing Surface clears its colours': reset('surface', '', 'surface'),
-  'clearing Line clears its colours': reset('line', '3', 'line', 3),
-  'clearing Line helper clears its colours': reset('line', '4', 'line', 98),
-  'clearing Edge helper clears its colours': reset('lineE', '4', 'lineE', 98),
-  'clearing Edge erase clears its colours': reset('lineE', '5', 'deletelineE'),
-  'clearing Edge clears its colours': reset('lineE', '1', 'lineE', 3),
-  'clearing Wall clears its colours': reset('wall', '', 'wall', 3),
-  'clearing Shape clears its colours': reset('symbol', 'circle_L', 'symbol'),
-  'clearing Cage clears its colours': reset('cage', '1', 'cage'),
-  'clearing Special clears its colours': customColours('(() => { const c = T.board(); T.sub("special", "thermo"); pu.pu_q.thermo = [[c]]; pu.pu_q_col.thermo = [T.CC]; pu.reset_selectedmode(); return pu.pu_q_col.thermo.length })()'),
+  'a stylemode takes up its colour': customColours('(() => { T.board("line"); pu.custom_colors.st_line3 = T.CC; Puzzle.host.pickColour("#ffffff"); pu.set_custom_color("st_line3"); return Puzzle.host.pickedColour().toHexString() })()'),
+  'a shape takes up its colour': customColours('(() => { T.board("symbol"); Puzzle.host.pickColour("#ffffff"); pu.custom_colors[pu.colour_key("symbol", "circle_L")] = T.CC; pu.subsymbolmode("circle_L"); return Puzzle.host.pickedColour().toHexString() })()'),
+  'a composite mode takes up its colour': customColours('(() => { T.board("combi"); Puzzle.host.pickColour("#ffffff"); const original = window.pickColour; let picked = 0; window.pickColour = () => picked++; try { pu.subcombimode("tents") } finally { window.pickColour = original } return picked })()'),
   'a link says the board draws on edges': {
     setting: 'draw_edges',
     values: [false, true],
@@ -410,15 +387,6 @@ const HOST_ROWS = {
   'the page\'s copy reaches the puzzle': pageEvent('copy', 'copy_handler'),
   'the page\'s cut reaches the puzzle': pageEvent('cut', 'cut_handler'),
   'the page\'s paste reaches the puzzle': pageEvent('paste', 'paste_handler'),
-  'a ticked Save Undo box keeps the history in an edit link': `(() => {
-    T.board()
-    pu.pu_q.command_undo.__a = ['kept']
-    const box = document.getElementById('save_undo')
-    const link = (ticked) => { box.checked = ticked; return pu.maketext() }
-    const [without, withHistory] = [link(false), link(true)]
-    box.checked = false
-    return withHistory !== without
-  })()`,
   'a background image is read through a canvas of the page\'s': `new Promise((resolve) => {
     T.board()
     const image = document.createElement('canvas')
@@ -429,17 +397,14 @@ const HOST_ROWS = {
   })`
 }
 
-// What `act` does on a page holding `T`, with `plant` in place of its file, served from `base` when one is given.
-async function onPage (plant, base, act) {
+// What `act` does on a page holding `T`, served from `base` when one is given.
+async function onPage (base, act) {
   const run = async (page) => {
     await page.evaluate(installInPage)
     return act(page)
   }
-  if (!base) return withPlanted(browser(), plant, '', run)
-  const setup = async (context) => {
-    await serveDocs(context, base)
-    if (plant) await (await plantSetup(plant))(context)
-  }
+  if (!base) return withPage(browser(), '', run, { served: true })
+  const setup = (context) => serveDocs(context, base)
   const { context, page } = await openPenpa(browser(), '', { url: `${base}/`, setup })
   try {
     return await run(page)
@@ -448,9 +413,9 @@ async function onPage (plant, base, act) {
   }
 }
 
-async function answers (plant, name) {
+async function answers (name) {
   const row = ROWS[name]
-  return onPage(plant, row.base, async (page) => {
+  return onPage(row.base, async (page) => {
     const seen = []
     for (const value of row.values) {
       seen.push(await page.evaluate(([setting, value, onNewPuzzle, run]) => {
@@ -465,32 +430,23 @@ async function answers (plant, name) {
   })
 }
 
-const assertHosted = (plant, name) => onPage(plant, undefined, async (page) => {
+const assertHosted = (name) => onPage(undefined, async (page) => {
   assert.equal(await page.evaluate((run) => new Function(`return ${run}`)(), HOST_ROWS[name]), true, name) // eslint-disable-line no-new-func
 })
 
-const assertTakesEffect = async (plant, name) => {
-  const [first, second] = await answers(plant, name)
+const assertTakesEffect = async (name) => {
+  const [first, second] = await answers(name)
   assert.notEqual(first, second, `${name}: ${ROWS[name].setting} made no difference (${first.slice(0, 80)})`)
 }
 
 describe('a setting handed to Puzzle takes effect on the open board', { concurrency: 1 }, () => {
   for (const name of Object.keys(ROWS)) {
-    it(name, () => assertTakesEffect(null, name))
+    it(name, () => assertTakesEffect(name))
   }
 })
 
 describe('the page supplies the engine', { concurrency: 1 }, () => {
   for (const name of Object.keys(HOST_ROWS)) {
-    it(name, () => assertHosted(null, name))
-  }
-})
-
-describe('a bug planted in a read of a handed setting', { concurrency: 1 }, () => {
-  for (const plant of SETTING_PLANTS) {
-    it(`${plant.id} turns "${plant.scenario}" red`, async () => {
-      const check = Object.hasOwn(HOST_ROWS, plant.scenario) ? assertHosted : assertTakesEffect
-      await assert.rejects(check(plant, plant.scenario), assert.AssertionError)
-    })
+    it(name, () => assertHosted(name))
   }
 })

@@ -1,5 +1,6 @@
 // Recordings (GLOSSARY.md) and the drivers that replay them: the engine driver, through `pu`'s own calls, and the UI
-// driver, through Playwright's mouse and keyboard, on Penpa+'s page or (`cardUiDriver`) on `solve.html` or `edit.html`. Not a check itself, so `live/**/*.live.mjs` skips
+// driver, through Playwright's mouse and keyboard (tool choices on Penpa+'s page, `uiDriver`, are engine calls; `cardUiDriver` clicks
+// them on `solve.html` or `edit.html`). Not a check itself, so `live/**/*.live.mjs` skips
 // it.
 //
 // A recording is `live/recordings/<folder>/<name>.steps.json`, its id `<folder>/<name>`, `<folder>` a mode family,
@@ -68,9 +69,7 @@ export function roundTripAt ({ index, last, full }) {
 export const ANSWER_CELLS = [5, 9]
 
 function surfaceSolveLinkInPage (answerCells) {
-  document.getElementById('nb_size1').value = 4
-  document.getElementById('nb_size2').value = 4
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: 4, size2: 4 })
   pu.answer_check.clear()
   pu.answer_check.add('sol_surface')
   for (const index of answerCells) pu.pu_a.surface[pu.centerlist[index]] = 1
@@ -174,8 +173,8 @@ function modeInPage (mode) {
 // button: `subsymbolmode` and `subcombimode`.
 const TOOL_MODES = ['symbol', 'combi']
 
-// Each choice is made only when it differs, so a step that repeats the current choice makes no input. `choose.submode` and `choose.style` are
-// given their radio button's id in the mode panel, then the two values `submode_check` and `stylemode_check` take.
+// Each choice is made only when it differs, so a step that repeats the current choice makes no input. `choose.submode` and `choose.style` take
+// the two values `submode_check` and `stylemode_check` take.
 async function switchMode (page, step, choose) {
   // Multicolor takes Surface's styles.
   const styleSet = step.mode === 'multicolor' ? 'surface' : step.mode
@@ -184,9 +183,9 @@ async function switchMode (page, step, choose) {
   if ((await now()).edit !== step.mode) await choose.mode(step.mode)
   if ((await now()).submode !== step.submode) {
     if (TOOL_MODES.includes(step.mode)) await choose.tool(step.mode, step.submode)
-    else await choose.submode('sub_' + step.mode + step.submode, step.mode, step.submode)
+    else await choose.submode(step.mode, step.submode)
   }
-  if ((await now()).style !== step.style) await choose.style('st_' + styleSet + step.style, styleSet, step.style)
+  if ((await now()).style !== step.style) await choose.style(styleSet, step.style)
   if (step.orientation && (await now()).orientation !== step.orientation) await choose.orientation(step.orientation)
   const { submode, style, orientation } = await now()
   if (submode !== step.submode || style !== step.style || (step.orientation && orientation !== step.orientation)) {
@@ -197,15 +196,17 @@ async function switchMode (page, step, choose) {
 
 export const engineDriver = { start: startEngineDriver, checkpointAfter: endsGroup }
 
+const engineChoices = (page) => ({
+  layer: (layer) => page.evaluate((layer) => pu.mode_qa(layer), layer),
+  mode: (mode) => page.evaluate((mode) => pu.mode_set(mode), mode),
+  submode: (mode, submode) => page.evaluate(([mode, submode]) => pu.submode_check(mode, submode), [mode, submode]),
+  tool: (mode, tool) => page.evaluate(pickModeInPage, { mode, tool }),
+  style: (styleSet, style) => page.evaluate(([styleSet, style]) => pu.stylemode_check(styleSet, style), [styleSet, style]),
+  orientation: (direction) => page.evaluate((direction) => pu.set_orientation(direction), direction)
+})
+
 function startEngineDriver (page) {
-  const choose = {
-    layer: (layer) => page.evaluate((layer) => pu.mode_qa(layer), layer),
-    mode: (mode) => page.evaluate((mode) => pu.mode_set(mode), mode),
-    submode: (_id, mode, submode) => page.evaluate(([mode, submode]) => pu.submode_check(mode, submode), [mode, submode]),
-    tool: (mode, tool) => page.evaluate(([mode, tool]) => mode === 'symbol' ? pu.subsymbolmode(tool) : pu.subcombimode(tool), [mode, tool]),
-    style: (_id, styleSet, style) => page.evaluate(([styleSet, style]) => pu.stylemode_check(styleSet, style), [styleSet, style]),
-    orientation: (direction) => page.evaluate((direction) => pu.set_orientation(direction), direction)
-  }
+  const choose = engineChoices(page)
   return (step) => step.kind === 'mode' ? switchMode(page, step, choose) : page.evaluate(applyStepInPage, step)
 }
 
@@ -339,7 +340,7 @@ const FRAME_MS = 20
 // makes only from a remapped key has no entry and is refused: Sudoku's Backspace (`key_space` with code 8).
 // Multicolor's colour digits (a number argument) are `startUiDriver`'s, which reads the page's remap, and so are
 // Surface's two-digit colours (`1` then a digit). Sudoku's Shift and Ctrl marks are recorded as a sub-mode step around
-// a plain key, so they replay as a click in the mode panel and the plain key.
+// a plain key, so they replay as a sub-mode choice and the plain key.
 function keyOf ({ call, args }) {
   switch (call) {
     case 'key_number':
@@ -406,7 +407,7 @@ const isSurfaceKey = (step, next) => step.kind === 'key' && step.call === 'key_n
   next.mode === 'surface'
 
 export const uiDriver = {
-  start: (page, steps) => startUiDriver(page, steps, panelChoices),
+  start: (page, steps) => startUiDriver(page, steps, engineCallChoices),
   checkpointAfter: uiCheckpointAfter
 }
 
@@ -415,27 +416,45 @@ const cardUiDriver = {
   checkpointAfter: uiCheckpointAfter
 }
 
-function panelChoices (page, step, clickInPanel, afterInput) {
+// Penpa+'s page takes its tool choices by the engine's calls: it has no working mode panel.
+function engineCallChoices (page, step, afterInput) {
+  const made = engineChoices(page)
+  const then = (choose) => async (...args) => {
+    await choose(...args)
+    afterInput()
+  }
   return {
-    layer: async (layer) => {
-      await page.click(`#${layer}_label`)
-      afterInput()
-    },
-    mode: (name) => clickInPanel('mo_' + name),
-    submode: clickInPanel,
-    // The tool lists are hidden until their dialog opens; `window_click` in `main.js` reads only the mousedown's
-    // target.
-    tool: async (mode, tool) => {
-      const id = `#${mode === 'symbol' ? 'ms_' : 'combisub_'}${tool}`
-      if (!await page.locator(id).count()) throw new Error(`no tool ${tool} in ${mode}`)
-      await page.dispatchEvent(id, 'mousedown')
-      afterInput()
-    },
-    orientation: (direction) => clickInPanel('rot_' + direction),
-    style: (id) => {
-      if (step.mode === 'multicolor') throw new Error('no input for a Multicolor style alone: its button makes a key call too')
-      return clickInPanel(id)
+    ...Object.fromEntries(Object.entries(made).map(([name, choose]) => [name, then(choose)])),
+    style: (...args) => {
+      if (step.mode === 'multicolor') throw new Error('no input for a Multicolor style alone: a colour key makes it')
+      return then(made.style)(...args)
     }
+  }
+}
+
+// The modes the open puzzle offers, and each one's sub-modes, as `[value, label]`: `penpa_modes` for the grid type, less what `TOOL_TABLE` hides
+// on the page.
+export function offeredModesInPage () {
+  const hidden = [pu.mmode === 'solve' && TOOL_TABLE.hidden.solve, pu.comp && TOOL_TABLE.hidden.contest].filter(Boolean)
+  const grid = penpa_modes[pu.gridtype]
+  return grid.mode.filter((mode) => !hidden.some((h) => h.modes.includes(mode))).map((mode) => ({
+    mode,
+    subs: (TOOL_TABLE.modes[mode].subs ?? [])
+      .filter(([value]) => grid.sub.includes(`${mode}${value}`) && !hidden.some((h) => h.subs.includes(`${mode}${value}`)))
+      .map(([value, label]) => [String(value), label])
+  }))
+}
+
+// A tool picked in Penpa+'s page by the engine's calls.
+export function pickModeInPage ({ mode, sub, tool }) {
+  // The recorder takes a `pu`'s calls only once an input event has reached the page.
+  window.dispatchEvent(new Event('click'))
+  // A sub-mode or a tool of the mode already on needs no mode switch.
+  if (!(sub || tool) || pu.mode[pu.mode.qa].edit_mode !== mode) pu.mode_set(mode)
+  if (sub) pu.submode_check(mode, sub)
+  if (tool) {
+    if (mode === 'symbol') pu.subsymbolmode(tool)
+    else pu.subcombimode(tool)
   }
 }
 
@@ -447,7 +466,7 @@ export async function pickInModeCard (page, tool) {
 }
 
 // A mode is picked as the tool the step names, so the sub-mode that follows is already right.
-function modeCardChoices (page, step, _clickInPanel, afterInput) {
+function modeCardChoices (page, step, afterInput) {
   const card = page.getByRole('region', { name: 'Mode' })
   const toolOf = async () => {
     const tools = await page.evaluate(() => engine.listTools())
@@ -515,13 +534,6 @@ function startUiDriver (page, steps, choices) {
   let clock = CLOCK_START.getTime()
   const quick = twoDigitWindows(steps)
 
-  async function clickInPanel (id) {
-    // A missing button would hold the click for Playwright's whole timeout.
-    if (!await page.locator(`#${id}_lb`).count()) throw new Error(`no button ${id}_lb in the mode panel`)
-    await page.click(`#${id}_lb`)
-    mousePixel = null
-  }
-
   async function moveTo ({ x, y }) {
     await page.mouse.move(x, y)
     mousePixel = { x, y }
@@ -566,11 +578,11 @@ function startUiDriver (page, steps, choices) {
   }
 
   async function mode (step) {
-    // A digit's own style step in Surface: the key press made it, and a click in the panel would hide a wrong key.
+    // A digit's own style step in Surface: the key press made it, and choosing the style again would hide a wrong key.
     if (stepsMade > 1 && isSurfaceKey(steps[stepsMade - 2], step) && (await page.evaluate(modeInPage, step.mode)).edit === 'surface') return
     // The style a colour key sets is left to the key, so the mode step switches only the mode.
     const target = isKeyStyle(step, steps[stepsMade]) ? { ...step, style: (await page.evaluate(modeInPage, step.mode)).style } : step
-    return switchMode(page, target, choices(page, target, clickInPanel, () => { mousePixel = null }))
+    return switchMode(page, target, choices(page, target, () => { mousePixel = null }))
   }
 
   async function keyFor (step) {

@@ -4,7 +4,7 @@
 // behaviour, so those four rules are off.
 /* eslint-disable camelcase, eqeqeq, no-redeclare, no-var */
 /* global Conflicts, HEADER_TEXT, STAR_DOTS_DISABLED, STAR_DOTS_LOW, SUDOKU_CENTRE_AUTO, SUDOKU_CENTRE_SMALL,
-   answercheck_opt_conversion, infoMsg, isAltKeyHeld, isEmpty, isShiftKeyHeld, panel_pu, penpa_modes_map */
+   infoMsg, isAltKeyHeld, isShiftKeyHeld, panel_pu, penpa_modes_map */
 
 // eslint-disable-next-line no-unused-vars -- a global of the page
 const MAX_EXPORT_LENGTH = 7360
@@ -136,8 +136,7 @@ class Puzzle {
   // caneff: what a page supplies the engine (#1002, #924): `connect(puzzle)` gives a new puzzle its `canvas`, `ctx` and `obj`, sets
   // the settings' fields on it and listens for its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle
   // that is put back, and the settings code keeps the open puzzle's up to date; `newCanvas()`; `showPanel(shown)`;
-  // `pickColour(colour)` and `pickedColour()`, the colour a new shape takes; `showModeRows(mode)`, the page's controls for a mode;
-  // `keepsUndoInLink()`, whether an edit link carries the undo history.
+  // `pickColour(colour)` and `pickedColour()`, the colour a new shape takes.
   static host = null
 
   constructor (gridtype) {
@@ -268,7 +267,6 @@ class Puzzle {
     this.conflict_cells = []
     this.conflict_cell_values = []
     this.url = []
-    this.whole_draws_only = false // caneff: set while every redraw must draw the whole board (#987)
     this.ignored_line_types = {
       2: 1, // Black color
       5: 1, // Grey Color
@@ -1364,8 +1362,6 @@ class Puzzle {
   mode_set (mode, loadtype = 'new', skipredraw = false) {
     this.drop_stale_selection()
     this.mode[this.mode.qa].edit_mode = mode
-    Puzzle.host.showModeRows(mode)
-    setControl('mo_' + mode, 'checked', true)
     this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end
     if (mode === 'symbol' && !this.panelflag) {
       // Show the panel on the first time landing and then respect user's choice
@@ -1398,21 +1394,11 @@ class Puzzle {
       if (cc) {
         Puzzle.host.pickColour(cc)
       }
-      setControlDisplay('style_special', 'inline')
-    } else {
-      setControlDisplay('style_special', 'none')
     }
-
-    // If panel is ON, show Mode info on header
-    setControl('float-key-header-lb', 'innerHTML', 'Mode: ' + mode_names[mode])
 
     if (mode === 'number') {
       // Update cursolS after mode switch, because it is not set in all modes.
       pu.cursolS = 4 * (pu.cursol + pu.nx0 * pu.ny0)
-      const isNumberS = ['3', '9', '11'].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
-      const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-      setControl('closeBtn_input3', 'disabled', !enableLoadButton)
-      setControlDisplay('orientation_button', 'block')
     }
 
     if (!skipredraw) { this.redraw() }
@@ -1435,21 +1421,14 @@ class Puzzle {
     }
   }
 
-  // Writes to the mode in use; `mode` only names whose list `submode` is from. The button is set for code that still reads it.
+  // Writes to the mode in use; `mode` only names whose list `submode` is from.
   submode_check (mode, submode, skipredraw = false) {
     this.drop_stale_selection()
     const name = 'sub_' + mode + submode
-    // caneff: the tool table says whether the choice exists, as a page with no buttons has it too
+    // caneff: the tool table says whether the choice exists
     if (TOOL_TABLE.modes[mode]?.subs?.some(([value]) => value === String(submode))) {
-      setControl(name, 'checked', true)
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] = String(submode)
       this.cursolcheck() // override
-
-      if (pu.mode[pu.mode.qa].edit_mode === 'number') {
-        const isNumberS = ['3', '9', '11'].includes(pu.mode[pu.mode.qa][pu.mode[pu.mode.qa].edit_mode][0])
-        const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-        setControl('closeBtn_input3', 'disabled', !enableLoadButton)
-      }
       if (!skipredraw) { this.redraw() } // Board cursor update
     }
     this.type = this.type_set() // Coordinate type to select
@@ -1474,7 +1453,6 @@ class Puzzle {
   stylemode_check (styleSet, style) {
     const name = 'st_' + styleSet + style
     if (TOOL_TABLE.styles[styleSet]?.some(([value]) => value === Number(style))) {
-      setControl(name, 'checked', true)
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10)
       panel_pu.draw_panel() // Panel update
     }
@@ -1492,8 +1470,6 @@ class Puzzle {
 
   subsymbolmode (mode, skipredraw = false) {
     this.mode[this.mode.qa].symbol[0] = mode
-    // caneff: textContent, since a link's saved mode name is untrusted
-    setControl('symmode_content', 'textContent', mode)
     if (this.custom_colors_on) {
       const cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode)
       Puzzle.host.pickColour(cc)
@@ -1504,25 +1480,11 @@ class Puzzle {
 
   subcombimode (mode, skipredraw = false) {
     this.mode[this.mode.qa].combi[0] = mode
-    setControl('combimode_content', 'textContent', mode)
-
-    // Display line/edge style selector for appropriate modes
-    let line_style = 'none'
-    let edge_style = 'none'
-    if (mode === 'linex' || mode === 'lineox' || mode === 'linedir' || mode === 'yajilin' ||
-            mode === 'rassisillai' || mode === 'tents') { line_style = 'inline-block' } else if (mode === 'edgex' || mode === 'edgexoi') { edge_style = 'inline-block' }
-    setControlDisplay('style_line', line_style)
-    setControlDisplay('style_lineE', edge_style)
 
     // Set default style for line/edge for older puzzle data
-    if (this.mode[this.mode.qa].combi[1] === '') {
-      if (line_style !== 'none') {
-        this.mode[this.mode.qa].combi[1] = 3
-        this.stylemode_check('line', 3)
-      } else if (edge_style !== 'none') {
-        this.mode[this.mode.qa].combi[1] = 3
-        this.stylemode_check('lineE', 3)
-      }
+    const linelike = ['linex', 'lineox', 'linedir', 'yajilin', 'rassisillai', 'tents', 'edgex', 'edgexoi'].includes(mode)
+    if (linelike && this.mode[this.mode.qa].combi[1] === '') {
+      this.mode[this.mode.qa].combi[1] = 3
     }
 
     if (this.custom_colors_on) {
@@ -1535,7 +1497,6 @@ class Puzzle {
   }
 
   mode_qa (mode) {
-    setControl(mode, 'checked', true)
     this.mode.qa = mode
     this.mode_set(this.mode[this.mode.qa].edit_mode) // includes redraw
     this.redraw() // cursol
@@ -1547,120 +1508,6 @@ class Puzzle {
     if (at !== -1) {
       this.mode.grid[at] = value
     }
-  }
-
-  reset_selectedmode () {
-    switch (this.mode[this.mode.qa].edit_mode) {
-      case 'surface':
-      case 'multicolor':
-        this[this.mode.qa].surface = {}
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].surface = {}
-        }
-        break
-      case 'line':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] != '4') {
-          for (var i in this[this.mode.qa].line) {
-            if (this[this.mode.qa].line[i] !== 98) {
-              delete this[this.mode.qa].line[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].line[i]
-              }
-            }
-          }
-        } else {
-          for (var i in this[this.mode.qa].line) {
-            if (this[this.mode.qa].line[i] === 98) {
-              delete this[this.mode.qa].line[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].line[i]
-              }
-            }
-          }
-        }
-        break
-      case 'lineE':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '4') {
-          for (var i in this[this.mode.qa].lineE) {
-            if (this[this.mode.qa].lineE[i] === 98) {
-              delete this[this.mode.qa].lineE[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].lineE[i]
-              }
-            }
-          }
-        } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '5') {
-          this[this.mode.qa].deletelineE = {}
-          if (this.custom_colors_on) {
-            this[this.mode.qa + '_col'].deletelineE = {}
-          }
-        } else {
-          for (var i in this[this.mode.qa].lineE) {
-            if (this[this.mode.qa].lineE[i] !== 98) {
-              delete this[this.mode.qa].lineE[i]
-              if (this.custom_colors_on) {
-                delete this[this.mode.qa + '_col'].lineE[i]
-              }
-            }
-          }
-        }
-        break
-      case 'wall':
-        this[this.mode.qa].wall = {}
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].wall = {}
-        }
-        break
-      case 'number':
-        if ((this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '3') ||
-                    (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '9')) {
-          this[this.mode.qa].numberS = {}
-        } else {
-          this[this.mode.qa].number = {}
-        }
-        break
-      case 'symbol':
-        this[this.mode.qa].symbol = {}
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].symbol = {}
-        }
-        break
-      case 'sudoku':
-        if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '3') {
-          if (!isEmpty(this[this.mode.qa].number)) {
-            const keys = Object.keys(this[this.mode.qa].number)
-            for (let k = 0; k < keys.length; k++) {
-              if (this[this.mode.qa].number[keys[k]][2] === '5' || this[this.mode.qa].number[keys[k]][2] === '6') { // S or M
-                delete this[this.mode.qa].number[keys[k]]
-              }
-            }
-          }
-        } else if (this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0] === '2') {
-          this[this.mode.qa].numberS = {}
-        } else {
-          this[this.mode.qa].number = {}
-        }
-        break
-      case 'cage':
-        this[this.mode.qa].cage = {}
-        this[this.mode.qa].killercages = []
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'].cage = {}
-        }
-        break
-      case 'special':
-        this[this.mode.qa][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = []
-        if (this.custom_colors_on) {
-          this[this.mode.qa + '_col'][this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][0]] = []
-        }
-        break
-    }
-    this.redraw()
-  }
-
-  update_genre_tags (tags, callid = 'none') {
-    this.user_tags = tags // caneff: the page reads its picker (#924)
-    if (callid === 'none') { this.redraw() }
   }
 
   /// ////SAVE/////////
@@ -1792,16 +1639,15 @@ class Puzzle {
     text += JSON.stringify(this.mode) + '\n'
 
     // No need to save replay information in edit link
-    const history = Puzzle.host.keepsUndoInLink() ? [] : Puzzle.HISTORY
-    text += this.__layer_without('pu_q', history) + '\n'
-    text += this.__layer_without('pu_a', [...history, 'command_replay']) + '\n'
+    text += this.__layer_without('pu_q', Puzzle.HISTORY) + '\n'
+    text += this.__layer_without('pu_a', [...Puzzle.HISTORY, 'command_replay']) + '\n'
 
     text += this.__export_list_tab_shared()
     text += this.__export_solcheck_shared()
     text += this.__export_version_shared()
 
-    text += this.__layer_without('pu_q_col', history) + '\n'
-    text += this.__layer_without('pu_a_col', [...history, 'command_replay']) + '\n'
+    text += this.__layer_without('pu_q_col', Puzzle.HISTORY) + '\n'
+    text += this.__layer_without('pu_a_col', [...Puzzle.HISTORY, 'command_replay']) + '\n'
 
     text += this.__export_checker_shared()
 
@@ -2006,45 +1852,6 @@ class Puzzle {
     const none_and = this.answer_check_ticked(false).length === 0
     this.multisolution = none_and && this.answer_check_ticked(true).length > 0
     return none_and && !this.multisolution
-  }
-
-  get_answercheck_settings () {
-    const answercheck_opt = []
-    let message = '<b style="color:blue">' + PenpaText.get('solution_checker_all') + '</b><ul>'
-
-    // loop through and check if any "AND" settings are selected
-    let prev_opt = ''
-    for (const id of this.answer_check_ticked(false)) {
-      // ignore initial characters "sol_"
-      const opt = answercheck_opt_conversion[id.substring(4)]
-      if (opt.length !== 0 && opt != prev_opt) {
-        answercheck_opt.push(opt)
-        message += '<li>' + PenpaText.get(`answer_check_${opt}`) + '</li>'
-      }
-      prev_opt = opt
-    }
-    message += '</ul>'
-
-    // If answercheck list is 0, it means, no "AND" option was selected
-    if (answercheck_opt.length === 0) {
-      message = '<b style="color:blue">' + PenpaText.get('solution_checker_one') + '</b><ul>'
-      // loop through and check if any "OR" settings are selected
-      for (const id of this.answer_check_ticked(true)) {
-        // ignore initial characters "sol_or_"
-        const opt = answercheck_opt_conversion[id.substring(7)]
-        if (opt.length !== 0 && opt != prev_opt) {
-          answercheck_opt.push(opt)
-          message += '<li>' + PenpaText.get(`answer_check_${opt}`) + '</li>'
-        }
-        prev_opt = opt
-      }
-      message += '</ul>'
-    }
-
-    const obj = {}
-    obj.answercheck_opt = answercheck_opt
-    obj.message = message
-    return obj
   }
 
   get_surface_solution (surface_exact) {
@@ -4103,11 +3910,6 @@ class Puzzle {
           if (submode === '3' || submode === '9') {
             this.mouse_numberS(x, y, num, submode)
           } else if (this.number_multi_enabled()) { this.mouse_sudoku(x, y, num, ctrl_key) } else { this.mouse_number(x, y, num) }
-          if (pu.mouse_mode === 'down_left') {
-            const isNumberS = ['3', '9', '11'].includes(submode)
-            const enableLoadButton = (!isNumberS && pu[pu.mode.qa].number[pu.cursol]) || (isNumberS && pu[pu.mode.qa].numberS[pu.cursolS])
-            setControl('closeBtn_input3', 'disabled', !enableLoadButton)
-          }
           break
         case 'symbol':
           this.mouse_symbol(x, y, num)
@@ -8031,15 +7833,9 @@ class Puzzle {
       }
       panel_pu.draw_panel()
       PatchRedraw.paint(this, svgcall) // caneff: a large board repaints only what changed (#987)
-      this.set_redoundocolor()
     } catch (err) { // don't crash the UI
       console.error(err)
     }
-  }
-
-  set_redoundocolor () {
-    setControl('tb_redo', 'disabled', (this[this.mode.qa].command_redo.__a.length === 0) ? 'disabled' : '')
-    setControl('tb_undo', 'disabled', (this[this.mode.qa].command_undo.__a.length === 0) ? 'disabled' : '')
   }
 
   flushcanvas (svgcall) {
@@ -8960,16 +8756,13 @@ class Puzzle {
   }
 
   update_customcolor (color) {
-    let mode = this.mode[this.mode.qa].edit_mode
+    const mode = this.mode[this.mode.qa].edit_mode
     this.mode[this.mode.qa][mode][2] = color
 
     // Save custom color for this submode
     const [submode, style] = this.mode[this.mode.qa][mode]
     const name = this.colour_key(mode, submode, style)
-    if (mode === 'multicolor') { mode = 'surface' }
     if (color === null) { delete this.custom_colors[name] } else { this.custom_colors[name] = color }
-
-    if (mode === 'surface') { setControl('st_surface' + style + '_lb', 'style', 'background-color: ' + color) }
 
     panel_pu.draw_panel()
   }

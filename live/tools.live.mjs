@@ -56,10 +56,8 @@ describe('engine.listTools', () => {
 
   it("gives each tool of a hex grid onOff and drawsOnEdges as that grid's own lists say", async () => {
     const link = await linkFromNewBoard(browser(), () => {
-      document.getElementById('gridtype').value = 'hex'
-      changetype() // eslint-disable-line no-undef -- Penpa+'s grid-type control's handler, a global of index.html
-      document.getElementById('nb_size1').value = 3
-      create_newboard()
+      UserSettings.gridtype = 'hex'
+      create_newboard(undefined, { ...newgrid_form(), size1: 3 })
       const url = pu.maketext_solve()
       return url.slice(url.indexOf('#'))
     })
@@ -501,10 +499,8 @@ describe('Number orientation', () => {
 
   it('offers nothing, and no empty group, on a grid with no directions', async (t) => {
     const link = await linkFromNewBoard(browser(), () => {
-      document.getElementById('nb_size1').value = 3
-      document.getElementById('nb_size2').value = 3
       UserSettings.gridtype = 'hex'
-      create_newboard()
+      create_newboard(undefined, { ...newgrid_form(), size1: 3, size2: 3 })
       const url = pu.maketext_solve()
       return url.slice(url.indexOf('#'))
     })

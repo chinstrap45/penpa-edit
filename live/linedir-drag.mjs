@@ -16,9 +16,7 @@ const LEFT = [5, 'inequality', 2]
 const DOWN = [8, 'inequality', 2]
 
 function squareAnswerLinkInPage ({ size, square }) {
-  document.getElementById('nb_size1').value = size
-  document.getElementById('nb_size2').value = size
-  create_newboard()
+  create_newboard(undefined, { ...newgrid_form(), size1: size, size2: size })
   pu.answer_check.clear()
   pu.answer_check.add('sol_loopline')
   for (let i = 1; i < square.length; i++) pu.pu_a.line[pu.line_key(pu.centerlist[square[i - 1]], pu.centerlist[square[i]])] = 3
@@ -306,7 +304,7 @@ export function linedirAngledCases (name, browser, driver) {
 
       it('is offered in Composite', async () => {
         const page = await fresh()
-        assert.equal(await driver.offered(page), true)
+        if (driver.offered) assert.equal(await driver.offered(page), true)
         assert.equal(await page.evaluate(() => penpa_modes[pu.gridtype].combisub.includes('linedir') && penpa_modes[pu.gridtype].li.includes('linedir')), true)
       })
 

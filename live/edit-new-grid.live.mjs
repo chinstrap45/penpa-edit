@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test'
 import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
 import { puzzleInPage } from './edit-load.mjs'
 import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
-import { gridInPage, penpaBoxValuesInPage, penpaGridTypesInPage, penpaNewGridInPage } from './edit-new-grid.mjs'
+import { GRID_TYPES, gridInPage, newGridInPage } from './edit-new-grid.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -27,7 +27,7 @@ const press = async (page) => {
 const create = async (page) => { await Promise.all([page.waitForEvent('load'), dialog(page).getByRole('button', { name: 'Create' }).click()]) }
 const createRefused = (page) => dialog(page).getByRole('button', { name: 'Create' }).click()
 
-const sideCase = (type, side) => ({ type, fill: (page) => fillNumber(page, 'Side', side), boxes: { nb_size1: side } })
+const sideCase = (type, side) => ({ type, fill: (page) => fillNumber(page, 'Side', side), form: { size1: side } })
 
 const CASES = {
   'a Square grid with white space': {
@@ -38,12 +38,12 @@ const CASES = {
       await fillNumber(page, 'White space above', 1)
       await fillNumber(page, 'White space on the right', 2)
     },
-    boxes: { nb_size1: 7, nb_size2: 5, nb_space1: 1, nb_space2: 0, nb_space3: 0, nb_space4: 2 }
+    form: { size1: 7, size2: 5, space: [1, 0, 0, 2] }
   },
   'a 9x9 Sudoku with no option': {
     type: 'sudoku',
     fill: async () => {},
-    boxes: {}
+    form: {}
   },
   'a 6x6 Sudoku with outside clues and a diagonal': {
     type: 'sudoku',
@@ -52,7 +52,7 @@ const CASES = {
       await choose(page, 'Outside clues', 'all')
       await dialog(page).getByText('Diagonal from top left to bottom right').click()
     },
-    boxes: { nb_sudoku5: true, nb_sudoku2: true, nb_sudoku1: true }
+    form: { sudoku: [1, 1, 0, 0], sudoku_size: 6 }
   },
   'a 4x4 Sudoku with top and left clues and the other diagonal': {
     type: 'sudoku',
@@ -61,7 +61,7 @@ const CASES = {
       await choose(page, 'Outside clues', 'topLeft')
       await dialog(page).getByText('Diagonal from top right to bottom left').click()
     },
-    boxes: { nb_sudoku8: true, nb_sudoku3: true, nb_sudoku4: true }
+    form: { sudoku: [0, 0, 1, 1], sudoku_size: 4 }
   },
   'a Kakuro grid': {
     type: 'kakuro',
@@ -69,7 +69,7 @@ const CASES = {
       await fillNumber(page, 'Columns', 6)
       await fillNumber(page, 'Rows', 8)
     },
-    boxes: { nb_size1: 6, nb_size2: 8 }
+    form: { size1: 6, size2: 8 }
   },
   'a Hexagon grid with white space': {
     type: 'hex',
@@ -77,7 +77,7 @@ const CASES = {
       await fillNumber(page, 'Side', 4)
       await fillNumber(page, 'White space on each side', 1)
     },
-    boxes: { nb_size1: 4, nb_space1: 1 }
+    form: { size1: 4, space: [1, 0, 0, 0] }
   },
   'a Triangle grid with a border and cut corners': {
     type: 'tri',
@@ -86,7 +86,7 @@ const CASES = {
       await fillNumber(page, 'White space border', 1)
       await fillNumber(page, 'Cut corners', 2)
     },
-    boxes: { nb_size1: 8, nb_space1: 1, nb_space2: 2 }
+    form: { size1: 8, space: [1, 2, 0, 0] }
   },
   'a Pyramid grid with a border': {
     type: 'pyramid',
@@ -94,7 +94,7 @@ const CASES = {
       await fillNumber(page, 'Side', 7)
       await fillNumber(page, 'White space border', 1)
     },
-    boxes: { nb_size1: 7, nb_space1: 1 }
+    form: { size1: 7, space: [1, 0, 0, 0] }
   },
   'a Cube grid': sideCase('iso', 3),
   'a Tetrakis square grid': sideCase('tetrakis_square', 3),
@@ -111,23 +111,24 @@ const CASES = {
       await fillNumber(page, 'Rotational asymmetry', 2)
       await fillNumber(page, 'Tiling seed', 0.35)
     },
-    boxes: { nb_size1: 5, nb_size2: 7, nb_penrose1: 2, nb_penrose2: 0.35 }
+    form: { size1: 5, size2: 7, rotational: 2, variation: 0.35 }
   }
 }
 
-const SIDE = { Side: 'nb_size1' }
+// Each type's own fields, with the value each starts at.
+const UNIFORM = { Side: 4 }
 const FIELDS = {
-  hex: { ...SIDE, 'White space on each side': 'nb_space1' },
-  tri: { ...SIDE, 'White space border': 'nb_space1', 'Cut corners': 'nb_space2' },
-  pyramid: { ...SIDE, 'White space border': 'nb_space1' },
-  iso: SIDE,
-  tetrakis_square: SIDE,
-  truncated_square: SIDE,
-  snub_square: SIDE,
-  cairo_pentagonal: SIDE,
-  rhombitrihexagonal: SIDE,
-  deltoidal_trihexagonal: SIDE,
-  penrose_P3: { ...SIDE, Order: 'nb_size2', 'Rotational asymmetry': 'nb_penrose1', 'Tiling seed': 'nb_penrose2' }
+  hex: { Side: 5, 'White space on each side': 0 },
+  tri: { Side: 6, 'White space border': 0, 'Cut corners': 0 },
+  pyramid: { Side: 6, 'White space border': 0 },
+  iso: { Side: 5 },
+  tetrakis_square: UNIFORM,
+  truncated_square: UNIFORM,
+  snub_square: UNIFORM,
+  cairo_pentagonal: UNIFORM,
+  rhombitrihexagonal: UNIFORM,
+  deltoidal_trihexagonal: UNIFORM,
+  penrose_P3: { Side: 4, Order: 5, 'Rotational asymmetry': 0, 'Tiling seed': 0.1 }
 }
 
 describe('the Setter page\'s New grid dialog', () => {
@@ -206,10 +207,10 @@ describe('the Setter page\'s New grid dialog', () => {
     assert.deepEqual(await page.evaluate(() => pu.space), [0, 0, 0, 0])
   })
 
-  for (const [name, { type, fill, boxes }] of Object.entries(CASES)) {
-    it(`makes ${name} as Penpa+'s own dialog does, beside the puzzle open before`, async () => {
+  for (const [name, { type, fill, form }] of Object.entries(CASES)) {
+    it(`makes ${name} with the grid's own New grid form, beside the puzzle open before`, async () => {
       const expected = await withPage(browser(), '', async (penpa) => {
-        await penpa.evaluate(penpaNewGridInPage, { type, boxes })
+        await penpa.evaluate(newGridInPage, { type, form })
         return penpa.evaluate(gridInPage)
       })
       const before = (await indexOf(page))[0].id
@@ -226,10 +227,9 @@ describe('the Setter page\'s New grid dialog', () => {
     })
   }
 
-  it('offers every grid type Penpa+\'s own dialog does, in its order', async () => {
-    const expected = await withPage(browser(), '', (penpa) => penpa.evaluate(penpaGridTypesInPage))
+  it('offers every grid type, in Penpa+\'s order', async () => {
     await press(page)
-    assert.deepEqual(await dialog(page).locator('wa-select[label="Grid type"] wa-option').evaluateAll((all) => all.map((option) => option.value)), expected)
+    assert.deepEqual(await dialog(page).locator('wa-select[label="Grid type"] wa-option').evaluateAll((all) => all.map((option) => option.value)), GRID_TYPES)
   })
 
   it('fits every type\'s dialog on a 768 high window without scrolling', async () => {
@@ -261,14 +261,11 @@ describe('the Setter page\'s New grid dialog', () => {
     }
   })
 
-  it('starts each type\'s fields at the values Penpa+\'s own dialog starts them at', async () => {
-    await withPage(browser(), '', async (penpa) => {
-      for (const [type, fields] of Object.entries(FIELDS)) {
-        const expected = await penpa.evaluate(penpaBoxValuesInPage, { type, boxes: Object.values(fields) })
-        const given = await page.evaluate((wanted) => engine.listGridTypes().find((entry) => entry.type === wanted).fields.map((field) => field.value), type)
-        assert.deepEqual(given, expected, type)
-      }
-    })
+  it('starts each type\'s fields at the values Penpa+ starts them at', async () => {
+    for (const [type, fields] of Object.entries(FIELDS)) {
+      const given = await page.evaluate((wanted) => engine.listGridTypes().find((entry) => entry.type === wanted).fields.map((field) => field.value), type)
+      assert.deepEqual(given, Object.values(fields), type)
+    }
   })
 
   it('starts the new puzzle without the last one\'s title', async () => {
