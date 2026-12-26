@@ -720,8 +720,12 @@ export async function readCardsMenu (page) {
 }
 
 export async function closeCardsMenu (page) {
-  await page.keyboard.press('Escape')
-  await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor({ state: 'hidden' })
+  const item = cardsMenuItem(page, CLOSEABLE_CARDS[0])
+  // Escape again while the menu is still there: one pressed as it opens can be lost, seen in Firefox on a slow runner.
+  await settleTo(async () => {
+    if (await item.isVisible()) await page.keyboard.press('Escape')
+    return item.isVisible()
+  }, false, 'the Cards menu closes', { patient: true })
 }
 
 export async function toggleInCardsMenu (page, name) {

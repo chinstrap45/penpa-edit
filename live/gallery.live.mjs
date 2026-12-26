@@ -106,6 +106,8 @@ describe('the review page', () => {
     const { page } = await open('?puzzle=nope&size=7x7')
     assert.equal(await selectedId(page), IDS[0])
     assert.equal(await page.getByRole('combobox', { name: 'Size' }).inputValue(), 'fill')
+    // Closing while the frame still reads its saved progress aborts that read, which Firefox reports as a page error.
+    await boardFrame(page, IDS[0])
   })
 })
 
