@@ -21,7 +21,7 @@ const STORE = 'docs/js/settings_store.js'
 const DATA_WRITES = {
   'docs/js/engine_bridge.js': ['removeItem(conflictOffKey())', 'removeItem(solvedKey())', 'setItem(ORIGINAL_IDS_KEY)', 'setItem(conflictOffKey())', 'setItem(solvedKey())'],
   'docs/js/progress.js': ['removeItem(key)', 'removeItem(puzzleHash)'],
-  'docs/js/progress_autosave.js': ['setItem(hash)'],
+  'docs/js/progress_autosave.js': ['removeItem(writerKey(key))', 'setItem(hash)', 'setItem(writerKey(key))'],
   'docs/ui/board-view.js': ['removeItem(key())', 'removeItem(prefix + old)', 'setItem(indexKey)', 'setItem(key())'],
   'docs/ui/pins.js': ['setItem(LAST_KEY)', 'setItem(storageKey)']
 }

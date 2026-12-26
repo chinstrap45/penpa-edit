@@ -258,7 +258,8 @@ describe('what one address saves', () => {
     const listed = await dev.evaluate(() => {
       localStorage.setItem('penpa_dev', 'gone')
       const byIndex = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
-      return [Object.keys(localStorage), byIndex].map((keys) => keys.filter((key) => key.includes('penpa_')))
+      // Penpa+'s own names; the solve page's progress keeps a key that only holds one.
+      return [Object.keys(localStorage), byIndex].map((keys) => keys.filter((key) => key.startsWith('penpa_')))
     })
     assert.deepEqual(listed, [['penpa_dev'], ['penpa_dev']])
     await dev.evaluate(async () => {
