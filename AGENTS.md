@@ -34,7 +34,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   system's theme asks for one with `contextOptions.colorScheme` and changes it with `page.emulateMedia`. A visual PR's pre-merge
   screenshot is taken in both and judged in each: the canvas stays white in dark, so canvas-drawn text can vanish there.
 - **Phones and tablets**: no change of ours is checked, styled or demonstrated at a phone or tablet size, and no ticket asks for it.
-  Upstream's own phone support is left as it is. The one exception is routing: a touch-first screen (`pointer: coarse`) is checked to leave every fork page for upstream's site
+  Upstream's own phone support is left as it is. One exception is #1114, a throwaway prototype of the solve page on a phone, which never merges (Chris, 2026-12-26). The other is routing: a touch-first screen (`pointer: coarse`) is checked to leave every fork page for upstream's site
   (`live/solve-forward.live.mjs`, spec #373, #907).
 - **Test data holds only made-up puzzles or ChinStrap's own** (ChinStrap is
   Chris's setter name). Nobody else's real puzzle goes into a test, fixture,
