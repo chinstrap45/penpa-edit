@@ -217,7 +217,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
 })
 
 describe('a solve\'s thumbnail', () => {
-  const storedThumb = (page) => page.evaluate(() => localforage.getItem(UNSOLVED_THUMB_KEY(PenpaProgress.getHash(pu.url))))
+  const storedThumb = async (page) => page.evaluate((hash) => localforage.getItem(UNSOLVED_THUMB_KEY(hash)), await progressHash(page))
   const undoSteps = async (page) => (await storedSolveProgress(page))?.history.pu_a.command_undo.length
 
   async function openHeld (t) {
