@@ -1,4 +1,4 @@
-// What a press of each Star and Mines method leaves on the board, and what one undo takes back.
+// What a press of the Line and the Star and Mines methods leaves on the board, and what undo takes back.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { inEngine, loadEngine } from './engine-node.mjs'
@@ -55,4 +55,27 @@ describe('the Star and Mines presses', () => {
       assert.deepEqual(got.corners, onCorners ? [circle, null] : [null, null])
     })
   }
+})
+
+// Runs in the engine: one press and drag over empty segments, then one that starts on a drawn segment.
+function drawThenErase () {
+  pu.mode.qa = 'pu_a'
+  const at = (x) => pu.conflicts.xy_to_index(x, 2)
+  const [first, second, third] = [1, 2, 3].map((x) => `${at(x)},${at(x + 1)}`)
+  const drag = (keys, group) => {
+    pu.drawing_mode = 100
+    for (const key of keys) pu.re_line('line', key, 3, group)
+    return { board: [first, second, third].map((k) => pu.pu_a.line[k] ?? null), steps: pu.pu_a.command_undo.__a.length, mode: pu.drawing_mode }
+  }
+  return [drag([first, first, second]), drag([second, third, first]), drag([third], 5)]
+}
+
+describe('a Line drag', () => {
+  it('keeps to drawing or erasing as its first segment did, and a grouped segment leaves the drag alone', () => {
+    assert.deepEqual(inEngine(loadEngine(), drawThenErase), [
+      { board: [3, 3, null], steps: 2, mode: 3 },
+      { board: [null, null, null], steps: 4, mode: 0 },
+      { board: [null, null, 3], steps: 5, mode: 100 }
+    ])
+  })
 })
