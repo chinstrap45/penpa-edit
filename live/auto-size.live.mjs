@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { MODE_MIN_HEIGHT_PX, SLACK_PX, steady, CARDS } from './desk-layout.mjs'
-import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
+import { LAPTOP, LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, solveLinkOfImport, useBrowser, useUnpinnedTool } from './page.mjs'
 import { choosePreset } from './pin-card.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
 
 const browser = useBrowser()
 
-const LAPTOP = { width: 1366, height: 768 }
 const FULL_HD = { width: 1920, height: 1080 }
 const HUGE = { width: 2560, height: 1440 }
 const LONG_RULES_PINS = ['Surface', 'Line Normal', 'Line x']

@@ -184,8 +184,29 @@
     return { node, show }
   }
 
-  function timeText (changed) {
-    return new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+  const dateText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+
+  const MINUTE_MS = 60 * 1000
+  const HOUR_MS = 60 * MINUTE_MS
+  const DAY_MS = 24 * HOUR_MS
+  const RELATIVE_LIMIT_MS = 7 * DAY_MS
+  const SINCE_STEPS = [['day', DAY_MS], ['hour', HOUR_MS], ['minute', MINUTE_MS]]
+
+  const startOfDay = (time) => new Date(time).setHours(0, 0, 0, 0)
+
+  function changedText (changed, now) {
+    const age = now - changed
+    // A time in the future is a clock set back, not a change still to come.
+    if (age < MINUTE_MS) {
+      return 'just now'
+    }
+    if (age < RELATIVE_LIMIT_MS) {
+      const [unit, size] = SINCE_STEPS.find(([, size]) => age >= size)
+      // "yesterday" names a date, so days are the calendar's. Rounded, since a day the clocks change on is not 24 hours.
+      const count = unit === 'day' ? Math.round((startOfDay(now) - startOfDay(changed)) / DAY_MS) : Math.floor(age / size)
+      return new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' }).format(-count, unit)
+    }
+    return dateText(changed)
   }
 
   // One kept puzzle in a `ui-puzzle-list`: its thumbnail, title, author if it is given and last change, which `onOpen` opens, and a Delete button.
@@ -204,7 +225,7 @@
     const open = el('button', { type: 'button', class: 'ui-puzzle-open' }, [
       thumb,
       author === undefined ? heading : el('span', { class: 'ui-puzzle-text' }, [heading, el('span', { class: 'ui-puzzle-author' }, [author])]),
-      el('span', { class: 'ui-puzzle-time' }, [timeText(changed)])
+      el('span', { class: 'ui-puzzle-time', title: dateText(changed) }, [changedText(changed, Date.now())])
     ])
     open.addEventListener('click', onOpen)
     // The name is in the button's content: a label on the host does not reach the button inside it.
@@ -340,5 +361,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { NOTICE_VISIBLE_MS, PAUSE_KEY, copyLink, copyByHand, floatingNotice, DIALOG, dialogAsked, openAfterReload, clamp, el, addTooltip, iconButton, textButton, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()
