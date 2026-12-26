@@ -303,11 +303,9 @@
     bar.append(undo.node, redo.node, tryButton.node, divider(), clock, pause.node, answerCheck, divider(), restartButton.node, openInPenpa.node, copyReplay.node, setPuzzle.node)
     // Added once the label is in the bar: the tooltip finds it by id.
     addTooltip(answerCheck, checks ? 'You\'ll be told when the puzzle is solved' : 'This link has no answer, so the page can\'t tell when it\'s solved')
-    bar.after(restartDialog, notSavedDialog, solvedDialog, copyNotice)
-
-    // A failed autosave is told once per kind of failure. Before the copy notice in the page, so that one is drawn over it.
+    // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
-    copyNotice.before(saveNotice.node)
+    bar.after(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
     const toldSaveFailures = new Set()
     engine.on('saveFailed', (error) => {
       const kind = error?.name
