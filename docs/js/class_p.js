@@ -1090,26 +1090,7 @@ class Puzzle {
       // Translate redo/undo/replay buffer
       for (const commandstack of ['command_redo', 'command_undo', 'command_replay']) {
         // caneff: copies, since a save tells a changed entry by identity (#978)
-        this[i][commandstack].__a = this[i][commandstack].__a.map(a => a && [...a])
-        for (const a of this[i][commandstack].__a) {
-          if (a && a.length >= 4) {
-            // caneff: every value is replaced, never changed in place, since entries share it with each other and the board (#1065)
-            if (a[0] === 'move') {
-              // ['move', {number: 25}, 39, ...]
-              a[1] = Object.fromEntries(Object.entries(a[1]).map(([feature, k]) => [feature, translate_fn(k)]))
-              a[2] = translate_fn(a[2])
-            } else if (LIST_FEATURES.includes(a[0])) {
-              // ['arrows', -1, [216, ... ], ...] or ['thermo', 0, '[216, ...]', ...]; a colour is left alone
-              const cells = (v) => Array.isArray(v) ? v.map((k) => translate_fn(k)) : v
-              a[2] = typeof a[2] === 'string' && a[2].startsWith('[') ? JSON.stringify(cells(JSON.parse(a[2]))) : cells(a[2])
-            } else if (typeof a[1] === 'string') {
-              // ['line', '25,39', ... ]
-              a[1] = a[1].split(',').map(translate_fn).join(',')
-            } else {
-              a[1] = translate_fn(a[1])
-            }
-          }
-        }
+        this[i][commandstack].__a = this[i][commandstack].__a.map(a => a && this.translateEntry([...a], translate_fn))
       }
 
       // Translate point features
@@ -2309,254 +2290,153 @@ class Puzzle {
     return cell_matrix
   }
 
-  // `stacks` is the layer's own history; `pu_mode` is where a step's data lives, which for an answer layer's deletelineE is pu_q.
   undo (replay = false) {
-    let pu_mode = this.mode.qa
-    const answer = pu_mode !== 'pu_q'
-    const stacks = this[pu_mode]
-    const stacks_col = this[pu_mode + '_col']
-    let undocounter = 1
-    let groupindex
-    while (undocounter !== 0) {
-      const a = stacks.command_undo.pop() /* a[0]:list_name,a[1]:point_number,a[2]:value, a[4]: groupindex (optional) */
-      const a_col = stacks_col.command_undo.pop()
-      if (a && a[4]) { // If part of group undo
-        if (!groupindex) {
-          groupindex = a[4]
-        }
-        if (a[4] != groupindex) { // If part of different group, stop
-          stacks.command_undo.push(a)
-          if (a_col) {
-            stacks_col.command_undo.push(a_col)
-          }
-          break
-        }
-      } else if (!groupindex) {
-        undocounter = 0
-      } else { // group undo is done, stop
-        if (a) {
-          stacks.command_undo.push(a)
-        }
-        if (a_col) {
-          stacks_col.command_undo.push(a_col)
-        }
-        break
-      }
-      if (a) {
-        const a_replay = [...a]
-        if (a_col) {
-          var a_col_replay = [...a_col]
-        }
-        // counter and timestamp
-        let a_45 = []
-        let a_4 = [] // for color array
-        if (typeof a[4] !== 'undefined' && typeof a[5] !== 'undefined') {
-          a_45 = [a[4], a[5]]
-          a_4 = [a[4]]
-        } else if (typeof a[4] !== 'undefined') {
-          a_45 = [a[4]]
-          a_4 = [a[4]]
-        }
-        if ((a[0] === 'thermo' ||
-                    a[0] === 'nobulbthermo' ||
-                    a[0] === 'arrows' ||
-                    a[0] === 'direction' ||
-                    a[0] === 'squareframe' ||
-                    a[0] === 'polygon' ||
-                    a[0] === 'killercages') && a[1] === -1) {
-          if (this[pu_mode][a[0]].length > 0) {
-            stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]].pop(), pu_mode].concat(a_45))
-            if (a_col) {
-              stacks_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + '_col'][a_col[0]].pop(), pu_mode + '_col'].concat(a_4))
-            }
-          }
-        } else if (a[0] === 'move') { // a[0]:move a[1]:point_from a[2]:point_to
-          for (const i in a[1]) {
-            if (a[1][i] != a[2]) {
-              this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]]
-              delete this[pu_mode][i][a[2]]
-              if (a_col) {
-                this[pu_mode + '_col'][i][a_col[1][i]] = this[pu_mode + '_col'][i][a_col[2]]
-                delete this[pu_mode + '_col'][i][a_col[2]]
-              }
-            }
-          }
-          stacks.command_redo.push([a[0], a[1], a[2], pu_mode].concat(a_45))
-          if (a_col) {
-            stacks_col.command_redo.push([a_col[0], a_col[1], a_col[2], pu_mode + '_col'].concat(a_4))
-          }
-        } else {
-          if (answer && a[0] === 'deletelineE') {
-            pu_mode = 'pu_q'
-          }
-          if (this[pu_mode][a[0]][a[1]]) { // symbol etc
-            stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45))
-            if (a_col) {
-              stacks_col.command_redo.push([a_col[0], a_col[1], this[pu_mode + '_col'][a_col[0]][a_col[1]], pu_mode + '_col'].concat(a_4))
-            }
-          } else {
-            stacks.command_redo.push([a[0], a[1], null, pu_mode].concat(a_45))
-            if (a_col) {
-              stacks_col.command_redo.push([a_col[0], a_col[1], null, pu_mode + '_col'].concat(a_4))
-            }
-          }
-
-          if (a[2]) {
-            this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]) // JSON.parse with decode
-            a_replay[2] = JSON.parse(a[2])
-            if (a_col) {
-              if (a_col[2]) {
-                this[pu_mode + '_col'][a_col[0]][a_col[1]] = JSON.parse(a_col[2]) // JSON.parse with decode
-                a_col_replay[2] = JSON.parse(a_col[2])
-              } else {
-                this[pu_mode + '_col'][a_col[0]][a_col[1]] = null
-              }
-            }
-          } else {
-            delete this[pu_mode][a[0]][a[1]]
-            if (a_col) {
-              delete this[pu_mode + '_col'][a_col[0]][a_col[1]]
-            }
-          }
-        }
-
-        if (answer && !replay) {
-          // Introducing timestamp for live replay (in milli seconds)
-          let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100
-          if (timestamp > this.replaycutoff) {
-            timestamp = null
-          }
-
-          // Save the record
-          a_replay[5] = timestamp
-          stacks.command_replay.push(a_replay)
-          if (a_col) {
-            a_col_replay[5] = timestamp
-            stacks_col.command_replay.push(a_col_replay)
-          }
-        }
-      }
-    }
-    this.redraw()
+    this.stepHistory('undo', replay)
   }
 
   redo (replay = false) {
-    let pu_mode = this.mode.qa
-    const answer = pu_mode !== 'pu_q'
-    const stacks = this[pu_mode]
-    const stacks_col = this[pu_mode + '_col']
-    let redocounter = 1
-    let groupindex
-    while (redocounter !== 0) {
-      const a = stacks.command_redo.pop()
-      const a_col = stacks_col.command_redo.pop()
-      if (a && a[4]) { // if part of group redo
-        if (!groupindex) {
-          groupindex = a[4]
-        }
-        if (a[4] != groupindex) { // if part of different group, stop
-          stacks.command_redo.push(a)
-          if (a_col) {
-            stacks_col.command_redo.push(a_col)
-          }
-          break
-        }
-      } else if (!groupindex) {
-        redocounter = 0
-      } else { // group redo is done, stop
-        if (a) {
-          stacks.command_redo.push(a)
-        }
-        if (a_col) {
-          stacks_col.command_redo.push(a_col)
-        }
+    this.stepHistory('redo', replay)
+  }
+
+  // Takes one step off the layer's undo or redo stack and puts its inverse on the other. The entries of one group are one step.
+  // The undo stack holds a value as JSON text, the redo stack the value itself.
+  stepHistory (direction, replay) {
+    const undoing = direction === 'undo'
+    const qa = this.mode.qa
+    const stacks = this[qa]
+    const stacks_col = this[qa + '_col']
+    const from = undoing ? 'command_undo' : 'command_redo'
+    let group
+    do {
+      const a = stacks[from].pop() /* a[0]:list_name,a[1]:point_number,a[2]:value, a[4]: groupindex (optional) */
+      const a_col = stacks_col[from].pop()
+      if (group && !(a && a[4] == group)) { // the group is done
+        if (a) stacks[from].push(a)
+        if (a_col) stacks_col[from].push(a_col)
         break
       }
-      if (a) {
-        // counter and timestamp
-        let a_45 = []
-        let a_4 = [] // for color array
-        if (typeof a[4] !== 'undefined' && typeof a[5] !== 'undefined') {
-          a_45 = [a[4], a[5]]
-          a_4 = [a[4]]
-        } else if (typeof a[4] !== 'undefined') {
-          a_45 = [a[4]]
-          a_4 = [a[4]]
-        }
-        if ((a[0] === 'thermo' ||
-                    a[0] === 'nobulbthermo' ||
-                    a[0] === 'arrows' ||
-                    a[0] === 'direction' ||
-                    a[0] === 'squareframe' ||
-                    a[0] === 'polygon' ||
-                    a[0] === 'killercages') && a[1] === -1) {
-          stacks.command_undo.push([a[0], a[1], null, pu_mode].concat(a_45))
-          this[pu_mode][a[0]].push(a[2])
-          if (a_col) {
-            stacks_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + '_col'].concat(a_4))
-            this[pu_mode + '_col'][a_col[0]].push(a_col[2])
-          }
-        } else if (a[0] === 'move') { // a[0]:move a[1]:point_from a[2]:point_to
-          for (const i in a[1]) {
-            if (a[1][i] != a[2]) {
-              this[pu_mode][i][a[2]] = this[pu_mode][i][a[1][i]]
-              delete this[pu_mode][i][a[1][i]]
-              if (a_col) {
-                this[pu_mode + '_col'][i][a_col[2]] = this[pu_mode + '_col'][i][a_col[1][i]]
-                delete this[pu_mode + '_col'][i][a_col[1][i]]
-              }
-            }
-          }
-          stacks.command_undo.push([a[0], a[1], a[2], pu_mode].concat(a_45))
-          if (a_col) {
-            stacks_col.command_undo.push([a_col[0], a_col[1], a_col[2], pu_mode + '_col'].concat(a_4))
-          }
-        } else {
-          if (answer && a[0] === 'deletelineE') {
-            pu_mode = 'pu_q'
-          }
-          if (this[pu_mode][a[0]][a[1]]) {
-            stacks.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45))
-            if (a_col) {
-              stacks_col.command_undo.push([a_col[0], a_col[1], JSON.stringify(this[pu_mode + '_col'][a_col[0]][a_col[1]]), pu_mode + '_col'].concat(a_4))
-            }
-          } else {
-            stacks.command_undo.push([a[0], a[1], null, pu_mode].concat(a_45))
-            if (a_col) {
-              stacks_col.command_undo.push([a_col[0], a_col[1], null, pu_mode + '_col'].concat(a_4))
-            }
-          }
-          if (a[2]) {
-            this[pu_mode][a[0]][a[1]] = a[2]
-            if (a_col) {
-              this[pu_mode + '_col'][a_col[0]][a_col[1]] = a_col[2]
-            }
-          } else {
-            delete this[pu_mode][a[0]][a[1]]
-            if (a_col) {
-              delete this[pu_mode + '_col'][a_col[0]][a_col[1]]
-            }
-          }
-        }
+      group = a && a[4]
+      if (a) this.stepEntry(undoing, a, a_col, replay)
+    } while (group)
+    this.redraw()
+  }
 
-        if (answer && !replay) {
-          // Introducing timestamp for live replay (in milli seconds)
-          let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100
-          if (timestamp > this.replaycutoff) {
-            timestamp = null
-          }
+  stepEntry (undoing, a, a_col, replay) {
+    const qa = this.mode.qa
+    const answer = qa !== 'pu_q'
+    const [arr, num] = a
+    const store = (answer && arr === 'deletelineE') ? 'pu_q' : qa // where the data lives; the history stays the layer's own
+    const col = store + '_col'
+    const stacks = this[qa]
+    const stacks_col = this[qa + '_col']
+    const to = undoing ? 'command_redo' : 'command_undo'
+    const tail = a[4] === undefined ? [] : a.slice(4, a[5] === undefined ? 5 : 6) // counter and timestamp
+    const push = (value, value_col) => {
+      stacks[to].push([arr, num, value, store, ...tail])
+      if (a_col) stacks_col[to].push([a_col[0], a_col[1], value_col, col, ...tail.slice(0, 1)])
+    }
+    // What the replay stack gets: the entry that was taken off, with the value it put on the board.
+    const done = [...a]
+    const done_col = a_col && [...a_col]
 
-          // Save the record
-          a[5] = timestamp
-          stacks.command_replay.push(a)
+    if (num === -1 && LIST_FEATURES.includes(arr)) {
+      if (undoing) {
+        if (this[store][arr].length > 0) {
+          push(this[store][arr].pop(), a_col && this[col][a_col[0]].pop())
+        }
+      } else {
+        push(null, null)
+        this[store][arr].push(a[2])
+        if (a_col) this[col][a_col[0]].push(a_col[2])
+      }
+    } else if (arr === 'move') { // a[1]:point_from by feature, a[2]:point_to
+      for (const i in num) {
+        if (num[i] != a[2]) {
+          this.moveValue(this[store][i], ...(undoing ? [a[2], num[i]] : [num[i], a[2]]))
           if (a_col) {
-            a_col[5] = timestamp
-            stacks_col.command_replay.push(a_col)
+            this.moveValue(this[col][i], ...(undoing ? [a_col[2], a_col[1][i]] : [a_col[1][i], a_col[2]]))
           }
         }
       }
+      stacks[to].push([arr, num, a[2], store, ...tail])
+      if (a_col) stacks_col[to].push([a_col[0], a_col[1], a_col[2], col, ...tail.slice(0, 1)])
+    } else {
+      const value = this[store][arr][num]
+      const value_col = value && a_col ? this[col][a_col[0]][a_col[1]] : null
+      if (!value) {
+        push(null, null)
+      } else if (undoing) {
+        push(value, value_col)
+      } else {
+        push(JSON.stringify(value), a_col && JSON.stringify(value_col))
+      }
+      if (a[2]) {
+        this[store][arr][num] = undoing ? JSON.parse(a[2]) : a[2]
+        if (undoing) done[2] = JSON.parse(a[2])
+        if (a_col) {
+          if (!undoing) {
+            this[col][a_col[0]][a_col[1]] = a_col[2]
+          } else if (a_col[2]) {
+            this[col][a_col[0]][a_col[1]] = JSON.parse(a_col[2])
+            done_col[2] = JSON.parse(a_col[2])
+          } else {
+            this[col][a_col[0]][a_col[1]] = null
+          }
+        }
+      } else {
+        delete this[store][arr][num]
+        if (a_col) delete this[col][a_col[0]][a_col[1]]
+      }
     }
-    this.redraw()
+
+    if (answer && !replay) {
+      done[5] = this.replayTimestamp()
+      stacks.command_replay.push(done)
+      if (a_col) {
+        done_col[5] = done[5]
+        stacks_col.command_replay.push(done_col)
+      }
+    }
+  }
+
+  moveValue (values, from, to) {
+    values[to] = values[from]
+    delete values[from]
+  }
+
+  // Milliseconds into the solve, for live replay; null past the replay's cutoff.
+  replayTimestamp () {
+    const timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100
+    return timestamp > this.replaycutoff ? null : timestamp
+  }
+
+  // One edit: its undo entry, the change with its colour, and its replay entry. `group` is the undo step it joins, 0 for a step
+  // of its own.
+  editEntry (arr, num, group, change) {
+    this.record(arr, num, group)
+    change()
+    this.record_replay(arr, num, group)
+  }
+
+  // A history entry `['name', point, value, store, ...]` with its points moved by `translate_fn`, for a resized board.
+  translateEntry (a, translate_fn) {
+    if (a.length < 4) return a
+    // caneff: every value is replaced, never changed in place, since entries share it with each other and the board (#1065)
+    if (a[0] === 'move') {
+      // ['move', {number: 25}, 39, ...]
+      a[1] = Object.fromEntries(Object.entries(a[1]).map(([feature, k]) => [feature, translate_fn(k)]))
+      a[2] = translate_fn(a[2])
+    } else if (LIST_FEATURES.includes(a[0])) {
+      // ['arrows', -1, [216, ... ], ...] or ['thermo', 0, '[216, ...]', ...]; a colour is left alone
+      const cells = (v) => Array.isArray(v) ? v.map((k) => translate_fn(k)) : v
+      a[2] = typeof a[2] === 'string' && a[2].startsWith('[') ? JSON.stringify(cells(JSON.parse(a[2]))) : cells(a[2])
+    } else if (typeof a[1] === 'string') {
+      // ['line', '25,39', ... ]
+      a[1] = a[1].split(',').map(translate_fn).join(',')
+    } else {
+      a[1] = translate_fn(a[1])
+    }
+    return a
   }
 
   record (arr, num, groupcounter = 0) {
@@ -2570,7 +2450,7 @@ class Puzzle {
       stacks.command_undo.push([arr, a1, a2, store, ...group_of_entry, ...timestamp])
       stacks_col.command_undo.push([arr, a1, a2_col, store + '_col', ...group_of_entry])
     }
-    if ((arr === 'thermo' || arr === 'nobulbthermo' || arr === 'arrows' || arr === 'direction' || arr === 'squareframe' || arr === 'killercages') && num === -1) {
+    if (num === -1 && LIST_FEATURES.includes(arr)) {
       // killer cages always have groupcounter passed
       push(num, null, null, pu_mode, (answer || arr === 'killercages') ? [groupcounter] : [])
     } else if (arr === 'move') {
@@ -2592,12 +2472,8 @@ class Puzzle {
 
   record_replay (arr, num, groupcounter = 0) {
     if (this.mode.qa === 'pu_a') {
-      // Introducing timestamp for live replay (in milli seconds)
-      let timestamp = parseInt(sw_timer.getTotalTimeValues().toString(['secondTenths'])) * 100
-      if (timestamp > this.replaycutoff) {
-        timestamp = null
-      }
-      if ((arr === 'thermo' || arr === 'nobulbthermo' || arr === 'arrows' || arr === 'direction' || arr === 'squareframe' || arr === 'killercages') && num === -1) {
+      const timestamp = this.replayTimestamp()
+      if (num === -1 && LIST_FEATURES.includes(arr)) {
         this.pu_a.command_replay.push([arr, num, null, this.mode.qa, groupcounter, timestamp])
         this.pu_a_col.command_replay.push([arr, num, null, this.mode.qa + '_col', groupcounter])
       } else if (arr === 'move') {
@@ -2628,18 +2504,18 @@ class Puzzle {
   }
 
   set_value (prop, key, value, color_value = undefined) {
-    this.record(prop, key, this.undoredo_counter)
-    this[this.mode.qa][prop][key] = value
-    // Set or delete the color value if given
-    if (color_value === null) { delete this[this.mode.qa + '_col'][prop][key] } else if (color_value !== undefined) { this[this.mode.qa + '_col'][prop][key] = color_value }
-    this.record_replay(prop, key, this.undoredo_counter)
+    this.editEntry(prop, key, this.undoredo_counter, () => {
+      this[this.mode.qa][prop][key] = value
+      // Set or delete the color value if given
+      if (color_value === null) { delete this[this.mode.qa + '_col'][prop][key] } else if (color_value !== undefined) { this[this.mode.qa + '_col'][prop][key] = color_value }
+    })
   }
 
   remove_value (prop, key, remove_color = false) {
-    this.record(prop, key, this.undoredo_counter)
-    delete this[this.mode.qa][prop][key]
-    if (remove_color) { delete this[this.mode.qa + '_col'][prop][key] }
-    this.record_replay(prop, key, this.undoredo_counter)
+    this.editEntry(prop, key, this.undoredo_counter, () => {
+      delete this[this.mode.qa][prop][key]
+      if (remove_color) { delete this[this.mode.qa + '_col'][prop][key] }
+    })
   }
 
   set_surface (key, value, cc) {
