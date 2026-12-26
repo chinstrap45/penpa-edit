@@ -566,7 +566,7 @@ describe('the Mouse card and the title bar', () => {
     [{ mode: 'symbol', submode: 'circle_L' }, 'Circle L', [['Left click', 'the chosen version → clear; on another version: the chosen version'],
       ['Right click', 'cursor on the cell'], ['Digit', 'the version with that digit at the cursor → clear (same digit)']]],
     [{ mode: 'symbol', submode: 'cross' }, 'Cross arms', [['Left click', 'cursor on the cell'], ['Right click', 'cursor on the cell'],
-      ['Digit', 'that part (1–9) of the shape added at the cursor, again: removed']]],
+      ['Digit', 'the part with that digit added at the cursor, again: removed']]],
     // The rows past Left click, Right click and Drag which the agreed table's check does not read.
     [{ mode: 'combi', submode: 'linex' }, 'Line x', [['Right click', '× on the edge → clear'],
       ['Drag', 'line through cell centres; starting on a line: clear it'], ['Right drag', 'from an edge: × on each edge it passes; starting on a ×: clear them']]],
