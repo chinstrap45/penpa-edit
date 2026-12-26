@@ -4057,96 +4057,41 @@ class Puzzle {
 
   // line,lineE,cage Drawing
   re_line (array, num, line_style, group_counter = 0) {
-    if ((this[this.mode.qa][array][num] === line_style) || (this.pu_q.deletelineE[num] === line_style)) {
-      if (this.drawing_mode === 100) { // single line, edge
-        if (group_counter > 0) { // for killer
-          this.record(array, num, group_counter)
-        } else {
-          this.record(array, num)
-        }
-        if (array === 'deletelineE') {
-          delete this.pu_q[array][num]
-        } else {
-          delete this[this.mode.qa][array][num]
-          if (this.custom_colors_on) {
-            delete this[this.mode.qa + '_col'][array][num]
-          }
-        }
-        if (group_counter > 0) {
-          this.record_replay(array, num, group_counter)
-        } else {
-          this.record_replay(array, num)
-        }
-        if (group_counter === 0) { // group_counter > 0 belongs to automatic killer cage
-          this.drawing_mode = 0
-        }
-      } else if (this.drawing_mode === 0) { // to draw in a stretch
-        this.record(array, num, group_counter) // caneff: a free-line erase is one undo step (#1010)
-        if (array === 'deletelineE') {
-          delete this.pu_q[array][num]
-        } else {
-          delete this[this.mode.qa][array][num]
-          if (this.custom_colors_on) {
-            delete this[this.mode.qa + '_col'][array][num]
-          }
-        }
-        if (group_counter > 0) {
-          this.record_replay(array, num, group_counter)
-        } else {
-          this.record_replay(array, num)
-        }
-      }
+    const erase = (this[this.mode.qa][array][num] === line_style) || (this.pu_q.deletelineE[num] === line_style)
+    const single = this.drawing_mode === 100 // single line, edge
+    const action = erase ? 0 : line_style // a stretch keeps to what its first segment did
+    if (!single && this.drawing_mode !== action) return
+    this.editEntry(array, num, group_counter, () => {
+      if (erase) this.eraseLine(array, num)
+      else this.drawLine(array, num, line_style)
+    })
+    if (single && group_counter === 0) { // group_counter > 0 belongs to automatic killer cage
+      this.drawing_mode = action
+    }
+  }
+
+  eraseLine (array, num) {
+    if (array === 'deletelineE') {
+      delete this.pu_q[array][num]
     } else {
-      if (this.drawing_mode === 100) { // single line, edge
-        if (group_counter > 0) {
-          this.record(array, num, group_counter)
+      delete this[this.mode.qa][array][num]
+      if (this.custom_colors_on) {
+        delete this[this.mode.qa + '_col'][array][num]
+      }
+    }
+  }
+
+  drawLine (array, num, line_style) {
+    if (array === 'deletelineE') {
+      this.pu_q[array][num] = line_style
+    } else {
+      this[this.mode.qa][array][num] = line_style
+      if (this.custom_colors_on) {
+        const cc = this.get_customcolor()
+        if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(line_style))) {
+          delete this[this.mode.qa + '_col'][array][num]
         } else {
-          this.record(array, num)
-        }
-        if (array === 'deletelineE') {
-          this.pu_q[array][num] = line_style
-        } else {
-          this[this.mode.qa][array][num] = line_style
-          if (this.custom_colors_on) {
-            const cc = this.get_customcolor()
-            if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(line_style))) {
-              delete this[this.mode.qa + '_col'][array][num]
-            } else {
-              this[this.mode.qa + '_col'][array][num] = cc
-            }
-          }
-        }
-        if (group_counter > 0) {
-          this.record_replay(array, num, group_counter)
-        } else {
-          this.record_replay(array, num)
-        }
-        if (group_counter === 0) { // group_counter > 0 belongs to automatic killer cage
-          this.drawing_mode = line_style
-        }
-      } else if (this.drawing_mode === line_style) { // to draw in a stretch
-        if (group_counter > 0) {
-          this.record(array, num, group_counter)
-        } else {
-          this.record(array, num)
-        }
-        if (array === 'deletelineE') {
-          this.pu_q[array][num] = line_style
-        } else {
-          this[this.mode.qa][array][num] = line_style
-          if (this.custom_colors_on) {
-            const cc = this.get_customcolor()
-            if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(line_style))) {
-              delete this[this.mode.qa + '_col'][array][num]
-            } else {
-              this[this.mode.qa + '_col'][array][num] = cc
-            }
-          }
-        }
-        if (group_counter > 0) {
-          this.record_replay(array, num, group_counter)
-        } else {
-          this.record_replay(array, num)
+          this[this.mode.qa + '_col'][array][num] = cc
         }
       }
     }
@@ -4237,24 +4182,24 @@ class Puzzle {
 
   re_lineX (num) {
     if (this[this.mode.qa].line[num] && this[this.mode.qa].line[num] === 98) { // Cross mark (x)
-      this.record('line', num)
-      delete this[this.mode.qa].line[num]
-      if (this.custom_colors_on) {
-        delete this[this.mode.qa + '_col'].line[num]
-      }
-      this.record_replay('line', num)
-    } else {
-      this.record('line', num)
-      this[this.mode.qa].line[num] = 98
-      if (this.custom_colors_on) {
-        const cc = this.get_customcolor()
-        if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
+      this.editEntry('line', num, 0, () => {
+        delete this[this.mode.qa].line[num]
+        if (this.custom_colors_on) {
           delete this[this.mode.qa + '_col'].line[num]
-        } else {
-          this[this.mode.qa + '_col'].line[num] = cc
         }
-      }
-      this.record_replay('line', num)
+      })
+    } else {
+      this.editEntry('line', num, 0, () => {
+        this[this.mode.qa].line[num] = 98
+        if (this.custom_colors_on) {
+          const cc = this.get_customcolor()
+          if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
+            delete this[this.mode.qa + '_col'].line[num]
+          } else {
+            this[this.mode.qa + '_col'].line[num] = cc
+          }
+        }
+      })
     }
     this.redraw()
   }
@@ -4373,24 +4318,24 @@ class Puzzle {
 
   re_lineEX (num) {
     if (this[this.mode.qa].lineE[num] && this[this.mode.qa].lineE[num] === 98) { // ×印
-      this.record('lineE', num)
-      delete this[this.mode.qa].lineE[num]
-      if (this.custom_colors_on) {
-        delete this[this.mode.qa + '_col'].lineE[num]
-      }
-      this.record_replay('lineE', num)
-    } else {
-      this.record('lineE', num)
-      this[this.mode.qa].lineE[num] = 98
-      if (this.custom_colors_on) {
-        const cc = this.get_customcolor()
-        if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
+      this.editEntry('lineE', num, 0, () => {
+        delete this[this.mode.qa].lineE[num]
+        if (this.custom_colors_on) {
           delete this[this.mode.qa + '_col'].lineE[num]
-        } else {
-          this[this.mode.qa + '_col'].lineE[num] = cc
         }
-      }
-      this.record_replay('lineE', num)
+      })
+    } else {
+      this.editEntry('lineE', num, 0, () => {
+        this[this.mode.qa].lineE[num] = 98
+        if (this.custom_colors_on) {
+          const cc = this.get_customcolor()
+          if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
+            delete this[this.mode.qa + '_col'].lineE[num]
+          } else {
+            this[this.mode.qa + '_col'].lineE[num] = cc
+          }
+        }
+      })
     }
     this.redraw()
   }
@@ -5901,15 +5846,15 @@ class Puzzle {
     } else if ((this.types[2].indexOf(this.point[num].type) !== -1) && (this.ondown_key === 'mousedown')) {
       if (this.drawing_mode == 52) {
         if (!this[this.mode.qa].line[num]) { // Insert cross
-          this.record('line', num)
-          this[this.mode.qa].line[num] = 98
-          this.record_replay('line', num)
+          this.editEntry('line', num, 0, () => {
+            this[this.mode.qa].line[num] = 98
+          })
         }
       } else if (this.drawing_mode == 50) {
         if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-          this.record('line', num)
-          delete this[this.mode.qa].line[num]
-          this.record_replay('line', num)
+          this.editEntry('line', num, 0, () => {
+            delete this[this.mode.qa].line[num]
+          })
         }
       }
       this.redraw()
@@ -5951,17 +5896,17 @@ class Puzzle {
 
     if (this.types[0].indexOf(this.point[num].type) !== -1 && this.last === num && this.first === num && !this.linedrawing) {
       if (!this[this.mode.qa].symbol[num]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = firstsymbol
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = firstsymbol
+        })
       } else if (this[this.mode.qa].symbol[num][0] === firstsymbol[0]) {
-        this.record('symbol', num)
-        this[this.mode.qa].symbol[num] = secondsymbol
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          this[this.mode.qa].symbol[num] = secondsymbol
+        })
       } else {
-        this.record('symbol', num)
-        delete this[this.mode.qa].symbol[num]
-        this.record_replay('symbol', num)
+        this.editEntry('symbol', num, 0, () => {
+          delete this[this.mode.qa].symbol[num]
+        })
       }
     }
     this.drawing_mode = -1
@@ -6287,14 +6232,14 @@ class Puzzle {
     if (this.point[num].type === 2 || this.point[num].type === 3 || this.point[num].type === 4) {
       if (symboltype === 'line') {
         if (!this[this.mode.qa].line[num]) { // Insert cross
-          this.record(symboltype, num)
-          this[this.mode.qa].line[num] = 98
-          this.record_replay(symboltype, num)
+          this.editEntry(symboltype, num, 0, () => {
+            this[this.mode.qa].line[num] = 98
+          })
           this.drawing_mode = 52
         } else if (this[this.mode.qa].line[num] === 98) { // Remove Cross
-          this.record(symboltype, num)
-          delete this[this.mode.qa].line[num]
-          this.record_replay(symboltype, num)
+          this.editEntry(symboltype, num, 0, () => {
+            delete this[this.mode.qa].line[num]
+          })
           this.drawing_mode = 50
         }
       } else {
@@ -6314,26 +6259,26 @@ class Puzzle {
           }
 
           if (!this[this.mode.qa].lineE[num] && !this[this.mode.qa].lineE[edge_num]) { // Insert cross
-            this.record(symboltype, num)
-            this[this.mode.qa].lineE[num] = 98
-            this.record_replay(symboltype, num)
+            this.editEntry(symboltype, num, 0, () => {
+              this[this.mode.qa].lineE[num] = 98
+            })
             this.drawing_mode = 52
           } else if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.record(symboltype, num)
-            delete this[this.mode.qa].lineE[num]
-            this.record_replay(symboltype, num)
+            this.editEntry(symboltype, num, 0, () => {
+              delete this[this.mode.qa].lineE[num]
+            })
             this.drawing_mode = 50
           }
         } else {
           if (!this[this.mode.qa].lineE[num]) { // Insert cross
-            this.record(symboltype, num)
-            this[this.mode.qa].lineE[num] = 98
-            this.record_replay(symboltype, num)
+            this.editEntry(symboltype, num, 0, () => {
+              this[this.mode.qa].lineE[num] = 98
+            })
             this.drawing_mode = 52
           } else if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.record(symboltype, num)
-            delete this[this.mode.qa].lineE[num]
-            this.record_replay(symboltype, num)
+            this.editEntry(symboltype, num, 0, () => {
+              delete this[this.mode.qa].lineE[num]
+            })
             this.drawing_mode = 50
           }
         }
@@ -6430,29 +6375,29 @@ class Puzzle {
 
         if (this.drawing_mode == 52) {
           if (!this[this.mode.qa].lineE[num] && !this[this.mode.qa].lineE[edge_num]) { // Insert cross
-            this.record('lineE', num)
-            this[this.mode.qa].lineE[num] = 98
-            this.record_replay('lineE', num)
+            this.editEntry('lineE', num, 0, () => {
+              this[this.mode.qa].lineE[num] = 98
+            })
           }
         } else if (this.drawing_mode == 50) {
           if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.record('lineE', num)
-            delete this[this.mode.qa].lineE[num]
-            this.record_replay('lineE', num)
+            this.editEntry('lineE', num, 0, () => {
+              delete this[this.mode.qa].lineE[num]
+            })
           }
         }
       } else {
         if (this.drawing_mode == 52) {
           if (!this[this.mode.qa].lineE[num]) { // Insert cross
-            this.record('lineE', num)
-            this[this.mode.qa].lineE[num] = 98
-            this.record_replay('lineE', num)
+            this.editEntry('lineE', num, 0, () => {
+              this[this.mode.qa].lineE[num] = 98
+            })
           }
         } else if (this.drawing_mode == 50) {
           if (this[this.mode.qa].lineE[num] === 98) { // Remove Cross
-            this.record('lineE', num)
-            delete this[this.mode.qa].lineE[num]
-            this.record_replay('lineE', num)
+            this.editEntry('lineE', num, 0, () => {
+              delete this[this.mode.qa].lineE[num]
+            })
           }
         }
       }
