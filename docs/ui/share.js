@@ -86,8 +86,6 @@
       // The solver's link is the one mostly sent, so its row is filled.
       if (name === 'solve') {
         buttons.forEach((button) => button.setAttribute('variant', 'brand'))
-        // wa-dialog focuses this as it opens, which scrolls a dialog left scrolled down back to the links.
-        buttons[0].setAttribute('autofocus', '')
       }
       return el('li', { class: 'ui-share-link' }, [...buttons, el('span', { class: 'ui-share-hint' }, [hint])])
     })
@@ -133,6 +131,9 @@
       message.field.value = info.message
       genre.value = info.genres
       tell('', false)
+      // wa-dialog focuses this as it opens, which scrolls a dialog left scrolled down back to the links. Not set as the page is
+      // built: the browser would then focus the button as the page loads, and log an error in a cross-origin frame.
+      rows[0].querySelector('wa-button').setAttribute('autofocus', '')
       dialog.open = true
     }
     const testButton = textButton('Test solve', 'Open the solve link on the solve page', testSolve)
