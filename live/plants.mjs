@@ -239,128 +239,128 @@ export const PLANTS = [
     bug: 'a Move drag released on the board cannot be undone',
     file: 'class_p.js',
     handler: 'mouse_move',
-    find: 'this.record(\'move\', [this.start_point, num])',
+    find: 'this.editEntry(\'move\', [this.start_point, num], 0, () => {})',
     replace: ''
   },
   {
     id: 'undo-restores-nothing',
     bug: 'undo leaves the cell as it was drawn',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'this[pu_mode][a[0]][a[1]] = JSON.parse(a[2]) // JSON.parse with decode',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'this[store][arr][num] = undoing ? JSON.parse(a[2]) : a[2]',
+    replace: 'if (!undoing) this[store][arr][num] = a[2];'
   },
   {
     id: 'undo-leaves-the-cell',
     bug: 'undo does not take away a cell it drew',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'delete this[pu_mode][a[0]][a[1]]',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'delete this[store][arr][num]',
+    replace: 'if (!undoing) delete this[store][arr][num];'
   },
   {
     id: 'undo-cannot-be-redone',
     bug: 'a step that is undone cannot be redone',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'stacks.command_redo.push([a[0], a[1], this[pu_mode][a[0]][a[1]], pu_mode].concat(a_45))',
+    handler: 'stepEntry',
+    find: 'push(value, value_col)',
     replace: ''
   },
   {
     id: 'undo-takes-the-whole-history',
     bug: 'one undo takes every group of a step with it',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'if (a[4] != groupindex) { // If part of different group, stop',
-    replace: 'if (false) {'
+    handler: 'stepHistory',
+    find: 'if (group && !(a && a[4] == group)) {',
+    replace: 'if (group && !(a && a[4] == group) && !undoing) {'
   },
   {
     id: 'undo-leaves-the-list-item',
     bug: 'undo leaves a thermometer, arrow or cage list item in place',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'this[pu_mode][a[0]].pop(), pu_mode].concat(a_45))',
-    replace: 'null, pu_mode].concat(a_45));'
+    handler: 'stepEntry',
+    find: 'push(this[store][arr].pop(), a_col && this[col][a_col[0]].pop())',
+    replace: 'push(null, null);'
   },
   {
     id: 'undo-move-stays',
     bug: 'undoing a Move leaves the cell where it went',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'this[pu_mode][i][a[1][i]] = this[pu_mode][i][a[2]]',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'this.moveValue(this[store][i], ...(undoing ? [a[2], num[i]] : [num[i], a[2]]))',
+    replace: 'if (!undoing) this.moveValue(this[store][i], num[i], a[2]);'
   },
   {
     id: 'undo-edge-delete-in-wrong-layer',
     bug: 'undoing an erased edge line looks in the answer layer',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'pu_mode = \'pu_q\'',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'const store = (answer && arr === \'deletelineE\') ? \'pu_q\' : qa',
+    replace: 'const store = (answer && arr === \'deletelineE\' && !undoing) ? \'pu_q\' : qa'
   },
   {
     id: 'undo-not-kept-for-live-replay',
     bug: 'an undo is left out of the live replay',
     file: 'class_p.js',
-    handler: 'undo',
-    find: 'stacks.command_replay.push(a_replay)',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'stacks.command_replay.push(done)',
+    replace: 'if (!undoing) stacks.command_replay.push(done)'
   },
   {
     id: 'redo-restores-nothing',
     bug: 'redo leaves the cell as it was undone',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'this[pu_mode][a[0]][a[1]] = a[2]',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'this[store][arr][num] = undoing ? JSON.parse(a[2]) : a[2]',
+    replace: 'if (undoing) this[store][arr][num] = JSON.parse(a[2]);'
   },
   {
     id: 'redo-leaves-the-cell',
     bug: 'redo does not take away a cell',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'delete this[pu_mode][a[0]][a[1]]',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'delete this[store][arr][num]',
+    replace: 'if (undoing) delete this[store][arr][num];'
   },
   {
     id: 'redo-cannot-be-undone',
     bug: 'a step that is redone cannot be undone again',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'stacks.command_undo.push([a[0], a[1], JSON.stringify(this[pu_mode][a[0]][a[1]]), pu_mode].concat(a_45))',
+    handler: 'stepEntry',
+    find: 'push(JSON.stringify(value), a_col && JSON.stringify(value_col))',
     replace: ''
   },
   {
     id: 'redo-takes-the-whole-history',
     bug: 'one redo takes every group of a step with it',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'if (a[4] != groupindex) { // if part of different group, stop',
-    replace: 'if (false) {'
+    handler: 'stepHistory',
+    find: 'if (group && !(a && a[4] == group)) {',
+    replace: 'if (group && !(a && a[4] == group) && undoing) {'
   },
   {
     id: 'redo-leaves-the-list-item',
     bug: 'redo leaves a thermometer, arrow or cage list item out',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'this[pu_mode][a[0]].push(a[2])',
+    handler: 'stepEntry',
+    find: 'this[store][arr].push(a[2])',
     replace: ''
   },
   {
     id: 'redo-edge-delete-in-wrong-layer',
     bug: 'redoing an erased edge line looks in the answer layer',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'pu_mode = \'pu_q\'',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'const store = (answer && arr === \'deletelineE\') ? \'pu_q\' : qa',
+    replace: 'const store = (answer && arr === \'deletelineE\' && undoing) ? \'pu_q\' : qa'
   },
   {
     id: 'redo-not-kept-for-live-replay',
     bug: 'a redo is left out of the live replay',
     file: 'class_p.js',
-    handler: 'redo',
-    find: 'stacks.command_replay.push(a)',
-    replace: ''
+    handler: 'stepEntry',
+    find: 'stacks.command_replay.push(done)',
+    replace: 'if (undoing) stacks.command_replay.push(done)'
   },
   {
     id: 'record-keeps-no-history',
