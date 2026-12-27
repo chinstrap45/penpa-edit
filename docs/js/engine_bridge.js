@@ -1823,7 +1823,7 @@
     // The digit a board click places with the tool in use; null where a click places none.
     getVersion () {
       const { mode, submode } = engine.getTool()
-      return mode !== 'symbol' || pu.onoff_symbolmode_list[submode] ? null : Puzzle.chosenVersions.get(submode) ?? 1
+      return mode !== 'symbol' || pu.onoff_symbolmode_list[submode] ? null : Puzzle.chosenVersion(submode)
     },
 
     // With a Shape tool: chooses the version a click places, or, on a shape built from parts, switches that part at the
@@ -1843,7 +1843,7 @@
       if (pu.onoff_symbolmode_list[submode]) {
         pu.key_number(String(digit))
       } else {
-        Puzzle.chosenVersions.set(submode, digit)
+        pu.choose_version(submode, digit)
         queueChange()
       }
       return true

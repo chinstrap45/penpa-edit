@@ -14,6 +14,7 @@ const PUZZLE_CALL_KINDS = Object.freeze({
   reset_board: 'restart',
   mouseevent: 'press',
   dblmouseevent: 'press',
+  choose_version: 'press',
   key_number: 'press',
   key_space: 'press',
   key_shiftspace: 'press',

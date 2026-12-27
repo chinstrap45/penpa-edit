@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { clickCell, downloadRecording, replay, uiDriver } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -170,6 +170,23 @@ describe('the versions the picker lists', () => {
       const last = page.locator('.ui-versions button').last()
       const [button, body] = await Promise.all([last.boundingBox(), page.locator('.ui-versions').locator('xpath=ancestor::div[contains(@class,"ui-body")]').boundingBox()])
       assert.ok(button.y + button.height <= body.y + body.height + 1, `${submode}: the last picture is inside the Mode card`)
+    }
+  })
+})
+
+describe('a picked shape version in a recording', () => {
+  it('replays on both drivers', async (t) => {
+    const { context, page } = await openSolvePage(browser(), '?record=1' + await newBoardSolveLink(browser()))
+    t.after(() => context.close())
+    // The recorder takes a puzzle's calls once an input has reached the page.
+    await clickCell(page, 0)
+    await pickShape(page, 'star')
+    await versionButton(page, 3).click()
+    await clickCell(page, CELL)
+    const { recording } = await downloadRecording(page)
+    assert.deepEqual(recording.steps.filter((step) => step.call === 'choose_version').map((step) => step.args), [['star', 3]])
+    for (const options of [{}, { driver: uiDriver, solve: true }]) {
+      assert.equal((await replay(browser(), recording, options)).report, null)
     }
   })
 })

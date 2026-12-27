@@ -4370,12 +4370,21 @@ class Puzzle {
   // Shape name -> the digit a click places. On the class, so it outlives a new board.
   static chosenVersions = new Map()
 
+  static chosenVersion (shape) {
+    return Puzzle.chosenVersions.get(shape) ?? 1
+  }
+
+  // The shape picker's choice. A call on the puzzle, so the recorder sees it (tool_calls.js).
+  choose_version (shape, digit) {
+    Puzzle.chosenVersions.set(shape, digit)
+  }
+
   mouse_symbol (x, y, num) {
     if (this.mouse_mode === 'down_left') {
       this.cursol = num
       const shape = this.mode[this.mode.qa].symbol[0]
       if (!this.onoff_symbolmode_list[shape]) {
-        this.key_number(String(Puzzle.chosenVersions.get(shape) ?? 1))
+        this.key_number(String(Puzzle.chosenVersion(shape)))
       }
       this.redraw()
     } else if (this.mouse_mode === 'down_right') {

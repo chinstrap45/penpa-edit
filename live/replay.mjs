@@ -144,7 +144,7 @@ function applyStepInPage (step) {
       return
     }
     case 'key':
-      if (!/^key_/.test(step.call) || typeof pu[step.call] !== 'function') throw new Error(`no key call ${step.call}`)
+      if (!/^(key_|choose_version$)/.test(step.call) || typeof pu[step.call] !== 'function') throw new Error(`no key call ${step.call}`)
       pu[step.call](...step.args)
       return
     case 'select':
@@ -600,6 +600,8 @@ function startUiDriver (page, steps, choices) {
       case 'pointer':
         return pointer(step)
       case 'key':
+        // The shape picker's choice is a click on its picture, not a key.
+        if (step.call === 'choose_version') return page.getByRole('button', { name: `Version ${step.args[1]}`, exact: true }).click()
         return page.keyboard.press(await keyFor(step))
       case 'mode':
         return mode(step)
