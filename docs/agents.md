@@ -64,13 +64,9 @@ Third-party dependencies:
 *   `jquery-3.7.0.min.js`: DOM manipulation.
 *   `sweetalert2@11.js`: Modal dialogs.
 *   `spectrum.js`: Color picker.
-*   `select2.full.js`: Advanced dropdowns.
-*   `zlib.js`, `encoding.js`: For data compression/encoding in URLs.
-*   `canvas2svg.js`: For exporting canvas contents to SVG.
-*   `gif.js`, `gif.worker.js`: For generating animated GIFs of puzzle solutions.
+*   `zlib.js`: For data compression in URLs. <!-- caneff: the libraries only Penpa+'s page loaded are deleted (#1076) -->
 *   `md5.min.js`: Cryptography utility.
 *   `purify.min.js`: DOMPurify for XSS sanitization.
-*   `vanillaSelectBox.js`: Dropdown utility.
 *   `CanvasRenderingContext2D.ext.js`: Extensions for standard Canvas context.
 
 ## Coding Style
