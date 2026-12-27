@@ -443,6 +443,42 @@ describe('the Setter page\'s Saved puzzles', () => {
     await settleTo(() => notice(page), 'Could not save this puzzle: the disk is fullDismiss')
   })
 
+  it('keeps saving after one save fails', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const id = await page.evaluate(() => engine.savedPuzzles.currentId())
+    await page.evaluate(() => {
+      const setItem = localforage.setItem
+      localforage.setItem = () => {
+        localforage.setItem = setItem
+        return Promise.reject(new Error('the disk is full'))
+      }
+    })
+    await clickCell(page, 9)
+    await page.keyboard.press('3')
+    await settleTo(() => notice(page), 'Could not save this puzzle: the disk is fullDismiss')
+    await clickCell(page, 10)
+    await page.keyboard.press('4')
+    await settleTo(async () => (await savedDataOf(page, id)).history.pu_q.command_undo.length, 3)
+    await reopen(page, base)
+    assert.deepEqual(await numbersOf(page), { problem: [[7, '1'], [9, '3'], [10, '4']], solution: [] })
+  })
+
+  it('says a delete the storage refuses failed, and offers no Undo', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.evaluate(refuseWritesInPage)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
+    await settleTo(() => notice(page), 'Could not delete this puzzle: the storage is fullDismiss')
+    assert.equal(await page.getByRole('button', { name: /^Undo delete/ }).count(), 0)
+    assert.equal(await rows(page).count(), 1, 'the puzzle is still listed')
+  })
+
   for (const [layout, closeSideCards] of [['at the default layout', false], ['with the Board card widest', true]]) {
     it(`shows the message above the cards ${layout}, where its Dismiss can be clicked (#784)`, async () => {
       await openEditPage(await editLink())

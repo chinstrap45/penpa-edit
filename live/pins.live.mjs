@@ -517,6 +517,23 @@ describe('what a pin remembers', () => {
   })
 })
 
+describe('a pin\'s new style', () => {
+  it('is still the pin\'s after another tool is picked and the page reloaded', async (t) => {
+    const { context, page } = await openSolve(['Line Normal'])
+    t.after(() => context.close())
+    await setTool(page, { mode: 'line', submode: '1' })
+    await page.getByRole('region', { name: 'Mode' }).getByRole('group', { name: 'Style' }).getByRole('button', { name: 'red' }).click()
+    await settleTo(() => page.evaluate(() => window.pinList.list.snapshot().map((pin) => pin.style)), [8])
+    await setTool(page, { mode: 'surface', submode: null })
+    await waitForTool(page, { mode: 'surface', submode: null })
+    await page.reload()
+    await waitForDesk(page)
+    await pinnedCard(page).getByRole('button', { name: /^Z/ }).click()
+    await waitForTool(page, { mode: 'line', submode: '1' })
+    await settleTo(async () => (await currentTool(page)).style, 8)
+  })
+})
+
 describe('the board frame', () => {
   let opened
   before(async () => { opened = await openSolve(['Line Normal']) })

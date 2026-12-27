@@ -196,6 +196,18 @@ describe('the Setter page\'s New grid dialog', () => {
     assert.equal(await picking(), false)
   })
 
+  it('stays on the page and says so when the new grid cannot be saved', async () => {
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.evaluate(() => {
+      localforage.setItem = async () => { throw new DOMException('the storage is full', 'QuotaExceededError') }
+      window.notReloaded = true
+    })
+    await press(page)
+    await createRefused(page)
+    await settleTo(() => dialog(page).getByRole('alert').textContent(), 'The grid was made, but could not be kept in Saved puzzles.')
+    assert.equal(await page.evaluate(() => window.notReloaded), true)
+  })
+
   it('runs the create again after a refusal', async () => {
     const { ran, pressEnter } = await stubbedCreate({ created: false, message: 'No.' })
     await pressEnter()

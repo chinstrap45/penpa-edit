@@ -173,6 +173,22 @@ describe('the Settings file (#845)', () => {
     await context.close()
   })
 
+  it('says why, and does not reload, when the storage refuses an Import', async () => {
+    const { context, page } = await open()
+    await page.evaluate((key) => {
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key) throw new DOMException('the storage is full', 'QuotaExceededError')
+        return setItem.call(this, name, value)
+      }
+      window.notReloaded = true
+    }, SETTINGS_KEY)
+    await importFile(page, JSON.stringify({ file: TAG, version: 1, settings: { theme: 'dark' } }), { reloads: false })
+    await page.locator('wa-dialog[open] .ui-form-problem[role=alert]', { hasText: 'the storage is full' }).waitFor()
+    assert.equal(await page.evaluate(() => window.notReloaded), true)
+    await context.close()
+  })
+
   it('drops a refused file\'s message when Settings is opened again', async () => {
     const { context, page } = await open()
     await importFile(page, '{', { reloads: false })

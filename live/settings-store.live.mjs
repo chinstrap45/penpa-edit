@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { moveCard } from './desk-layout.mjs'
-import { AKARI_SOLVE, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, savedSetting, useBrowser, waitForDesk } from './page.mjs'
+import { AKARI_SOLVE, openSolvePage, PENPA_ORIGIN, SETTINGS_KEY, savedSetting, takePageErrors, useBrowser, waitForDesk } from './page.mjs'
 
 const browser = useBrowser()
 
@@ -75,6 +75,17 @@ const DATA = {
   'chinstrap-solve-coordinates-range-index-v1': '["other"]',
   'chinstrap-solve-progress-v1:other': 'progress',
   'chinstrap-edit-saved-v1:other': 'draft'
+}
+
+// In a page, as an init script: every write of the settings is refused until the tab's first reload.
+function fullOnFirstVisitInPage (key) {
+  if (sessionStorage.getItem('visited') !== null) return
+  addEventListener('pagehide', () => sessionStorage.setItem('visited', '1'))
+  const setItem = Storage.prototype.setItem
+  Storage.prototype.setItem = function (name, value) {
+    if (name === key) throw new DOMException('the storage is full', 'QuotaExceededError')
+    return setItem.call(this, name, value)
+  }
 }
 
 const open = (storage) => openSolvePage(browser(), AKARI_SOLVE, { served: true, look: 'new', storage })
@@ -164,6 +175,34 @@ describe('the settings store (#826)', () => {
     }
     assert.deepEqual((await context.cookies()).map(({ name, value }) => [name, value]), [['secondcolor', '3']])
     assert.deepEqual(errors, [])
+    await context.close()
+  })
+
+  it('keeps each choice when two tabs set settings in turn', async () => {
+    const { context, page: first } = await open({})
+    const second = await context.newPage()
+    await second.goto(first.url())
+    await waitForDesk(second)
+    await first.evaluate(() => engine.setTheme('dark'))
+    await second.evaluate(() => window.boardView.setWanted('coordinates', true))
+    await first.evaluate(() => window.boardView.setWanted('crop', false))
+    const { theme, coordinates, crop } = (await store(first)).settings
+    assert.deepEqual({ theme, coordinates, crop }, { theme: 'dark', coordinates: true, crop: false })
+    await context.close()
+  })
+
+  it('carries the old settings over on the next visit when the storage is full on the first', async () => {
+    const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, {
+      served: true,
+      look: 'new',
+      storage: { 'chinstrap.pinPresets': JSON.stringify(PRESETS) },
+      setup: (context) => context.addInitScript(fullOnFirstVisitInPage, SETTINGS_KEY)
+    })
+    const errors = takePageErrors()
+    assert.ok(errors.length > 0 && errors.every((error) => error.includes('the storage is full')), `the first visit was refused: ${errors}`)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual(await savedSetting(page, 'pinPresets'), PRESETS)
     await context.close()
   })
 
