@@ -50,8 +50,30 @@ export async function listRecordings () {
   return files.filter((f) => f.endsWith(STEPS_SUFFIX)).map((f) => f.slice(0, -STEPS_SUFFIX.length)).sort()
 }
 
-export async function readRecording (id) {
-  return JSON.parse(await readFile(new URL(id + STEPS_SUFFIX, RECORDINGS), 'utf8'))
+export async function readRecording (id, root = RECORDINGS) {
+  return JSON.parse(await readFile(new URL(id + STEPS_SUFFIX, root), 'utf8'))
+}
+
+// An argument that is a whole id picks that recording alone; any other picks every id it starts.
+export function selectIds (ids, args) {
+  return ids.filter((id) => !args.length || args.some((a) => ids.includes(a) ? id === a : id.startsWith(a)))
+}
+
+// Writes a regenerated recording and returns null, or, where its steps differ from the file's and `overwrite` is not set, writes nothing and
+// returns the report: a run must not swap a recording's steps for weaker ones with every test green.
+export async function writeRegenerated (id, recording, { overwrite = false, root = RECORDINGS } = {}) {
+  const before = await readRecording(id, root).catch((e) => {
+    if (e.code !== 'ENOENT') throw e
+    return null
+  })
+  if (before && !overwrite) {
+    const old = before.steps.map((s) => JSON.stringify(s))
+    const now = recording.steps.map((s) => JSON.stringify(s))
+    const at = Array.from({ length: Math.max(old.length, now.length) }, (_, i) => i).find((i) => old[i] !== now[i])
+    if (at !== undefined) return `${id}: the steps differ (${old.length} before, ${now.length} now, first at step ${at + 1}); not written, pass --overwrite to write them`
+  }
+  await writeRecording(id, recording, root)
+  return null
 }
 
 export async function readExpectedFile (id, root = RECORDINGS) {
