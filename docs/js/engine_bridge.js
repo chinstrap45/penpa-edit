@@ -1947,11 +1947,10 @@
     },
 
     // Removes the Penpa+ settings this browser saved, as Penpa+'s "Saved Settings: Clear cookies" does. The open page keeps its values; the next load starts from the defaults.
-    // MVP gap: `clearSettings` reports with Penpa+'s popup, which is left out here.
     clearSavedSettings () {
       boardCanvas()
       requireSetterPage('clearSavedSettings')
-      withFields(window, { infoMsg: () => {} }, () => UserSettings.clearSettings())
+      UserSettings.clearSettings(true)
     },
 
     // The link's Tab set, in the order the link gives it, as tools of `listTools()` without a style. Penpa+ names a mode

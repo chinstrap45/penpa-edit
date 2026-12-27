@@ -449,13 +449,16 @@ const UserSettings = {
     'displaysize'
   ],
 
-  clearSettings: function () {
+  // caneff: `quiet` leaves out the popup; the solve UI says it itself
+  clearSettings: function (quiet) {
     const store = settingsStore.read();
     [...this.can_save, ...this.gridtype_size, 'tab_settings', 'shortcuts_enabled'].forEach(function (setting) {
       delete store.settings[setting]
     })
     settingsStore.write(store)
-    infoMsg(PenpaText.get('clear_settings_message'))
+    if (!quiet) {
+      infoMsg(PenpaText.get('clear_settings_message'))
+    }
   },
 
   _settingsLoaded: false,

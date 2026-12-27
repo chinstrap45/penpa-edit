@@ -114,6 +114,8 @@ describe('the point the last press landed on', () => {
   })
 })
 
+// The functions handed to the engine context reach its globals.
+/* eslint-disable no-undef, camelcase */
 describe('a link that fails to load', () => {
   const failed = (solveUi) => inEngine(loadEngine(), (solveUi) => {
     const seen = []
