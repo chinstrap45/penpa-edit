@@ -406,9 +406,9 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-stylebtn.is-second::after { content: ''; position: absolute; top: -2px; right: -2px; width: calc(8px * var(--ui-text-scale)); height: calc(8px * var(--ui-text-scale)); box-sizing: border-box; border: 1.5px solid oklch(1 0 0); border-radius: 50%; background: oklch(0.2 0 0); box-shadow: 0 0 0 1px oklch(0.2 0 0); }
 .ui-stylebtn.ui-versionbtn { display: flex; flex-direction: column; align-items: center; height: auto; width: calc(36px * var(--ui-text-scale)); padding: 2px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.1; }
 .ui-versionbtn img { display: block; width: 100%; aspect-ratio: 1; }
-.ui-erase { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.ui-erase { display: flex; gap: 4px; margin-top: 6px; }
 .ui-erase[hidden] { display: none; }
-.ui-erase-btn { min-height: calc(24px * var(--ui-text-scale)); padding: 0 8px; font: inherit; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
+.ui-erase-btn { min-width: 0; min-height: calc(24px * var(--ui-text-scale)); padding: 1px 6px; font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: 1.15; border: 1px solid var(--ui-field-edge); border-radius: var(--ui-radius-m); background: oklch(1 0 0); color: oklch(0.2681 0.0120 264.35); cursor: pointer; }
 .ui-erase-btn:hover:not(:disabled) { border-color: oklch(0.7261 0.0905 264.36); }
 .ui-erase-btn:disabled { opacity: .45; cursor: default; }
 .ui-erase-btn:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 2px; }
