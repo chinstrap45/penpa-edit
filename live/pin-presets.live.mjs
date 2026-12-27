@@ -166,9 +166,10 @@ describe('typing in the preset field', () => {
     await choosePreset(page, PATHS)
     await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${PATHS}”.`).waitFor()
     await openList(page)
+    // The top pixel: a line over the list would reach the first row from above.
     const covered = await presetList(page).getByRole('option').first().evaluate((row) => {
-      const { left, top, width, height } = row.getBoundingClientRect()
-      const at = document.elementFromPoint(left + width / 2, top + height / 2)
+      const { left, top, width } = row.getBoundingClientRect()
+      const at = document.elementFromPoint(left + width / 2, top + 1)
       return row.contains(at) ? null : at.className
     })
     assert.equal(covered, null)
