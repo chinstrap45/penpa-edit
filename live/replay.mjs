@@ -287,14 +287,6 @@ function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag }) {
   return keepsPick.find(inside) ?? keepsPick[0] ?? keepsNum.find(inside) ?? keepsNum[0] ?? candidates.find(inside) ?? candidates[0]
 }
 
-// Runs in the page: moves Shape mode's key panel off the board when it floats over `pixel`, as a solver drags it aside
-// (and as the generator does, `live/generate-recordings.mjs`); a click on it never reaches the board. It stays open, so
-// `UserSettings.panel_shown` stays as the engine set it.
-function clearPanelInPage (pixel) {
-  const panel = document.getElementById('float-key')
-  if (panel?.contains(document.elementFromPoint(pixel.x, pixel.y))) panel.style.left = '-10000px'
-}
-
 // Runs in the page: the whole viewport pixel of a point not in use nearest viewport pixel `near`, where a
 // press makes no engine call (`onDown` in main.js) and the move there makes none either (`onMove`). A left press in the
 // Composite tools `cellOnlyTools` picks among cells alone, so only an unused cell serves there.
@@ -525,7 +517,6 @@ function startUiDriver (page, steps, choices) {
   const pixelOf = async ({ x, y, num }) => {
     const point = pointAtSize({ x, y }, await page.evaluate(() => pu.size))
     const pixel = await page.evaluate(pagePixelInPage, { point, recorded: { x, y }, recordedSize: RECORDED_CELL_PX, num, edgeDrag: EDGE_DRAG })
-    await page.evaluate(clearPanelInPage, pixel)
     return pixel
   }
   let mousePixel = null

@@ -4,7 +4,7 @@
 // behaviour, so those four rules are off.
 /* eslint-disable camelcase, eqeqeq, no-redeclare, no-var */
 /* global Conflicts, HEADER_TEXT, STAR_DOTS_DISABLED, STAR_DOTS_LOW, SUDOKU_CENTRE_AUTO, SUDOKU_CENTRE_SMALL,
-   infoMsg, isAltKeyHeld, isShiftKeyHeld, panel_pu, penpa_modes_map */
+   infoMsg, isAltKeyHeld, isShiftKeyHeld, penpa_modes_map */
 
 // eslint-disable-next-line no-unused-vars -- a global of the page
 const MAX_EXPORT_LENGTH = 7360
@@ -135,8 +135,8 @@ class Puzzle {
 
   // caneff: what a page supplies the engine (#1002, #924): `connect(puzzle)` gives a new puzzle its `canvas`, `ctx` and `obj`, sets
   // the settings' fields on it and listens for its copy, cut and paste; `handSettings(puzzle)` sets the fields again on a puzzle
-  // that is put back, and the settings code keeps the open puzzle's up to date; `newCanvas()`; `showPanel(shown)`;
-  // `pickColour(colour)` and `pickedColour()`, the colour a new shape takes.
+  // that is put back, and the settings code keeps the open puzzle's up to date; `newCanvas()`; `pickColour(colour)` and
+  // `pickedColour()`, the colour a new shape takes.
   static host = null
 
   constructor (gridtype) {
@@ -186,7 +186,6 @@ class Puzzle {
     this.rect_surface_draw = false
     this.select_remove = false
     this.surface_remove = false
-    this.panelflag = false
     this.corner_table = [] // Table for quick lookup for cage drawing. First coordinate is cell, second is vertex
     this.types = [[0], [1], [2, 3, 4], [6], [5]] // In order: cells, vertices, edges, corners, compass
     this.custom_colors = {}
@@ -1363,18 +1362,6 @@ class Puzzle {
     this.drop_stale_selection()
     this.mode[this.mode.qa].edit_mode = mode
     this.submode_check(mode, this.mode[this.mode.qa][mode][0], true) // one redraw, at the end
-    if (mode === 'symbol' && !this.panelflag) {
-      // Show the panel on the first time landing and then respect user's choice
-      Puzzle.host.showPanel(true)
-      this.panelflag = true
-    } else if ((mode === 'number' || mode === 'symbol' || mode === 'sudoku') &&
-            ((this.ondown_key === 'touchstart') || (loadtype === 'url' && window.ondown_key === 'touchstart'))) {
-      // Automatically show panel while in number or shape or sudoku mode on the Mobile/Ipad device
-      Puzzle.host.showPanel(true)
-    } else if (this.ondown_key === 'touchstart') {
-      // Turn off panel while switching to other modes on Mobile/Ipad
-      Puzzle.host.showPanel(false)
-    }
     const submode = this.mode[this.mode.qa][mode][0]
     const style = this.mode[this.mode.qa][mode][1]
     this.stylemode_check(mode, style)
@@ -1454,7 +1441,6 @@ class Puzzle {
     const name = 'st_' + styleSet + style
     if (TOOL_TABLE.styles[styleSet]?.some(([value]) => value === Number(style))) {
       this.mode[this.mode.qa][this.mode[this.mode.qa].edit_mode][1] = parseInt(style, 10)
-      panel_pu.draw_panel() // Panel update
     }
     this.set_custom_color(name)
   }
@@ -1474,7 +1460,6 @@ class Puzzle {
       const cc = this.custom_colors[this.colour_key('symbol', mode)] || CustomColor.default_symbol_color(mode)
       Puzzle.host.pickColour(cc)
     }
-    panel_pu.draw_panel()
     if (!skipredraw) { this.redraw() }
   }
 
@@ -4713,7 +4698,7 @@ class Puzzle {
     if (this.mouse_mode === 'down_left') {
       this.cursol = num
       const shape = this.mode[this.mode.qa].symbol[0]
-      if (this.panel_shown && !this.onoff_symbolmode_list[shape]) {
+      if (!this.onoff_symbolmode_list[shape]) {
         this.key_number(String(Puzzle.chosenVersions.get(shape) ?? 1))
       }
       this.redraw()
@@ -7829,7 +7814,6 @@ class Puzzle {
           console.error(err)
         }
       }
-      panel_pu.draw_panel()
       PatchRedraw.paint(this, svgcall) // caneff: a large board repaints only what changed (#987)
     } catch (err) { // don't crash the UI
       console.error(err)
@@ -8072,9 +8056,6 @@ class Puzzle {
     /* cursol */
     if (((edit_mode === 'number' && !this.number_multi_enabled()) || edit_mode === 'symbol') && this.point[this.cursol]) {
       set_line_style(this.ctx, 99)
-      if (edit_mode === 'symbol' && this.panel_shown && !pu.onoff_symbolmode_list[pu.mode[this.mode.qa].symbol[0]]) {
-        this.ctx.strokeStyle = Color.BLUE_DARK_VERY
-      }
       this.ctx.fillStyle = Color.TRANSPARENTBLACK
       const submode = this.mode[this.mode.qa][edit_mode][0]
       if (edit_mode === 'number' && (submode === '3' || submode === '9')) {
@@ -8761,8 +8742,6 @@ class Puzzle {
     const [submode, style] = this.mode[this.mode.qa][mode]
     const name = this.colour_key(mode, submode, style)
     if (color === null) { delete this.custom_colors[name] } else { this.custom_colors[name] = color }
-
-    panel_pu.draw_panel()
   }
 
   get_surface_color (c) {

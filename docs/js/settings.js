@@ -400,17 +400,6 @@ const UserSettings = {
     return this._warn_long_links
   },
 
-  _panel_shown: false,
-  set panel_shown (newValue) {
-    if (newValue === undefined) { newValue = false }
-    this._panel_shown = newValue
-
-    pu.redraw()
-  },
-  get panel_shown () {
-    return this._panel_shown
-  },
-
   _quick_panel_btn: true,
   set quick_panel_button (newValue) {
     if (newValue === undefined) { newValue = false }
@@ -524,7 +513,6 @@ const ENGINE_SETTINGS = Object.freeze({
   _displaysize: 'displaysize',
   _draw_edges: 'draw_edges',
   _ignore_line_style: 'ignore_line_style',
-  _panel_shown: 'panel_shown',
   _secondcolor: 'secondcolor',
   _shortcuts_enabled: 'shortcuts_enabled',
   _shorten_links: 'shorten_links',
@@ -606,7 +594,6 @@ const puzzleHost = {
     document.addEventListener('paste', (e) => puzzle.paste_handler(e))
   },
   newCanvas: () => document.createElement('canvas'),
-  showPanel: (shown) => { UserSettings.panel_shown = shown },
   pickColour: (colour) => pickColour(colour),
   pickedColour: () => colourPicked
 }

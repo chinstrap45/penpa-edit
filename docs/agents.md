@@ -51,7 +51,7 @@ The core logic resides here.
     *   `class_square.js`: Implements the `Puzzle_square` class, handling point creation, drawing, and constraints specific to square grids.
     *   `class_hex.js`: Implements hexagonal grids.
     *   `class_tri.js`: Implements triangular grids.
-    *   `class_pyramid.js`, `class_uniform.js`, `class_panel.js`: other grid topologies.
+    *   `class_pyramid.js`, `class_uniform.js`: other grid topologies. <!-- caneff: the key panel is deleted (#1072) -->
 
 *   **Features:**
     *   `puzzlink.js`: Logic for parsing and generating puzzlink/penpa URLs (serialization/deserialization).

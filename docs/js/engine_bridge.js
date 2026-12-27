@@ -43,16 +43,12 @@
   const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
   const HAIRLINE_COLOUR = 'oklch(1 0 0)'
   const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
-  // MVP gap: draw_selection and draw_cursol stroke every outline on `pu.ctx`, in red except draw_cursol's dark blue for a Shape
-  // with the panel shown, which keeps its stroke.
+  // MVP gap: draw_selection and draw_cursol stroke every outline on `pu.ctx`, in red.
   for (const name of ['draw_selection', 'draw_cursol']) {
     const penpaDraw = Puzzle.prototype[name]
     Puzzle.prototype[name] = function () {
       const penpaStroke = this.ctx.stroke
       function strokeSelection (...path) {
-        if (this.strokeStyle === Color.BLUE_DARK_VERY) {
-          return penpaStroke.apply(this, path)
-        }
         for (const pass of [
           { strokeStyle: HAIRLINE_COLOUR, lineWidth: this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH },
           { strokeStyle: SELECTION_COLOUR }
@@ -196,7 +192,7 @@
 
   // ---- Line widths: Penpa+'s `set_line_style` gives most styles a fixed pixel width, right at its normal 38 px a cell and
   // hair-thin on a zoomed board, so on the board's own context the width grows with the cell past that size (the bridge's
-  // swatch reads and Penpa+'s panel draw at sizes of their own). The grid and the outer frame grow half as much, so a zoomed
+  // swatch reads draw at sizes of their own). The grid and the outer frame grow half as much, so a zoomed
   // board's solving marks stand out from them (Chris, 2026-11-18).
   const PENPA_NORMAL_CELL_SIZE = 38
   // The styles whose width set_line_style already takes from `pu.size`: 13 (bold dash) and 17 (a wall's bold dash).
@@ -664,29 +660,6 @@
       lastPress.id = translate(lastPress.id)
     }
     return penpaTranslate.apply(this, arguments)
-  }
-
-  // MVP gap: Penpa+'s first landing on Shape mode switches `UserSettings.panel_shown` on, and the solve page has no control
-  // for it, so that landing is marked as made: switching the setting on draws the board. A touch press's tool switch
-  // changes the setting too, so picking a tool restores it as it was.
-  const penpaModeSet = Puzzle.prototype.mode_set
-  Puzzle.prototype.mode_set = function () {
-    this.panelflag = true
-    const panelShown = UserSettings.panel_shown
-    try {
-      return penpaModeSet.apply(this, arguments)
-    } finally {
-      if (UserSettings.panel_shown !== panelShown) {
-        UserSettings.panel_shown = panelShown
-      }
-    }
-  }
-
-  // MVP gap: Penpa+'s left click with a Shape tool places the chosen version only while `panel_shown` is on, and otherwise
-  // just moves the cursor. The raw field is set, not the setter, so no panel or toggle on the page changes.
-  const penpaMouseSymbol = Puzzle.prototype.mouse_symbol
-  Puzzle.prototype.mouse_symbol = function () {
-    return withFields(UserSettings, { _panel_shown: true }, () => penpaMouseSymbol.apply(this, arguments))
   }
 
   // ---- A Shape's versions, each drawn by the engine's own symbol drawing.
