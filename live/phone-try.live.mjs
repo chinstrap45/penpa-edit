@@ -84,11 +84,20 @@ describe('a trial and the board\'s size', () => {
     await tapTry(page)
     assert.equal(await strip(page).isVisible(), true)
     const before = await boardNow(page)
-    await page.evaluate(() => { localforage.setItem = () => Promise.reject(new DOMException('stubbed', 'QuotaExceededError')) })
+    await page.evaluate(() => {
+      localforage.setItem = () => Promise.reject(new DOMException('stubbed', 'QuotaExceededError'))
+      // Read as the note comes: the clock's next second would draw the strip anew anyway.
+      new MutationObserver((_, watcher) => {
+        if (document.querySelector('.ph-note')) {
+          watcher.disconnect()
+          window.stripWithNote = document.querySelector('.ph-trial').checkVisibility()
+        }
+      }).observe(document.querySelector('.ph-keys'), { childList: true })
+    })
     await tapCell(page, 0, 0)
     await page.getByRole('alert').getByText('Your progress is not being saved in this browser.').waitFor()
-    await settleTo(() => isInBar(page), true)
-    assert.equal(await strip(page).isVisible(), false)
+    assert.equal(await page.evaluate(() => window.stripWithNote), false)
+    assert.equal(await isInBar(page), true)
     assert.deepEqual(await boardNow(page), before)
   })
 })
@@ -187,17 +196,17 @@ describe('Keep and Discard', () => {
   }
 })
 
-it('fits the strip of a second trial on a phone 360 px wide', async (t) => {
+it('fits the strip of a second trial on a phone 320 px wide', async (t) => {
   const page = await open(t, STRIP_BOARD)
-  await page.setViewportSize({ width: 360, height: 768 })
-  await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().width), 360)
+  await page.setViewportSize({ width: 320, height: 768 })
+  await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().width), 320)
   await tapTry(page)
   await tapTry(page)
   const { width, texts } = await strip(page).evaluate((node) => ({
     width: node.scrollWidth,
     texts: [...node.children].map((child) => child.textContent)
   }))
-  assert.equal(width, 360)
+  assert.equal(width, 320)
   assert.deepEqual(texts, ['Trial 2', 'Keep', 'Discard', 'Keep all', 'Discard all'])
 })
 
