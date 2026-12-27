@@ -4,6 +4,9 @@
 // The snake_case names are the ones upstream's scripts call and define, so they stay.
 /* eslint-disable camelcase */
 
+// The sizes decode_puzzlink draws a sudoku at.
+const SUDOKU_SIDES = ['4', '6', '9']
+
 // Returns whether the import replaced the board. A failure shows an error and leaves the Load URL dialog open.
 // eslint-disable-next-line no-unused-vars -- called from other scripts
 function import_puzzlink (url) {
@@ -12,6 +15,12 @@ function import_puzzlink (url) {
   const source = previous.share_info.source
   try {
     puzzlink_check_size(url)
+    const [genre, columns, rows] = puzzlinkHeader(url)
+    // decode_puzzlink says the same of these sizes, but only once it has put a blank board in place of the open one
+    if (genre === 'sudoku' && !(columns === rows && SUDOKU_SIDES.includes(columns))) {
+      errorMsg(PenpaText.get('sudoku_size_unsupported', `${columns}x${rows}`))
+      return false
+    }
     decode_puzzlink(url)
     if (pu !== previous) {
       return true

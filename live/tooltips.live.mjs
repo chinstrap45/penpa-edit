@@ -171,6 +171,16 @@ describe('the solve page\'s tooltips', () => {
     await settleTo(() => page.locator('wa-tooltip[open]').count(), 1)
   })
 
+  it('leaves a click to what it lies over', async (t) => {
+    const page = await open(t)
+    const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))
+    const under = await tooltip.evaluate((host) => {
+      const { x, y, width, height } = host.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
+      return document.elementFromPoint(x + width / 2, y + height / 2).localName
+    })
+    assert.notEqual(under, 'wa-tooltip')
+  })
+
   it('says what Try does', async (t) => {
     const page = await open(t)
     const tooltip = await hoverTooltip(page, controlButton(page, 'Try'))

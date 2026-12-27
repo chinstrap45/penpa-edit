@@ -295,6 +295,17 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
     assert.match(await bare.error.textContent(), /^That is not a puzzle link/)
   })
 
+  it('leaves the focus in the box a solver goes back to after a refused link', async (t) => {
+    const bare = await openBare()
+    t.after(() => bare.context.close())
+    await pasteAndOpen(bare, 'https://puzz.link/p?nurikabe')
+    await bare.error.waitFor()
+    await bare.box.focus()
+    // A "nothing happened" check: a SweetAlert popup gives the focus back 100 ms after it closes.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    assert.equal(await bare.box.evaluate((node) => node.getRootNode().activeElement === node), true)
+  })
+
   it('offers no link to open when the pasted address is not http or https', async (t) => {
     const bare = await openBare()
     t.after(() => bare.context.close())
@@ -306,6 +317,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
 
   for (const [why, link, reason] of [
     ['a genre puzzlink.js cannot read', 'https://puzz.link/p?nosuchgenre/5/5/x', /nosuchgenre/],
+    ['a sudoku of a size Penpa+ does not draw', 'https://puzz.link/p?sudoku/5/5/', /5x5/],
     ['a grid over the size limit', 'https://puzz.link/p?nurikabe/101/5/', /100/],
     ['a link cut off before its size', 'https://puzz.link/p?nurikabe', /could not be imported/],
     ['a link in angle brackets', '<https://puzz.link/p?nosuchgenre/5/5/x>', /nosuchgenre/]
