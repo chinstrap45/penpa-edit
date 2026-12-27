@@ -108,7 +108,8 @@ export const EDIT_EDITS = [
 
 // The parts of docs/ui/ that hold no desktop layout, then the phone page's own.
 const PHONE_UI_SCRIPTS = [
-  'ui-kit', 'tool-guide', 'style-pictures', 'pin-list', 'preset-list', 'board-coordinates', 'board-view', 'board-touch', 'rules-card', 'phone-sheet', 'keypad', 'mode-column', 'preset-sheet', 'tools-page', 'phone'
+  'ui-kit', 'tool-guide', 'style-pictures', 'pin-list', 'preset-list', 'board-coordinates', 'board-view', 'board-touch', 'rules-card', 'phone-sheet',
+  'vibration', 'cell-picking', 'keypad', 'mode-column', 'preset-sheet', 'tools-page', 'trial', 'phone-try', 'phone-solved', 'phone'
 ]
 
 export const PHONE_EDITS = [

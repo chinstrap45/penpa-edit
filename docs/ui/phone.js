@@ -10,7 +10,7 @@
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, phoneSheet } = window
+  const { boardTouch, boardView, cellPicking, phoneSheet, phoneSolved, phoneTry, vibration } = window
 
   const BOARD_MARGIN_PX = 6
   const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
@@ -39,44 +39,54 @@
     }
   }
 
-  function themeRow () {
-    const choices = THEMES.map(([value, name]) => {
-      const input = el('input', { type: 'radio', name: 'theme', value })
-      input.checked = value === engine.getThemeChoice()
-      input.addEventListener('change', () => {
-        engine.setTheme(value)
-        document.documentElement.classList.toggle('boot-dark', engine.getShownTheme() === 'dark')
-      })
+  function choiceRow (label, choices, chosen, choose) {
+    const inputs = choices.map(([value, name]) => {
+      const input = el('input', { type: 'radio', name: label, value })
+      input.checked = value === chosen
+      input.addEventListener('change', () => choose(value))
       return el('label', { class: 'ph-choice' }, [input, name])
     })
-    return el('fieldset', { class: 'ph-row', 'aria-label': 'Theme' }, [el('span', { class: 'ph-row-name' }, ['Theme']), el('div', { class: 'ph-choices' }, choices)])
+    return el('fieldset', { class: 'ph-row', 'aria-label': label }, [el('span', { class: 'ph-row-name' }, [label]), el('div', { class: 'ph-choices' }, inputs)])
+  }
+
+  function pickTheme (theme) {
+    engine.setTheme(theme)
+    document.documentElement.classList.toggle('boot-dark', engine.getShownTheme() === 'dark')
   }
 
   function openMenu () {
     const rules = el('button', { type: 'button', class: 'ph-row' }, ['Rules'])
     rules.addEventListener('click', openRules)
-    phoneSheet.open('Menu', [rules, themeRow()])
+    phoneSheet.open('Menu', [
+      rules,
+      choiceRow('Theme', THEMES, engine.getThemeChoice(), pickTheme),
+      ...(vibration.isOffered ? [choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : [])
+    ])
   }
 
+  let tryPlace = null
   const isOnTools = () => part('page').classList.contains('is-on-tools')
+  // A change of the board would then go unseen.
+  const isBoardHidden = () => isOnTools() || engine.getTimer().covered
 
   function renderBar () {
     const { canUndo, canRedo } = engine.getState()
-    // A change of a hidden board would go unseen.
-    const isBoardHidden = isOnTools()
-    place('undo').disabled = !canUndo || isBoardHidden
-    place('redo').disabled = !canRedo || isBoardHidden
+    place('undo').disabled = !canUndo || isBoardHidden()
+    place('redo').disabled = !canRedo || isBoardHidden()
   }
 
   function sayNotSaved (what) {
     if (part('note') === null) {
       part('keys').prepend(el('p', { class: 'ph-note', role: 'alert' }, [`${what} being saved in this browser. Keep the page open until you finish.`]))
+      // The note takes room the strip of a Try may have.
+      tryPlace?.render()
     }
   }
 
   function mountTools (tools, pins) {
     const spot = place('tools')
-    const toolsFace = spot.innerHTML
+    const faces = { tools: spot.innerHTML, board: BOARD_FACE, done: cellPicking.DONE_FACE }
+    let shown = 'tools'
     const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
       engine.setTool({ mode, submode })
       showBoard()
@@ -86,8 +96,17 @@
 
     function show (isTools) {
       part('page').classList.toggle('is-on-tools', isTools)
-      spot.innerHTML = isTools ? BOARD_FACE : toolsFace
+      renderSpot()
       renderBar()
+      tryPlace.render()
+    }
+
+    function renderSpot () {
+      const face = engine.isPicking() ? 'done' : isOnTools() ? 'board' : 'tools'
+      if (face !== shown) {
+        shown = face
+        spot.innerHTML = faces[face]
+      }
     }
 
     function showBoard () {
@@ -107,7 +126,16 @@
     }
 
     part('bar').before(page.node)
-    spot.addEventListener('click', () => (isOnTools() ? showBoard() : showTools()))
+    spot.addEventListener('click', () => {
+      if (engine.isPicking()) {
+        engine.stopPicking()
+      } else if (isOnTools()) {
+        showBoard()
+      } else {
+        showTools()
+      }
+    })
+    engine.on('change', renderSpot)
     spot.disabled = false
   }
 
@@ -138,7 +166,7 @@
         moveTo(now)
         showFit()
       }
-    })
+    }, () => vibration.tick('hold'))
   }
 
   function build () {
@@ -154,6 +182,8 @@
     mountTouch(board)
     const tools = engine.listTools()
     const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+    tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
+    phoneSolved.mount(place('try'))
     mountKeys(tools, pins)
     mountTools(tools, pins)
     place('undo').addEventListener('click', () => engine.undo())
@@ -161,10 +191,13 @@
     place('menu').addEventListener('click', openMenu)
     place('menu').disabled = false
     engine.on('change', renderBar)
+    engine.on('timer', renderBar)
     renderBar()
+    cellPicking.mount(part('keys'))
+    vibration.watchTaps(board)
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
     // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey(() => phoneSheet.isOpen() || isOnTools() ? 'browser' : undefined)
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() ? 'browser' : cellPicking.onKey(e))
     openRulesOnce()
   }
 

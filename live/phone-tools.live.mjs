@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
-import { addContrastHelpers, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { boardLink, key, mode, modeNames, MODES, openPhone, openWithPins, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
+import { boardLink, centreOfCell, key, mode, modeNames, MODES, openModes, openPhone, place, sheet, sheetCount, tapCell, touchOf } from './phone-page.mjs'
 import { choosePreset, pinLabels, readPresets } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -24,7 +24,7 @@ const found = (page) => toolsPage(page).getByRole('region', { name: 'Found' }).g
 const toolNow = (page) => page.evaluate(() => { const { mode, submode } = engine.getTool(); return `${mode}/${submode ?? ''}` })
 
 async function openTools (t, names, options) {
-  const page = await openWithPins(t, browser(), names, options)
+  const page = await openModes(t, browser(), names, options)
   await place(page, 'Tools').tap()
   await toolsPage(page).waitFor()
   return page
@@ -41,7 +41,7 @@ async function openDesktop (page) {
 
 describe('the bar on the Tools page', () => {
   it('keeps its five places, reads Board, dims Undo, Redo and Try, and Board goes back', async (t) => {
-    const page = await openWithPins(t, browser(), ['Shade cells', 'Digits'])
+    const page = await openModes(t, browser(), ['Shade cells', 'Digits'])
     await tapCell(page, 0, 0)
     await tapCell(page, 1, 1)
     await place(page, 'Undo').tap()
@@ -71,6 +71,40 @@ describe('the bar on the Tools page', () => {
     await page.keyboard.press('Escape')
     await settleTo(() => toolsPage(page).isVisible(), false)
     await place(page, 'Tools').waitFor()
+  })
+
+  it('is not what Done opens while cells are picked, and Tools is back after it', async (t) => {
+    const page = await openModes(t, browser(), ['Digits'])
+    const touch = await touchOf(page)
+    await touch('touchStart', await centreOfCell(page, 1, 1))
+    await place(page, 'Done').waitFor()
+    await touch('touchEnd')
+    await place(page, 'Done').tap()
+    await settleTo(() => page.evaluate(() => engine.isPicking()), false)
+    assert.equal(await toolsPage(page).isVisible(), false)
+    await settleTo(() => place(page, 'Tools').isEnabled(), true)
+    // Opened in the frame that ends picking, before the bar is drawn again.
+    assert.equal(await page.evaluate((at) => {
+      const didStart = engine.startPicking(at)
+      engine.stopPicking()
+      document.querySelector('.ph-bar [data-place="tools"]').click()
+      return didStart
+    }, await centreOfCell(page, 2, 2)), true)
+    await afterChange(page)
+    await place(page, 'Board').tap()
+    await place(page, 'Tools').waitFor()
+  })
+
+  it('hides a Try and its buttons, which are there again on the board', async (t) => {
+    const page = await openModes(t, browser(), ['Shade cells'])
+    await tapCell(page, 0, 0)
+    await place(page, 'Try').tap()
+    const keep = page.getByRole('group', { name: 'Trial' }).getByRole('button', { name: 'Keep', exact: true })
+    await keep.waitFor()
+    await place(page, 'Tools').tap()
+    assert.deepEqual([await keep.isVisible(), await place(page, 'Try').isDisabled(), await place(page, 'Undo').isDisabled()], [false, true, true])
+    await place(page, 'Board').tap()
+    await settleTo(async () => [await keep.isEnabled(), await place(page, 'Try').isEnabled(), await place(page, 'Undo').isEnabled()], [true, true, true])
   })
 
   it('leaves nothing for Back to close once the board is back', async (t) => {
@@ -183,7 +217,7 @@ describe('the search', () => {
   })
 
   it('writes nothing on the board, and a tool found is chosen by a tap', async (t) => {
-    const page = await openWithPins(t, browser(), ['Digits'])
+    const page = await openModes(t, browser(), ['Digits'])
     await tapCell(page, 0, 0)
     await place(page, 'Tools').tap()
     await search(page).tap()

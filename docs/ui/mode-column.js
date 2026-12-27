@@ -11,9 +11,7 @@
 
   const PLACES = 8
   const PLACES_IN_ONE_COLUMN = 4
-  const HOLD_MS = 400
-  // A finger that has moved further is no longer holding.
-  const HOLD_SLACK_PX = 8
+  const { HOLD_MS, DRAG_START_PX } = window.boardTouch
   const ARROW = '<svg class="ph-arrow" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>'
 
   function createModeColumn (tools, pins, keypad) {
@@ -61,12 +59,13 @@
           start = e
           timer = setTimeout(() => {
             isHeld = true
+            window.vibration.tick('hold')
             act()
           }, HOLD_MS)
         }
       })
       button.addEventListener('pointermove', (e) => {
-        if (start && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > HOLD_SLACK_PX) {
+        if (start && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > DRAG_START_PX) {
           stop()
         }
       })
