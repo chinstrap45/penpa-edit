@@ -162,12 +162,15 @@ describe('erasing on the Setter page', () => {
       await eraseLine(page, 20)
       await page.evaluate(() => engine.setLayer('solution'))
       // A line erased while the Solution layer is up is the Problem layer's all the same, so the Solution layer takes none.
+      await setTool(page, { mode: 'lineE', submode: '5' })
       await eraseLine(page, 26)
+      assert.equal((await marks(page, 'pu_q')).erased, 2)
       assert.equal(await page.evaluate(() => engine.canErase('layer')), false)
       await page.evaluate(() => engine.setLayer('problem'))
       await setTool(page, { mode: 'surface' })
       await click(page, 14)
       await page.evaluate(() => engine.setLayer('solution'))
+      await setTool(page, { mode: 'surface' })
       await click(page, 15)
 
       await controlButton(page, 'Grid').click()
