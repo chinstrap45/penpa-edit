@@ -4,7 +4,7 @@
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
   const { createPinList, createWheel, pinPaint, DARK_LETTER } = window.pinList
-  const { el, floatingNotice, iconButton, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
+  const { el, floatingNotice, iconButton, noticeStack, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
 
   const STORAGE_PREFIX = 'chinstrap.pins:'
   // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
@@ -68,8 +68,6 @@
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
 
-    const notice = floatingNotice()
-    root.append(notice.node)
     let failureTold = false
 
     function save () {
@@ -85,6 +83,8 @@
         unsaved = true
         if (!failureTold) {
           failureTold = true
+          const notice = floatingNotice()
+          noticeStack(root).append(notice.node)
           notice.show('Your pins cannot be saved: this browser\'s storage is full or blocked. They work until you close this page.')
         }
       }

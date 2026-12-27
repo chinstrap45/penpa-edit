@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { DIALOG, askToLoseUnsaved, dialog: closeDialog, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
+  const { DIALOG, askToLoseUnsaved, noticeStack, dialog: closeDialog, dialogAsked, el, floatingNotice, onDeskReady, puzzleRow, undoBar } = window.uiKit
 
   onDeskReady(({ root }) => {
     const saved = engine.savedPuzzles
@@ -52,7 +52,8 @@
     // A closed list is not redrawn: the open puzzle is kept after each change, and each redraw reads every thumbnail.
     saved.onChange(() => { if (dialog.open) render() })
     saved.onNotice(notice.show)
-    root.append(dialog, notice.node)
+    root.append(dialog)
+    noticeStack(root).append(notice.node)
     if (dialogAsked === DIALOG.savedPuzzles) {
       render()
       dialog.open = true

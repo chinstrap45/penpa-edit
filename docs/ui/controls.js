@@ -2,7 +2,7 @@
 (function () {
   'use strict'
 
-  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, showPressed } = window.uiKit
+  const { BOX_SLACK_PX, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, actionMenu, addTooltip, confirmDialog, copyLink, el, iconButton, onDeskReady, setDark, textButton, copyByHand, floatingNotice, noticeStack, showPressed } = window.uiKit
   const { createTrial } = window.trial
 
   const UNDO_KEY = 'Ctrl+Z'
@@ -409,11 +409,13 @@
     const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
     // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
-    // Its own notice, so a failed save's does not take its place.
-    const readNotice = floatingNotice()
-    root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [readNotice.node, saveNotice.node, copyNotice]))
+    root.append(restartDialog, notSavedDialog, solvedDialog)
+    noticeStack(root).append(saveNotice.node, copyNotice)
     const toldSaveFailures = new Set()
+    // Its own notice, so a failed save's does not take its place.
     if (engine.progressUnread) {
+      const readNotice = floatingNotice()
+      noticeStack(root).prepend(readNotice.node)
       readNotice.show('The progress saved for this puzzle could not be read, so it opened without it.')
     }
     engine.on('saveFailed', (error) => {
