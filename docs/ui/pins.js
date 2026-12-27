@@ -3,15 +3,9 @@
   'use strict'
 
   const { chipLabel, nameParts, chipTooltip, toolKey, findTool, toolCall } = window.toolGuide
-  const { createPinList, createWheel, pinPaint, DARK_LETTER } = window.pinList
-  const { el, iconButton, onDeskReady, readStored, toolNameNodes, clamp } = window.uiKit
+  const { openPins, createWheel, pinPaint, DARK_LETTER } = window.pinList
+  const { el, iconButton, onDeskReady, toolNameNodes, clamp } = window.uiKit
 
-  const STORAGE_PREFIX = 'chinstrap.pins:'
-  // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
-  // read of a puzzle's pins never finds it.
-  const LAST_KEY = 'chinstrap.pins-last'
-  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
-  const SETTER_KEY = STORAGE_PREFIX + 'setter'
   const SHORTCUT_SLOT_BY_CODE = { KeyZ: 0, KeyX: 1, KeyC: 2, KeyV: 3, KeyB: 4, KeyN: 5 }
   const SHORTCUT_LABELS = Object.keys(SHORTCUT_SLOT_BY_CODE).map((code) => code.slice('Key'.length))
   const STEP_KEYS = ['Tab', 'Enter']
@@ -51,32 +45,15 @@
 
   onDeskReady(({ cards, fit, relayout }) => {
     const tools = engine.listTools()
-    const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
     const toolOf = (pin) => findTool(tools, pin)
 
-    const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
-    const readPins = (key) => readStored(key, isSavedState, null, 'pins')
-    // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
-    const savedState = () => readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
-
-    const list = createPinList({ tools, saved: savedState(), seed: () => engine.tabSet() })
-    window.pinList.list = list
+    const list = openPins()
     let offerUndo = null
 
     const paintOf = (pin) => pinPaint(list.colourNumber(pin))
 
-    function save () {
-      const state = JSON.stringify(list.state())
-      localStorage.setItem(storageKey, state)
-      if (!engine.isSetterPage) {
-        localStorage.setItem(LAST_KEY, state)
-      }
-    }
-    save()
-
     // Registered first, so a listener another file adds finds the strip drawn.
     list.onChange(() => {
-      save()
       render()
       // A narrow desk's column keeps the width its pins' names need.
       relayout()
@@ -464,7 +441,6 @@
         setPinTool(pin)
       } else if (pin.style !== current.style) {
         list.setStyle(current, current.style)
-        save()
       }
     }
 

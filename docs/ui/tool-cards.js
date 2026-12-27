@@ -5,7 +5,7 @@
   const MULTICOLOR_MODE = 'multicolor'
   const SWATCHES_IN_TWO_ROWS = 12
   const TWO_ROWS = 2
-  const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel, nameParts } = window.toolGuide
+  const { NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, mouseRows, toolKey, findTool, chipLabel, nameParts, optionGroups } = window.toolGuide
   const { el, luminance, onDeskReady, toolNameNodes } = window.uiKit
 
   const MOUSE_BODY_SLACK_PX = 2
@@ -173,9 +173,6 @@
   }
 
   const ORIENTATION_TURN = { R: 0, UR: -45, U: -90, UL: -135, L: 180, DL: 135, D: 90, DR: 45 }
-  const ORIENTATION_NAMES = {
-    R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
-  }
 
   // What the Mode card's erase button says goes; no entry for a tool with no marks of its own.
   const ERASED_BY_MODE = {
@@ -337,14 +334,13 @@
       return button
     }
 
-    function styleGroup (tool, style, secondStyle) {
+    function styleGroup (tool, { heading, isColour, entries }, { style, secondStyle }) {
       const group = el('div', { role: 'group', 'aria-label': 'Style', class: 'ui-styles' })
-      if (tool.styles.length === SWATCHES_IN_TWO_ROWS) {
+      if (entries.length === SWATCHES_IN_TWO_ROWS) {
         group.classList.add('is-grid')
         group.style.setProperty('--ui-swatch-columns', String(SWATCHES_IN_TWO_ROWS / TWO_ROWS))
       }
-      const colourTool = tool.mode === 'surface' || tool.mode === MULTICOLOR_MODE
-      tool.styles.forEach((s) => {
+      entries.forEach((s) => {
         const second = tool.mode === 'surface' && s.style === secondStyle
         const name = second ? `${s.name}, right-click colour` : s.name
         const button = pressButton({ class: second ? 'ui-stylebtn is-second' : 'ui-stylebtn', pressed: s.style === style, 'aria-label': name, title: name }, () => {
@@ -354,7 +350,7 @@
             engine.setTool({ mode: tool.mode, submode: tool.submode, style: s.style })
           }
         })
-        button.innerHTML = styleSample(s.name, s.swatch, s.sample, colourTool ? s.key : null)
+        button.innerHTML = styleSample(s.name, s.swatch, s.sample, isColour ? s.key : null)
         if (tool.mode === 'surface') {
           button.addEventListener('contextmenu', (e) => {
             e.preventDefault()
@@ -364,13 +360,12 @@
         }
         group.append(button)
       })
-      return [el('div', { class: 'ui-sub' }, [colourTool ? 'Colour' : 'Style']), group]
+      return [el('div', { class: 'ui-sub' }, [heading]), group]
     }
 
-    function versionGroup (tool, versions, chosen) {
-      const noun = tool.onOff ? 'Part' : 'Version'
-      const group = el('div', { role: 'group', 'aria-label': `${noun}s`, class: 'ui-styles ui-versions' })
-      versions.forEach(({ digit, picture, faint }) => {
+    function versionGroup (tool, { heading, noun, entries }, { version }) {
+      const group = el('div', { role: 'group', 'aria-label': heading, class: 'ui-styles ui-versions' })
+      entries.forEach(({ digit, picture, faint }) => {
         const name = `${noun} ${digit}`
         const button = el('button', {
           type: 'button',
@@ -378,7 +373,7 @@
           'aria-label': name,
           title: name,
           // A part's button acts on the cell at the cursor, so it has no pressed state.
-          ...(tool.onOff ? {} : { 'aria-pressed': String(digit === chosen) })
+          ...(tool.onOff ? {} : { 'aria-pressed': String(digit === version) })
         }, [el('img', { src: picture, alt: '', ...(faint ? { class: 'is-faint' } : {}) }), el('span', { 'aria-hidden': 'true' }, [String(digit)])])
         button.addEventListener('click', () => {
           engine.pickVersion(digit)
@@ -386,40 +381,42 @@
         })
         group.append(button)
       })
-      return [el('div', { class: 'ui-sub' }, [`${noun}s`]), group]
+      return [el('div', { class: 'ui-sub' }, [heading]), group]
     }
 
-    function orientationGroup (current) {
-      const group = el('div', { role: 'group', 'aria-label': 'Orientation', class: 'ui-styles' })
-      engine.listOrientations().forEach((direction) => {
-        const name = ORIENTATION_NAMES[direction]
-        const button = pressButton({ class: 'ui-stylebtn', pressed: direction === current, 'aria-label': name, title: name }, () => engine.setOrientation(direction))
+    function orientationGroup (tool, { heading, entries }, { orientation }) {
+      const group = el('div', { role: 'group', 'aria-label': heading, class: 'ui-styles' })
+      entries.forEach(({ direction, name }) => {
+        const button = pressButton({ class: 'ui-stylebtn', pressed: direction === orientation, 'aria-label': name, title: name }, () => engine.setOrientation(direction))
         button.innerHTML = svg('<text x="10" y="10" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" ' +
                     `font-family="system-ui,sans-serif" fill="currentColor" transform="rotate(${ORIENTATION_TURN[direction]} 10 10)">A</text>`)
         group.append(button)
       })
-      return [el('div', { class: 'ui-sub' }, ['Orientation']), group]
+      return [el('div', { class: 'ui-sub' }, [heading]), group]
     }
 
-    function drawEdgesGroup (isOn) {
-      const group = el('div', { role: 'group', 'aria-label': 'Draw on edges', class: 'ui-edges' })
-      ;[[true, 'On'], [false, 'Off']].forEach(([value, name]) => {
-        const button = pressButton({ class: 'ui-edgebtn', pressed: value === isOn }, () => engine.setSetting('draw_edges', value), [name])
+    function drawEdgesGroup (tool, { heading, entries }, { edges }) {
+      const group = el('div', { role: 'group', 'aria-label': heading, class: 'ui-edges' })
+      entries.forEach(({ value, name }) => {
+        const button = pressButton({ class: 'ui-edgebtn', pressed: value === edges }, () => engine.setSetting('draw_edges', value), [name])
         group.append(button)
       })
-      return [el('div', { class: 'ui-sub' }, ['Draw on edges']), group]
+      return [el('div', { class: 'ui-sub' }, [heading]), group]
     }
 
-    function colourGroup (colour) {
-      const picker = el('input', { type: 'color', class: 'ui-toolcolour', 'aria-label': 'Colour', value: colour })
+    function colourGroup (tool, { heading }, { colour }) {
+      const picker = el('input', { type: 'color', class: 'ui-toolcolour', 'aria-label': heading, value: colour })
       picker.addEventListener('input', () => engine.setToolColour(picker.value))
       picker.addEventListener('change', () => picker.blur())
-      return [el('div', { class: 'ui-sub' }, ['Colour']), picker]
+      return [el('div', { class: 'ui-sub' }, [heading]), picker]
     }
 
-    function renderToolOptions (target, tool, { style, secondStyle, orientation, edges, colour, versions, version }) {
-      const parts = [...(versions ? versionGroup(tool, versions, version) : []), ...(tool.styles.length ? styleGroup(tool, style, secondStyle) : []), ...(colour ? colourGroup(colour) : []), ...(orientation ? orientationGroup(orientation) : []),
-        ...(tool.drawsOnEdges ? drawEdgesGroup(edges) : [])]
+    const GROUPS = { versions: versionGroup, styles: styleGroup, colour: colourGroup, orientation: orientationGroup, edges: drawEdgesGroup }
+
+    // `chosen` is what each group shows picked; a null `colour` leaves its group out.
+    function renderToolOptions (target, tool, chosen) {
+      const parts = optionGroups(tool).filter(({ kind }) => kind !== 'colour' || chosen.colour !== null)
+        .flatMap((group) => GROUPS[group.kind](tool, group, chosen))
       target.replaceChildren(...parts)
       target.hidden = parts.length === 0
     }
@@ -450,10 +447,8 @@
           const probeErase = eraseButtons()
           probe.append(el('div', { style: `height:${body.firstElementChild.offsetHeight}px` }), options, characters, probeErase.row)
           const heights = unseen.map((tool) => {
-            // Number is the one tool with an orientation; which direction is picked changes no height.
-            const orientation = tool.mode === 'number' && engine.listOrientations().length ? engine.listOrientations()[0] : null
-            const versions = tool.mode === 'symbol' ? engine.listVersions(tool.submode) : null
-            renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation, edges: false, colour: engine.toolTakesColour(tool) ? '#000000' : null, versions, version: null })
+            // Which choice is picked changes no height.
+            renderToolOptions(options, tool, { style: tool.styles[0]?.style ?? null, orientation: null, edges: false, colour: '#000000', version: null })
             probeErase.name(tool)
             characters.hidden = tool.mode !== 'number'
             return probe.offsetHeight
@@ -531,7 +526,7 @@
       titleBarText.replaceChildren(nameParts(tool).name)
       // Not the element's text: a Number style's sample draws a digit.
       titleBarName.title = chipLabel(tool)
-      mode.render(tool, { style: current.style, secondStyle: settings.secondcolor, orientation, edges: settings.draw_edges, colour: toolColour, versions, version })
+      mode.render(tool, { style: current.style, secondStyle: settings.secondcolor, orientation, edges: settings.draw_edges, colour: toolColour, version })
     }
 
     render()

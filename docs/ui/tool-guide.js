@@ -1,3 +1,4 @@
+// What the tools are called, how they are grouped and what each does. Draws nothing and needs no desk; only `optionGroups` reads `engine`.
 (function () {
   'use strict'
 
@@ -507,5 +508,70 @@
     return plainName && plainName !== label ? `${plainName}: ${label}` : label
   }
 
-  window.toolGuide = { nameParts, chipTooltip, tooltipAttrs, TOOL_GROUPS, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  // The Penpa+ name loses the mode its branch shows, so the same text is never shown twice.
+  function rowNames (tool, label, plainName, parent) {
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase()
+    const { mode, name } = nameParts(tool)
+    const penpaName = mode === parent.label ? name : label
+    if (same(plainName, parent.label)) {
+      return { shown: penpaName, penpa: '' }
+    }
+    return { shown: plainName, penpa: same(penpaName, plainName) ? '' : penpaName }
+  }
+
+  // The groups that hold a tool, each a tree with the tools as its leaves.
+  function toolTree (tools) {
+    const node = (parent, label, level, tool = null, place = null) => {
+      const made = { key: parent ? `${parent.key}/${label}` : label, label, level, parent, children: [], tool, description: place?.description }
+      if (tool) {
+        const ancestors = []
+        for (let at = parent; at; at = at.parent) {
+          ancestors.push(at.label)
+        }
+        made.names = rowNames(tool, label, place.plainName, parent)
+        // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
+        made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
+        // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
+        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...made.oldNames]
+        made.text = fields.join(' ').toLowerCase()
+        made.looseText = looseText(fields)
+        made.shownNames = [label, place.plainName]
+        // The mode's name is left out: every sub-mode shares it.
+        made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
+        made.subgroupNames = ancestors.slice(0, -1)
+        made.groupName = ancestors.at(-1)
+      }
+      parent?.children.push(made)
+      return made
+    }
+    const roots = TOOL_GROUPS.map(([id, title]) => ({ ...node(null, id, 1), label: title }))
+    tools.map((tool) => ({ tool, place: placeTool(tool) })).sort((a, b) => a.place.rank - b.place.rank).forEach(({ tool, place }) => {
+      const parent = place.trail.reduce((at, label) => at.children.find((c) => c.label === label && !c.tool) ?? node(at, label, at.level + 1),
+        roots.find((root) => root.key === place.group))
+      node(parent, place.label, parent.level + 1, tool, place)
+    })
+    return roots.filter((root) => root.children.length)
+  }
+
+  const ORIENTATION_NAMES = {
+    R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
+  }
+
+  // The groups of choices `tool` has on this board, in the order a page shows them. `noun` names one version; `isColour` is a
+  // tool whose styles are its colours. A `colour` group is there for a tool that can take a colour of its own:
+  // `engine.getToolColour()` is null while the solver has custom colours off.
+  function optionGroups (tool) {
+    const noun = tool.onOff ? 'Part' : 'Version'
+    const isColour = tool.mode === 'surface' || tool.mode === 'multicolor'
+    const orientations = tool.mode === 'number' ? engine.listOrientations() : []
+    return [
+      ...(tool.mode === 'symbol' ? [{ kind: 'versions', heading: `${noun}s`, noun, entries: engine.listVersions(tool.submode) }] : []),
+      ...(tool.styles.length ? [{ kind: 'styles', heading: isColour ? 'Colour' : 'Style', isColour, entries: tool.styles }] : []),
+      ...(engine.toolTakesColour(tool) ? [{ kind: 'colour', heading: 'Colour' }] : []),
+      ...(orientations.length ? [{ kind: 'orientation', heading: 'Orientation', entries: orientations.map((direction) => ({ direction, name: ORIENTATION_NAMES[direction] })) }] : []),
+      ...(tool.drawsOnEdges ? [{ kind: 'edges', heading: 'Draw on edges', entries: [{ value: true, name: 'On' }, { value: false, name: 'Off' }] }] : [])
+    ]
+  }
+
+  window.toolGuide = { toolTree, optionGroups, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, looseText, searchWords, looseWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()

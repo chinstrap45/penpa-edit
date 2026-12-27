@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { TOOL_GROUPS, placeTool, looseText, searchWords, looseWords, matchesSearch, toolKey, nameParts } = window.toolGuide
+  const { toolTree, looseText, searchWords, looseWords, matchesSearch, toolKey } = window.toolGuide
   const { el } = window.uiKit
 
   const TREE_ID = 'tool-tree'
@@ -15,16 +15,6 @@
   const depth = (node) => 1 + Math.max(0, ...node.children.map(depth))
   const rootOf = (node) => (node.parent ? rootOf(node.parent) : node)
 
-  // The Penpa+ name loses the mode its branch shows, so the same text is never shown twice.
-  function rowNames (tool, label, plainName, parent) {
-    const same = (a, b) => a.toLowerCase() === b.toLowerCase()
-    const { mode, name } = nameParts(tool)
-    const penpaName = mode === parent.label ? name : label
-    if (same(plainName, parent.label)) {
-      return { shown: penpaName, penpa: '' }
-    }
-    return { shown: plainName, penpa: same(penpaName, plainName) ? '' : penpaName }
-  }
   const rowText = ({ shown, penpa }) => (penpa ? `${shown} (${penpa})` : shown)
 
   // Modes opens down to the level of the modes: the second, or the third in Symbols and marks, whose subgroups sit above its
@@ -35,41 +25,8 @@
     ['Everything', () => true]
   ]
 
-  function buildNodes (tools) {
-    const node = (parent, label, level, tool = null, place = null) => {
-      const made = { key: parent ? `${parent.key}/${label}` : label, label, level, parent, children: [], tool, description: place?.description }
-      if (tool) {
-        const ancestors = []
-        for (let at = parent; at; at = at.parent) {
-          ancestors.push(at.label)
-        }
-        made.names = rowNames(tool, label, place.plainName, parent)
-        // A radio's sub-mode value is a bare digit nobody saw in Penpa+, so it is no name.
-        made.oldNames = [...tool.labels, tool.mode, /^\d*$/.test(tool.submode ?? '') ? null : tool.submode].filter(Boolean)
-        // `submodeName` holds Shape header words that `labels` lacks ("Triangular"). It is never hinted as Penpa+'s: the bridge makes some up.
-        const fields = [...ancestors, label, place.plainName, place.description, tool.modeName, tool.submodeName ?? '', ...made.oldNames]
-        made.text = fields.join(' ').toLowerCase()
-        made.looseText = looseText(fields)
-        made.shownNames = [label, place.plainName]
-        // The mode's name is left out: every sub-mode shares it.
-        made.hiddenNames = made.oldNames.filter((name) => name !== tool.modeName && name !== tool.mode)
-        made.subgroupNames = ancestors.slice(0, -1)
-        made.groupName = ancestors.at(-1)
-      }
-      parent?.children.push(made)
-      return made
-    }
-    const roots = TOOL_GROUPS.map(([id, title]) => ({ ...node(null, id, 1), label: title }))
-    tools.map((tool) => ({ tool, place: placeTool(tool) })).sort((a, b) => a.place.rank - b.place.rank).forEach(({ tool, place }) => {
-      const parent = place.trail.reduce((at, label) => at.children.find((c) => c.label === label && !c.tool) ?? node(at, label, at.level + 1),
-        roots.find((root) => root.key === place.group))
-      node(parent, place.label, parent.level + 1, tool, place)
-    })
-    return roots.filter((root) => root.children.length)
-  }
-
   function createModeTree (tools, onPick, onHighlight) {
-    const roots = buildNodes(tools)
+    const roots = toolTree(tools)
     const all = []
     const open = new Set()
     let words = []
