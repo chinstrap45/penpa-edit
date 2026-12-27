@@ -194,6 +194,7 @@ class Puzzle {
     this.drawing_mode = -1
     this.cursol = 0
     this.cursolS = 0
+    this.last_press = null // caneff: the point the last press snapped to, which engine_bridge.js sets and reads
     this.old_selection = null
     this.rect_select_base = null
     this.rect_surface_draw = false
@@ -1085,6 +1086,9 @@ class Puzzle {
   translate_puzzle_elements (translate_fn) {
     this.cursol = translate_fn(this.cursol)
     this.cursolS = translate_fn(this.cursolS)
+    if (this.last_press !== null) {
+      this.last_press = translate_fn(this.last_press)
+    }
     this.freelinecircle_g[0] = translate_fn(this.freelinecircle_g[0])
     this.freelinecircle_g[1] = translate_fn(this.freelinecircle_g[1])
     this.selection = this.selection.map(translate_fn)

@@ -169,10 +169,6 @@
     return pu.canvas
   }
 
-  // The point a press last landed on (as the tool snapped it) and its puzzle, which the labels mark while the tool selects no
-  // cells; null after a press in a selecting tool, a press off the board, or a new puzzle.
-  let lastPress = null
-
   // MVP gap: the tools that keep cells in `pu.selection`. `number_multi_enabled` is Penpa+'s test for Number's multi-cell
   // sub-modes; its corner and side marks ("3" and "9") also set it (`mouse_numberS`); Cage fills it only while a drag draws, so is left out.
   function isSelectingTool () {
@@ -578,19 +574,10 @@
   const penpaMouseevent = Puzzle.prototype.mouseevent
   Puzzle.prototype.mouseevent = function (x, y, num) {
     if ((this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right') && !isSelectingTool()) {
-      lastPress = { puzzle: this, id: num }
+      this.last_press = num
       queueChange()
     }
     return penpaMouseevent.apply(this, arguments)
-  }
-
-  // MVP gap: a resize rebuilds `pu.point` for the new size and translates the cursor and selection with it; the press is moved the same way.
-  const penpaTranslate = Puzzle.prototype.translate_puzzle_elements
-  Puzzle.prototype.translate_puzzle_elements = function (translate) {
-    if (lastPress?.puzzle === this) {
-      lastPress.id = translate(lastPress.id)
-    }
-    return penpaTranslate.apply(this, arguments)
   }
 
   // ---- A Shape's versions, each drawn by the engine's own symbol drawing.
@@ -2199,8 +2186,8 @@
       container.appendChild(pu.obj)
       canvas.addEventListener('pointerdown', (event) => {
         // Penpa+ ignores the middle button, so it is no press.
-        if (event.button !== 1 && lastPress) {
-          lastPress = null
+        if (event.button !== 1 && pu.last_press !== null) {
+          pu.last_press = null
           queueChange()
         }
       })
@@ -2342,7 +2329,7 @@
         return null
       }
       const origin = canvas.getBoundingClientRect()
-      const ids = isSelectingTool() ? pu.selection : lastPress?.puzzle === pu ? [lastPress.id] : []
+      const ids = isSelectingTool() ? pu.selection : pu.last_press !== null ? [pu.last_press] : []
       const cells = ids.flatMap(cellsTouching)
       const marked = (at, from) => [...new Set(cells.map(([column, row]) => at(pu.point[row * pu.nx0 + column])))].sort((a, b) => a - b).map((v) => from + v)
       const own = [...new Map(cells.map(([column, row]) => [`${column},${row}`, { column: origin.left + pu.point[row * pu.nx0 + column].x, row: origin.top + pu.point[row * pu.nx0 + column].y }])).values()]
