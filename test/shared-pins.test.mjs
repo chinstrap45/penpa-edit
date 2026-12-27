@@ -123,6 +123,7 @@ describe('a page with no desk', () => {
       const undoReplace = savePreset('First', [WALL])
       seen.replaced = stored().pinPresets
       undoReplace()
+      seen.unreplaced = stored().pinPresets
       const undoDelete = deletePreset('Second')
       seen.deleted = stored()
       undoDelete()
@@ -134,6 +135,7 @@ describe('a page with no desk', () => {
       favourites: ['Akari', 'Second'],
       yours: ['First'],
       replaced: [second, { name: 'First', tools: [WALL] }],
+      unreplaced: [first, second],
       deleted: { pinPresets: [first], pinPresetStars: ['built-in:Akari'] },
       restored: settings,
       newName: null
