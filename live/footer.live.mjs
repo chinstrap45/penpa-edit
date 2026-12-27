@@ -88,7 +88,7 @@ describe('the footer', () => {
         if (await fold.isVisible()) await fold.click()
       }
       const folded = await read(page)
-      if (folded) assertShown(folded, 'folded')
+      assertShown(folded, 'folded')
 
       // Rules has no close button: it is moved to the right column with the rest.
       await page.evaluate(async (ids) => {
@@ -96,7 +96,7 @@ describe('the footer', () => {
         ids.forEach((id) => setCardClosed(id, true))
       }, kind === 'Setter page' ? ['mouse', 'answer'] : ['mouse'])
       const closed = await read(page)
-      if (closed) assertShown(closed, 'closed')
+      assertShown(closed, 'closed')
 
       const rules = await page.getByRole('region', { name: 'Rules', exact: true }).locator('.ui-head').boundingBox()
       const mode = await page.getByRole('region', { name: 'Mode', exact: true }).boundingBox()
