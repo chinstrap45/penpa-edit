@@ -87,8 +87,10 @@
     setTimeout(focusBoard)
   }
 
-  function keepFocusIn (dialog, fromEnd) {
-    if (dialog.contains(document.activeElement)) {
+  // `before` is what had the focus as Tab was pressed. A Tab with nowhere to go inside the dialog moves it to the body in
+  // Chromium and leaves it where it was in Firefox.
+  function keepFocusIn (dialog, fromEnd, before) {
+    if (dialog.contains(document.activeElement) && focusedElement() !== before) {
       return
     }
     const controls = [...dialog.querySelectorAll(DIALOG_CONTROL)].filter((control) => !control.disabled && control.getAttribute('tabindex') !== '-1' && control.checkVisibility());
@@ -166,7 +168,8 @@
     document.addEventListener('keydown', (e) => {
       const dialog = document.querySelector(OPEN_DIALOG)
       if (e.key === 'Tab' && dialog) {
-        setTimeout(() => keepFocusIn(dialog, e.shiftKey))
+        const before = focusedElement()
+        setTimeout(() => keepFocusIn(dialog, e.shiftKey, before))
       }
     }, true)
 
