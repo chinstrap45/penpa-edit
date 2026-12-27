@@ -17,7 +17,7 @@ jobs:
           PENPA_BROWSER: webkit
         run: node live/run-live.mjs
   screenshots:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
