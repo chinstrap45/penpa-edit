@@ -65,7 +65,10 @@ const ROW_ABOVE_BOARD = 33
 const CANVAS_OFFSETS = {
   'grid/uniform-cage': { x: -0.5, y: 0 },
   'grid/uniform-multicolor': { x: -0.5, y: 0 },
+  'setter/hex': { x: 0, y: -0.0625 },
   'setter/iso': { x: -0.5, y: 0 },
+  'setter/penrose-p3': { x: 0, y: -0.125 },
+  'setter/snub-square': { x: -0.375, y: 0 },
   'setter/tetrakis-square': { x: -0.5, y: -0.0625 },
   'setter/tri': { x: 0, y: -0.0625 },
   'setter/truncated-square': { x: -0.5, y: 0 }
