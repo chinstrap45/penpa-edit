@@ -539,6 +539,10 @@ function pickColour (colour) {
   colourPicked = tinycolor(colour)
 }
 
+// The solve page's clock, as the pause cover reads it: a solved puzzle's clock stays paused, and `solverPausing` is true
+// while the solver's own pause runs.
+const pageClock = { solved: false, solverPausing: false }
+
 // The cover a paused puzzle draws over the board; general.js gives these to Puzzle.
 // eslint-disable-next-line no-unused-vars
 const pauseCover = {
@@ -551,6 +555,13 @@ const pauseCover = {
     cover.height = this.resol * this.canvasy
   },
   show_pause_layer () {
+    // general.js covers the board whenever it redraws the grid with a paused clock, as the desk's fit and zoom do. A solved
+    // clock is paused, so a solved board would be covered by its first resize. main.js pauses a hidden tab and on return
+    // restarts the clock only while no cover shows, so a redraw while hidden raises none: only the solver's pause does.
+    const redrawWhileHidden = document.hidden && !pageClock.solverPausing && !this.is_covered()
+    if (pageClock.solved || redrawWhileHidden) {
+      return
+    }
     const cover = document.getElementById('pause_canvas')
     const ctx = cover.getContext('2d')
     this.reset_pause_layer()

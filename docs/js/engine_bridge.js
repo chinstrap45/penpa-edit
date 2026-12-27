@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX -- progress_autosave.js and class_p.js define them */
+/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX, pageClock -- progress_autosave.js, class_p.js and settings.js define them */
 (function () {
   'use strict'
 
@@ -376,7 +376,6 @@
   // `sw_timer.start` does nothing until `restart()`. The UI hears once (`solved`, the first solve only); a puzzle that opens
   // already solved (a reload) is latched at the end of boot, with no event.
   // MVP gap: the timer's start on the page.
-  let latched = false
   let startOnShow = false
   // Set during boot when Penpa+ starts the clock at a time already spent: saved progress, or a link that carries a time.
   let clockResumed = false
@@ -397,13 +396,13 @@
   const solvedKey = () => solvedMarkKey(engine.getOriginalPuzzleId())
 
   function latchSolved () {
-    latched = true
+    pageClock.solved = true
     localStorage.setItem(solvedKey(), '1')
     wakeTimerHandlers()
   }
 
   function unlatchSolved () {
-    latched = false
+    pageClock.solved = false
     localStorage.removeItem(solvedKey())
     wakeTimerHandlers()
   }
@@ -412,7 +411,7 @@
   // for the rest of a replay, whose paused clock never reaches the timer.
   Puzzle.prototype.solved_notice = function (verdict) {
     if (bootDone) {
-      const announce = !latched
+      const announce = !pageClock.solved
       latchSolved()
       if (announce) {
         const detail = { title: verdict.title, message: textOfHtml(verdict.message) }
@@ -425,25 +424,12 @@
 
   const textOfHtml = (html) => (html ? new DOMParser().parseFromString(html, 'text/html').body.textContent.trim() : '')
 
-  // Penpa+ covers the board whenever it redraws the grid with a paused clock (general.js redraw_grid, which the desk's fit and
-  // zoom call), and a solved clock is paused, so a solved board would be covered by its first resize: the patch never covers one.
-  // main.js's own listener pauses a hidden tab and on return restarts the clock only while no cover shows, so a redraw while
-  // hidden raises no cover: only the solver's pause (`engine.pauseTimer`) does.
-  const penpaShowPauseLayer = Puzzle.prototype.show_pause_layer
-  let solverPausing = false
-  Puzzle.prototype.show_pause_layer = function () {
-    const redrawWhileHidden = document.hidden && !solverPausing && !coverShows()
-    if (!latched && !redrawWhileHidden) {
-      return penpaShowPauseLayer.apply(this, arguments)
-    }
-  }
-
   // A page that loads hidden gets no visibilitychange before it is first shown, so main.js's listener never pauses its clock:
   // the bridge pauses it at the end of boot and starts it on the first show.
   document.addEventListener('visibilitychange', () => {
     if (startOnShow && !document.hidden) {
       startOnShow = false
-      if (!latched && !coverShows()) {
+      if (!pageClock.solved && !coverShows()) {
         startClock()
       }
     }
@@ -455,7 +441,7 @@
       if (!bootDone && Object.values(options?.startValues ?? {}).some((value) => value > 0)) {
         clockResumed = true
       }
-      return latched ? undefined : penpaStart.apply(this, arguments)
+      return pageClock.solved ? undefined : penpaStart.apply(this, arguments)
     }
   }
 
@@ -1778,7 +1764,7 @@
       return {
         seconds: sw_timer.getTotalTimeValues().secondTenths / 10,
         paused: sw_timer.isPaused(),
-        solved: latched,
+        solved: pageClock.solved,
         // MVP gap: read from Penpa+'s pause layer, which pausing and starting show and hide.
         covered: coverShows()
       }
@@ -1787,12 +1773,12 @@
     // Covers the board with Penpa+'s pause layer; does nothing while it is up or the puzzle is solved.
     pauseTimer () {
       boardCanvas()
-      if (!latched && !engine.getTimer().covered) {
-        solverPausing = true
+      if (!pageClock.solved && !engine.getTimer().covered) {
+        pageClock.solverPausing = true
         try {
           pauseSolveTimer()
         } finally {
-          solverPausing = false
+          pageClock.solverPausing = false
         }
       }
     },
@@ -1808,7 +1794,7 @@
     // already spent, is solved or is paused by the solver is left alone.
     holdClock () {
       boardCanvas()
-      if (clockResumed || latched || coverShows()) {
+      if (clockResumed || pageClock.solved || coverShows()) {
         return () => {}
       }
       // Penpa+ restarts the clock it paused for a hidden tab as the tab shows again.
