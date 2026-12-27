@@ -563,6 +563,19 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
     await context.close()
   })
 
+  it('ends a half-made range completely on a tool change, and the next one starts over', async () => {
+    const { context, page } = await open()
+    const picking = () => page.evaluate(() => [document.documentElement.classList.contains('ui-picking'), document.querySelector('.ui-pick-line').textContent, document.querySelectorAll('.ui-pick-shade').length])
+    await startRange(page)
+    await press(page, 2, 2)
+    assert.deepEqual(await picking(), [true, 'Click the last labelled cell · Escape', 1], 'half made')
+    await useTool(page, { mode: 'number', submode: '1' })
+    await settleTo(picking, [false, '', 0], 'the tool change')
+    await startRange(page)
+    assert.deepEqual(await picking(), [true, 'Click the first labelled cell · Escape', 0], 'the next range')
+    await context.close()
+  })
+
   it('survives a reload, and Reset returns the switch\'s rule and removes the saved row', async () => {
     const { context, page } = await open()
     await startPick(page)

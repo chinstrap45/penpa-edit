@@ -239,6 +239,7 @@ ${SETTINGS_STORE.replace(/^(?=.)/gm, '        ')}    </script>
     find: '            "./js/kept_list.js", // caneff: the list store Saved and Unsolved puzzles share (#1077)\n            "./js/progress_autosave.js" // caneff: saves progress after each change (#162)\n',
     replace: `            "./ui/vendor/webawesome/webawesome.iife.js",
             "./ui/ui-kit.js",
+            "./ui/board-coordinates.js",
             "./ui/board-view.js",
             "./ui/rules-card.js",
             "./ui/view-menu.js",
