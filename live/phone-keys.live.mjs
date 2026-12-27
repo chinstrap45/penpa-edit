@@ -4,58 +4,20 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, openPhone, place, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { BOARDS, boardLink, key, keypad, layoutInPage, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
 
 const browser = useBrowser()
+const open = (t, names, options) => openModes(t, browser(), names, options)
 
-const MODES = {
-  Digits: 'sudoku/1',
-  'Corner marks': 'sudoku/2',
-  'Shade cells': 'surface/',
-  'Line + edge ×': 'combi/linex',
-  Number: 'number/1',
-  Stars: 'symbol/star',
-  Thermometer: 'special/thermo',
-  Wall: 'wall/',
-  'Colour selected cells': 'multicolor/'
-}
-const toolOf = (name) => {
-  const [mode, submode] = MODES[name].split('/')
-  return { mode, submode: submode || null, style: null }
-}
-const LAST_PINS_KEY = 'chinstrap.pins-last'
-
-// The page on a 9x9 board unless told, with the modes named as its pins.
-async function open (t, names, { board = { size: 9 }, ...options } = {}) {
-  const stored = JSON.stringify({ pins: names.map(toolOf), colours: {} })
-  const page = await openPhone(t, browser(), await boardLink(browser(), board), {
-    setup: (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) }, [LAST_PINS_KEY, stored]),
-    ...options
-  })
-  await settleTo(() => modeNames(page), names.slice(0, 8))
-  return page
-}
-
-const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
-const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
-const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
-// A mode's button is named by the mode, and what a tap on it opens after a comma.
-const mode = (page, name) => modes(page).locator('.ph-mode').filter({ has: page.getByText(name, { exact: true }) })
-const modeNames = (page) => modes(page).locator('.ph-mode-name').allInnerTexts()
 const spoken = (page, name) => mode(page, name).evaluate((node) => node.ariaLabel ?? node.textContent)
 const keyNames = (page) => keypad(page).getByRole('button').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel ?? node.textContent))
 const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Letters', '0', 'Erase']
 const answer = async (page) => (await page.evaluate(readEngineState)).pu_a
 const numbers = async (page) => Object.values((await answer(page)).number).map(([text]) => text)
-
-async function pick (page, name) {
-  await mode(page, name).tap()
-  await settleTo(() => mode(page, name).getAttribute('aria-pressed'), 'true')
-}
 
 async function hold (page, name) {
   const { x, y, width, height } = await mode(page, name).boundingBox()
@@ -193,20 +155,6 @@ describe('a second tap on the mode in use', () => {
     await settleTo(() => keyNames(page), DIGIT_KEYS)
   })
 })
-
-function layoutInPage () {
-  const boxes = (selector) => [...document.querySelectorAll(selector)].map((node) => {
-    const { left, top, right, bottom } = node.getBoundingClientRect()
-    return { left, top, right, bottom }
-  })
-  return {
-    keys: boxes('.ph-key'),
-    modes: boxes('.ph-mode'),
-    top: document.querySelector('.ph-board').getBoundingClientRect().bottom,
-    bar: document.querySelector('.ph-bar').getBoundingClientRect().top,
-    scrolls: [...document.querySelectorAll('.ph-keys, .ph-play, .ph-pad, .ph-modes')].filter((node) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth).map((node) => node.className)
-  }
-}
 
 const LEAST_KEY_PX = 45
 const LEAST_GAP_PX = 6

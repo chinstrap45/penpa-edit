@@ -8,7 +8,7 @@
   const { openPins } = window.pinList
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, phoneSheet } = window
+  const { boardTouch, boardView, cellPicking, phoneSheet, vibration } = window
 
   const BOARD_MARGIN_PX = 6
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
@@ -36,23 +36,29 @@
     }
   }
 
-  function themeRow () {
-    const choices = THEMES.map(([value, name]) => {
-      const input = el('input', { type: 'radio', name: 'theme', value })
-      input.checked = value === engine.getThemeChoice()
-      input.addEventListener('change', () => {
-        engine.setTheme(value)
-        document.documentElement.classList.toggle('boot-dark', engine.getShownTheme() === 'dark')
-      })
+  function choiceRow (label, choices, chosen, choose) {
+    const inputs = choices.map(([value, name]) => {
+      const input = el('input', { type: 'radio', name: label, value })
+      input.checked = value === chosen
+      input.addEventListener('change', () => choose(value))
       return el('label', { class: 'ph-choice' }, [input, name])
     })
-    return el('fieldset', { class: 'ph-row', 'aria-label': 'Theme' }, [el('span', { class: 'ph-row-name' }, ['Theme']), el('div', { class: 'ph-choices' }, choices)])
+    return el('fieldset', { class: 'ph-row', 'aria-label': label }, [el('span', { class: 'ph-row-name' }, [label]), el('div', { class: 'ph-choices' }, inputs)])
+  }
+
+  function pickTheme (theme) {
+    engine.setTheme(theme)
+    document.documentElement.classList.toggle('boot-dark', engine.getShownTheme() === 'dark')
   }
 
   function openMenu () {
     const rules = el('button', { type: 'button', class: 'ph-row' }, ['Rules'])
     rules.addEventListener('click', openRules)
-    phoneSheet.open('Menu', [rules, themeRow()])
+    phoneSheet.open('Menu', [
+      rules,
+      choiceRow('Theme', THEMES, engine.getThemeChoice(), pickTheme),
+      ...(vibration.isOffered ? [choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose)] : [])
+    ])
   }
 
   function renderBar () {
@@ -96,7 +102,7 @@
         moveTo(now)
         showFit()
       }
-    })
+    }, () => vibration.tick('hold'))
   }
 
   function build () {
@@ -117,9 +123,11 @@
     place('menu').disabled = false
     engine.on('change', renderBar)
     renderBar()
+    cellPicking.mount(place('tools'), part('keys'))
+    vibration.watchTaps(board)
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
     // Under a sheet a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey(() => phoneSheet.isOpen() ? 'browser' : undefined)
+    engine.onKey((e) => phoneSheet.isOpen() ? 'browser' : cellPicking.onKey(e))
     openRulesOnce()
   }
 

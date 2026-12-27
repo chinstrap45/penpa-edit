@@ -1,10 +1,11 @@
-// Fingers on the board: a tap, a drag, and two fingers that zoom and scroll. What a press marks is the engine's to say, so this
+// Fingers on the board: a tap, a drag, a hold that starts picking cells, and two fingers that zoom and scroll. What a press marks is the engine's to say, so this
 // works on any page that mounts the board.
 (function () {
   'use strict'
 
   // A finger that has moved less is still tapping.
   const DRAG_START_PX = 8
+  const HOLD_MS = 400
   // The browser reports a fast finger every few cells, so the places between are filled in, this many cells apart: a tool that
   // also marks edges takes a finger for the cell's over 0.4 of a cell where it passes far from the centre.
   const DRAG_STEP_CELLS = 0.25
@@ -17,9 +18,10 @@
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.max(1, distance(a, b)) }
   }
 
-  // `startPinch({ x, y, spread })` returns what is called with each later place of the two fingers.
-  function mount (board, startPinch) {
-    // One finger. It presses only once it drags or lifts, so one that a second finger soon follows has marked nothing.
+  // `startPinch({ x, y, spread })` returns what is called with each later place of the two fingers. `onHold` is called when a hold
+  // starts picking.
+  function mount (board, startPinch, onHold) {
+    // One finger. It presses only once it drags, holds or lifts, so one that a second finger soon follows has marked nothing.
     let finger = null
     let pinch = null
 
@@ -37,33 +39,46 @@
       finger.last = place
     }
 
+    // Where cells are picked, a finger that shakes inside its cell is not dragging yet.
+    const isStill = ({ start, picksCells }, place) => distance(start, place) < DRAG_START_PX || (picksCells && engine.isSameCell(start, place))
+
     function moveFinger (place) {
       if (!finger.isDragging) {
-        if (distance(finger.start, place) < DRAG_START_PX) {
+        if (isStill(finger, place)) {
           return
         }
-        if (!engine.pressBoard(finger.start)) {
+        clearTimeout(finger.holdTimer)
+        if (!finger.isPressed && !engine.pressBoard(finger.start)) {
           finger = null
           return
         }
-        finger.isDragging = true
+        finger.isPressed = finger.isDragging = true
       }
       dragTo(place)
     }
 
+    function holdFinger () {
+      if (engine.startPicking(finger.start)) {
+        finger.isPressed = true
+        onHold()
+      }
+    }
+
     function liftFinger () {
-      const { isDragging, start, last } = finger
+      const { isPressed, start, last, holdTimer } = finger
+      clearTimeout(holdTimer)
       finger = null
-      if (isDragging) {
+      if (isPressed) {
         engine.releaseBoard(onBoard(last))
       } else if (engine.pressBoard(start)) {
         engine.releaseBoard(start)
       }
     }
 
-    // Ends every touch, taking back what an unfinished drag drew.
+    // Ends every touch, taking back what an unfinished drag drew or a hold picked.
     function drop () {
-      if (finger?.isDragging) {
+      clearTimeout(finger?.holdTimer)
+      if (finger?.isPressed) {
         engine.takeBackPress()
       }
       finger = null
@@ -81,7 +96,9 @@
         pinch = { ids: touches.map((touch) => touch.identifier), move: startPinch(pinchOf(...touches.map(placeOf))) }
       } else {
         const start = placeOf(touches[0])
-        finger = { id: touches[0].identifier, start, last: start, isDragging: false }
+        const picksCells = engine.canPickCells()
+        const holdTimer = picksCells && !engine.isPicking() ? setTimeout(holdFinger, HOLD_MS) : null
+        finger = { id: touches[0].identifier, start, last: start, picksCells, holdTimer, isPressed: false, isDragging: false }
       }
     }
 
@@ -127,5 +144,5 @@
     window.addEventListener('pagehide', drop, true)
   }
 
-  window.boardTouch = { mount }
+  window.boardTouch = { mount, HOLD_MS, DRAG_START_PX }
 })()
