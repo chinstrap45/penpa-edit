@@ -603,6 +603,19 @@
     return versionLists.get(key)
   }
 
+  // The same array until something a picture shows changes, as for versions.
+  function marksOf (submode) {
+    const key = ['marks', pu.gridtype, submode, pu.secondcolor, pu.theta, pu.reflect, pu.resol].join('/')
+    if (!versionLists.has(key)) {
+      versionLists.set(key, Object.freeze(pu.finger_marks(submode).map(({ mark, at, feature, value }) => {
+        const [version, shape] = [value].flat()
+        const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : versionPicture(shape, version)
+        return Object.freeze({ mark, ...drawn })
+      })))
+    }
+    return versionLists.get(key)
+  }
+
   const PUBLIC_PART_IDS = ['timer', 'puzzleinfo', 'stop_watch', 'ruletext', 'puzzle-container', 'saveinfotitle', 'saveinforules']
 
   // The nodes `ignoreChangesIn` was given: the UI redraws there on `change`, which would wake the next one every frame.
@@ -2298,6 +2311,28 @@
         queueChange()
       }
       return true
+    },
+
+    // The marks a finger chooses from with the tool, none for one with a single mark or no Composite: `{ mark, picture, faint }`, the
+    // picture as in `listVersions`, or `{ mark, swatch }` for a shade; a mark that lies on an edge or a corner has neither.
+    listMarks ({ mode, submode }) {
+      boardCanvas()
+      requireTool(mode, submode)
+      return marksOf(mode === 'combi' ? submode : null)
+    },
+
+    // The mark a finger places with the tool in use; null where it has none to choose from.
+    getMark: () => pu.chosen_finger_mark()?.mark ?? null,
+
+    // Chooses the mark a finger places with the tool in use, which keeps it while the page is open.
+    pickMark (mark) {
+      boardCanvas()
+      const { mode, submode } = engine.getTool()
+      if (!engine.listMarks({ mode, submode }).some((listed) => listed.mark === mark)) {
+        throw new RangeError(`engine.pickMark: ${mode} ${submode} has no mark ${JSON.stringify(mark)}`)
+      }
+      pu.choose_finger_mark(submode, mark)
+      queueChange()
     },
 
     toolTakesText: ({ mode }) => TEXT_MODES.includes(mode),

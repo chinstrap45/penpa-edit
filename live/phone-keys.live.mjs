@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, useTool } from './phone-page.mjs'
+import { BOARDS, boardLink, centreOfCell, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, touchOf, useTool } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -106,6 +106,79 @@ describe('the keypad', () => {
     await settleTo(placed, [[2, 'star']])
     await key(page, 'Erase').tap()
     await settleTo(placed, [])
+  })
+})
+
+describe('the marks of a combined tool', () => {
+  const placed = async (page) => {
+    const { symbol, surface, line } = await answer(page)
+    return [...Object.values(symbol), ...Object.values(surface), ...Object.values(line)]
+  }
+  const nearEdge = async (page) => {
+    const [a, b] = await Promise.all([centreOfCell(page, 1, 1), centreOfCell(page, 1, 2)])
+    await page.touchscreen.tap(a.x + (b.x - a.x) * 0.4, a.y)
+    await afterChange(page)
+  }
+
+  it('stand in the squares of Stars + ×, and a tap places the one pressed where it belongs, clears it or replaces it', async (t) => {
+    const page = await open(t, ['Stars + ×', 'Digits'])
+    assert.deepEqual(await keyNames(page), ['Star', '×', 'Dot'])
+    assert.equal(await spoken(page, 'Stars + ×'), 'Stars + ×', 'nothing is behind a second tap')
+    const pressed = () => keypad(page).locator('[aria-pressed="true"]').evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
+    assert.deepEqual(await pressed(), ['Star'])
+    await nearEdge(page)
+    await settleTo(() => placed(page), [[2, 'star', 2]])
+    await key(page, '×').tap()
+    await settleTo(pressed, ['×'])
+    await nearEdge(page)
+    await settleTo(() => placed(page), [[0, 'star', 2]])
+    await place(page, 'Undo').tap()
+    await settleTo(() => placed(page), [[2, 'star', 2]])
+    await key(page, 'Dot').tap()
+    await nearEdge(page)
+    await settleTo(async () => (await placed(page)).length, 2)
+    await pick(page, 'Digits')
+    await pick(page, 'Stars + ×')
+    await settleTo(pressed, ['Dot'])
+    await nearEdge(page)
+    await settleTo(() => placed(page), [[2, 'star', 2]])
+  })
+
+  it('are laid by a dragged finger, or a ship end is made of the ship middle', async (t) => {
+    const page = await open(t, ['Ship pieces + water'])
+    assert.deepEqual(await keyNames(page), ['Ship middle', 'Ship circle', 'Dot', 'Water'])
+    const touch = await touchOf(page)
+    const drag = async (row) => {
+      await touch('touchStart', await centreOfCell(page, row, 1))
+      await touch('touchMove', await centreOfCell(page, row, 3))
+      await touch('touchEnd')
+      await afterChange(page)
+    }
+    await key(page, 'Water').tap()
+    await drag(1)
+    await settleTo(() => placed(page), Array(3).fill([7, 'battleship_B', 2]))
+    await place(page, 'Undo').tap()
+    await settleTo(() => placed(page), [])
+    await key(page, 'Ship middle').tap()
+    await drag(1)
+    await settleTo(async () => (await placed(page)).map(([version]) => [3, 4, 5, 6].includes(version)), [true])
+  })
+
+  it('leave the line of Shade + line to a drag, with its colours behind a second tap', async (t) => {
+    const page = await open(t, ['Shade + line', 'Digits'])
+    assert.deepEqual(await keyNames(page), ['Shade', 'Dot', 'Edge ×'])
+    await key(page, 'Edge ×').tap()
+    await nearEdge(page)
+    await settleTo(() => placed(page), [98])
+    await mode(page, 'Shade + line').tap()
+    await key(page, 'red').tap()
+    await settleTo(() => keyNames(page), ['Shade', 'Dot', 'Edge ×'])
+    const touch = await touchOf(page)
+    await touch('touchStart', await centreOfCell(page, 3, 1))
+    await touch('touchMove', await centreOfCell(page, 3, 3))
+    await touch('touchEnd')
+    const red = await page.evaluate(() => engine.getTool().style)
+    await settleTo(async () => (await placed(page)).sort((a, b) => a - b), [red, red, 98])
   })
 })
 

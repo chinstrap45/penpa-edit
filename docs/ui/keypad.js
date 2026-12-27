@@ -1,12 +1,12 @@
-// The keypad: twelve squares, three across. A tool that types has the digits or the letters in them and a Shape its versions, with
-// the tool's colours and styles behind `toggleChoices`; any other tool has its colours and styles there at once.
+// The keypad: twelve squares, three across. A tool that types has the digits or the letters in them, a Shape its versions and a tool with
+// more than one mark its marks, with the tool's colours and styles behind `toggleChoices`; any other tool has its colours and styles there at once.
 // Reaches Penpa+ only through `engine` (test/ui-boundary.test.mjs fails otherwise).
 (function () {
   'use strict'
 
   const { el } = window.uiKit
-  const { findTool, toolKey, optionGroups } = window.toolGuide
-  const { styleSample, orientationPicture } = window.stylePictures
+  const { findTool, toolKey, optionGroups, MARK_NAMES } = window.toolGuide
+  const { styleSample, orientationPicture, edgeMarkPicture } = window.stylePictures
 
   const PHONE_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]
   const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
@@ -23,6 +23,8 @@
     return key
   }
 
+  const pictureOf = ({ picture, faint }) => el('img', { src: picture, alt: '', class: faint ? 'is-faint' : undefined })
+
   const isColours = ({ kind, entries }) => kind === 'colour' || (kind === 'styles' && entries.every(({ swatch }) => swatch))
   const wordOf = (group) => (isColours(group) ? 'colour' : group.heading.toLowerCase())
 
@@ -33,10 +35,13 @@
     let hasLetters = false
     let isChoosing = false
     let drawn = ''
-    let drawnVersions = null
+    let drawnPictures = null
 
+    const marksOf = () => (tool ? engine.listMarks(tool) : null)
     const versionsOf = (groups) => groups.find(({ kind }) => kind === 'versions') ?? null
     const choicesOf = (groups) => groups.filter(({ kind }) => kind !== 'versions' && (kind !== 'colour' || engine.getToolColour() !== null))
+    // Whether the tool puts something in the keys other than its choices.
+    const hasKeys = (groups) => engine.toolTakesText(tool) || versionsOf(groups) !== null || marksOf().length > 0
     // On edges is a switch: one more key beside the choices, not a kind of choice.
     const kindsOf = (choices) => choices.filter(({ kind }) => kind !== 'edges')
 
@@ -80,7 +85,7 @@
         const version = entries.find(({ digit }) => digit === Number(text))
         return version === undefined
           ? gap()
-          : squareKey(el('img', { src: version.picture, alt: '', class: version.faint ? 'is-faint' : undefined }), () => {
+          : squareKey(pictureOf(version), () => {
             engine.pickVersion(version.digit)
             draw()
           }, {
@@ -90,6 +95,19 @@
             isPressed: tool.onOff ? undefined : String(version.digit === chosen)
           })
       }, gap())
+    }
+
+    function markKeys (marks) {
+      const chosen = engine.getMark()
+      return marks.map(({ mark, picture, faint, swatch }) => {
+        const content = swatch ? '' : picture ? pictureOf({ picture, faint }) : edgeMarkPicture(mark)
+        const key = squareKey(content, () => {
+          engine.pickMark(mark)
+          draw()
+        }, { label: MARK_NAMES[mark], look: swatch ? 'is-swatch' : 'is-on-white', isPressed: String(mark === chosen) })
+        key.style.background = swatch ?? ''
+        return key
+      })
     }
 
     function choiceKeys ({ kind, entries }, kinds) {
@@ -139,18 +157,20 @@
       const takesText = tool !== null && engine.toolTakesText(tool)
       hasLetters &&= takesText
       const versions = versionsOf(groups)
-      const signature = JSON.stringify([tool && toolKey(tool), hasLetters, isChoosing, engine.getTool().style, engine.getVersion(), engine.getOrientation(),
+      const marks = marksOf()
+      const pictures = versions?.entries ?? marks
+      const signature = JSON.stringify([tool && toolKey(tool), hasLetters, isChoosing, engine.getTool().style, engine.getVersion(), engine.getMark(), engine.getOrientation(),
         engine.getSettings().draw_edges, engine.getToolColour() !== null])
-      if (signature === drawn && versions?.entries === drawnVersions) {
+      if (signature === drawn && pictures === drawnPictures) {
         return
       }
       drawn = signature
-      drawnVersions = versions?.entries
-      const isAtKeys = !isChoosing && (takesText || versions !== null)
+      drawnPictures = pictures
+      const isAtKeys = !isChoosing && tool !== null && hasKeys(groups)
       node.classList.toggle('is-letters', isAtKeys && hasLetters)
       node.classList.toggle('is-choices', !isAtKeys)
       const { scrollTop } = node
-      node.replaceChildren(...(!isAtKeys ? choiceGroups(choicesOf(groups)) : takesText ? textKeys() : versionKeys(versions)))
+      node.replaceChildren(...(!isAtKeys ? choiceGroups(choicesOf(groups)) : takesText ? textKeys() : versions ? versionKeys(versions) : markKeys(marks)))
       node.scrollTop = scrollTop
     }
 
@@ -162,7 +182,7 @@
       // What a tap on the tool in use opens, in words; null where there is nothing more than the keypad shows.
       choicesBehind () {
         const groups = tool ? optionGroups(tool) : []
-        if (tool === null || !(engine.toolTakesText(tool) || versionsOf(groups))) {
+        if (tool === null || !hasKeys(groups)) {
           return null
         }
         return kindsOf(choicesOf(groups)).map(wordOf).join(' and ') || null

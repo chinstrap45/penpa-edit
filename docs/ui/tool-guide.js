@@ -607,6 +607,13 @@
     R: 'right', UR: 'up and right', U: 'up', UL: 'up and left', L: 'left', DL: 'down and left', D: 'down', DR: 'down and right'
   }
 
+  // The marks `engine.listMarks` lists.
+  const MARK_NAMES = {
+    star: 'Star', cross: '×', dot: 'Dot', 'edge-cross': 'Edge ×', arrowhead: 'Arrowhead', circle: '○', shade: 'Shade', tent: 'Tent', bulb: 'Bulb',
+    mine: 'Mine', 'two-mines': 'Two mines', plus: '+', minus: '−', 'white-circle': 'White circle', 'black-circle': 'Black circle',
+    'ship-middle': 'Ship middle', 'ship-circle': 'Ship circle', water: 'Water', yellow: 'Yellow', 'second-colour': 'Second colour'
+  }
+
   // The groups of choices `tool` has on this board, in the order a page shows them. `noun` names one version; `isColour` is a
   // tool whose styles are its colours. A `colour` group is there for a tool that can take a colour of its own:
   // `engine.getToolColour()` is null while the solver has custom colours off.
@@ -623,5 +630,5 @@
     ]
   }
 
-  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, searchTools, optionGroups, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
+  window.toolGuide = { toolTree, toolTreeSudokuFirst, leavesOf, searchTools, optionGroups, MARK_NAMES, nameParts, chipTooltip, tooltipAttrs, NOTHING, AS_A_CLICK, SECOND_COLOUR_DOT, placeTool, searchWords, matchesSearch, mouseRows, toolKey, toolOfKey, findTool, toolRef, toolCall, chipLabel }
 })()
