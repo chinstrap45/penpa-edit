@@ -5,7 +5,7 @@ import vm from 'node:vm'
 
 const JS = new URL('../docs/js/', import.meta.url)
 const read = (name) => readFileSync(new URL(name, JS), 'utf8')
-const dictionary = vm.runInNewContext(`${read('translate.js')}; PenpaText.dictionary`, { Identity: { incorrectMessage: 'no' } })
+const dictionary = vm.runInNewContext(`${read('translate.js')}; PenpaText.dictionary`, { Identity: {} })
 const named = [...new Set(readdirSync(JS).filter((name) => name.endsWith('.js'))
   .flatMap((name) => [...read(name).matchAll(/PenpaText\.get\(\s*['"](\w+)['"]/g)].map((m) => m[1])))]
 // get() falls back to EN for these, which have no other words.

@@ -358,11 +358,6 @@ describe('a Penpa+ popup on solve.html', () => {
     })
   }
 
-  it('says "Keep trying." for a wrong answer', async (t) => {
-    const { context, page } = await openPenpa(browser(), AKARI_SOLVE, { solve: true })
-    t.after(() => context.close())
-    assert.equal(await page.evaluate(() => PenpaText.get('solution_incorrect_main')), 'Keep trying.')
-  })
 })
 
 const FAILED_HEADING = 'This page didn’t finish loading'

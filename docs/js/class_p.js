@@ -115,7 +115,7 @@ const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
 const HAIRLINE_COLOUR = 'oklch(1 0 0)'
 const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
 // caneff: a selected cell's fill: a hueless grey, so it never reads like the conflict pink; the board is white in both themes
-const SELECTION_FILL = 'rgba(110, 110, 110, 0.05)'
+const SELECTION_FILL = 'oklch(0.538 0 0 / 0.05)'
 
 // eslint-disable-next-line no-unused-vars -- a global of the page
 class Puzzle {

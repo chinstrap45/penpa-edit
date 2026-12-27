@@ -394,7 +394,7 @@
 
   // Which set a shape gets is the tool's `onOff`, Penpa+'s `onoff_symbolmode_list`.
   const SHAPE_ROWS = {
-    variants: {
+    versions: {
       left: `the chosen version → ${CYCLE_END}; on another version: the chosen version`,
       right: 'cursor on the cell',
       drag: AS_A_CLICK,
@@ -464,7 +464,7 @@
 
   function mouseRows (tool) {
     if (tool.mode === 'symbol') {
-      return tool.onOff ? SHAPE_ROWS.onOff : SHAPE_ROWS.variants
+      return tool.onOff ? SHAPE_ROWS.onOff : SHAPE_ROWS.versions
     }
     return ROWS[toolKey(tool)] ?? { left: NOTHING, right: NOTHING, drag: NOTHING, more: [] }
   }

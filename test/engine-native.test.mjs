@@ -31,7 +31,7 @@ describe('the selection and cursor outlines', () => {
     const seen = paints('pu.mode_set("sudoku"); pu.selection = [pu.centerlist[0]]', 'pu.draw_selection()')
     assertOutlinedStrokes(seen)
     assert.deepEqual(seen.filter((p) => p.kind === 'fill').map((p) => p.style),
-      ['rgba(110, 110, 110, 0.05)'])
+      ['oklch(0.538 0 0 / 0.05)'])
   })
 
   it('strokes the cursor the same way', () => {

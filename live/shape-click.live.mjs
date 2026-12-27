@@ -21,8 +21,12 @@ async function openSetter () {
 const shapeAtCell = (page) => page.evaluate((index) => pu[pu.mode.qa].symbol[pu.centerlist[index]] ?? null, CELL)
 const pickCircle = (page) => page.evaluate(() => engine.setTool({ mode: 'symbol', submode: 'circle_L' }))
 
+const versionButton = (page, digit) => page.getByRole('button', { name: `Version ${digit}`, exact: true })
+const pickShape = (page, submode) => page.evaluate((submode) => engine.setTool({ mode: 'symbol', submode }), submode)
+const shapesAt = (page, cells) => page.evaluate((cells) => cells.map((i) => pu[pu.mode.qa].symbol[pu.centerlist[i]]?.slice(0, 2) ?? null), cells)
+
 for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
-  describe(`a Shape click on the ${pageName} page`, () => {
+  describe(`the shape picker on the ${pageName} page`, () => {
     let opened
     before(async () => { opened = await open() })
     after(async () => { await opened?.context.close() })
@@ -36,25 +40,13 @@ for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
       await clickCell(opened.page, CELL)
       assert.deepEqual((await shapeAtCell(opened.page))?.slice(0, 2), [1, 'circle_L'])
     })
-  })
-}
-
-const starVersion = (page, digit) => page.getByRole('button', { name: `Version ${digit}`, exact: true })
-const pickShape = (page, submode) => page.evaluate((submode) => engine.setTool({ mode: 'symbol', submode }), submode)
-const shapesAt = (page, cells) => page.evaluate((cells) => cells.map((i) => pu[pu.mode.qa].symbol[pu.centerlist[i]]?.slice(0, 2) ?? null), cells)
-
-for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
-  describe(`the shape picker on the ${pageName} page`, () => {
-    let opened
-    before(async () => { opened = await open() })
-    after(async () => { await opened?.context.close() })
 
     it('places the clicked version with each click', async () => {
       const { page } = opened
       await pickShape(page, 'star')
-      await settleTo(() => starVersion(page, 1).getAttribute('aria-pressed'), 'true', 'the first version is chosen')
-      await starVersion(page, 3).click()
-      await settleTo(() => starVersion(page, 3).getAttribute('aria-pressed'), 'true', 'version 3 is chosen')
+      await settleTo(() => versionButton(page, 1).getAttribute('aria-pressed'), 'true', 'the first version is chosen')
+      await versionButton(page, 3).click()
+      await settleTo(() => versionButton(page, 3).getAttribute('aria-pressed'), 'true', 'version 3 is chosen')
       for (const cell of [12, 13, 14]) await clickCell(page, cell)
       assert.deepEqual(await shapesAt(page, [12, 13, 14]), [[3, 'star'], [3, 'star'], [3, 'star']])
       await clickCell(page, 14)
@@ -64,31 +56,31 @@ for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
     it('keeps each shape\'s choice, and a digit key leaves it alone', async () => {
       const { page } = opened
       await pickShape(page, 'star')
-      await starVersion(page, 3).click()
+      await versionButton(page, 3).click()
       await pickShape(page, 'circle_L')
-      await settleTo(() => starVersion(page, 1).getAttribute('aria-pressed'), 'true', 'version 1 is chosen')
-      await starVersion(page, 2).click()
+      await settleTo(() => versionButton(page, 1).getAttribute('aria-pressed'), 'true', 'version 1 is chosen')
+      await versionButton(page, 2).click()
       await clickCell(page, 20)
       await page.keyboard.press('4')
       assert.deepEqual(await shapesAt(page, [20]), [[4, 'circle_L']])
-      await settleTo(() => starVersion(page, 2).getAttribute('aria-pressed'), 'true', 'version 2 is chosen')
+      await settleTo(() => versionButton(page, 2).getAttribute('aria-pressed'), 'true', 'version 2 is chosen')
       await pickShape(page, 'star')
-      await settleTo(() => starVersion(page, 3).getAttribute('aria-pressed'), 'true', 'version 3 is chosen')
+      await settleTo(() => versionButton(page, 3).getAttribute('aria-pressed'), 'true', 'version 3 is chosen')
     })
 
     it('chooses a version from the keyboard', async () => {
       const { page } = opened
       await pickShape(page, 'star')
-      await starVersion(page, 2).focus()
+      await versionButton(page, 2).focus()
       await page.keyboard.press('Enter')
-      await settleTo(() => starVersion(page, 2).getAttribute('aria-pressed'), 'true', 'version 2 is chosen')
+      await settleTo(() => versionButton(page, 2).getAttribute('aria-pressed'), 'true', 'version 2 is chosen')
     })
 
     it('draws the pictures in the colour chosen for the tool', async () => {
       const { page } = opened
       await page.evaluate(() => engine.setSetting('custom_colors_on', true))
       await pickShape(page, 'circle_L')
-      const picture = () => starVersion(page, 2).locator('img').getAttribute('src')
+      const picture = () => versionButton(page, 2).locator('img').getAttribute('src')
       const before = await page.evaluate(() => engine.listVersions('circle_L')[1].picture)
       await settleTo(picture, before, 'the picker shows the shape picked')
       await page.evaluate(() => engine.setToolColour('#cc0000'))

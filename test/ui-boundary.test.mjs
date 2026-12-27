@@ -197,7 +197,7 @@ const SOLVE_FILES_READING_PU = [
   'live/fuzz.mjs', // the fuzz steps and checks the engine itself
   'live/gallery-page.mjs', // reads the board a gallery entry opens
   'live/gallery-puzzles.mjs', // builds the review page's boards with Penpa+'s calls
-  'live/linedir-drag.mjs', // the drag cases run on the solve page
+  'live/linedir-drag.mjs', // the drag cases run on the engine page and the solve page
   'live/page.mjs', // the shared harness: builds boards and links on the engine page and reads a page's state
   'live/replay.mjs', // the engine driver replays each step through pu
   'live/setter-page.mjs', // builds edit boards and seeds Saved puzzles with Penpa+'s calls

@@ -13,7 +13,6 @@ const Identity = {
   solveTitle: undefined,
   solveDefaultMessage: 'Congratulations 🙂', // Default - Congratulations 🙂
 
-  incorrectMessage: 'Keep trying.',
 
   devTitleSuffix: ' (dev)',
   devStripText: 'This is dev, for testing.',

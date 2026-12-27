@@ -224,7 +224,7 @@
   const { THEME_CHOICES, systemDark, themeChoice, shownTheme, hasPuzzleData, setterPage } = window.solvePage
   const THEMES = { light: THEME_LIGHT, dark: THEME_DARK }
 
-  // Penpa+'s theme setter swaps its stylesheet and redraws the board; the choice itself is the store's `theme`.
+  // Penpa+'s theme setter redraws the board; the choice itself is the store's `theme`.
   function applyTheme (theme) {
     UserSettings.color_theme = THEMES[theme]
   }
@@ -477,6 +477,7 @@
     return penpaListener.call(self, e)
   }
   // main.js asks for one for keydown and one for keyup.
+  const GATED_HANDLERS = 2
   let gatedHandlers = 0
   window.gateKeyHandler = (penpaListener) => {
     gatedHandlers++
@@ -626,8 +627,7 @@
 
   const SAMPLE_FONT_PX = 10
 
-  // MVP gap: reads the colour Penpa+'s own paint setter gives a style, on a scratch canvas. A legacy label's background is no
-  // source: its colour is a theme-stylesheet variable, undefined while a theme switch reloads it, and a checked label has a grey ground.
+  // MVP gap: reads the colour Penpa+'s own paint setter gives a style, on a scratch canvas.
   function colourOf (box, style) {
     const scratch = document.createElement('canvas').getContext('2d')
     if (PEN_BOXES.has(box)) {
@@ -1778,7 +1778,7 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.onKey: handler must be a function')
       }
-      if (gatedHandlers !== 2) {
+      if (gatedHandlers !== GATED_HANDLERS) {
         throw new Error('engine.onKey: the gate missed main.js\'s key handlers, so it would do nothing')
       }
       if (keyHandler) {
@@ -1810,8 +1810,6 @@
       return { mode, submode: rememberedSubmode(submode), style: current ? current.style : null }
     },
 
-    // The directions Number mode writes in that the grid offers: `R` is the usual left to right, and the rest turn the text (`U` up,
-    // `UL` up and left, and so on).
     // What each digit draws with Shape `submode`, in the style and colour a digit would use: `{ digit, picture, faint }`,
     // the picture a data URL, `faint` where it is too near white to read on white. A digit that draws nothing is left out. On a shape built from parts, a digit's picture is its part.
     listVersions (submode) {
@@ -1874,6 +1872,8 @@
       return true
     },
 
+    // The directions Number mode writes in that the grid offers: `R` is the usual left to right, and the rest turn the text (`U` up,
+    // `UL` up and left, and so on).
     listOrientations () {
       const offered = penpa_modes[pu.gridtype].rot
       return Puzzle.ORIENTATIONS.filter((direction) => offered.includes(direction))

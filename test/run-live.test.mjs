@@ -71,7 +71,7 @@ describe('chooseLiveFiles', () => {
     assert.match(reason, /docs\/js\/class_p\.js is an input of the engine side: every live file but the nightly tier's/)
   })
 
-  // Off the skip list but outside index.html's reach: the UI driver's replays still run.
+  // Off the skip list but no input of the engine side: the UI driver's replays still run.
   for (const path of ['docs/solve.html', 'docs/edit.html', 'docs/js/engine_bridge.js', 'docs/gallery.js',
     'userscript/penpa-redirect.user.js',
     '.github/workflows/nightly.yml', '.github/scripts/file-issue-once.sh']) {

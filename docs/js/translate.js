@@ -69,9 +69,6 @@ const PenpaText = {
             JP: '解答モードに切り替えますか？',
             ZH: '确定切换到解答模式？'
         },
-        solution_incorrect_main: {
-            EN: Identity.incorrectMessage
-        },
         puzzlink_import_failed: { // caneff: EN only; get() falls back to it
             EN: 'This puzz.link link could not be imported. It may be incomplete or damaged. The board is unchanged.'
         },
