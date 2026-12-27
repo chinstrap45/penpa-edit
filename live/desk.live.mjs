@@ -46,7 +46,9 @@ describe('the desk', () => {
   const assertNoBoardTitle = async (page, titled) => {
     for (const theme of ['light', 'dark']) {
       await setTheme(page, theme)
-      assert.doesNotMatch(await card(page, 'Board').locator('.ui-head').innerText(), /board/i, `${theme}: no title`)
+      // The coordinates button and its arrow name the board for assistive tech alone.
+      const text = await card(page, 'Board').locator('.ui-head').innerText()
+      assert.doesNotMatch(text.replace(/Board coordinates( options)?/g, ''), /board/i, `${theme}: no title`)
       for (const name of titled) {
         assert.equal(await card(page, name).getByRole('heading', { name }).isVisible(), true, `${theme}: ${name} keeps its title`)
       }

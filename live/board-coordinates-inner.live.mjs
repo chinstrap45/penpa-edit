@@ -470,23 +470,25 @@ describe('Pick, a chosen cell as row 1, column 1 (#696)', () => {
   const selectionOf = (page) => page.evaluate(() => ({ cursor: engine.getFocusRect()?.cell, selection: readEngineState().selection }))
   const history = (page) => page.evaluate(() => engine.getState().historyLength)
 
-  it('ends with nothing picked on a press off the board, which does nothing else: View pressed over a zoomed board\'s hidden cells', async () => {
+  it('ends with nothing picked on a press off the board, which does nothing else: a header button pressed over a zoomed board\'s hidden cells', async () => {
     const { context, page } = await open()
     await zoomIn(page)
-    // Scrolled to the bottom, the rows above the card lie under its header, where the View button is.
+    // Scrolled to the bottom, the rows above the card lie under its header, where the zoom buttons or View are.
     await page.evaluate(() => new Promise((resolve) => {
       const body = document.querySelector('section[aria-label="Board"] .ui-body')
       body.addEventListener('scroll', resolve, { once: true })
       body.scrollTop = body.scrollHeight
     }))
     const before = await texts(page, 'column')
-    const view = await page.getByRole('region', { name: 'Board' }).getByRole('button', { name: 'View', exact: true }).boundingBox()
     await startPick(page)
-    await page.mouse.click(view.x + view.width / 2, view.y + view.height / 2)
+    await afterChange(page)
+    const button = await page.locator('.ui-card-board .ui-view wa-button:visible').first().boundingBox()
+    const size = await cellSize(page)
+    await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2)
     await settleTo(() => page.evaluate(() => document.documentElement.classList.contains('ui-picking')), false, 'the press ends pick mode')
     assert.deepEqual(await texts(page, 'column'), before, 'the labels count as before')
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('chinstrap-solve-coordinates-pick-v1-'))), [], 'no pick is saved')
-    assert.equal(await viewIsOpen(page), false, 'the press does not reach View')
+    assert.deepEqual([await viewIsOpen(page), await cellSize(page)], [false, size], 'the press does not reach the button')
     await context.close()
   })
 
