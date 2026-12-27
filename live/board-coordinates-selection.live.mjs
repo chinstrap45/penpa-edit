@@ -754,7 +754,8 @@ describe('the labels are drawn again when what they were drawn from changes (#10
   const changes = {
     // At these sizes the corner name's room holds the gutter, so a new size or a slightly new text scale moves no label.
     'label size': (page) => page.evaluate(() => window.boardView.setLook('size', 14)),
-    'text scale': (page) => page.evaluate(() => document.querySelector('.ui-root').style.setProperty('--ui-text-scale', '1.01')),
+    // On the desk, not the root: a layout pass of the page writes its own scale on the root.
+    'text scale': (page) => page.evaluate(() => document.querySelector('.ui-desk').style.setProperty('--ui-text-scale', '1.01')),
     bold: (page) => page.evaluate(() => window.boardView.setWanted('coordinatesBold', !window.boardView.isWanted('coordinatesBold'))),
     font: (page) => page.evaluate(() => { document.querySelector('.ui-grid-coordinates').style.fontFamily = 'serif' }),
     'text colour': (page) => page.evaluate(() => window.boardView.setLook('ink', '#ff0000')),
