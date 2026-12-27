@@ -48,12 +48,13 @@ function eraseThenUndo ({ qa, tool, given, features, lists }) {
   const marks = tool ? pu.mode_marks(given) : pu.layer_marks(given)
   const erased = pu.erase_marks(marks)
   const after = state()
+  const again = (tool ? pu.mode_marks(given) : pu.layer_marks(given)).length
   pu.undo()
   const undone = state()
   const historyLeft = pu[qa].command_undo.__a.length
   pu.redo()
   const redone = state()
-  return { before, after, undone, redone, erased, historyLeft, replay: pu.pu_a.command_replay.__a.length }
+  return { before, after, again, undone, redone, erased, historyLeft, replay: pu.pu_a.command_replay.__a.length }
 }
 
 const run = (given) => inEngine(loadEngine(), eraseThenUndo, { qa: 'pu_a', given: null, features: BOARD_FEATURES, lists: LISTS, ...given })
@@ -85,6 +86,7 @@ describe('erasing the tool\'s marks', () => {
     it(`${name} takes its marks and no other, in one undo step`, () => {
       const got = run({ tool })
       assert.equal(got.erased, true)
+      assert.equal(got.again, 0, 'nothing is left to erase')
       assert.deepEqual(got.after.here, { ...got.before.here, ...taken })
       assert.deepEqual(got.after.other, got.before.other)
       assert.deepEqual([got.undone.here, got.undone.other, got.undone.colours, got.undone.values], [got.before.here, got.before.other, got.before.colours, got.before.values])
