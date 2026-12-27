@@ -177,7 +177,6 @@ const SOLVE_FILES_READING_PU = [
   'live/reset-layout.live.mjs',
   'live/settings-dialog.live.mjs',
   'live/shape-click.live.mjs',
-  'live/selection-outline.live.mjs',
   'live/settings-penpa.live.mjs',
   'live/shortcut-sheet.live.mjs',
   'live/solve-forward.live.mjs',
