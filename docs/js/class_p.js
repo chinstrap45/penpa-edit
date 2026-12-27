@@ -2859,6 +2859,7 @@ class Puzzle {
   //
   /// //////////////////////////
 
+  // caneff: one method per tool's keys (#1068)
   key_number (key, force_no_shortcut = false) {
     switch (this.mode[this.mode.qa].edit_mode) {
       case 'number':
@@ -3072,7 +3073,7 @@ class Puzzle {
     this.redraw()
   }
 
-  // The digits switched on in a Candidates entry, as characters.
+  // caneff: the digits switched on in a Candidates entry, as characters
   candidateDigits (entry) {
     const digits = []
     for (let j = 0; j < 10; j++) {
@@ -3221,7 +3222,7 @@ class Puzzle {
               var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
               const slot_of = (j) => (j < 4 ? corner_cursor : side_cursor) + (j % 4)
 
-              // Empty the slots past the last mark, then write: an old save's gapped cell where a slot differs, any other
+              // caneff: empty the slots past the last mark, then write: an old save's gapped cell where a slot differs, any other
               // cell every mark after a removal (in the chosen style) and only the new one after an addition.
               for (var j = con.length; j < length_limit; j++) {
                 if (this[this.mode.qa].numberS[slot_of(j)]) { this.remove_value('numberS', slot_of(j)) }
