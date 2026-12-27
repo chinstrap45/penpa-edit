@@ -1,0 +1,88 @@
+/* The phone page (docs/phone.html). It loads no other sheet of ours, so its colours are its own; `.boot-dark` is set in the
+   page's head before the first frame. */
+:root {
+    --ph-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ph-ground: oklch(0.985 0.004 90); --ph-ink: oklch(0.27 0.012 264); --ph-quiet: oklch(0.47 0.024 95); --ph-line: oklch(0.84 0.019 89);
+    --ph-board-ground: oklch(1 0 0); --ph-accent: oklch(0.5 0.13 255); --ph-on-accent: oklch(1 0 0); --ph-tint: oklch(0.93 0.03 255);
+    --ph-bar-ground: oklch(0.3 0.017 264); --ph-bar-ink: oklch(0.955 0.006 264);
+    --ph-bar: 56px;
+    /* Four rows of the smallest key, 45px, 6px apart, under 8px and over the 10px that keep a thumb off the bar. */
+    --ph-keys-min: 216px;
+}
+:root.boot-dark {
+    color-scheme: dark;
+    --ph-ground: oklch(0.21 0.012 264); --ph-ink: oklch(0.955 0.006 264); --ph-quiet: oklch(0.76 0.02 263); --ph-line: oklch(0.4 0.02 264);
+    --ph-board-ground: var(--ph-ground); --ph-accent: oklch(0.74 0.09 255); --ph-on-accent: oklch(0.2 0.02 264); --ph-tint: oklch(0.36 0.06 255);
+}
+
+html { background: var(--ph-ground); }
+body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--ph-ink); }
+.ph-page {
+    position: fixed; inset: 0; container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--ph-ground); touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+    --ph-bar-room: calc(var(--ph-bar) + env(safe-area-inset-bottom, 0px));
+    --ph-board-max: calc(100cqh - var(--ph-bar-room) - var(--ph-keys-min));
+}
+/* The most room the board may take. The board is fitted to this box, which no board changes; its own box then closes round it. */
+.ph-stage { position: absolute; inset: 0 0 auto; height: var(--ph-board-max); visibility: hidden; pointer-events: none; }
+/* `safe center`: a board at the smallest cell size can be wider than the page, and then its left edge stays in reach. */
+.ph-board { position: relative; display: grid; justify-content: safe center; max-height: var(--ph-board-max); overflow: hidden; background: var(--ph-board-ground); }
+.ph-board:empty { height: min(100cqw, var(--ph-board-max)); }
+.ph-board > * { position: relative; }
+.ph-board canvas { display: block; touch-action: none; }
+.boot-dark .ph-board.ui-board-dimmed > * { filter: brightness(var(--ui-board-brightness)); }
+/* The board's numbers have no room or look of their own on this page yet (#1138). */
+.ui-grid-coordinates { display: none; }
+
+.ph-keys { min-height: 0; overflow: hidden; }
+.ph-note { margin: 12px 16px; color: var(--ph-quiet); }
+.ph-message { padding: 24px 20px; }
+.ph-message h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
+.ph-message p { margin: 0; }
+
+.ph-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--ph-bar-ground); }
+.ph-bar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--ph-bar); padding: 0; border: 0;
+    background: transparent; color: var(--ph-bar-ink); font: 600 13px/1 var(--ph-font);
+}
+.ph-bar svg { width: 24px; height: 24px; }
+.ph-bar button:disabled { opacity: .4; }
+.ph-bar button:active { background: oklch(1 0 0 / .12); }
+:is(.ph-page, .ph-sheet) svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ph-page button:focus-visible { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
+
+.ph-sheet {
+    position: fixed; inset: auto 0 0; box-sizing: border-box; width: 100%; max-width: none; max-height: 85dvh; margin: 0; padding: 0; border: 0;
+    border-radius: 18px 18px 0 0; background: var(--ph-ground); color: var(--ph-ink); box-shadow: 0 -4px 24px oklch(0 0 0 / .3); overflow: hidden;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.ph-sheet[open] { display: flex; flex-direction: column; }
+.ph-sheet:focus { outline: none; }
+.ph-sheet::backdrop { background: oklch(0 0 0 / .12); }
+.ph-sheet-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 8px 4px 20px; }
+.ph-sheet-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.ph-close { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; }
+.ph-close svg { width: 24px; height: 24px; }
+.ph-sheet :is(button, a, input):focus-visible, .ph-choice:has(:focus-visible) { outline: 3px solid var(--ph-accent); outline-offset: -3px; }
+.ph-sheet-body { min-height: 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; }
+.ph-author { margin: 0 0 10px; color: var(--ph-quiet); }
+.ph-sheet a { color: var(--ph-accent); }
+
+/* rules-card.js draws the lines. */
+.ph-rules { font-size: 17px; line-height: 1.45; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.ui-rules-line { min-height: 1.45em; white-space: pre-wrap; }
+.ui-rules-item { display: flex; }
+.ui-rules-marker { flex: none; }
+.ui-rules-item-text { min-width: 0; }
+
+.ph-row { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0; border: 0; border-top: 1px solid var(--ph-line); background: transparent; color: inherit; font: 17px var(--ph-font); text-align: left; }
+fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 0; }
+.ph-row > .ph-row-name { flex: 1; }
+.ph-choices { display: flex; gap: 6px; }
+.ph-choice { position: relative; display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; }
+.ph-choice:has(:checked) { background: var(--ph-tint); font-weight: 600; }
+.ph-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+
+.boot-failure-panel { padding: 24px; }
+/* Dev's chip would cover the bar's Menu. */
+html .dev-chip { bottom: calc(var(--ph-bar) + 2px); }

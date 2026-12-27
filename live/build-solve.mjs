@@ -1,23 +1,27 @@
-// Builds `docs/solve.html` from `live/solve.template.html`, and `docs/edit.html` from that plus the Setter page's parts.
+// Builds `docs/solve.html` from `live/solve.template.html`, and from that `docs/edit.html` and `docs/phone.html`.
 // The template is the solve page as it ships, with a `{{js/<file>}}` mark where each shared script goes inline; to change the
 // solve page, edit the template and rerun, and `test/build-solve.test.mjs` fails when a committed page differs from the build.
 // edit.html is the Setter page (#724, spec #723): the same engine_bridge.js and docs/ui/, plus
 // the setter's own cards and dialogs that only it loads, run it with `window.solvePage.setterPage` set (`engine.isSetterPage`,
 // `getLayer`, `setLayer`; GLOSSARY.md's Setter page says what that changes), and `openPenpa`'s `edit: true` opens it.
-// Each of its edits' `find` must occur exactly once in solve.html, so a moved line fails the build by name.
-// Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html and docs/edit.html)
+// Each edit's `find` must occur exactly once in solve.html, so a moved line fails the build by name.
+// phone.html is the phone page (spec #1131): solve.html with the UI scripts, style sheet and body of its own (`PHONE_EDITS`), its first
+// frame being live/phone-frame.html.
+// Usage: node live/build-solve.mjs   (from the repo root; writes docs/solve.html, docs/edit.html and docs/phone.html)
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 const DOCS = new URL('../docs/', import.meta.url)
 const TEMPLATE = new URL('solve.template.html', import.meta.url)
+const PHONE_FRAME = new URL('phone-frame.html', import.meta.url)
 
 // Inline, because: dev_storage.js must run before anything reads saved data; the failure message's Penpa+ link needs
 // solve_forward.js, and a script file can be what failed to load; the head reads the theme from settings_store.js before the
 // first paint.
 const SHARED_SCRIPTS = ['js/dev_storage.js', 'js/solve_forward.js', 'js/settings_store.js']
-const sharedScript = (file) => readFileSync(new URL(file, DOCS), 'utf8').replaceAll('\r\n', '\n').replace(/^(?=.)/gm, '        ')
+const readLf = (url) => readFileSync(url, 'utf8').replaceAll('\r\n', '\n')
+const sharedScript = (file) => readLf(new URL(file, DOCS)).replace(/^(?=.)/gm, '        ')
 
 export const EDIT_EDITS = [
   {
@@ -102,6 +106,60 @@ export const EDIT_EDITS = [
   }
 ]
 
+// The parts of docs/ui/ that hold no desktop layout, then the phone page's own.
+const PHONE_UI_SCRIPTS = ['ui-kit', 'board-coordinates', 'board-view', 'rules-card', 'phone-sheet', 'phone']
+
+export const PHONE_EDITS = [
+  {
+    name: 'the phone page opens on a phone: it forwards nobody',
+    find: '    <script>forwardPhone();</script>\n',
+    replace: ''
+  },
+  {
+    name: 'the phone page fills the screen, under a notch too',
+    find: '<meta name="viewport" content="width=device-width"/>',
+    replace: '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>'
+  },
+  {
+    name: 'the phone page\'s own og:url',
+    find: '    <meta property="og:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n',
+    replace: '    <meta property="og:url" content="https://chinstrap45.github.io/penpa-edit/phone.html">\n'
+  },
+  {
+    name: 'the phone page\'s own twitter:url',
+    find: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n',
+    replace: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/phone.html">\n'
+  },
+  {
+    name: 'the phone page\'s own style sheet',
+    find: '    <link rel="stylesheet" href="./ui/vendor/webawesome/webawesome-default-theme.css">\n    <link rel="stylesheet" href="./ui/desk.css">\n',
+    replace: '    <link rel="stylesheet" href="./ui/phone.css">\n'
+  },
+  {
+    name: 'the phone page has its message where the solve page has its paste page',
+    find: 'document.querySelector(\'.ui-paste-page\')',
+    replace: 'document.querySelector(\'.ph-message\')'
+  },
+  {
+    name: 'the phone page is up when phoneReady resolves, not deskReady',
+    find: 'failWithout(window.deskReady)',
+    replace: 'failWithout(window.phoneReady)'
+  },
+  {
+    name: 'the phone page\'s own first frame',
+    find: `<div class="boot" aria-hidden="true">
+    <div class="boot-corner" data-side="right"></div>
+    <div class="boot-card" data-card="rules"></div>
+    <div class="boot-card" data-card="mouse"></div>
+    <div class="boot-card" data-card="board"></div>
+    <div class="boot-card" data-card="pins"></div>
+    <div class="boot-card" data-card="mode"></div>
+</div>
+`,
+    replace: readLf(PHONE_FRAME)
+  }
+]
+
 const occurrences = (text, part) => text.split(part).length - 1
 
 const inEolOf = (html, text) => text.replaceAll('\n', html.includes('\r\n') ? '\r\n' : '\n')
@@ -133,8 +191,19 @@ export function buildSolve (template) {
 
 export const buildEdit = (template) => applyEdits(buildSolve(template), EDIT_EDITS, 'solve.html', 'EDIT_EDITS')
 
+// Every `./ui/` script of the solve page is one line of a single run, which the phone page's own list takes the place of.
+function withPhoneScripts (page) {
+  const runs = [...page.matchAll(/(?:^ +"\.\/ui\/[^"]+",?\r?\n)+/gm)]
+  if (runs.length !== 1) throw new Error(`build-solve: the ./ui/ scripts are ${runs.length} runs of lines in solve.html, not one`)
+  const lines = PHONE_UI_SCRIPTS.map((name) => `            "./ui/${name}.js"`).join(',\n') + '\n'
+  return page.replace(runs[0][0], () => inEolOf(page, lines))
+}
+
+export const buildPhone = (template) => applyEdits(withPhoneScripts(buildSolve(template)), PHONE_EDITS, 'solve.html', 'PHONE_EDITS')
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const template = await readFile(TEMPLATE, 'utf8')
   await writeFile(new URL('solve.html', DOCS), buildSolve(template))
   await writeFile(new URL('edit.html', DOCS), buildEdit(template))
+  await writeFile(new URL('phone.html', DOCS), buildPhone(template))
 }

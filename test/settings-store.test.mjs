@@ -22,6 +22,7 @@ const DATA_WRITES = {
   'docs/js/progress.js': ['removeItem(key)', 'removeItem(puzzleHash)'],
   'docs/js/progress_autosave.js': ['removeItem(writerKey(key))', 'setItem(hash)', 'setItem(writerKey(key))'],
   'docs/ui/board-coordinates.js': ['removeItem(key())', 'removeItem(prefix + old)', 'setItem(indexKey)', 'setItem(key())'],
+  'docs/ui/phone.js': ['setItem(rulesSeenKey())'],
   'docs/ui/pin-list.js': ['setItem(LAST_KEY)', 'setItem(storageKey)']
 }
 

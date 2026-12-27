@@ -7,7 +7,11 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Dev**: the version of the fork's pages with every landed change, under the site's `/dev/`, where Chris runs changes before a promotion gives them to everyone.
 - **Promotion**: moving prod to exactly what dev holds, on Chris's word.
 - **Solve mode**: Penpa+ opened from a puzzle link for solving (`pu.mmode === "solve"`). Edit mode is the setter's.
-- **Page template**: `live/solve.template.html`, the solve page as it ships with a `{{js/<file>}}` mark where each inlined script goes. `solve.html` is built from it and `edit.html` from that. `docs/index.html` is no page: it forwards a link to one.
+- **Page template**: `live/solve.template.html`, the solve page as it ships with a `{{js/<file>}}` mark where each inlined script goes. `solve.html` is built from it, and `edit.html` and `phone.html` from that. `docs/index.html` is no page: it forwards a link to one.
+- **Phone page**: `docs/phone.html`, the solve page for a phone (spec #1131), with a layout of its own and no **Desk** or **Card**: the board, the **Key area** under it and the **Bar** at the bottom. It shares the engine, the **Settings store** and **Solve progress** with `solve.html`. It is opened by its own address: a phone that opens any other page goes to upstream's site.
+- **Bar**: the phone page's five places, Undo, Redo, Try, Tools and Menu, always in that order at the bottom of the screen. One that does nothing now is dimmed.
+- **Key area**: the part of the phone page between the board and the **Bar**, at least 216 px high whatever the board.
+- **Sheet**: a panel that rises over the bottom of the phone page, such as Rules or Menu, as tall as what it holds. One is open at a time; Close, Android's Back and a tap outside close it.
 - **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode (`index.html` on a desktop screen and `solve.html` send one there),
   with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
   Problem is `pu.pu_q` (what the solver is given), Solution is `pu.pu_a` (the answer); both are `pu.mode.qa`. The page is tinted amber, the board aside, while the Solution layer is drawn (#783).

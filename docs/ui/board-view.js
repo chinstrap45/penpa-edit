@@ -17,6 +17,7 @@
   const FULL_BRIGHTNESS = 100
 
   let body = null
+  let fitArea = null
   let cellPx = null
   let isZoomed = false
   let zoomButtons = null
@@ -43,14 +44,17 @@
   }
 
   function bodyRoom () {
-    const style = getComputedStyle(body)
+    const style = getComputedStyle(fitArea)
     return {
-      w: body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-      h: body.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
+      w: fitArea.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      h: fitArea.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
     }
   }
 
   function showZoomLimits () {
+    if (zoomButtons === null) {
+      return
+    }
     const { min, max } = engine.CELL_SIZE_RANGE
     zoomButtons.out.disabled = cellPx <= min
     zoomButtons.in.disabled = cellPx >= max
@@ -125,9 +129,11 @@
     }
   }
 
-  // `promptPlace` is where a pick's prompt shows.
-  function mount (boardBody, promptPlace) {
+  // `promptPlace` is where a pick's prompt shows. The board is fitted to `room`, padding aside: a page whose board body follows the
+  // board's size names another box.
+  function mount (boardBody, promptPlace, room = boardBody) {
     body = boardBody
+    fitArea = room
     showBrightness(getBrightness())
     engine.mount(body)
     engine.setCropWanted(isWanted('crop'))
@@ -143,11 +149,14 @@
     window.addEventListener('pointerdown', () => { isKeyboardInput = false }, true)
   }
 
+  // `zoom` is the page's zoom buttons, null where it has none.
   function watch (zoom, card) {
     zoomButtons = zoom
-    zoom.out.addEventListener('click', () => zoomBoard(-1))
-    zoom.in.addEventListener('click', () => zoomBoard(1))
-    zoom.fit.addEventListener('click', fitBoard)
+    if (zoom !== null) {
+      zoom.out.addEventListener('click', () => zoomBoard(-1))
+      zoom.in.addEventListener('click', () => zoomBoard(1))
+      zoom.fit.addEventListener('click', fitBoard)
+    }
     cursorCell = engine.getFocusRect()?.cell ?? null
     // A change can blank or fill a ring, which changes the crop: refit, unless the solver zoomed.
     engine.on('change', () => {

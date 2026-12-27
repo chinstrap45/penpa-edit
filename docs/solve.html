@@ -125,8 +125,8 @@
     <link rel="stylesheet" href="./ui/desk.css">
     <script>
         // caneff: the one reader of a Penpa+ link. The solve page's Penpa+ button marks its link with MARK so the Redirect script on upstream's site skips it.
-        // forwardSolveLink (index.html) and forwardPhone (the built pages) run before anything else loads, so a forwarded page never paints.
-        // live/build-solve.mjs puts this file inline in solve.html: rebuild it after a change here.
+        // forwardSolveLink (index.html) and forwardPhone (solve.html and edit.html) run before anything else loads, so a forwarded page never paints.
+        // live/build-solve.mjs puts this file inline in the built pages: rebuild it after a change here.
         window.penpaLink = (() => {
           const MARK_KEY = 'ui'
           const MARK_VALUE = 'penpa'
