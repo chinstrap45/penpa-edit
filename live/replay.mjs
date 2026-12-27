@@ -601,7 +601,11 @@ function startUiDriver (page, steps, choices) {
         return pointer(step)
       case 'key':
         // The shape picker's choice is a click on its picture, not a key.
-        if (step.call === 'choose_version') return page.getByRole('button', { name: `Version ${step.args[1]}`, exact: true }).click()
+        if (step.call === 'choose_version') {
+          // As for Orientation: the paused clock holds back the frame that draws the pictures.
+          await page.clock.runFor(FRAME_MS)
+          return page.getByRole('button', { name: `Version ${step.args[1]}`, exact: true }).click()
+        }
         return page.keyboard.press(await keyFor(step))
       case 'mode':
         return mode(step)

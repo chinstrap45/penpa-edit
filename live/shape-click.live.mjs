@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, openPenpa, useBrowser, waitForDesk, DESK_SIZE } from './page.mjs'
-import { clickCell, downloadRecording, replay, uiDriver } from './replay.mjs'
+import { clickCell, downloadRecording, makeSurfaceSolveLink, openRecordingPage, pickModeInPage, replay, uiDriver } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -167,7 +167,7 @@ describe('the versions the picker lists', () => {
 })
 
 describe('a picked shape version in a recording', () => {
-  it('replays on both drivers', async (t) => {
+  it('is written by a click on its picture and replays', async (t) => {
     const { context, page } = await openSolvePage(browser(), '?record=1' + await newBoardSolveLink(browser()))
     t.after(() => context.close())
     // The recorder takes a puzzle's calls once an input has reached the page.
@@ -177,8 +177,18 @@ describe('a picked shape version in a recording', () => {
     await clickCell(page, CELL)
     const { recording } = await downloadRecording(page)
     assert.deepEqual(recording.steps.filter((step) => step.call === 'choose_version').map((step) => step.args), [['star', 3]])
-    for (const options of [{}, { driver: uiDriver, solve: true }]) {
-      assert.equal((await replay(browser(), recording, options)).report, null)
-    }
+    assert.equal((await replay(browser(), recording)).report, null)
+  })
+
+  // A recording the UI driver can replay is made at the engine page's cell size, so its pick is the call the picture makes.
+  it('replays by a click on the picture under the UI driver', async (t) => {
+    const { context, page } = await openRecordingPage(browser(), await makeSurfaceSolveLink(browser()))
+    t.after(() => context.close())
+    await clickCell(page, 5)
+    await page.evaluate(pickModeInPage, { mode: 'symbol', tool: 'star' })
+    await page.evaluate(() => pu.choose_version('star', 3))
+    await clickCell(page, 9)
+    const { recording } = await downloadRecording(page)
+    assert.equal((await replay(browser(), recording, { driver: uiDriver, solve: true })).report, null)
   })
 })

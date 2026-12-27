@@ -357,7 +357,6 @@ describe('a Penpa+ popup on solve.html', () => {
       })
     })
   }
-
 })
 
 const FAILED_HEADING = 'This page didn’t finish loading'
