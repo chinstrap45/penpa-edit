@@ -1,62 +1,17 @@
 (function () {
   'use strict'
 
-  const { el, onDeskReady, readSetting, undoBar } = window.uiKit
-  const { toolKey, toolOfKey } = window.toolGuide
+  const { el, onDeskReady, undoBar } = window.uiKit
+  const { toolKey } = window.toolGuide
+  const { presetGroups, loadPreset, savePreset, deletePreset, isStarred, toggleStar } = window.presetList
 
   const SAVE_LABEL = 'Save pins…'
   const STAR_KEY = 'Enter'
   const DELETE_KEY = 'Delete'
-  const FAVOURITES = 'Favourites'
-  const YOUR_PRESETS = 'Your presets'
-  const THIS_PUZZLE = 'This puzzle'
-  const PUZZLE_DEFAULTS = 'Puzzle defaults'
-  const PUZZLE_DEFAULTS_NOTE = 'the pins this puzzle\'s link opens with'
 
   const STAR_ICON = '<path d="M8 1.8l1.9 4 4.3.6-3.1 3 .8 4.3L8 11.6l-3.9 2.1.8-4.3-3.1-3 4.3-.6z"/>'
   const TRASH_ICON = '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4.5M9.5 6.5v4.5"/>'
   const ICON_ATTRS = 'width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"'
-
-  const SUDOKU = ['sudoku/1', 'sudoku/2', 'sudoku/3', 'surface/']
-
-  // [genreGroup, name, tools as 'mode/submode' ('mode/' for a mode with none)], groups in the order the list shows them. Genres solved
-  // with the same tools share one row, whose name lists them. No two rows hold the same tools, and no tool in a row stores only what
-  // another in it stores (research/pin-presets-audit-2026-12.md). A preset holds a solver's tools, not the ones a setter draws clues with.
-  const BUILT_IN = [
-    ['Number placement', 'Sudoku, Kakuro, Skyscrapers', SUDOKU],
-    ['Number placement', 'Sudoku with lines and marks', [...SUDOKU, 'combi/linex']],
-    ['Loops and paths', 'Masyu, Anglers, Hotaru beam, Pencils, Paths with walls', ['combi/linex', 'surface/']],
-    ['Loops and paths', 'Slitherlink', ['combi/edgexoi']],
-    ['Loops and paths', 'Yajilin', ['combi/yajilin']],
-    ['Loops and paths', 'Hashi', ['combi/hashi']],
-    ['Shading', 'Nurikabe, Heyawake, LITS, Tapa, Kurotto, Statue park, Nonogram', ['combi/blpo', 'surface/']],
-    ['Shading', 'Yin-Yang', ['combi/blwh', 'surface/']],
-    ['Regions', 'Fillomino, Pentominous', ['number/1', 'number/7', 'combi/edgex', 'surface/']],
-    ['Objects and placement', 'Star battle', ['combi/star', 'surface/']],
-    ['Objects and placement', 'Tents', ['combi/tents', 'surface/']],
-    ['Objects and placement', 'Battleships', ['combi/battleship', 'surface/']],
-    ['Objects and placement', 'Akari', ['combi/akari', 'surface/']],
-    ['Objects and placement', 'Minesweeper', ['combi/mines', 'surface/']]
-  ]
-  const GENRE_GROUPS = [...new Set(BUILT_IN.map(([genreGroup]) => genreGroup))]
-
-  const isListOf = (isValid) => (stored) => Array.isArray(stored) && stored.every(isValid)
-  const savedPresets = () => readSetting('pinPresets', isListOf((p) => typeof p?.name === 'string' && Array.isArray(p.tools)), [], 'saved presets')
-  const writePresets = (presets) => settingsStore.set('pinPresets', presets.length ? presets : undefined)
-  // A star on a built-in preset this page no longer lists is left out, so the next write drops it from storage.
-  const starredKeys = () => readSetting('pinPresetStars', isListOf((key) => typeof key === 'string'), [], 'favourites')
-    .filter((key) => !key.startsWith(BUILT_IN_PREFIX) || BUILT_IN.some(([, name]) => builtInKey(name) === key))
-  const writeStars = (keys) => settingsStore.set('pinPresetStars', keys)
-  const BUILT_IN_PREFIX = 'built-in:'
-  const builtInKey = (name) => `${BUILT_IN_PREFIX}${name}`
-  const savedKey = (name) => `saved:${name}`
-
-  function allPresets () {
-    return [
-      ...BUILT_IN.map(([group, name, keys]) => ({ key: builtInKey(name), group, name, tools: keys.map(toolOfKey), saved: false })),
-      ...savedPresets().map((p) => ({ key: savedKey(p.name), group: YOUR_PRESETS, name: p.name, tools: p.tools, saved: true }))
-    ]
-  }
 
   const icon = (inner) => `<svg ${ICON_ATTRS}>${inner}</svg>`
 
@@ -70,9 +25,6 @@
     button.addEventListener('click', onClick)
     return button
   }
-
-  // Exported to be read with no page.
-  window.pinPresets = { BUILT_IN }
 
   onDeskReady(({ cards }) => {
     const nameInput = el('wa-input', { class: 'ui-preset-name', label: 'Preset name', placeholder: 'Name this pin set', size: 's' })
@@ -120,14 +72,12 @@
       if (saveName.disabled) {
         return
       }
-      const all = savedPresets()
-      const index = all.findIndex((p) => p.name === name)
-      writePresets([...all.filter((p) => p.name !== name), { name, tools: window.pinList.list.snapshot() }])
+      const undoReplace = savePreset(name, window.pinList.list.snapshot())
       // An undo for an earlier delete would put the older preset of that name over this one.
       undoRow.clear()
-      if (index >= 0) {
+      if (undoReplace) {
         showUndo(`Replaced “${name}”.`, `Undo replace of ${name}`, () => {
-          restoreSaved(all[index], index)
+          undoReplace()
           picker.redraw()
         })
       }
@@ -172,64 +122,28 @@
       }
     })
 
-    function toggleStar (preset) {
-      const starred = starredKeys()
-      writeStars(starred.includes(preset.key) ? starred.filter((key) => key !== preset.key) : [...starred, preset.key])
+    function star (preset) {
+      toggleStar(preset)
       picker.redraw()
     }
 
-    function removeSaved (name) {
-      const all = savedPresets()
-      const index = all.findIndex((p) => p.name === name)
-      const key = savedKey(name)
-      const starred = starredKeys()
-      writePresets(all.filter((p) => p.name !== name))
-      writeStars(starred.filter((k) => k !== key))
-      return { preset: all[index], index, wasStarred: starred.includes(key) }
-    }
-
-    function restoreSaved (preset, index) {
-      const others = savedPresets().filter((p) => p.name !== preset.name)
-      others.splice(index, 0, preset)
-      writePresets(others)
-    }
-
-    function deleteSaved (preset) {
-      const { preset: removed, index, wasStarred } = removeSaved(preset.name)
-      showUndo(`Deleted “${preset.name}”.`, `Undo delete of ${preset.name}`, () => {
-        restoreSaved(removed, index)
-        if (wasStarred) {
-          writeStars([...starredKeys(), savedKey(preset.name)])
-        }
+    function deleteSaved ({ name }) {
+      const undoDelete = deletePreset(name)
+      showUndo(`Deleted “${name}”.`, `Undo delete of ${name}`, () => {
+        undoDelete()
         picker.redraw()
       }, { untilListCloses: true })
       picker.redraw()
     }
 
-    // The description stays out of the haystack, or a partial genre name ("pen", "li") would match it and Enter would load it.
-    const puzzleDefaults = {
-      key: 'puzzle-defaults',
-      preset: { name: PUZZLE_DEFAULTS, isPuzzleDefaults: true },
-      haystack: `${PUZZLE_DEFAULTS} reset`.toLowerCase()
-    }
-
-    function groups () {
-      const presets = allPresets()
-      const starred = new Set(starredKeys())
-      const entries = (inGroup) => inGroup.map((preset) => ({
-        key: preset.key,
-        preset,
-        haystack: `${preset.name} ${preset.group}`.toLowerCase(),
-        attrs: { 'data-tools': preset.tools.map(toolKey).join(',') }
-      }))
-      const unstarred = (group) => entries(presets.filter((p) => p.group === group && !starred.has(p.key)))
-      return [
-        { title: THIS_PUZZLE, entries: [puzzleDefaults] },
-        { title: FAVOURITES, entries: entries(presets.filter((p) => starred.has(p.key))) },
-        ...GENRE_GROUPS.map((title) => ({ title, entries: unstarred(title) })),
-        { title: YOUR_PRESETS, entries: unstarred(YOUR_PRESETS) }
-      ]
-    }
+    // A preset's note stays out of the haystack, or a partial genre name ("pen", "li") would match it and Enter would load it.
+    const entryOf = (preset) => ({
+      key: preset.key,
+      preset,
+      haystack: (preset.isPuzzleDefaults ? `${preset.name} reset` : `${preset.name} ${preset.group}`).toLowerCase(),
+      attrs: preset.isPuzzleDefaults ? undefined : { 'data-tools': preset.tools.map(toolKey).join(',') }
+    })
+    const groups = () => presetGroups().map(({ title, presets }) => ({ title, entries: presets.map(entryOf) }))
 
     const picker = window.combobox.create({
       idPrefix: 'preset',
@@ -240,26 +154,20 @@
       listSpan: () => picker.node.parentElement,
       groups,
       renderEntry: ({ preset }) => preset.isPuzzleDefaults
-        ? [preset.name, ' ', el('span', { class: 'ui-entry-note', 'aria-hidden': 'true' }, [PUZZLE_DEFAULTS_NOTE])]
+        ? [preset.name, ' ', el('span', { class: 'ui-entry-note', 'aria-hidden': 'true' }, [preset.note])]
         : [preset.name],
       rowButtons: ({ preset }) => {
         if (preset.isPuzzleDefaults) {
           return []
         }
-        const isStarred = starredKeys().includes(preset.key)
-        const star = entryButton('ui-entry-star', `Favourite ${preset.name}`, STAR_KEY, icon(STAR_ICON), () => toggleStar(preset))
-        star.setAttribute('aria-pressed', String(isStarred))
+        const starButton = entryButton('ui-entry-star', `Favourite ${preset.name}`, STAR_KEY, icon(STAR_ICON), () => star(preset))
+        starButton.setAttribute('aria-pressed', String(isStarred(preset)))
         return preset.saved
-          ? [star, entryButton('ui-entry-delete', `Delete preset ${preset.name}`, DELETE_KEY, icon(TRASH_ICON), () => deleteSaved(preset))]
-          : [star]
+          ? [starButton, entryButton('ui-entry-delete', `Delete preset ${preset.name}`, DELETE_KEY, icon(TRASH_ICON), () => deleteSaved(preset))]
+          : [starButton]
       },
       onPick: ({ preset }) => {
-        const offerUndo = (undo) => showUndo(`Loaded “${preset.name}”.`, `Undo load of ${preset.name}`, undo)
-        if (preset.isPuzzleDefaults) {
-          window.pinList.list.reseed(offerUndo)
-        } else {
-          window.pinList.list.replace(preset.tools, offerUndo)
-        }
+        loadPreset(window.pinList.list, preset, (undo) => showUndo(`Loaded “${preset.name}”.`, `Undo load of ${preset.name}`, undo))
       },
       onClose: () => {
         if (clearOnListClose) {
@@ -276,7 +184,7 @@
         // With nothing highlighted Shift+Enter does nothing, rather than picking the first match.
         if (e.key === STAR_KEY) {
           if (entry && !entry.preset.isPuzzleDefaults) {
-            toggleStar(entry.preset)
+            star(entry.preset)
           }
           return true
         }

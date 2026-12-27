@@ -1,8 +1,15 @@
-// No DOM and no engine: test/pin-list.test.mjs loads this file in Node.
+// The pins, their order, colours and storage. Draws nothing and needs no desk; only `openPins` reads `engine` and `uiKit`.
 (function () {
   'use strict'
 
   const { toolKey, findTool, toolRef } = window.toolGuide
+
+  const STORAGE_PREFIX = 'chinstrap.pins:'
+  // The solve page's last saved pins, which a puzzle with none of its own starts from. Its name does not start with STORAGE_PREFIX, so a
+  // read of a puzzle's pins never finds it.
+  const LAST_KEY = 'chinstrap.pins-last'
+  // The Setter page's one pin set: the givens a setter draws change the puzzle's id, so the id cannot name it.
+  const SETTER_KEY = STORAGE_PREFIX + 'setter'
 
   // One wheel step per this much deltaY (Chris, 2026-11-23): a Chrome wheel notch sends about 100 (120 on some mice), a trackpad a stream
   // of small deltas. Chrome's documented sizes, not measured here.
@@ -117,8 +124,8 @@
 
   // `saved` is `{ pins, colours }` as `state()` gave it, or null on a first visit, which starts from `seed()`. `seed` is called again on
   // each reseed, since the Tab set names the sub-mode Penpa+ now remembers for Shape, Special and Composite. An `offerUndo(undo)` passed
-  // to a change is called with the function that takes the change back.
-  function createPinList ({ tools, saved, seed }) {
+  // to a change is called with the function that takes the change back. `save(state)` runs on every change, before the listeners.
+  function createPinList ({ tools, saved, seed, save = () => {} }) {
     const isOffered = (tool) => Boolean(findTool(tools, tool))
     const listeners = []
     // The last pin the solver was on, for stepping from a tool that is not one.
@@ -144,6 +151,7 @@
 
     function changed () {
       assignColours()
+      save(list.state())
       listeners.forEach((listener) => listener())
     }
 
@@ -205,6 +213,7 @@
       // Changes no pin's place, so the listeners are not called.
       setStyle (tool, style) {
         pins[indexOf(tool)].style = style
+        save(list.state())
       },
       land (tool) {
         const index = indexOf(tool)
@@ -228,5 +237,26 @@
     return list
   }
 
-  window.pinList = { createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
+  // The page's pins as this browser saved them, kept saved from here on.
+  function openPins () {
+    const { readStored } = window.uiKit
+    const storageKey = engine.isSetterPage ? SETTER_KEY : STORAGE_PREFIX + engine.getOriginalPuzzleId()
+    const isSavedState = (saved) => Array.isArray(saved?.pins) && saved.pins.every((p) => typeof p.mode === 'string')
+    const readPins = (key) => readStored(key, isSavedState, null, 'pins')
+    // The Setter page's set is its own: it neither starts from the solve page's last pins nor leaves its pins there.
+    const saved = readPins(storageKey) ?? (engine.isSetterPage ? null : readPins(LAST_KEY))
+    function save (state) {
+      const text = JSON.stringify(state)
+      localStorage.setItem(storageKey, text)
+      if (!engine.isSetterPage) {
+        localStorage.setItem(LAST_KEY, text)
+      }
+    }
+    const list = createPinList({ tools: engine.listTools(), saved, seed: () => engine.tabSet(), save })
+    save(list.state())
+    window.pinList.list = list
+    return list
+  }
+
+  window.pinList = { openPins, createPinList, createWheel, pinPaint, DARK_LETTER, list: null }
 })()
