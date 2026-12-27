@@ -1850,7 +1850,7 @@
     },
 
     // With the Number tool: enters `text` as the sub-mode enters a typed letter, at the cursor or in every selected cell.
-    // Returns false, changing nothing, while the solver's pause covers the board.
+    // Returns false, changing nothing, while the solver's pause covers the board, or where the sub-mode takes none of `text`.
     enterText (text) {
       boardCanvas()
       if (typeof text !== 'string' || text === '') {
@@ -1866,6 +1866,10 @@
       // Normal and Arrow replace what a cell holds, so they take the text whole; the others add to it, a character at a time
       // as typing does, which keeps their length limits.
       const letters = ['1', '2'].includes(submode) ? [text] : [...text]
+      // Candidates holds the digits 1 to 9 alone.
+      if (submode === '7' && !letters.some((letter) => /^[1-9]$/.test(letter))) {
+        return false
+      }
       letters.forEach((letter) => pu.key_number(letter))
       return true
     },
