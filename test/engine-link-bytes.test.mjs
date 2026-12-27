@@ -54,7 +54,6 @@ function writeLinks ({ fields, puzzle: { gridtype, colours, tags, boxes = ['sol_
 const written = () => Object.fromEntries(Object.entries(PUZZLES)
   .map(([name, puzzle]) => [name, inEngine(loadEngine(), writeLinks, { fields: FIELDS, puzzle })]))
 
-
 const EXPECTED = JSON.parse(readFileSync(EXPECTED_FILE, 'utf8'))
 
 describe('the links of made-up puzzles', () => {
