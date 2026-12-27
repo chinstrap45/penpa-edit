@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { WCAG_AA_TEXT, labelsInPage, openSolvePage, useBrowser, waitForDesk, openSettings, showSection, flipSettingsSwitch, closeSettings, afterChange, useTool, loadLink, setTheme, openView } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, FAR_SWITCH, SELECTION_SWITCH, CORNER_SWITCH, LETTERS_SWITCH, SLACK_PX, boardLinkOf, readCells, bodyViewInPage, drawnContrasts, showTheme, zoomIn, stickOffsetsInPage, scrollThird, SELECT_TOOL, SURFACE, openNineByNine, selectCell, openCornerNamed, selectCells, bandedInPage, labelNames, cellPoint, press, bandedAs, nameIn, named, GUTTER_TINT, keepNodes, keptNodes, screenshotPixels } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -278,16 +278,6 @@ describe('the selection band behind the labels of the selected rows and columns 
     await context.close()
   })
 
-  const pixelsInPage = async ({ base64, points }) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob())
-    const canvas = document.createElement('canvas')
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    const context = canvas.getContext('2d')
-    context.drawImage(bitmap, 0, 0)
-    return points.map(([x, y]) => context.getImageData(x, y, 1, 1).data[0])
-  }
-
   for (const theme of ['light', 'dark']) {
     it(`paints a band over its whole gutter and leaves the board's border as it was, in the ${theme} theme (#523)`, async () => {
       const { context, page } = await openNine()
@@ -309,7 +299,10 @@ describe('the selection band behind the labels of the selected rows and columns 
         right: [[right, rowY], [right, otherY], [right - 1, rowY], [right - 1, otherY], [right - 4, rowY]]
       }
       const points = Object.values(probes).flat()
-      const values = await page.evaluate(pixelsInPage, { base64: (await page.screenshot()).toString('base64'), points })
+      // One shot of the labels' layer and one pixel around it, which holds every probe.
+      const clip = { x: left - 1, y: top - 1, width: right - left + 2, height: bottom - top + 2 }
+      const pixels = await screenshotPixels(page, clip)
+      const values = points.map(([x, y]) => pixels[(y - clip.y) * clip.width + (x - clip.x)][0])
       Object.keys(probes).forEach((side, i) => {
         const [borderUnder, borderOff, firstUnder, firstOff, deepUnder] = values.slice(i * 5, i * 5 + 5)
         assert.equal(borderUnder, borderOff, `${side} border pixel under the band, against the same border off it`)

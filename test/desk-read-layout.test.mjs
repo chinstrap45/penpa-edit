@@ -3,15 +3,22 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { loadScripts, memoryStorage, plain } from './ui-sandbox.mjs'
 
-function readLayout (layout) {
+function readLayout (layout, { isSetterPage = false } = {}) {
   const { sandbox, warnings } = loadScripts(['js/settings_store.js', 'ui/ui-kit.js', 'ui/desk.js'], {
-    localStorage: memoryStorage(), engine: { isSetterPage: false, ready: new Promise(() => {}) }
+    localStorage: memoryStorage(), engine: { isSetterPage, ready: new Promise(() => {}) }
   })
   sandbox.settingsStore.set('layout', layout)
   return { read: plain(sandbox.deskLayout.readLayout()), warnings }
 }
 
 const DEFAULT_ORDER = { left: ['rules', 'mouse'], right: ['pins', 'mode', 'recent'] }
+
+describe('no stored layout', () => {
+  it('puts the Answer check card at the bottom of the left column on the Setter page only', () => {
+    assert.deepEqual(readLayout(undefined).read.order, DEFAULT_ORDER)
+    assert.deepEqual(readLayout(undefined, { isSetterPage: true }).read.order, { left: ['rules', 'mouse', 'answer'], right: DEFAULT_ORDER.right })
+  })
+})
 
 describe('a stored layout whose widths were measured another way', () => {
   it('gives only the widths a bar set', () => {

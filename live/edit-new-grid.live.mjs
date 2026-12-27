@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
+import { flipSettingsSwitch, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
 import { puzzleInPage } from './edit-load.mjs'
 import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
 import { GRID_TYPES, gridInPage, newGridInPage } from './edit-new-grid.mjs'
 import { settleTo } from './settle.mjs'
+import { SWITCH } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
@@ -183,6 +184,16 @@ describe('the Setter page\'s New grid dialog', () => {
     await pressEnter()
     await pressEnter()
     assert.equal(await ran(), 1)
+  })
+
+  it('ends a Board coordinates pick on Create, though a grid that was not kept reloads nothing', async () => {
+    await flipSettingsSwitch(page, SWITCH)
+    const { pressEnter } = await stubbedCreate({ created: false, message: 'not kept' })
+    const picking = () => page.evaluate(() => document.documentElement.classList.contains('ui-picking'))
+    await page.evaluate(() => window.boardView.startPick())
+    assert.equal(await picking(), true)
+    await pressEnter()
+    assert.equal(await picking(), false)
   })
 
   it('runs the create again after a refusal', async () => {

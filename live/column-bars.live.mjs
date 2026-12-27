@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, CARDS, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, readDeskInPage, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, BOARD_MIN_PX, columnBar, dockedFaults, dragColumnBar, FAR_PX, LEFT_COLUMN_MIN_PX, LEFT_COLUMN_NARROW_MIN_PX, liftCard, LONG_NAMED_PIN, RIGHT_COLUMN_MIN_PX, SLACK_PX, steady, tabTo, readDesk } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting, pressInView } from './page.mjs'
 import { cutPins, pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -31,7 +31,6 @@ const WIDE_COLUMN_PX = 560
 const SHORT_CARDS_PIN = { mode: 'special', submode: 'nobulbthermo', style: null }
 
 let link = null
-const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 const columns = ({ cards }) => ({ left: cards.Mouse.w, board: cards.Board.w, right: cards.Pinned.w })
 const readColumns = async (page) => columns(await readDesk(page))
 

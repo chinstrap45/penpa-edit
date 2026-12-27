@@ -25,8 +25,11 @@ const LOCAL_CONCURRENCY = 5
 const CI_CONCURRENCY = 4
 export const LOCAL_HELPER_MAX = 10
 export const LIVE_CONCURRENCY = process.env.CI ? CI_CONCURRENCY : LOCAL_CONCURRENCY
-const NODE_TEST_FLAGS = [`--test-concurrency=${LIVE_CONCURRENCY}`, '--test-timeout=60000']
-export const nodeTestArgs = (files) => ['--test', ...NODE_TEST_FLAGS, ...files]
+// A full solve's comparison takes tens of seconds on a loaded runner, so the run that replays every recording on the UI
+// driver (REPLAY_UI_CORPUS=all, the nightly) gives each test longer.
+const testTimeout = (env) => env.REPLAY_UI_CORPUS === 'all' ? 180000 : 60000
+export const nodeTestArgs = (files, env = process.env) =>
+  ['--test', `--test-concurrency=${LIVE_CONCURRENCY}`, `--test-timeout=${testTimeout(env)}`, ...files]
 // Each live file's seconds in a full run (`research/live-file-seconds-2026-12.md`).
 export const FILE_SECONDS_PATH = new URL('./file-seconds.json', import.meta.url)
 export const LIVE_GLOB = 'live/**/*.live.mjs'

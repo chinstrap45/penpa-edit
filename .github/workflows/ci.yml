@@ -6,8 +6,9 @@ on:
   pull_request:
   workflow_call:
     inputs:
-      # When true, the engine replay checks the duplicate link at every checkpoint, not only the first and last.
-      full-round-trips:
+      # When true, the engine replay checks the duplicate link at every checkpoint, not only the first and last, and the UI
+      # driver replays every recording, not only the sample.
+      full-replays:
         type: boolean
         default: false
 
@@ -62,7 +63,8 @@ jobs:
       - shell: bash
         env:
           BASE: ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '' }}
-          REPLAY_FULL_ROUND_TRIPS: ${{ inputs.full-round-trips && '1' || '' }}
+          REPLAY_FULL_ROUND_TRIPS: ${{ inputs.full-replays && '1' || '' }}
+          REPLAY_UI_CORPUS: ${{ inputs.full-replays && 'all' || '' }}
         run: |
           mkdir -p "$RUNNER_TEMP/logs"
           node live/run-live.mjs $BASE --part ${{ matrix.part }}/${{ strategy.job-total }} 2>&1 | tee "$RUNNER_TEMP/logs/live-${{ matrix.part }}.log"

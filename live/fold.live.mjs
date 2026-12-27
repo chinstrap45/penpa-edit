@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear, CARDS, dockedFaults, headPoint, LEFT_CARDS, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, steady } from './desk-layout.mjs'
+import { assertNear, dockedFaults, headPoint, LEFT_CARDS, LONG_NAMED_PIN, RIGHT_CARDS, readDesk } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 
 const browser = useBrowser()
@@ -16,7 +16,6 @@ const SIDE_CARDS = [...LEFT_CARDS, ...RIGHT_CARDS]
 let link
 const puzzleLink = () => (link ??= linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE))
 
-const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 const foldButton = (page, name) => page.getByRole('button', { name: `Fold the ${name} card`, exact: true })
 const unfoldButton = (page, name) => page.getByRole('button', { name: `Unfold the ${name} card`, exact: true })
 const title = (page, name) => page.getByRole('region', { name, exact: true }).getByRole('heading', { name })

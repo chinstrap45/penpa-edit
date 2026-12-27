@@ -124,6 +124,9 @@ export function readDeskInPage (names) {
   }
 }
 
+// The desk and every card of `CARDS`, once two reads in a row agree.
+export const readDesk = (page) => steady(page, readDeskInPage, CARDS)
+
 async function dragFrom (page, point, dx, dy) {
   await page.mouse.move(point.x, point.y)
   await page.mouse.down()

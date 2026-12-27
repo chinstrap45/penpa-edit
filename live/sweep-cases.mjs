@@ -2,7 +2,7 @@
 // (#973): `side-columns`, `desk-window-sizes` and `laptop-desk`. Not a check itself, so `live/**/*.live.mjs` skips it.
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { CARDS, outside, overlapping, overlappingCards, readDeskInPage, readHeaderInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX } from './desk-layout.mjs'
+import { outside, overlapping, overlappingCards, readHeaderInPage, RIGHT_COLUMN_WANTED_PX, SIDE_COLUMN_MAX_PX, SLACK_PX, steady, TEXT_SCALE_MAX, readDesk } from './desk-layout.mjs'
 import { galleryEntries } from './gallery-puzzles.mjs'
 import { cellSize, linkFromNewBoard, LONG_RULES_PUZZLE, openPenpa, openSolvePage, puzzleSolveLinkInPage, waitForDesk } from './page.mjs'
 import { cutPins } from './pin-card.mjs'
@@ -41,8 +41,6 @@ const galleryLink = async (browser, id) => {
 }
 
 export const openGallery = async (browser, id, viewport) => openSolvePage(browser, await galleryLink(browser, id), { contextOptions: { viewport } })
-
-export const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
 const NOTHING_PINNED = ['hex', 'triangle', 'no-rules', 'large']
 

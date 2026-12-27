@@ -490,4 +490,4 @@ Enter and Z/X/C/V are what the interaction contract will change, and their tests
 
 Open questions for Chris: which Penpa solve links tier C uses; whether the recorder ships as a query flag on the fork's
 page or as a userscript. Answered: the UI driver replays a sample on every PR and the whole corpus nightly
-(`.github/workflows/ui-corpus.yml`, #80).
+(`.github/workflows/nightly.yml`, #80, #1080).
