@@ -4,6 +4,8 @@ import { settleTo } from './settle.mjs'
 
 export const RULES = 'Shade some cells.\nNo two shaded cells touch.'
 
+/* global engine */
+
 const links = new Map()
 export function phoneLink (browser, fields = {}) {
   const key = JSON.stringify(fields)
@@ -58,4 +60,84 @@ export async function tapCell (page, row, column) {
   const { x, y } = await centreOfCell(page, row, column)
   await page.touchscreen.tap(x, y)
   await afterChange(page)
+}
+
+export const MODES = {
+  Digits: 'sudoku/1',
+  'Corner marks': 'sudoku/2',
+  'Shade cells': 'surface/',
+  'Line + edge ×': 'combi/linex',
+  Number: 'number/1',
+  Stars: 'symbol/star',
+  Thermometer: 'special/thermo',
+  Wall: 'wall/',
+  'Colour selected cells': 'multicolor/'
+}
+export const toolOf = (name) => {
+  const [mode, submode] = MODES[name].split('/')
+  return { mode, submode: submode || null, style: null }
+}
+const LAST_PINS_KEY = 'chinstrap.pins-last'
+
+// The page on a 9x9 board unless told, with the modes named as its pins.
+export async function openModes (t, browser, names, { board = { size: 9 }, ...options } = {}) {
+  const stored = JSON.stringify({ pins: names.map(toolOf), colours: {} })
+  const page = await openPhone(t, browser, await boardLink(browser, board), {
+    setup: (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) }, [LAST_PINS_KEY, stored]),
+    ...options
+  })
+  await settleTo(() => modeNames(page), names.slice(0, 8))
+  return page
+}
+
+export const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
+export const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
+export const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
+// A mode's button is named by the mode, and what a tap on it opens after a comma.
+export const mode = (page, name) => modes(page).locator('.ph-mode').filter({ has: page.getByText(name, { exact: true }) })
+export const modeNames = (page) => modes(page).locator('.ph-mode-name').allInnerTexts()
+
+export async function pick (page, name) {
+  await mode(page, name).tap()
+  await settleTo(() => mode(page, name).getAttribute('aria-pressed'), 'true')
+}
+
+export function layoutInPage () {
+  const boxes = (selector) => [...document.querySelectorAll(selector)].map((node) => {
+    const { left, top, right, bottom } = node.getBoundingClientRect()
+    return { left, top, right, bottom }
+  })
+  return {
+    keys: boxes('.ph-key'),
+    modes: boxes('.ph-mode'),
+    top: document.querySelector('.ph-board').getBoundingClientRect().bottom,
+    bar: document.querySelector('.ph-bar').getBoundingClientRect().top,
+    scrolls: [...document.querySelectorAll('.ph-keys, .ph-play, .ph-pad, .ph-modes')].filter((node) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth).map((node) => node.className)
+  }
+}
+
+export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)
+
+// `touch(type, ...places)` sends where every finger down now is.
+export async function touchOf (page) {
+  const cdp = await page.context().newCDPSession(page)
+  return (type, ...places) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: places.map(({ x, y }, id) => ({ x, y, id })) })
+}
+
+// The page on a board, and its `touchOf`.
+export async function openPhoneToTouch (t, browser, fields) {
+  const page = await openPhoneOnBoard(t, browser, await phoneLink(browser, fields))
+  return { page, touch: await touchOf(page) }
+}
+
+// Two fingers land `spread` px each side of `at`, part to `times` as far and move by `by`.
+export async function pinch (touch, at, { spread = 40, times = 1, by = { x: 0, y: 0 } }) {
+  const fingers = (half, { x, y }) => [{ x: x - half, y }, { x: x + half, y }]
+  await touch('touchStart', ...fingers(spread, at))
+  const steps = 4
+  for (let i = 1; i <= steps; i++) {
+    const part = i / steps
+    await touch('touchMove', ...fingers(spread * (1 + (times - 1) * part), { x: at.x + by.x * part, y: at.y + by.y * part }))
+  }
+  await touch('touchEnd')
 }

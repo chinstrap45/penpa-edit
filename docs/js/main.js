@@ -260,10 +260,11 @@ onload = async function() {
         return;
     }
 
-    // caneff: a finger's `down_left`, `move` or `up` at a place on the page. It asks for the points the touch path of onDown,
+    // caneff: a finger's `down_left`, `hold`, `move` or `up` at a place on the page. It asks for the points the touch path of onDown,
     // onMove and onUp asks for, whatever device the user agent names.
     fingerOnBoard = function(mouse_mode, pageX, pageY) {
-        if (mouse_mode === "down_left") {
+        const is_press = mouse_mode === "down_left" || mouse_mode === "hold";
+        if (is_press) {
             pu.start_finger();
         }
         const edit_mode = pu.mode[pu.mode.qa].edit_mode;
@@ -272,7 +273,7 @@ onload = async function() {
         const is_move = mouse_mode === "move";
         const { x, y, num, corner } = coord_point({ pageX, pageY }, is_move && cells_only ? "flex" : "none", is_move && selects ? "move" : "none");
         if (restrict_mouse(num)) {
-            if (mouse_mode !== "down_left") {
+            if (!is_press) {
                 onOut();
             }
         } else if (!corner && (mouse_mode === "up" || pu.point[num].use === 1)) {

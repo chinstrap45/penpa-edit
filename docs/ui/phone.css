@@ -43,6 +43,11 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* Room to scroll the last row out from under Fit. */
 .ph-page:has(.ph-fit:not([hidden])) .ph-board > * { margin-bottom: 60px; }
 
+/* In the blank edge of the board and the 8px over the keys, clear of the grid's frame, so it moves neither. */
+.ph-hint {
+    grid-row: 2 / 3; position: absolute; top: -4px; left: 0; right: 0; height: 12px; margin: 0; background: var(--ph-ground); color: var(--ph-quiet);
+    font: 500 12px/12px var(--ph-font); text-align: center; white-space: nowrap; pointer-events: none;
+}
 .ph-keys { min-height: 0; overflow: hidden; container-type: size; }
 .ph-note { box-sizing: border-box; height: calc(var(--ph-note) - 8px); margin: 8px 16px 0; overflow: hidden; color: var(--ph-quiet); line-height: 1.25; }
 /* The board gives the note its room, so the keys keep theirs. */
@@ -144,7 +149,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 fieldset.ph-row { margin: 0; min-width: 0; box-sizing: border-box; padding: 4px 0; }
 .ph-row > .ph-row-name { flex: 1; }
 .ph-choices { display: flex; gap: 6px; }
-.ph-choice { position: relative; display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; }
+.ph-choice { position: relative; display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 16px; white-space: nowrap; }
 .ph-choice:has(:checked) { background: var(--ph-tint); font-weight: 600; }
 .ph-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; }
 
