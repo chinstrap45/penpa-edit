@@ -15,8 +15,8 @@ function useFingers ({ tool: [mode, submode, style], fingers, device }) {
   pu.type = pu.type_set()
   pu.ondown_key = device
   const state = () => {
-    const { pu_a, pu_a_col, selection, cursol, last_press, drawing } = pu
-    return JSON.stringify({ pu_a, pu_a_col, selection, cursol, last_press, drawing })
+    const kept = ['pu_a', 'pu_a_col', 'selection', 'cursol', 'last_press', 'drawing']
+    return JSON.stringify(Object.fromEntries(kept.map((name) => [name, pu[name]])))
   }
   return fingers.map(({ cells, takenBack, undo }) => {
     if (undo) {
