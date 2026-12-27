@@ -4,7 +4,6 @@ import { after, before, beforeEach } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox } from 'playwright'
-import { PNG } from 'pngjs'
 import { inFirefoxRun } from './firefox.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -522,23 +521,6 @@ export async function openNumberBoard (browser, options) {
   const opened = await openSolvePage(browser, await makeNumberSolveLink(browser), options)
   await setTool(opened.page, { mode: 'number', submode: '1' })
   return opened
-}
-
-// A screenshot of `page` read in Node: `options` are `page.screenshot`'s, and `width`, `height` and `pixel(x, y)` (an `[r, g, b, a]`) are in CSS
-// pixels. A point outside the shot throws.
-export async function screenshotPixels (page, options = {}) {
-  const scale = await page.evaluate(() => window.devicePixelRatio)
-  const png = PNG.sync.read(await page.screenshot(options))
-  const width = png.width / scale
-  const height = png.height / scale
-  const pixel = (x, y) => {
-    if (!(x >= 0 && x < width && y >= 0 && y < height)) {
-      throw new RangeError(`(${x}, ${y}) is outside the ${width} by ${height} shot`)
-    }
-    const at = (Math.floor(y * scale) * png.width + Math.floor(x * scale)) * 4
-    return [...png.data.subarray(at, at + 4)]
-  }
-  return { width, height, pixel }
 }
 
 // The drawn canvas: Penpa+ keeps a hidden pause canvas beside it.
