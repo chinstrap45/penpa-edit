@@ -36,3 +36,10 @@ test('the live files run 4 at once where CI is set, and more on the shared box',
   assert.equal(concurrencyWith({ ...local, CI: 'true' }), '4')
   assert.ok(Number(concurrencyWith(local)) > 4)
 })
+
+// A full solve's comparison takes tens of seconds on a loaded runner, so the run that replays every recording gives each test longer.
+test('a run of every recording on the UI driver gives each test 180 s, and any other run 60 s', () => {
+  const timeout = (env) => nodeTestArgs(['a.live.mjs'], env).filter((w) => w.startsWith('--test-timeout'))
+  assert.deepEqual(timeout({ REPLAY_UI_CORPUS: 'all' }), ['--test-timeout=180000'])
+  assert.deepEqual(timeout({ REPLAY_UI_CORPUS: '' }), ['--test-timeout=60000'])
+})
