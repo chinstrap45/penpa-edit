@@ -339,17 +339,6 @@
     })
     return booting
   }
-  // The Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled before
-  // main.js's onload runs boot(). The page counts as booting from the start of onload, as solve.html's check at `pageshow` asks.
-  if (setterPage) {
-    const penpaOnload = window.onload
-    window.onload = async function () {
-      window.solvePage.bootStarted = true
-      await SavedPuzzles.beforeBoot()
-      return penpaOnload.apply(this, arguments)
-    }
-  }
-
   // ---- The solved state. Penpa+'s solve pauses the clock, which Pause and Resume would restart, so once latched
   // `sw_timer.start` does nothing until `restart()`. The UI hears once (`solved`, the first solve only); a puzzle that opens
   // already solved (a reload) is latched at the end of boot, with no event.

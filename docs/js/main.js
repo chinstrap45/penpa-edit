@@ -37,7 +37,13 @@ function startSolveTimer() {
     sw_timer.start({ precision: 'secondTenths' });
 }
 
-onload = function() {
+onload = async function() {
+    // caneff: the Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled
+    // first. The page counts as booting from here, as solve.html's check at `pageshow` asks.
+    if (window.solvePage?.setterPage) {
+        window.solvePage.bootStarted = true;
+        await SavedPuzzles.beforeBoot();
+    }
 
     // Detect mobile or Ipad beforing booting
     var ua = navigator.userAgent;
