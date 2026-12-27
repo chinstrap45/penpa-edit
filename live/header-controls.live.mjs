@@ -389,8 +389,9 @@ describe('the page\'s controls', () => {
     await page.keyboard.press('Enter')
     await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor()
     await narrowBoard(page, null)
-    await settleTo(() => focusedName(page), 'Board coordinates options', 'the options menu closed to its arrow')
+    // The menu's own close moves the focus once it has finished hiding.
     await page.getByRole('dialog', { name: 'Board coordinates', exact: true }).waitFor({ state: 'hidden' })
+    await settleTo(() => focusedName(page), 'Board coordinates options', 'the options menu closed to its arrow')
   })
 
   it('close an open View left with nothing in it, the focus on no control of it', async () => {

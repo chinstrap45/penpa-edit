@@ -203,6 +203,10 @@
     document.addEventListener('wa-hide', () => { pressedSinceHide = false })
     document.addEventListener('wa-after-hide', (e) => {
       if (e.target.matches('wa-dialog')) {
+        // A dialog opened from the board leaves the focus inside it as it closes, where a key pressed before that timeout is lost.
+        if (e.target.contains(document.activeElement)) {
+          focusedElement().blur()
+        }
         focusBoardAfterWebAwesome()
       }
       const focused = document.activeElement

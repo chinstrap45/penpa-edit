@@ -60,6 +60,14 @@
         menu.open = false
         const same = popover ? row.querySelector('#' + popover.getAttribute('for')) : focused
         ;(toInline ? same : trigger).focus()
+        if (toInline && popover) {
+          // Once it has finished hiding, its own close moves the focus to another control of the row.
+          popover.addEventListener('wa-after-hide', () => {
+            if (!popover.open && row.contains(document.activeElement)) {
+              same.focus()
+            }
+          }, { once: true })
+        }
       } else if (isEmpty && focused === trigger) {
         controlsIn(inline)[0].focus()
       }
