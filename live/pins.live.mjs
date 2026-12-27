@@ -801,13 +801,12 @@ describe('pins with the puzzle open in two tabs', () => {
 
   it('removes and moves a pin in the stored list, keeping the other tab\'s', async (t) => {
     const { first, second, key } = await inTwoTabs(t, {})
-    const [line, corner, surface] = await storedPins(first, key)
+    const [, corner, surface] = await storedPins(first, key)
     await pinPicked(first, FIRST_EXTRA)
     await second.evaluate(() => window.pinList.list.remove(window.pinList.list.snapshot()[0]))
     assert.deepEqual(await storedPins(first, key), [corner, surface, toolKeyOf(FIRST_EXTRA)])
     await first.evaluate(() => window.pinList.list.move(window.pinList.list.at(2), window.pinList.list.at(1), true))
     assert.deepEqual(await storedPins(first, key), [surface, corner, toolKeyOf(FIRST_EXTRA)])
-    assert.equal((await storedPins(first, key)).includes(line), false)
   })
 })
 
@@ -831,9 +830,12 @@ describe('pins when the storage refuses them', () => {
     await settleTo(async () => (await pinChips(page).count()), 5)
     await pinChips(page).nth(3).locator('.ui-chip-main').click()
     await waitForTool(page, FIRST_EXTRA)
+    assert.equal(await saidTimes(page), 1)
+    // Dismissed, the next refused write does not bring it back.
+    await page.getByRole('alert').filter({ hasText: 'pins cannot be saved' }).getByRole('button', { name: 'Dismiss' }).click()
     await pinChips(page).nth(3).locator('.ui-chip-unpin').click()
     await settleTo(async () => (await pinChips(page).count()), 4)
-    assert.equal(await saidTimes(page), 1)
+    assert.equal(await saidTimes(page), 0)
   }
 
   for (const [when, setup] of [['as the page opens', (context) => context.addInitScript(refusePinsInPage)], ['only after it has opened', undefined]]) {

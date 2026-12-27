@@ -43,6 +43,7 @@ function openPage (store, { openId } = {}) {
     sessionStorage: session,
     crypto,
     structuredClone,
+    BroadcastChannel: class { postMessage () {} },
     setTimeout,
     clearTimeout,
     devicePixelRatio: 1,
@@ -265,5 +266,35 @@ describe('Unsolved puzzles over the kept list', () => {
     const entry = { hash: 'penpaOld', data: '?a#b', title: 'Old one', author: 'Test Setter', changed: 5, puzzleId: 'idOld' }
     const store = memoryStore({ [UNSOLVED_INDEX]: [entry], [progress('penpaOld')]: 'm=solve&p=x' })
     assert.deepEqual(plain(await openPage(store).unsolved.list()), [entry])
+  })
+})
+
+describe('two tabs deleting and adding at once', () => {
+  // Each read of the list waits, so a write that does not lock reads what the other is about to replace.
+  function slowStore (stored) {
+    const store = memoryStore(stored)
+    const getItem = store.getItem
+    store.getItem = async (key) => {
+      const value = await getItem(key)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      return value
+    }
+    return store
+  }
+  const tabOver = (localforage) => {
+    const { sandbox } = loadScripts(['js/kept_list.js'], { localforage, navigator })
+    return sandbox.keptList({ key: SAVED_INDEX, idOf: (entry) => entry.id })
+  }
+  const entry = (id, changed) => ({ id, title: id, changed })
+  const ids = (store) => store.items.get(SAVED_INDEX).map((kept) => kept.id).sort()
+  const none = { hold: async () => {}, erase: async () => {}, restore: async () => {} }
+
+  it('keeps the other tab\'s row through a delete, and through its Undo', async () => {
+    const store = slowStore({ [SAVED_INDEX]: [entry('old', 1)] })
+    const [first, second] = [tabOver(store), tabOver(store)]
+    const [{ putBack }] = await Promise.all([first.remove('old', none), second.put(entry('new', 2))])
+    assert.deepEqual(ids(store), ['new'])
+    await Promise.all([putBack(), second.put(entry('newer', 3))])
+    assert.deepEqual(ids(store), ['new', 'newer', 'old'])
   })
 })

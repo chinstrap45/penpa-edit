@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, SAVED_INDEX_KEY, SAVED_PUZZLE_KEY, SAVED_THUMB_KEY, SAVED_LIMIT, boardThumbnail -- the page defines them */
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { slowReadsInPage, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
@@ -771,19 +771,27 @@ describe('leaving a puzzle whose last change could not be saved', () => {
   }
 })
 
-describe('two tabs writing the list at once', () => {
-  // Each read of the list waits, so a write that does not lock reads what the other is about to replace.
-  const slowReadsInPage = () => {
-    const getItem = localforage.getItem.bind(localforage)
-    localforage.getItem = async (key) => {
-      const value = await getItem(key)
-      if (key === SAVED_INDEX_KEY) {
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
-      return value
-    }
-  }
+describe('a change the storage takes on the next try', () => {
+  it('is saved as New grid is made, with nothing asked', async (t) => {
+    const { context, page } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
+    t.after(() => context.close())
+    await waitForDesk(page)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.evaluate(() => { window.takesWrites = localforage.setItem })
+    await page.evaluate(refuseWritesInPage)
+    await typeGivens(page, 1)
+    await settleTo(() => notice(page), 'Could not save this puzzle: the storage is fullDismiss')
+    await page.evaluate(() => { localforage.setItem = window.takesWrites })
+    const id = await page.evaluate(() => engine.savedPuzzles.currentId())
+    await chooseSetterItem(page, 'New grid')
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Create', exact: true }).click()])
+    await waitForDesk(page)
+    assert.equal((await savedDataOf(page, id)).history.pu_q.command_undo.length, 1)
+  })
+})
 
+describe('two tabs writing the list at once', () => {
   it('lists every puzzle', async (t) => {
     const { context, page: first } = await openPenpa(browser(), await editLink(), { edit: true, contextOptions: DESK_SIZE })
     t.after(() => context.close())
@@ -794,7 +802,7 @@ describe('two tabs writing the list at once', () => {
     await waitForDesk(second)
     await settleTo(async () => (await indexOf(second))?.length, 2)
     const tabs = [first, second]
-    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage)))
+    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage, 'chinstrap-edit-saved-v1')))
     for (let round = 0; round < 5; round++) {
       await first.evaluate(() => localforage.removeItem(SAVED_INDEX_KEY))
       await Promise.all(tabs.map((page) => page.evaluate(() => engine.savedPuzzles.keep())))

@@ -164,8 +164,15 @@
       sync()
       const earlier = list.snapshot()
       pins = entries.filter(isOffered).map(toolRef)
+      const placed = list.snapshot()
       changed()
-      offerUndo?.(() => replace(earlier))
+      offerUndo?.(() => {
+        sync()
+        // A pin another tab has added since stays, after the ones put back.
+        const own = new Set([...earlier, ...placed].map(toolKey))
+        earlier.push(...pins.filter((pin) => !own.has(toolKey(pin))))
+        replace(earlier)
+      })
     }
 
     function remove (tool, offerUndo) {
@@ -232,7 +239,7 @@
         cursor = pins.indexOf(cursorPin)
         changed()
       },
-      // Changes no pin's place, so the listeners are not called.
+      // The listeners are not called: the caller saves, and draws the strip after.
       setStyle (tool, style) {
         sync()
         const index = indexOf(tool)

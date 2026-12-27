@@ -1,7 +1,7 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED, readStoredProgress, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
+/* global PROGRESS_SAVE_FAILED, readStoredProgress, progressUnread, CELL_SIZE_MAX, pageClock, dropFailedLink, CONFLICT_ON, CONFLICT_OFF_THIS_PUZZLE,
    CONFLICT_OFF_ALL, C2S -- progress_autosave.js, class_p.js, settings.js, general.js and libs/canvas2svg.js define them */
 (function () {
   'use strict'
@@ -263,7 +263,7 @@
         return penpaTryLoad.call(this, hash)
       }
       // Penpa+'s own reads nothing where its write test was refused.
-      return readStoredProgress(async () => (await localforage.getItem(hash)) || localStorage.getItem(hash), null)
+      return readStoredProgress(async () => (await localforage.getItem(hash)) || localStorage.getItem(hash))
     }
     // Penpa+'s close-time save also makes the browser-history copy, which is not progress and stays. Only saveProgressNow writes progress here.
     PenpaProgress.save = async function () {
@@ -1649,6 +1649,9 @@
     // False when the page opened with no link: `ready` then never settles and no puzzle is loaded.
     hasPuzzle: hasPuzzleData(),
 
+    // Whether the puzzle opened without the progress kept for it, which could not be read (progress_autosave.js).
+    get progressUnread () { return progressUnread },
+
     // True on edit.html: no clock, no solved state, no saved progress, and both layers drawable.
     isSetterPage: Boolean(setterPage),
 
@@ -1765,11 +1768,10 @@
         return { created: false, message }
       }
       // Saved first, so the puzzle open now is kept as it is when the new one takes the page.
-      const unsaved = discard ? null : await SavedPuzzles.unsavedReason()
+      const unsaved = await SavedPuzzles.unsavedReason(discard)
       if (unsaved !== null) {
         return { created: false, unsaved }
       }
-      await SavedPuzzles.whenWritten()
       UserSettings.gridtype = type
       resetPuzzleFields()
       const before = pu

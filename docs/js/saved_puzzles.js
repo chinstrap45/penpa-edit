@@ -93,10 +93,10 @@ const SavedPuzzles = (function () {
   }
   onLeave(keepThumbnailNow)
 
-  // The link and history go under one head, so they never differ.
   // The error of the open puzzle's last save, or null once one succeeds.
   let saveFailure = null
 
+  // The link and history go under one head, so they never differ.
   async function saveNow () {
     thumbnailLater()
     const entry = { id: currentId, title: titleOfPuzzle(), changed: Date.now() }
@@ -137,13 +137,18 @@ const SavedPuzzles = (function () {
     await keepThumbnailNow()
   }
 
-  // Why the open puzzle has a change that is not kept, after one more try to keep it, or null.
-  async function unsavedReason () {
+  // Waits out the writes, then: why the open puzzle has a change that is not kept, after one more try to keep it, or null. `discard`
+  // gives that change up.
+  async function unsavedReason (discard) {
     await whenWritten()
+    if (discard) {
+      return null
+    }
     if (saveFailure !== null) {
       await save()
     }
-    return saveFailure === null ? null : saveFailure.message ?? String(saveFailure)
+    // Never empty, since the reason is what stops the page.
+    return saveFailure === null ? null : saveFailure.message || saveFailure.name || 'the storage gave no reason'
   }
 
   return {
@@ -231,11 +236,10 @@ const SavedPuzzles = (function () {
 
     // Reloads the page on puzzle `id`. Resolves null, or why it did not: the open puzzle has an unsaved change, which `discard` gives up.
     async open (id, { discard = false } = {}) {
-      const reason = discard ? null : await unsavedReason()
+      const reason = await unsavedReason(discard)
       if (reason !== null) {
         return reason
       }
-      await whenWritten()
       sessionStorage.setItem(SAVED_OPEN_KEY, id)
       location.assign(location.pathname)
       return null

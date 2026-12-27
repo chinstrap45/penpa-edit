@@ -409,8 +409,13 @@
     const disableAction = cornerActions(corners.right, [restart, copy, image, setOwn, ...size, penpa], [penpa, setOwn, ...size, image, copy, restart])
     // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
-    root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
+    // Its own notice, so a failed save's does not take its place.
+    const readNotice = floatingNotice()
+    root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [readNotice.node, saveNotice.node, copyNotice]))
     const toldSaveFailures = new Set()
+    if (engine.progressUnread) {
+      readNotice.show('The progress saved for this puzzle could not be read, so it opened without it.')
+    }
     engine.on('saveFailed', (error) => {
       const kind = error?.name
       if (toldSaveFailures.has(kind)) {

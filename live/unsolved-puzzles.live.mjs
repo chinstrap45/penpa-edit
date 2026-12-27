@@ -1,8 +1,8 @@
 /* global SolveProgress, UNSOLVED_INDEX_KEY, KEPT_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js and kept_list.js define them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
-import { clickCell } from './replay.mjs'
+import { slowReadsInPage, ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
+import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -308,21 +308,35 @@ describe('storage that refuses writes as the page opens', () => {
     await toPastePage(page)
     assert.deepEqual(await rowNames(page), [TITLE])
   })
+
+  it('still opens progress that only Penpa+\'s own entry holds', async (t) => {
+    const page = await openTitled(t)
+    await typeDigit(page, DIGIT_CELL, '7')
+    const marks = (await board(page)).entered
+    const link = await page.evaluate(duplicateLinkInPage)
+    await page.evaluate(async ([hash, text]) => {
+      // Saving off, so leaving the page does not store ours again.
+      UserSettings.save_current_puzzle = false
+      await SolveProgress.remove(hash)
+      await localforage.setItem(hash, text)
+    }, [await progressHash(page), link])
+    await page.addInitScript(refuseWritesInPage)
+    await page.reload()
+    await waitForDesk(page)
+    assert.deepEqual((await board(page)).entered, marks)
+  })
+
+  it('opens the puzzle and says so when the progress cannot be read either', async (t) => {
+    const page = await openTitled(t)
+    await page.addInitScript(refuseWritesInPage)
+    await page.addInitScript(() => { IDBObjectStore.prototype.get = function () { throw new DOMException('unreadable', 'UnknownError') } })
+    await page.reload()
+    await waitForDesk(page)
+    await page.getByRole('alert').filter({ hasText: 'could not be read' }).waitFor()
+  })
 })
 
 describe('two tabs writing the list at once', () => {
-  // Each read of the list waits, so a write that does not lock reads what the other is about to replace.
-  const slowReadsInPage = () => {
-    const getItem = localforage.getItem.bind(localforage)
-    localforage.getItem = async (key) => {
-      const value = await getItem(key)
-      if (key === UNSOLVED_INDEX_KEY) {
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
-      return value
-    }
-  }
-
   it('lists every puzzle', async (t) => {
     const first = await openTitled(t, 'First one')
     await saveNow(first)
@@ -331,7 +345,7 @@ describe('two tabs writing the list at once', () => {
     await waitForDesk(second)
     await saveNow(second)
     const tabs = [first, second]
-    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage)))
+    await Promise.all(tabs.map((page) => page.evaluate(slowReadsInPage, 'chinstrap-unsolved-v1')))
     const hashes = await Promise.all(tabs.map(async (page) => [page, await progressHash(page)]))
     for (let round = 0; round < 5; round++) {
       await first.evaluate(() => localforage.removeItem(UNSOLVED_INDEX_KEY))

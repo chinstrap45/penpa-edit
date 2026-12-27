@@ -1017,3 +1017,15 @@ export const strayChunks = (page, headKey) => page.evaluate(async (key) => {
 // The most history entries one save writes after one edit: the last, partial block of each of the twelve stacks in the head,
 // and a block of each of the four stacks an edit adds to, when it fills one.
 export const entriesPerEdit = (page) => page.evaluate(() => 16 * HISTORY_CHUNK)
+
+// In a page: each read of the list under `listKey` waits, so a write that does not lock reads what another tab is about to replace.
+export function slowReadsInPage (listKey) {
+  const getItem = localforage.getItem.bind(localforage)
+  localforage.getItem = async (key) => {
+    const value = await getItem(key)
+    if (key === listKey) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    return value
+  }
+}

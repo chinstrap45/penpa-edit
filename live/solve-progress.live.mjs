@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, countWrittenEntriesInPage, historyStacksInPage, openNumberBoard, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -230,6 +230,50 @@ describe('an older tab of one solve', () => {
     await setTool(older, { mode: 'surface' })
     await saveNow(older)
     assert.equal(await savedEntries(older), 3)
+  })
+
+  it('writes nothing over the newer save when a redo with nothing to redo is pressed', async (t) => {
+    const { older } = await openBehind(t)
+    await older.keyboard.press('Control+y')
+    await saveNow(older)
+    assert.equal(await savedEntries(older), 3)
+  })
+
+  it('writes nothing over the newer save when localStorage is full', async (t) => {
+    const older = await open(t)
+    // No writer's name is kept, in either tab.
+    const refuseNames = () => {
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function (name, value) {
+        if (name.startsWith('chinstrap-history-v1:')) {
+          throw new DOMException('the storage is full', 'QuotaExceededError')
+        }
+        return setItem.call(this, name, value)
+      }
+    }
+    await older.evaluate(refuseNames)
+    await typeDigit(older, CELL, '7')
+    await saveNow(older)
+    const newer = await openSecond(older)
+    await newer.evaluate(refuseNames)
+    await typeDigit(newer, OTHER_CELL, '8')
+    await typeDigit(newer, OTHER_CELL + 1, '9')
+    await saveNow(newer)
+    await setPageHidden(older, true)
+    assert.equal(await savedEntries(older), 3)
+  })
+
+  it('makes no thumbnail over the newer save\'s', async (t) => {
+    const older = await open(t)
+    await holdClock(older)
+    await older.evaluate(countThumbnailsInPage)
+    await typeDigit(older, CELL, '7')
+    await saveNow(older)
+    const newer = await openSecond(older)
+    await typeDigit(newer, OTHER_CELL, '8')
+    await saveNow(newer)
+    await setPageHidden(older, true)
+    assert.equal(await made(older), 0, 'the one waiting is not made')
   })
 
   it('saves its board once that changes, the later save winning', async (t) => {
