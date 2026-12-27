@@ -6,11 +6,14 @@
   const { el } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
   const { openPins } = window.pinList
+  const { toolTreeSudokuFirst } = window.toolGuide
+  const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
   const { boardTouch, boardView, cellPicking, phoneSheet, phoneSolved, phoneTry, vibration } = window
 
   const BOARD_MARGIN_PX = 6
+  const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
@@ -62,13 +65,14 @@
   }
 
   let tryPlace = null
+  const isOnTools = () => part('page').classList.contains('is-on-tools')
+  // A change of the board would then go unseen.
+  const isBoardHidden = () => isOnTools() || engine.getTimer().covered
 
   function renderBar () {
     const { canUndo, canRedo } = engine.getState()
-    // A pause hides the board, and an undo would change it unseen.
-    const { covered } = engine.getTimer()
-    place('undo').disabled = !canUndo || covered
-    place('redo').disabled = !canRedo || covered
+    place('undo').disabled = !canUndo || isBoardHidden()
+    place('redo').disabled = !canRedo || isBoardHidden()
   }
 
   function sayNotSaved (what) {
@@ -79,9 +83,63 @@
     }
   }
 
-  function mountKeys () {
-    const tools = engine.listTools()
-    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+  function mountTools (tools, pins) {
+    const spot = place('tools')
+    const faces = { tools: spot.innerHTML, board: BOARD_FACE, done: cellPicking.DONE_FACE }
+    let shown = 'tools'
+    const page = createToolsPage(toolTreeSudokuFirst(tools), pins, ({ mode, submode }) => {
+      engine.setTool({ mode, submode })
+      showBoard()
+    })
+    // Android's Back. Not every browser has one.
+    let back = null
+
+    function show (isTools) {
+      part('page').classList.toggle('is-on-tools', isTools)
+      renderSpot()
+      renderBar()
+      tryPlace.render()
+    }
+
+    function renderSpot () {
+      const face = engine.isPicking() ? 'done' : isOnTools() ? 'board' : 'tools'
+      if (face !== shown) {
+        shown = face
+        spot.innerHTML = faces[face]
+      }
+    }
+
+    function showBoard () {
+      back?.destroy()
+      back = null
+      page.close()
+      show(false)
+    }
+
+    function showTools () {
+      if (window.CloseWatcher) {
+        back = new window.CloseWatcher()
+        back.addEventListener('close', showBoard)
+      }
+      page.open()
+      show(true)
+    }
+
+    part('bar').before(page.node)
+    spot.addEventListener('click', () => {
+      if (engine.isPicking()) {
+        engine.stopPicking()
+      } else if (isOnTools()) {
+        showBoard()
+      } else {
+        showTools()
+      }
+    })
+    engine.on('change', renderSpot)
+    spot.disabled = false
+  }
+
+  function mountKeys (tools, pins) {
     const keypad = createKeypad(tools, () => modes.draw())
     const modes = createModeColumn(tools, pins, keypad)
     part('keys').append(el('div', { class: 'ph-play' }, [keypad.node, modes.node]))
@@ -122,9 +180,12 @@
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
     mountTouch(board)
-    tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'))
+    const tools = engine.listTools()
+    const pins = openPins({ onSaveFailed: () => sayNotSaved('Your pinned modes are not') })
+    tryPlace = phoneTry.mount(part('page'), part('keys'), place('try'), isBoardHidden)
     phoneSolved.mount(place('try'))
-    mountKeys()
+    mountKeys(tools, pins)
+    mountTools(tools, pins)
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', openMenu)
@@ -132,11 +193,11 @@
     engine.on('change', renderBar)
     engine.on('timer', renderBar)
     renderBar()
-    cellPicking.mount(place('tools'), part('keys'))
+    cellPicking.mount(part('keys'))
     vibration.watchTaps(board)
     engine.on('saveFailed', () => sayNotSaved('Your progress is not'))
-    // Under a sheet a key is the browser's: Penpa+ would edit the board behind it.
-    engine.onKey((e) => phoneSheet.isOpen() ? 'browser' : cellPicking.onKey(e))
+    // Under a sheet or the Tools page a key is the browser's: Penpa+ would edit the board behind it.
+    engine.onKey((e) => phoneSheet.isOpen() || isOnTools() ? 'browser' : cellPicking.onKey(e))
     openRulesOnce()
   }
 

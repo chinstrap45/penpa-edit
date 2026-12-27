@@ -78,15 +78,17 @@ export const toolOf = (name) => {
   const [mode, submode] = MODES[name].split('/')
   return { mode, submode: submode || null, style: null }
 }
+export const useTool = (page, name) => page.evaluate((tool) => engine.setTool(window.toolGuide.toolCall(tool)), toolOf(name))
 const LAST_PINS_KEY = 'chinstrap.pins-last'
 
-// The page on a 9x9 board unless told, with the modes named as its pins.
+// The page on a 9x9 board unless told, with the modes named as its pins and the first in use.
 export async function openModes (t, browser, names, { board = { size: 9 }, ...options } = {}) {
   const stored = JSON.stringify({ pins: names.map(toolOf), colours: {} })
   const page = await openPhone(t, browser, await boardLink(browser, board), {
     setup: (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) }, [LAST_PINS_KEY, stored]),
     ...options
   })
+  await useTool(page, names[0])
   await settleTo(() => modeNames(page), names.slice(0, 8))
   return page
 }
@@ -99,7 +101,9 @@ export const mode = (page, name) => modes(page).locator('.ph-mode').filter({ has
 export const modeNames = (page) => modes(page).locator('.ph-mode-name').allInnerTexts()
 
 export async function pick (page, name) {
-  await mode(page, name).tap()
+  if (await mode(page, name).getAttribute('aria-pressed') === 'false') {
+    await mode(page, name).tap()
+  }
   await settleTo(() => mode(page, name).getAttribute('aria-pressed'), 'true')
 }
 

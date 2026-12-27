@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readEngineState } from './canonical-state.mjs'
 import { addContrastHelpers, afterChange, PENPA_ORIGIN, PHONE_HEIGHTS, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, boardLink, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf } from './phone-page.mjs'
+import { BOARDS, boardLink, checkLayout, columnsOf, key, keypad, layoutInPage, LEAST_KEY_PX, mode, modeNames, MODES, modes, openModes, pick, place, sheet, sheetCount, tapCell, toolOf, useTool } from './phone-page.mjs'
 import { pinLabels } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -255,11 +255,40 @@ describe('a held mode', () => {
   it('takes a ninth pin into the eighth place once its Undo is gone', async (t) => {
     const names = Object.keys(MODES)
     const page = await open(t, names)
+    await pick(page, 'Corner marks')
     await page.clock.install()
     await unpin(page, 'Digits')
     assert.equal((await modeNames(page)).length, 7)
     await page.clock.runFor(9000)
     await settleTo(() => modeNames(page), names.slice(1))
+  })
+})
+
+describe('a tool in use that is not pinned', () => {
+  it('stands after the pins while it is in use, with its choices behind a second tap', async (t) => {
+    const page = await open(t, ['Digits', 'Shade cells'])
+    await useTool(page, 'Number')
+    await settleTo(() => modeNames(page), ['Digits', 'Shade cells', 'Number'])
+    assert.equal(await spoken(page, 'Number'), 'Number, tap for style and orientation')
+    await mode(page, 'Number').tap()
+    await key(page, 'red').tap()
+    await settleTo(() => key(page, 'red').getAttribute('aria-pressed'), 'true')
+    await pick(page, 'Digits')
+    await settleTo(() => modeNames(page), ['Digits', 'Shade cells'])
+  })
+
+  it('takes the eighth place of a full set, a later pin too, and holding it offers to pin it', async (t) => {
+    const names = Object.keys(MODES)
+    const page = await open(t, names)
+    await useTool(page, names[8])
+    await settleTo(() => modeNames(page), [...names.slice(0, 7), names[8]])
+    await page.evaluate((pins) => window.pinList.list.replace(pins), names.slice(0, 2).map(toolOf))
+    await settleTo(() => modeNames(page), [...names.slice(0, 2), names[8]])
+    await hold(page, names[8])
+    await page.getByRole('dialog').getByRole('button', { name: 'Pin', exact: true }).tap()
+    await settleTo(() => page.evaluate(() => window.pinList.list.length), 3)
+    await pick(page, names[0])
+    assert.deepEqual(await modeNames(page), [...names.slice(0, 2), names[8]])
   })
 })
 

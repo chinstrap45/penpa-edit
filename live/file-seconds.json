@@ -173,6 +173,7 @@
   "live/use-browser.live.mjs": 0,
   "live/footer.live.mjs": 30,
   "live/phone-keys.live.mjs": 25,
+  "live/phone-tools.live.mjs": 10,
   "live/phone-try.live.mjs": 20,
   "live/phone-picking.live.mjs": 20,
   "live/phone-touch.live.mjs": 15,

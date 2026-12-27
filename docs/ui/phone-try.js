@@ -7,8 +7,9 @@
   const { el } = window.uiKit
   const { createTrialRun } = window.trial
 
-  // `page` holds the sizes phone.css sets, `keys` is the room the strip and the keys share, and `button` is the bar's Try.
-  function mount (page, keys, button) {
+  // `page` holds the sizes phone.css sets, `keys` is the room the strip and the keys share, and `button` is the bar's Try. While `isBoardHidden()`
+  // every button is off.
+  function mount (page, keys, button, isBoardHidden) {
     const run = createTrialRun({ historyLength: () => engine.getState().historyLength, undoTo: engine.undoTo, onChange: () => render() })
     const ONE = [['Keep', run.keep], ['Discard', run.discard]]
     const ALL = [['Keep all', run.keepAll], ['Discard all', run.discardAll]]
@@ -39,7 +40,7 @@
     }
 
     function render () {
-      const { covered, solved } = engine.getTimer()
+      const { solved } = engine.getTimer()
       // The time then has Try's place, and with it the way to Keep and Discard.
       if (solved && run.depth) {
         run.keepAll()
@@ -55,7 +56,7 @@
       if (depthLabel.textContent !== title()) {
         depthLabel.textContent = title()
       }
-      ;[button, ...buttons].forEach((node) => { node.disabled = covered })
+      ;[button, ...buttons].forEach((node) => { node.disabled = isBoardHidden() })
       if (isInBar()) {
         button.setAttribute('aria-haspopup', 'dialog')
         button.setAttribute('aria-description', `${title()} is on`)
