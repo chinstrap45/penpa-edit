@@ -52,7 +52,7 @@
 
     function draw () {
       list.replaceChildren(...presetGroups().filter(({ presets }) => presets.length).map(({ title, presets }) =>
-        el('section', { 'aria-label': title }, [el('h3', { class: 'ph-preset-heading' }, [title]), ...presets.map(presetRow)])))
+        el('section', { 'aria-label': title }, [el('h3', { class: 'ph-sheet-heading' }, [title]), ...presets.map(presetRow)])))
     }
 
     const field = el('input', { type: 'text', class: 'ph-field', 'aria-label': 'Preset name', placeholder: 'Name these pins', autocomplete: 'off', enterkeyhint: 'done' })

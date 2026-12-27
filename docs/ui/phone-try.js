@@ -78,7 +78,13 @@
     })
     new ResizeObserver(render).observe(keys)
     render()
-    return { render }
+    return {
+      render,
+      clear () {
+        run.clear()
+        render()
+      }
+    }
   }
 
   window.phoneTry = { mount }
