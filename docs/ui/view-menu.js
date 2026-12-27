@@ -58,7 +58,7 @@
       trigger.hidden = isEmpty
       if (row) {
         menu.open = false
-        const same = popover ? document.getElementById(popover.getAttribute('for')) : focused
+        const same = popover ? row.querySelector('#' + popover.getAttribute('for')) : focused
         ;(toInline ? same : trigger).focus()
       } else if (isEmpty && focused === trigger) {
         menu.open = false
