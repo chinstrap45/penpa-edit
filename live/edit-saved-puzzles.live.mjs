@@ -4,7 +4,7 @@ import { afterEach, describe, it } from 'node:test'
 import { slowReadsInPage, fullDateInPage, placeUnderHeader, openPenpa, setTool, useBrowser, waitForDesk, DESK_SIZE, chooseSetterItem, countWrittenEntriesInPage, historyStacksInPage, shadeManyInPage, entriesPerEdit, holdClock, countThumbnailsInPage, shadeInPage, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
 import { cellPixel, clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
-import { editLinkOfNewBoard, numbersByLayerInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
+import { editLinkOfNewBoard, numbersByLayerInPage, refuseWritesInPage, reopen, savedDataOf, savedIndexOf as indexOf, savedThumbOf, widenBoardInPage } from './setter-page.mjs'
 
 const browser = useBrowser()
 
@@ -443,6 +443,42 @@ describe('the Setter page\'s Saved puzzles', () => {
     await settleTo(() => notice(page), 'Could not save this puzzle: the disk is fullDismiss')
   })
 
+  it('keeps saving after one save fails', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    const id = await page.evaluate(() => engine.savedPuzzles.currentId())
+    await page.evaluate(() => {
+      const setItem = localforage.setItem
+      localforage.setItem = () => {
+        localforage.setItem = setItem
+        return Promise.reject(new Error('the disk is full'))
+      }
+    })
+    await clickCell(page, 9)
+    await page.keyboard.press('3')
+    await settleTo(() => notice(page), 'Could not save this puzzle: the disk is fullDismiss')
+    await clickCell(page, 10)
+    await page.keyboard.press('4')
+    await settleTo(async () => (await savedDataOf(page, id)).history.pu_q.command_undo.length, 3)
+    await reopen(page, base)
+    assert.deepEqual(await numbersOf(page), { problem: [[7, '1'], [9, '3'], [10, '4']], solution: [] })
+  })
+
+  it('says a delete the storage refuses failed, and offers no Undo', async () => {
+    await openEditPage(await editLink())
+    await typeGivens(page, 1)
+    await settleTo(async () => (await indexOf(page))?.length, 1)
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.evaluate(refuseWritesInPage)
+    await chooseSetterItem(page, 'Saved puzzles')
+    await rows(page).first().getByRole('button', { name: /^Delete/ }).click()
+    await settleTo(() => notice(page), 'Could not delete this puzzle: the storage is fullDismiss')
+    assert.equal(await page.getByRole('button', { name: /^Undo delete/ }).count(), 0)
+    assert.equal(await rows(page).count(), 1, 'the puzzle is still listed')
+  })
+
   for (const [layout, closeSideCards] of [['at the default layout', false], ['with the Board card widest', true]]) {
     it(`shows the message above the cards ${layout}, where its Dismiss can be clicked (#784)`, async () => {
       await openEditPage(await editLink())
@@ -722,11 +758,6 @@ describe('the Setter page\'s save of a long history', () => {
     assert.deepEqual(await stored(page, id), await inPage(page))
   })
 })
-
-// In a page: the storage refuses every write of the page's own lists and puzzles.
-function refuseWritesInPage () {
-  localforage.setItem = async () => { throw new DOMException('the storage is full', 'QuotaExceededError') }
-}
 
 describe('leaving a puzzle whose last change could not be saved', () => {
   const unsavedDialog = (page) => page.getByRole('dialog', { name: 'This puzzle has an unsaved change' })

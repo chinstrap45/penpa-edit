@@ -4,8 +4,7 @@ import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
 import { newBoardSolveLink, openSolvePage, shareOf, useBrowser } from './page.mjs'
 import { readRecording } from './recordings.mjs'
-import { cellPixel } from './replay.mjs'
-import { settleTo } from './settle.mjs'
+import { placePixels } from './replay.mjs'
 
 const browser = useBrowser()
 
@@ -482,7 +481,11 @@ const SHAPE_CASES = {
   }
 }
 
-const DRAG_STEPS = 4
+// Each mouse move waits for a frame, so a drag makes few of them. Under a cell a move, a drag along a row lands in every cell it crosses, as
+// a hand's does; and it stops at least once on the way, since some tools act on the cell or side a drag passes and not on where it ends.
+const MAX_MOVE_CELLS = 0.75
+const LEAST_MOVES = 2
+const TOUCHPAD_STEPS = 4
 
 function touchpadRightDragInPage (points) {
   const canvas = document.getElementById('canvas')
@@ -550,10 +553,12 @@ function changeInPage ({ before, after }) {
   return lines.sort()
 }
 
-async function pixel (page, where) {
-  const centre = await cellPixel(page, where.cell)
-  const size = await page.evaluate(() => pu.size)
-  return { x: centre.x + where.dx * size, y: centre.y + where.dy * size }
+async function moveThrough (page, [from, ...rest]) {
+  for (const to of rest) {
+    const cells = Math.hypot(to.x - from.x, to.y - from.y) / to.cellSize
+    await page.mouse.move(to.x, to.y, { steps: Math.max(LEAST_MOVES, Math.ceil(cells / MAX_MOVE_CELLS)) })
+    from = to
+  }
 }
 
 async function withKeys (page, mods, run) {
@@ -567,33 +572,31 @@ async function withKeys (page, mods, run) {
 
 async function perform (page, step) {
   if (step.act === 'click') {
-    const { x, y } = await pixel(page, step.where)
+    const [{ x, y }] = await placePixels(page, [step.where])
     await withKeys(page, step.mods, () => page.mouse.click(x, y, { button: step.button }))
   } else if (step.act === 'dblclick') {
-    const { x, y } = await pixel(page, step.where)
+    const [{ x, y }] = await placePixels(page, [step.where])
     await page.mouse.dblclick(x, y)
   } else if (step.act === 'drag') {
-    const points = []
-    for (const where of step.path) points.push(await pixel(page, where))
+    const points = await placePixels(page, step.path)
     await withKeys(page, step.mods, async () => {
       await page.mouse.move(points[0].x, points[0].y)
       await page.mouse.down({ button: step.button })
-      for (const p of points.slice(1)) await page.mouse.move(p.x, p.y, { steps: DRAG_STEPS })
+      await moveThrough(page, points)
       await page.mouse.up({ button: step.button })
     })
   } else if (step.act === 'press') {
-    const [first, ...rest] = await Promise.all(step.path.map((where) => pixel(page, where)))
-    await page.mouse.move(first.x, first.y)
+    const points = await placePixels(page, step.path)
+    await page.mouse.move(points[0].x, points[0].y)
     await page.mouse.down({ button: step.button })
-    for (const p of rest) await page.mouse.move(p.x, p.y, { steps: DRAG_STEPS })
+    await moveThrough(page, points)
   } else if (step.act === 'release') {
     await page.mouse.up({ button: step.button })
   } else if (step.act === 'touchpad') {
-    const corners = []
-    for (const where of step.path) corners.push(await pixel(page, where))
+    const corners = await placePixels(page, step.path)
     const points = [corners[0]]
     for (const [a, b] of corners.slice(1).map((p, i) => [corners[i], p])) {
-      for (let n = 1; n <= DRAG_STEPS; n++) points.push({ x: a.x + (b.x - a.x) * n / DRAG_STEPS, y: a.y + (b.y - a.y) * n / DRAG_STEPS })
+      for (let n = 1; n <= TOUCHPAD_STEPS; n++) points.push({ x: a.x + (b.x - a.x) * n / TOUCHPAD_STEPS, y: a.y + (b.y - a.y) * n / TOUCHPAD_STEPS })
     }
     await page.evaluate(touchpadRightDragInPage, points)
   } else if (step.act === 'key') {
@@ -730,17 +733,24 @@ describe('the Mouse card against the board', () => {
   }
 })
 
+const MAX_FRAMES_TO_DRAW_A_CARD = 300
+
 // `{ 'mode/sub-mode': [[gesture, effect]] }`, as drawn, for every tool the page offers.
-async function drawnRows (page) {
-  const keys = await page.evaluate(() => engine.listTools().map((t) => toolGuide.toolKey(t)))
+// The card is read as each frame is drawn, in the page: a wait from out here costs far more, once per tool.
+const drawnRows = (page) => page.getByRole('region', { name: 'Mouse' }).evaluate(async (card, maxFrames) => {
   const drawn = {}
-  for (const k of keys) {
-    await page.evaluate((t) => engine.setTool(t), toolOfKey(k))
-    await settleTo(() => page.evaluate(() => document.querySelector('.ui-headline')?.title === toolGuide.chipLabel(engine.listTools().find((t) => toolGuide.toolKey(t) === toolGuide.toolKey(engine.getTool())))), true, `${k} is drawn`)
-    drawn[k] = await page.getByRole('region', { name: 'Mouse' }).locator('.ui-mrow').evaluateAll((rows) => rows.map((row) => [...row.children].map((part) => part.textContent)))
+  for (const tool of engine.listTools()) {
+    engine.setTool(tool)
+    const label = toolGuide.chipLabel(tool)
+    const shown = () => document.querySelector('.ui-headline')?.title
+    for (let frames = 0; shown() !== label; frames++) {
+      if (frames === maxFrames) throw new Error(`${toolGuide.toolKey(tool)} is not drawn: the card shows "${shown()}", not "${label}"`)
+      await new Promise(requestAnimationFrame)
+    }
+    drawn[toolGuide.toolKey(tool)] = [...card.querySelectorAll('.ui-mrow')].map((row) => [...row.children].map((part) => part.textContent))
   }
   return drawn
-}
+}, MAX_FRAMES_TO_DRAW_A_CARD)
 
 const squareOnlyRows = (drawn) => Object.entries(drawn).flatMap(([k, rows]) => rows.map(([gesture]) => gesture)
   .filter((gesture) => /^Alt\+|^Shift\+digit/.test(gesture)).map((gesture) => `${k} ${gesture}`))

@@ -1,7 +1,7 @@
 /* global HISTORY_CHUNK_PREFIX, HistoryStore, PuzzleHistory, SolveProgress, UnsolvedPuzzles -- progress_autosave.js defines them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { board, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
+import { board, countThumbnailsInPage, countWrittenEntriesInPage, holdClock, thumbnailsMade as made, historyStacksInPage, openNumberBoard, refuseStorageInPage, setPageHidden, setTool, shadeInPage, shadeManyInPage, strayChunks, entriesPerEdit, storedSolveProgress as ownEntry, typedDigits, useBrowser, waitForDesk } from './page.mjs'
 import { clickCell, duplicateLinkInPage } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -246,20 +246,12 @@ describe('an older tab of one solve', () => {
   it('writes nothing over the newer save when localStorage is full', async (t) => {
     const older = await open(t)
     // No writer's name is kept, in either tab.
-    const refuseNames = () => {
-      const setItem = Storage.prototype.setItem
-      Storage.prototype.setItem = function (name, value) {
-        if (name.startsWith('chinstrap-history-v1:')) {
-          throw new DOMException('the storage is full', 'QuotaExceededError')
-        }
-        return setItem.call(this, name, value)
-      }
-    }
-    await older.evaluate(refuseNames)
+    const names = { prefix: 'chinstrap-history-v1:' }
+    await older.evaluate(refuseStorageInPage, names)
     await typeDigit(older, CELL, '7')
     await saveNow(older)
     const newer = await openSecond(older)
-    await newer.evaluate(refuseNames)
+    await newer.evaluate(refuseStorageInPage, names)
     await typeDigit(newer, OTHER_CELL, '8')
     await typeDigit(newer, OTHER_CELL + 1, '9')
     await saveNow(newer)
