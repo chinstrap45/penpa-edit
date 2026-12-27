@@ -42,6 +42,8 @@ describe('the Setter page', () => {
     const readCards = async () => (await steady(page, readDeskInPage, [...CARDS, 'Answer check'])).cards
     const fresh = await readCards()
     assert.notEqual(fresh['Answer check'], null)
+    await page.getByRole('button', { name: 'Fold the Answer check card', exact: true }).click()
+    assert.notDeepEqual(await readCards(), fresh)
     await resetLayoutInSettings(page)
     assert.deepEqual(await readCards(), fresh)
   })
