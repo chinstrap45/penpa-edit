@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, newBoardSolveLink, openCardsMenu, openSolvePage, toggleInCardsMenu, useBrowser, waitForDesk, cellSize, pressInView } from './page.mjs'
 import { settleTo } from './settle.mjs'
-import { TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
+import { leftColumnBottom, TOP_MARGIN_PX, readDeskInPage } from './desk-layout.mjs'
 
 // The link carries rules: with none there is no Rules card.
 const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
@@ -18,8 +18,9 @@ describe('The Mouse card closes and reopens', () => {
 
   const read = (page) => page.evaluate(readDeskInPage, ['Mouse', 'Rules'])
   const fillsColumn = async (page) => {
-    const { desk, cards } = await read(page)
-    return cards.Rules !== null && Math.abs(cards.Rules.h - (desk.h - 2 * TOP_MARGIN_PX)) <= ROUNDING_PX
+    const now = await read(page)
+    const { desk, cards } = now
+    return cards.Rules !== null && Math.abs(cards.Rules.h - (leftColumnBottom(now) - desk.y - TOP_MARGIN_PX)) <= ROUNDING_PX
   }
 
   const assertSameSplit = (now, was) => {

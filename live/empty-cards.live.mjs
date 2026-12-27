@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, openCardsMenu, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'
-import { assertNear, CARD_GAP_PX, CARDS, dockedFaults, readDeskInPage, sameBox, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { assertNear, CARD_GAP_PX, CARDS, dockedFaults, readDeskInPage, sameBox, leftColumnBottom, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
 
 const browser = useBrowser()
@@ -37,7 +37,8 @@ describe('what a link leaves empty is hidden', () => {
     it(`opens the Sudoku 9x9 with no visible "Untitled puzzle", only a header and the answer check line for Rules, and no Recent card in the ${theme} theme`, async () => {
       const page = await open(await sudoku9x9())
       await setTheme(page, theme)
-      const { desk, cards } = await read(page)
+      const now = await read(page)
+      const { desk, cards } = now
       assert.equal(cards.Recent, null)
       assertNear(cards.Rules.y, desk.y + TOP_MARGIN_PX, 'the top of Rules')
       assertNear(cards.Rules.h, HEADER_AND_LINE_PX, 'the height of Rules')
@@ -46,7 +47,7 @@ describe('what a link leaves empty is hidden', () => {
       assert.equal(await heading.count(), 1, 'a screen reader still finds an h1')
       assert.equal((await heading.boundingBox()).width <= 1, true, 'and it is not drawn')
       assertNear(cards.Mouse.y, cards.Rules.y + cards.Rules.h + CARD_GAP_PX, 'the top of Mouse')
-      assertNear(cards.Mouse.y + cards.Mouse.h, desk.y + desk.h - TOP_MARGIN_PX, 'the bottom of Mouse')
+      assertNear(cards.Mouse.y + cards.Mouse.h, leftColumnBottom(now), 'the bottom of Mouse')
     })
   }
 

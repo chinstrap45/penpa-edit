@@ -1,7 +1,7 @@
 // Nightly tier (#973).
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards } from './desk-layout.mjs'
+import { BOARD_MIN_PX, CARD_GAP_PX, CORNER_GAP_PX, MOUSE_MIN_HEIGHT_PX, MOUSE_SLACK_PX, overlapping, outside, readHeaderInPage, RULES_SHARE, SLACK_PX, steady, CARDS, TOP_MARGIN_PX, overlappingCards, leftColumnBottom } from './desk-layout.mjs'
 import { controlButton, cellSize, hoverUntilTooltip, openView, LONG_RULES_PUZZLE, openSolvePage, resetLayoutInSettings, useBrowser, waitForDesk, useUnpinnedTool, pressInView } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -27,6 +27,7 @@ function readDeskInPage (names) {
   const body = (name) => section(name).querySelector('.ui-body')
   return {
     desk: rect(document.querySelector('.ui-desk')),
+    footer: document.querySelector('.ui-footer').checkVisibility() ? rect(document.querySelector('.ui-footer')) : null,
     cards: Object.fromEntries(names.map((name) => [name, rect(section(name))])),
     corner: rect(document.querySelector('.ui-corner-right')),
     heads: Object.fromEntries(names.map((name) => [name, rect(section(name).querySelector('.ui-head'))])),
@@ -318,7 +319,7 @@ describe('the desk holds together', () => {
   it('stops Rules at 55% of the column on the long-rules puzzle, whose tools need the rest', async () => {
     const page = await open(LAPTOPS[1], LONG_RULES_FOURFOLD)
     const read = await deskSettled(page)
-    const column = read.desk.h - 2 * TOP_MARGIN_PX
+    const column = leftColumnBottom(read) - read.desk.y - TOP_MARGIN_PX
     assert.equal(Math.abs(read.cards.Rules.h - Math.floor(RULES_SHARE * column)) <= SLACK_PX, true, `Rules is ${read.cards.Rules.h}px of a ${column}px column`)
     assert.equal(read.overflowY.Rules > 0, true, 'and scrolls')
     const { spare, padding } = await mouseSpare(page)
@@ -354,7 +355,7 @@ describe('the desk holds together', () => {
     await settleTo(() => pinChips(page).count(), 6)
     await resetLayoutInSettings(page)
     const read = await deskSettled(page)
-    const column = read.desk.h - 2 * TOP_MARGIN_PX
+    const column = leftColumnBottom(read) - read.desk.y - TOP_MARGIN_PX
     assert.equal(Math.abs(read.cards.Rules.h - Math.floor(RULES_SHARE * column)) <= SLACK_PX, true, `Rules is ${read.cards.Rules.h}px of a ${column}px column`)
     assert.equal(read.overflowY.Rules > 0, true, 'and scrolls')
   })

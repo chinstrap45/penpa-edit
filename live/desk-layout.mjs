@@ -9,6 +9,10 @@ export const SLACK_PX = 1
 export const CARD_GAP_PX = 10
 export const DESK_MARGIN_PX = 14
 export const TOP_MARGIN_PX = 6
+// desk.js's gap between the left column and the footer under it.
+export const FOOTER_GAP_PX = 4
+// Where the left column ends: above the footer, or at the desk's bottom margin where the footer is hidden.
+export const leftColumnBottom = ({ desk, footer }) => (footer ? footer.y - FOOTER_GAP_PX : desk.y + desk.h - TOP_MARGIN_PX)
 // desk.css's controls over a side column, and the gap under them, at text scale 1.
 export const CORNER_GAP_PX = 5
 // tool-cards.js's MOUSE_BODY_SLACK_PX, and 1 px of rounding.
@@ -61,7 +65,7 @@ export const RIGHT_COLUMN_WANTED_PX = 370
 export const RIGHT_COLUMN_NARROW_WANTED_PX = 290
 export const TEXT_SCALE_MAX = 2.25
 
-export function dockedFaults ({ desk, corner, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
+export function dockedFaults ({ desk, corner, footer, cards }, { left = LEFT_CARDS, right = RIGHT_CARDS } = {}) {
   const columns = [left, ['Board'], right].map((names) => names.filter((name) => cards[name])).filter((names) => names.length)
   // On the solve page only the right column has controls over it.
   const isUnderCorner = (names) => right.includes(names[0])
@@ -76,7 +80,8 @@ export function dockedFaults ({ desk, corner, cards }, { left = LEFT_CARDS, righ
       check(`${name}'s top`, cards[name].y, y)
       y += cards[name].h + CARD_GAP_PX
     }
-    check(`the bottom of ${names.at(-1)}`, y - CARD_GAP_PX, desk.y + desk.h - TOP_MARGIN_PX)
+    const isLeftColumn = !names.includes('Board') && left.includes(names[0])
+    check(`the bottom of ${names.at(-1)}`, y - CARD_GAP_PX, leftColumnBottom({ desk, footer: isLeftColumn ? footer : null }))
     x += cards[names[0]].w + DESK_MARGIN_PX
   }
   // A right side with no card shown keeps the width of its controls.
@@ -107,8 +112,10 @@ export async function steady (page, inPage, arg) {
 
 export function readDeskInPage (names) {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } }
+  const footer = document.querySelector('.ui-footer')
   return {
     desk: rect(document.querySelector('.ui-desk')),
+    footer: footer?.checkVisibility() ? rect(footer) : null,
     corner: rect(document.querySelector('.ui-corner-right')),
     cards: Object.fromEntries(names.map((name) => {
       const node = document.querySelector(`section[aria-label="${name}"]`)
