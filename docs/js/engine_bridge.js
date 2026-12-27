@@ -1,13 +1,12 @@
 // The solve UI's only door to Penpa+'s engine: the global `engine`. docs/ui/ never names `pu`, `UserSettings` or a legacy
 // element id; this file does, and marks each read of Penpa+'s internals "MVP gap". It must load after general.js and before
 // main.js's onload runs boot().
-/* global PROGRESS_SAVE_FAILED -- progress_autosave.js defines it */
+/* global PROGRESS_SAVE_FAILED, CELL_SIZE_MAX -- progress_autosave.js and class_p.js define them */
 (function () {
   'use strict'
 
-  // UserSettings.displaysize clamps to 12-90 with a popup (settings.js). The solve page draws up to `max` so a small board can
-  // fill a large Board card; a size over PENPA_CELL_SIZE_MAX is written past the setter and never leaves the page (exportAtPenpaSize).
-  const PENPA_CELL_SIZE_MAX = 90
+  // UserSettings.displaysize clamps to 12-CELL_SIZE_MAX with a popup (settings.js). The solve page draws up to `max`; a size over
+  // CELL_SIZE_MAX is written past the setter.
   const CELL_SIZE_RANGE = Object.freeze({ min: 12, max: 240 })
 
   // Penpa+'s square-cell grids keep this many unused cells (`pu.point` ids) round the board on each side.
@@ -35,23 +34,11 @@
     }
   }
 
-  // A link is written at the cell size the puzzle came with (`link_size`), never the fitted size; the stored `displaysize` at the
-  // fitted size, at most PENPA_CELL_SIZE_MAX, since index.html clamps a larger one with its max-size message.
-  // MVP gap: this assumes every link and the stored progress text leave through Puzzle.__export_text_shared and the setting
-  // through UserSettings.save; a new way out of the page would carry the fitted size.
+  // The stored `displaysize` is at most CELL_SIZE_MAX, since index.html clamps a larger one with its max-size message.
   function exportAtPenpaSize () {
-    const original = Puzzle.prototype.__export_text_shared
-    Puzzle.prototype.__export_text_shared = function (...args) {
-      const real = { size: this.size, canvasx: this.canvasx, canvasy: this.canvasy }
-      const size = Math.min(this.link_size, PENPA_CELL_SIZE_MAX)
-      // Scaled through the cell count, `canvasx / size`: index.html reads the canvas size with parseInt, and scaling by
-      // `size / real.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
-      return withFields(this, { size, canvasx: real.canvasx / real.size * size, canvasy: real.canvasy / real.size * size },
-        () => original.apply(this, args))
-    }
     const originalSave = UserSettings.save
     UserSettings.save = function (...args) {
-      return withFields(this, { _displaysize: Math.min(this._displaysize, PENPA_CELL_SIZE_MAX) },
+      return withFields(this, { _displaysize: Math.min(this._displaysize, CELL_SIZE_MAX) },
         () => originalSave.apply(this, args))
     }
   }
@@ -2274,7 +2261,7 @@
         throw new RangeError(`engine.setCellSize: px must be a whole number from ${CELL_SIZE_RANGE.min} to ${CELL_SIZE_RANGE.max}, got ${String(px)}`)
       }
       boardCanvas()
-      if (px <= PENPA_CELL_SIZE_MAX) {
+      if (px <= CELL_SIZE_MAX) {
         UserSettings.displaysize = px
       } else {
         // MVP gap: the setter clamps with a message, so a larger size is stored in its `_displaysize` and the grid redrawn as

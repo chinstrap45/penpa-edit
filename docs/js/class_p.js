@@ -9,6 +9,10 @@
 // eslint-disable-next-line no-unused-vars -- a global of the page
 const MAX_EXPORT_LENGTH = 7360
 
+// caneff: the largest cell size a link or the stored setting states; index.html clamps a larger one with its max-size message.
+// The solve page draws past it, so a small board can fill a large Board card.
+const CELL_SIZE_MAX = 90
+
 class Point {
   constructor (x, y, type, adjacent, surround, use, neighbor = [], adjacent_dia = [], type2 = 0, index = null, edge_to_vertex = []) {
     this.x = x
@@ -1505,9 +1509,15 @@ class Puzzle {
   /// ////SAVE/////////
 
   __export_text_shared (multisolution) {
+    // caneff: the size the puzzle came with, never the fitted one
+    const size = Math.min(this.link_size, CELL_SIZE_MAX)
+    // Scaled through the cell count, `canvasx / this.size`: index.html reads the canvas size with parseInt, and scaling by
+    // `size / this.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
+    const canvasx = this.canvasx / this.size * size
+    const canvasy = this.canvasy / this.size * size
     let text = ''
-    text = this.gridtype + ',' + this.nx.toString() + ',' + this.ny.toString() + ',' + this.size.toString() + ',' +
-            this.theta.toString() + ',' + this.reflect.toString() + ',' + this.canvasx + ',' + this.canvasy + ',' + this.center_n + ',' + this.center_n0 + ',' +
+    text = this.gridtype + ',' + this.nx.toString() + ',' + this.ny.toString() + ',' + size.toString() + ',' +
+            this.theta.toString() + ',' + this.reflect.toString() + ',' + canvasx + ',' + canvasy + ',' + this.center_n + ',' + this.center_n0 + ',' +
             this.sudoku[0].toString() + ',' + this.sudoku[1].toString() + ',' + this.sudoku[2].toString() + ',' + this.sudoku[3].toString()
 
     // Puzzle title
@@ -1533,7 +1543,7 @@ class Puzzle {
     text += ',' + multisolution
 
     // Background image
-    text += ',' + encrypt_data(JSON.stringify(this.bg_image_data_at_size()))
+    text += ',' + encrypt_data(JSON.stringify(this.bg_image_data_at_size(size)))
 
     return text + '\n'
   }
@@ -7770,14 +7780,14 @@ class Puzzle {
     this.extract_bg_image_pixels()
   }
 
-  bg_image_scale () {
-    return this.size / this.link_size
+  bg_image_scale (size = this.size) {
+    return size / this.link_size
   }
 
-  // caneff: bg_image_data in the current cell size, which is the size a link states
-  bg_image_data_at_size () {
+  // caneff: bg_image_data in the cell size a link states
+  bg_image_data_at_size (size) {
     const data = Object.assign({}, this.bg_image_data)
-    const scale = this.bg_image_scale()
+    const scale = this.bg_image_scale(size)
     // The image's own size is drawn scaled too, but a link holds no such size: write it, or Penpa+ draws it unscaled
     if (scale !== 1 && !data.width && !data.height && this.bg_image && this.bg_image.width) {
       data.width = this.bg_image.width
@@ -8198,7 +8208,6 @@ class Puzzle {
           this.ctx.stroke()
         }
       }
-
     }
   }
 

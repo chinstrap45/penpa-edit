@@ -1,4 +1,4 @@
-/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText */
+/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
 // still ask, through hasPenpaControls() and setControlDisplay().
@@ -329,8 +329,8 @@ const UserSettings = {
   set displaysize (newValue) {
     let valueInt = newValue ? parseInt(newValue, 10) : 38
 
-    if (valueInt > 90) {
-      valueInt = 90
+    if (valueInt > CELL_SIZE_MAX) {
+      valueInt = CELL_SIZE_MAX
       infoMsg(PenpaText.get('display_size_max'))
     }
     if (valueInt < 12) {
