@@ -7,7 +7,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { importChain, importsOf } from '../live/import-chain.mjs'
 import {
-  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, isSetterRecording, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording
+  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, chooseRun, diffLine, entries, expectedFile, isSetterRecording, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording, writeRegenerated
 } from '../live/recordings.mjs'
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
@@ -162,5 +162,85 @@ describe('a setter\'s recording', () => {
     for (const source of ['#m=solve&p=abc', '?m=solve&p=abc', '#m=edit&p=abc&l=solvedup']) {
       assert.equal(isSetterRecording(recording(source)), false, source)
     }
+  })
+})
+
+describe('what a generator run makes', () => {
+  const ids = ['genre-tool/combi-edgex', 'genre-tool/combi-edgexoi', 'genre-tool/combi-star', 'genre/box']
+  const chosen = (...args) => chooseRun(ids, args).chosen
+
+  it('takes a whole id alone, not the longer ids it starts', () => {
+    assert.deepEqual(chosen('genre-tool/combi-edgex'), ['genre-tool/combi-edgex'])
+  })
+
+  it('takes every id a prefix starts, for an argument that is no id', () => {
+    assert.deepEqual(chosen('genre-tool/combi-edge', 'genre/'), ['genre-tool/combi-edgex', 'genre-tool/combi-edgexoi', 'genre/box'])
+  })
+
+  it('takes every id when none is given', () => {
+    assert.deepEqual(chosen(), ids)
+  })
+
+  it('refuses an argument that picks none, a mistyped flag too', () => {
+    assert.throws(() => chosen('genre/box', 'genre/bxo', '--overwite'), { message: "no recording's id is or starts with: genre/bxo, --overwite" })
+  })
+
+  it('overwrites only when told to, in any place among the ids', () => {
+    assert.deepEqual(chooseRun(ids, ['genre/box', '--overwrite']), { overwrite: true, chosen: ['genre/box'] })
+    assert.equal(chooseRun(ids, ['genre/box']).overwrite, false)
+  })
+})
+
+describe('regenerating a recording', () => {
+  const made = { header: { commit: 'a' }, final: {}, steps: [{ kind: 'undo' }, { kind: 'redo' }] }
+  const lost = { header: { commit: 'b' }, final: {}, steps: [{ kind: 'undo' }] }
+
+  async function committed (t) {
+    const dir = mkdtempSync(resolve(tmpdir(), 'regenerated-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const root = pathToFileURL(dir + '/')
+    await writeRecording('genre/box', made, root)
+    return { root, read: () => readFileSync(new URL('genre/box' + STEPS_SUFFIX, root), 'utf8') }
+  }
+
+  it('names a recording that lost a step and leaves it as it was', async (t) => {
+    const { root, read } = await committed(t)
+    assert.equal(await writeRegenerated('genre/box', lost, { root }), 'genre/box: the steps differ (2 before, 1 now, first at step 2); not written, pass --overwrite to write it')
+    assert.equal(read(), recordingText(made))
+  })
+
+  it('names one whose steps changed without changing in number', async (t) => {
+    const { root, read } = await committed(t)
+    const moved = { ...made, steps: [{ kind: 'undo' }, { kind: 'undo' }] }
+    assert.equal(await writeRegenerated('genre/box', moved, { root }), 'genre/box: the steps differ (2 before, 2 now, first at step 2); not written, pass --overwrite to write it')
+    assert.equal(read(), recordingText(made))
+  })
+
+  it('names one whose file cannot be read and leaves it, or writes over it when told to', async (t) => {
+    const { root, read } = await committed(t)
+    writeFileSync(new URL('genre/box' + STEPS_SUFFIX, root), '<<<<<<< HEAD')
+    assert.match(await writeRegenerated('genre/box', made, { root }), /^genre\/box: its steps file could not be read \(.+\); not written/)
+    assert.equal(read(), '<<<<<<< HEAD')
+    assert.equal(await writeRegenerated('genre/box', made, { root, overwrite: true }), null)
+    assert.equal(read(), recordingText(made))
+  })
+
+  it('writes the other steps when told to', async (t) => {
+    const { root, read } = await committed(t)
+    assert.equal(await writeRegenerated('genre/box', lost, { root, overwrite: true }), null)
+    assert.equal(read(), recordingText(lost))
+  })
+
+  it('writes a recording whose steps are the same', async (t) => {
+    const { root, read } = await committed(t)
+    const again = { ...made, header: { commit: 'c' } }
+    assert.equal(await writeRegenerated('genre/box', again, { root }), null)
+    assert.equal(read(), recordingText(again))
+  })
+
+  it('writes a new recording', async (t) => {
+    const { root } = await committed(t)
+    assert.equal(await writeRegenerated('genre/new', made, { root }), null)
+    assert.equal(readFileSync(new URL('genre/new' + STEPS_SUFFIX, root), 'utf8'), recordingText(made))
   })
 })

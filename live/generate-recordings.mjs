@@ -1,5 +1,7 @@
 // Generates the corpus of recordings (GLOSSARY.md) with the recorder, by real mouse and keyboard on a `?record=1` page, and writes each one's
-// expected file from a replay: `node live/generate-recordings.mjs [<id prefix> ...]`, every recording whose id starts with a prefix given, or all of them.
+// expected file from a replay: `node live/generate-recordings.mjs [--overwrite] [<id or id prefix> ...]`, the recording named by each whole id, every one
+// whose id starts with any other argument, or all of them; an argument that picks none is an error. A recording whose steps would change is named and left
+// as it is, unless `--overwrite`.
 // A recording whose replay is refused is written with no expected file, any earlier one removed, and named at the end, so it fails the seam until it
 // is ruled on. Not a check itself, so `live/**/*.live.mjs` skips it. Tiers A and B are in `research/agentic-legacy-migration.md` § Corpus; a tier B
 // genre whose smallest import does not record (its solve link does not boot) takes its next smallest, and the header's `import` names the one taken.
@@ -10,7 +12,7 @@ import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { GRID_TYPES } from './edit-new-grid.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
-import { writeRecording } from './recordings.mjs'
+import { chooseRun, writeRegenerated } from './recordings.mjs'
 import { ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, offeredModesInPage, pickModeInPage, pointPixel, settleExpected } from './replay.mjs'
 import { stable } from './settle.mjs'
 
@@ -55,6 +57,25 @@ const SETTER_SIDE = 4
 const MOVED_GIVEN = 5
 // Number's sub-modes Solve mode hides: Arrow, Tapa and Killer.
 const SETTER_NUMBER_SUBS = ['2', '4', '11']
+// The committed recordings' tools were picked by clicking controls beside the board, on a page that no longer exists: the mouse left the board
+// for each click (an `out` step), and picking the mode already on set it again. `OFF_BOARD` is a place outside the canvas.
+const OFF_BOARD = { x: 1, y: 1 }
+// On that page's square grids, picking Number added a row above the board, so a pixel found before the pick landed this far above its point.
+const ROW_ABOVE_BOARD = 33
+// These recordings' pointer pixels are `pointPixel`'s moved by this much. Found by trial against the committed files; why only these need it is
+// not known, though that page centred its canvas, which can begin off a whole pixel.
+const CANVAS_OFFSETS = {
+  'grid/uniform-cage': { x: -0.5, y: 0 },
+  'grid/uniform-multicolor': { x: -0.5, y: 0 },
+  'setter/hex': { x: 0, y: -0.0625 },
+  'setter/iso': { x: -0.5, y: 0 },
+  'setter/penrose-p3': { x: 0, y: -0.125 },
+  'setter/snub-square': { x: -0.375, y: 0 },
+  'setter/tetrakis-square': { x: -0.5, y: -0.0625 },
+  'setter/tri': { x: 0, y: -0.0625 },
+  'setter/truncated-square': { x: -0.5, y: 0 }
+}
+let canvasOffset
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
@@ -88,7 +109,8 @@ function notBoardInPage ({ x, y }) {
 async function pixelRun (page, cell, types, length = 1) {
   const pixels = []
   for (const num of await page.evaluate(runInPage, { cell, types, length })) {
-    const pixel = await pointPixel(page, num)
+    const at = await pointPixel(page, num)
+    const pixel = { x: at.x + canvasOffset.x, y: at.y + canvasOffset.y }
     const other = await page.evaluate(notBoardInPage, pixel)
     if (other) throw new Error(`the gesture's point ${num} at ${pixel.x},${pixel.y} is on ${other}, not the board`)
     pixels.push(pixel)
@@ -146,7 +168,7 @@ async function record (browser, query, act, header) {
   try {
     await stable(() => page.evaluate(readEngineState).then(canonicalState))
     // The recorder wraps `pu` on the first input event, so the first mode change must come after one.
-    await page.mouse.move(1, 1)
+    await leaveBoard(page)
     await act(page)
     const { recording } = await downloadRecording(page)
     recording.header = { ...recording.header, commit: COMMIT, ...header }
@@ -167,7 +189,13 @@ async function tierAPairs (page, shapeTools) {
   })
 }
 
-const chooseMode = (page, choice) => page.evaluate(pickModeInPage, choice)
+const leaveBoard = (page) => page.mouse.move(OFF_BOARD.x, OFF_BOARD.y)
+
+async function chooseMode (page, choice) {
+  await leaveBoard(page)
+  await page.evaluate((mode) => pu.mode_set(mode), choice.mode)
+  if (choice.sub || choice.tool) await page.evaluate(pickModeInPage, choice)
+}
 
 async function tierA (browser) {
   const query = await makeSurfaceSolveLink(browser)
@@ -207,7 +235,8 @@ async function inMode (page, pair) {
   if (pair.mode === 'move') {
     const [start, next] = await pixelRun(page, CELLS.drag, CENTRE, 2)
     await chooseMode(page, { mode: 'number' })
-    await page.mouse.click(start.x, start.y)
+    const rowAdded = await page.evaluate(() => pu.grid_is_square())
+    await page.mouse.click(start.x, start.y - (rowAdded ? ROW_ABOVE_BOARD : 0))
     await page.keyboard.press('5')
     await chooseMode(page, { mode: 'symbol', tool: SHAPE_TOOLS[0] })
     await page.mouse.click(next.x, next.y)
@@ -218,7 +247,11 @@ async function inMode (page, pair) {
   }
   await chooseMode(page, pair)
   // Number's orientation buttons show only on square grids.
-  const turn = () => page.evaluate(() => { if (['square', 'sudoku', 'kakuro'].includes(pu.gridtype)) pu.set_orientation('D') })
+  const turn = async () => {
+    if (!await page.evaluate(() => pu.grid_is_square())) return
+    await leaveBoard(page)
+    await page.evaluate(() => pu.set_orientation('D'))
+  }
   await gestures(page, { beforeCtrl: pair.mode === 'number' ? turn : undefined })
 }
 
@@ -246,8 +279,10 @@ function newEditLinkInPage ({ gridtype, side }) {
   return pu.maketext()
 }
 
-async function setterTools (page) {
+async function startSetting (page) {
   const offered = await page.evaluate(offeredModesInPage)
+  // The committed setter recordings begin with this pick.
+  await page.evaluate(() => pu.mode_set('number'))
   return { modes: offered.map((o) => o.mode), numberSubs: offered.find((o) => o.mode === 'number').subs.map(([value]) => value) }
 }
 
@@ -278,6 +313,7 @@ async function setting (page, { modes, numberSubs }) {
   await clickAt(page, CELLS.ctrl)
   await page.keyboard.press('Control+z')
   await page.keyboard.press('Control+y')
+  await leaveBoard(page)
   await page.evaluate(() => pu.mode_qa('pu_a'))
   await chooseMode(page, { mode: 'number', sub: '1' })
   await clickAt(page, CELLS.right, '4')
@@ -296,7 +332,7 @@ async function tierS (browser) {
       const link = await withPage(browser, '', (page) => page.evaluate(newEditLinkInPage, { gridtype, side: SETTER_SIDE }))
       return { query: linkHash(link) }
     }],
-    act: async (page) => setting(page, await setterTools(page))
+    act: async (page) => setting(page, await startSetting(page))
   }))
 }
 
@@ -312,7 +348,8 @@ async function tierB (browser) {
           await p.evaluate((u) => import_url(u), url)
           full = await p.evaluate(() => !pu.centerlist.some((c) => !pu.pu_q.number[c]))
         })
-        return full ? null : { query, name }
+        // A Hitori board is all givens, and its solver shades them.
+        return full && genre !== 'Hitori' ? null : { query, name }
       }),
       act: (p) => gestures(p)
     })
@@ -343,7 +380,6 @@ async function recordOnFirst (browser, { id, tier, boards, act }) {
   throw new Error(`${id}: no board it could be recorded on booted`)
 }
 
-const prefixes = process.argv.slice(2)
 const browser = await chromium.launch()
 const refused = []
 try {
@@ -351,10 +387,12 @@ try {
   const ids = all.map(({ id }) => id)
   const twice = ids.filter((id, i) => ids.indexOf(id) !== i)
   if (twice.length) throw new Error(`two recordings would share the id ${twice.join(', ')}`)
-  const plan = all.filter(({ id }) => !prefixes.length || prefixes.some((p) => id.startsWith(p)))
+  const { overwrite, chosen } = chooseRun(ids, process.argv.slice(2))
+  const plan = all.filter(({ id }) => chosen.includes(id))
   for (const item of plan) {
     const { id } = item
     const started = Date.now()
+    canvasOffset = CANVAS_OFFSETS[id] ?? { x: 0, y: 0 }
     let recording
     try {
       recording = await recordOnFirst(browser, item)
@@ -363,7 +401,12 @@ try {
       console.log(`${id}: NOT RECORDED`)
       continue
     }
-    await writeRecording(id, recording)
+    const changed = await writeRegenerated(id, recording, { overwrite })
+    if (changed) {
+      refused.push(changed)
+      console.log(`${id}: NOT WRITTEN`)
+      continue
+    }
     const { checkpoints, report } = await settleExpected(browser, id, recording, { dropStale: true })
     if (report) refused.push(report)
     console.log(`${id}: ${recording.steps.length} steps, ${report ? 'REFUSED' : `${checkpoints.length} checkpoints`}, ${((Date.now() - started) / 1000).toFixed(1)} s`)
