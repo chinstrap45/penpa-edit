@@ -152,8 +152,8 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
 
   it('moves the labels off a mark on the frame, and leaves them for a line along it or a corner digit in a cell (#1200)', async () => {
     const { context, page } = await openBoard({ columns: 9, rows: 9, ring: 0 })
-    // Draws one solver's entry on or by the frame, and answers whether the margin is still covered.
-    const isCoveredWith = (what) => page.evaluate(async (what) => {
+    // Draws one solver's entry on or by the frame, and answers whether the labels stay where they are, then whether they are back.
+    const staysWith = (what) => page.evaluate(async (what) => {
       const [edge] = Object.entries(pu.frame).find(([, style]) => style === 2)
       const [a, b] = edge.split(',').map(Number)
       const middle = pu.point.findIndex((p) => Math.abs(p.x - (pu.point[a].x + pu.point[b].x) / 2) < 1 && Math.abs(p.y - (pu.point[a].y + pu.point[b].y) / 2) < 1)
@@ -164,17 +164,19 @@ describe('"Number the inner grid only" on a thick frame inset in the grid by an 
       const [feature, key, value] = {
         middle: ['number', middle, ['5', 2, '1']], corner: ['number', a, ['5', 2, '1']], x: ['lineE', middle, 98], line: ['lineE', edge, 3], small: ['numberS', small, ['5', 2]]
       }[what]
+      const inset = () => document.querySelector('.ui-grid-coordinates').style.inset
+      const rest = inset()
       pu.pu_a[feature][key] = value
       pu.redraw()
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const isCovered = document.querySelector('.ui-margin-cover') !== null
+      const stays = inset() === rest
       delete pu.pu_a[feature][key]
       pu.redraw()
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      return [isCovered, document.querySelector('.ui-margin-cover') !== null]
+      return [stays, inset() === rest]
     }, what)
-    for (const what of ['middle', 'corner', 'x']) assert.deepEqual(await isCoveredWith(what), [false, true], `${what}: the margin is bare while the mark is there, and covered again after`)
-    for (const what of ['line', 'small']) assert.deepEqual(await isCoveredWith(what), [true, true], `${what}: the margin stays covered`)
+    for (const what of ['middle', 'corner', 'x']) assert.deepEqual(await staysWith(what), [false, true], `${what}: the labels move off the mark, and back once it is gone`)
+    for (const what of ['line', 'small']) assert.deepEqual(await staysWith(what), [true, true], `${what}: the labels stay`)
     await context.close()
   })
 
