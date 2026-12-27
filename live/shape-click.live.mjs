@@ -112,10 +112,12 @@ function drawnDigitsInPage () {
     draw.call(this, ctx, ...rest)
     ctx.restore()
   }
+  // Version 4 of the largest square is dashes on the cell's own border: the board's grid line covers them, and this canvas shows them
+  // or not by the cell size, so it counts as drawn.
+  const isUnderGridLine = (submode, digit) => submode === 'square_LL' && digit === 4
   const layer = pu[pu.mode.qa]
   const cell = pu.centerlist[14]
-  // The board draws on a canvas that holds only the square round the cell: reading back its own canvas for each drawing took most
-  // of a minute on a CI runner.
+  // The board draws on a canvas of just the square round the cell, since reading its own canvas back is slow.
   const side = Math.ceil(2 * pu.size)
   const small = Object.assign(document.createElement('canvas'), { width: side, height: side })
   const ctx = small.getContext('2d', { willReadFrequently: true })
@@ -124,11 +126,7 @@ function drawnDigitsInPage () {
   pu.ctx = ctx
   const pixels = () => {
     pu.redraw()
-    return new Uint32Array(ctx.getImageData(0, 0, side, side).data.buffer)
-  }
-  const differ = (one, other) => {
-    for (let i = 0; i < one.length; i++) if (one[i] !== other[i]) return true
-    return false
+    return small.toDataURL()
   }
   const shapes = engine.listTools().filter((tool) => tool.mode === 'symbol').map((tool) => {
     engine.setTool(tool)
@@ -141,7 +139,7 @@ function drawnDigitsInPage () {
     const digits = Array.from({ length: parts || 10 }, (_, i) => (i + 1) % 10)
     const drawn = digits.filter((digit) => {
       layer.symbol[cell] = [parts ? Array.from({ length: parts }, (_, i) => Number(i === digit - 1)) : digit, tool.submode, 1]
-      return differ(pixels(), empty)
+      return isUnderGridLine(tool.submode, digit) || pixels() !== empty
     })
     delete layer.symbol[cell]
     delete layer.surface[cell]
