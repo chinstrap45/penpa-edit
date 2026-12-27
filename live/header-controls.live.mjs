@@ -6,7 +6,7 @@ import {
   allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
   openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, shadeManyInPage, UPSTREAM_PAGE, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
-import { assertNear, dragColumnBar, FAR_PX, outside, overlapping, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear, columnBar, dragColumnBar, FAR_PX, outside, overlapping, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -74,12 +74,13 @@ describe('the page\'s controls', () => {
   // The names of the actions in "⋯", in its order.
   const overflowInPage = () => [...document.querySelectorAll('.ui-more wa-dropdown-item')].map((item) => item.textContent.trim())
 
-  // The right column's least width before the actions had icons, measured on 0860be93.
+  // Cards, Help, Settings and "⋯" alone count towards it, never the actions' icons.
   const LEAST_WIDTH_PX = { [LAPTOP.width]: 280, [LARGEST.width]: 307 }
 
   for (const viewport of [LAPTOP, LARGEST]) {
     it(`keep the right column's least width at ${viewport.width}x${viewport.height}`, async () => {
       const page = await openSolve({ viewport })
+      await settleTo(() => columnBar(page, 'right').getAttribute('aria-valuemin'), String(LEAST_WIDTH_PX[viewport.width]), 'with no "⋯" on show')
       await dragColumnBar(page, 'right', FAR_PX)
       assert.equal((await steady(page, readDeskInPage, [])).corner.w, LEAST_WIDTH_PX[viewport.width])
     })
@@ -112,6 +113,8 @@ describe('the page\'s controls', () => {
   async function setActionsOut (page, out) {
     await setRightCardsClosed(page, out)
     await settleTo(() => page.evaluate(overflowInPage), out ? ACTIONS : [])
+    const read = await steady(page, readHeaderInPage)
+    assert.deepEqual([overlapping(read), outside(read)], [[], []])
   }
 
   it('keep the focus as an action moves into "⋯" and out of it', async () => {

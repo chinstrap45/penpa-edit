@@ -71,9 +71,8 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-corner-right { justify-content: flex-end; }
 :is(.ui-corner-controls, .ui-corner-actions) { flex: none; display: flex; align-items: center; gap: 1px; }
 .ui-corner-actions .ui-head-divider { background: var(--ui-bar-soft-ink); margin: 0 calc(6px * var(--ui-text-scale)); }
-/* The corner at its least, for desk.js to measure. "⋯" is a `wa-dropdown`, whose own display is `contents`. */
-.ui-corner.is-least .ui-corner-actions > :not(.ui-more) { display: none; }
-.ui-corner.is-least .ui-more[hidden] { display: contents !important; }
+/* The corner at its least, for desk.js to measure, has "⋯" even when it is empty. A class, since Web Awesome's own rule for `hidden` cannot be overridden. */
+.ui-corner.is-least .ui-corner-actions > :not(.ui-more), .ui-corner:not(.is-least) .ui-more.is-empty { display: none; }
 /* The bar is dark in both themes. Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
 :is(.ui-corner, .ui-view-panel) wa-button { --wa-color-focus: var(--ui-accent-light); --wa-focus-ring: var(--wa-focus-ring-style) var(--wa-focus-ring-width) var(--wa-color-focus); }
 .ui-corner wa-button { font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); --wa-form-control-height: calc(25px * var(--ui-text-scale)); --wa-form-control-padding-inline: .6em; }
@@ -300,7 +299,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-rules-marker { flex: none; white-space: pre; }
 .ui-rules-item-text { min-width: 0; }
 .ui-rules-line a { color: var(--ui-accent-deep); }
-.ui-answer-check { width: fit-content; margin-top: 8px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); color: var(--ui-label-ink); }
+.ui-answer-check { width: fit-content; margin-top: 8px; font-size: calc(var(--ui-text-s) * var(--ui-text-scale)); line-height: round(1.35em, 1px); color: var(--ui-label-ink); }
 /* With no rules text the line is all the card has under its header. */
 .is-line-alone .ui-body { min-height: 0; padding-block: 4px; }
 .is-line-alone .ui-answer-check { margin-top: 0; }

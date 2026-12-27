@@ -749,6 +749,8 @@ export const CLOSEABLE_CARDS = ['Mouse', 'Pinned', 'Mode', 'Recent']
 export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', { name, exact: true })
 
 export async function openCardsMenu (page) {
+  // The tooltip of the right column's top × can reach over Cards.
+  await pointerAway(page)
   await page.getByRole('button', { name: 'Cards', exact: true }).click()
   await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
 }

@@ -122,22 +122,24 @@
     render()
   }
 
-  // The actions as icon buttons at the left of the right corner, with a "⋯" menu for those that do not fit, which leave in the order of
-  // `firstOut`. Each action is `{ label, icon, run }`. Returns `disable(action, disabled)`.
-  function cornerActions (corner, actions, firstOut) {
+  // `controls` is the box in the corner the other files add their buttons to. `firstOut` is the order in which actions that do not fit go
+  // into "⋯".
+  function cornerActions (controls, actions, firstOut) {
+    const corner = controls.parentElement
     const buttons = new Map(actions.map((action) => [action, iconButton(action.icon, action.label, action.run).node]))
     const trigger = iconButton(ICONS.more, 'More', () => {}).node
     const more = actionMenu(trigger, actions, { class: 'ui-more', placement: 'bottom-end', distance: 4 })
     const itemOf = (action) => more.items[actions.indexOf(action)]
-    const group = el('div', { class: 'ui-corner-actions' }, [...buttons.values(), more.node, divider()])
+    const groupEnd = divider()
+    const group = el('div', { class: 'ui-corner-actions' }, [...buttons.values(), more.node, groupEnd])
     corner.prepend(group)
 
     const isCut = () => group.getBoundingClientRect().left < corner.getBoundingClientRect().left + parseFloat(getComputedStyle(corner).paddingLeft) - CUT_SLACK_PX
     function showButtons (outCount) {
       firstOut.forEach((action, i) => { buttons.get(action).hidden = i < outCount })
-      more.node.hidden = outCount === 0
+      more.node.classList.toggle('is-empty', outCount === 0)
       // The least corner is Cards, Help, Settings and "⋯" alone.
-      group.lastElementChild.hidden = outCount === actions.length
+      groupEnd.hidden = outCount === actions.length
     }
     let shownOut = null
     function fit () {
@@ -166,7 +168,7 @@
     }
     // Neither observed box changes with what `fit` shows. The controls' box follows the text scale.
     const sizes = new ResizeObserver(fit)
-    ;[corner, corner.lastElementChild].forEach((node) => sizes.observe(node))
+    ;[corner, controls].forEach((node) => sizes.observe(node))
 
     return (action, disabled) => {
       buttons.get(action).toggleAttribute('disabled', disabled)
@@ -362,7 +364,7 @@
     const setOwn = { label: 'Set a puzzle', icon: ICONS.pencil, run: setPuzzle }
     const size = sizeItem().map((label) => ({ label, icon: ICONS.size, run: () => window.changeSize.open() }))
     const penpa = { label: 'Penpa+', icon: ICONS.openOut, run: openInPenpa }
-    const disableAction = cornerActions(corners.right.parentElement, [restart, copy, setOwn, ...size, penpa], [penpa, setOwn, ...size, copy, restart])
+    const disableAction = cornerActions(corners.right, [restart, copy, setOwn, ...size, penpa], [penpa, setOwn, ...size, copy, restart])
     // A failed autosave is told once per kind of failure.
     const saveNotice = floatingNotice()
     root.append(restartDialog, notSavedDialog, solvedDialog, el('div', { class: 'ui-notices' }, [saveNotice.node, copyNotice]))
