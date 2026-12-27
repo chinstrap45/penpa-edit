@@ -77,6 +77,7 @@ describe('the header and corner buttons on a laptop screen', () => {
       Cards: 'Cards',
       Restart: 'Restart',
       'Copy replay link': 'Copy replay link',
+      'Save image': 'Save image',
       'Set a puzzle': 'Set a puzzle',
       'Add or remove rows and columns': 'Add or remove rows and columns',
       'Penpa+': 'Penpa+',

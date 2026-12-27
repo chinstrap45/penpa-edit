@@ -74,7 +74,9 @@ wa-tooltip kbd { margin-left: 4px; }
 }
 .ui-corner-right { justify-content: flex-end; }
 :is(.ui-corner-controls, .ui-corner-actions) { flex: none; display: flex; align-items: center; gap: 1px; }
-.ui-corner-actions .ui-head-divider { background: var(--ui-bar-soft-ink); margin: 0 calc(6px * var(--ui-text-scale)); }
+/* No gap between the actions and a close divider, so every action of a 1366px window stays an icon. */
+.ui-corner-actions { gap: 0; }
+.ui-corner-actions .ui-head-divider { background: var(--ui-bar-soft-ink); margin: 0 calc(2px * var(--ui-text-scale)); }
 /* The corner at its least, for desk.js to measure, has "⋯" even when it is empty. A class, since Web Awesome's own rule for `hidden` cannot be overridden. */
 .ui-corner.is-least .ui-corner-actions > :not(.ui-more), .ui-corner:not(.is-least) .ui-more.is-empty { display: none; }
 /* The bar is dark in both themes. Web Awesome builds `--wa-focus-ring` where the theme is set, so it is built again here. */
@@ -884,3 +886,10 @@ wa-dialog.ui-tab-set .ui-search { margin-top: 10px; }
 .ui-pick-shade { position: absolute; background: oklch(0.5413 0.2466 293.01 / .4); pointer-events: none; }
 .ui-coordinates-more { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ui-accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .ui-dark .ui-coordinates-more { color: var(--ui-accent-light); }
+
+wa-dialog.ui-save-image { --width: 420px; }
+.ui-picture-formats { display: flex; gap: 16px; margin: 0 0 12px; padding: 0; border: 0; }
+.ui-picture-formats > legend { margin-bottom: 4px; padding: 0; }
+.ui-picture-formats > label { display: flex; align-items: center; gap: 4px; }
+.ui-picture-switches { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ui-save-image .ui-form-problem { margin-top: 8px; }

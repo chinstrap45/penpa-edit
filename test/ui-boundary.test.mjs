@@ -199,6 +199,7 @@ const SOLVE_FILES_READING_PU = [
   'live/gallery-puzzles.mjs', // builds the review page's boards with Penpa+'s calls
   'live/linedir-drag.mjs', // the drag cases run on the engine page and the solve page
   'live/page.mjs', // the shared harness: builds boards and links on the engine page and reads a page's state
+  'live/save-image.live.mjs', // draws on the board with Penpa+'s calls and reads its canvas, selection and cursor
   'live/replay.mjs', // the engine driver replays each step through pu
   'live/setter-page.mjs', // builds edit boards and seeds Saved puzzles with Penpa+'s calls
   'live/tier-c-puzzles.mjs' // builds tier C's puzzles on the engine page

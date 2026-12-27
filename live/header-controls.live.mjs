@@ -18,7 +18,7 @@ const RULES = LONG_RULES_PUZZLE.rules
 const TITLED = { title: 'A Made-up Sudoku', author: 'ChinStrap', rules: RULES, tabs: ['Surface', 'Line Normal'], size: 9 }
 const DIALOG_NAME = 'Add or remove rows and columns'
 const VIEW_CONTROLS = ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates']
-const ACTIONS = ['Restart', 'Copy replay link', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
+const ACTIONS = ['Restart', 'Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
 const FIXED = ['Cards', 'Help', 'Settings']
 const LONG_TITLE = 'A made-up title of so many words that it takes more than one line of any side column'
 
@@ -88,10 +88,10 @@ describe('the page\'s controls', () => {
   }
 
   it('go into "⋯" in order as the column narrows, come back as it widens, and never overlap or stick out', async () => {
-    // At its text scale of 1.5 the least column holds no action.
+    // At its text scale of 1.5 the least column holds one action.
     const page = await openSolve({ viewport: { width: 2560, height: 1440 } })
     // The first two go together: "⋯" is as wide as an icon, so with one action in it nothing is gained.
-    const steps = [[], ['Set a puzzle', 'Penpa+'], ['Set a puzzle', DIALOG_NAME, 'Penpa+'], ['Copy replay link', 'Set a puzzle', DIALOG_NAME, 'Penpa+'], ACTIONS]
+    const steps = [[], ['Set a puzzle', 'Penpa+'], ['Set a puzzle', DIALOG_NAME, 'Penpa+'], ['Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+'], ['Copy replay link', 'Save image', 'Set a puzzle', DIALOG_NAME, 'Penpa+']]
     // Less than an icon's 51px there, so no step is passed over.
     const DRAG_PX = 45
     async function outAfterEachDrag (dx, last) {
@@ -107,7 +107,7 @@ describe('the page\'s controls', () => {
       }
       assert.fail(`the drags ended with ${JSON.stringify(seen)}`)
     }
-    assert.deepEqual(await outAfterEachDrag(DRAG_PX, ACTIONS.length), steps)
+    assert.deepEqual(await outAfterEachDrag(DRAG_PX, ACTIONS.length - 1), steps)
     assert.deepEqual(await outAfterEachDrag(-DRAG_PX, 0), [...steps].reverse())
   })
 
@@ -122,7 +122,7 @@ describe('the page\'s controls', () => {
     const page = await openSolve()
     await controlButton(page, 'Restart').focus()
     await dragColumnBar(page, 'right', FAR_PX)
-    await settleTo(() => page.evaluate(overflowInPage), ['Set a puzzle', 'Penpa+'])
+    await settleTo(() => page.evaluate(overflowInPage), ['Set a puzzle', DIALOG_NAME, 'Penpa+'])
     assert.equal(await focusedName(page), 'Restart', 'its icon stayed')
     await dragColumnBar(page, 'right', -FAR_PX)
     await settleTo(() => page.evaluate(overflowInPage), [])
@@ -145,6 +145,7 @@ describe('the page\'s controls', () => {
   const ACTION_EFFECTS = {
     Restart: (page) => page.getByRole('dialog', { name: 'Restart the puzzle?' }).waitFor(),
     'Copy replay link': (page) => page.getByText('Copied the replay link.').waitFor(),
+    'Save image': (page) => page.getByRole('dialog', { name: 'Save image' }).waitFor(),
     'Set a puzzle': (page) => settleTo(() => page.context().pages().map((p) => new URL(p.url()).pathname).filter((path) => path === '/edit.html').length, 1),
     [DIALOG_NAME]: (page) => page.getByRole('dialog', { name: DIALOG_NAME }).waitFor(),
     'Penpa+': (page) => page.waitForURL(UPSTREAM_PAGE)
@@ -634,7 +635,7 @@ describe('the page\'s controls', () => {
     await setActionsOut(page, true)
     const disabled = () => page.evaluate(() => [...document.querySelectorAll('.ui-more wa-dropdown-item')].filter((item) => item.disabled).map((item) => item.textContent.trim()))
     await controlButton(page, 'Pause').click()
-    await settleTo(disabled, ['Restart', DIALOG_NAME])
+    await settleTo(disabled, ['Restart', 'Save image', DIALOG_NAME])
     await controlButton(page, 'Resume').click()
     await settleTo(disabled, [])
   })

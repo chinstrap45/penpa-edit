@@ -39,6 +39,7 @@
   "live/check-live.live.mjs": 48,
   "live/desk-window-sizes.live.mjs": 47,
   "live/edit-share.live.mjs": 46,
+  "live/save-image.live.mjs": 17,
   "live/linedir-drag.live.mjs": 46,
   "live/edit-saved-puzzles.live.mjs": 62,
   "live/edit-answer-check.live.mjs": 44,

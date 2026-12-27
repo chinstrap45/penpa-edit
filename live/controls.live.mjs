@@ -566,8 +566,8 @@ async function openDeepTrial (options) {
 }
 
 const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'Zoom out', 'Zoom in', 'Fit', 'Board coordinates', 'Board coordinates options']
-// At the default 1280x720 two of the actions are in "⋯".
-const CORNER_TAB_ORDER = ['Restart', 'Copy replay link', 'Add or remove rows and columns', 'More', 'Cards', 'Help', 'Settings']
+// At the default 1280x720 three of the actions are in "⋯".
+const CORNER_TAB_ORDER = ['Restart', 'Copy replay link', 'Save image', 'More', 'Cards', 'Help', 'Settings']
 
 function controlLookInPage (node) {
   const { parse } = window.__helpers()
