@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseAction, controlButton, moreItem, openMore, allowClipboard, readClipboard } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseAction, controlButton, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -236,25 +236,16 @@ describe('a paused board', () => {
     await button(page, 'Pause').click()
     const cover = page.getByRole('region', { name: 'Paused' })
     await cover.waitFor()
-    // An action's icon and its "⋯" item, whichever of them shows.
-    const isDisabled = async (name) => {
-      const icon = await controlButton(page, name).evaluate((node) => node.disabled)
-      const item = moreItem(page, name)
-      if (await item.count()) assert.equal(await item.evaluate((node) => node.disabled), icon, `${name} in "⋯"`)
-      return icon
-    }
-    if (await controlButton(page, 'More').isVisible()) await openMore(page)
+    const isDisabled = (name) => controlButton(page, name).evaluate((node) => node.disabled)
     await settleTo(() => isDisabled('Restart'), true, 'Restart is disabled')
     assert.equal(await isDisabled('Add or remove rows and columns'), true, 'so is a change of the covered grid')
     assert.equal(await isDisabled('Penpa+'), false, 'Penpa+ works')
-    await page.keyboard.press('Escape')
     for (const card of ['Pinned', 'Mode', 'Recent']) {
       assert.equal(await cardIsInert(page, card), true, `${card} is disabled`)
     }
     await cover.getByRole('button', { name: 'Resume' }).click()
     await cover.waitFor({ state: 'hidden' })
     assert.equal((await timer(page)).paused, false, 'the clock runs')
-    await openMore(page)
     assert.equal(await isDisabled('Restart'), false, 'Restart works again')
     assert.equal(await isDisabled('Add or remove rows and columns'), false, 'and the change of the grid')
     assert.equal(await cardIsInert(page, 'Mode'), false, 'and so does Mode')

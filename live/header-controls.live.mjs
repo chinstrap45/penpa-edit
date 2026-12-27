@@ -423,6 +423,16 @@ describe('the page\'s controls', () => {
     await settleTo(() => focusedName(page), 'More')
   })
 
+  it('disable Restart and the change of the grid\'s size in "⋯" while the board is paused', async () => {
+    const page = await openSolve()
+    await setActionsOut(page, true)
+    const disabled = () => page.evaluate(() => [...document.querySelectorAll('.ui-more wa-dropdown-item')].filter((item) => item.disabled).map((item) => item.textContent.trim()))
+    await controlButton(page, 'Pause').click()
+    await settleTo(disabled, ['Restart', DIALOG_NAME])
+    await controlButton(page, 'Resume').click()
+    await settleTo(disabled, [])
+  })
+
   it('stay on show and usable over a side whose cards are all closed', async () => {
     const page = await openSetter()
     for (const name of [...CLOSEABLE_CARDS, 'Answer check']) {
@@ -516,7 +526,8 @@ describe('the Rules card\'s header', () => {
   it('has the answer check line alone under it with no rules, and nothing to fold', async () => {
     const page = await open({ rules: '' })
     assert.equal(await page.getByRole('heading', { level: 1 }).isVisible(), true)
-    assert.equal(await card(page).locator('.ui-body').innerText(), 'No answer check')
+    assert.equal(await card(page).locator('.ui-body').textContent(), 'No answer check')
+    assert.equal(await card(page).getByText('No answer check').isVisible(), true)
     assert.equal(await fold(page).count(), 0)
     assert.equal(await card(page).getByRole('button', { name: 'Bigger rules text' }).count(), 0)
     // The fold is every puzzle's, so one saved here would hide the next one's rules.
