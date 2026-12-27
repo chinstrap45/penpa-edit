@@ -115,7 +115,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   controller approves only those ids, with the approve command (`npm run recordings:approve -- <id> ...`, no "update
   all"), which prints each file's change in plain words before it writes; every other change goes to Chris. CI's `expected-files` job fails a PR that changes an expected file no ticket it
   closes listed before the fix started (the earliest author date of the PR's commits), passes a new recording, and posts
-  each change in plain words as a PR comment. A ticket edit starts no run: re-run the job after one. A new recording is written by
+  each change in plain words as a PR comment. For a PR into another branch than `dev` (a slice), "closes" is a closing line in the PR body; on a
+  spec's integration PR each slice's squash commit is judged by that slice's own PR, its tickets and its start (#1109). A ticket edit starts no run: re-run the job after one. A new recording is written by
   `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
