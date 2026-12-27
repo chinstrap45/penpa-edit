@@ -108,6 +108,7 @@ describe('the numbers on the phone page at rest', () => {
     const { page } = await open(t, { size: 33 })
     await switchNumbers(page)
     // Drawn afresh at each height, the second time from numbers that were made to fit.
+    const sizes = []
     for (const height of PHONE_HEIGHTS.toReversed()) {
       await page.setViewportSize({ width: 412, height })
       await settleTo(() => page.evaluate(() => document.querySelector('.ph-bar').getBoundingClientRect().bottom), height)
@@ -116,7 +117,9 @@ describe('the numbers on the phone page at rest', () => {
       assertNoneCovered(shown, `33x33, 412x${height}`)
       assertOnTheirCells(shown, `33x33, 412x${height}`)
       assert.ok(textsOf(shown.numbers, 'column').length > 10, `it shows ${textsOf(shown.numbers, 'column')}`)
+      sizes.push(shown.numbers.find(({ axis }) => axis === 'row').size)
     }
+    assert.equal(sizes[0], sizes[1], 'the numbers keep their size')
   })
 })
 
