@@ -317,6 +317,7 @@ describe('a puzz.link, pzv.jp or pzprxs link on the Paste page (#648)', () => {
 
   for (const [why, link, reason] of [
     ['a genre puzzlink.js cannot read', 'https://puzz.link/p?nosuchgenre/5/5/x', /nosuchgenre/],
+    ['a sudoku of a size Penpa+ does not draw', 'https://puzz.link/p?sudoku/5/5/', /5x5/],
     ['a grid over the size limit', 'https://puzz.link/p?nurikabe/101/5/', /100/],
     ['a link cut off before its size', 'https://puzz.link/p?nurikabe', /could not be imported/],
     ['a link in angle brackets', '<https://puzz.link/p?nosuchgenre/5/5/x>', /nosuchgenre/]

@@ -203,7 +203,8 @@
     document.addEventListener('wa-hide', () => { pressedSinceHide = false })
     document.addEventListener('wa-after-hide', (e) => {
       if (e.target.matches('wa-dialog')) {
-        // A dialog opened from the board leaves the focus inside it as it closes, where a key pressed before that timeout is lost.
+        // A dialog opened from the board still holds the focus here, and a key pressed before the timeout below runs would be lost in it.
+        // `focusBoard` does nothing yet: the dialog's `open` attribute goes only after this event.
         if (e.target.contains(document.activeElement)) {
           focusedElement().blur()
         }

@@ -315,6 +315,12 @@ describe('the UI driver', () => {
     assert.deepEqual(hits, [EDGE_DRAG.hit, EDGE_DRAG.hit])
   })
 
+  it('knows the drags main.js ignores in a cell\'s corner, and how deep, as main.js does', async () => {
+    const main = await readFile(MAIN, 'utf8')
+    assert.match(main, /\(edit_mode === "sudoku" \|\| \(edit_mode === "number" && pu\.number_multi_enabled\(\)\)\)\) \{[^\n]*\n[^\n]*\n\s*var obj = coord_point\(event, 'flex', 'move'\)/)
+    assert.match(main, /obj\.corner = eventmode === 'move' && pu\.grid_is_square\(\) &&\s*Math\.abs\(x - pu\.point\[num\]\.x\) \+ Math\.abs\(y - pu\.point\[num\]\.y\) > DRAG_CORNER_LIMIT \* pu\.size;/)
+  })
+
   it('replays a recorded number entry through the keyboard to the engine driver\'s states', async () => {
     const { state, recording } = await record(query, async (page) => {
       await page.evaluate(pickModeInPage, { mode: 'number' })

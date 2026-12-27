@@ -243,8 +243,8 @@ export function pointAtSize ({ x, y }, size) {
 // element is passed over for one inside it: a point on the board's edge, scaled, can round to a pixel just beyond it,
 // where the canvas's `mousemove` and `mouseup` never fire. When no such pixel keeps `num`, the nearest inside the canvas
 // is taken anyway, and the comparison reports the board it reaches.
-// main.js ignores a left drag's move in a cell's corner (`DRAG_CORNER_LIMIT`), so with `leftDrag` such a step is aimed at the
-// nearest pixel of cell `num` it takes. A whole cell is searched: a recorded corner is far outside the limit.
+// On a square grid main.js ignores a selecting drag's move in a cell's corner (`DRAG_CORNER_LIMIT`), so with `leftDrag` such a step
+// is aimed at the nearest pixel of cell `num` it takes. A whole cell is searched: a recorded corner is far outside the limit.
 function pagePixelInPage ({ point, recorded, recordedSize, num, edgeDrag, leftDrag }) {
   const canvas = document.getElementById('canvas')
   const left = canvas.offsetLeft - window.scrollX

@@ -28,7 +28,7 @@ body.engine-mounted, body.engine-no-puzzle { overflow: hidden; background: var(-
 :root, .wa-light { --wa-tooltip-background-color: oklch(1 0 0); --wa-tooltip-content-color: oklch(0.3 0.015 90); --wa-tooltip-border-color: oklch(0.85 0.018 90); --wa-tooltip-shadow: oklch(0.2 0.02 90 / .22); }
 .wa-dark { --wa-tooltip-background-color: oklch(0.32 0.016 264); --wa-tooltip-content-color: oklch(0.93 0.008 264); --wa-tooltip-border-color: oklch(0.46 0.02 264); --wa-tooltip-shadow: oklch(0 0 0 / .45); }
 :root, .wa-light, .wa-dark { --wa-tooltip-border-width: 1px; --wa-tooltip-border-style: solid; --wa-tooltip-border-radius: var(--ui-radius-m); --wa-tooltip-font-size: var(--ui-text-s); }
-/* No pointer events: a tooltip would take the click meant for what it lies over, such as Undo under the Mode card's. */
+/* No pointer events: a tooltip would take the click meant for what it lies over, such as Undo under the tooltip of the Mode card's ×. */
 wa-tooltip { --max-width: 260px; font-family: var(--ui-font); pointer-events: none; }
 wa-tooltip::part(body) { box-sizing: border-box; padding: 4px 8px; overflow-wrap: anywhere; box-shadow: 0 4px 12px var(--wa-tooltip-shadow); }
 wa-tooltip kbd { margin-left: 4px; }
