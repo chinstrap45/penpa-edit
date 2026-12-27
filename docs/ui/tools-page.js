@@ -8,6 +8,10 @@
   const { toolKey, findTool, placeTool, chipLabel, leavesOf, searchTools } = window.toolGuide
   const { PLACES } = window.modeColumn
   const { openPresets } = window.presetSheet
+  const { toolPicture, groupPicture, tileName } = window.toolPictures
+
+  // The tools whose pictures a folded group's row shows.
+  const PREVIEWS = 4
 
   const svg = (inner, attrs = '') => `<svg viewBox="0 0 16 16" aria-hidden="true" ${attrs}>${inner}</svg>`
   const FOLD_ICON = svg('<path d="M6 3.5l4.5 4.5L6 12.5"/>')
@@ -38,14 +42,12 @@
     const tools = leaves.map(({ tool }) => tool)
     const offer = undoBar()
     let isEditing = false
+    let hasOpened = false
 
     const offerUnpinned = (tool) => (undo) => offer.show(`Unpinned ${nameOf(tool)}.`, `Undo unpin of ${nameOf(tool)}`, undo)
 
-    // `more` is a second, quieter text.
-    function toolButton (tool, more = null) {
-      const button = el('button', { type: 'button', class: 'ph-tool' }, [
-        el('span', { class: 'ph-tool-name' }, [nameOf(tool)]), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])
-      ])
+    function toolButton (tool, children, spoken) {
+      const button = el('button', { type: 'button', class: 'ph-tool' }, children)
       button.insertAdjacentHTML('beforeend', PIN_ICON)
       button.addEventListener('click', () => (isEditing ? pins.toggle(tool, offerUnpinned(tool)) : onPick(tool)))
       function show () {
@@ -53,35 +55,57 @@
         if (isEditing) {
           button.setAttribute('aria-label', `Pin ${nameOf(tool)}`)
         } else {
-          button.removeAttribute('aria-label')
+          button.setAttribute('aria-label', spoken)
         }
       }
       show()
       return { button, show }
     }
 
+    const nameSpan = (text) => el('span', { class: 'ph-tool-name' }, [text])
+    const tile = (tool, picture) => toolButton(tool, [picture, nameSpan(tileName(tool))], nameOf(tool))
+
     const grouped = []
-    function toolGrid (group) {
-      const made = leavesOf(group).map(({ tool }) => toolButton(tool))
+    const allPictures = (tools) => tools.map(toolPicture)
+
+    // Pictures are drawn when they are first seen: all of them at once would hold up the page's first opening.
+    function tilesOf (group) {
+      const tools = leavesOf(group).map(({ tool }) => tool)
+      const places = tools.map(() => el('span'))
+      const made = tools.map((tool, i) => tile(tool, places[i]))
       grouped.push(...made)
-      return el('div', { class: 'ph-tool-grid' }, made.map(({ button }) => button))
+      return {
+        node: el('div', { class: 'ph-tool-grid' }, made.map(({ button }) => button)),
+        draw: () => allPictures(tools).forEach((picture, i) => places[i].replaceWith(picture))
+      }
     }
 
     // A group of several parts and nothing else is too long to open at once, so its parts fold too.
     const hasParts = ({ children }) => children.length > 1 && children.every(({ tool }) => !tool)
     function fold (group, isPart = false) {
-      const inside = el('div', { class: 'ph-fold-inside', hidden: '' }, !isPart && hasParts(group)
-        ? group.children.map((part) => fold(part, true))
-        : [toolGrid(group)])
-      const row = el('button', { type: 'button', class: 'ph-fold-row', 'aria-expanded': 'false' }, [group.label])
-      row.insertAdjacentHTML('afterbegin', FOLD_ICON)
+      const contents = !isPart && hasParts(group) ? group.children.map((part) => fold(part, true)) : [tilesOf(group)]
+      const inside = el('div', { class: 'ph-fold-inside', hidden: '' }, contents.map(({ node }) => node))
+      const previews = el('span', { class: 'ph-fold-previews', 'aria-hidden': 'true' })
+      const row = el('button', { type: 'button', class: 'ph-fold-row', 'aria-expanded': 'false' }, [
+        ...(isPart ? [] : [groupPicture(group)]), el('span', { class: 'ph-fold-name' }, [group.label]), previews
+      ])
+      row.insertAdjacentHTML('beforeend', FOLD_ICON)
+      let isDrawn = false
       row.addEventListener('click', () => {
+        if (!isDrawn) {
+          isDrawn = true
+          contents.forEach(({ draw }) => draw())
+        }
         inside.hidden = !inside.hidden
         row.setAttribute('aria-expanded', String(!inside.hidden))
       })
-      return el('div', { class: isPart ? 'ph-fold is-part' : 'ph-fold', role: 'group', 'aria-label': group.label }, [row, inside])
+      return {
+        node: el('div', { class: isPart ? 'ph-fold is-part' : 'ph-fold', role: 'group', 'aria-label': group.label }, [row, inside]),
+        draw: () => previews.replaceChildren(...allPictures(leavesOf(group).slice(0, PREVIEWS).map(({ tool }) => tool)))
+      }
     }
-    const folds = el('div', { class: 'ph-folds' }, groups.map((group) => fold(group)))
+    const groupFolds = groups.map((group) => fold(group))
+    const folds = el('div', { class: 'ph-folds' }, groupFolds.map(({ node }) => node))
 
     const pinned = el('div')
     const edit = textKey('Edit', () => setEditing(!isEditing))
@@ -104,7 +128,7 @@
         const up = step(UP_ICON, -1, 'up')
         const down = step(DOWN_ICON, 1, 'down')
         const unpin = iconKey(UNPIN_ICON, `Unpin ${name}`, () => pins.remove(tool, offerUnpinned(tool)))
-        editRows.set(key, { up, down, node: el('div', { class: 'ph-pin-row', role: 'listitem' }, [el('span', { class: 'ph-tool-name' }, [name]), up, down, unpin]) })
+        editRows.set(key, { up, down, node: el('div', { class: 'ph-pin-row', role: 'listitem' }, [toolPicture(tool), nameSpan(name), up, down, unpin]) })
       }
       return editRows.get(key)
     }
@@ -128,7 +152,7 @@
         ...(list.length ? [] : [el('p', { class: 'ph-tools-note' }, ['Nothing is pinned.'])]),
         ...(isEditing
           ? [editList(list), el('p', { class: 'ph-tools-note' }, ['Tap a tool below to pin or unpin it.'])]
-          : [el('div', { class: 'ph-tool-grid' }, list.map((tool) => toolButton(tool).button))]))
+          : [el('div', { class: 'ph-tool-grid' }, list.map((tool) => tile(tool, toolPicture(tool)).button))]))
     }
 
     const search = el('input', {
@@ -146,7 +170,8 @@
     // Beside a tool's name is what Penpa+ calls it, or the older name there that the search matched.
     function resultOf ([{ tool }, { oldName }]) {
       const label = chipLabel(tool)
-      return toolButton(tool, oldName ? `Penpa+: ${oldName}` : label === nameOf(tool) ? null : label)
+      const more = oldName ? `Penpa+: ${oldName}` : label === nameOf(tool) ? null : label
+      return toolButton(tool, [toolPicture(tool), nameSpan(nameOf(tool)), ...(more ? [el('span', { class: 'ph-tool-more' }, [more])] : [])], nameOf(tool))
     }
 
     function drawFound () {
@@ -196,6 +221,10 @@
         search.value = ''
         drawFound()
         setEditing(false)
+        if (!hasOpened) {
+          hasOpened = true
+          groupFolds.forEach(({ draw }) => draw())
+        }
         node.hidden = false
         body.scrollTop = 0
       },
