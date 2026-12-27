@@ -132,7 +132,7 @@ describe('the nightly full round trips', () => {
   const workflow = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8')
 
   it('is passed by the nightly to the CI it calls', () => {
-    assert.match(workflow('nightly.yml'), /uses: \.\/\.github\/workflows\/ci\.yml\n(?: {4}#.*\n)*? {4}with:\n {6}full-round-trips: true\n/)
+    assert.match(workflow('nightly.yml'), /uses: \.\/\.github\/workflows\/ci\.yml\n(?: {4}#.*\n)*? {4}with:\n {6}full-replays: true\n/)
   })
 
   it('runs the report job on a green night too and passes it the seam result and the Firefox result', () => {
@@ -149,11 +149,11 @@ describe('the nightly full round trips', () => {
 
   it('is an input of CI that defaults to off and reaches the live job as REPLAY_FULL_ROUND_TRIPS', () => {
     const ci = workflow('ci.yml')
-    assert.match(ci, /workflow_call:\n {4}inputs:\n(?: {6}#.*\n)* {6}full-round-trips:\n(?: {8}.*\n)*? {8}default: false\n/)
-    assert.match(ci, /REPLAY_FULL_ROUND_TRIPS: \$\{\{ inputs\.full-round-trips && '1' \|\| '' \}\}/)
+    assert.match(ci, /workflow_call:\n {4}inputs:\n(?: {6}#.*\n)* {6}full-replays:\n(?: {8}.*\n)*? {8}default: false\n/)
+    assert.match(ci, /REPLAY_FULL_ROUND_TRIPS: \$\{\{ inputs\.full-replays && '1' \|\| '' \}\}/)
   })
 
   it('has the nightly, and no PR, replay every recording on the UI driver', () => {
-    assert.match(workflow('ci.yml'), /REPLAY_UI_CORPUS: \$\{\{ inputs\.full-round-trips && 'all' \|\| '' \}\}/)
+    assert.match(workflow('ci.yml'), /REPLAY_UI_CORPUS: \$\{\{ inputs\.full-replays && 'all' \|\| '' \}\}/)
   })
 })

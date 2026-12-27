@@ -671,7 +671,7 @@
     return `${mode} ${submode}`
   }
 
-  // A tool a held key lends is not a change of tool. A new grid needs nothing here: `engine.newGrid` reloads the page.
+  // A tool a held key lends is not a change of tool. New grid ends a pick itself (new-grid.js).
   function endPickOnToolChange () {
     if (picking && !engine.getState().held && toolName() !== picking.tool) {
       endPick()
@@ -786,6 +786,7 @@
     room: coordinatesRoom,
     clearOfBands,
     endPickOnToolChange,
+    endPick,
     // What `window.boardView` also offers.
     shared: {
       isWanted,

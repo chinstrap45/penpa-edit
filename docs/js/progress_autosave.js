@@ -294,10 +294,9 @@ function keepThumbnailNow () {
 
 // The Paste page's Unsolved puzzles: the index of the puzzles this browser holds solve progress for, newest first. An entry is
 // `{ hash, data, title, author, changed, puzzleId }`: `hash` is the progress's, `data` the address data the page opened on
-// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under. Past UNSOLVED_LIMIT the oldest leaves the
+// (query and `#`), `puzzleId` the original puzzle id its solved mark is kept under. Past KEPT_LIMIT the oldest leaves the
 // list only: its progress stays.
 // eslint-disable-next-line no-unused-vars -- the live tests read it
-const UNSOLVED_LIMIT = KEPT_LIMIT
 const UNSOLVED_INDEX_KEY = 'chinstrap-unsolved-v1'
 // Holds the hash, so Penpa+'s Clear all (which removes every key with "penpa") removes the thumbnail with the progress.
 const UNSOLVED_THUMB_KEY = (hash) => `${UNSOLVED_INDEX_KEY}:${hash}:thumb`

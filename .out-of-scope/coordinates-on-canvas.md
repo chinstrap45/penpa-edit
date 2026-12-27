@@ -1,6 +1,6 @@
 # Board coordinates drawn on the canvas
 
-The solve page's cell coordinates stay DOM overlays beside the board (`docs/ui/board-view.js`), not marks drawn in the
+The solve page's cell coordinates stay DOM overlays beside the board (`docs/ui/board-coordinates.js`), not marks drawn in the
 same pass as Penpa+'s canvas, and their look settings stay as they are rather than becoming two or three presets.
 
 ## Why this is out of scope

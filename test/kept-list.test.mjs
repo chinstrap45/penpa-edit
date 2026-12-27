@@ -163,15 +163,19 @@ describe('Saved puzzles over the kept list', () => {
     const store = savedFilled(2)
     const page = openPage(store)
     store.broken = (key) => key === savedData('s2')
-    assert.equal(await page.saved.remove('s2'), null)
-    assert.deepEqual(page.notices, ['Could not delete this puzzle: the storage refused'])
+    const putBack = await page.saved.remove('s2')
+    assert.deepEqual(page.notices, ['Could not remove all of this puzzle\'s data: the storage refused'])
     assert.deepEqual(page.saved.list().map((entry) => entry.id), ['s1'])
     assert.equal(page.changes(), 1)
+    await putBack()
+    assert.deepEqual(plain(page.saved.list()).map((entry) => entry.id), ['s2', 's1'])
   })
 
   it('tells once of a damaged list and starts a new one', async () => {
     const store = memoryStore({ [SAVED_INDEX]: 'not a list' })
     const page = openPage(store)
+    // The page's own read meets the damaged list before the first save does.
+    await page.saved.beforeBoot()
     await page.addSaved('First')
     await page.addSaved('Second')
     assert.deepEqual(rows(store, SAVED_INDEX), ['Second', 'First'])

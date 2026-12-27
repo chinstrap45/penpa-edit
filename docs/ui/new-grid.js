@@ -47,6 +47,8 @@
       say(null)
       submit.toggleAttribute('disabled', true)
       try {
+        // A grid that could not be kept does not reload the page.
+        window.boardCoordinates.endPick()
         const result = await engine.newGrid(shown, Object.fromEntries(controls.map(({ key, read }) => [key, read()])))
         if (!result.created) {
           say(result.message)

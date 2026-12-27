@@ -1,4 +1,4 @@
-/* global SolveProgress, UNSOLVED_INDEX_KEY, UNSOLVED_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js defines them in the page */
+/* global SolveProgress, UNSOLVED_INDEX_KEY, KEPT_LIMIT, UNSOLVED_THUMB_KEY, boardThumbnail, keepThumbnailNow, solvedMarkKey -- progress_autosave.js and kept_list.js define them in the page */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ANSWER_CELL, board, DIGIT_CELL, fullDateInPage, loadLink, openPastePage, openPenpa, openSolvePage, progressHash, setTool, titledNumberLink, typedDigits, useBrowser, waitForDesk, holdClock, countThumbnailsInPage, shadeInPage, storedSolveProgress, setPageHidden, thumbnailsMade as made, thumbnailPause as pause } from './page.mjs'
@@ -149,7 +149,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     const oldest = (await index(page))[0]
     await loadLink(page, await titledLink('The newest', AUTHOR))
     const storeFiller = () => page.evaluate(async (oldest) => {
-      const filler = Array.from({ length: UNSOLVED_LIMIT - 1 }, (_, i) => ({ hash: `penpa_filler${i}`, data: '#m=solve&p=x', title: `Filler ${i}`, author: '', changed: i + 1, puzzleId: `id${i}` }))
+      const filler = Array.from({ length: KEPT_LIMIT - 1 }, (_, i) => ({ hash: `penpa_filler${i}`, data: '#m=solve&p=x', title: `Filler ${i}`, author: '', changed: i + 1, puzzleId: `id${i}` }))
       await localforage.setItem(UNSOLVED_INDEX_KEY, [...filler, oldest])
     }, oldest)
     await setTool(page, { mode: 'number', submode: '1' })
@@ -157,7 +157,7 @@ describe('the Unsolved puzzles list on the Paste page', () => {
     // The filler goes in after the reload, not before: leaving the oldest puzzle saves it as the newest entry, whenever that
     // write lands. A save of this page's own can still be running as it is stored, and writes its short list back over it: so
     // store again until a save leaves the list full.
-    const limit = await page.evaluate(() => UNSOLVED_LIMIT)
+    const limit = await page.evaluate(() => KEPT_LIMIT)
     await settleTo(async () => {
       await storeFiller()
       await saveNow(page)

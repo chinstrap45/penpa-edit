@@ -217,8 +217,8 @@ const SavedPuzzles = (function () {
       location.assign(location.pathname)
     },
 
-    // Removes the puzzle and resolves to the function that puts it back, or to null when it was not listed or the delete failed (told, and perhaps part
-    // done). The open puzzle, deleted, is saved again as a new one by its next change; put back before that, it is the open one again.
+    // Removes the puzzle and resolves to the function that puts it back, or to null when it was not listed or the delete failed (told). Data that
+    // cannot be removed is told too, and the Undo still resolved. The open puzzle, deleted, is saved again as a new one by its next change; put back before that, it is the open one again.
     async remove (id) {
       // The id the open puzzle takes when it is the one removed.
       let freshId = null
@@ -234,7 +234,12 @@ const SavedPuzzles = (function () {
             }
           },
           erase: async () => {
-            await HistoryStore.remove(SAVED_PUZZLE_KEY(id))
+            // The row is gone by now, so a failure here is told and the Undo still offered.
+            try {
+              await HistoryStore.remove(SAVED_PUZZLE_KEY(id))
+            } catch (err) {
+              noticeFailure('remove all of this puzzle\'s data', err)
+            }
             await removeThumbnail(id)
             if (id === currentId) {
               freshId = newId()

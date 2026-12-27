@@ -1,4 +1,4 @@
-// A list this browser keeps under one localforage key, newest first: what Saved puzzles and Unsolved puzzles share. The list is its
+// A list this browser keeps under one localforage key, newest first. The list is its
 // rows alone; what a row stands for is its user's.
 const KEPT_LIMIT = 100
 
