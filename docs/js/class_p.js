@@ -3151,7 +3151,6 @@ class Puzzle {
             if (this.selection.length === 1 && parseInt(this.selection[0] / (this.nx0 * this.ny0)) > 0) {
               break
             }
-            const j_start = 0
             const length_limit = 8
 
             // caneff: marks always start top-left and a cell holds 8 (Chris, 2026-11-16); upstream started at slot 1 and held 6 beside
@@ -3180,12 +3179,12 @@ class Puzzle {
               var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
 
               // Read all the existing digits from the corner and sides
-              for (var j = j_start; j < 4; j++) {
+              for (var j = 0; j < 4; j++) {
                 if (this[this.mode.qa].numberS[corner_cursor + j]) {
                   con += this[this.mode.qa].numberS[corner_cursor + j][0]
                 }
               }
-              for (var j = j_start; j < 4; j++) {
+              for (var j = 0; j < 4; j++) {
                 if (this[this.mode.qa].numberS[side_cursor + j]) {
                   con += this[this.mode.qa].numberS[side_cursor + j][0]
                 }
@@ -3210,58 +3209,27 @@ class Puzzle {
 
             // Third step: actually add or remove the new digit
             for (var [k, con, gapped] of cells) {
-              number = ''
+              let added = false
+              if (remove) {
+                con = con.replace(key, '')
+              } else if (con.indexOf(key) === -1 && con.length < length_limit) { // If digit doesnt exist in the cell
+                con += key
+                added = true
+              }
 
               var corner_cursor = 4 * (k + this.nx0 * this.ny0)
               var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-              if (gapped) {
-                if (remove) {
-                  con = con.replace(key, '')
-                } else if (con.indexOf(key) === -1 && con.length < length_limit) {
-                  con += key
-                }
-                for (var j = 0; j < 8; j++) {
-                  const slot = (j < 4 ? corner_cursor : side_cursor) + (j % 4)
-                  const have = this[this.mode.qa].numberS[slot]
-                  if (j < con.length) {
-                    if (!have || have[0] !== con[j]) {
-                      this.set_value('numberS', slot, [con[j], submode[1]])
-                    }
-                  } else if (have) {
-                    this.remove_value('numberS', slot)
-                  }
-                }
-                continue
-              }
-              if (remove) { // if digit already exists
-                con = con.replace(key, '')
+              const slot_of = (j) => (j < 4 ? corner_cursor : side_cursor) + (j % 4)
 
-                // remove the last digit from old location
-                if ((con.length + 1) < (5 - j_start)) {
-                  this.remove_value('numberS', corner_cursor + con.length + j_start)
-                } else {
-                  this.remove_value('numberS', side_cursor + con.length - 4 + 2 * j_start)
-                }
-                if (con) {
-                  if (con.length < (5 - j_start)) {
-                    for (var j = j_start; j < (con.length + j_start); j++) {
-                      this.set_value('numberS', corner_cursor + j, [con[j - j_start], submode[1]])
-                    }
-                  } else {
-                    for (var j = j_start; j < 4; j++) {
-                      this.set_value('numberS', corner_cursor + j, [con[j - j_start], submode[1]])
-                    }
-                    for (var j = 4 + j_start; j < (con.length + 2 * j_start); j++) {
-                      this.set_value('numberS', side_cursor + j - 4, [con[j - 2 * j_start], submode[1]])
-                    }
-                  }
-                }
-              } else if (con.indexOf(key) === -1 && con.length < length_limit) { // If digit doesnt exist in the cell
-                con += key
-                if (con.length < (5 - j_start)) {
-                  this.set_value('numberS', corner_cursor + con.length - 1 + j_start, [key, submode[1]])
-                } else {
-                  this.set_value('numberS', side_cursor + con.length - 5 + 2 * j_start, [key, submode[1]])
+              // Empty the slots past the last mark, then write: an old save's gapped cell where a slot differs, any other
+              // cell every mark after a removal (in the chosen style) and only the new one after an addition.
+              for (var j = con.length; j < length_limit; j++) {
+                if (this[this.mode.qa].numberS[slot_of(j)]) { this.remove_value('numberS', slot_of(j)) }
+              }
+              for (var j = 0; j < Math.min(con.length, length_limit); j++) {
+                const have = this[this.mode.qa].numberS[slot_of(j)]
+                if (gapped ? !have || have[0] !== con[j] : remove || (added && j === con.length - 1)) {
+                  this.set_value('numberS', slot_of(j), [con[j], submode[1]])
                 }
               }
             }
