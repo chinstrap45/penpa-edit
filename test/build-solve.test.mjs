@@ -87,7 +87,7 @@ describe('the phone page build', () => {
     const loaded = [...read('phone.html').matchAll(/"\.\/(ui\/[^"]+)"/g)].map((match) => match[1])
     assert.deepEqual(loaded, [
       'ui/phone.css', 'ui/ui-kit.js', 'ui/tool-guide.js', 'ui/style-pictures.js', 'ui/pin-list.js', 'ui/preset-list.js', 'ui/board-coordinates.js', 'ui/board-view.js',
-      'ui/board-touch.js', 'ui/rules-card.js', 'ui/phone-sheet.js', 'ui/vibration.js', 'ui/cell-picking.js', 'ui/keypad.js', 'ui/mode-column.js',
+      'ui/board-touch.js', 'ui/rules-card.js', 'ui/phone-sheet.js', 'ui/phone-numbers.js', 'ui/vibration.js', 'ui/cell-picking.js', 'ui/keypad.js', 'ui/mode-column.js',
       'ui/preset-sheet.js', 'ui/tools-page.js', 'ui/trial.js', 'ui/phone-try.js',
       'ui/phone-solved.js', 'ui/phone.js'
     ])
