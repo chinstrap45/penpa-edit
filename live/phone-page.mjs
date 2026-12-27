@@ -74,8 +74,10 @@ export const MODES = {
   Wall: 'wall/',
   'Colour selected cells': 'multicolor/'
 }
+// Tools with more than one mark on the keypad.
+const MARK_MODES = { 'Stars + ×': 'combi/star', 'Ship pieces + water': 'combi/battleship', 'Shade + line': 'combi/yajilin' }
 export const toolOf = (name) => {
-  const [mode, submode] = MODES[name].split('/')
+  const [mode, submode] = { ...MODES, ...MARK_MODES }[name].split('/')
   return { mode, submode: submode || null, style: null }
 }
 export const useTool = (page, name) => page.evaluate((tool) => engine.setTool(window.toolGuide.toolCall(tool)), toolOf(name))

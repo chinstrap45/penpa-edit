@@ -1,4 +1,4 @@
-// The pictures of a tool's styles and orientations. Draws in no card and needs no desk.
+// The pictures of a tool's styles and orientations, and of the marks no version pictures. Draws in no card and needs no desk.
 (function () {
   'use strict'
 
@@ -56,5 +56,15 @@
   const orientationPicture = (direction) => svg('<text x="10" y="10" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" ' +
     `font-family="system-ui,sans-serif" fill="currentColor" transform="rotate(${ORIENTATION_TURN[direction]} 10 10)">A</text>`)
 
-  window.stylePictures = { inkOn, styleSample, orientationPicture }
+  // The marks that lie on a cell's edge or corner, each on the grid lines it lies on. The green is Penpa+'s.
+  const GRID_EDGE = '<path d="M10 0v20" stroke="oklch(0.62 0 0)"/>'
+  const EDGE_MARKS = {
+    'edge-cross': `${GRID_EDGE}<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="#208020" stroke-width="1.8" stroke-linecap="round"/>`,
+    arrowhead: `${GRID_EDGE}<path d="M7 4.5l7 5.5-7 5.5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    dot: `${GRID_EDGE}<path d="M0 10h20" stroke="oklch(0.62 0 0)"/><circle cx="10" cy="10" r="3" fill="#208020"/>`
+  }
+
+  const edgeMarkPicture = (mark) => svg(EDGE_MARKS[mark])
+
+  window.stylePictures = { inkOn, styleSample, orientationPicture, edgeMarkPicture }
 })()
