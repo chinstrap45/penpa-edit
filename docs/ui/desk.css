@@ -307,7 +307,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-gutter-band[data-edge="left"] { left: var(--ui-stick-x); }
 .ui-gutter-band[data-edge="bottom"] { bottom: calc(0px - var(--ui-stick-end-y)); }
 .ui-gutter-band[data-edge="right"] { right: calc(0px - var(--ui-stick-end-x)); }
-/* The label sits on a half-pixel translate, so board-view.js gives the band its own translate and size to land its edges on whole pixels. */
+/* The label sits on a half-pixel translate, so board-coordinates.js gives the band its own translate and size to land its edges on whole pixels. */
 .ui-grid-coordinate-selected::before, .ui-dark .ui-grid-on-canvas .ui-grid-coordinate-selected::before { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: var(--ui-band-width); height: var(--ui-band-height); transform: translate(var(--ui-band-x), var(--ui-band-y)); background: var(--ui-coord-highlight, oklch(0.2101 0.0318 264.66 / .08)); }
 .ui-dark .ui-grid-coordinate-selected::before { background: var(--ui-coord-highlight, oklch(1 0 0 / .15)); }
 .ui-card-rules .ui-body { --ui-rules-text: var(--ui-text-m); font-size: calc(var(--ui-rules-text) * var(--ui-text-scale)); color: oklch(0.3637 0.0127 267.18); white-space: pre-wrap; tab-size: 2; overflow-wrap: anywhere; }

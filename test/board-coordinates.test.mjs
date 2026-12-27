@@ -1,4 +1,4 @@
-// What the board coordinates compute with no layout (docs/ui/board-view.js), run in Node with no page: the label texts
+// What the board coordinates compute with no layout (docs/ui/board-coordinates.js), run in Node with no page: the label texts
 // counted from a pick, and the per-puzzle pick and labelled range kept in this browser.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
@@ -19,10 +19,10 @@ function load ({ size = 7, stored = {} } = {}) {
     getGridAxes: () => ({ rows: ats, columns: ats }),
     getState: () => ({ croppedCells: 0 })
   }
-  const { sandbox, warnings } = loadScripts(['js/settings_store.js', 'ui/ui-kit.js', 'ui/board-view.js'], {
+  const { sandbox, warnings } = loadScripts(['js/settings_store.js', 'ui/ui-kit.js', 'ui/board-coordinates.js'], {
     localStorage: storage, engine, penpaLink: { originOf: () => null }, location: { search: '', hash: '' }
   })
-  const { picks } = sandbox.boardView
+  const { picks } = sandbox.boardCoordinates
   // The settings store is what `isWanted` reads "Letters" from.
   const letters = (on) => sandbox.settingsStore.set('letters', on)
   const texts = (pick, range = null) => {
