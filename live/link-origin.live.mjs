@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { boardLinkOf } from './board-coordinates.mjs'
-import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseMore, allowClipboard, readClipboard } from './page.mjs'
+import { controlButton, COORDINATE_KEYS, DESK_SIZE, labelsInPage, openPenpa, openSolvePage, PENPA_MARK, PENPA_ORIGIN, useBrowser, waitForDesk, openView, chooseAction, allowClipboard, readClipboard } from './page.mjs'
 import { settleTo } from './settle.mjs'
 import { editLinkOfNewBoard, hashOf } from './setter-page.mjs'
 
@@ -58,7 +58,7 @@ const steady = (link) => link.replace(/&[qr]=[^&]*/g, '')
 
 async function copiedReplay ({ context, page }) {
   await allowClipboard(context)
-  return copied(page, () => chooseMore(page, 'Copy replay link'))
+  return copied(page, () => chooseAction(page, 'Copy replay link'))
 }
 
 describe('a solve link with `o`', () => {

@@ -164,6 +164,10 @@
     Object.entries(DESK_SIZES).forEach(([name, px]) => root.style.setProperty(name, `${px}px`))
     engine.ignoreChangesIn(root)
     document.body.append(root)
+    if (!engine.isSetterPage) {
+      rulesCard.addAnswerCheck(cards.rules.body, engine.hasAnswerCheck())
+      cards.rules.node.classList.toggle('is-line-alone', cards.rules.isBare)
+    }
     return { root, desk, corners, boardHead: { ...boardHead, tool }, view, sides, columns, columnBars, cards, zoom, rulesText, closeButtons }
   }
 
@@ -245,7 +249,7 @@
     const isShown = (id) => !cards[id].node.hidden
     const hasShownCard = (side) => order[side].some(isShown)
     const isShownIn = (side, id) => order[side].includes(id) && isShown(id)
-    // Rules with no rules is its header alone, whatever the saved fold, which is every puzzle's.
+    // Rules with no rules has nothing to fold, whatever the saved fold, which is every puzzle's.
     const isFolded = (id) => folded.has(id) || Boolean(cards[id].isBare)
     const isSideShown = (side) => hasShownCard(side) || Boolean(corners[side])
     const hasNoOpenCard = (side) => isSideShown(side) && !order[side].some(isOpen)
@@ -291,7 +295,17 @@
       row.style.width = ''
       return width
     }
-    const cornerWidth = (side) => (corners[side] ? oneLineWidth(corners[side].parentElement) : 0)
+    // With the solve page's actions all in "⋯".
+    function cornerWidth (side) {
+      if (!corners[side]) {
+        return 0
+      }
+      const corner = corners[side].parentElement
+      corner.classList.add('is-least')
+      const width = oneLineWidth(corner)
+      corner.classList.remove('is-least')
+      return width
+    }
     // The least a side column with an open card is drawn at: its controls are never cut.
     const sideMinPx = (side) => Math.max(columnMinPx(side), cornerWidth(side))
     // A title wraps, so a long one widens a folded column only up to an open one's least width.

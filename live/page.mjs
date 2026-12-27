@@ -255,17 +255,24 @@ export async function chooseSetterItem (page, item) {
   await setterMenuItem(page, item).click()
 }
 
-// The "⋯" menu of the solve page.
+// An item of the solve page's "⋯" menu, which holds the actions whose icons do not fit.
 export const moreItem = (page, name) => page.getByRole('menuitem', { name, exact: true })
 
 export async function openMore (page) {
   await controlButton(page, 'More').click()
-  await moreItem(page, 'Restart').waitFor()
+  await page.locator('.ui-more wa-dropdown-item').first().waitFor()
 }
 
-export async function chooseMore (page, name) {
-  await openMore(page)
-  await moreItem(page, name).click()
+// Presses one of the solve page's actions (Restart, Penpa+, ...), on its icon or, where the column is too narrow for that, in "⋯".
+export async function chooseAction (page, name) {
+  const icon = controlButton(page, name)
+  await icon.or(controlButton(page, 'More')).filter({ visible: true }).first().waitFor()
+  if (await icon.isVisible()) {
+    await icon.click()
+  } else {
+    await openMore(page)
+    await moreItem(page, name).click()
+  }
 }
 
 export const viewIsOpen = (page) => page.locator('.ui-view-menu').evaluate((node) => node.open)
@@ -742,6 +749,8 @@ export const CLOSEABLE_CARDS = ['Mouse', 'Pinned', 'Mode', 'Recent']
 export const cardsMenuItem = (page, name) => page.getByRole('menuitemcheckbox', { name, exact: true })
 
 export async function openCardsMenu (page) {
+  // The tooltip of the right column's top × can reach over Cards.
+  await pointerAway(page)
   await page.getByRole('button', { name: 'Cards', exact: true }).click()
   await cardsMenuItem(page, CLOSEABLE_CARDS[0]).waitFor()
 }

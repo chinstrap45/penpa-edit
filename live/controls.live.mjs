@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseMore, pressInView } from './page.mjs'
+import { addContrastHelpers, afterChange, AKARI_SOLVE, animationsDone, ANSWER_CELL, controlButton, cellSize, DIGIT_CELL, makeNumberSolveLink, openNumberBoard, openSolvePage, PENPA_ORIGIN, pretendHidden, SAME_ROW_CELL, setPageHidden, setTheme, typedDigits, UPSTREAM_PAGE, useBrowser, waitForDesk, WCAG_AA_TEXT, WCAG_GRAPHIC, chooseAction, pressInView } from './page.mjs'
 import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
@@ -82,7 +82,7 @@ describe('Restart', () => {
     t.after(() => context.close())
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
 
     await settleTo(() => typedDigits(page), [], 'the entries are gone')
@@ -99,7 +99,7 @@ describe('Restart', () => {
     t.after(() => context.close())
     await enterDigit(page)
     await page.waitForFunction(() => engine.getTimer().seconds >= 1)
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     const dialog = page.getByRole('dialog', { name: 'Restart the puzzle?' })
     assert.match(await page.locator('wa-dialog[open]').textContent(), /restarts the clock\./)
     await button(page, 'Cancel').click()
@@ -508,7 +508,7 @@ describe('Trial', () => {
     await enterDigit(page, '1', DIGIT_CELL)
     await press(page, 'Try')
     await expectTrial(page, 'Trial 2', 'two trials are on (the premise)')
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await expectDigits(page, [], 'the restart cleared the board (the premise)')
     await expectTrial(page, null, 'no trial is left')
@@ -566,7 +566,8 @@ async function openDeepTrial (options) {
 }
 
 const HEADER_TAB_ORDER = ['Undo', 'Redo', 'Try', 'Pause', 'View']
-const CORNER_TAB_ORDER = ['Cards', 'Help', 'Settings', 'More']
+// At the default 1280x720 two of the actions are in "⋯".
+const CORNER_TAB_ORDER = ['Restart', 'Copy replay link', 'Add or remove rows and columns', 'More', 'Cards', 'Help', 'Settings']
 
 function controlLookInPage (node) {
   const { parse } = window.__helpers()
@@ -912,7 +913,7 @@ describe('Penpa+', () => {
     const { context, page } = await openSolve({ served: true })
     t.after(() => context.close())
     await enterDigit(page)
-    await chooseMore(page, 'Penpa+')
+    await chooseAction(page, 'Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=[^&]+&a=[^&]+&l=solvedup&ui=penpa$/, 'upstream\'s page, a progress link, the mark last')
   })
@@ -922,7 +923,7 @@ describe('Penpa+ with a stray query on the address', () => {
   it('sends the link\'s data alone, so upstream\'s page does not take the query for the link', async (t) => {
     const { context, page } = await openSolvePage(browser(), `?fbclid=abc${await makeNumberSolveLink(browser())}`, { served: true })
     t.after(() => context.close())
-    await chooseMore(page, 'Penpa+')
+    await chooseAction(page, 'Penpa+')
     await page.waitForURL(UPSTREAM_PAGE, { waitUntil: 'commit' })
     assert.match(page.url(), /^https:\/\/swaroopg92\.github\.io\/penpa-edit\/#m=edit&p=/)
   })
@@ -938,7 +939,7 @@ describe('Set a puzzle', () => {
     // Read before the new tab's scripts run: Penpa+ rewrites an address as it loads.
     await context.addInitScript(() => { window.openedAt = window.location.href })
 
-    const [setter] = await Promise.all([context.waitForEvent('page'), chooseMore(page, 'Set a puzzle')])
+    const [setter] = await Promise.all([context.waitForEvent('page'), chooseAction(page, 'Set a puzzle')])
     await waitForDesk(setter)
     assert.equal(await setter.evaluate(() => window.openedAt), `${PENPA_ORIGIN}/edit.html`)
     assert.equal(await setter.evaluate(() => window.opener), null)

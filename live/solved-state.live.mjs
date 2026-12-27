@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseMore, moreItem, openMore, allowClipboard, readClipboard } from './page.mjs'
+import { ANSWER_CELL, DIGIT_CELL, openNumberBoard, openSolvePage, setTool, typedDigits, useBrowser, waitForTool, chooseAction, controlButton, allowClipboard, readClipboard } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -148,7 +148,7 @@ describe('the clock after a solve', () => {
     const { context, page } = await openSolve()
     t.after(() => context.close())
     await solve(page)
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
     assert.equal(await button(page, 'Pause').isVisible(), true, 'and Pause is back')
@@ -236,19 +236,16 @@ describe('a paused board', () => {
     await button(page, 'Pause').click()
     const cover = page.getByRole('region', { name: 'Paused' })
     await cover.waitFor()
-    const isDisabled = (name) => moreItem(page, name).evaluate((item) => item.disabled)
-    await openMore(page)
+    const isDisabled = (name) => controlButton(page, name).evaluate((node) => node.disabled)
     await settleTo(() => isDisabled('Restart'), true, 'Restart is disabled')
     assert.equal(await isDisabled('Add or remove rows and columns'), true, 'so is a change of the covered grid')
     assert.equal(await isDisabled('Penpa+'), false, 'Penpa+ works')
-    await page.keyboard.press('Escape')
     for (const card of ['Pinned', 'Mode', 'Recent']) {
       assert.equal(await cardIsInert(page, card), true, `${card} is disabled`)
     }
     await cover.getByRole('button', { name: 'Resume' }).click()
     await cover.waitFor({ state: 'hidden' })
     assert.equal((await timer(page)).paused, false, 'the clock runs')
-    await openMore(page)
     assert.equal(await isDisabled('Restart'), false, 'Restart works again')
     assert.equal(await isDisabled('Add or remove rows and columns'), false, 'and the change of the grid')
     assert.equal(await cardIsInert(page, 'Mode'), false, 'and so does Mode')
@@ -269,7 +266,7 @@ describe('the solved dialog\'s Copy replay link when the clipboard is not allowe
     await settleTo(() => field.evaluate((node) => document.activeElement === node && node.selectionEnd === node.value.length && node.value !== ''), true)
 
     await button(page, 'Close').first().click()
-    await chooseMore(page, 'Restart')
+    await chooseAction(page, 'Restart')
     await button(page, 'Restart puzzle').click()
     await settleTo(async () => (await timer(page)).paused, false, 'the restart started the clock')
     await page.getByRole('dialog', { name: 'Restart the puzzle?' }).waitFor({ state: 'hidden' })

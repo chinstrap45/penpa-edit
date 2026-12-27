@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
-  controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
-  openCardsMenu, openMore, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, shadeManyInPage, useBrowser, viewIsOpen, waitForDesk
+  allowClipboard, controlButton, cardsMenuItem, cellSize, chooseSetterItem, CLOSEABLE_CARDS, flipSettingsSwitch, LAPTOP, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, moreItem,
+  openCardsMenu, openPenpa, openSolvePage, openView, puzzleSolveLinkInPage, saveSetting, setterMenuItem, shadeManyInPage, UPSTREAM_PAGE, useBrowser, viewIsOpen, waitForDesk
 } from './page.mjs'
-import { assertNear, dragColumnBar, FAR_PX, outside, overlapping, readHeaderInPage, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
+import { assertNear, columnBar, dragColumnBar, FAR_PX, outside, overlapping, readDeskInPage, readHeaderInPage, setRightCardsClosed, SLACK_PX, steady, tabTo } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -16,6 +16,9 @@ const WIDE = { width: 1920, height: 950 }
 const LARGEST = { width: 3840, height: 2160 }
 const RULES = LONG_RULES_PUZZLE.rules
 const TITLED = { title: 'A Made-up Sudoku', author: 'ChinStrap', rules: RULES, tabs: ['Surface', 'Line Normal'], size: 9 }
+const DIALOG_NAME = 'Add or remove rows and columns'
+const ACTIONS = ['Restart', 'Copy replay link', 'Set a puzzle', DIALOG_NAME, 'Penpa+']
+const FIXED = ['Cards', 'Help', 'Settings']
 const LONG_TITLE = 'A made-up title of so many words that it takes more than one line of any side column'
 
 describe('the page\'s controls', () => {
@@ -47,22 +50,129 @@ describe('the page\'s controls', () => {
   const viewControls = (page) => page.locator('.ui-view-panel').evaluate((panel) => [...panel.querySelectorAll('.ui-zoom wa-button, .ui-show-solution, .ui-coordinates-toggle')]
     .map((node) => node.querySelector('.ui-sr-only')?.textContent ?? node.textContent.trim().replace(/^[\d\s]+/, '')))
 
-  it('are where they belong on the solve page, the rest in View and "⋯"', async () => {
+  it('are where they belong on the solve page, the rest in View', async () => {
     const page = await openSolve()
     assert.deepEqual(await placesOf(page), {
       topLeft: [],
       boardLeft: ['Undo', 'Redo', 'Try', 'clock', 'Pause'],
       boardRight: ['ZSurface', 'View'],
-      topRight: ['Cards', 'Help', 'Settings', 'More']
+      topRight: [...ACTIONS, ...FIXED]
     })
     assert.equal(await divider(page).count(), 2)
     assert.deepEqual(await viewControls(page), ['Zoom out', 'Zoom in', 'Fit', 'Board coordinates'])
-    await openMore(page)
-    const menu = page.locator('.ui-more')
-    assert.deepEqual((await menu.getByRole('menuitem').allTextContents()).map((text) => text.trim()),
-      ['Restart', 'Copy replay link', 'Set a puzzle', 'Add or remove rows and columns', 'Penpa+'])
-    assert.deepEqual(await menu.evaluate((node) => [...node.children].slice(-2).map((child) => child.matches('wa-divider, .ui-answer-check'))), [true, true], 'the answer check is last, under a line')
   })
+
+  for (const viewport of [LAPTOP, { width: 1536, height: 730 }, { width: 1920, height: 1080 }, { width: 2560, height: 1300 }]) {
+    it(`show every action as an icon, with no "⋯", at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await openSolve({ viewport })
+      const read = await steady(page, readHeaderInPage)
+      assert.deepEqual((await placesOf(page)).topRight, [...ACTIONS, ...FIXED])
+      assert.deepEqual([overlapping(read), outside(read)], [[], []])
+    })
+  }
+
+  // The names of the actions in "⋯", in its order.
+  const overflowInPage = () => [...document.querySelectorAll('.ui-more wa-dropdown-item')].map((item) => item.textContent.trim())
+
+  // Cards, Help, Settings and "⋯" alone count towards it, never the actions' icons.
+  const LEAST_WIDTH_PX = { [LAPTOP.width]: 280, [LARGEST.width]: 307 }
+
+  for (const viewport of [LAPTOP, LARGEST]) {
+    it(`keep the right column's least width at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await openSolve({ viewport })
+      await settleTo(() => columnBar(page, 'right').getAttribute('aria-valuemin'), String(LEAST_WIDTH_PX[viewport.width]), 'with no "⋯" on show')
+      await dragColumnBar(page, 'right', FAR_PX)
+      assert.equal((await steady(page, readDeskInPage, [])).corner.w, LEAST_WIDTH_PX[viewport.width])
+    })
+  }
+
+  it('go into "⋯" in order as the column narrows, come back as it widens, and never overlap or stick out', async () => {
+    // At its text scale of 1.5 the least column holds no action.
+    const page = await openSolve({ viewport: { width: 2560, height: 1440 } })
+    // The first two go together: "⋯" is as wide as an icon, so with one action in it nothing is gained.
+    const steps = [[], ['Set a puzzle', 'Penpa+'], ['Set a puzzle', DIALOG_NAME, 'Penpa+'], ['Copy replay link', 'Set a puzzle', DIALOG_NAME, 'Penpa+'], ACTIONS]
+    // Less than an icon's 51px there, so no step is passed over.
+    const DRAG_PX = 45
+    async function outAfterEachDrag (dx, last) {
+      const seen = []
+      for (let drags = 0; drags < 20; drags++) {
+        const read = await steady(page, readHeaderInPage)
+        const out = await page.evaluate(overflowInPage)
+        assert.deepEqual([overlapping(read), outside(read)], [[], []], `with ${out.length} in "⋯"`)
+        assert.deepEqual((await placesOf(page)).topRight, [...ACTIONS.filter((name) => !out.includes(name)), ...(out.length ? ['More'] : []), ...FIXED])
+        if (JSON.stringify(seen.at(-1)) !== JSON.stringify(out)) seen.push(out)
+        if (out.length === last) return seen
+        await dragColumnBar(page, 'right', dx)
+      }
+      assert.fail(`the drags ended with ${JSON.stringify(seen)}`)
+    }
+    assert.deepEqual(await outAfterEachDrag(DRAG_PX, ACTIONS.length), steps)
+    assert.deepEqual(await outAfterEachDrag(-DRAG_PX, 0), [...steps].reverse())
+  })
+
+  async function setActionsOut (page, out) {
+    await setRightCardsClosed(page, out)
+    await settleTo(() => page.evaluate(overflowInPage), out ? ACTIONS : [])
+    const read = await steady(page, readHeaderInPage)
+    assert.deepEqual([overlapping(read), outside(read)], [[], []])
+  }
+
+  it('keep the focus as an action moves into "⋯" and out of it', async () => {
+    const page = await openSolve()
+    await controlButton(page, 'Restart').focus()
+    await dragColumnBar(page, 'right', FAR_PX)
+    await settleTo(() => page.evaluate(overflowInPage), ['Set a puzzle', 'Penpa+'])
+    assert.equal(await focusedName(page), 'Restart', 'its icon stayed')
+    await dragColumnBar(page, 'right', -FAR_PX)
+    await settleTo(() => page.evaluate(overflowInPage), [])
+    await controlButton(page, 'Set a puzzle').focus()
+    await dragColumnBar(page, 'right', FAR_PX)
+    await settleTo(() => focusedName(page), 'More', 'its icon went into "⋯"')
+    await dragColumnBar(page, 'right', -FAR_PX)
+    await settleTo(() => focusedName(page), 'Penpa+', '"⋯" went, and the last action to leave it has the focus')
+    await setActionsOut(page, true)
+    await settleTo(() => focusedName(page), 'More')
+    await page.keyboard.press('Enter')
+    await settleTo(() => focusedName(page), 'Restart')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await focusedName(page), 'Copy replay link')
+    await setActionsOut(page, false)
+    await settleTo(() => focusedName(page), 'Copy replay link', 'the open menu\'s item is an icon again')
+    assert.equal(await page.locator('.ui-more').evaluate((node) => node.open), false)
+  })
+
+  const ACTION_EFFECTS = {
+    Restart: (page) => page.getByRole('dialog', { name: 'Restart the puzzle?' }).waitFor(),
+    'Copy replay link': (page) => page.getByText('Copied the replay link.').waitFor(),
+    'Set a puzzle': (page) => settleTo(() => page.context().pages().map((p) => new URL(p.url()).pathname).filter((path) => path === '/edit.html').length, 1),
+    [DIALOG_NAME]: (page) => page.getByRole('dialog', { name: DIALOG_NAME }).waitFor(),
+    'Penpa+': (page) => page.waitForURL(UPSTREAM_PAGE)
+  }
+
+  for (const place of ['its icon', '"⋯"']) {
+    for (const [name, worked] of Object.entries(ACTION_EFFECTS)) {
+      it(`do what they say by keyboard: ${name} from ${place}`, async () => {
+        const page = await openSolve()
+        await allowClipboard(page.context())
+        // Tab on the board changes the tool.
+        await controlButton(page, 'View').focus()
+        if (place === 'its icon') {
+          await tabTo(page, controlButton(page, name))
+        } else {
+          await setActionsOut(page, true)
+          await tabTo(page, controlButton(page, 'More'))
+          await page.keyboard.press('Enter')
+          await settleTo(() => focusedName(page), 'Restart')
+          for (const next of ACTIONS.slice(1, ACTIONS.indexOf(name) + 1)) {
+            await page.keyboard.press('ArrowDown')
+            assert.equal(await focusedName(page), next)
+          }
+        }
+        await page.keyboard.press('Enter')
+        await worked(page)
+      })
+    }
+  }
 
   it('are where they belong on the Setter page', async () => {
     const page = await openSetter()
@@ -305,6 +415,7 @@ describe('the page\'s controls', () => {
 
   it('open "⋯" by keyboard, move in it by the arrows, and close it with one Escape', async () => {
     const page = await openSolve()
+    await setActionsOut(page, true)
     await controlButton(page, 'More').focus()
     await page.keyboard.press('Enter')
     await settleTo(() => focusedName(page), 'Restart')
@@ -313,6 +424,16 @@ describe('the page\'s controls', () => {
     await page.keyboard.press('Escape')
     await moreItem(page, 'Restart').waitFor({ state: 'hidden' })
     await settleTo(() => focusedName(page), 'More')
+  })
+
+  it('disable Restart and the change of the grid\'s size in "⋯" while the board is paused', async () => {
+    const page = await openSolve()
+    await setActionsOut(page, true)
+    const disabled = () => page.evaluate(() => [...document.querySelectorAll('.ui-more wa-dropdown-item')].filter((item) => item.disabled).map((item) => item.textContent.trim()))
+    await controlButton(page, 'Pause').click()
+    await settleTo(disabled, ['Restart', DIALOG_NAME])
+    await controlButton(page, 'Resume').click()
+    await settleTo(disabled, [])
   })
 
   it('stay on show and usable over a side whose cards are all closed', async () => {
@@ -405,16 +526,25 @@ describe('the Rules card\'s header', () => {
     assert.equal(await cardsMenuItem(page, 'Rules').count(), 0)
   })
 
-  it('stands alone with no rules, with nothing to fold', async () => {
+  it('has the answer check line alone under it with no rules, and nothing to fold', async () => {
     const page = await open({ rules: '' })
     assert.equal(await page.getByRole('heading', { level: 1 }).isVisible(), true)
-    assert.equal(await card(page).locator('.ui-body').isVisible(), false)
+    assert.equal(await card(page).locator('.ui-body').textContent(), 'No answer check')
+    assert.equal(await card(page).getByText('No answer check').isVisible(), true)
     assert.equal(await fold(page).count(), 0)
     assert.equal(await card(page).getByRole('button', { name: 'Bigger rules text' }).count(), 0)
     // The fold is every puzzle's, so one saved here would hide the next one's rules.
     await page.getByRole('heading', { level: 1 }).dblclick()
     await loadLink(page, await linkFromNewBoard(browser(), puzzleSolveLinkInPage, TITLED))
     await fold(page).waitFor()
+  })
+
+  it('has the rules, then the answer check line at the end, which folds away with them', async () => {
+    const page = await open()
+    assert.equal(await card(page).locator('.ui-body').evaluate((node) => node.lastElementChild.textContent), 'No answer check')
+    assert.equal(await page.getByText('No answer check').isVisible(), true)
+    await fold(page).click()
+    await page.getByText('No answer check').waitFor({ state: 'hidden' })
   })
 
   it('does not fold on a double-click of a text size button', async () => {

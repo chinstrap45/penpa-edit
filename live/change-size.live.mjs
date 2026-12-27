@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour, pressInView, chooseMore, moreItem, openMore } from './page.mjs'
+import { ANSWER_CELL, boardAgainstCard, cardBodyButtons, chipName, DIGIT_CELL, linkFromNewBoard, makeNumberSolveLink, newBoardSolveLink, openSolvePage, setTool, typedDigits, typeDigitInPage, useBrowser, openSettings, showSection, closeSettings, waitForDesk, cellSize, setTheme, computedColour, pressInView, chooseAction, controlButton } from './page.mjs'
 import { clickCell } from './replay.mjs'
 import { settle, settleTo } from './settle.mjs'
 
@@ -210,7 +210,7 @@ describe('engine.changeSize on a grid that is not square', () => {
 })
 
 const openDialog = async (page) => {
-  await chooseMore(page, DIALOG)
+  await chooseAction(page, DIALOG)
   await page.getByRole('dialog', { name: DIALOG }).waitFor()
   // The dialog's content is slotted into Web Awesome's shadow `dialog`, so it is found from the host.
   return page.locator('wa-dialog[open]')
@@ -268,11 +268,11 @@ describe('the Add or remove rows and columns dialog', () => {
     assert.deepEqual(await shape(page), START)
   })
 
-  it('has no menu item on a grid that is not square', async (t) => {
+  it('has no button on a grid that is not square', async (t) => {
     const { context, page } = await openSolvePage(browser(), await boardLink({ columns: 4, rows: 4, gridtype: 'hex' }))
     t.after(() => context.close())
-    await openMore(page)
-    assert.equal(await moreItem(page, DIALOG).count(), 0)
+    await controlButton(page, 'Restart').waitFor()
+    assert.equal(await controlButton(page, DIALOG).count(), 0)
   })
 })
 

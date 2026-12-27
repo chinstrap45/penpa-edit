@@ -1,7 +1,7 @@
 // A solve page whose progress cannot be saved says so in the Setter page's red notice, once per kind of failure, with Dismiss.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DIGIT_CELL, LAPTOP, MARK_CELL, placeUnderHeader, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser, chooseMore } from './page.mjs'
+import { DIGIT_CELL, LAPTOP, MARK_CELL, placeUnderHeader, openNumberBoard, SHADED_CELL, typeDigitInPage, useBrowser, chooseAction } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -59,7 +59,7 @@ describe('a failed solve-page autosave', () => {
 
   const refuseCopy = async (page) => {
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
-    await chooseMore(page, 'Copy replay link')
+    await chooseAction(page, 'Copy replay link')
     await page.locator('.ui-copy-notice').waitFor()
   }
 

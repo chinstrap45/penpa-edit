@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { AXE_SOURCE, contrastViolations, openIn, openSetterIn } from './contrast.mjs'
-import { addContrastHelpers, animationsDone, flipSettingsSwitch, openPenpa, useBrowser, openSettings, THEME_KEY, showSection, SITE_NAME, openView, chooseMore } from './page.mjs'
+import { addContrastHelpers, animationsDone, flipSettingsSwitch, openPenpa, useBrowser, openSettings, THEME_KEY, showSection, SITE_NAME, openView, chooseAction } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -86,7 +86,7 @@ for (const theme of ['light', 'dark']) {
     it('holds with the Add or remove rows and columns dialog open', async (t) => {
       const { context, page } = await openIn(browser(), theme)
       t.after(() => context.close())
-      await chooseMore(page, 'Add or remove rows and columns')
+      await chooseAction(page, 'Add or remove rows and columns')
       await page.getByRole('dialog', { name: 'Add or remove rows and columns' }).waitFor()
       await animationsDone(page)
       assert.deepEqual(await contrastViolations(page), [])
