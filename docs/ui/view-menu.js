@@ -30,7 +30,7 @@
       }
     })
     // The controls of the menu or the header's end that take the focus, not those of a menu inside.
-    const controlsIn = (holder) => [...holder.querySelectorAll('wa-button, button, input')]
+    const controlsIn = (holder) => [...holder.querySelectorAll('wa-button, button')]
       .filter((control) => !control.closest('wa-popover:not(.ui-view-menu)') && !control.disabled)
     panel.addEventListener('keydown', (e) => stepFocus(e, controlsIn(panel), KEY_STEPS[e.key]))
 
@@ -48,7 +48,6 @@
       if (toInline) menu.open = false
       if (row) {
         menu.open = false
-        // The row itself may be the control.
         const same = popover ? row.querySelector('#' + popover.getAttribute('for')) : focused
         ;(toInline ? same : trigger).focus()
       } else if (toInline && focused === trigger) {
