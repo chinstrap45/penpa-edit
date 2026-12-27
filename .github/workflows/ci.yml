@@ -31,7 +31,7 @@ jobs:
       # The Redirect script's test reads the script as the default branch (dev) has it, to require a version bump.
       - run: git fetch --no-tags --depth=1 origin +HEAD:refs/remotes/origin/HEAD
       # The .gitattributes test reads upstream/master's file list, to keep its files unmarked.
-      - run: git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git master:refs/remotes/upstream/master
+      - run: bash .github/scripts/fetch-upstream.sh
       - uses: ./.github/actions/setup-tests
       # shellcheck is the runner image's own, never downloaded: a runner without it fails here, by name.
       - run: shellcheck --version
@@ -58,7 +58,7 @@ jobs:
         with:
           fetch-depth: 2
       # The live tests that open Penpa+ as upstream ships it read the upstream/master ref.
-      - run: git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git master:refs/remotes/upstream/master
+      - run: bash .github/scripts/fetch-upstream.sh
       - uses: ./.github/actions/setup-tests
       - shell: bash
         env:
