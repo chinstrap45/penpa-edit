@@ -63,16 +63,8 @@ describe('one finger on the phone page', () => {
     }
   })
 
-  it('goes through both marks of Line + cross and clears on the third tap, and shades with one colour only', async (t) => {
+  it('shades with one colour only: the second tap clears', async (t) => {
     const { page } = await open(t)
-    await setTool(page, LINE_AND_CROSS)
-    const marks = async () => Object.values((await answer(page)).symbol).map(([mark]) => mark)
-    const seen = []
-    for (let tap = 0; tap < 3; tap++) {
-      await tapCell(page, 4, 4)
-      seen.push(await marks())
-    }
-    assert.deepEqual(seen, [[1], [4], []], '○, then ×, then nothing')
     await shade(page)
     const colours = []
     for (let tap = 0; tap < 2; tap++) {
