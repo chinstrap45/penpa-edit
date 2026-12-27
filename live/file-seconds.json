@@ -168,5 +168,6 @@
   "live/redraw.live.mjs": 36,
   "live/smoke.live.mjs": 0,
   "live/stale-selection.live.mjs": 0,
-  "live/use-browser.live.mjs": 0
+  "live/use-browser.live.mjs": 0,
+  "live/footer.live.mjs": 30
 }

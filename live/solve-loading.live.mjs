@@ -167,7 +167,7 @@ describe('solve.html while it loads', () => {
       assert.deepEqual(look.corners, [['right', [1106, 6, 280, 29], 'rgb(43, 47, 56)']])
       assert.deepEqual(look.cards, [
         ['rules', [14, 6, 260, 70], `linear-gradient(${head} 43px, ${card} 43px)`],
-        ['mouse', [14, 86, 260, 808], band],
+        ['mouse', [14, 86, 260, 776], band],
         ['board', [288, 6, 804, 888], boardBand],
         ['pins', [1106, 40, 280, 160], band],
         ['mode', [1106, 210, 280, 684], band]
@@ -219,6 +219,22 @@ describe('solve.html while it loads', () => {
           .map(([name, box]) => `${name}: ${box} then ${cards[name].map(Math.round)}`)
       }
       await settleTo(astray, [], 'every outline lies where its card landed')
+    })
+  }
+
+  // The columns' widths are drawn at text scale 1 only, so here only the bottom the footer sets is read (#1148).
+  for (const viewport of [{ width: 2560, height: 1440 }, { width: 3840, height: 2160 }]) {
+    it(`draws the left column's bottom where it then lands, at ${viewport.width}x${viewport.height}`, async (t) => {
+      const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+      await page.setViewportSize(viewport)
+      const [, [, top, , height]] = (await page.evaluate(loadingLookInPage)).cards.find(([name]) => name === 'mouse')
+      await release()
+      const mouse = page.getByRole('region', { name: 'Mouse', exact: true })
+      await mouse.waitFor()
+      await settleTo(async () => {
+        const box = await mouse.boundingBox()
+        return Math.abs(box.y + box.height - top - height) <= SKELETON_SLACK_PX
+      }, true, `the outline ends at ${top + height}`)
     })
   }
 
