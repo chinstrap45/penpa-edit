@@ -34,16 +34,6 @@
     }
   }
 
-  // The stored `displaysize` is at most CELL_SIZE_MAX, since index.html clamps a larger one with its max-size message.
-  function exportAtPenpaSize () {
-    const originalSave = UserSettings.save
-    UserSettings.save = function (...args) {
-      return withFields(this, { _displaysize: Math.min(this._displaysize, CELL_SIZE_MAX) },
-        () => originalSave.apply(this, args))
-    }
-  }
-  exportAtPenpaSize()
-
   // Surface's colours as [style, name], in the order of Penpa+'s palette; `secondcolor` takes the same values.
   const SURFACE_COLOURS = Object.freeze(TOOL_TABLE.styles.surface.map((pair) => Object.freeze([...pair])))
 

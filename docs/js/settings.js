@@ -473,7 +473,8 @@ const UserSettings = {
     // As Penpa+ does, the open puzzle's grid type and cell size go with every save.
     if (this._settingsLoaded) {
       this.gridtype_size.forEach((setting) => {
-        store.settings[setting] = this[setting]
+        // caneff: index.html clamps a larger stored size with its max-size message
+        store.settings[setting] = setting === 'displaysize' ? Math.min(this[setting], CELL_SIZE_MAX) : this[setting]
       })
       // caneff: the set chosen here, not the open link's
       store.settings.tab_settings = this.chosen_tab_set
