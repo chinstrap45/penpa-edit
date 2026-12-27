@@ -235,14 +235,15 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-view-menu::part(body), .ui-more::part(menu) { padding: 6px; border: 0; border-radius: var(--ui-radius-l); background: var(--ui-bar-fill); color: var(--ui-bar-ink); box-shadow: 0 4px 16px oklch(0 0 0 / .45); outline: 1px solid oklch(1 0 0 / .16); }
 .ui-view { display: flex; }
 /* The controls at the header's end, spaced and sized as the left part's. */
-.ui-view-inline { flex: none; display: flex; align-items: center; gap: 1px; }
+/* `--ui-head-on` marks a button that is on, as the bar's lift does in View: a tint of the header's ink, stronger than the hover's. */
+.ui-view-inline { --ui-head-on: color-mix(in oklch, var(--ui-head-ink) 22%, transparent); flex: none; display: flex; align-items: center; gap: 1px; }
 .ui-view-inline[hidden] { display: none; }
 .ui-view-inline .ui-zoom { gap: 1px; }
 .ui-view-inline wa-button { --wa-form-control-padding-inline: calc(4px * var(--ui-text-scale)); min-width: 24px; }
 .ui-view-inline .ui-coordinates-arrow { width: calc(16px * var(--ui-text-scale)); height: calc(24px * var(--ui-text-scale)); }
 .ui-view-inline .ui-coordinates-arrow:hover, .ui-view-inline .ui-coordinates-arrow:focus-visible { background: var(--ui-head-ground); }
 .ui-view-inline .ui-coordinates-arrow:focus-visible { outline-color: var(--ui-accent-ring); }
-.ui-card-board .ui-head .ui-view-inline .ui-coordinates-toggle.is-on::part(base) { background: var(--ui-accent); color: oklch(1 0 0); }
+.ui-card-board .ui-head .ui-view-inline .ui-coordinates-toggle.is-on::part(base) { background: var(--ui-head-on); }
 .ui-view-panel { display: flex; flex-direction: column; min-width: calc(230px * var(--ui-text-scale)); font-size: calc(var(--ui-text-m) * var(--ui-text-scale)); font-weight: 400; }
 .ui-view-panel .ui-zoom { padding: 0 0 6px 10px; margin-bottom: 4px; border-bottom: 1px solid oklch(1 0 0 / .16); }
 .ui-zoom-name { margin-right: auto; }

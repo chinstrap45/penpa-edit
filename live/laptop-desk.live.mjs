@@ -243,9 +243,10 @@ describe('the desk on a laptop screen', () => {
         assert.equal(text, want[0], 'the label names the Composite tool')
         assert.equal(read.overflowY.Board, 0, `${text}: the board body does not scroll`)
         assert.equal((await label.boundingBox()).height, oneLine, `${text}: the label stays one line`)
-        const view = await controlButton(page, 'View').boundingBox()
+        // The header's controls after the name, or View where they are in it.
+        const after = await page.locator('.ui-card-board .ui-view').boundingBox()
         const box = await label.boundingBox()
-        assert.equal(box.x + box.width <= view.x + SLACK_PX, true, `${text}: the label ends before View`)
+        assert.equal(box.x + box.width <= after.x + SLACK_PX, true, `${text}: the label ends before the controls`)
         assert.equal(await label.getAttribute('title'), want[1], `${text}: the full name is its tooltip`)
       }
     })
