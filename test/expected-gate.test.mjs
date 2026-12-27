@@ -32,65 +32,45 @@ describe('gateVerdict', () => {
   const ticket = (number, ...versions) => ({ number, versions: versions.map(([at, body]) => ({ at, body })) })
 
   it('approves a changed expected file its ticket listed before the fix started', () => {
-    const verdict = gateVerdict({
-      changes: [{ id: 'genre/box', status: 'modified' }],
-      fixStartedAt: T1,
-      tickets: [ticket(40, [T0, LISTING('- `genre/box`: x')])]
-    })
-    assert.deepEqual(verdict, { approved: [{ id: 'genre/box', ticket: 40 }], added: [], unlisted: [] })
+    const verdict = gateVerdict([{ id: 'genre/box', status: 'modified', works: [{ fixStartedAt: T1, tickets: [ticket(40, [T0, LISTING('- `genre/box`: x')])] }] }])
+    assert.deepEqual(verdict, { approved: [{ id: 'genre/box', tickets: [40] }], added: [], unlisted: [] })
   })
 
   it('fails a changed expected file no ticket lists', () => {
-    const verdict = gateVerdict({
-      changes: [{ id: 'genre/box', status: 'modified' }],
-      fixStartedAt: T1,
-      tickets: [ticket(40, [T0, LISTING('- `genre/nanro`: x')])]
-    })
+    const verdict = gateVerdict([{ id: 'genre/box', status: 'modified', works: [{ fixStartedAt: T1, tickets: [ticket(40, [T0, LISTING('- `genre/nanro`: x')])] }] }])
     assert.deepEqual(verdict.unlisted, [{ id: 'genre/box', reason: 'no ticket this PR closes lists it' }])
     assert.deepEqual(verdict.approved, [])
   })
 
   it('fails a change whose id was added to the ticket only after the fix started', () => {
-    const verdict = gateVerdict({
-      changes: [{ id: 'genre/box', status: 'modified' }],
-      fixStartedAt: T1,
-      tickets: [ticket(40, [T0, LISTING('- `genre/nanro`: x')], [T2, LISTING('- `genre/nanro`: x', '- `genre/box`: y')])]
-    })
+    const verdict = gateVerdict([{ id: 'genre/box', status: 'modified', works: [{ fixStartedAt: T1, tickets: [ticket(40, [T0, LISTING('- `genre/nanro`: x')], [T2, LISTING('- `genre/nanro`: x', '- `genre/box`: y')])] }] }])
     assert.deepEqual(verdict.unlisted, [{ id: 'genre/box', reason: `#40 listed it at ${T2}, after the fix started at ${T1}` }])
   })
 
   it('fails a change whose id the ticket listed in advance but no longer lists', () => {
-    const verdict = gateVerdict({
-      changes: [{ id: 'genre/box', status: 'modified' }],
-      fixStartedAt: T1,
-      tickets: [ticket(40, [T0, LISTING('- `genre/box`: x')], [T2, LISTING('- `genre/nanro`: x')])]
-    })
+    const verdict = gateVerdict([{ id: 'genre/box', status: 'modified', works: [{ fixStartedAt: T1, tickets: [ticket(40, [T0, LISTING('- `genre/box`: x')], [T2, LISTING('- `genre/nanro`: x')])] }] }])
     assert.deepEqual(verdict.unlisted, [{ id: 'genre/box', reason: 'no ticket this PR closes lists it' }])
   })
 
   it('counts a deleted expected file as a change to list', () => {
-    const verdict = gateVerdict({ changes: [{ id: 'genre/box', status: 'deleted' }], fixStartedAt: T1, tickets: [] })
+    const verdict = gateVerdict([{ id: 'genre/box', status: 'deleted', works: [{ fixStartedAt: T1, tickets: [] }] }])
     assert.deepEqual(verdict.unlisted, [{ id: 'genre/box', reason: 'no ticket this PR closes lists it' }])
   })
 
   it('passes a new expected file unlisted, as an added one, not a re-approval', () => {
-    const verdict = gateVerdict({ changes: [{ id: 'genre/new-one', status: 'added' }], fixStartedAt: T1, tickets: [] })
+    const verdict = gateVerdict([{ id: 'genre/new-one', status: 'added', works: [{ fixStartedAt: T1, tickets: [] }] }])
     assert.deepEqual(verdict, { approved: [], added: ['genre/new-one'], unlisted: [] })
   })
 
   it('reads the listing from any ticket the PR closes', () => {
-    const verdict = gateVerdict({
-      changes: [{ id: 'genre/box', status: 'modified' }],
-      fixStartedAt: T1,
-      tickets: [ticket(40, [T0, 'no listing']), ticket(41, [T0, LISTING('- `genre/box`: x')])]
-    })
-    assert.deepEqual(verdict.approved, [{ id: 'genre/box', ticket: 41 }])
+    const verdict = gateVerdict([{ id: 'genre/box', status: 'modified', works: [{ fixStartedAt: T1, tickets: [ticket(40, [T0, 'no listing']), ticket(41, [T0, LISTING('- `genre/box`: x')])] }] }])
+    assert.deepEqual(verdict.approved, [{ id: 'genre/box', tickets: [41] }])
   })
 })
 
 describe('closingKeywords', () => {
   it('reads each ticket after a GitHub closing keyword, whatever its form or case', () => {
-    assert.deepEqual(closingKeywords('Closes #1, fixes #2\nRESOLVED: #3\n\nclose #1'), [1, 2, 3])
+    assert.deepEqual(closingKeywords('Closes #1, fixes #2\nRESOLVED: #3\n\nclose #4'), [1, 2, 3, 4])
   })
 
   it('reads none from other mentions, code or a hidden comment, as GitHub does', () => {
@@ -101,7 +81,7 @@ describe('closingKeywords', () => {
 describe('commentBody', () => {
   const verdict = {
     unlisted: [{ id: 'genre/box', reason: 'no ticket this PR closes lists it' }],
-    approved: [{ id: 'genre/nanro', ticket: 40 }],
+    approved: [{ id: 'genre/nanro', tickets: [40] }],
     added: ['genre/new-one']
   }
   const sections = new Map([
@@ -122,6 +102,16 @@ describe('commentBody', () => {
     assert.match(body, new RegExp(`^- line ${DIFF_LINES}$`, 'm'))
     assert.doesNotMatch(body, new RegExp(`^- line ${DIFF_LINES + 1}$`, 'm'))
     assert.match(body, /^- … and 3 more lines: `git diff` the file to see them all$/m)
+  })
+
+  it('shows fewer lines of every recording when the whole would pass the length GitHub takes, still naming each', () => {
+    const ids = Array.from({ length: 100 }, (_, i) => `genre/r${i}`)
+    const many = new Map(ids.map((id) => [id, Array.from({ length: DIFF_LINES }, () => 'x'.repeat(100))]))
+    const long = commentBody({ head: 'abc123', verdict: { unlisted: [], approved: ids.map((id) => ({ id, tickets: [40] })), added: [] }, sections: many })
+    assert.equal(long.length < 65536, true, `${long.length} characters`)
+    assert.equal(long.match(/^#### `genre\/r\d+` — listed in #40$/gm).length, 100)
+    assert.match(long, /^- x{100}$/m)
+    assert.match(long, /^- … and \d+ more lines/m)
   })
 })
 
@@ -345,6 +335,87 @@ describe('main, on a scratch repo with a stubbed gh', () => {
 
     it('fails a change when its body closes no ticket, only naming one', () => {
       const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: slice('Part of #40\n'), issueEdits: { 40: ticket(lists('genre/box')) } })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
+    })
+  })
+
+  // The spec's PR holds one squash commit per slice, dated when it merged. Slice #8 (#40) merges on COMMIT_DAY; slice #9
+  // (#41) starts on LATER_DAY, after that.
+  describe('on the PR that brings a spec branch into the default branch', () => {
+    const MERGE_DAY = '2026-11-14T12:00:00Z'
+    const spec = pull({ head: 'spec-39', closing: [39, 40, 41] })
+    const first = (sha) => ({ number: 8, sha, view: pull({ base: 'spec-39', body: 'Closes #40\n' }) })
+    const second = (sha, { body = 'Closes #41\n', startedAt = LATER_DAY } = {}) => ({ number: 9, sha, view: pull({ base: 'spec-39', body, startedAt }) })
+    const tickets = (of40, of41 = ticket('no listing'), of39 = ticket('A spec.')) => ({ 39: of39, 40: of40, 41: of41 })
+
+    function specRepo (firstChange, secondChange) {
+      const repo = scratchRepo(firstChange)
+      const firstSha = repo.head
+      return { repo, firstSha, secondSha: repo.commit(MERGE_DAY, secondChange) }
+    }
+
+    it("passes a later slice's change, listed after the first slice merged but before that slice started", () => {
+      const { repo, firstSha, secondSha } = specRepo(record('genre/box', 2), record('genre/kept', 2))
+      const gate = runGate(repo, { pr: spec, slices: [first(firstSha), second(secondSha)], issueEdits: tickets(ticket(lists('genre/box')), ticket(lists('genre/kept'), EDIT_AFTER)) })
+      assert.equal(gate.status, 0, gate.stderr)
+      assert.match(gate.comment, /#### `genre\/box` — listed in #40\n/)
+      assert.match(gate.comment, /#### `genre\/kept` — listed in #41\n/)
+    })
+
+    it('fails a change its slice listed only after that slice started, though before it merged', () => {
+      const { repo, firstSha, secondSha } = specRepo(record('genre/box', 2), record('genre/kept', 2))
+      const slices = [first(firstSha), second(secondSha, { startedAt: COMMIT_DAY })]
+      const gate = runGate(repo, { pr: spec, slices, issueEdits: tickets(ticket(lists('genre/box')), ticket(lists('genre/kept'), EDIT_AFTER)) })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /genre\/kept: .*#41 listed it at 2026-11-12T12:00:00\.000Z, after the fix started at 2026-11-11T12:00:00\.000Z in slice PR #9/)
+      assert.match(gate.stdout, /1 approved, 0 new, 1 not listed in advance/)
+    })
+
+    it("fails a slice's change that only another slice's ticket lists", () => {
+      const { repo, firstSha, secondSha } = specRepo(() => {}, record('genre/box', 2))
+      const gate = runGate(repo, { pr: spec, slices: [first(firstSha), second(secondSha)], issueEdits: tickets(ticket(lists('genre/box')), ticket('no listing')) })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /genre\/box: .*no ticket slice PR #9 closes lists it/)
+    })
+
+    it('fails a recording two slices changed when only one of them listed it, and passes it when both did', () => {
+      const { repo, firstSha, secondSha } = specRepo(record('genre/box', 2), record('genre/box', 3))
+      const slices = [first(firstSha), second(secondSha)]
+      const one = runGate(repo, { pr: spec, slices, issueEdits: tickets(ticket(lists('genre/box')), ticket('no listing')) })
+      assert.equal(one.status, 1)
+      assert.match(one.stderr, /genre\/box: .*no ticket slice PR #9 closes lists it/)
+      const both = runGate(repo, { pr: spec, slices, issueEdits: tickets(ticket(lists('genre/box')), ticket(lists('genre/box'), EDIT_AFTER)) })
+      assert.equal(both.status, 0, both.stderr)
+      assert.match(both.comment, /#### `genre\/box` — listed in #40, #41\n/)
+    })
+
+    it("judges a commit of no slice from the PR's first commit", () => {
+      const { repo, firstSha } = specRepo(record('genre/box', 2), record('genre/kept', 2))
+      const issues = (editedAt) => tickets(ticket(lists('genre/box')), ticket('no listing'), ticket(lists('genre/kept'), editedAt))
+      const late = runGate(repo, { pr: spec, slices: [first(firstSha)], issueEdits: issues(EDIT_AFTER) })
+      assert.equal(late.status, 1)
+      assert.match(late.stderr, /genre\/kept: .*#39 listed it at 2026-11-12T12:00:00\.000Z, after the fix started at 2026-11-11T12:00:00\.000Z$/m)
+      const early = runGate(repo, { pr: spec, slices: [first(firstSha)], issueEdits: issues(EDIT_BEFORE) })
+      assert.equal(early.status, 0, early.stderr)
+    })
+
+    it('fails a merge of the default branch that drops its change to a recording the slice listed', () => {
+      const repo = scratchRepo(record('genre/box', 2))
+      const slice = repo.head
+      repo.git('checkout', '-q', 'HEAD^')
+      repo.base = repo.commit(LATER_DAY, record('genre/box', 5))
+      repo.git('checkout', '-q', slice)
+      repo.git('merge', '-q', '--no-edit', '-s', 'ours', repo.base)
+      repo.head = repo.git('rev-parse', 'HEAD').trim()
+      const gate = runGate(repo, { pr: pull({ head: 'spec-39', closing: [39] }), slices: [first(slice)], issueEdits: tickets(ticket(lists('genre/box'))) })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
+    })
+
+    it('leaves out a merged PR of the same branch name whose merge this PR does not hold', () => {
+      const repo = scratchRepo(record('genre/box', 2))
+      const gate = runGate(repo, { pr: spec, slices: [first(repo.base)], issueEdits: tickets(ticket('no listing'), ticket('no listing')) })
       assert.equal(gate.status, 1)
       assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
     })

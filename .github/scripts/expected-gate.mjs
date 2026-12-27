@@ -2,6 +2,10 @@
 // the fix started, under a `## Expected changes` heading, one `- \`<id>\`: <the change in words>` bullet per id. The fix started at the
 // earliest author date of the PR's commits, which a rebase or an amend keeps. A new expected file passes unlisted.
 //
+// A spec's integration PR holds one squash commit per slice, whose author date is the slice's merge. So each slice is judged by the
+// slice's own PR, which GitHub keeps: the tickets that PR's body closes, and the earliest author date of that PR's commits. A slice PR
+// is one merged into this PR's branch whose merge commit this PR holds. Every other commit is judged as the PR's own work.
+//
 // Run by `.github/workflows/ci.yml` on a pull request:
 //   node .github/scripts/expected-gate.mjs <pr> <base-sha> <head-sha> <comment-file>
 // with GH_TOKEN, GITHUB_REPOSITORY and GITHUB_OUTPUT set. Writes the comment to <comment-file> and `changed=true` or
@@ -13,8 +17,10 @@ import { expectedDiff } from '../../live/expected-diff.mjs'
 import { EXPECTED_SUFFIX, STEPS_SUFFIX, changedExpectedFiles } from '../../live/recordings.mjs'
 
 const HEADING = /^## Expected changes\s*$/
-// Lines of one recording's diff the comment shows; GitHub refuses a comment over 65536 characters.
+// Lines of one recording's diff the comment shows, halved until the comment fits.
 export const DIFF_LINES = 40
+// GitHub refuses a comment over 65536 characters.
+const COMMENT_CHARS = 65000
 
 export function listedIds (body) {
   const ids = new Set()
@@ -35,43 +41,60 @@ export function closingKeywords (body) {
   return [...text.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+#(\d+)\b/gi)].map(([, number]) => Number(number))
 }
 
-// `changes`: { id, status: 'added' | 'modified' | 'deleted' } per changed expected file. `fixStartedAt`: when the PR's
-// work began. `tickets`: { number, versions: [{ at, body }] } per ticket the PR closes, its body's versions oldest
-// first. An id is listed in advance when a ticket's body lists it now and listed it in a version dated no later than
+// `changes`: { id, status: 'added' | 'modified' | 'deleted', works } per changed expected file. `works`: each piece of
+// work that changed it, { slice, fixStartedAt, tickets }, `slice` its PR's number, or none for this PR's own work.
+// `tickets`: { number, versions: [{ at, body }] } per ticket its PR closes, the body's versions oldest first. An id is
+// listed in advance when, for every work, a ticket's body lists it now and listed it in a version dated no later than
 // `fixStartedAt`.
-export function gateVerdict ({ changes, fixStartedAt, tickets }) {
+export function gateVerdict (changes) {
   const verdict = { approved: [], added: [], unlisted: [] }
-  for (const { id, status } of changes) {
+  for (const { id, status, works } of changes) {
     if (status === 'added') {
       verdict.added.push(id)
       continue
     }
-    const listing = tickets.filter(({ versions }) => listedIds(versions.at(-1).body).has(id))
-    const inAdvance = listing.find(({ versions }) => versions.some(({ at, body }) => at <= fixStartedAt && listedIds(body).has(id)))
-    if (inAdvance) verdict.approved.push({ id, ticket: inAdvance.number })
-    else if (listing.length) {
-      const { number, versions } = listing[0]
-      const at = versions.find(({ body }) => listedIds(body).has(id)).at
-      verdict.unlisted.push({ id, reason: `#${number} listed it at ${at}, after the fix started at ${fixStartedAt}` })
-    } else verdict.unlisted.push({ id, reason: 'no ticket this PR closes lists it' })
+    const listings = works.map((work) => listingOf(id, work))
+    const reasons = listings.flatMap(({ reason }) => reason ?? [])
+    if (reasons.length) verdict.unlisted.push({ id, reason: reasons.join('; ') })
+    else verdict.approved.push({ id, tickets: [...new Set(listings.map(({ ticket }) => ticket))] })
   }
   return verdict
 }
 
-export function commentBody ({ head, verdict, sections }) {
+function listingOf (id, { slice, fixStartedAt, tickets }) {
+  const listing = tickets.filter(({ versions }) => listedIds(versions.at(-1).body).has(id))
+  const inAdvance = listing.find(({ versions }) => versions.some(({ at, body }) => at <= fixStartedAt && listedIds(body).has(id)))
+  if (inAdvance) return { ticket: inAdvance.number }
+  if (!listing.length) return { reason: `no ticket ${slice ? `slice PR #${slice}` : 'this PR'} closes lists it` }
+  const { number, versions } = listing[0]
+  const at = versions.find(({ body }) => listedIds(body).has(id)).at
+  return { reason: `#${number} listed it at ${at}, after the fix started at ${fixStartedAt}${slice ? ` in slice PR #${slice}` : ''}` }
+}
+
+export function commentBody (gate) {
+  let shown = DIFF_LINES
+  let body = commentWith(gate, shown)
+  while (body.length > COMMENT_CHARS && shown > 0) {
+    shown = Math.floor(shown / 2)
+    body = commentWith(gate, shown)
+  }
+  return body
+}
+
+function commentWith ({ head, verdict, sections }, shown) {
   const out = [`## Expected-file gate at ${head}`, '']
   const block = (title, items) => {
     if (!items.length) return
     out.push(`### ${title}`, '')
     for (const { id, note } of items) {
       const lines = sections.get(id)
-      out.push(`#### \`${id}\`${note ? ` — ${note}` : ''}`, '', ...lines.slice(0, DIFF_LINES).map((line) => `- ${line}`))
-      if (lines.length > DIFF_LINES) out.push(`- … and ${lines.length - DIFF_LINES} more lines: \`git diff\` the file to see them all`)
+      out.push(`#### \`${id}\`${note ? ` — ${note}` : ''}`, '', ...lines.slice(0, shown).map((line) => `- ${line}`))
+      if (lines.length > shown) out.push(`- … and ${lines.length - shown} more lines: \`git diff\` the file to see them all`)
       out.push('')
     }
   }
   block('Not listed in advance: this check fails', verdict.unlisted.map(({ id, reason }) => ({ id, note: reason })))
-  block('Approved', verdict.approved.map(({ id, ticket }) => ({ id, note: `listed in #${ticket}` })))
+  block('Approved', verdict.approved.map(({ id, tickets }) => ({ id, note: `listed in ${tickets.map((n) => `#${n}`).join(', ')}` })))
   block('New recordings', verdict.added.map((id) => ({ id })))
   return out.join('\n')
 }
@@ -85,11 +108,26 @@ function jsonAt (sha, path) {
   return JSON.parse(git('show', `${sha}:${path}`))
 }
 
+const earliest = (dates) => dates.map((d) => new Date(d).toISOString()).sort()[0]
+
 function fixStart (base, head) {
-  const dates = git('log', '--format=%aI', `${base}..${head}`).split('\n').filter(Boolean).map((d) => new Date(d).toISOString())
+  const dates = git('log', '--format=%aI', `${base}..${head}`).split('\n').filter(Boolean)
   if (!dates.length) throw new Error(`no commit between ${base} and ${head}`)
-  return dates.sort()[0]
+  return earliest(dates)
 }
+
+// { sha, paths } per commit of the PR. A merge's paths are those where it differs from git's own merge of its parents
+// (`--remerge-diff`), so a resolution that keeps one side whole shows too, which a diff against the parents hides.
+function pathsByCommit (base, head) {
+  const log = git('-c', 'core.quotePath=false', 'log', '--remerge-diff', '--no-renames', '--name-only', '--format=%x00%H', `${base}..${head}`)
+  return log.split('\0').slice(1).map((entry) => {
+    const [sha, ...paths] = entry.split('\n').filter(Boolean)
+    return { sha, paths: new Set(paths) }
+  })
+}
+
+// The most commits `gh pr view` returns.
+const GH_COMMITS = 100
 
 const ISSUE_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) { issue(number: $number) {
@@ -120,6 +158,17 @@ function closedTickets (repo, pull, defaultBranch) {
   return [...new Set([...linked, ...named])].map((number) => ({ number, versions: ticketVersions(repo, number) }))
 }
 
+function mergedSlices (repo, branch, commits, defaultBranch) {
+  const merged = JSON.parse(gh('pr', 'list', '--repo', repo, '--base', branch, '--state', 'merged', '--limit', '1000', '--json', 'number,mergeCommit'))
+  return merged.flatMap(({ number, mergeCommit }) => {
+    const commit = commits.find(({ sha }) => sha === mergeCommit?.oid)
+    if (!commit) return []
+    const pull = JSON.parse(gh('pr', 'view', String(number), '--repo', repo, '--json', 'baseRefName,body,closingIssuesReferences,commits'))
+    if (pull.commits.length >= GH_COMMITS) throw new Error(`slice PR #${number} has ${GH_COMMITS} commits or more; gh returns no more than that`)
+    return [{ slice: number, commit, fixStartedAt: earliest(pull.commits.map(({ authoredDate }) => authoredDate)), tickets: closedTickets(repo, pull, defaultBranch) }]
+  })
+}
+
 function diffLines (base, head, { path, status }) {
   const before = jsonAt(base, path)
   const after = jsonAt(head, path)
@@ -145,9 +194,16 @@ async function main ([pr, base, head, commentFile]) {
     return 0
   }
   const defaultBranch = JSON.parse(gh('repo', 'view', repo, '--json', 'defaultBranchRef')).defaultBranchRef.name
-  const pull = JSON.parse(gh('pr', 'view', pr, '--repo', repo, '--json', 'baseRefName,body,closingIssuesReferences'))
-  const tickets = closedTickets(repo, pull, defaultBranch)
-  const verdict = gateVerdict({ changes: changed, fixStartedAt: fixStart(base, head), tickets })
+  const pull = JSON.parse(gh('pr', 'view', pr, '--repo', repo, '--json', 'baseRefName,headRefName,body,closingIssuesReferences'))
+  const commits = pathsByCommit(base, head)
+  const slices = mergedSlices(repo, pull.headRefName, commits, defaultBranch)
+  const own = { fixStartedAt: fixStart(base, head), tickets: closedTickets(repo, pull, defaultBranch) }
+  const ownCommits = commits.filter((commit) => !slices.some((slice) => slice.commit === commit))
+  const verdict = gateVerdict(changed.map((change) => {
+    const works = slices.filter(({ commit }) => commit.paths.has(change.path))
+    if (!works.length || ownCommits.some(({ paths }) => paths.has(change.path))) works.push(own)
+    return { ...change, works }
+  }))
   const sections = new Map(changed.map((change) => [change.id, diffLines(base, head, change)]))
   writeFileSync(commentFile, commentBody({ head, verdict, sections }) + '\n')
   for (const { id, reason } of verdict.unlisted) console.error(`${id}: expected file changed, not listed in advance: ${reason}`)
