@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { contrastViolations, openIn, openSetterIn } from './contrast.mjs'
-import { closeSettings, linkFromNewBoard, LONG_RULES_PUZZLE, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTheme, useBrowser, waitForDesk } from './page.mjs'
-import { columnBar, dragColumnBar, FAR_PX, steady } from './desk-layout.mjs'
+import { animationsDone, closeSettings, linkFromNewBoard, LONG_RULES_PUZZLE, openPenpa, openSolvePage, puzzleSolveLinkInPage, SITE_NAME, useBrowser, waitForDesk } from './page.mjs'
+import { columnBar, DESK_MARGIN_PX, dragColumnBar, FAR_PX, moveCard, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -41,7 +41,7 @@ const read = (page) => steady(page, readFooterInPage)
 function assertShown (footer, what) {
   assert.notEqual(footer, null, `${what}: the footer is hidden`)
   assert.deepEqual(footer.over, [], `${what}: the footer covers`)
-  assert.deepEqual([footer.left, footer.fromBottom], [14, 6], `${what}: the footer's place`)
+  assert.deepEqual([footer.left, footer.fromBottom], [DESK_MARGIN_PX, TOP_MARGIN_PX], `${what}: the footer's place`)
   assert.ok(footer.width <= footer.column + 0.5, `${what}: the footer is ${footer.width}px in a column of ${footer.column}px`)
   assert.equal(footer.lineCount, footer.lines.length, `${what}: the footer's lines`)
   assert.deepEqual(footer.lines, footer.lines.length === 1 ? [TEXT] : TWO_LINES, what)
@@ -98,12 +98,7 @@ describe('the footer', () => {
       const closed = await read(page)
       assertShown(closed, 'closed')
 
-      const rules = await page.getByRole('region', { name: 'Rules', exact: true }).locator('.ui-head').boundingBox()
-      const mode = await page.getByRole('region', { name: 'Mode', exact: true }).boundingBox()
-      await page.mouse.move(rules.x + rules.width / 2, rules.y + rules.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(mode.x + mode.width / 2, mode.y + mode.height / 2, { steps: 5 })
-      await page.mouse.up()
+      await moveCard(page, 'Rules', 'below', 'Mode')
       const moved = await read(page)
       // The solve page has no left column left to stand in; the Setter page keeps its controls' one.
       if (kind === 'Setter page') {
@@ -121,7 +116,7 @@ describe('the footer', () => {
     const page = await open('solve page', SIZES[1])
     const footer = page.locator('.ui-footer')
     await footer.hover()
-    await settleTo(() => page.locator('wa-tooltip[open]').allTextContents(), ['Penpa (chinstrap45 fork)'], 'the tooltip')
+    await settleTo(() => page.locator('wa-tooltip[open]').allTextContents(), [SITE_NAME], 'the tooltip')
     for (const [by, press] of Object.entries({ 'a click': () => footer.click(), Enter: () => footer.press('Enter') })) {
       await press()
       await page.getByRole('dialog', { name: 'Settings' }).waitFor()
@@ -156,8 +151,9 @@ describe('the footer', () => {
       assert.deepEqual(await contrastViolations(opened.page, '.ui-footer'), [])
       await opened.context.close()
       opened = await openSetterIn(browser(), theme)
-      await opened.page.evaluate(() => document.documentElement.classList.add('ui-solution-layer'))
-      await setTheme(opened.page, theme)
+      await opened.page.getByRole('radio', { name: 'Solution', exact: true }).click()
+      await settleTo(() => opened.page.evaluate(() => document.documentElement.classList.contains('ui-solution-layer')), true, 'the tint is on')
+      await animationsDone(opened.page)
       assert.deepEqual(await contrastViolations(opened.page, '.ui-footer'), [])
     })
   }

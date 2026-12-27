@@ -221,6 +221,22 @@ describe('solve.html while it loads', () => {
     })
   }
 
+  // The columns' widths are drawn at text scale 1 only, so here only the bottom the footer sets is read (#1148).
+  for (const viewport of [{ width: 2560, height: 1440 }, { width: 3840, height: 2160 }]) {
+    it(`draws the left column's bottom where it then lands, at ${viewport.width}x${viewport.height}`, async (t) => {
+      const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
+      await page.setViewportSize(viewport)
+      const [, [, top, , height]] = (await page.evaluate(loadingLookInPage)).cards.find(([name]) => name === 'mouse')
+      await release()
+      const mouse = page.getByRole('region', { name: 'Mouse', exact: true })
+      await mouse.waitFor()
+      await settleTo(async () => {
+        const box = await mouse.boundingBox()
+        return Math.abs(box.y + box.height - top - height) <= SKELETON_SLACK_PX
+      }, true, `the outline ends at ${top + height}`)
+    })
+  }
+
   it('follows a change of the system\'s theme while it is still loading', async (t) => {
     const { page, release } = await openHeld(t, AKARI_SOLVE, { colorScheme: 'light' })
     await page.emulateMedia({ colorScheme: 'dark' })

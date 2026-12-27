@@ -99,13 +99,14 @@ wa-tooltip kbd { margin-left: 4px; }
     background: var(--ui-desk-ground);
     overflow: auto;
 }
-/* The page's name and Penpa+'s copyright, under the left column: desk.js makes the column's room and picks one line or two. */
+/* Out of flow, so the Board keeps its place; desk.js makes the left column's room. */
 .ui-footer { position: absolute; left: var(--ui-desk-margin); bottom: var(--ui-desk-top-margin); width: max-content; margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-s); background: none; color: var(--ui-footer-ink); font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: round(calc(14px * var(--ui-text-scale)), 1px); text-align: left; white-space: nowrap; cursor: pointer; }
 .ui-footer.is-two-lines > span { display: block; }
 .ui-footer.is-two-lines > .ui-footer-dot { display: none; }
 .ui-footer:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
-:root { --ui-footer-ink: oklch(0.47 0.022 92); }
-.wa-dark { --ui-footer-ink: oklch(0.68 0.016 264); }
+:root { --ui-footer-ink: var(--ui-note-ink); }
+/* Light enough for the Solution layer's tinted ground. */
+.wa-dark { --ui-footer-ink: oklch(0.75 0.016 264); }
 .ui-column { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
 :root { --ui-split-line: oklch(0.8 0.018 90); --ui-split-grip: oklch(0.53 0.022 90); }
 .wa-dark { --ui-split-line: oklch(0.36 0.02 264); --ui-split-grip: oklch(0.68 0.018 264); }
@@ -722,9 +723,9 @@ body { overflow: hidden; }
 /* The docked desk's default shape at text scale 1: desk.js's margins and card gap, Rules as the header of a
    titled puzzle with the answer check line under it, Pinned with four slots and Mode down to the bottom. The columns share what a square Board leaves, as desk.js's measureWidths does. The 1200px line, the least widths,
    the right column's wanted width and the left's most copy desk.js's: this is drawn before it runs. `--boot-room` is the window less four margins and the square Board: its height less the two
-   margins and the 28px header. Under 268px the pins' slots stand in one column (`.ui-pins`), so Pinned is 256px tall. The left column stops short of the footer: 18px for one line and the gap, 32px for two. Its one line is
-   about 40ch of its own 11px font. */
-.boot { --boot-left-min: 260px; --boot-right-min: 280px; --boot-right-wanted: 370px; --boot-room: calc(100vw - 56px - (100vh - 40px)); --boot-right: clamp(var(--boot-right-min), var(--boot-room) - var(--boot-left-min), var(--boot-right-wanted)); --boot-left: clamp(var(--boot-left-min), var(--boot-room) - var(--boot-right), 640px); --boot-margin: 6px; --boot-under-corner: 40px; --boot-left-top: var(--boot-margin); --boot-rules: 70px; --boot-rules-head: 43px; --boot-pins: clamp(160px, (268px - var(--boot-right)) * 1000, 256px); --boot-footer: clamp(18px, (40ch - var(--boot-left)) * 1000, 32px); font: var(--ui-text-xs) var(--ui-font); }
+   margins and the 28px header. Under 268px the pins' slots stand in one column (`.ui-pins`), so Pinned is 256px tall. The left column stops short of the footer: its one or two lines and the gap, at the desk's text scale. One
+   line is about 40ch of its font. */
+.boot { --boot-left-min: 260px; --boot-right-min: 280px; --boot-right-wanted: 370px; --boot-room: calc(100vw - 56px - (100vh - 40px)); --boot-right: clamp(var(--boot-right-min), var(--boot-room) - var(--boot-left-min), var(--boot-right-wanted)); --boot-left: clamp(var(--boot-left-min), var(--boot-room) - var(--boot-right), 640px); --boot-margin: 6px; --boot-under-corner: 40px; --boot-left-top: var(--boot-margin); --boot-rules: 70px; --boot-rules-head: 43px; --boot-pins: clamp(160px, (268px - var(--boot-right)) * 1000, 256px); --boot-line: round(clamp(14px, min(0.875vw, 1.4583vh), 31.5px), 1px); --boot-footer: clamp(var(--boot-line) + 4px, (40ch - var(--boot-left)) * 1000, 2 * var(--boot-line) + 4px); font: clamp(11px, min(0.6875vw, 1.1458vh), 24.75px) var(--ui-font); }
 /* The Setter page, whose new grid has no title. */
 .boot:has([data-side="left"]) { --boot-left-top: var(--boot-under-corner); --boot-rules: 24px; --boot-rules-head: 24px; }
 .boot-corner[data-side="left"] { left: 14px; width: var(--boot-left); }

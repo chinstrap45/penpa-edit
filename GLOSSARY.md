@@ -81,7 +81,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Symbol entry**: a symbol of the Mode card's tree that comes in several sizes or colours; its sizes or colours are its variants,
   one level below it, each a tool.
 - **Desk**: the solve page's work area, the whole window, holding the cards in three docked columns that fill it: a side
-  column of Rules then Mouse, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
+  column of Rules then Mouse, stopping short of the bottom for the **Footer**, the Board, and a side column of Pinned, Mode then Recent. The Board takes the width the side
   columns leave and the full height. A side card's title bar drags it to another slot of either side column, where a drop
   line shows it will land. One layout, the side columns' widths and the Board's beside them, which column **Resize bar** moved
   last, each column's cards top to bottom, the card heights a **Resize bar** set and the folded cards, is saved for every puzzle. A side column with no card shown goes away,

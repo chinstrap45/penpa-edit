@@ -362,7 +362,7 @@
     const boardBeside = (drawn) => Math.max(BOARD_CARD_MIN_WIDTH_PX, Math.floor(SIDES
       .reduce((room, side) => room - (hasShownCard(side) ? drawn[side] : widthOf(side)), roomBeside(2))))
 
-    // The footer takes its room from the left column alone: one line, two, or none where the column is narrower than both.
+    // Its room comes out of the left column alone, so the Board stays as it is.
     function showFooter () {
       const room = sides.left.clientWidth
       footer.hidden = false
