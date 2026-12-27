@@ -2860,19 +2860,7 @@ class Puzzle {
   /// //////////////////////////
 
   key_number (key, force_no_shortcut = false) {
-    let number
-    var con
     const edit_mode = this.mode[this.mode.qa].edit_mode
-    const submode = this.mode[this.mode.qa][edit_mode]
-
-    // If ZXCV is disabled
-    if (!this.shortcuts_enabled || force_no_shortcut) {
-      var str_all = '1234567890qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM'
-    } else {
-      var str_all = '1234567890qwertyuiopasdfghjklbnmQWERTYUIOPASDFGHJKLZXCVBNM'
-    }
-    // var str_replace = ["+-=*", "＋－＝＊"];
-    // if (str_replace[0].indexOf(key) != -1) { key = str_replace[1][str_replace[0].indexOf(key)]; }
     if (edit_mode === 'number') {
       this.keyNumber(key)
       return
@@ -2880,315 +2868,8 @@ class Puzzle {
       this.keyShape(key)
       return
     } else if (edit_mode === 'sudoku') {
-      switch (submode[0]) {
-        case '1': // Normal mode
-          if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
-            this.undoredo_counter = this.undoredo_counter + 1
-            for (var k of this.selection) {
-              if (((this.mode.qa === 'pu_a') &&
-                                this.pu_q.number[k] &&
-                                this.pu_q.number[k][2] === '1' &&
-                                pu.only_alphanumeric(parseInt(this.pu_q.number[k][0])))) { // if single digit is present, dont modify that cell
-                var single_digit = true
-              } else if ((this.mode.qa === 'pu_a') && this.pu_q.number[k] && this.pu_q.number[k][2] === '7') {
-                // This is for single digit obtained from candidate submode
-                var sum = 0
-                for (var j = 0; j < 10; j++) {
-                  if (this.pu_q.number[k][0][j] === 1) {
-                    sum += 1
-                  }
-                }
-                if (sum === 1) {
-                  var single_digit = true
-                } else {
-                  var single_digit = false
-                }
-              } else {
-                var single_digit = false
-              }
-              if (!single_digit) {
-                // If there are corner or sides present then get rid of them
-                // Only in Answer mode
-                if (this.mode.qa === 'pu_a') {
-                  var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-                  var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-                  for (var j = 0; j < 4; j++) {
-                    if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                      this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => {
-                        delete this[this.mode.qa].numberS[corner_cursor + j]
-                      })
-                    }
-                  }
-
-                  for (var j = 0; j < 4; j++) {
-                    if (this[this.mode.qa].numberS[side_cursor + j]) {
-                      this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => {
-                        delete this[this.mode.qa].numberS[side_cursor + j]
-                      })
-                    }
-                  }
-
-                  // Edge marking clean up, but not working correctly
-                  // in 10x10 square grid, rows 5 and 6 not working, columns 4 and 5 not working
-                  // commenting for now, need to revisit later and hence not deleting this section
-                  // if (this.grid_is_square()) {
-                  //     // not reliable, every access, the order is changing and hence sorting
-                  //     var adjacent_cursor = this.get_neighbors(k, 'adjacent').sort();
-
-                  //     // Edge cursor order = [top edge, bottom edge, left edge, right edge]
-                  //     // adjacent_cursor order = [top cell, left cell, right cell, bottom cell]
-                  //     // Match the edge_cursor and adjacent_cursor order
-                  //     adjacent_cursor.splice(1, 0, adjacent_cursor.pop());
-
-                  //     if (adjacent_cursor.length == 4) {
-                  //         for (var j = 0; j < 4; j++) {
-                  //             let filled = false;
-                  //             if (this.point[adjacent_cursor[j]].use == 1 &&
-                  //                 this[this.mode.qa].number[adjacent_cursor[j]]) {
-                  //                 filled = true;
-                  //             } else if (this.point[adjacent_cursor[j]].use != 1) {
-                  //                 filled = true;
-                  //             }
-                  //             if (filled && this[this.mode.qa].number[edge_cursor[j]]) {
-                  //                 this.record("number", edge_cursor[j], this.undoredo_counter);
-                  //                 delete this[this.mode.qa].number[edge_cursor[j]];
-                  //                 this.record_replay("number", edge_cursor[j], this.undoredo_counter);
-                  //             }
-                  //         }
-                  //     }
-                  // } else {
-                  //     for (var j = 0; j < 4; j++) {
-                  //         if (this[this.mode.qa].number[edge_cursor[j]]) {
-                  //             this.record("number", edge_cursor[j], this.undoredo_counter);
-                  //             delete this[this.mode.qa].number[edge_cursor[j]];
-                  //             this.record_replay("number", edge_cursor[j], this.undoredo_counter);
-                  //         }
-                  //     }
-                  // }
-                }
-
-                this.editEntry('number', k, this.undoredo_counter, () => {
-                  if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === 1 && this[this.mode.qa].number[k][0] === key) {
-                    delete this[this.mode.qa].number[k]
-                  } else {
-                    this[this.mode.qa].number[k] = [key, submode[1], '1'] // Normal submode is 1
-                  }
-                })
-              }
-            }
-          }
-          break
-        case '2': // Corner mode
-          if (this.grid_is_square()) {
-            if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
-              this.undoredo_counter = this.undoredo_counter + 1
-
-              // if the selected cell is on the edge then do not proceed
-              if (this.selection.length === 1 && parseInt(this.selection[0] / (this.nx0 * this.ny0)) > 0) {
-                break
-              }
-              const j_start = 0
-              const length_limit = 8
-
-              // caneff: marks always start top-left and a cell holds 8 (Chris, 2026-11-16); upstream started at slot 1 and held 6 beside
-              // a small given number.
-
-              // First step: go through all cells in the selection that don't have a main single digit, and
-              // collect the digits that are in the corner of each
-              const cells = []
-              for (var k of this.selection) {
-                if ((this.pu_q.number[k] && this.pu_q.number[k][2] === '1' &&
-                                        pu.only_alphanumeric(parseInt(this.pu_q.number[k][0])) &&
-                                        this.selection.length > 1) ||
-                                    (this.pu_a.number[k] && this.pu_a.number[k][2] === '1')) { // if single digit is present, dont modify that cell
-                  continue
-                } else if (this.pu_q.number[k] && this.pu_q.number[k][2] === '7' && this.selection.length > 1) {
-                  // This is for single digit obtained from candidate submode in Problem
-                  var sum = 0
-                  for (var j = 0; j < 10; j++) {
-                    if (this.pu_q.number[k][0][j] === 1) {
-                      sum += 1
-                    }
-                  }
-                  if (sum === 1) { continue }
-                } else if (this.pu_a.number[k] && this.pu_a.number[k][2] === '7') {
-                  // This is for digits obtained from candidate submode in Solution
-                  var sum = 0
-                  for (var j = 0; j < 10; j++) {
-                    if (this.pu_a.number[k][0][j] === 1) {
-                      sum += 1
-                    }
-                  }
-                  if (sum === 1) { continue }
-                }
-
-                // Collect all digits on the corners/sides of this cell
-                con = ''
-                var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-                var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-
-                // Read all the existing digits from the corner and sides
-                for (var j = j_start; j < 4; j++) {
-                  if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                    con += this[this.mode.qa].numberS[corner_cursor + j][0]
-                  }
-                }
-                for (var j = j_start; j < 4; j++) {
-                  if (this[this.mode.qa].numberS[side_cursor + j]) {
-                    con += this[this.mode.qa].numberS[side_cursor + j][0]
-                  }
-                }
-                // caneff: a gap before a mark means an old save started at slot 1; such a cell is repacked below
-                var gapped = false
-                let seen_empty = false
-                for (var j = 0; j < 8; j++) {
-                  const slot_mark = this[this.mode.qa].numberS[(j < 4 ? corner_cursor : side_cursor) + (j % 4)]
-                  if (!slot_mark) {
-                    seen_empty = true
-                  } else if (seen_empty) {
-                    gapped = true
-                  }
-                }
-                cells.push([k, con, gapped])
-              }
-
-              // Second step: check if the new digit is present in all the cells. If so, we remove the digit, otherwise
-              // we add it to all the cells that don't have it yet
-              const remove = cells.every(([k, con]) => con && con.indexOf(key) !== -1)
-
-              // Third step: actually add or remove the new digit
-              for (var [k, con, gapped] of cells) {
-                number = ''
-
-                var corner_cursor = 4 * (k + this.nx0 * this.ny0)
-                var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
-                if (gapped) {
-                  if (remove) {
-                    con = con.replace(key, '')
-                  } else if (con.indexOf(key) === -1 && con.length < length_limit) {
-                    con += key
-                  }
-                  for (var j = 0; j < 8; j++) {
-                    const slot = (j < 4 ? corner_cursor : side_cursor) + (j % 4)
-                    const have = this[this.mode.qa].numberS[slot]
-                    if (j < con.length) {
-                      if (!have || have[0] !== con[j]) {
-                        this.set_value('numberS', slot, [con[j], submode[1]])
-                      }
-                    } else if (have) {
-                      this.remove_value('numberS', slot)
-                    }
-                  }
-                  continue
-                }
-                if (remove) { // if digit already exists
-                  con = con.replace(key, '')
-
-                  // remove the last digit from old location
-                  if ((con.length + 1) < (5 - j_start)) {
-                    this.remove_value('numberS', corner_cursor + con.length + j_start)
-                  } else {
-                    this.remove_value('numberS', side_cursor + con.length - 4 + 2 * j_start)
-                  }
-                  if (con) {
-                    if (con.length < (5 - j_start)) {
-                      for (var j = j_start; j < (con.length + j_start); j++) {
-                        this.set_value('numberS', corner_cursor + j, [con[j - j_start], submode[1]])
-                      }
-                    } else {
-                      for (var j = j_start; j < 4; j++) {
-                        this.set_value('numberS', corner_cursor + j, [con[j - j_start], submode[1]])
-                      }
-                      for (var j = 4 + j_start; j < (con.length + 2 * j_start); j++) {
-                        this.set_value('numberS', side_cursor + j - 4, [con[j - 2 * j_start], submode[1]])
-                      }
-                    }
-                  }
-                } else if (con.indexOf(key) === -1 && con.length < length_limit) { // If digit doesnt exist in the cell
-                  con += key
-                  if (con.length < (5 - j_start)) {
-                    this.set_value('numberS', corner_cursor + con.length - 1 + j_start, [key, submode[1]])
-                  } else {
-                    this.set_value('numberS', side_cursor + con.length - 5 + 2 * j_start, [key, submode[1]])
-                  }
-                }
-              }
-            }
-          }
-          break
-        case '3': // Centre mode
-          if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
-            this.undoredo_counter = this.undoredo_counter + 1
-            // First step: go through all cells in the selection that don't have a main single digit, and
-            // collect the digits that are in the center of each
-            const cells = []
-            for (var k of this.selection) {
-              con = ''
-              // if single digit is present, dont modify that cell
-              if (this.pu_q.number[k] && this.pu_q.number[k][2] === '1' &&
-                                pu.only_alphanumeric(parseInt(this.pu_q.number[k][0]))) { continue }
-              if (this.pu_a.number[k] && this.pu_a.number[k][2] === '1') { continue }
-
-              if (this.pu_q.number[k] && this.pu_q.number[k][2] === '7') {
-                // This is for single digit obtained from candidate submode
-                var sum = 0
-                for (var j = 0; j < 10; j++) {
-                  if (this.pu_q.number[k][0][j] === 1) {
-                    sum += 1
-                    con += (j + 1).toString()
-                  }
-                }
-                // Single candidate: skip
-                if (sum === 1) { continue }
-              } else if (this.pu_a.number[k] && this.pu_a.number[k][2] === '7') {
-                // This is for digits obtained from candidate submode
-                var sum = 0
-                for (var j = 0; j < 10; j++) {
-                  if (this.pu_a.number[k][0][j] === 1) {
-                    sum += 1
-                    con += (j + 1).toString()
-                  }
-                }
-                // Single candidate: skip
-                if (sum === 1) { continue }
-              } else {
-                if (this.pu_q.number[k]) { con = this.pu_q.number[k][0] } else if (this.pu_a.number[k]) { con = this.pu_a.number[k][0] }
-              }
-
-              cells.push([k, con])
-            }
-
-            // Second step: check if the new digit is present in all the cells. If so, we remove the digit, otherwise
-            // we add it to all the cells that don't have it yet
-            const remove = cells.every(([k, con]) => con && con.indexOf(key) !== -1)
-
-            // Third step: actually add or remove the new digit
-            for (var [k, con] of cells) {
-              number = ''
-
-              // Check if we're removing, or if not, if the digit isn't already there
-              if (remove) { number = con.split('').filter(c => c !== key) } else if (con.indexOf(key) === -1) { number = (con + key).split('') } else { continue }
-
-              number = number.sort().join('')
-
-              // if number empty then delete the entry
-              if (number !== '') {
-                // S submode is 5, M submode is 6
-                // dynamic (i.e. upto 5 digits larger size and then smaller size)
-                let size = '6'
-                if ((this.sudoku_centre_size === SUDOKU_CENTRE_AUTO && number.length > 5) ||
-                                    this.sudoku_centre_size === SUDOKU_CENTRE_SMALL) { // all small
-                  size = '5'
-                }
-                this.set_value('number', k, [number, submode[1], size])
-              } else {
-                this.remove_value('number', k)
-              }
-            }
-          }
-          break
-      }
+      this.keySudoku(key, force_no_shortcut)
+      return
     } else if (edit_mode === 'multicolor') {
       key = parseInt(key)
       if (key === 0) { key = 10 }
@@ -3437,6 +3118,290 @@ class Puzzle {
           }
         }
       })
+    }
+    this.redraw()
+  }
+
+  keySudoku (key, force_no_shortcut = false) {
+    let number
+    var con
+    const submode = this.mode[this.mode.qa].sudoku
+    // If ZXCV is disabled
+    if (!this.shortcuts_enabled || force_no_shortcut) {
+      var str_all = '1234567890qwertyuiopasdfghjklzxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM'
+    } else {
+      var str_all = '1234567890qwertyuiopasdfghjklbnmQWERTYUIOPASDFGHJKLZXCVBNM'
+    }
+    switch (submode[0]) {
+      case '1': // Normal mode
+        if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
+          this.undoredo_counter = this.undoredo_counter + 1
+          for (var k of this.selection) {
+            if (((this.mode.qa === 'pu_a') &&
+                              this.pu_q.number[k] &&
+                              this.pu_q.number[k][2] === '1' &&
+                              pu.only_alphanumeric(parseInt(this.pu_q.number[k][0])))) { // if single digit is present, dont modify that cell
+              var single_digit = true
+            } else if ((this.mode.qa === 'pu_a') && this.pu_q.number[k] && this.pu_q.number[k][2] === '7') {
+              // This is for single digit obtained from candidate submode
+              var sum = 0
+              for (var j = 0; j < 10; j++) {
+                if (this.pu_q.number[k][0][j] === 1) {
+                  sum += 1
+                }
+              }
+              if (sum === 1) {
+                var single_digit = true
+              } else {
+                var single_digit = false
+              }
+            } else {
+              var single_digit = false
+            }
+            if (!single_digit) {
+              // If there are corner or sides present then get rid of them
+              // Only in Answer mode
+              if (this.mode.qa === 'pu_a') {
+                var corner_cursor = 4 * (k + this.nx0 * this.ny0)
+                var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+
+                for (var j = 0; j < 4; j++) {
+                  if (this[this.mode.qa].numberS[corner_cursor + j]) {
+                    this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => {
+                      delete this[this.mode.qa].numberS[corner_cursor + j]
+                    })
+                  }
+                }
+
+                for (var j = 0; j < 4; j++) {
+                  if (this[this.mode.qa].numberS[side_cursor + j]) {
+                    this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => {
+                      delete this[this.mode.qa].numberS[side_cursor + j]
+                    })
+                  }
+                }
+              }
+
+              this.editEntry('number', k, this.undoredo_counter, () => {
+                if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === 1 && this[this.mode.qa].number[k][0] === key) {
+                  delete this[this.mode.qa].number[k]
+                } else {
+                  this[this.mode.qa].number[k] = [key, submode[1], '1'] // Normal submode is 1
+                }
+              })
+            }
+          }
+        }
+        break
+      case '2': // Corner mode
+        if (this.grid_is_square()) {
+          if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
+            this.undoredo_counter = this.undoredo_counter + 1
+
+            // if the selected cell is on the edge then do not proceed
+            if (this.selection.length === 1 && parseInt(this.selection[0] / (this.nx0 * this.ny0)) > 0) {
+              break
+            }
+            const j_start = 0
+            const length_limit = 8
+
+            // caneff: marks always start top-left and a cell holds 8 (Chris, 2026-11-16); upstream started at slot 1 and held 6 beside
+            // a small given number.
+
+            // First step: go through all cells in the selection that don't have a main single digit, and
+            // collect the digits that are in the corner of each
+            const cells = []
+            for (var k of this.selection) {
+              if ((this.pu_q.number[k] && this.pu_q.number[k][2] === '1' &&
+                                      pu.only_alphanumeric(parseInt(this.pu_q.number[k][0])) &&
+                                      this.selection.length > 1) ||
+                                  (this.pu_a.number[k] && this.pu_a.number[k][2] === '1')) { // if single digit is present, dont modify that cell
+                continue
+              } else if (this.pu_q.number[k] && this.pu_q.number[k][2] === '7' && this.selection.length > 1) {
+                // This is for single digit obtained from candidate submode in Problem
+                var sum = 0
+                for (var j = 0; j < 10; j++) {
+                  if (this.pu_q.number[k][0][j] === 1) {
+                    sum += 1
+                  }
+                }
+                if (sum === 1) { continue }
+              } else if (this.pu_a.number[k] && this.pu_a.number[k][2] === '7') {
+                // This is for digits obtained from candidate submode in Solution
+                var sum = 0
+                for (var j = 0; j < 10; j++) {
+                  if (this.pu_a.number[k][0][j] === 1) {
+                    sum += 1
+                  }
+                }
+                if (sum === 1) { continue }
+              }
+
+              // Collect all digits on the corners/sides of this cell
+              con = ''
+              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
+              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+
+              // Read all the existing digits from the corner and sides
+              for (var j = j_start; j < 4; j++) {
+                if (this[this.mode.qa].numberS[corner_cursor + j]) {
+                  con += this[this.mode.qa].numberS[corner_cursor + j][0]
+                }
+              }
+              for (var j = j_start; j < 4; j++) {
+                if (this[this.mode.qa].numberS[side_cursor + j]) {
+                  con += this[this.mode.qa].numberS[side_cursor + j][0]
+                }
+              }
+              // caneff: a gap before a mark means an old save started at slot 1; such a cell is repacked below
+              var gapped = false
+              let seen_empty = false
+              for (var j = 0; j < 8; j++) {
+                const slot_mark = this[this.mode.qa].numberS[(j < 4 ? corner_cursor : side_cursor) + (j % 4)]
+                if (!slot_mark) {
+                  seen_empty = true
+                } else if (seen_empty) {
+                  gapped = true
+                }
+              }
+              cells.push([k, con, gapped])
+            }
+
+            // Second step: check if the new digit is present in all the cells. If so, we remove the digit, otherwise
+            // we add it to all the cells that don't have it yet
+            const remove = cells.every(([k, con]) => con && con.indexOf(key) !== -1)
+
+            // Third step: actually add or remove the new digit
+            for (var [k, con, gapped] of cells) {
+              number = ''
+
+              var corner_cursor = 4 * (k + this.nx0 * this.ny0)
+              var side_cursor = 4 * (k + 2 * this.nx0 * this.ny0)
+              if (gapped) {
+                if (remove) {
+                  con = con.replace(key, '')
+                } else if (con.indexOf(key) === -1 && con.length < length_limit) {
+                  con += key
+                }
+                for (var j = 0; j < 8; j++) {
+                  const slot = (j < 4 ? corner_cursor : side_cursor) + (j % 4)
+                  const have = this[this.mode.qa].numberS[slot]
+                  if (j < con.length) {
+                    if (!have || have[0] !== con[j]) {
+                      this.set_value('numberS', slot, [con[j], submode[1]])
+                    }
+                  } else if (have) {
+                    this.remove_value('numberS', slot)
+                  }
+                }
+                continue
+              }
+              if (remove) { // if digit already exists
+                con = con.replace(key, '')
+
+                // remove the last digit from old location
+                if ((con.length + 1) < (5 - j_start)) {
+                  this.remove_value('numberS', corner_cursor + con.length + j_start)
+                } else {
+                  this.remove_value('numberS', side_cursor + con.length - 4 + 2 * j_start)
+                }
+                if (con) {
+                  if (con.length < (5 - j_start)) {
+                    for (var j = j_start; j < (con.length + j_start); j++) {
+                      this.set_value('numberS', corner_cursor + j, [con[j - j_start], submode[1]])
+                    }
+                  } else {
+                    for (var j = j_start; j < 4; j++) {
+                      this.set_value('numberS', corner_cursor + j, [con[j - j_start], submode[1]])
+                    }
+                    for (var j = 4 + j_start; j < (con.length + 2 * j_start); j++) {
+                      this.set_value('numberS', side_cursor + j - 4, [con[j - 2 * j_start], submode[1]])
+                    }
+                  }
+                }
+              } else if (con.indexOf(key) === -1 && con.length < length_limit) { // If digit doesnt exist in the cell
+                con += key
+                if (con.length < (5 - j_start)) {
+                  this.set_value('numberS', corner_cursor + con.length - 1 + j_start, [key, submode[1]])
+                } else {
+                  this.set_value('numberS', side_cursor + con.length - 5 + 2 * j_start, [key, submode[1]])
+                }
+              }
+            }
+          }
+        }
+        break
+      case '3': // Centre mode
+        if (this.selection.length > 0 && str_all.indexOf(key) != -1) {
+          this.undoredo_counter = this.undoredo_counter + 1
+          // First step: go through all cells in the selection that don't have a main single digit, and
+          // collect the digits that are in the center of each
+          const cells = []
+          for (var k of this.selection) {
+            con = ''
+            // if single digit is present, dont modify that cell
+            if (this.pu_q.number[k] && this.pu_q.number[k][2] === '1' &&
+                              pu.only_alphanumeric(parseInt(this.pu_q.number[k][0]))) { continue }
+            if (this.pu_a.number[k] && this.pu_a.number[k][2] === '1') { continue }
+
+            if (this.pu_q.number[k] && this.pu_q.number[k][2] === '7') {
+              // This is for single digit obtained from candidate submode
+              var sum = 0
+              for (var j = 0; j < 10; j++) {
+                if (this.pu_q.number[k][0][j] === 1) {
+                  sum += 1
+                  con += (j + 1).toString()
+                }
+              }
+              // Single candidate: skip
+              if (sum === 1) { continue }
+            } else if (this.pu_a.number[k] && this.pu_a.number[k][2] === '7') {
+              // This is for digits obtained from candidate submode
+              var sum = 0
+              for (var j = 0; j < 10; j++) {
+                if (this.pu_a.number[k][0][j] === 1) {
+                  sum += 1
+                  con += (j + 1).toString()
+                }
+              }
+              // Single candidate: skip
+              if (sum === 1) { continue }
+            } else {
+              if (this.pu_q.number[k]) { con = this.pu_q.number[k][0] } else if (this.pu_a.number[k]) { con = this.pu_a.number[k][0] }
+            }
+
+            cells.push([k, con])
+          }
+
+          // Second step: check if the new digit is present in all the cells. If so, we remove the digit, otherwise
+          // we add it to all the cells that don't have it yet
+          const remove = cells.every(([k, con]) => con && con.indexOf(key) !== -1)
+
+          // Third step: actually add or remove the new digit
+          for (var [k, con] of cells) {
+            number = ''
+
+            // Check if we're removing, or if not, if the digit isn't already there
+            if (remove) { number = con.split('').filter(c => c !== key) } else if (con.indexOf(key) === -1) { number = (con + key).split('') } else { continue }
+
+            number = number.sort().join('')
+
+            // if number empty then delete the entry
+            if (number !== '') {
+              // S submode is 5, M submode is 6
+              // dynamic (i.e. upto 5 digits larger size and then smaller size)
+              let size = '6'
+              if ((this.sudoku_centre_size === SUDOKU_CENTRE_AUTO && number.length > 5) ||
+                                  this.sudoku_centre_size === SUDOKU_CENTRE_SMALL) { // all small
+                size = '5'
+              }
+              this.set_value('number', k, [number, submode[1], size])
+            } else {
+              this.remove_value('number', k)
+            }
+          }
+        }
+        break
     }
     this.redraw()
   }
