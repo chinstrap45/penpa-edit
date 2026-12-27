@@ -12,7 +12,7 @@
 
   function pickTheme (theme) {
     engine.setTheme(theme)
-    document.documentElement.classList.toggle('boot-dark', engine.getShownTheme() === 'dark')
+    window.solvePage.paintTheme()
   }
 
   function openSize () {
@@ -77,7 +77,7 @@
           ...(vibration.isOffered ? [choiceRow('Vibration', vibration.CHOICES, vibration.choice(), vibration.choose, { icon: 'vibration' })] : []),
           switchRow('Row and column numbers', boardView.isWanted('coordinates'), (isOn) => boardView.setWanted('coordinates', isOn), { icon: 'numbers' })
         ],
-        [...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(() => phoneSheet.ask(NOT_SAVED_QUESTION)), { icon: 'open' })],
+        [buttonRow(window.phoneLink.TITLE, window.phoneLink.open, { icon: 'paste' }), ...replayRows(), ...(canResize ? [size] : []), buttonRow('Open in Penpa+', () => openInPenpa(() => phoneSheet.ask(NOT_SAVED_QUESTION)), { icon: 'open' })],
         [buttonRow('How to', window.phoneHowTo.open, { icon: 'howTo' }), buttonRow('Settings', window.phoneSettings.open, { icon: 'settings' })],
         [again]
       ].map((rows) => el('div', { class: 'ph-menu-group' }, rows)))

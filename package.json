@@ -60,6 +60,7 @@
       "import_puzzlink",
       "import_url",
       "puzzlinkHeader",
+      "keep_open_board",
       "largest_undo_group",
       "localforage",
       "make_class",

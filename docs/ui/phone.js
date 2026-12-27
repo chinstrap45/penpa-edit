@@ -10,8 +10,9 @@
   const { createToolsPage } = window.toolsPage
   const { createKeypad } = window.keypad
   const { createModeColumn } = window.modeColumn
-  const { boardTouch, boardView, cellPicking, phoneMenu, phoneNumbers, phoneSheet, phoneSolved, phoneTry, vibration } = window
+  const { boardTouch, boardView, cellPicking, phoneLink, phoneMenu, phoneNumbers, phoneSheet, phoneSolved, phoneTry, vibration } = window
 
+  const { LAST_PUZZLE_KEY } = window.solvePage
   const BOARD_MARGIN_PX = 6
   const BOARD_FACE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11zM6.2 2.5v11M9.8 2.5v11M2.5 6.2h11M2.5 9.8h11"/></svg>Board'
   // Per puzzle, as progress_autosave.js keeps a solved mark.
@@ -166,11 +167,21 @@
     engine.restart()
   }
 
+  // Best effort: without it a page with no link opens the puzzle before this one.
+  function rememberPuzzle () {
+    try {
+      localStorage.setItem(LAST_PUZZLE_KEY, location.search + location.hash)
+    } catch (error) {
+      console.warn('this puzzle could not be kept as the last one:', error)
+    }
+  }
+
   function build () {
     // With a script missing the page's failure message is up, and the rules would open over it.
     if (window.solvePage.hasFailed()) {
       return new Promise(() => {})
     }
+    rememberPuzzle()
     const board = part('board')
     const stage = part('stage')
     const numbers = phoneNumbers.mount(board, stage, BOARD_MARGIN_PX)
@@ -201,11 +212,12 @@
   }
 
   function showMessage (heading, text) {
-    part('board').replaceChildren(el('div', { class: 'ph-message', role: 'alert' }, [el('h1', {}, [heading]), el('p', {}, [text])]))
+    const message = el('div', { class: 'ph-message', role: 'alert' }, [el('h1', {}, [heading]), el('p', {}, [text])])
+    part('board').replaceChildren(message, el('div', { class: 'ph-message-link' }, [phoneLink.createForm()]))
   }
 
   if (!engine.hasPuzzle) {
-    const sayNoPuzzle = () => showMessage('No puzzle here yet', "Open a puzzle's solve link to solve it on this page.")
+    const sayNoPuzzle = () => showMessage('No puzzle here yet', 'Paste a puzzle link to solve it on this page.')
     // A script from the browser cache can run before the body is parsed.
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', sayNoPuzzle)
@@ -213,8 +225,21 @@
       sayNoPuzzle()
     }
   }
+
+  function showBrokenLink () {
+    showMessage("This link didn't open", 'Part of it is missing or damaged. Copy the whole link again and paste it here.')
+    const last = localStorage.getItem(LAST_PUZZLE_KEY)
+    if (last !== null && last !== location.search + location.hash) {
+      const back = el('button', { type: 'button', class: 'ph-text' }, ['Open your last puzzle'])
+      back.addEventListener('click', () => location.assign(location.pathname))
+      part('message-link').append(back)
+    }
+  }
+
   // On `ready` itself: the page's head looks for the message right after it rejects.
-  engine.ready.catch(() => showMessage("This link didn't open", 'Part of it is missing or damaged. Copy the whole link again and open it.'))
+  engine.ready.catch(showBrokenLink)
+  // Back to a puzzle whose address differs in its `#` data alone loads nothing by itself.
+  window.addEventListener('hashchange', () => location.reload())
   // Resolves once the puzzle is on the page.
   window.phoneReady = engine.ready.then(build)
   // Thrown again, so it shows as a page error; a failed load has its message above.

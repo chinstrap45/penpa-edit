@@ -109,7 +109,7 @@ export const EDIT_EDITS = [
 // The parts of docs/ui/ that hold no desktop layout, then the phone page's own.
 const PHONE_UI_SCRIPTS = [
   'ui-kit', 'tool-guide', 'style-pictures', 'pin-list', 'preset-list', 'board-coordinates', 'board-view', 'board-touch', 'rules-card', 'puzzle-actions', 'setting-rows', 'size-board', 'phone-sheet',
-  'phone-rows', 'phone-numbers', 'vibration', 'cell-picking', 'keypad', 'mode-column', 'preset-sheet', 'tools-page', 'trial', 'phone-try', 'phone-solved', 'phone-howto', 'phone-settings',
+  'phone-rows', 'phone-link', 'phone-numbers', 'vibration', 'cell-picking', 'keypad', 'mode-column', 'preset-sheet', 'tools-page', 'trial', 'phone-try', 'phone-solved', 'phone-howto', 'phone-settings',
   'phone-menu', 'phone'
 ]
 
@@ -133,6 +133,38 @@ export const PHONE_EDITS = [
     name: 'the phone page\'s own twitter:url',
     find: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/solve.html">\n',
     replace: '    <meta property="twitter:url" content="https://chinstrap45.github.io/penpa-edit/phone.html">\n'
+  },
+  {
+    name: 'the phone page goes on the home screen',
+    find: '    <link rel="apple-touch-icon" href="./css/images/logo.png"/>\n',
+    replace: `    <link rel="apple-touch-icon" href="./phone-icons/icon-192.png"/>
+    <link rel="manifest" href="./phone-manifest.json"/>
+    <meta name="theme-color"/>
+`
+  },
+  {
+    name: 'the phone\'s own bar over the page takes the theme\'s ground',
+    find: `        const paintBoot = () => document.documentElement.classList.toggle('boot-dark', solvePage.shownTheme() === 'dark');
+`,
+    replace: `        const paintBoot = () => {
+            document.documentElement.classList.toggle('boot-dark', solvePage.shownTheme() === 'dark');
+            document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--ph-ground');
+        };
+        solvePage.paintTheme = paintBoot;
+`
+  },
+  {
+    name: 'the phone page with no link opens the last puzzle',
+    find: `        document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
+`,
+    replace: `        // The query and \`#\` data of the puzzle opened last, put in the address for boot() to load.
+        solvePage.LAST_PUZZLE_KEY = 'chinstrap-phone-last-puzzle-v1';
+        const lastPuzzle = localStorage.getItem(solvePage.LAST_PUZZLE_KEY);
+        if (lastPuzzle !== null && !solvePage.hasLink()) {
+            history.replaceState(null, '', location.pathname + lastPuzzle);
+        }
+        document.documentElement.classList.toggle('boot-link', solvePage.hasPuzzleData());
+`
   },
   {
     name: 'the phone page\'s own style sheet',

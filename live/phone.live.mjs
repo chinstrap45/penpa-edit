@@ -244,7 +244,7 @@ describe('the phone page\'s menu', () => {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      assert.equal(found.length, 19)
+      assert.equal(found.length, 20)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()
@@ -311,7 +311,7 @@ describe('a phone page with no puzzle to show', () => {
     it(`says that ${why} did not open`, async (t) => {
       const page = await openWithout(t, await query())
       await page.getByRole('alert').getByRole('heading', { name: "This link didn't open" }).waitFor()
-      assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and open it.').isVisible(), true)
+      assert.equal(await page.getByText('Part of it is missing or damaged. Copy the whole link again and paste it here.').isVisible(), true)
       assert.equal(await failure(page).isVisible(), false)
       assert.equal(await place(page, 'Menu').isDisabled(), true)
       await settleTo(() => page.locator('.swal2-popup').count(), 0)

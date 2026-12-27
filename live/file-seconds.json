@@ -172,6 +172,7 @@
   "live/stale-selection.live.mjs": 1,
   "live/use-browser.live.mjs": 1,
   "live/footer.live.mjs": 23,
+  "live/phone-home.live.mjs": 12,
   "live/phone-menu.live.mjs": 12,
   "live/phone-numbers.live.mjs": 40,
   "live/phone-keys.live.mjs": 26,

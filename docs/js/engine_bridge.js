@@ -1091,15 +1091,12 @@
 
   // MVP gap: reads the link's data as `load()` begins to, so a link that fails there is refused before the open board is touched. A fault deeper
   // in the data only shows when the page boots on it, and stays owed.
-  function penpaLinkRefusal (data) {
-    if (!window.penpaLink.isEditLink(data)) {
-      return SOLVE_LINK
-    }
+  function linkDamage (data) {
     let header
     try {
       header = linkLines(window.penpaLink.param(data, 'p'))[0].split(',')
     } catch (error) {
-      console.warn('engine.loadLink: the link did not decode', error)
+      console.warn('engine: the link did not decode', error)
       return DAMAGED_LINK
     }
     // An old link's header starts with its columns (loadver1); a newer one's with its grid type.
@@ -1141,7 +1138,7 @@
     if (data === null) {
       return NOT_A_LINK
     }
-    const refusal = penpaLinkRefusal(data)
+    const refusal = window.penpaLink.isEditLink(data) ? linkDamage(data) : SOLVE_LINK
     if (refusal !== null) {
       return refusal
     }
@@ -1796,17 +1793,33 @@
     },
 
     // The Paste page's import of a trimmed link `isPuzzlink` accepted: `{ data }`, the `#` data of its Penpa+ solve link (titled by
-    // genre and size, Source the link, no answer check, the same for the same link), or `{ message }` with the page as it was.
+    // genre and size, Source the link, no answer check, the same for the same link), or `{ message }`. The open board stays either way.
     // MVP gap: imports with Penpa+'s `import_puzzlink`, reading its popup's message, and writes the link with `pu.maketext_solve()`.
     importPuzzlink (link) {
+      const putBack = keep_open_board()
       const failure = puzzlinkImportFailure(link)
       if (failure !== null) {
         // The Paste page has no board to keep.
         return { message: withoutBoardNote(failure) }
       }
-      pu.share_info.title = puzzlinkTitle(link)
-      const solve = pu.maketext_solve()
-      return { data: solve.slice(solve.indexOf('#')) }
+      try {
+        pu.share_info.title = puzzlinkTitle(link)
+        const solve = pu.maketext_solve()
+        return { data: solve.slice(solve.indexOf('#')) }
+      } finally {
+        putBack()
+      }
+    },
+
+    // The `#` data the page opens a pasted link of any kind the Paste page takes on, `{ data }`, or `{ message }` for one it cannot read.
+    // The open board stays either way.
+    readLink (text) {
+      if (engine.isPuzzlink(text)) {
+        return engine.importPuzzlink(text)
+      }
+      const data = window.penpaLink.puzzleDataOfLink(text)
+      const message = data === null ? NOT_A_LINK : linkDamage(data)
+      return message === null ? { data } : { message }
     },
 
     // See GRID_TYPES for a field's shape.

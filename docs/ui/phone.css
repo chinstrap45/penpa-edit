@@ -203,7 +203,7 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 /* A sheet's body keeps what sticks off its padding. */
 .ph-sheet .ph-offer { bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); }
 .ph-sheet .ph-offer .ui-undo-bar:not(:empty) { padding-bottom: env(safe-area-inset-bottom, 0px); }
-.ph-preset-save { display: flex; gap: 4px; padding: 2px 0 6px; }
+:is(.ph-preset-save, .ph-link-line) { display: flex; gap: 4px; padding: 2px 0 6px; }
 .ph-sheet-heading { margin: 0; padding: 14px 0 6px; color: var(--ph-quiet); font-size: 15px; font-weight: 600; line-height: 1.25; }
 .ph-preset-row { display: flex; align-items: center; border-top: 1px solid var(--ph-line); }
 .ph-preset { flex: 1; min-width: 0; min-height: 48px; padding: 6px 0; border: 0; background: transparent; color: inherit; font: 17px/1.25 var(--ph-font); text-align: left; overflow-wrap: anywhere; }
@@ -212,6 +212,11 @@ body { margin: 0; overflow: hidden; font: 16px/1.4 var(--ph-font); color: var(--
 .ph-message { padding: 24px 20px; }
 .ph-message h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
 .ph-message p { margin: 0; }
+.ph-message-link { padding: 0 20px 20px; }
+.ph-message-link > .ph-text { margin-left: -12px; }
+.ph-link-problem { margin: 4px 0 8px; color: var(--ph-trial-red); }
+.ph-link-problem:empty { display: none; }
+.ph-link-note { margin: 0; color: var(--ph-quiet); }
 
 .ph-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--ph-bar-ground); }
 .is-trial-in-bar { --ph-bar-ground: var(--ph-trial-fill); --ph-bar-ink: var(--ph-trial-ink); }
