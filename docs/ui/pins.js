@@ -134,7 +134,8 @@
       const view = body.getBoundingClientRect()
       const area = engine.getGridArea()
       const ink = engine.getGridInkTop()
-      // The light theme's white runs on up the card. The dark theme's, and the white under a coordinate gutter, is the canvas.
+      // The light theme's white runs on up the card. In the dark theme, or under a coordinate gutter, the margin is
+      // the canvas's, which the gutter's colour may cover (`.ui-margin-cover`).
       const dark = card.closest('.ui-dark') !== null
       const gutter = parseFloat(getComputedStyle(box).paddingTop)
       const whiteTop = dark || gutter ? Math.max(view.top, box.getBoundingClientRect().top + gutter) : view.top

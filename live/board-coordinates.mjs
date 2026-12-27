@@ -69,6 +69,8 @@ export const GUTTER_PX = 30
 
 // The light theme's coordinate gutter as the old look saved it (`OLD_COORDINATE_LOOK`), and as the pixels drawn behind a label.
 export const GUTTER_TINT_CSS = OLD_GUTTER_TINT
+// The most a 19 px label's box leaves to the grid it stands against: a one-digit row label is narrower than its gutter.
+export const MAX_CLEARANCE_PX = 15
 export const GUTTER_TINT = [228, 225, 216]
 
 async function pixelsOfPngInPage (base64) {
@@ -359,13 +361,13 @@ export const size = (box) => ({ width: box.right - box.left, height: box.bottom 
 
 export const isCropped = ({ shown, canvas }) => size(canvas).width - size(shown).width > 1
 
-// Off the cells, that is: a label may lie in Penpa+'s own margin of half a cell round them.
-export async function assertLabelsOffTheBoard (page, what) {
+// A label may lie in Penpa+'s own margin of half a cell round the cells.
+export async function assertLabelsOffTheCells (page, what) {
   const { shown: box, cellPx } = await page.evaluate(boardBoxesInPage)
   const shown = { left: box.left + cellPx / 2, top: box.top + cellPx / 2, right: box.right - cellPx / 2, bottom: box.bottom - cellPx / 2 }
   for (const l of await page.evaluate(labelsInPage)) {
     const over = l.left < shown.right && l.right > shown.left && l.top < shown.bottom && l.bottom > shown.top
-    assert.equal(over, false, `${what}: ${l.axis} ${l.text} on the ${l.side} side is on the board`)
+    assert.equal(over, false, `${what}: ${l.axis} ${l.text} on the ${l.side} side is on the cells`)
   }
 }
 

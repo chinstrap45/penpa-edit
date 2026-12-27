@@ -924,6 +924,17 @@
     return { box, depth: { left: box.left - first.left, top: box.top - first.top, right: last.right - box.right, bottom: last.bottom - box.bottom } }
   }
 
+  // The points of the marks on or beyond the thick frame: a symbol, a number or an x on an edge, corner or small-number point, which
+  // Penpa+ draws round it. Not a line, kept as an "a,b" pair, which lies along the frame, nor what is held in a cell.
+  function marksOnFrame (frame) {
+    const isOnOrBeyond = ({ x, y }) => x <= frame.left + FRAME_LINE_SLACK_PX || x >= frame.right - FRAME_LINE_SLACK_PX ||
+      y <= frame.top + FRAME_LINE_SLACK_PX || y >= frame.bottom - FRAME_LINE_SLACK_PX
+    return [pu.pu_q, pu.pu_a].flatMap((entries) => Object.entries(entries))
+      .filter(([name, feature]) => feature && !name.startsWith('command_') && !Array.isArray(feature))
+      .flatMap(([, feature]) => Object.keys(feature).filter((key) => !key.includes(',')).map((id) => pu.point[id]))
+      .filter((point) => point.type !== 0 && isOnOrBeyond(point))
+  }
+
   // The thick frame a blank ring is measured round, or null on a grid that is not square or has none.
   const ringFrame = () => (pu.grid_is_square() ? thickFrameBox() : null)
 
@@ -2659,7 +2670,7 @@
 
     // How far in from the shown board's edge the drawn content (the thick frame, or a given or solver's entry beyond it) sits, in
     // canvas px, the smallest of the four sides; 0 on a grid with no such frame. It is at least Penpa+'s own margin of half a cell,
-    // unless an entry reaches into that. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
+    // unless an entry reaches into that: a mark on the frame takes half a cell round its point, whatever its drawn size. An outside-clue margin counts as blank here, though `cropBlankRing` keeps it.
     getFrameGap () {
       const frame = ringFrame()
       if (!frame) {
@@ -2667,7 +2678,13 @@
       }
       const { box } = ringAround(frame)
       const { width, height } = boardCanvas().getBoundingClientRect()
-      return Math.max(0, Math.min(box.left, box.top, width - box.right, height - box.bottom) - croppedPx)
+      const marks = marksOnFrame(frame)
+      const reach = cellWidth() / 2
+      const [left, top, right, bottom] = [
+        Math.min(box.left, ...marks.map(({ x }) => x - reach)), Math.min(box.top, ...marks.map(({ y }) => y - reach)),
+        Math.max(box.right, ...marks.map(({ x }) => x + reach)), Math.max(box.bottom, ...marks.map(({ y }) => y + reach))
+      ]
+      return Math.max(0, Math.min(left, top, width - right, height - bottom) - croppedPx)
     },
 
     // The rows and columns the board marks, as `getGridAxes` gives them, each once: those the selection touches in a tool that

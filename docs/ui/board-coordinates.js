@@ -47,7 +47,6 @@
   const LABEL_MATCH_PX = 1
   // Left of the board outside the middle of its thick frame's line: the rest of the line, and a light rim that shows it in dark.
   const FRAME_RIM_PX = 4
-  const CELL_SLACK = 0.01
 
   let body = null
   let pickLine = null
@@ -171,12 +170,12 @@
   }
 
   // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off.
-  // Otherwise the layer, and so the labels, move in against what the grid draws. Over a margin of whole cells, which can be pressed,
-  // they lie on the canvas, unless the strip would straddle its edge. Penpa+'s own narrower margin is `covered` by the gutter instead.
+  // Otherwise the layer, and so the labels, move in against what the grid draws. Over blank cells, which can be pressed, they lie on
+  // the canvas, unless the strip would straddle its edge. Penpa+'s own margin of half a cell is `covered` by the gutter instead.
   function placeLayer (axes) {
     const gutter = coordinatesGutter()
     const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
-    const isOverCells = frameGap >= board.cellPx() * (1 - CELL_SLACK)
+    const isOverCells = frameGap > board.cellPx() / 2 + 1
     const covered = isOverCells ? 0 : Math.max(0, Math.floor(frameGap - FRAME_RIM_PX))
     const gap = isOverCells && frameGap >= gutter ? frameGap : covered
     coordinatesLayer.style.inset = gap ? `${gap}px` : ''
