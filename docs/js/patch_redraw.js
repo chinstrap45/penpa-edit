@@ -30,7 +30,7 @@ const PatchRedraw = (function () {
     return JSON.stringify([
       pu.canvas.width, pu.canvas.height, pu.size, pu.theta, pu.reflect, pu.gridtype, pu.nx0, pu.ny0,
       pu.centerlist, corner(pu.centerlist[0]), corner(pu.centerlist[pu.centerlist.length - 1]),
-      pu.mode, UserSettings, pu.custom_colors, pu.number_multi_enabled(), pu.selection_fill, fontsLoaded,
+      pu.mode, UserSettings, pu.custom_colors, pu.number_multi_enabled(), fontsLoaded,
       pu.bg_image_data, pu.link_size, pu.bg_image?.width
     ])
   }

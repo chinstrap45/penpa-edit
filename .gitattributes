@@ -110,5 +110,6 @@ test/engine-form-fields.test.mjs merge=ours
 test/engine-new-grid-state.test.mjs merge=ours
 test/engine-share-fields.test.mjs merge=ours
 test/engine-shape-click.test.mjs merge=ours
+test/engine-native.test.mjs merge=ours
 test/character-sets.test.mjs merge=ours
 test/make-solution.expected.json merge=ours

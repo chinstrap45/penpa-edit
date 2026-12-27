@@ -1,4 +1,4 @@
-/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText */
+/* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
 // still ask, through hasPenpaControls() and setControlDisplay().
@@ -24,6 +24,10 @@ const STAR_DOTS_HIGH = 1
 const STAR_DOTS_LOW = 2
 const STAR_DOTS_DISABLED = 3
 /* eslint-enable no-unused-vars */
+// eslint-disable-next-line no-unused-vars -- engine_bridge.js reads it
+const CONFLICT_ON = 1
+// eslint-disable-next-line no-unused-vars -- engine_bridge.js reads it
+const CONFLICT_OFF_THIS_PUZZLE = 2
 const CONFLICT_OFF_ALL = 3
 
 /**
@@ -329,8 +333,8 @@ const UserSettings = {
   set displaysize (newValue) {
     let valueInt = newValue ? parseInt(newValue, 10) : 38
 
-    if (valueInt > 90) {
-      valueInt = 90
+    if (valueInt > CELL_SIZE_MAX) {
+      valueInt = CELL_SIZE_MAX
       infoMsg(PenpaText.get('display_size_max'))
     }
     if (valueInt < 12) {
@@ -445,13 +449,16 @@ const UserSettings = {
     'displaysize'
   ],
 
-  clearSettings: function () {
+  // caneff: `quiet` leaves out the popup; the solve UI says it itself
+  clearSettings: function (quiet) {
     const store = settingsStore.read();
     [...this.can_save, ...this.gridtype_size, 'tab_settings', 'shortcuts_enabled'].forEach(function (setting) {
       delete store.settings[setting]
     })
     settingsStore.write(store)
-    infoMsg(PenpaText.get('clear_settings_message'))
+    if (!quiet) {
+      infoMsg(PenpaText.get('clear_settings_message'))
+    }
   },
 
   _settingsLoaded: false,
@@ -473,7 +480,8 @@ const UserSettings = {
     // As Penpa+ does, the open puzzle's grid type and cell size go with every save.
     if (this._settingsLoaded) {
       this.gridtype_size.forEach((setting) => {
-        store.settings[setting] = this[setting]
+        // caneff: index.html clamps a larger stored size with its max-size message
+        store.settings[setting] = setting === 'displaysize' ? Math.min(this[setting], CELL_SIZE_MAX) : this[setting]
       })
       // caneff: the set chosen here, not the open link's
       store.settings.tab_settings = this.chosen_tab_set
@@ -538,6 +546,10 @@ function pickColour (colour) {
   colourPicked = tinycolor(colour)
 }
 
+// The solve page's clock, as the pause cover reads it: a solved puzzle's clock stays paused, and `solverPausing` is true
+// while the solver's own pause runs.
+const pageClock = { solved: false, solverPausing: false }
+
 // The cover a paused puzzle draws over the board; general.js gives these to Puzzle.
 // eslint-disable-next-line no-unused-vars
 const pauseCover = {
@@ -550,6 +562,13 @@ const pauseCover = {
     cover.height = this.resol * this.canvasy
   },
   show_pause_layer () {
+    // general.js covers the board whenever it redraws the grid with a paused clock, as the desk's fit and zoom do. A solved
+    // clock is paused, so a solved board would be covered by its first resize. main.js pauses a hidden tab and on return
+    // restarts the clock only while no cover shows, so a redraw while hidden raises none: only the solver's pause does.
+    const redrawWhileHidden = document.hidden && !pageClock.solverPausing && !this.is_covered()
+    if (pageClock.solved || redrawWhileHidden) {
+      return
+    }
     const cover = document.getElementById('pause_canvas')
     const ctx = cover.getContext('2d')
     this.reset_pause_layer()
@@ -589,6 +608,8 @@ const puzzleHost = {
     puzzle.ctx = puzzle.canvas.getContext('2d')
     puzzle.obj = document.getElementById('dvique')
     this.handSettings(puzzle)
+    // index.html draws at the size the user picks, so its links state that one; the built pages fit the board to the window.
+    puzzle.writes_drawn_size = !window.solvePage
     document.addEventListener('copy', (e) => puzzle.copy_handler(e))
     document.addEventListener('cut', (e) => puzzle.cut_handler(e))
     document.addEventListener('paste', (e) => puzzle.paste_handler(e))

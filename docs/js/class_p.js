@@ -9,6 +9,10 @@
 // eslint-disable-next-line no-unused-vars -- a global of the page
 const MAX_EXPORT_LENGTH = 7360
 
+// caneff: the largest cell size a link or the stored setting states; index.html clamps a larger one with its max-size message.
+// The solve page draws past it, so a small board can fill a large Board card.
+const CELL_SIZE_MAX = 90
+
 class Point {
   constructor (x, y, type, adjacent, surround, use, neighbor = [], adjacent_dia = [], type2 = 0, index = null, edge_to_vertex = []) {
     this.x = x
@@ -103,6 +107,13 @@ COMPRESS_SUB = [
 
 const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on an edge is neither a click nor a stroke yet
 
+// caneff: the selection and cursor outlines are blue over a white hairline, with no glow, since red means a cell that breaks a rule
+const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
+const HAIRLINE_COLOUR = 'oklch(1 0 0)'
+const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
+// caneff: a selected cell's fill: a hueless grey, so it never reads like the conflict pink; the board is white in both themes
+const SELECTION_FILL = 'rgba(110, 110, 110, 0.05)'
+
 // eslint-disable-next-line no-unused-vars -- a global of the page
 class Puzzle {
   // caneff: the answer check's boxes (`sol_or_*` are Several answers') in the order of Penpa+'s table,
@@ -165,6 +176,8 @@ class Puzzle {
     Puzzle.host.connect(this)
     // caneff: the cell size the puzzle came with, which bg_image_data's x, y, width and height are in
     this.link_size = Number(this.displaysize)
+    // caneff: the Draw on Edges a link opened with, which a saved solve keeps over a flip; null writes the board's own
+    this.link_draw_edges = null
 
     // Drawing position
     this.mouse_mode = ''
@@ -181,6 +194,7 @@ class Puzzle {
     this.drawing_mode = -1
     this.cursol = 0
     this.cursolS = 0
+    this.last_press = null // caneff: the point the last press snapped to, for the labels; a resize moves it, as it does the cursor
     this.old_selection = null
     this.rect_select_base = null
     this.rect_surface_draw = false
@@ -1072,6 +1086,9 @@ class Puzzle {
   translate_puzzle_elements (translate_fn) {
     this.cursol = translate_fn(this.cursol)
     this.cursolS = translate_fn(this.cursolS)
+    if (this.last_press !== null) {
+      this.last_press = translate_fn(this.last_press)
+    }
     this.freelinecircle_g[0] = translate_fn(this.freelinecircle_g[0])
     this.freelinecircle_g[1] = translate_fn(this.freelinecircle_g[1])
     this.selection = this.selection.map(translate_fn)
@@ -1497,10 +1514,16 @@ class Puzzle {
 
   /// ////SAVE/////////
 
-  __export_text_shared (multisolution) {
+  __export_text_shared (multisolution, drawEdges = this.draw_edges) {
+    // caneff: the size the puzzle came with, never a fitted one
+    const size = Math.min(this.writes_drawn_size ? this.size : this.link_size, CELL_SIZE_MAX)
+    // Scaled through the cell count, `canvasx / this.size`: index.html reads the canvas size with parseInt, and scaling by
+    // `size / this.size` can land a hair under a whole number (629.99... for 1225 px at 175 px a cell).
+    const canvasx = this.canvasx / this.size * size
+    const canvasy = this.canvasy / this.size * size
     let text = ''
-    text = this.gridtype + ',' + this.nx.toString() + ',' + this.ny.toString() + ',' + this.size.toString() + ',' +
-            this.theta.toString() + ',' + this.reflect.toString() + ',' + this.canvasx + ',' + this.canvasy + ',' + this.center_n + ',' + this.center_n0 + ',' +
+    text = this.gridtype + ',' + this.nx.toString() + ',' + this.ny.toString() + ',' + size.toString() + ',' +
+            this.theta.toString() + ',' + this.reflect.toString() + ',' + canvasx + ',' + canvasy + ',' + this.center_n + ',' + this.center_n0 + ',' +
             this.sudoku[0].toString() + ',' + this.sudoku[1].toString() + ',' + this.sudoku[2].toString() + ',' + this.sudoku[3].toString()
 
     // Puzzle title
@@ -1519,14 +1542,14 @@ class Puzzle {
     text += ',' + HEADER_TEXT.rules.encode(ruleinfo)
 
     // Border button status
-    const border_status = this.draw_edges ? 'ON' : 'OFF'
+    const border_status = drawEdges ? 'ON' : 'OFF'
     text += ',' + border_status
 
     // Multi Solution status, it will be true only when generating solution checking
     text += ',' + multisolution
 
     // Background image
-    text += ',' + encrypt_data(JSON.stringify(this.bg_image_data_at_size()))
+    text += ',' + encrypt_data(JSON.stringify(this.bg_image_data_at_size(size)))
 
     return text + '\n'
   }
@@ -1658,7 +1681,7 @@ class Puzzle {
     // if solution check exists, then read multisolution variable or else set to false
     const multi = this.solution ? this.multisolution : false
 
-    let text = this.__export_text_shared(multi)
+    let text = this.__export_text_shared(multi, this.link_draw_edges ?? this.draw_edges)
 
     text += JSON.stringify(this.space) + '\n'
     text += JSON.stringify(this.mode) + '\n'
@@ -7763,14 +7786,14 @@ class Puzzle {
     this.extract_bg_image_pixels()
   }
 
-  bg_image_scale () {
-    return this.size / this.link_size
+  bg_image_scale (size = this.size) {
+    return size / this.link_size
   }
 
-  // caneff: bg_image_data in the current cell size, which is the size a link states
-  bg_image_data_at_size () {
+  // caneff: bg_image_data in the cell size a link states
+  bg_image_data_at_size (size) {
     const data = Object.assign({}, this.bg_image_data)
-    const scale = this.bg_image_scale()
+    const scale = this.bg_image_scale(size)
     // The image's own size is drawn scaled too, but a link holds no such size: write it, or Penpa+ draws it unscaled
     if (scale !== 1 && !data.width && !data.height && this.bg_image && this.bg_image.width) {
       data.width = this.bg_image.width
@@ -7835,31 +7858,41 @@ class Puzzle {
   }
 
   draw_frame () {
-    for (const i in this.frame) {
-      if (this.frame[i] && !this.pu_q.deletelineE[i]) {
-        set_line_style(this.ctx, this.frame[i])
-        const i1 = i.split(',')[0]
-        const i2 = i.split(',')[1]
-        this.ctx.beginPath()
-        this.ctx.moveTo(this.point[i1].x, this.point[i1].y)
-        this.ctx.lineTo(this.point[i2].x, this.point[i2].y)
-        this.ctx.stroke()
+    this.drawing_frame = true // caneff: engine_bridge.js widens the frame's lines less than the rest
+    try {
+      for (const i in this.frame) {
+        if (this.frame[i] && !this.pu_q.deletelineE[i]) {
+          set_line_style(this.ctx, this.frame[i])
+          const i1 = i.split(',')[0]
+          const i2 = i.split(',')[1]
+          this.ctx.beginPath()
+          this.ctx.moveTo(this.point[i1].x, this.point[i1].y)
+          this.ctx.lineTo(this.point[i2].x, this.point[i2].y)
+          this.ctx.stroke()
+        }
       }
+    } finally {
+      this.drawing_frame = false
     }
   }
 
   draw_frameBold () {
-    /* frame-B */
-    for (const i in this.frame) {
-      if (this.frame[i] === 2 && !this.pu_q.deletelineE[i]) {
-        set_line_style(this.ctx, this.frame[i])
-        const i1 = i.split(',')[0]
-        const i2 = i.split(',')[1]
-        this.ctx.beginPath()
-        this.ctx.moveTo(this.point[i1].x, this.point[i1].y)
-        this.ctx.lineTo(this.point[i2].x, this.point[i2].y)
-        this.ctx.stroke()
+    this.drawing_frame = true // caneff: as in draw_frame
+    try {
+      /* frame-B */
+      for (const i in this.frame) {
+        if (this.frame[i] === 2 && !this.pu_q.deletelineE[i]) {
+          set_line_style(this.ctx, this.frame[i])
+          const i1 = i.split(',')[0]
+          const i2 = i.split(',')[1]
+          this.ctx.beginPath()
+          this.ctx.moveTo(this.point[i1].x, this.point[i1].y)
+          this.ctx.lineTo(this.point[i2].x, this.point[i2].y)
+          this.ctx.stroke()
+        }
       }
+    } finally {
+      this.drawing_frame = false
     }
   }
 
@@ -8052,6 +8085,10 @@ class Puzzle {
   }
 
   draw_cursol () {
+    this.outline_strokes(() => this.stroke_cursol())
+  }
+
+  stroke_cursol () {
     const edit_mode = this.mode[this.mode.qa].edit_mode
     /* cursol */
     if (((edit_mode === 'number' && !this.number_multi_enabled()) || edit_mode === 'symbol') && this.point[this.cursol]) {
@@ -8099,7 +8136,33 @@ class Puzzle {
     }
   }
 
+  // caneff: every stroke `draw` makes on the board comes out as the selection outline
+  outline_strokes (draw) {
+    const ctx = this.ctx
+    const stroke = ctx.stroke
+    ctx.stroke = function (...path) {
+      for (const [strokeStyle, lineWidth] of [[HAIRLINE_COLOUR, this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH], [SELECTION_COLOUR, this.lineWidth]]) {
+        const before = { strokeStyle: this.strokeStyle, lineWidth: this.lineWidth }
+        Object.assign(this, { strokeStyle, lineWidth })
+        try {
+          stroke.apply(this, path)
+        } finally {
+          Object.assign(this, before)
+        }
+      }
+    }
+    try {
+      draw()
+    } finally {
+      ctx.stroke = stroke
+    }
+  }
+
   draw_selection () {
+    this.outline_strokes(() => this.stroke_selection())
+  }
+
+  stroke_selection () {
     const edit_mode = this.mode[this.mode.qa].edit_mode
     if (edit_mode === 'sudoku' || this.number_multi_enabled() || edit_mode === 'multicolor' ||
             (edit_mode === 'cage' && this.mode[this.mode.qa].cage[0] === '1')) {
@@ -8112,8 +8175,6 @@ class Puzzle {
       //        this.selection.push(this.cursol);
       //    }
       // }
-      this.ctx.shadowBlur = 10
-      this.ctx.shadowColor = Color.ORANGE_TRANSPARENT
       let irregular = false
       let total_radius, radius
       const offset = 3.7
@@ -8158,19 +8219,11 @@ class Puzzle {
               cell.y * (1 - radius) + this.point[cell.surround[j + 1]].y * radius)
           }
           this.ctx.closePath()
-          if (this.selection_fill) { // caneff: engine_bridge.js sets it, to fill a selected cell
-            const outline_shadow = this.ctx.shadowColor // the shadow set for the outline's glow would tint the fill
-            this.ctx.shadowColor = Color.TRANSPARENTBLACK
-            this.ctx.fillStyle = this.selection_fill
-            this.ctx.fill()
-            this.ctx.shadowColor = outline_shadow
-          }
+          this.ctx.fillStyle = SELECTION_FILL
+          this.ctx.fill()
           this.ctx.stroke()
         }
       }
-
-      this.ctx.shadowBlur = 0
-      this.ctx.shadowColor = Color.TRANSPARENTBLACK
     }
   }
 

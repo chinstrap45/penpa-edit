@@ -37,7 +37,13 @@ function startSolveTimer() {
     sw_timer.start({ precision: 'secondTenths' });
 }
 
-onload = function() {
+onload = async function() {
+    // caneff: the Setter page's puzzle may come from its Saved puzzles, which boot() reads from the address, so that is settled
+    // first. The page counts as booting from here, as solve.html's check at `pageshow` asks.
+    if (window.solvePage?.setterPage) {
+        window.solvePage.bootStarted = true;
+        await SavedPuzzles.beforeBoot();
+    }
 
     // Detect mobile or Ipad beforing booting
     var ua = navigator.userAgent;
@@ -55,7 +61,8 @@ onload = function() {
     }
     this.ondown_key = ondown_key;
 
-    boot().catch(bootFailed);
+    // caneff: engine_bridge.js defines `aroundBoot`, the solve UI's work round boot(); index.html has none
+    (window.aroundBoot ?? ((run) => run()))(boot).catch(bootFailed);
 
     document.addEventListener("beforeunload", function(eve) {
         eve.returnValue = "Move page.";
@@ -68,8 +75,10 @@ onload = function() {
     canvas.addEventListener("mousemove", onMove, {passive: false});
     canvas.addEventListener("mouseout", onOut, {passive: false});
     canvas.addEventListener("contextmenu", onContextmenu, {passive: false});
-    document.addEventListener("keydown", onKeyDown, {passive: false});
-    document.addEventListener("keyup", onKeyUp, {passive: false});
+    // caneff: engine_bridge.js defines `gateKeyHandler`, which answers or holds back a key before its handler; index.html has none
+    const gated = window.gateKeyHandler ?? ((handler) => handler);
+    document.addEventListener("keydown", gated(onKeyDown), {passive: false});
+    document.addEventListener("keyup", gated(onKeyUp), {passive: false});
 
     let restrict_grids = ["square", "sudoku", "kakuro"];
     let restrict_modes = ["line", "linex", "linedir", "lineox", "yajilin", "rassisillai"];

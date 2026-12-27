@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { afterChange, BLACK_SURFACE, boardCanvasInPage, linkFromNewBoard, openPenpa, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser, SELECTION_BLUE } from './page.mjs'
+import { afterChange, BLACK_SURFACE, boardCanvasInPage, linkFromNewBoard, openSolvePage, puzzleSolveLinkInPage, setTool, shadeInPage, useBrowser, SELECTION_BLUE } from './page.mjs'
 
 const browser = useBrowser()
 
 // Wide enough that the white rim round the blue covers whole pixels.
 const CELL_PX = 120
-// Penpa+'s normal cell size, which index.html draws at.
-const INDEX_CELL_PX = 38
 const WINDOW = { viewport: { width: 1900, height: 1500 } }
 // The middle cell of a 9x9 board, whose centre is the board's, and its left neighbour.
 const CELL = 40
@@ -113,18 +111,5 @@ describe('the selection and cursor outlines of solve.html', () => {
     const read = await selected(page, { tool: NUMBER_NORMAL, at: ON_CORNER })
     assert.ok(read.blues > 0, `blue pixels, got ${read.blues}`)
     assert.equal(read.warm, 0, 'red or orange pixels round it')
-  })
-})
-
-describe('the selection of index.html', () => {
-  it('is still Penpa+\'s red', async (t) => {
-    const { context, page } = await openPenpa(browser(), await link(), { served: true, contextOptions: WINDOW })
-    t.after(() => context.close())
-    await page.evaluate(() => pu.mode_set('sudoku'))
-    const canvas = await page.evaluateHandle(() => document.getElementById('canvas'))
-    await clickBoard(page, canvas, { cellPx: INDEX_CELL_PX, at: ON_CELL })
-    const read = await readBoard(canvas, { cellPx: INDEX_CELL_PX, at: ON_CELL })
-    assert.ok(read.warm > 0, 'red pixels round the cell')
-    assert.equal(read.blues, 0, 'no pixel of the solve page\'s blue')
   })
 })

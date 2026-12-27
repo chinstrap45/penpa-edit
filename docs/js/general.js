@@ -64,10 +64,32 @@ async function boot() {
     }
 }
 
+// caneff: with no closing animation a popup raised in this same task is gone before it is ever painted
+function closePopupNow() {
+    const popup = Swal.getPopup();
+    if (popup) {
+        popup.style.animation = 'none';
+        Swal.close();
+    }
+}
+
+// caneff: the solve UI answers a failed link with its paste page, so no popup and none of Penpa+'s page may stay
+function dropFailedLink(error) {
+    console.warn('engine: the link did not load', error);
+    closePopupNow();
+    document.body.classList.add('engine-no-puzzle');
+}
+
 function bootFailed(e) {
-    errorMsg(PenpaText.get('link_load_failed') + "<br>" + DOMPurify.sanitize(String(e)));
-    boot_parameters(); // caneff: the failed link left its own grid type's defaults, which create would read
-    create();
+    try {
+        errorMsg(PenpaText.get('link_load_failed') + "<br>" + DOMPurify.sanitize(String(e)));
+        boot_parameters(); // caneff: the failed link left its own grid type's defaults, which create would read
+        create(); // caneff: the blank board Penpa+'s own handlers need
+    } finally {
+        if (window.solvePage) { // caneff: the built pages alone have a paste page
+            dropFailedLink(e);
+        }
+    }
 }
 
 function boot_parameters() {
