@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { assertNear as near, BAR_KEY_STEP_PX, cardBar, CARDS, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, readDeskInPage, steady, tabTo } from './desk-layout.mjs'
+import { assertNear as near, BAR_KEY_STEP_PX, cardBar, dockedFaults, dragCardBar, FAR_PX, MOUSE_MIN_HEIGHT_PX, moveCard, tabTo, readDesk } from './desk-layout.mjs'
 import { currentTool, linkFromNewBoard, LONG_RULES_PUZZLE, openSolvePage, puzzleSolveLinkInPage, resetLayoutInSettings, showRecent, useBrowser, waitForDesk } from './page.mjs'
 import { pinChips, pinnedCard } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -16,7 +16,6 @@ const ONE_COLUMN = { left: ['Rules', 'Pinned', 'Mode', 'Mouse'], right: ['Recent
 
 let link
 
-const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 const heights = async (page) => Object.fromEntries(Object.entries((await readDesk(page)).cards).map(([name, box]) => [name, box?.h]))
 const body = (page, name) => page.getByRole('region', { name, exact: true }).locator('.ui-body')
 const overflow = (page, name) => body(page, name).evaluate((node) => node.scrollHeight - node.clientHeight)

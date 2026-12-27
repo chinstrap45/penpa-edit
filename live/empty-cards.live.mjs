@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, closeCardsMenu, linkFromNewBoard, loadLink, LONG_RULES_PUZZLE, openCardsMenu, openSolvePage, puzzleSolveLinkInPage, readCardsMenu, recentCard, resetLayoutInSettings, setTheme, toggleInCardsMenu, useBrowser, useUnpinnedTool, savedSetting } from './page.mjs'
-import { assertNear, CARD_GAP_PX, CARDS, dockedFaults, readDeskInPage, sameBox, leftColumnBottom, SLACK_PX, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { assertNear, CARD_GAP_PX, dockedFaults, sameBox, leftColumnBottom, SLACK_PX, TOP_MARGIN_PX, readDesk } from './desk-layout.mjs'
 import { readRecording } from './recordings.mjs'
 
 const browser = useBrowser()
@@ -12,7 +12,6 @@ const HEADER_AND_LINE_PX = 50
 const sudoku9x9 = async () => (await readRecording('solve/sudoku-9x9')).header.source
 const withRules = () => linkFromNewBoard(browser(), puzzleSolveLinkInPage, LONG_RULES_PUZZLE)
 
-const read = (page) => steady(page, readDeskInPage, CARDS)
 const assertSame = (now, was, names) => names.forEach((name) =>
   assert.equal(sameBox(now.cards[name], was.cards[name]), true, `${name}: ${JSON.stringify(now.cards[name])} against ${JSON.stringify(was.cards[name])}`))
 
@@ -37,7 +36,7 @@ describe('what a link leaves empty is hidden', () => {
     it(`opens the Sudoku 9x9 with no visible "Untitled puzzle", only a header and the answer check line for Rules, and no Recent card in the ${theme} theme`, async () => {
       const page = await open(await sudoku9x9())
       await setTheme(page, theme)
-      const now = await read(page)
+      const now = await readDesk(page)
       const { desk, cards } = now
       assert.equal(cards.Recent, null)
       assertNear(cards.Rules.y, desk.y + TOP_MARGIN_PX, 'the top of Rules')
@@ -91,23 +90,23 @@ describe('what a link leaves empty is hidden', () => {
     assert.deepEqual(await recentItem(page), GREYED)
     await page.evaluate((before) => window.pinList.list.replace(before), pins)
     assert.deepEqual(await recentItem(page), UNTICKED, 'the solver closed it, and it stays closed')
-    assert.equal((await read(page)).cards.Recent, null)
+    assert.equal((await readDesk(page)).cards.Recent, null)
     await toggleInCardsMenu(page, 'Recent')
-    assert.notEqual((await read(page)).cards.Recent, null, 'ticked again, it shows its chips')
+    assert.notEqual((await readDesk(page)).cards.Recent, null, 'ticked again, it shows its chips')
   })
 
   it('shows Recent under Mode when an unpinned tool is used and hides it when every tool in it is pinned', async () => {
     const page = await open(await sudoku9x9())
-    const before = await read(page)
+    const before = await readDesk(page)
     assert.equal(before.cards.Recent, null)
     await useUnpinnedTool(page)
-    const shown = await read(page)
+    const shown = await readDesk(page)
     assert.notEqual(shown.cards.Recent, null, 'Recent appears')
     assert.deepEqual(dockedFaults(shown), [])
     assertSame(shown, before, ['Board', 'Mouse', 'Pinned'])
     assert.equal(shown.cards.Mode.y, before.cards.Mode.y)
     await pinRecent(page)
-    const hidden = await read(page)
+    const hidden = await readDesk(page)
     assert.equal(hidden.cards.Recent, null, 'Recent goes with its last chip')
     assertSame(hidden, before, ['Board', 'Mouse'])
     assert.deepEqual(dockedFaults(hidden), [])
@@ -117,7 +116,7 @@ describe('what a link leaves empty is hidden', () => {
   it('shows Recent under Mode on a desk too short for the tool cards, their column scrolling', async () => {
     const page = await open(await sudoku9x9(), { contextOptions: { viewport: { width: 1366, height: 450 } } })
     await useUnpinnedTool(page)
-    const { Mode: mode, Recent: recent } = (await read(page)).cards
+    const { Mode: mode, Recent: recent } = (await readDesk(page)).cards
     assert.ok(Math.abs(recent.y - (mode.y + mode.h + CARD_GAP_PX)) <= SLACK_PX, `Mode ends at ${mode.y + mode.h} and Recent starts at ${recent.y}`)
     assert.ok(await page.locator('.ui-column-right').evaluate((column) => column.scrollHeight > column.clientHeight), 'the column scrolls')
   })
@@ -127,9 +126,9 @@ describe('what a link leaves empty is hidden', () => {
     await useUnpinnedTool(page)
     await toggleInCardsMenu(page, 'Recent')
     await useUnpinnedTool(page)
-    assert.equal((await read(page)).cards.Recent, null)
+    assert.equal((await readDesk(page)).cards.Recent, null)
     await toggleInCardsMenu(page, 'Recent')
-    assert.notEqual((await read(page)).cards.Recent, null, 'ticked again, it shows its chips')
+    assert.notEqual((await readDesk(page)).cards.Recent, null, 'ticked again, it shows its chips')
   })
 
   it('does not bring an empty card back on Reset layout, closed or not', async () => {
@@ -139,13 +138,13 @@ describe('what a link leaves empty is hidden', () => {
     await closeRecent(page)
     await loadLink(page, await sudoku9x9())
     await resetLayoutInSettings(page)
-    const { cards } = await read(page)
+    const { cards } = await readDesk(page)
     assertNear(cards.Rules.h, HEADER_AND_LINE_PX, 'the height of Rules')
     assert.equal(cards.Recent, null)
     const items = await readCardsMenu(page)
     const state = (name) => items.filter((item) => item.name === name).map(({ disabled, checked }) => [disabled, checked])
     assert.deepEqual(state('Recent'), [[true, false]])
     await useUnpinnedTool(page)
-    assert.notEqual((await read(page)).cards.Recent, null, 'Reset layout dropped the closed choice, so Recent shows with its first chip')
+    assert.notEqual((await readDesk(page)).cards.Recent, null, 'Reset layout dropped the closed choice, so Recent shows with its first chip')
   })
 })

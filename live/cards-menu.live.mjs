@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { cardsMenuItem, CLOSEABLE_CARDS, closeCardsMenu, flipSettingsSwitch, readCardsMenu, readSolverDigits, setTheme, typeDigitInPage, DESK_SIZE, resetLayoutInSettings, newBoardSolveLink, openCardsMenu, openSettings, openSolvePage, setTool, useUnpinnedTool, toggleInCardsMenu, useBrowser, waitForDesk, waitForTool, SETTINGS_KEY, saveSetting } from './page.mjs'
 import { savePreset } from './pin-card.mjs'
-import { CARDS, CORNER_GAP_PX, dockedFaults, readDeskInPage, sameBox, steady, TOP_MARGIN_PX } from './desk-layout.mjs'
+import { CARDS, CORNER_GAP_PX, dockedFaults, sameBox, TOP_MARGIN_PX, readDesk } from './desk-layout.mjs'
 
 const browser = useBrowser()
 
@@ -12,7 +12,6 @@ const SOME_RULES = 'Put a digit from 1 to 9 in every cell.'
 const PINS = ['Sudoku Normal', 'Line Normal', 'Wall']
 const ROUNDING_PX = 2
 
-const read = (page) => steady(page, readDeskInPage, CARDS)
 // A tool is used and left, so the desk has its Recent card.
 const open = async (contextOptions = FULL_HD) => {
   const opened = await openSolvePage(browser(), await newBoardSolveLink(browser(), PINS, SOME_RULES), { served: true, contextOptions })
@@ -79,13 +78,13 @@ describe('Reset layout brings closed cards back', () => {
       await page.evaluate(typeDigitInPage, { index: 0, digit: '5' })
       const progress = await readSolverDigits(page)
       assert.notEqual(progress, '{}', 'a digit was entered')
-      const first = await read(page)
+      const first = await readDesk(page)
       const firstMenu = await readCardsMenu(page)
       for (const name of ['Mouse', 'Pinned', 'Recent']) await closeByX(page, name)
       const kept = await keptApartFromLayout(page)
 
       await reset(page)
-      assertSamePlaces(await read(page), first, 'reset')
+      assertSamePlaces(await readDesk(page), first, 'reset')
       assert.deepEqual(await readCardsMenu(page), firstMenu)
       assert.deepEqual(await keptApartFromLayout(page), kept, 'pins, presets and settings are untouched')
       assert.equal(await readSolverDigits(page), progress, 'progress is untouched')
@@ -94,18 +93,18 @@ describe('Reset layout brings closed cards back', () => {
     it(`from ${from}: every card closed before this load comes back`, async () => {
       opened = await open()
       const { page } = opened
-      const first = await read(page)
+      const first = await readDesk(page)
       for (const name of CLOSEABLE_CARDS) await closeByX(page, name)
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)
 
       await reset(page)
-      assertSamePlaces(await read(page), first, 'reset')
+      assertSamePlaces(await readDesk(page), first, 'reset')
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)
-      assertSamePlaces(await read(page), first, 'reset, reloaded')
+      assertSamePlaces(await readDesk(page), first, 'reset, reloaded')
     })
   }
 })
@@ -118,18 +117,18 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     it(`${name}: gone, its column still filled, still closed after a reload, back in its place from the menu`, async () => {
       opened = await open()
       const { page } = opened
-      const measured = await read(page)
+      const measured = await readDesk(page)
       assertTidy(measured, 'the measured desk')
 
       await closeByX(page, name)
-      const closed = await read(page)
+      const closed = await readDesk(page)
       assert.equal(closed.cards[name], null, `the x closes ${name}`)
       assertTidy(closed, `${name} closed`)
 
       await page.reload()
       await waitForDesk(page)
       await useUnpinnedTool(page)
-      const reloaded = await read(page)
+      const reloaded = await readDesk(page)
       assert.equal(reloaded.cards[name], null, `${name} is still closed after a reload`)
       assertTidy(reloaded, `${name} closed, reloaded`)
 
@@ -137,20 +136,20 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
       assert.equal(await cardsMenuItem(page, name).evaluate((node) => node.checked), false, `the menu shows ${name} closed`)
       await cardsMenuItem(page, name).click()
       await closeCardsMenu(page)
-      assertSamePlaces(await read(page), measured, `${name} reopened`)
+      assertSamePlaces(await readDesk(page), measured, `${name} reopened`)
     })
   }
 
   it('puts Mode at the right column\'s top with Pinned closed, and back where it was with Pinned open again', async () => {
     opened = await open()
     const { page } = opened
-    const measured = await read(page)
+    const measured = await readDesk(page)
     assert.equal(measured.cards.Mode.y > measured.cards.Pinned.y + measured.cards.Pinned.h + ROUNDING_PX, true, 'Mode starts below Pinned')
     await closeByX(page, 'Pinned')
-    const closed = await read(page)
+    const closed = await readDesk(page)
     assert.equal(near(closed.cards.Mode.y, closed.desk.y + TOP_MARGIN_PX + closed.corner.h + CORNER_GAP_PX), true, `Mode is at the column's top: ${JSON.stringify(closed.cards.Mode)}`)
     await toggleInCardsMenu(page, 'Pinned')
-    assertSamePlaces(await read(page), measured, 'Pinned reopened', ['Pinned', 'Mode', 'Recent'])
+    assertSamePlaces(await readDesk(page), measured, 'Pinned reopened', ['Pinned', 'Mode', 'Recent'])
   })
 
   it('lays out a desk with Mouse and Recent closed, and one with every closeable card closed', async () => {
@@ -158,9 +157,9 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     const { page } = opened
     await closeByX(page, 'Mouse')
     await closeByX(page, 'Recent')
-    assertTidy(await read(page), 'Mouse and Recent closed')
+    assertTidy(await readDesk(page), 'Mouse and Recent closed')
     for (const name of ['Pinned', 'Mode']) await closeByX(page, name)
-    const bare = await read(page)
+    const bare = await readDesk(page)
     assert.deepEqual(CARDS.filter((name) => bare.cards[name]), ['Board', 'Rules'], 'the Board and Rules are left')
   })
 
@@ -168,9 +167,9 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     // At this size the 6x6 board is as wide as the columns leave it, so the freed width shows.
     opened = await open({ viewport: DESK_SIZE.viewport })
     const { page } = opened
-    const before = await read(page)
+    const before = await readDesk(page)
     for (const name of ['Pinned', 'Mode', 'Recent']) await closeByX(page, name)
-    const freed = await read(page)
+    const freed = await readDesk(page)
     assert.equal(freed.cards.Board.w > before.cards.Board.w + ROUNDING_PX, true,
       `the Board widens from ${before.cards.Board.w}px, got ${freed.cards.Board.w}px`)
   })
@@ -181,7 +180,7 @@ describe('Each closeable card closes by its x and reopens from the Cards menu', 
     await closeByX(page, 'Pinned')
     await page.setViewportSize({ width: 1600, height: 900 })
     await toggleInCardsMenu(page, 'Pinned')
-    const reopened = await read(page)
+    const reopened = await readDesk(page)
     assert.notEqual(reopened.cards.Pinned, null)
     assertTidy(reopened, 'Pinned reopened')
   })

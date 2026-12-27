@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { CARDS, dockedFaults, LONG_NAMED_PIN, readDeskInPage, RIGHT_CARDS, RULES_SHARE, SLACK_PX, steady } from './desk-layout.mjs'
+import { CARDS, dockedFaults, LONG_NAMED_PIN, RIGHT_CARDS, RULES_SHARE, SLACK_PX, readDesk } from './desk-layout.mjs'
 import { LONG_RULES_PUZZLE, loadLink, openSolvePage, resetLayoutInSettings, savedSetting, setTheme, showRecent, toggleInCardsMenu, useBrowser, waitForDesk, saveSetting } from './page.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -18,7 +18,6 @@ const DESKTOP = { width: 1920, height: 1000 }
 const OTHER_PUZZLE = { ...LONG_RULES_PUZZLE, size: 8, rules: 'Shade some cells.' }
 
 const linkFor = (puzzle) => sharedLinkFor(browser(), puzzle)
-const readDesk = (page) => steady(page, readDeskInPage, CARDS)
 
 async function pinAlso (page, tool) {
   const pins = await pinChips(page).count()
