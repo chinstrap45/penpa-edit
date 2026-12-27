@@ -472,8 +472,9 @@
           }
           const SETTING_OF_COOKIE = { chinstrap_outline_text: 'outline_text' }
 
-          // The store's own value wins. The store is written before the cookies expire, so a write that fails loses nothing.
-          // A newer version's store takes no value, so the cookies stay.
+          // Both moves into the store, of these cookies and of the old keys below, go the same way. The store's own value wins.
+          // The store is written before the old ones go, so a write that fails loses nothing. A newer version's store takes no
+          // value, so they stay.
           function readCookiesIn () {
             const cookies = document.cookie.split('; ')
               .map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)])
@@ -499,12 +500,24 @@
 
           window.settingsStore = { read, write, upgrade, get, set, isNewer, hasNewerStore, VERSION, LABEL_SIZES_PX, PAGE_TEXT_INK }
 
-          // Once: written before the old keys go, so a write that fails loses nothing.
-          if (localStorage.getItem(KEY) === null) {
-            write({ version: VERSION, settings: fromOldKeys() })
+          // For as long as an old key is left: a refused write keeps them all, and a later one can make the store without them.
+          // A setting put back to its default since has no value in the store, so it takes the old one.
+          function readOldKeysIn () {
+            if (hasNewerStore() || !OLD_KEYS.some((key) => localStorage.getItem(key) !== null)) {
+              return
+            }
+            const store = read()
+            store.settings = { ...fromOldKeys(), ...store.settings }
+            write(store)
             OLD_KEYS.forEach((key) => localStorage.removeItem(key))
           }
-          readCookiesIn()
+
+          // A refused move of the old keys does not stop the cookies', which is smaller and may fit.
+          try {
+            readOldKeysIn()
+          } finally {
+            readCookiesIn()
+          }
         })()
     </script>
     <script>
