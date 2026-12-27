@@ -1,10 +1,10 @@
-// The built-in pin sets (docs/ui/pin-presets.js), read in Node with no page.
+// The built-in pin sets (docs/ui/preset-list.js), read in Node with no page.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { loadScripts, plain } from './ui-sandbox.mjs'
 
-const { sandbox } = loadScripts(['ui/tool-guide.js', 'ui/pin-presets.js'], { uiKit: { onDeskReady: () => {} } })
-const presets = plain(sandbox.pinPresets.BUILT_IN).map(([, name, tools]) => ({ name, tools }))
+const { sandbox } = loadScripts(['ui/tool-guide.js', 'ui/preset-list.js'], { uiKit: {} })
+const presets = plain(sandbox.presetList.BUILT_IN).map(([, name, tools]) => ({ name, tools }))
 
 // The tools a setter draws Sudoku clues with; other genres may pin some of them to solve.
 const CLUE_TOOLS = [

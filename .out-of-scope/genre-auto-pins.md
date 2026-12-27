@@ -5,7 +5,7 @@ page does not suggest answer-check layers from the genre.
 
 ## Why this is out of scope
 
-The pins are already one step away. The preset list in `docs/ui/pin-presets.js` groups its presets by genre, and its
+The pins are already one step away. The preset list in `docs/ui/preset-list.js` groups its presets by genre, and its
 "Puzzle defaults" row restores the pins the puzzle's link opens with, so a setter who sets pins ships them in the link.
 Guessing from the genre needs genre tags (`pu.user_tags`), which many links do not carry.
 
