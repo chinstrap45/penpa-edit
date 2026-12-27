@@ -6,7 +6,7 @@ import { inEngine, loadEngine } from './engine-node.mjs'
 /* global pu */
 
 // Runs in the engine: drags through `cells` (grid x, y) with `tool`, `drags` times, then undoes and redoes everything.
-function dragUndoRedo ({ tool: [mode, submode, style], drags, qa = 'pu_a', between }) {
+function dragUndoRedo ({ tool: [mode, submode, style], drags, qa = 'pu_a', button = 1 }) {
   pu.mode.qa = qa
   pu.mode_set(mode)
   pu.ondown_key = 'mousedown'
@@ -17,7 +17,10 @@ function dragUndoRedo ({ tool: [mode, submode, style], drags, qa = 'pu_a', betwe
   }
   const event = (mouse, num) => {
     pu.mouse_mode = mouse
-    pu.mouse_click = mouse === 'up' ? pu.mouse_click : 0
+    // The right button: its press is `down_right`, and `mouse_click` 2 lasts until the next press.
+    pu.mouse_click = button === 2 ? 2 : (mouse === 'up' ? pu.mouse_click : 0)
+    if (button === 2) pu.mouse_click_last = 2
+    if (button === 2 && mouse === 'down_left') pu.mouse_mode = 'down_right'
     pu.mouseevent(pu.point[num].x, pu.point[num].y, num)
   }
   const board = () => JSON.stringify(['surface', 'line', 'lineE', 'wall', 'symbol'].map((k) => pu[qa][k]))
@@ -26,11 +29,9 @@ function dragUndoRedo ({ tool: [mode, submode, style], drags, qa = 'pu_a', betwe
     const points = cells.map((c) => at(c, type))
     event('down_left', points[0])
     for (const num of points.slice(1)) event('move', num)
-    if (between) pu[between[0]](...between.slice(1))
     event('up', points.at(-1))
     states.push(board())
   }
-  const drawn = states.map((s) => s)
   const undone = []
   while (pu[qa].command_undo.__a.length) {
     pu.undo()
@@ -42,7 +43,7 @@ function dragUndoRedo ({ tool: [mode, submode, style], drags, qa = 'pu_a', betwe
     redone.push(board())
   }
   const replay = pu.pu_a.command_replay.__a.map((a) => a[4])
-  return { drawn, undone, redone, replay }
+  return { drawn: states, undone, redone, replay }
 }
 
 const row = (y) => ({ cells: [[2, y], [3, y], [4, y]] })
@@ -53,17 +54,18 @@ const TOOLS = [
   ['Line', ['line', '1', 3], row],
   ['Edge line', ['lineE', '1', 2], corners],
   ['Wall', ['wall', '', 3], row],
-  ['Star', ['combi', 'star', ''], row],
-  ['Mines', ['combi', 'mines', ''], row],
+  // A left drag of these two places one mark, so only the right button makes a drag of several edits.
+  ['Star', ['combi', 'star', ''], row, 2],
+  ['Mines', ['combi', 'mines', ''], row, 2],
   ['Loop (cross)', ['combi', 'linex', 3], row],
   ['Black and white', ['combi', 'blwh', ''], row]
 ]
 
 for (const qa of ['pu_a', 'pu_q']) {
   describe(`a drag on ${qa}`, () => {
-    for (const [name, tool, path] of TOOLS) {
+    for (const [name, tool, path, button] of TOOLS) {
       it(`${name}: two drags take two undos and two redos`, () => {
-        const got = inEngine(loadEngine(), dragUndoRedo, { tool, qa, drags: [path(2), path(5)] })
+        const got = inEngine(loadEngine(), dragUndoRedo, { tool, qa, button, drags: [path(2), path(5)] })
         const [empty, one, two] = got.drawn
         assert.notEqual(one, empty)
         assert.notEqual(two, one)
@@ -101,7 +103,6 @@ function dragAcross (change) {
   event('down_left', 2)
   event('move', 3)
   event('move', 4)
-  if (change === 'tool') pu.mode.pu_a.line = ['1', 2]
   if (change === 'submode') pu.mode.pu_a.line = ['2', 3]
   if (change === 'resize') pu.resize_board('b', 1)
   for (const x of [4, 5, 6]) event('move', x)
@@ -115,11 +116,61 @@ function dragAcross (change) {
 }
 
 describe('a change in the middle of a drag', () => {
-  for (const [change, what, left] of [['none', 'none leaves one step', [0]], ['submode', 'a tool switched ends the step', [2, 0]], ['resize', 'a grid resized ends the step', [2, 0]]]) {
+  for (const [change, what, left] of [['none', 'none leaves one step', [0]], ['submode', 'a submode switched ends the step', [2, 0]], ['resize', 'a grid resized ends the step', [2, 0]]]) {
     it(what, () => {
       assert.deepEqual(inEngine(loadEngine(), dragAcross, change), left)
     })
   }
+})
+
+// Runs in the engine: a Line drag with something done while the button is down, then every undo on the Solution layer.
+function undoAfter (during) {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('line')
+  pu.mode.pu_a.line = ['1', 3]
+  const event = (mouse, x) => {
+    const num = pu.conflicts.xy_to_index(x, 2)
+    pu.mouse_mode = mouse
+    pu.mouseevent(pu.point[num].x, pu.point[num].y, num)
+  }
+  event('down_left', 2)
+  event('move', 3)
+  event('move', 4)
+  if (during === 'key') {
+    pu.mode.pu_a.edit_mode = 'number'
+    pu.mode.pu_a.number = ['1', 1]
+    pu.selection = [pu.conflicts.xy_to_index(6, 6)]
+    pu.key_number('5')
+    pu.selection = []
+    pu.mode.pu_a.edit_mode = 'line'
+  }
+  if (during === 'layer') {
+    pu.mode.qa = 'pu_q'
+    // The same tool as on the Solution layer, so only the layer differs.
+    pu.mode.pu_q.edit_mode = 'line'
+    pu.mode.pu_q.line = ['1', 3]
+    event('move', 4)
+    pu.mode.qa = 'pu_a'
+  }
+  event('move', 5)
+  event('up', 5)
+  const left = []
+  while (pu.pu_a.command_undo.__a.length) {
+    pu.undo()
+    left.push([Object.keys(pu.pu_a.line).length, Object.keys(pu.pu_a.number).length])
+  }
+  return left
+}
+
+describe('something else in the middle of a drag', () => {
+  it('a key typed is a step of its own', () => {
+    // The line after the key, then the key, then the two lines before it, which the drag's group holds.
+    assert.deepEqual(inEngine(loadEngine(), undoAfter, 'key'), [[2, 1], [2, 0], [0, 0]])
+  })
+
+  it('a layer switched ends the step', () => {
+    assert.deepEqual(inEngine(loadEngine(), undoAfter, 'layer'), [[2, 0], [0, 0]])
+  })
 })
 
 describe('a click with no drag', () => {
@@ -141,6 +192,31 @@ function undoSavedBefore () {
   pu.undo()
   return Object.keys(pu.pu_a.line)
 }
+
+// Runs in the engine: whether the entry a save could already hold is left as it was once the drag's second entry groups it.
+function firstEntryOfADrag () {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('line')
+  pu.mode.pu_a.line = ['1', 3]
+  const event = (mouse, x) => {
+    const num = pu.conflicts.xy_to_index(x, 2)
+    pu.mouse_mode = mouse
+    pu.mouseevent(pu.point[num].x, pu.point[num].y, num)
+  }
+  event('down_left', 2)
+  event('move', 3)
+  const saved = pu.pu_a.command_undo.__a[0]
+  const group = saved[4]
+  event('move', 4)
+  const now = pu.pu_a.command_undo.__a[0]
+  return { unchanged: saved[4] === group, replaced: now !== saved, grouped: now[4] === pu.pu_a.command_undo.__a[1][4] }
+}
+
+describe('a history entry a save may hold', () => {
+  it('is replaced, not changed, when its drag takes a second entry, since a save tells a changed entry by identity', () => {
+    assert.deepEqual(inEngine(loadEngine(), firstEntryOfADrag), { unchanged: true, replaced: true, grouped: true })
+  })
+})
 
 describe('history saved before drags were one step', () => {
   it('still undoes as it did', () => {

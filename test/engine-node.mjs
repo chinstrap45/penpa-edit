@@ -60,14 +60,14 @@ const PAGE = `
 // The settings the engine reads, by the names `settings.js` hands them under: a new one must get a value above.
 const HANDED = [...source('settings.js').match(/const ENGINE_SETTINGS = Object\.freeze\(\{([^}]*)\}/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
 
-// `settings.js`'s centre-mark sizes, which the engine reads as globals.
-const CENTRE_SIZES = source('settings.js').match(/^const SUDOKU_CENTRE_\w+ = \d+$/gm).join('\n')
+// `settings.js`'s centre-mark sizes and star-dot choices, which the engine reads as globals.
+const SETTING_CONSTANTS = source('settings.js').match(/^const (?:SUDOKU_CENTRE|STAR_DOTS)_\w+ = \d+$/gm).join('\n')
 
 // A fresh engine context.
 export function loadEngine () {
   const context = vm.createContext({ console, TextEncoder, TextDecoder, btoa, atob, structuredClone })
   vm.runInContext(PAGE, context)
-  vm.runInContext(CENTRE_SIZES, context)
+  vm.runInContext(SETTING_CONSTANTS, context)
   for (const file of SCRIPTS) script(file).runInContext(context)
   vm.runInContext(`(${setUpHost})(); var errorMsg = (text) => { throw new Error(text) }`, context)
   const unset = HANDED.filter((name) => vm.runInContext(`UserSettings.${name}`, context) === undefined)

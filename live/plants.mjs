@@ -149,7 +149,7 @@ export const PLANTS = [
     id: 'multicolor-digit-paints-nothing',
     bug: 'a digit in Multicolor adds its colour to no cell',
     file: 'class_p.js',
-    handler: 'key_number',
+    handler: 'keyMulticolor',
     find: 'if (!remove)',
     replace: 'if (remove)'
   },
@@ -157,7 +157,7 @@ export const PLANTS = [
     id: 'number-nine-takes-no-second-digit',
     bug: 'a digit typed after a 9 in Number replaces it instead of making a two-digit number',
     file: 'class_p.js',
-    handler: 'key_number',
+    handler: 'keyNumber',
     find: 'if (con >= 1 && con <= 9 && this[this.mode.qa].number[k][2] != \'7\') {',
     replace: 'if (con >= 1 && con <= 8 && this[this.mode.qa].number[k][2] != "7") {'
   },
@@ -303,8 +303,8 @@ export const PLANTS = [
     bug: 'an undo is left out of the live replay',
     file: 'class_p.js',
     handler: 'stepEntry',
-    find: 'stacks.command_replay.push(done)',
-    replace: 'if (!undoing) stacks.command_replay.push(done)'
+    find: 'stacks.command_replay.push(entry)',
+    replace: 'if (!undoing) stacks.command_replay.push(entry)'
   },
   {
     id: 'redo-restores-nothing',
@@ -359,8 +359,8 @@ export const PLANTS = [
     bug: 'a redo is left out of the live replay',
     file: 'class_p.js',
     handler: 'stepEntry',
-    find: 'stacks.command_replay.push(done)',
-    replace: 'if (undoing) stacks.command_replay.push(done)'
+    find: 'stacks.command_replay.push(entry)',
+    replace: 'if (undoing) stacks.command_replay.push(entry)'
   },
   {
     id: 'record-keeps-no-history',

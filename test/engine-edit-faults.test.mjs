@@ -69,6 +69,20 @@ describe('the answer check on Multicolor cells', () => {
     assert.equal(solved, 1)
   })
 
+  it('puts the colours a save holds in order for a check of several answers too', () => {
+    const solved = run(() => {
+      const k = cell(2, 2)
+      pu.answer_check.add('sol_or_surface_exact')
+      pu.pu_a.surface[k] = [1, 3]
+      const answer = pu.make_solution()
+      pu.solution = answer
+      pu.pu_a.surface[k] = [3, 1]
+      pu.check_solution()
+      return { several: pu.multisolution, solved: pu.sol_flag }
+    })
+    assert.deepEqual(solved, { several: true, solved: 1 })
+  })
+
   it('leaves a board unsolved when the answer it holds is not text', () => {
     const solved = run(() => {
       pu.solution = [[]]
@@ -187,6 +201,37 @@ describe('the Move tool', () => {
     assert.deepEqual(steps, [atTo, atFrom, atTo])
   })
 
+  it('clears a colour left at the cell an uncoloured item moves to', () => {
+    const colour = run(() => {
+      const [from, to] = [cell(2, 2), cell(4, 2)]
+      pu.pu_q.symbol[from] = [1, 'circle_M', 2]
+      pu.pu_q_col.symbol[to] = '#ff0000'
+      drag('pu_q', from, to)
+      return pu.pu_q_col.symbol[to] ?? null
+    })
+    assert.equal(colour, null)
+  })
+
+  it('replays an undone move as the item going back', () => {
+    const { board, replayed, start } = run(() => {
+      const [from, to] = [cell(2, 2), cell(4, 2)]
+      pu.pu_a.number[from] = ['5', 2, '1']
+      drag('pu_a', from, to)
+      pu.undo()
+      const board = Object.keys(pu.pu_a.number).map(Number)
+      // The board as the replay starts it, then every replay entry played as Replay plays it.
+      const entries = pu.pu_a.command_replay.__a.map((a, i) => [a, pu.pu_a_col.command_replay.__a[i]])
+      pu.pu_a.number = { [from]: ['5', 2, '1'] }
+      for (const [entry, colour] of entries) {
+        pu.pu_a.command_redo.push(entry)
+        pu.pu_a_col.command_redo.push(colour)
+        pu.redo(true)
+      }
+      return { board, replayed: Object.keys(pu.pu_a.number).map(Number), start: from }
+    })
+    assert.deepEqual([board, replayed], [[start], [start]])
+  })
+
   for (const end of ['up', 'out']) {
     it(`writes a replay entry that moves the digit again (${end})`, () => {
       const { start, target, replayed } = run((end) => {
@@ -228,6 +273,28 @@ describe('cut and paste of a coloured cell', () => {
     pu.undo()
     return { cut, pasted, pasteUndone, cutUndone: at(from) }
   }
+
+  it('takes a shape\'s colour along', () => {
+    const got = run(() => {
+      const [from, to] = [cell(2, 2), cell(4, 2)]
+      pu.pu_q.symbol[from] = [1, 'circle_M', 2]
+      pu.pu_q_col.symbol[from] = '#ff0000'
+      pu.mode.qa = 'pu_q'
+      const store = {}
+      const event = { target: { id: '', tagName: 'CANVAS' }, clipboardData: { setData: (t, v) => { store[t] = v }, getData: (t) => store[t] || '' }, preventDefault () {} }
+      const at = (k) => pu.pu_q_col.symbol[k] ?? null
+      pu.selection = [from]
+      pu.cut_handler(event)
+      const cut = at(from)
+      pu.selection = [to]
+      pu.paste_handler(event)
+      const pasted = at(to)
+      pu.undo()
+      pu.undo()
+      return { cut, pasted, cutUndone: at(from) }
+    })
+    assert.deepEqual(got, { cut: null, pasted: '#ff0000', cutUndone: '#ff0000' })
+  })
 
   for (const [name, colour] of [['red', '#ff0000'], ['uncoloured', null]]) {
     it(`takes a ${name} cell's colour along`, () => {

@@ -1126,7 +1126,7 @@ class Puzzle {
       }
 
       // Translate point array features
-      for (const feature of ['thermo', 'nobulbthermo', 'arrows', 'direction', 'squareframe', 'killercages', 'polygon']) {
+      for (const feature of LIST_FEATURES) {
         if (this[i][feature]) {
           const temp = this[i][feature]
           this[i][feature] = new Array(temp.length)
@@ -2281,8 +2281,7 @@ class Puzzle {
           }
         }
       }
-      stacks[to].push([arr, num, a[2], store, ...tail])
-      if (a_col) stacks_col[to].push([a_col[0], a_col[1], a_col[2], col, ...tail.slice(0, 1)])
+      push(a[2], a_col && a_col[2])
     } else {
       const value = this[store][arr][num]
       const value_col = value && a_col ? this[col][a_col[0]][a_col[1]] : null
@@ -2313,11 +2312,21 @@ class Puzzle {
     }
 
     if (answer && !replay) {
-      done[5] = this.replayTimestamp()
-      stacks.command_replay.push(done)
-      if (a_col) {
-        done_col[5] = done[5]
-        stacks_col.command_replay.push(done_col)
+      const at = this.replayTimestamp()
+      // caneff: a replay plays a move forward, so an undone move is written as moves back to where each item started (#1062)
+      const played = arr === 'move' && undoing
+        ? Object.keys(num).filter((i) => num[i] != a[2]).map((i) => {
+          const back = [{ [i]: a[2] }, num[i]]
+          return [[arr, ...back, ...done.slice(3)], done_col && [done_col[0], ...back, ...done_col.slice(3)]]
+        })
+        : [[done, done_col]]
+      for (const [entry, entry_col] of played) {
+        entry[5] = at
+        stacks.command_replay.push(entry)
+        if (entry_col) {
+          entry_col[5] = at
+          stacks_col.command_replay.push(entry_col)
+        }
       }
     }
   }
@@ -2389,19 +2398,25 @@ class Puzzle {
         push(num, null, null, store)
       }
     }
-    if (this.pressed) this.joinPress(stacks.command_undo.__a.at(-1), stacks_col.command_undo.__a.at(-1))
+    if (this.pressed) this.joinPress(stacks.command_undo, stacks_col.command_undo)
     stacks.command_redo = new Stack()
     stacks_col.command_redo = new Stack()
   }
 
   // caneff: the undo entries of one press, drag and release share a group, so they are one undo step (#1067). A press's only
   // entry is left as it was, and the replay entries keep their own groups, so a replay shows a drag cell by cell.
-  joinPress (...entry) {
+  joinPress (...stacks) {
     const press = this.pressed
-    press.entries.push(entry)
+    press.entries.push(stacks.map((stack) => ({ stack, entry: stack.__a.at(-1) })))
     if (press.entries.length === 1) return
     press.group ??= ++this.undoredo_counter // here, not at a hover: replay entries carry the counter's ids
-    for (const a of press.entries.flat()) a[4] = press.group
+    for (const held of press.entries.flat()) {
+      if (held.entry[4] === press.group) continue
+      // caneff: a new entry, never a change in place, since a save tells a changed entry by identity (#978)
+      const at = held.stack.__a.lastIndexOf(held.entry)
+      held.entry = Object.assign([...held.entry], { 4: press.group })
+      if (at !== -1) held.stack.__a[at] = held.entry
+    }
   }
 
   record_replay (arr, num, groupcounter = 0) {
@@ -2598,7 +2613,7 @@ class Puzzle {
           if (edges.length > 0) { data[prop] = edges }
         } else if (puzzle[prop][k] !== undefined) {
           data[prop] = puzzle[prop][k]
-          if (prop === 'surface') { data.surface_color = puzzle_col.surface[k] } // caneff: a shading keeps its colour (#1065)
+          if (prop === 'surface' || prop === 'symbol') { data[`${prop}_color`] = puzzle_col[prop][k] } // caneff: a shading and a shape keep their colour (#1065)
         }
       }
 
@@ -2643,7 +2658,7 @@ class Puzzle {
     // Delete all copied attributes
     for (const k of this.selection) {
       for (const prop of COPY_PROPS) {
-        if (puzzle[prop][k] !== undefined) { this.remove_value(prop, k, prop === 'surface') } // caneff: #1065
+        if (puzzle[prop][k] !== undefined) { this.remove_value(prop, k, prop === 'surface' || prop === 'symbol') } // caneff: the colour is cut with its item (#1065)
       }
 
       // Delete lines from this cell
@@ -2758,8 +2773,8 @@ class Puzzle {
 
             this.set_value(prop, key, edge_data, color)
           }
-        } else if (prop === 'surface') {
-          this.set_value(prop, k, data[prop], data.surface_color ?? null) // caneff: the pasted shading's colour, not the cell's (#1065)
+        } else if (prop === 'surface' || prop === 'symbol') {
+          this.set_value(prop, k, data[prop], data[`${prop}_color`] ?? null) // caneff: the pasted item's colour, not the cell's (#1065)
         } else { this.set_value(prop, k, data[prop]) }
       }
 
@@ -2931,17 +2946,10 @@ class Puzzle {
         }
         case '7': // Candidates
           if (str_num_no0.indexOf(key) != -1) {
-            const prop = 'number'
-            this.editEntry(prop, k, this.undoredo_counter, () => {
-              if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === '7') {
-                con = this[this.mode.qa].number[k][0]
-              } else {
-                con = ''
-              }
-              number = this.onofftext(9, key, con)
-              const value = [number, submode[1], submode[0], ...orientation]
-              this[this.mode.qa][prop][k] = value
-            })
+            const held = this[this.mode.qa].number[k]
+            con = held && held[2] === '7' ? held[0] : ''
+            number = this.onofftext(9, key, con)
+            this.set_value('number', k, [number, submode[1], submode[0], ...orientation])
           }
           break
         case '11': // Killer Sum
@@ -3040,17 +3048,13 @@ class Puzzle {
 
                 for (var j = 0; j < 4; j++) {
                   if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                    this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => {
-                      delete this[this.mode.qa].numberS[corner_cursor + j]
-                    })
+                    this.remove_value('numberS', corner_cursor + j)
                   }
                 }
 
                 for (var j = 0; j < 4; j++) {
                   if (this[this.mode.qa].numberS[side_cursor + j]) {
-                    this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => {
-                      delete this[this.mode.qa].numberS[side_cursor + j]
-                    })
+                    this.remove_value('numberS', side_cursor + j)
                   }
                 }
               }
@@ -3316,9 +3320,7 @@ class Puzzle {
         }
         for (var k of cells) {
           if (submode === '3' || submode === '9') {
-            this.editEntry('numberS', k, this.undoredo_counter, () => {
-              delete this[this.mode.qa].numberS[k]
-            })
+            this.remove_value('numberS', k)
           } else {
             // Remove the corner and side numbers
             var corner_cursor = 4 * (k + this.nx0 * this.ny0)
@@ -3326,22 +3328,16 @@ class Puzzle {
 
             for (var j = 0; j < 4; j++) {
               if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => { // caneff: one undo step with the digit (#1010)
-                  delete this[this.mode.qa].numberS[corner_cursor + j]
-                })
+                this.remove_value('numberS', corner_cursor + j) // caneff: one undo step with the digit (#1010)
               }
             }
 
             for (var j = 0; j < 4; j++) {
               if (this[this.mode.qa].numberS[side_cursor + j]) {
-                this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => { // caneff: one undo step with the digit (#1010)
-                  delete this[this.mode.qa].numberS[side_cursor + j]
-                })
+                this.remove_value('numberS', side_cursor + j) // caneff: one undo step with the digit (#1010)
               }
             }
-            this.editEntry('number', k, this.undoredo_counter, () => {
-              delete this[this.mode.qa].number[k]
-            })
+            this.remove_value('number', k)
           }
         }
       }
@@ -3364,9 +3360,7 @@ class Puzzle {
           if (!ctrl_key && !shift_key) {
             for (var k of this.selection) {
               if (this[this.mode.qa].number[k]) {
-                this.editEntry('number', k, this.undoredo_counter, () => {
-                  delete this[this.mode.qa].number[k]
-                })
+                this.remove_value('number', k)
               }
 
               var corner_cursor = 4 * (k + this.nx0 * this.ny0)
@@ -3374,17 +3368,13 @@ class Puzzle {
 
               for (var j = 0; j < 4; j++) {
                 if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                  this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => {
-                    delete this[this.mode.qa].numberS[corner_cursor + j]
-                  })
+                  this.remove_value('numberS', corner_cursor + j)
                 }
               }
 
               for (var j = 0; j < 4; j++) {
                 if (this[this.mode.qa].numberS[side_cursor + j]) {
-                  this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => {
-                    delete this[this.mode.qa].numberS[side_cursor + j]
-                  })
+                  this.remove_value('numberS', side_cursor + j)
                 }
               }
             }
@@ -3392,9 +3382,7 @@ class Puzzle {
             if (this.selection.length > 0) {
               for (var k of this.selection) {
                 if (this[this.mode.qa].number[k] && (this[this.mode.qa].number[k][2] === '5' || this[this.mode.qa].number[k][2] === '6')) {
-                  this.editEntry('number', k, this.undoredo_counter, () => {
-                    delete this[this.mode.qa].number[k]
-                  })
+                  this.remove_value('number', k)
                 }
               }
             }
@@ -3406,17 +3394,13 @@ class Puzzle {
 
                 for (var j = 0; j < 4; j++) {
                   if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                    this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => {
-                      delete this[this.mode.qa].numberS[corner_cursor + j]
-                    })
+                    this.remove_value('numberS', corner_cursor + j)
                   }
                 }
 
                 for (var j = 0; j < 4; j++) {
                   if (this[this.mode.qa].numberS[side_cursor + j]) {
-                    this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => {
-                      delete this[this.mode.qa].numberS[side_cursor + j]
-                    })
+                    this.remove_value('numberS', side_cursor + j)
                   }
                 }
               }
@@ -3428,9 +3412,7 @@ class Puzzle {
           if (this.selection.length > 0) {
             for (var k of this.selection) {
               if (this[this.mode.qa].number[k] && this[this.mode.qa].number[k][2] === '1') {
-                this.editEntry('number', k, this.undoredo_counter, () => {
-                  delete this[this.mode.qa].number[k]
-                })
+                this.remove_value('number', k)
               }
             }
           }
@@ -3438,9 +3420,7 @@ class Puzzle {
           if (this.selection.length > 0) {
             for (var k of this.selection) {
               if (this[this.mode.qa].number[k] && (this[this.mode.qa].number[k][2] === '5' || this[this.mode.qa].number[k][2] === '6')) {
-                this.editEntry('number', k, this.undoredo_counter, () => {
-                  delete this[this.mode.qa].number[k]
-                })
+                this.remove_value('number', k)
               }
             }
           }
@@ -3452,17 +3432,13 @@ class Puzzle {
 
               for (var j = 0; j < 4; j++) {
                 if (this[this.mode.qa].numberS[corner_cursor + j]) {
-                  this.editEntry('numberS', corner_cursor + j, this.undoredo_counter, () => {
-                    delete this[this.mode.qa].numberS[corner_cursor + j]
-                  })
+                  this.remove_value('numberS', corner_cursor + j)
                 }
               }
 
               for (var j = 0; j < 4; j++) {
                 if (this[this.mode.qa].numberS[side_cursor + j]) {
-                  this.editEntry('numberS', side_cursor + j, this.undoredo_counter, () => {
-                    delete this[this.mode.qa].numberS[side_cursor + j]
-                  })
+                  this.remove_value('numberS', side_cursor + j)
                 }
               }
             }
@@ -3628,11 +3604,11 @@ class Puzzle {
         this.mouse_click_last = 2
       }
 
-      // Make sure to start a new undo step for places that use set_value()/remove_value()
-      // caneff: one press, drag and release is one undo step (#1067). A tool switched or a grid resized mid-drag starts another.
-      const pressed = this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right'
+      // caneff: one press, drag and release is one undo step (#1067). Its id is the counter set_value() and remove_value() group
+      // by. A tool switched or a grid resized mid-drag starts another step.
+      const isPress = this.mouse_mode === 'down_left' || this.mouse_mode === 'down_right'
       const tool = [this.mode.qa, edit_mode, submode, this.point.length].join()
-      if (pressed) this.press = { tool, group: ++this.undoredo_counter, entries: [] }
+      if (isPress) this.press = { tool, group: ++this.undoredo_counter, entries: [] }
       else if (this.press && this.press.tool !== tool) this.press = { tool, entries: [] }
 
       // Deal with starting a rectangular selection
@@ -4057,24 +4033,9 @@ class Puzzle {
 
   re_lineX (num) {
     if (this[this.mode.qa].line[num] && this[this.mode.qa].line[num] === 98) { // Cross mark (x)
-      this.editEntry('line', num, 0, () => {
-        delete this[this.mode.qa].line[num]
-        if (this.custom_colors_on) {
-          delete this[this.mode.qa + '_col'].line[num]
-        }
-      })
+      this.editEntry('line', num, 0, () => this.eraseLine('line', num))
     } else {
-      this.editEntry('line', num, 0, () => {
-        this[this.mode.qa].line[num] = 98
-        if (this.custom_colors_on) {
-          const cc = this.get_customcolor()
-          if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
-            delete this[this.mode.qa + '_col'].line[num]
-          } else {
-            this[this.mode.qa + '_col'].line[num] = cc
-          }
-        }
-      })
+      this.editEntry('line', num, 0, () => this.drawLine('line', num, 98))
     }
     this.redraw()
   }
@@ -4193,24 +4154,9 @@ class Puzzle {
 
   re_lineEX (num) {
     if (this[this.mode.qa].lineE[num] && this[this.mode.qa].lineE[num] === 98) { // ×印
-      this.editEntry('lineE', num, 0, () => {
-        delete this[this.mode.qa].lineE[num]
-        if (this.custom_colors_on) {
-          delete this[this.mode.qa + '_col'].lineE[num]
-        }
-      })
+      this.editEntry('lineE', num, 0, () => this.eraseLine('lineE', num))
     } else {
-      this.editEntry('lineE', num, 0, () => {
-        this[this.mode.qa].lineE[num] = 98
-        if (this.custom_colors_on) {
-          const cc = this.get_customcolor()
-          if (!cc || tinycolor.equals(cc, CustomColor.default_line_style_color(98))) {
-            delete this[this.mode.qa + '_col'].lineE[num]
-          } else {
-            this[this.mode.qa + '_col'].lineE[num] = cc
-          }
-        }
-      })
+      this.editEntry('lineE', num, 0, () => this.drawLine('lineE', num, 98))
     }
     this.redraw()
   }
@@ -6976,53 +6922,11 @@ class Puzzle {
   }
 
   re_combi_mines_downright (num) {
-    switch (this.point[num].type) {
-      case 0:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [0, 'star', 2]
-          })
-          this.drawing_mode = 1
-        } else {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
-          this.drawing_mode = 2
-        }
-        this.redraw()
-        break
-      case 1:
-      case 2:
-      case 3:
-      case 4:
-        if (!this[this.mode.qa].symbol[num]) {
-          this.editEntry('symbol', num, 0, () => {
-            this[this.mode.qa].symbol[num] = [12, 'circle_SS', 2]
-          })
-        } else {
-          this.editEntry('symbol', num, 0, () => {
-            delete this[this.mode.qa].symbol[num]
-          })
-        }
-        this.redraw()
-        break
-    }
+    this.re_combi_star_downright(num) // caneff: Mines draws as Star does
   }
 
   re_combi_mines_move (num) {
-    if (this.point[num].type === 0) {
-      if (this.drawing_mode === 1 &&
-                (!this[this.mode.qa].symbol[num] || this[this.mode.qa].symbol[num][0] != 0)) {
-        this.editEntry('symbol', num, 0, () => {
-          this[this.mode.qa].symbol[num] = [0, 'star', 2]
-        })
-      } else if (this.drawing_mode === 2 && this[this.mode.qa].symbol[num]) {
-        this.editEntry('symbol', num, 0, () => {
-          delete this[this.mode.qa].symbol[num]
-        })
-      }
-      this.redraw()
-    }
+    this.re_combi_star_move(num) // caneff: Mines draws as Star does
   }
 
   re_combi_tents (num) {
@@ -8140,7 +8044,7 @@ class Puzzle {
         var text = JSON.stringify(this.make_solution())
         const conflict = this.check_conflict(text)
         if (!conflict) {
-          const solved = sortSolutionColours(text) === sortSolutionColours(this.solution) // caneff: #1065
+          const solved = sortSolutionColours(text) === sortSolutionColours(this.solution) // caneff: a cell's colours match in any order (#1065)
           if (solved && this.sol_flag === 0) {
             sw_timer.pause()
             newly_solved = true
@@ -8158,7 +8062,7 @@ class Puzzle {
     } else {
       var text = this.make_solution()
       for (let i = 0; i < this.solution.length; i++) {
-        const author_sol = sortSolutionColours(JSON.stringify(this.solution[i])) // caneff: #1065
+        const author_sol = sortSolutionColours(JSON.stringify(this.solution[i])) // caneff: a cell's colours match in any order (#1065)
         // caneff: an empty author category equals the solver's empty grid, so it would count as solved
         if (author_sol && this.solution[i].length > 0) {
           for (let j = 0; j < text.length; j++) {

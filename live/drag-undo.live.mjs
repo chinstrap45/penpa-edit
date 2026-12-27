@@ -19,16 +19,32 @@ const TOOLS = [
   { name: 'Diagonal line', mode: 'line', submode: '2' },
   { name: 'Edge line', mode: 'lineE', submode: '1', along: 'corner' },
   { name: 'Wall', mode: 'wall', along: 'edge' },
-  { name: 'Star', mode: 'combi', submode: 'star' },
-  { name: 'Mines', mode: 'combi', submode: 'mines' },
+  // A left drag of Star, Mines and Double mines places one mark, so only the right button makes a drag of several edits.
+  { name: 'Star', mode: 'combi', submode: 'star', button: 'right' },
+  { name: 'Mines', mode: 'combi', submode: 'mines', button: 'right' },
   { name: 'Black and white', mode: 'combi', submode: 'blwh' },
   { name: 'Black and dot', mode: 'combi', submode: 'blpo' },
   { name: 'Loop and cross', mode: 'combi', submode: 'linex' },
   { name: 'Loop and marks', mode: 'combi', submode: 'lineox' },
-  { name: 'Line and arrows', mode: 'combi', submode: 'linedir' }
+  { name: 'Line and arrows', mode: 'combi', submode: 'linedir' },
+  { name: 'Line Middle', mode: 'line', submode: '5' },
+  { name: 'Free line', mode: 'line', submode: '3' },
+  { name: 'Free edge line', mode: 'lineE', submode: '3', along: 'corner' },
+  { name: 'Cage', mode: 'cage', submode: '1' },
+  { name: 'Thermometer', mode: 'special', submode: 'thermo' },
+  { name: 'Arrow', mode: 'special', submode: 'arrows' },
+  { name: 'Edge and cross', mode: 'combi', submode: 'edgex', along: 'corner' },
+  { name: 'Edge and marks', mode: 'combi', submode: 'edgexoi', along: 'corner' },
+  { name: 'Tents', mode: 'combi', submode: 'tents' },
+  { name: 'Hashi', mode: 'combi', submode: 'hashi' },
+  { name: 'Yajilin', mode: 'combi', submode: 'yajilin' },
+  { name: 'Akari', mode: 'combi', submode: 'akari' },
+  { name: 'Magnets', mode: 'combi', submode: 'magnets' },
+  { name: 'Battleship', mode: 'combi', submode: 'battleship' },
+  { name: 'Double mines', mode: 'combi', submode: 'doublemines', button: 'right' }
 ]
 
-const LAYERS = ['surface', 'line', 'lineE', 'wall', 'symbol']
+const LAYERS = ['surface', 'line', 'lineE', 'wall', 'symbol', 'number', 'cage', 'freeline', 'freelineE', 'thermo', 'arrows']
 const board = async (page) => {
   const { pu_a: answer } = await page.evaluate(readEngineState)
   return JSON.stringify(LAYERS.map((layer) => answer[layer]))
@@ -37,16 +53,16 @@ const board = async (page) => {
 // Where a drag goes through a cell, in cells from its centre: Edge line draws along corners and Wall across left edges.
 const OFFSET = { corner: { x: -0.5, y: -0.5 }, edge: { x: -0.5, y: 0 } }
 
-async function drag (page, cells, along) {
+async function drag (page, cells, along, button = 'left') {
   const centres = []
   for (const cell of cells) centres.push(await cellPixel(page, cell))
   const pitch = centres[1].x - centres[0].x
   const { x: dx, y: dy } = OFFSET[along] ?? { x: 0, y: 0 }
   const pixels = centres.map(({ x, y }) => ({ x: x + dx * pitch, y: y + dy * pitch }))
   await page.mouse.move(pixels[0].x, pixels[0].y)
-  await page.mouse.down()
+  await page.mouse.down({ button })
   for (const { x, y } of pixels.slice(1)) await page.mouse.move(x, y, { steps: 4 })
-  await page.mouse.up()
+  await page.mouse.up({ button })
 }
 
 describe('one undo takes back a whole drag', () => {
@@ -56,13 +72,13 @@ describe('one undo takes back a whole drag', () => {
   })
   after(() => context.close())
 
-  for (const { name, mode, submode, along } of TOOLS) {
+  for (const { name, mode, submode, along, button } of TOOLS) {
     it(`with ${name}: two drags take two undos, and two redos bring them back`, async () => {
       await setTool(page, submode ? { mode, submode } : { mode })
       const empty = await board(page)
-      await drag(page, FIRST, along)
+      await drag(page, FIRST, along, button)
       const one = await board(page)
-      await drag(page, SECOND, along)
+      await drag(page, SECOND, along, button)
       const two = await board(page)
       assert.notEqual(one, empty)
       assert.notEqual(two, one)
