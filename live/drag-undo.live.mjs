@@ -2,10 +2,11 @@
 // by dragging (#1067).
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
+import { readEngineState } from './canonical-state.mjs'
 import { newBoardSolveLink, openSolvePage, setTool, useBrowser } from './page.mjs'
-import { cellPixel, pointPixel } from './replay.mjs'
+import { cellPixel } from './replay.mjs'
 
-/* global pu, engine */
+/* global engine */
 
 const browser = useBrowser()
 
@@ -27,19 +28,21 @@ const TOOLS = [
   { name: 'Line and arrows', mode: 'combi', submode: 'linedir' }
 ]
 
-const board = (page) => page.evaluate(() => JSON.stringify(['surface', 'line', 'lineE', 'wall', 'symbol'].map((layer) => pu.pu_a[layer])))
-
-// The point a drag goes through in cell `index`: its centre, its first corner, or its top edge, which Wall draws along.
-const pointInPage = ({ index, along }) => {
-  const cell = pu.centerlist[index]
-  return along === 'corner' ? pu.point[cell].surround[0] : pu.point[cell].neighbor.find((edge) => pu.point[edge].type === 3)
+const LAYERS = ['surface', 'line', 'lineE', 'wall', 'symbol']
+const board = async (page) => {
+  const { pu_a: answer } = await page.evaluate(readEngineState)
+  return JSON.stringify(LAYERS.map((layer) => answer[layer]))
 }
 
+// Where a drag goes through a cell, in cells from its centre: Edge line draws along corners and Wall across left edges.
+const OFFSET = { corner: { x: -0.5, y: -0.5 }, edge: { x: -0.5, y: 0 } }
+
 async function drag (page, cells, along) {
-  const pixels = []
-  for (const cell of cells) {
-    pixels.push(along ? await pointPixel(page, await page.evaluate(pointInPage, { index: cell, along })) : await cellPixel(page, cell))
-  }
+  const centres = []
+  for (const cell of cells) centres.push(await cellPixel(page, cell))
+  const pitch = centres[1].x - centres[0].x
+  const { x: dx, y: dy } = OFFSET[along] ?? { x: 0, y: 0 }
+  const pixels = centres.map(({ x, y }) => ({ x: x + dx * pitch, y: y + dy * pitch }))
   await page.mouse.move(pixels[0].x, pixels[0].y)
   await page.mouse.down()
   for (const { x, y } of pixels.slice(1)) await page.mouse.move(x, y, { steps: 4 })
