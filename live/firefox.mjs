@@ -23,7 +23,7 @@ export const LEFT_OUT = {
   'live/fuzz.live.mjs': ENGINE_PAGE_ONLY,
   'live/handed-settings.live.mjs': ENGINE_PAGE_ONLY,
   'live/header-text.live.mjs': ENGINE_PAGE_ONLY,
-  'live/linedir-drag-index.live.mjs': CHROMIUM_TOOLS,
+  'live/linedir-drag-engine.live.mjs': CHROMIUM_TOOLS,
   'live/link-script.live.mjs': ENGINE_PAGE_ONLY,
   'live/link-write.live.mjs': ENGINE_PAGE_ONLY,
   'live/mode-values.live.mjs': ENGINE_PAGE_ONLY,

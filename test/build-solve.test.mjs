@@ -1,30 +1,36 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { EDITS, EDIT_EDITS, buildEdit, buildSolve } from '../live/build-solve.mjs'
+import { EDIT_EDITS, buildEdit, buildSolve } from '../live/build-solve.mjs'
 
 const read = (name) => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8')
+const template = readFileSync(new URL('../live/solve.template.html', import.meta.url), 'utf8')
 
 describe('the solve page build', () => {
   it('reproduces the committed solve.html byte for byte (run node live/build-solve.mjs after an edit)', () => {
-    assert.equal(buildSolve(read('index.html')), read('solve.html'))
+    assert.equal(buildSolve(template), read('solve.html'))
   })
 
-  it('reaches solve.html with a change made to index.html', () => {
-    const changed = read('index.html').replace('<title>', '<title>upstream change ')
-    assert.match(buildSolve(changed), /<title>upstream change /)
+  it('reaches solve.html with a change made to the template', () => {
+    assert.match(buildSolve(template.replace('<title>', '<title>changed ')), /<title>changed /)
   })
 
-  it('fails naming the edit when upstream moved its text, or when it occurs twice', () => {
-    const { name, find } = EDITS[0]
-    const eol = read('index.html').includes('\r\n') ? '\r\n' : '\n'
-    const text = find.replaceAll('\n', eol)
-    assert.throws(() => buildSolve(read('index.html').replace(text, '')), new RegExp(`"${name}" occurs 0 times`))
-    assert.throws(() => buildSolve(read('index.html') + text), new RegExp(`"${name}" occurs 2 times`))
+  it('puts each shared script inline at its mark', () => {
+    for (const file of ['js/dev_storage.js', 'js/solve_forward.js', 'js/settings_store.js']) {
+      const first = read(file).split(/\r?\n/).find((line) => line.trim() !== '')
+      assert.ok(buildSolve(template).includes(`        ${first}`), `${file} is inline`)
+    }
   })
 
-  it('keeps the line ending of index.html in what it adds', () => {
-    const lf = buildSolve(read('index.html').replaceAll('\r\n', '\n'))
+  it('fails naming the mark when the template lacks it, or holds it twice', () => {
+    const mark = '{{js/solve_forward.js}}'
+    const eol = template.includes('\r\n') ? '\r\n' : '\n'
+    assert.throws(() => buildSolve(template.replace(mark + eol, '')), /\{\{js\/solve_forward\.js\}\} occurs 0 times/)
+    assert.throws(() => buildSolve(template + mark + eol), /\{\{js\/solve_forward\.js\}\} occurs 2 times/)
+  })
+
+  it('keeps the line ending of the template in what it adds', () => {
+    const lf = buildSolve(template.replaceAll('\r\n', '\n'))
     assert.doesNotMatch(lf, /\r/)
     assert.equal(lf.replaceAll('\n', '\r\n'), read('solve.html'))
   })
@@ -32,18 +38,18 @@ describe('the solve page build', () => {
 
 describe('the Setter page build', () => {
   it('reproduces the committed edit.html byte for byte (run node live/build-solve.mjs after an edit)', () => {
-    assert.equal(buildEdit(read('index.html')), read('edit.html'))
+    assert.equal(buildEdit(template), read('edit.html'))
   })
 
-  it('reaches edit.html with a change made to index.html', () => {
-    const changed = read('index.html').replace('<meta name="keywords" content="', '<meta name="keywords" content="upstream change ')
-    assert.match(buildEdit(changed), /content="upstream change /)
+  it('reaches edit.html with a change made to the template', () => {
+    const changed = template.replace('<meta name="keywords" content="', '<meta name="keywords" content="changed ')
+    assert.match(buildEdit(changed), /content="changed /)
   })
 
   it('fails naming the edit and EDIT_EDITS when the solve page holds its text twice', () => {
     const { name, find } = EDIT_EDITS.at(-1)
-    const eol = read('index.html').includes('\r\n') ? '\r\n' : '\n'
-    const twice = read('index.html') + find.replaceAll('\n', eol)
+    const eol = template.includes('\r\n') ? '\r\n' : '\n'
+    const twice = template + find.replaceAll('\n', eol)
     assert.throws(() => buildEdit(twice), new RegExp(`"${name}" occurs 2 times in solve\\.html, not once: port the change into EDIT_EDITS `))
   })
 
@@ -58,7 +64,7 @@ describe('the Setter page build', () => {
   })
 })
 
-// What a link preview and a tab show: each built page names itself, not index.html's site root.
+// What a link preview and a tab show: each built page names itself, not the site root.
 describe('the address and title each built page names', () => {
   const FORK = 'https://chinstrap45.github.io/penpa-edit/'
   const head = (name) => {
@@ -98,31 +104,51 @@ describe('the address and title each built page names', () => {
   })
 })
 
-describe('the libraries and stylesheets left out of the built pages', () => {
-  const DROPPED = ['select2.full.js', 'encoding.js', 'canvas2svg.js', 'vanillaSelectBox.js', 'gif.js',
-    'font-awesome.min.css', 'light_theme.css', 'base-structure.css', 'vanillaSelectBox.css', 'spectrum.css', 'select2.css']
-  const named = (html) => DROPPED.filter((file) => html.includes(`/${file}"`))
+// The vendored files and stylesheets only Penpa+'s page loaded; spectrum.js stays, for its tinycolor.
+const DROPPED = ['js/libs/select2.full.js', 'js/libs/select2_LICENSE.md', 'js/libs/encoding.js', 'js/libs/canvas2svg.js',
+  'js/libs/vanillaSelectBox.js', 'js/libs/select_box_license.md', 'js/libs/gif.js', 'js/libs/gif.worker.js',
+  'css/font-awesome.min.css', 'css/light_theme.css', 'css/dark_theme.css', 'css/base-structure.css', 'css/vanillaSelectBox.css',
+  'css/spectrum.css', 'css/select2.css', 'fonts/fontawesome-webfont.woff2']
 
-  it('index.html still loads them all, so the build is what leaves them out', () => {
-    assert.deepEqual(named(read('index.html')), DROPPED)
+describe("the files only Penpa+'s page loaded", () => {
+  it('are gone from docs/', () => {
+    assert.deepEqual(DROPPED.filter((file) => existsSync(new URL(`../docs/${file}`, import.meta.url))), [])
   })
 
-  for (const name of ['solve.html', 'edit.html']) {
+  for (const name of ['solve.html', 'edit.html', 'engine-test.html']) {
     it(`${name} loads none of them`, () => {
-      assert.deepEqual(named(read(name)), [])
+      assert.deepEqual(DROPPED.filter((file) => read(name).includes(`${file.split('/').at(-1)}"`)), [])
     })
   }
 })
 
-// The controls of index.html's page, by id: none may be on a built page, bar the read-only boxes outside scripts read.
-describe('the built pages and Penpa+\'s controls', () => {
+describe('index.html', () => {
+  it('is only the forward: no element in its body, and no script but solve_forward.js and its call', () => {
+    const html = read('index.html')
+    assert.match(html, /<body><\/body>/)
+    assert.deepEqual([...html.matchAll(/<script\b[^>]*>.*?<\/script>/gs)].map((match) => match[0]),
+      ['<script src="./js/solve_forward.js"></script>', '<script>forwardSolveLink();</script>'])
+  })
+})
+
+describe("the live tests' engine page", () => {
+  const scripts = (html) => [...html.matchAll(/^\s*"(\.\/(?:js\/|identity)[^"]*\.js)"/gm)].map((match) => match[1])
+
+  it('loads the scripts solve.html lists, bar the Engine API', () => {
+    const wanted = scripts(read('solve.html')).filter((file) => file !== './js/engine_bridge.js')
+    assert.ok(wanted.length > 20, 'solve.html lists its scripts (the premise)')
+    assert.deepEqual(scripts(read('engine-test.html')).sort(), wanted.sort())
+  })
+})
+
+// The read-only boxes outside scripts read are the only form elements on a built page (GLOSSARY.md, Public names).
+describe("the built pages and Penpa+'s controls", () => {
   const controlIds = (html) => [...html.matchAll(/<(button|input|select|textarea)\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[2])
   const READOUTS = ['saveinfotitle', 'saveinfoauthor', 'saveinforules']
 
   for (const name of ['solve.html', 'edit.html']) {
-    it(`${name} holds none of them`, () => {
-      assert.ok(controlIds(read('index.html')).length > 100, 'index.html has controls to leave out')
-      assert.deepEqual(controlIds(read(name)).filter((id) => !READOUTS.includes(id)), [])
+    it(`${name} holds no other form element with an id`, () => {
+      assert.deepEqual(controlIds(read(name)), READOUTS)
     })
   }
 

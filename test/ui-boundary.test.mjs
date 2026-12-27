@@ -14,8 +14,8 @@ const VENDOR_DIR = 'vendor'
 
 const INTERNAL_NAMES = ['pu', 'UserSettings', 'sw_timer', 'Swal']
 
-function legacyIds (indexHtml) {
-  return new Set([...indexHtml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))
+function legacyIds (html) {
+  return new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))
 }
 
 const escapeForRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -42,7 +42,7 @@ function uiFiles (dir) {
   })
 }
 
-const ids = legacyIds(readFileSync(join(ROOT, 'docs/index.html'), 'utf8'))
+const ids = legacyIds(readFileSync(join(ROOT, 'docs/engine-test.html'), 'utf8'))
 
 describe('the solve UI files', () => {
   it('name none of Penpa+\'s internals', () => {
@@ -91,7 +91,7 @@ describe('the shipped page', () => {
 })
 
 describe('the check', () => {
-  it('reads Penpa+\'s element ids off index.html', () => {
+  it('reads Penpa+\'s element ids off the engine page', () => {
     assert.equal(ids.has('dvique'), true)
     assert.equal(ids.has('saveinfotitle'), true)
   })
@@ -103,7 +103,7 @@ describe('the check', () => {
     Swal: 'Swal.fire({ title: "x" })',
     'a legacy DOM id': 'document.querySelector("#dvique").remove()',
     'a legacy DOM id (getElementById)': 'document.getElementById(name)',
-    'a legacy DOM id (CSS)': '#tb_undo { display: none }'
+    'a legacy DOM id (CSS)': '#stop_watch { display: none }'
   }
   for (const [name, line] of Object.entries(planted)) {
     it(`finds ${name} on a planted line`, () => {
@@ -166,7 +166,7 @@ const SOLVE_FILES_READING_PU = [
   'live/form-fields.live.mjs',
   'live/gallery.live.mjs',
   'live/holds.live.mjs',
-  'live/index-autosave.live.mjs',
+  'live/engine-autosave.live.mjs',
   'live/keys.live.mjs',
   'live/line-width.live.mjs',
   'live/link-origin.live.mjs',
@@ -192,16 +192,16 @@ const SOLVE_FILES_READING_PU = [
   // The modules a solve-page live file imports, each with why it reads `pu.`.
   'live/board-coordinates.mjs', // the cells Penpa+ draws, which the board coordinates' labels are checked against
   'live/check-live.mjs', // the deploy check reads the board each served page opened
-  'live/edit-load.mjs', // the board read the same way on index.html and edit.html
-  'live/edit-new-grid.mjs', // builds and reads new grids on index.html
+  'live/edit-load.mjs', // the board read the same way on the engine page and edit.html
+  'live/edit-new-grid.mjs', // builds and reads new grids on the engine page
   'live/fuzz.mjs', // the fuzz steps and checks the engine itself
   'live/gallery-page.mjs', // reads the board a gallery entry opens
   'live/gallery-puzzles.mjs', // builds the review page's boards with Penpa+'s calls
-  'live/linedir-drag.mjs', // the drag cases run on index.html and on the solve page
-  'live/page.mjs', // the shared harness: builds boards and links on index.html and reads a page's state
+  'live/linedir-drag.mjs', // the drag cases run on the solve page
+  'live/page.mjs', // the shared harness: builds boards and links on the engine page and reads a page's state
   'live/replay.mjs', // the engine driver replays each step through pu
   'live/setter-page.mjs', // builds edit boards and seeds Saved puzzles with Penpa+'s calls
-  'live/tier-c-puzzles.mjs' // builds tier C's puzzles on index.html
+  'live/tier-c-puzzles.mjs' // builds tier C's puzzles on the engine page
 ]
 
 // Read in the live file's own text: one that opens a page only through another module's wrapper is not found.

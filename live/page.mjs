@@ -9,8 +9,8 @@ import { inFirefoxRun } from './firefox.mjs'
 import { readPenpaLink } from './penpa-link.mjs'
 import { settle, settleTo } from './settle.mjs'
 
-const PENPA_URL = new URL('../docs/index.html', import.meta.url).href
-
+// The default page: the engine alone, with no page of ours round it.
+const ENGINE_URL = new URL('../docs/engine-test.html', import.meta.url).href
 const SOLVE_URL = new URL('../docs/solve.html', import.meta.url).href
 const EDIT_URL = new URL('../docs/edit.html', import.meta.url).href
 
@@ -23,9 +23,9 @@ export const UPSTREAM_PAGE = /^https:\/\/swaroopg92\.github\.io\/penpa-edit\//
 
 export const UPSTREAM_SITE = 'https://swaroopg92.github.io/penpa-edit/'
 
-export async function goToIndexPage (page) {
+export async function goToEnginePage (page) {
   const { search, hash } = new URL(page.url())
-  await page.goto(new URL('/index.html' + search + hash, page.url()).href)
+  await page.goto(new URL('/engine-test.html' + search + hash, page.url()).href)
 }
 
 // `pu.maketext_solve()` after importing Akari 1 of `test/public/puzz_link_parser.js`, whose snapshot holds 13 numbers.
@@ -189,8 +189,8 @@ async function penpaContext (browser, { served, setup, contextOptions, forward }
 }
 
 function penpaAddress (served, solve = false, edit = false) {
-  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : edit ? '/edit.html' : '/')
-  return solve ? SOLVE_URL : edit ? EDIT_URL : PENPA_URL
+  if (served) return PENPA_ORIGIN + (solve ? '/solve.html' : edit ? '/edit.html' : '/engine-test.html')
+  return solve ? SOLVE_URL : edit ? EDIT_URL : ENGINE_URL
 }
 
 function onErrors (page, add) {
@@ -299,7 +299,7 @@ export const WELCOME_SEEN = 'seen'
 export const SITE_NAME = 'Penpa (chinstrap45 fork)'
 
 export const GIVEN_CELL = 0
-// Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which index.html does not have).
+// Penpa+'s surface style 4 is black (`engine.SURFACE_COLOURS`, which the engine page does not have).
 export const BLACK_SURFACE = 4
 export const ANSWER_CELL = 1
 export const SAME_ROW_CELL = 2
@@ -395,7 +395,7 @@ export const userTagsInPage = () => pu.user_tags
 export const boardSizeInPage = () => [pu.gridtype, pu.nx, pu.ny]
 export const replayingInPage = () => window.pu?.replay === true && !document.body.classList.contains('engine-no-puzzle')
 
-// By Penpa+'s own calls: index.html has no Engine API.
+// By Penpa+'s own calls: the engine page has no Engine API.
 export function useCompositeInPage (submode) {
   pu.mode_set('combi')
   pu.subcombimode(submode)

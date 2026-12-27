@@ -1,61 +1,18 @@
-// The tool table (`docs/js/tool_table.js`) against `docs/index.html`'s menus, the source of truth for what Penpa+ offers.
-// The page is read with its scripts off, so the menus are as the file writes them.
+// The tool table (`docs/js/tool_table.js`) against `tool-menus.json`, Penpa+'s menus: the source of truth for what Penpa+ offers.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { after, before, describe, it } from 'node:test'
+import { describe, it } from 'node:test'
 import vm from 'node:vm'
-import { chromium } from 'playwright'
 
 const source = (name) => readFileSync(new URL(`../docs/js/${name}`, import.meta.url), 'utf8')
 // Copied out of the script's realm, so `deepStrictEqual` compares plain objects.
 const read = (name, expression) => JSON.parse(vm.runInNewContext(`${source(name)}; JSON.stringify(${expression})`))
 
 const table = read('tool_table.js', 'TOOL_TABLE')
-function menusInPage () {
-  const text = (node) => node.textContent.replace(/\s+/g, ' ').trim()
-  const all = (selector) => [...document.querySelectorAll(selector)]
-  const modes = Object.fromEntries(all('#mode_button input[name=mode]').map((radio) =>
-    [radio.id.slice('mo_'.length), text(document.getElementById(`${radio.id}_lb`))]))
-  const subs = Object.fromEntries(all('#submode_button > span[id^=mode_]').flatMap((box) => {
-    const radios = [...box.querySelectorAll(`input[type=radio][id^="sub_${box.id.slice('mode_'.length)}"]`)]
-    return radios.length
-      ? [[box.id.slice('mode_'.length), radios.map((radio) => [radio.value, text(document.getElementById(`${radio.id}_lb`))])]]
-      : []
-  }))
-  const styles = Object.fromEntries(all('#stylemode_button > span[id^=style_]').flatMap((box) => {
-    const radios = [...box.querySelectorAll('input[type=radio][id^="st_"]')]
-    return radios.length ? [[box.id.slice('style_'.length), radios.map((radio) => Number(radio.value))]] : []
-  }))
-  const composites = all('#mode_combi span[id^=combisub_]').map((node) =>
-    ({ submode: node.id.slice('combisub_'.length), label: text(node) }))
-  // A Shape group is the list entry whose own header is `ms<n>_<group>`; the header's words are the group's name.
-  const shapes = all('#mode_symbol span[id^=ms_]').map((node) => {
-    const outer = node.parentElement.parentElement.closest('li')
-    const header = outer?.querySelector(':scope > span[id^=ms]')
-    const group = header && /^ms\d+_(.*)$/.exec(header.id)?.[1]
-    return {
-      submode: node.id.slice('ms_'.length),
-      label: text(node),
-      group: group ?? null,
-      heading: group ? text(header).split(' ').filter((word) => /\p{L}/u.test(word)).join(' ') : ''
-    }
-  })
-  return { modes, subs, styles, composites, shapes }
-}
+// Saved from Penpa+'s page as it went (#1076): the menus as its file wrote them.
+const menus = JSON.parse(readFileSync(new URL('tool-menus.json', import.meta.url), 'utf8'))
 
-describe("the tool table against index.html's menus", () => {
-  let browser, menus
-  before(async () => {
-    browser = await chromium.launch()
-    const context = await browser.newContext({ javaScriptEnabled: false })
-    // The page is not fetched: nothing of it loads with scripts off, and its stylesheets are not menu data.
-    const page = await context.newPage()
-    await page.route('**/*', (route) => route.abort())
-    await page.setContent(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'))
-    menus = await page.evaluate(menusInPage)
-  })
-  after(async () => { await browser?.close() })
-
+describe("the tool table against Penpa+'s menus", () => {
   it('has the modes of the Mode row, with their labels', () => {
     assert.deepEqual(Object.fromEntries(Object.entries(table.modes).map(([mode, { label }]) => [mode, label])), menus.modes)
   })
