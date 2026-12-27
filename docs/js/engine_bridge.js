@@ -447,11 +447,8 @@
     }
   })
 
-  // MVP gap: main.js adds its key handlers on `document` inside its onload, as closure-local functions that cannot be removed.
-  // This file runs first, so it wraps `document.addEventListener` until both are added and gates them. Nothing stops
-  // propagation, so other listeners (Web Awesome's) see every key.
-  const PENPA_KEY_HANDLERS = { keydown: 'onKeyDown', keyup: 'onKeyUp' }
-  const gatedKeyTypes = new Set()
+  // What the UI asks for a key before Penpa+'s handler (main.js onKeyDown, onKeyUp) gets it. Nothing stops propagation, so other
+  // listeners (Web Awesome's) see every key.
   let keyHandler = null
   // A hold ends on its key's key-up wherever focus is: the UI may answer for that key-up, and Penpa+ ignores one aimed
   // at a text field.
@@ -482,24 +479,20 @@
     }
     return penpaListener.call(self, e)
   }
-  document.addEventListener = function (type, listener, options) {
-    if (type in PENPA_KEY_HANDLERS && PENPA_KEY_HANDLERS[type] === listener?.name && !gatedKeyTypes.has(type)) {
-      const penpaListener = listener
-      gatedKeyTypes.add(type)
-      listener = function (e) {
-        const caught = keyHandler !== null && keyHandler(e)
-        if (endsHold(e)) {
-          endHolds()
-        } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
-          // With no puzzle there is no board for a key to act on, so the browser's own keys apply.
-          return passToPenpa(penpaListener, this, e)
-        }
-      }
-      if (gatedKeyTypes.size === Object.keys(PENPA_KEY_HANDLERS).length) {
-        delete document.addEventListener
-      }
+  // main.js asks for one for keydown and one for keyup.
+  let gatedHandlers = 0
+  window.gateKeyHandler = (penpaListener) => {
+    gatedHandlers++
+    return gate(penpaListener)
+  }
+  const gate = (penpaListener) => function (e) {
+    const caught = keyHandler !== null && keyHandler(e)
+    if (endsHold(e)) {
+      endHolds()
+    } else if (!caught && !document.body.classList.contains('engine-no-puzzle')) {
+      // With no puzzle there is no board for a key to act on, so the browser's own keys apply.
+      return passToPenpa(penpaListener, this, e)
     }
-    return EventTarget.prototype.addEventListener.call(this, type, listener, options)
   }
 
   // The PuzzleCalls hook (tool_calls.js) reports each call that redrew the board or changed the tool, replay included. It patches
@@ -1788,7 +1781,7 @@
       if (typeof handler !== 'function') {
         throw new TypeError('engine.onKey: handler must be a function')
       }
-      if (gatedKeyTypes.size !== Object.keys(PENPA_KEY_HANDLERS).length) {
+      if (gatedHandlers !== 2) {
         throw new Error('engine.onKey: the gate missed main.js\'s key handlers, so it would do nothing')
       }
       if (keyHandler) {
