@@ -18,7 +18,7 @@ async function openSetter () {
   return opened
 }
 
-const shapeAtCell = (page) => page.evaluate((index) => readEngineState().pu_a.symbol[pu.centerlist[index]] ?? null, CELL)
+const shapeAtCell = (page) => page.evaluate((index) => pu[pu.mode.qa].symbol[pu.centerlist[index]] ?? null, CELL)
 const pickCircle = (page) => page.evaluate(() => engine.setTool({ mode: 'symbol', submode: 'circle_L' }))
 
 for (const [pageName, open] of [['Solve', openSolve], ['Setter', openSetter]]) {
