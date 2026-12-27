@@ -603,13 +603,23 @@
     return versionLists.get(key)
   }
 
+  // A mark as small as a dot is drawn up to three times its size: on a key it is all there is to see.
+  const LEAST_REACH = 0.3
+  const MOST_ZOOM = 3
+  function markPicture (shape, version) {
+    const drawnAt = (zoom) => drawAlone(PICTURE_SIDE, PICTURE_CELL * zoom, shape, version)
+    const { canvas: { width }, reach } = drawnAt(1)
+    const { canvas, faint } = drawnAt(Math.min(MOST_ZOOM, Math.max(1, LEAST_REACH * width / 2 / reach)))
+    return { picture: canvas.toDataURL(), faint }
+  }
+
   // The same array until something a picture shows changes, as for versions.
   function marksOf (submode) {
     const key = ['marks', pu.gridtype, submode, pu.secondcolor, pu.theta, pu.reflect, pu.resol].join('/')
     if (!versionLists.has(key)) {
       versionLists.set(key, Object.freeze(pu.finger_marks(submode).map(({ mark, at, feature, value }) => {
         const [version, shape] = [value].flat()
-        const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : versionPicture(shape, version)
+        const drawn = at !== 'cell' ? null : feature === 'surface' ? { swatch: colourOf('surface', value) } : markPicture(shape, version)
         return Object.freeze({ mark, ...drawn })
       })))
     }
