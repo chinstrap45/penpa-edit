@@ -33,6 +33,12 @@ export const boardLink = (browser, { clues, ...fields }) => clues
   ? linkFromNewBoard(browser, insetFrameBoardInPage, { columns: 10, rows: 10, ring: { top: 1, left: 1, bottom: 0, right: 0 }, clues })
   : phoneLink(browser, { ...fields, rules: '' })
 
+// What is on the page of the desktop's layout or of Penpa+'s own page.
+export function foreignInPage () {
+  const FOREIGN = '.ui-root, .ui-desk, .ui-card, .ui-paste-page, .ui-welcome, .swal2-popup, #puzzle-container > *'
+  return [...document.querySelectorAll(FOREIGN)].filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => node.className || node.id)
+}
+
 export const place = (page, name) => page.getByRole('button', { name, exact: true })
 export const sheet = (page, name) => page.getByRole('dialog', { name })
 export const sheetCount = (page) => page.locator('dialog').count()
