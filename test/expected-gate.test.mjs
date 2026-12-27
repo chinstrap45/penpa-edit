@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { after, describe, it } from 'node:test'
-import { DIFF_LINES, commentBody, gateVerdict, listedIds } from '../.github/scripts/expected-gate.mjs'
+import { DIFF_LINES, closingKeywords, commentBody, gateVerdict, listedIds } from '../.github/scripts/expected-gate.mjs'
 import { expectedDiff } from '../live/expected-diff.mjs'
 import { EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX } from '../live/recordings.mjs'
 import { stubGh } from './stub-gh.mjs'
@@ -88,6 +88,16 @@ describe('gateVerdict', () => {
   })
 })
 
+describe('closingKeywords', () => {
+  it('reads each ticket after a GitHub closing keyword, whatever its form or case', () => {
+    assert.deepEqual(closingKeywords('Closes #1, fixes #2\nRESOLVED: #3\n\nclose #1'), [1, 2, 3])
+  })
+
+  it('reads none from other mentions, code or a hidden comment, as GitHub does', () => {
+    assert.deepEqual(closingKeywords('Part of #1. Fixes the fault of #2.\n`Closes #3`\n```\nCloses #4\n```\n<!-- Closes #5 -->\nCloses #6\n'), [6])
+  })
+})
+
 describe('commentBody', () => {
   const verdict = {
     unlisted: [{ id: 'genre/box', reason: 'no ticket this PR closes lists it' }],
@@ -160,8 +170,8 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   const ROOT = mkdtempSync(join(tmpdir(), 'expected-gate-'))
   after(() => rmSync(ROOT, { recursive: true, force: true }))
 
-  // With `later`, one more commit dated LATER_DAY follows the head, adding a file that is no expected file.
-  function scratchRepo (change, later) {
+  // `commit` adds one more commit and moves `head` to it.
+  function scratchRepo (change) {
     const root = mkdtempSync(join(ROOT, 'repo-'))
     let day = COMMIT_DAY
     const git = (...args) => execFileSync('git', args, {
@@ -173,24 +183,27 @@ describe('main, on a scratch repo with a stubbed gh', () => {
       mkdirSync(join(root, DIR), { recursive: true })
       writeFileSync(join(root, `${RECORDINGS_DIR}${id}${suffix}`), text)
     }
+    const repo = {
+      root,
+      git,
+      commit (at, change) {
+        day = at
+        change({ write, remove: (id) => git('rm', '-q', `${RECORDINGS_DIR}${id}${EXPECTED_SUFFIX}`) })
+        git('add', '-A')
+        git('commit', '-q', '-m', 'change', '--allow-empty')
+        repo.head = git('rev-parse', 'HEAD').trim()
+        return repo.head
+      }
+    }
     git('init', '-q', '-b', 'dev')
-    for (const id of ['genre/box', 'genre/gone', 'genre/kept']) {
-      write(id, STEPS_SUFFIX, JSON.stringify({ steps: STEPS }))
-      write(id, EXPECTED_SUFFIX, expected(['a = 1']))
-    }
-    git('add', '.')
-    git('commit', '-q', '-m', 'base')
-    const base = git('rev-parse', 'HEAD').trim()
-    change({ write, remove: (id) => git('rm', '-q', `${RECORDINGS_DIR}${id}${EXPECTED_SUFFIX}`) })
-    git('add', '-A')
-    git('commit', '-q', '-m', 'head', '--allow-empty')
-    if (later) {
-      day = LATER_DAY
-      writeFileSync(join(root, 'notes.txt'), 'later\n')
-      git('add', '-A')
-      git('commit', '-q', '-m', 'later')
-    }
-    return { root, base, head: git('rev-parse', 'HEAD').trim() }
+    repo.base = repo.commit(COMMIT_DAY, () => {
+      for (const id of ['genre/box', 'genre/gone', 'genre/kept']) {
+        write(id, STEPS_SUFFIX, JSON.stringify({ steps: STEPS }))
+        write(id, EXPECTED_SUFFIX, expected(['a = 1']))
+      }
+    })
+    repo.commit(COMMIT_DAY, change)
+    return repo
   }
 
   const ticket = (body, editedAt) => {
@@ -198,10 +211,22 @@ describe('main, on a scratch repo with a stubbed gh', () => {
     const issue = { body, createdAt: EDIT_BEFORE, userContentEdits: { totalCount: nodes.length, nodes } }
     return JSON.stringify({ data: { repository: { issue } } })
   }
-  const closes = (...numbers) => JSON.stringify({ closingIssuesReferences: numbers.map((number) => ({ number, repository: { owner: { login: 'owner' }, name: 'repo' } })) })
+  // GitHub fills `closingIssuesReferences` only for a PR into the default branch, so a slice's is empty.
+  const pull = ({ base = 'dev', head = 'implement-40', closing = [], body = '', startedAt = COMMIT_DAY }) => JSON.stringify({
+    baseRefName: base,
+    headRefName: head,
+    body,
+    commits: [{ oid: 'a slice commit', authoredDate: startedAt }],
+    closingIssuesReferences: closing.map((number) => ({ number, repository: { owner: { login: 'owner' }, name: 'repo' } }))
+  })
+  const closes = (...closing) => pull({ closing })
 
-  function runGate (repo, { prViewOutput = closes(), issueEdits = {} } = {}) {
-    const { env, dir } = stubGh({ prViewOutput, issueEdits })
+  function runGate (repo, { pr = closes(), slices = [], issueEdits = {} } = {}) {
+    const { env, dir } = stubGh({
+      prListOutput: JSON.stringify(slices.map(({ number, sha }) => ({ number, mergeCommit: { oid: sha } }))),
+      prViews: { 7: pr, ...Object.fromEntries(slices.map(({ number, view }) => [number, view])) },
+      issueEdits
+    })
     const out = join(dir, 'github-output')
     const comment = join(dir, 'comment.md')
     writeFileSync(out, '')
@@ -231,7 +256,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   it('passes a modified expected file a closed ticket listed before the fix started', () => {
     const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])))
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
-    const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body, EDIT_BEFORE) } })
+    const gate = runGate(repo, { pr: closes(40), issueEdits: { 40: ticket(body, EDIT_BEFORE) } })
     assert.equal(gate.status, 0)
     assert.match(gate.comment, /### Approved\n\n#### `genre\/box` — listed in #40\n\n- step 0 \(the board the link loads\): a: 1 → 2\n/)
   })
@@ -239,15 +264,16 @@ describe('main, on a scratch repo with a stubbed gh', () => {
   it('fails a modified expected file the ticket listed only after the fix started', () => {
     const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])))
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
-    const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body, EDIT_AFTER) } })
+    const gate = runGate(repo, { pr: closes(40), issueEdits: { 40: ticket(body, EDIT_AFTER) } })
     assert.equal(gate.status, 1)
     assert.match(gate.stderr, /#40 listed it at 2026-11-12T12:00:00\.000Z, after the fix started at 2026-11-11T12:00:00\.000Z/)
   })
 
   it('dates the fix from its earliest commit, so a ticket listing between two commits is after the fix started', () => {
-    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])), true)
+    const repo = scratchRepo(({ write }) => write('genre/box', EXPECTED_SUFFIX, expected(['a = 2'])))
+    repo.commit(LATER_DAY, () => writeFileSync(join(repo.root, 'notes.txt'), 'later\n'))
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
-    const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body, EDIT_AFTER) } })
+    const gate = runGate(repo, { pr: closes(40), issueEdits: { 40: ticket(body, EDIT_AFTER) } })
     assert.equal(gate.status, 1)
     assert.match(gate.stderr, /#40 listed it at 2026-11-12T12:00:00\.000Z, after the fix started at 2026-11-11T12:00:00\.000Z/)
   })
@@ -278,7 +304,7 @@ describe('main, on a scratch repo with a stubbed gh', () => {
       write('genre/fresh', EXPECTED_SUFFIX, expected(['a = 1']))
     })
     const body = 'Fix.\n\n## Expected changes\n\n- `genre/box`: a becomes 2\n'
-    const gate = runGate(repo, { prViewOutput: closes(40), issueEdits: { 40: ticket(body) } })
+    const gate = runGate(repo, { pr: closes(40), issueEdits: { 40: ticket(body) } })
     assert.equal(gate.status, 1)
     assert.match(gate.stdout, /1 approved, 1 new, 1 not listed in advance/)
     assert.match(gate.comment, /#### `genre\/kept` — no ticket this PR closes lists it/)
@@ -291,5 +317,42 @@ describe('main, on a scratch repo with a stubbed gh', () => {
     const gate = runGate(repo)
     assert.equal(gate.status, 1)
     assert.match(gate.comment, /- no checkpoint changed\n/)
+  })
+
+  const lists = (...ids) => `Fix.\n\n## Expected changes\n\n${ids.map((id) => `- \`${id}\`: a changes`).join('\n')}\n`
+  const record = (id, value) => ({ write }) => write(id, EXPECTED_SUFFIX, expected([`a = ${value}`]))
+
+  describe('on a PR into a branch that is not the default one', () => {
+    const slice = (body) => pull({ base: 'spec-39', body })
+
+    it('passes a change listed by the ticket its body closes', () => {
+      const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: slice('Closes #40\n\nDoor: two-way: nothing\n'), issueEdits: { 40: ticket(lists('genre/box')) } })
+      assert.equal(gate.status, 0, gate.stderr)
+      assert.match(gate.comment, /### Approved\n\n#### `genre\/box` — listed in #40\n/)
+    })
+
+    it('fails a change the ticket its body closes does not list', () => {
+      const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: slice('Closes #40\n'), issueEdits: { 40: ticket(lists('genre/kept')) } })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
+    })
+
+    it('fails a change the ticket its body closes listed only after the fix started', () => {
+      const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: slice('Closes #40\n'), issueEdits: { 40: ticket(lists('genre/box'), EDIT_AFTER) } })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /#40 listed it at 2026-11-12T12:00:00\.000Z, after the fix started/)
+    })
+
+    it('fails a change when its body closes no ticket, only naming one', () => {
+      const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: slice('Part of #40\n'), issueEdits: { 40: ticket(lists('genre/box')) } })
+      assert.equal(gate.status, 1)
+      assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
+    })
+  })
+
+  it('reads no closing line from the body of a PR into the default branch, only the tickets GitHub links', () => {
+    const gate = runGate(scratchRepo(record('genre/box', 2)), { pr: pull({ body: 'Closes #40\n' }), issueEdits: { 40: ticket(lists('genre/box')) } })
+    assert.equal(gate.status, 1)
+    assert.match(gate.stderr, /genre\/box: .*no ticket this PR closes lists it/)
   })
 })

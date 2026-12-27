@@ -29,6 +29,12 @@ export function listedIds (body) {
   return ids
 }
 
+// The tickets a PR body closes, read as GitHub reads one: a keyword inside code or a comment closes nothing.
+export function closingKeywords (body) {
+  const text = body.replace(/<!--[\s\S]*?-->|^(```|~~~)[\s\S]*?^\1|`[^`\n]*`/gm, '')
+  return [...text.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?[ \t]+#(\d+)\b/gi)].map(([, number]) => Number(number))
+}
+
 // `changes`: { id, status: 'added' | 'modified' | 'deleted' } per changed expected file. `fixStartedAt`: when the PR's
 // work began. `tickets`: { number, versions: [{ at, body }] } per ticket the PR closes, its body's versions oldest
 // first. An id is listed in advance when a ticket's body lists it now and listed it in a version dated no later than
@@ -105,6 +111,15 @@ function ticketVersions (repo, number) {
   return versions.sort((a, b) => a.at.localeCompare(b.at))
 }
 
+// GitHub fills `closingIssuesReferences` only for a PR into the default branch.
+function closedTickets (repo, pull, defaultBranch) {
+  const linked = pull.closingIssuesReferences
+    .filter((issue) => `${issue.repository.owner.login}/${issue.repository.name}` === repo)
+    .map(({ number }) => number)
+  const named = pull.baseRefName === defaultBranch ? [] : closingKeywords(pull.body)
+  return [...new Set([...linked, ...named])].map((number) => ({ number, versions: ticketVersions(repo, number) }))
+}
+
 function diffLines (base, head, { path, status }) {
   const before = jsonAt(base, path)
   const after = jsonAt(head, path)
@@ -129,10 +144,9 @@ async function main ([pr, base, head, commentFile]) {
     console.log('No expected file changed.')
     return 0
   }
-  const closing = JSON.parse(gh('pr', 'view', pr, '--repo', repo, '--json', 'closingIssuesReferences')).closingIssuesReferences
-  const tickets = closing
-    .filter((issue) => `${issue.repository.owner.login}/${issue.repository.name}` === repo)
-    .map(({ number }) => ({ number, versions: ticketVersions(repo, number) }))
+  const defaultBranch = JSON.parse(gh('repo', 'view', repo, '--json', 'defaultBranchRef')).defaultBranchRef.name
+  const pull = JSON.parse(gh('pr', 'view', pr, '--repo', repo, '--json', 'baseRefName,body,closingIssuesReferences'))
+  const tickets = closedTickets(repo, pull, defaultBranch)
   const verdict = gateVerdict({ changes: changed, fixStartedAt: fixStart(base, head), tickets })
   const sections = new Map(changed.map((change) => [change.id, diffLines(base, head, change)]))
   writeFileSync(commentFile, commentBody({ head, verdict, sections }) + '\n')
