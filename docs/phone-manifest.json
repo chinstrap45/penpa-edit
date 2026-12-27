@@ -1,0 +1,14 @@
+{
+  "name": "Penpa (chinstrap45 fork)",
+  "short_name": "Penpa",
+  "start_url": "phone.html",
+  "scope": "phone.html",
+  "display": "standalone",
+  "theme_color": "oklch(0.21 0.012 264)",
+  "background_color": "oklch(0.21 0.012 264)",
+  "icons": [
+    { "src": "phone-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "phone-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "phone-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

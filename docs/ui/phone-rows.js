@@ -15,6 +15,7 @@
     theme: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>',
     vibration: '<rect x="8" y="4" width="8" height="16" rx="1.5"/><path d="M4.5 8v8M1.5 10v4M19.5 8v8M22.5 10v4"/>',
     numbers: `<path d="M8 8h13v13H8zM14.5 8v13M8 14.5h13"/>${digit(11.5, 6)}${digit(4, 14)}`,
+    paste: '<path d="M9 5H6v16h12V5h-3M9 3h6v4H9zM12 10v7M9 14l3 3 3-3"/>',
     link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
     size: '<path d="M4 4h16v16H4zM12 8v8M8 12h8"/>',
     open: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',

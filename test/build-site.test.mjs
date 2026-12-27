@@ -31,6 +31,7 @@ const sample = (name, userscript = USERSCRIPT) => tree({
   'docs/ui/inner.html': page(name),
   'docs/js/a.js': `// ${name}\n`,
   'docs/engine-test.html': page(name),
+  'docs/phone-manifest.json': JSON.stringify({ name: 'An app', short_name: 'App', start_url: 'phone.html' }),
   'userscript/penpa-redirect.user.js': userscript
 })
 
@@ -56,6 +57,12 @@ describe('the site builder', () => {
       assert.equal(built.read(path), page('dev').replace('<head>', `<head>${NOINDEX}`), path)
     }
     assert.doesNotMatch(built.read('index.html') + built.read('ui/inner.html'), /noindex/)
+  })
+
+  it('marks the dev phone app in both its names, and leaves the rest of its manifest and prod\'s alone', () => {
+    const names = (path) => JSON.parse(built.read(path))
+    assert.deepEqual(names('dev/phone-manifest.json'), { name: 'An app (dev)', short_name: 'App dev', start_url: 'phone.html' })
+    assert.deepEqual(names('phone-manifest.json'), { name: 'An app', short_name: 'App', start_url: 'phone.html' })
   })
 
   it('makes the dev userscript copy with its own name and update address, keeping @namespace and @version', () => {

@@ -98,6 +98,7 @@ async function twoBranches (t) {
     for (const page of ['index.html', 'solve.html', 'edit.html']) {
       await put(`docs/${page}`, `<head></head><script src="./js/a.js"></script><!-- ${branch} -->`)
     }
+    await put('docs/phone-manifest.json', '{ "name": "App", "short_name": "App" }')
     await put('docs/js/a.js', `// ${branch}\n`)
     git(origin, 'add', '-A')
     git(origin, 'commit', '-qm', branch)

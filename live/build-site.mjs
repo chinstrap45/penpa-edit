@@ -1,5 +1,5 @@
 // Writes the folder GitHub Pages deploys: the `main` checkout's `docs/` at the root, the `dev` checkout's `docs/` under `dev/` with every
-// page marked noindex, and at `dev/penpa-redirect.user.js` a copy of `dev`'s Redirect script that sends links to the dev site and updates
+// page marked noindex and the phone app's name marked dev, and at `dev/penpa-redirect.user.js` a copy of `dev`'s Redirect script that sends links to the dev site and updates
 // from it. Each line the copy changes must occur exactly once in the script, so the copy can never update from prod or send links there.
 // Usage: node live/build-site.mjs <main checkout> <dev checkout> <out>   (`out` must not exist)
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
@@ -51,4 +51,7 @@ for (const name of await readdir(devDocs, { recursive: true })) {
   if (!/<head[\s>]/i.test(html)) throw new Error(`${path}: no <head> to mark noindex`)
   await writeFile(path, html.replace(/<head(\s[^>]*)?>/i, `$&${NOINDEX}`))
 }
+const manifestPath = join(devDocs, 'phone-manifest.json')
+const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+await writeFile(manifestPath, JSON.stringify({ ...manifest, name: `${manifest.name} (dev)`, short_name: `${manifest.short_name} dev` }))
 await writeFile(join(devDocs, 'penpa-redirect.user.js'), script)

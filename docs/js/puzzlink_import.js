@@ -7,11 +7,24 @@
 // The sizes decode_puzzlink draws a sudoku at.
 const SUDOKU_SIDES = ['4', '6', '9']
 
+// Returns what puts the board open now back, once an import has swapped in another and resized the canvas.
+function keep_open_board () {
+  const previous = pu
+  const tab_settings = UserSettings.tab_settings
+  return () => {
+    pu = previous
+    Puzzle.host.handSettings(pu) // a setting changed while the other board was open (#1002)
+    UserSettings.tab_settings = tab_settings
+    pu.reset_frame()
+    pu.mode_qa(pu.mode.qa)
+  }
+}
+
 // Returns whether the import replaced the board. A failure shows an error and leaves the Load URL dialog open.
 // eslint-disable-next-line no-unused-vars -- called from other scripts
 function import_puzzlink (url) {
   const previous = pu
-  const tab_settings = UserSettings.tab_settings
+  const put_back = keep_open_board()
   const source = previous.share_info.source
   try {
     puzzlink_check_size(url)
@@ -29,12 +42,7 @@ function import_puzzlink (url) {
     previous.share_info.source = source
     return false
   } catch (e) {
-    // decode_puzzlink has already swapped in the new board and resized the canvas
-    pu = previous
-    Puzzle.host.handSettings(pu) // a setting changed while the other board was open (#1002)
-    UserSettings.tab_settings = tab_settings
-    pu.reset_frame()
-    pu.mode_qa(pu.mode.qa)
+    put_back()
     console.warn('puzz.link import failed:', e)
     errorMsg(PenpaText.get('puzzlink_import_failed'))
     return false

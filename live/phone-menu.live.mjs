@@ -75,9 +75,9 @@ describe('the sheets of the phone page\'s menu', () => {
     await addContrastHelpers(page)
     await openMenu(page)
     const names = (title) => sheet(page, title).locator('.ph-row-name').allInnerTexts()
-    assert.deepEqual(await names('Menu'), ['Rules', 'Pause the clock', 'Theme', 'Vibration', 'Row and column numbers', 'Copy replay link', SIZE, 'Open in Penpa+', 'How to', 'Settings', 'Restart'])
+    assert.deepEqual(await names('Menu'), ['Rules', 'Pause the clock', 'Theme', 'Vibration', 'Row and column numbers', 'Open a puzzle link', 'Copy replay link', SIZE, 'Open in Penpa+', 'How to', 'Settings', 'Restart'])
     const icons = sheet(page, 'Menu').locator('.ph-row > .ph-row-icon:first-child[aria-hidden="true"]')
-    assert.equal(await icons.count(), 11)
+    assert.equal(await icons.count(), 12)
 
     async function check (title, where) {
       const box = await sheet(page, title).boundingBox()

@@ -31,6 +31,7 @@ export const LEFT_OUT = {
   'live/page-reach.live.mjs': ENGINE_PAGE_ONLY,
   'live/patch-redraw.live.mjs': ENGINE_PAGE_ONLY,
   'live/patch-redraw-sweep.live.mjs': ENGINE_PAGE_ONLY,
+  'live/phone-home.live.mjs': CHROMIUM_TOOLS,
   'live/phone-keys.live.mjs': CHROMIUM_TOOLS,
   'live/phone-menu.live.mjs': CHROMIUM_TOOLS,
   'live/phone-numbers.live.mjs': CHROMIUM_TOOLS,
