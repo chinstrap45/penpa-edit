@@ -36,6 +36,7 @@ docs/index.html merge=ours
 docs/engine-test.html merge=ours
 docs/solve.html merge=ours
 docs/edit.html merge=ours
+docs/phone.html merge=ours
 docs/gallery.html merge=ours
 docs/gallery.js merge=ours
 docs/gallery-puzzles.js merge=ours

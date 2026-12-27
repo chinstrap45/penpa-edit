@@ -57,7 +57,7 @@ const isDev = (page) => page.evaluate(() => window.devStorage.isDev)
 describe('the dev address', () => {
   it('is dev on every page, and prod is not', async (t) => {
     const { open } = await openSite(t)
-    for (const name of ['solve.html', 'edit.html', 'gallery.html']) {
+    for (const name of ['solve.html', 'edit.html', 'phone.html', 'gallery.html']) {
       for (const [base, expected] of [[DEV, true], [PROD, false]]) {
         const page = await open(base + name)
         await page.waitForFunction(() => window.devStorage !== undefined)
@@ -75,6 +75,7 @@ const stripLink = (page) => strip(page).locator('a')
 const PAGE_DATA = [
   ['solve.html', AKARI_SOLVE],
   ['edit.html', ''],
+  ['phone.html', AKARI_SOLVE],
   ['gallery.html', '?size=fill#top']
 ]
 
@@ -124,6 +125,15 @@ describe('the dev mark', () => {
       const desk = await page.locator('.ui-desk').boundingBox()
       assert.ok(desk.y + desk.height <= page.viewportSize().height, 'the desk ends inside the window')
     }
+  })
+
+  it('sits above the phone page, whose bar stays on the screen', async (t) => {
+    const { open } = await openSite(t)
+    const page = await open(`${DEV}phone.html${AKARI_SOLVE}`)
+    await page.evaluate(() => window.phoneReady)
+    const { y, height } = await page.locator('.ph-page').boundingBox()
+    assert.equal(y, (await strip(page).boundingBox()).height)
+    assert.equal(y + height, page.viewportSize().height)
   })
 
   it('collapses to a corner chip that outlasts a reload, and the chip brings the strip back', async (t) => {

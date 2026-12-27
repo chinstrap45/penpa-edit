@@ -129,7 +129,7 @@ describe('window.uiKit', () => {
   })
 
   it('is loaded before every UI file that reads it, by each page that loads it, and some page loads each', () => {
-    const orders = ['solve.html', 'edit.html'].map((page) => [...read(`docs/${page}`).matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`))
+    const orders = ['solve.html', 'edit.html', 'phone.html'].map((page) => [...read(`docs/${page}`).matchAll(/"\.\/(ui\/[\w-]+\.js)"/g)].map((m) => `docs/${m[1]}`))
     for (const order of orders) {
       assert.notEqual(order.indexOf(UI_KIT_FILE), -1, `${UI_KIT_FILE} is loaded`)
     }
@@ -141,7 +141,7 @@ describe('window.uiKit', () => {
   })
 })
 
-// The files under `live/` that read Penpa+'s `pu.` and are a live file whose text opens `solve.html` or `edit.html`, or a module
+// The files under `live/` that read Penpa+'s `pu.` and are a live file whose text opens `solve.html`, `edit.html` or `phone.html`, or a module
 // one imports, directly or through others. A new file must not reach into the engine's internals, so this list may only
 // shrink: take a file off when it stops reading `pu.`, never put one on.
 const SOLVE_FILES_READING_PU = [
@@ -207,8 +207,8 @@ const SOLVE_FILES_READING_PU = [
 ]
 
 // Read in the live file's own text: one that opens a page only through another module's wrapper is not found.
-// Each `open...` name is a helper that opens one of the two pages.
-const OPENS_SOLVE_PAGE = /solve: true|edit: true|solve\.html|edit\.html|\b(openSolvePage|openPastePage|openNumberBoard|withPinnedPage)\(/
+// Each `open...` name is a helper that opens one of the three pages.
+const OPENS_SOLVE_PAGE = /(solve|edit|phone): true|(solve|edit|phone)\.html|\b(openSolvePage|openPhonePage|openPastePage|openNumberBoard|withPinnedPage)\(/
 const READS_PU = /\bpu\./
 
 // A comment line does not count.
@@ -227,7 +227,7 @@ function solveFilesReadingPu (files) {
 const liveModules = () => readdirSync(join(ROOT, 'live'), { recursive: true }).filter((name) => name.endsWith('.mjs'))
   .map((name) => ({ name: `live/${name}`, text: readFileSync(join(ROOT, 'live', name), 'utf8') }))
 
-describe('the live files that open solve.html or edit.html', () => {
+describe('the live files that open solve.html, edit.html or phone.html', () => {
   it('read pu. only in the files listed, and the list names no file that stopped', () => {
     const found = solveFilesReadingPu(liveModules())
     assert.deepEqual(found.filter((file) => !SOLVE_FILES_READING_PU.includes(file)), [], 'a new file reads pu. (use the engine API)')
@@ -256,7 +256,7 @@ describe('the live files that open solve.html or edit.html', () => {
     assert.deepEqual(solveFilesReadingPu(files), ['live/far.mjs'])
   })
 
-  for (const opens of ['openPastePage(browser, query)', 'openNumberBoard(browser)', 'openPenpa(browser, query, { edit: true })', "page.goto(origin + '/edit.html')"]) {
+  for (const opens of ['openPastePage(browser, query)', 'openNumberBoard(browser)', 'openPhonePage(browser, query)', 'openPenpa(browser, query, { edit: true })', "page.goto(origin + '/edit.html')"]) {
     it(`counts ${opens} as opening the solve page`, () => {
       assert.deepEqual(solveFilesReadingPu([{ name: 'live/new.live.mjs', text: `await ${opens}\nawait page.evaluate(() => pu.size)\n` }]), ['live/new.live.mjs'])
     })

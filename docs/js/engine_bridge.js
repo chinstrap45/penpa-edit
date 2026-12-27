@@ -904,10 +904,15 @@
     }
   }
 
+  // The first and last drawn cell's boxes, outside-clue margins and blank rings included.
+  const cornerCells = () => [
+    cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS),
+    cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
+  ]
+
   // In canvas px: `box` round the thick frame and everything drawn beyond it, and `depth`, how far in from the grid's edge it sits on each side.
   function ringAround (frame) {
-    const first = cellBox(PENPA_MARGIN_CELLS * pu.nx0 + PENPA_MARGIN_CELLS)
-    const last = cellBox((pu.ny0 - PENPA_MARGIN_CELLS) * pu.nx0 - PENPA_MARGIN_CELLS - 1)
+    const [first, last] = cornerCells()
     const { deletelineE, ...givens } = pu.pu_q
     const { deletelineE: erasedLines, ...entries } = pu.pu_a
     const held = [...pointsUsed(givens), ...pointsUsed(entries)].map((id) => (pu.point[id].type === 0 ? cellBox(id) : pointBox(id)))
@@ -946,7 +951,33 @@
   let croppedCells = 0
   let croppedPx = 0
 
-  // Hides the blank ring: the canvas is moved and clipped inside the board's box and keeps its size and points, so a click still
+  // How much of the blank half cell Penpa+ draws round a square grid stays in view, null for all of it; `trimmedPx` is what is hidden.
+  let keptMarginPx = null
+  let trimmedPx = 0
+
+  // Read off the givens alone, so nothing the solver draws moves the board.
+  function hasGivenOnGridEdge (box) {
+    const reaches = ({ x, y }) => x <= box.left || x >= box.right || y <= box.top || y >= box.bottom
+    return [pu.pu_q.number, pu.pu_q.symbol].some((feature) => Object.keys(feature).some((id) => reaches(pu.point[id])))
+  }
+
+  function marginToTrim (canvas) {
+    if (keptMarginPx === null || !pu.grid_is_square()) {
+      return 0
+    }
+    const [first, last] = cornerCells()
+    const box = {
+      left: Math.min(first.left, last.left), top: Math.min(first.top, last.top), right: Math.max(first.right, last.right), bottom: Math.max(first.bottom, last.bottom)
+    }
+    if (hasGivenOnGridEdge(box)) {
+      return 0
+    }
+    const { width, height } = canvas.getBoundingClientRect()
+    // Whole pixels, so the canvas stays on the pixel grid.
+    return Math.max(0, Math.floor(Math.min(box.left, box.top, width - box.right, height - box.bottom) - keptMarginPx))
+  }
+
+  // Hides the blank ring and the trimmed margin: the canvas is moved and clipped inside the board's box and keeps its size and points, so a click still
   // finds its cell. Penpa+ resets the box whenever it resizes the canvas, so this runs again after each resize.
   function cropBlankRing () {
     const canvas = boardCanvas()
@@ -954,10 +985,12 @@
     croppedCells = blankRingDepth()
     // A grid that is not square has no cell to measure.
     croppedPx = croppedCells ? croppedCells * cellWidth() : 0
-    const crop = `${croppedPx}px`
-    canvas.style.margin = croppedPx ? `-${crop} 0 0 -${crop}` : ''
-    canvas.style.clipPath = croppedPx ? `inset(${crop})` : ''
-    box.style.overflow = croppedPx ? 'hidden' : ''
+    trimmedPx = marginToTrim(canvas)
+    const hiddenPx = croppedPx + trimmedPx
+    const crop = `${hiddenPx}px`
+    canvas.style.margin = hiddenPx ? `-${crop} 0 0 -${crop}` : ''
+    canvas.style.clipPath = hiddenPx ? `inset(${crop})` : ''
+    box.style.overflow = hiddenPx ? 'hidden' : ''
     const visible = visibleBoardSize(canvas)
     box.style.width = `${visible.width}px`
     box.style.height = `${visible.height}px`
@@ -965,7 +998,8 @@
 
   function visibleBoardSize (canvas) {
     const r = canvas.getBoundingClientRect()
-    return { width: r.width - 2 * croppedPx, height: r.height - 2 * croppedPx }
+    const hiddenPx = croppedPx + trimmedPx
+    return { width: r.width - 2 * hiddenPx, height: r.height - 2 * hiddenPx }
   }
 
   function isOnOutermostLine (id, side, drawn) {
@@ -2574,6 +2608,14 @@
     setCropWanted (wanted) {
       boardCanvas()
       isCropWanted = Boolean(wanted) && !setterPage
+      cropBlankRing()
+    },
+
+    // Trims the blank half cell round a square grid to `px`; a grid with a given on its outer edge keeps it all.
+    setMarginKept (px) {
+      requirePositiveNumber('setMarginKept', 'px', px)
+      boardCanvas()
+      keptMarginPx = px
       cropBlankRing()
     },
 

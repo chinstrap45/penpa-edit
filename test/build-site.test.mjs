@@ -121,7 +121,7 @@ describe('the site builder', () => {
     const run = build(REPO, REPO)
     assert.equal(run.status, 0, run.stderr)
     assert.equal(run.read('solve.html'), readFileSync(join(REPO, 'docs/solve.html'), 'utf8'))
-    for (const name of ['index.html', 'solve.html', 'edit.html', 'gallery.html']) {
+    for (const name of ['index.html', 'solve.html', 'edit.html', 'phone.html', 'gallery.html']) {
       assert.match(run.read(`dev/${name}`), /<meta name="robots" content="noindex">/, name)
     }
     assert.deepEqual(headerOf(run.read('dev/penpa-redirect.user.js'), 'updateURL'), [DEV_SCRIPT_URL])
