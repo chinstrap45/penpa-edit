@@ -12,6 +12,8 @@
   // The board's container is 1 px wider than its canvas on every side, and it is the container that scrolls the card.
   const BOARD_FRAME_PX = 2
   const ZOOM_STEP_PX = 4
+  // Safari on an iPhone draws nothing on a larger canvas.
+  const MAX_CANVAS_PIXELS = 4096 * 4096
   const BRIGHTNESS_CHOICES = [100, 92, 84, 76]
   const DEFAULT_BRIGHTNESS = 92
   const FULL_BRIGHTNESS = 100
@@ -19,7 +21,9 @@
   let body = null
   let fitArea = null
   let cellPx = null
+  let fittedPx = null
   let isZoomed = false
+  let isHeightHeld = false
   let zoomButtons = null
   // Read when the desk opens, so the starting cell is not a move. Until the cursor has moved it is Penpa+'s starting cell, not a place
   // the solver chose.
@@ -63,6 +67,10 @@
   // Redrawing can change the room (a scrollbar going, the layout settling), so the fit repeats until the room holds still.
   function fitBoard () {
     isZoomed = false
+    if (isHeightHeld) {
+      isHeightHeld = false
+      body.style.height = ''
+    }
     fittedCells = engine.getState().croppedCells
     coordinates.draw()
     for (let pass = 0; pass < FIT_PASSES; pass++) {
@@ -72,7 +80,7 @@
       if (w < MIN_FIT_BOX_PX || h < MIN_FIT_BOX_PX) {
         return
       }
-      cellPx = engine.fitBoard(w, h)
+      cellPx = fittedPx = engine.fitBoard(w, h)
       // The fit crops the board again, which can change the depth.
       fittedCells = engine.getState().croppedCells
       const after = bodyRoom()
@@ -107,7 +115,10 @@
     }
     cursorCell = cell
     hasCursorMoved = true
-    showCursor(false)
+    // With no zoom buttons the board is zoomed and scrolled by finger, and must not jump under a tap on a half-shown cell.
+    if (zoomButtons !== null || isKeyboardInput) {
+      showCursor(false)
+    }
   }
 
   function zoomBoardTo (px) {
@@ -126,6 +137,32 @@
     zoomBoardTo(cellPx + steps * ZOOM_STEP_PX)
     if (hasCursorMoved) {
       showCursor(true)
+    }
+  }
+
+  // Two fingers on the board, `{ x, y, spread }`: the point between them in viewport px and how far apart they are. Returns what
+  // to call with where they are now: the board under that point follows it. The board is never smaller than it fits.
+  function pinchFrom ({ x, y, spread }) {
+    const box = engine.getCanvasBox()
+    const across = (x - box.left) / box.width
+    const down = (y - box.top) / box.height
+    const startPx = cellPx
+    const largestPx = Math.min(engine.CELL_SIZE_RANGE.max, Math.floor(cellPx * Math.sqrt(MAX_CANVAS_PIXELS / box.pixels)))
+    return (now) => {
+      const px = Math.max(fittedPx, Math.min(largestPx, Math.round(startPx * now.spread / spread)))
+      if (px === fittedPx && isZoomed) {
+        fitBoard()
+      } else if (px !== cellPx) {
+        // A body as high as its board would grow with it and push away what is under it.
+        if (!isHeightHeld) {
+          isHeightHeld = true
+          body.style.height = `${body.offsetHeight}px`
+        }
+        zoomBoardTo(px)
+      }
+      const moved = engine.getCanvasBox()
+      body.scrollLeft += moved.left + across * moved.width - now.x
+      body.scrollTop += moved.top + down * moved.height - now.y
     }
   }
 
@@ -186,6 +223,7 @@
     bodyRoom,
     zoomedCellPx: () => (isZoomed ? cellPx : null),
     zoomBoardTo,
+    pinchFrom,
     forgetZoom: () => { isZoomed = false },
     BRIGHTNESS_CHOICES,
     getBrightness,

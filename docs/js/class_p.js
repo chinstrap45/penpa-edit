@@ -3754,6 +3754,60 @@ class Puzzle {
     }
   }
 
+  // caneff: what take_back_finger puts back. Called as a finger lands, before its press.
+  start_finger () {
+    const stacks = [this.mode.qa, this.mode.qa + '_col'].map((layer) => {
+      const { command_undo, command_redo, command_replay } = this[layer]
+      return { layer, undo: command_undo.size(), redo: command_redo, replay: command_replay.size() }
+    })
+    const { cursol, cursolS, last_press, drawing } = this
+    // An open polygon takes a tap's corner with no undo entry.
+    const polygon = drawing && this[this.mode.qa].polygon.at(-1)?.slice()
+    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing }, at: null }
+  }
+
+  // caneff: a finger's `down_left`, `move` or `up`, whatever device the page took itself to be on. Repeated taps go through a
+  // tool's marks, as Penpa+ does on touch, but Surface has the chosen colour alone.
+  fingerevent (mouse_mode, x, y, num) {
+    this.ondown_key = 'touchstart'
+    this.select_remove = false
+    this.mouse_mode = mouse_mode
+    this.mouse_click = 0
+    this.mouse_click_last = 1
+    this.before_finger.at = [x, y, num]
+    this.finger_one_colour = true
+    try {
+      this.mouseevent(x, y, num)
+    } finally {
+      this.finger_one_colour = false
+    }
+  }
+
+  // caneff: leaves the board, the history and the selection as if the finger had never landed.
+  take_back_finger () {
+    const { stacks, polygon, fields, at } = this.before_finger
+    if (at === null) {
+      return
+    }
+    this.fingerevent('up', ...at) // every tool leaves its half-drawn state on a release, not all of them on an `out`
+    const { layer, undo } = stacks[0]
+    while (this[layer].command_undo.size() > undo) {
+      this.undo()
+    }
+    // Shorter when Undo was pressed in the middle of the drag: that history stands.
+    if (this[layer].command_undo.size() === undo) {
+      for (const { layer, redo, replay } of stacks) {
+        this[layer].command_redo = redo
+        this[layer].command_replay.__a.length = replay
+      }
+    }
+    Object.assign(this, fields)
+    if (polygon) {
+      this[layer].polygon[this[layer].polygon.length - 1] = polygon
+    }
+    this.redraw()
+  }
+
   // Double click: select all cells with the same value as the clicked cell
   // Todo: support other cell types
   dblmouseevent (x, y, num, ctrl_key = false) {
@@ -3824,7 +3878,7 @@ class Puzzle {
     if (this.mouse_mode === 'down_left') {
       if (!this.rect_surface_draw) {
         this.drawing = true
-        if (this.ondown_key === 'touchstart') {
+        if (this.ondown_key === 'touchstart' && !this.finger_one_colour) { // caneff: fingerevent has no second colour
           this.re_surface(num)
         } else {
           this.re_surface_twobutton(num)

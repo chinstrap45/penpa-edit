@@ -5,10 +5,16 @@
 
   const { el } = window.uiKit
   const { hasRules, show: showRules } = window.rulesCard
-  const { boardView, phoneSheet } = window
+  const { boardTouch, boardView, phoneSheet } = window
 
   const BOARD_MARGIN_PX = 6
   const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]
+  // Stand in for the keypad and the pinned modes until #1135. Line is the one with two marks: a tap gives ○, the next ×.
+  const TOOLS = [
+    ['Digits', { mode: 'sudoku', submode: '1' }],
+    ['Shade', { mode: 'surface', style: 1 }],
+    ['Line', { mode: 'combi', submode: 'lineox' }]
+  ]
   // Per puzzle, as progress_autosave.js keeps a solved mark.
   const rulesSeenKey = () => `chinstrap-phone-rules-seen-v1-${engine.getOriginalPuzzleId()}`
 
@@ -58,6 +64,38 @@
     place('redo').disabled = !canRedo
   }
 
+  function toolRow () {
+    const offered = engine.listTools()
+    const isTool = (tool, { mode, submode = null }) => tool.mode === mode && tool.submode === submode
+    const buttons = TOOLS.filter(([, tool]) => offered.some((other) => isTool(other, tool))).map(([name, tool]) => {
+      const button = el('button', { type: 'button' }, [name])
+      button.addEventListener('click', () => engine.setTool(tool))
+      const show = () => button.setAttribute('aria-pressed', String(isTool(engine.getTool(), tool)))
+      engine.on('change', show)
+      show()
+      return button
+    })
+    return el('div', { class: 'ph-tools', role: 'group', 'aria-label': 'Tool' }, buttons)
+  }
+
+  function mountTouch (board) {
+    const fit = el('button', { type: 'button', class: 'ph-fit' }, ['Fit'])
+    const showFit = () => { fit.hidden = boardView.zoomedCellPx() === null }
+    fit.addEventListener('click', () => {
+      boardView.fitBoard()
+      showFit()
+    })
+    showFit()
+    board.after(fit)
+    boardTouch.mount(board, (from) => {
+      const moveTo = boardView.pinchFrom(from)
+      return (now) => {
+        moveTo(now)
+        showFit()
+      }
+    })
+  }
+
   function build () {
     // With a script missing the page's failure message is up, and the rules would open over it.
     if (window.solvePage.hasFailed()) {
@@ -68,6 +106,8 @@
     boardView.mount(board, part('keys'), stage)
     engine.setMarginKept(BOARD_MARGIN_PX)
     boardView.watch(null, stage)
+    mountTouch(board)
+    part('keys').append(toolRow())
     place('undo').addEventListener('click', () => engine.undo())
     place('redo').addEventListener('click', () => engine.redo())
     place('menu').addEventListener('click', openMenu)

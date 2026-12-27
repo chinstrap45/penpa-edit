@@ -11,6 +11,7 @@ The words this repo uses for Penpa+ and our changes to it. Terms come from Penpa
 - **Phone page**: `docs/phone.html`, the solve page for a phone (spec #1131), with a layout of its own and no **Desk** or **Card**: the board, the **Key area** under it and the **Bar** at the bottom. It shares the engine, the **Settings store** and **Solve progress** with `solve.html`. It is opened by its own address: a phone that opens any other page goes to upstream's site.
 - **Bar**: the phone page's five places, Undo, Redo, Try, Tools and Menu, always in that order at the bottom of the screen. One that does nothing now is dimmed.
 - **Key area**: the part of the phone page between the board and the **Bar**, at least 216 px high whatever the board.
+- **Fit**: the button on the phone page's board, there while two fingers have zoomed it, that shows the whole board again. While zoomed the board keeps the room it had.
 - **Sheet**: a panel that rises over the bottom of the phone page, such as Rules or Menu, as tall as what it holds. One is open at a time; Close, Android's Back and a tap outside close it.
 - **Setter page**: `docs/edit.html`, the page for making puzzles, on the same desk as `solve.html`. An edit link opened there stays in Edit mode (`index.html` on a desktop screen and `solve.html` send one there),
   with the solver's clock, solved state, saved progress and crop off, and a Problem / Solution switch picks the **layer** drawings land in:
