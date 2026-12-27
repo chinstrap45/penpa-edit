@@ -284,14 +284,15 @@ describe('a held mode', () => {
     assert.deepEqual(await modeNames(page), ['Digits', 'Corner marks'])
   })
 
-  it('is no hold once the finger has moved away', async (t) => {
+  it('is no hold once the pointer has moved away', async (t) => {
     const page = await open(t, ['Digits', 'Corner marks'])
     const { x, y } = await mode(page, 'Digits').boundingBox()
-    const cdp = await page.context().newCDPSession(page)
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 10, y: y + 10 }] })
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 10, y: y + 40 }] })
+    // A mouse: Chromium itself cancels a finger's press once it moves, which other browsers may not.
+    await page.mouse.move(x + 10, y + 10)
+    await page.mouse.down()
+    await page.mouse.move(x + 10, y + 40)
     await page.waitForTimeout(600) // longer than a hold: nothing opens
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.mouse.up()
     assert.equal(await sheetCount(page), 0)
   })
 
