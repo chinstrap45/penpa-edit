@@ -1,11 +1,7 @@
 /* global infoMsg, style_tag_cache, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
 // index.html's page alone has Penpa+'s controls; solve.html and edit.html are built without them (#923). Only upstream's files
-// still ask, through hasPenpaControls() and setControlDisplay().
-// eslint-disable-next-line no-unused-vars -- read by upstream's files
-function hasPenpaControls () {
-  return document.getElementById('tool-holder') !== null
-}
+// still ask, through setControlDisplay().
 // eslint-disable-next-line no-unused-vars -- read by upstream's files
 function setControlDisplay (id, display) {
   const control = document.getElementById(id)
@@ -50,39 +46,6 @@ function parseBooleanish (value) {
 }
 
 const UserSettings = {
-  // Do responsive layout for wider screens
-  _responsive_mode: 1,
-  set responsive_mode (newMode) {
-    const modeInt = newMode ? parseInt(newMode, 10) : 1
-    this._responsive_mode = modeInt
-
-    const verb = (modeInt === 2 || modeInt === 3) ? 'add' : 'remove'
-    const flipVerb = (modeInt === 3) ? 'add' : 'remove'
-    const streamVerb = (modeInt === 4) ? 'add' : 'remove'
-    const appContainer = document.getElementById('app-container')
-    appContainer?.classList[verb]('responsive')
-    appContainer?.classList[flipVerb]('responsive-flip')
-    appContainer?.classList[streamVerb]('streaming-mode')
-
-    this.attemptSave('responsive_mode')
-  },
-  get responsive_mode () {
-    return this._responsive_mode
-  },
-
-  // Toggle timer bar visibility
-  _timerbar_status: 1,
-  set timerbar_status (newValue) {
-    const valueInt = newValue ? parseInt(newValue, 10) : 1
-    this._timerbar_status = valueInt
-
-    document.getElementById('stop_watch').style.display = (valueInt === 2) ? 'none' : 'block'
-    this.attemptSave('timerbar_status')
-  },
-  get timerbar_status () {
-    return this._timerbar_status
-  },
-
   _auto_save_history: false,
   set auto_save_history (newValue) {
     this._auto_save_history = newValue === '1' || newValue === 'true' || newValue === true
@@ -387,42 +350,6 @@ const UserSettings = {
     return this._shorten_links
   },
 
-  /** @private Stored value for warn_long_links setting. */
-  _warn_long_links: true,
-  /**
-     * When enabled, warn the user that the generated link may be too long and cause "URI too long"
-     * error when attempting to visit as normal. Infrequent/new Penpa users may not know that this
-     * issue can happen and requires working around via the "Load" button.
-     *
-     * @param {boolean} newValue New value to set.
-     */
-  set warn_long_links (newValue) {
-    this._warn_long_links = parseBooleanish(newValue)
-    this.attemptSave('warn_long_links')
-  },
-  get warn_long_links () {
-    return this._warn_long_links
-  },
-
-  _quick_panel_btn: true,
-  set quick_panel_button (newValue) {
-    if (newValue === undefined) { newValue = false }
-    this._quick_panel_btn = newValue
-
-    this.attemptSave('quick_panel_button')
-  },
-  get quick_panel_button () {
-    return this._quick_panel_btn
-  },
-
-  _resize_whitespace: false,
-  set resize_whitespace (newValue) {
-    this._resize_whitespace = newValue
-  },
-  get resize_whitespace () {
-    return this._resize_whitespace
-  },
-
   can_save: [
     'auto_save_history',
     'check_pencil_marks',
@@ -433,16 +360,12 @@ const UserSettings = {
     'local_storage',
     'mousemiddle_button',
     'outline_text',
-    'quick_panel_button',
     'reload_button',
-    'responsive_mode',
     'secondcolor',
     'shorten_links',
     'starbattle_dots',
     'sudoku_centre_size',
-    'sudoku_normal_size',
-    'timerbar_status',
-    'warn_long_links'
+    'sudoku_normal_size'
   ],
   gridtype_size: [
     'gridtype',
