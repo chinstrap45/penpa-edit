@@ -60,11 +60,12 @@
 
   const isOnTools = () => part('page').classList.contains('is-on-tools')
 
-  // On the Tools page a change of the board would go unseen.
   function renderBar () {
     const { canUndo, canRedo } = engine.getState()
-    place('undo').disabled = isOnTools() || !canUndo
-    place('redo').disabled = isOnTools() || !canRedo
+    // A change of a hidden board would go unseen.
+    const isBoardHidden = isOnTools()
+    place('undo').disabled = !canUndo || isBoardHidden
+    place('redo').disabled = !canRedo || isBoardHidden
   }
 
   function sayNotSaved (what) {
