@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, controlButton, chooseSetterItem, setterMenuItem } from './page.mjs'
-import { outside, overlapping, readHeaderInPage, steady } from './desk-layout.mjs'
+import { insetFrameBoardInPage, openPenpa, openSettings, setTheme, setTool, useBrowser, waitForDesk, DESK_SIZE, SITE_NAME, controlButton, chooseSetterItem, setterMenuItem, resetLayoutInSettings } from './page.mjs'
+import { CARDS, outside, overlapping, readDeskInPage, readHeaderInPage, steady } from './desk-layout.mjs'
 import { clickCell } from './replay.mjs'
 import { pinChips } from './pin-card.mjs'
 import { settleTo } from './settle.mjs'
@@ -37,6 +37,14 @@ describe('the Setter page', () => {
     await setTool(page, { mode: 'number', submode: '1' })
   })
   afterEach(async () => { await opened?.context.close() })
+
+  it('gives a fresh desk the same layout as Reset layout, the Answer check card included', async () => {
+    const readCards = async () => (await steady(page, readDeskInPage, [...CARDS, 'Answer check'])).cards
+    const fresh = await readCards()
+    assert.notEqual(fresh['Answer check'], null)
+    await resetLayoutInSettings(page)
+    assert.deepEqual(await readCards(), fresh)
+  })
 
   it('keeps an edit link in Edit mode on the Problem layer, a given landing in pu_q', async () => {
     assert.deepEqual(await page.evaluate(() => ({ solved: pu.mmode === 'solve', qa: pu.mode.qa, path: location.pathname.split('/').pop() })),
