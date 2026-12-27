@@ -99,6 +99,13 @@ wa-tooltip kbd { margin-left: 4px; }
     background: var(--ui-desk-ground);
     overflow: auto;
 }
+/* The page's name and Penpa+'s copyright, under the left column: desk.js makes the column's room and picks one line or two. */
+.ui-footer { position: absolute; left: var(--ui-desk-margin); bottom: var(--ui-desk-top-margin); width: max-content; margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-s); background: none; color: var(--ui-footer-ink); font: inherit; font-size: calc(var(--ui-text-xs) * var(--ui-text-scale)); line-height: round(calc(14px * var(--ui-text-scale)), 1px); text-align: left; white-space: nowrap; cursor: pointer; }
+.ui-footer.is-two-lines > span { display: block; }
+.ui-footer.is-two-lines > .ui-footer-dot { display: none; }
+.ui-footer:focus-visible { outline: 2px solid var(--ui-accent-ring); outline-offset: 1px; }
+:root { --ui-footer-ink: oklch(0.47 0.022 92); }
+.wa-dark { --ui-footer-ink: oklch(0.68 0.016 264); }
 .ui-column { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
 :root { --ui-split-line: oklch(0.8 0.018 90); --ui-split-grip: oklch(0.53 0.022 90); }
 .wa-dark { --ui-split-line: oklch(0.36 0.02 264); --ui-split-grip: oklch(0.68 0.018 264); }

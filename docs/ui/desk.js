@@ -8,6 +8,7 @@
   const DESK_MARGIN_PX = 14
   const TOP_MARGIN_PX = 6
   const CARD_GAP_PX = 10
+  const FOOTER_GAP_PX = 4
   const UNMEASURED_WIDTH_PX = { left: 380, right: 410 }
   // A window narrower than this gives the side columns lower least widths, so the Board grows (#946).
   const NARROW_WINDOW_PX = 1200
@@ -159,7 +160,9 @@
     const sides = Object.fromEntries(SIDES.map((side) => [side, el('div', { class: 'ui-side' },
       [...(corners[side] ? [el('div', { class: `ui-corner ui-corner-${side}` }, [corners[side]])] : []), columns[side]])]))
     const columnBars = Object.fromEntries(SIDES.map((side) => [side, resizeBar('vertical', `Resize the ${side} column`)]))
-    const desk = el('div', { class: 'ui-desk' }, [sides.left, columnBars.left, cards.board.node, columnBars.right, sides.right])
+    // Under the left column, but last in the desk, so Tab reaches it after the board's controls.
+    const footer = newFooter()
+    const desk = el('div', { class: 'ui-desk' }, [sides.left, columnBars.left, cards.board.node, columnBars.right, sides.right, footer])
     const root = el('div', { class: 'ui-root' }, [desk])
     Object.entries(DESK_SIZES).forEach(([name, px]) => root.style.setProperty(name, `${px}px`))
     engine.ignoreChangesIn(root)
@@ -168,7 +171,17 @@
       rulesCard.addAnswerCheck(cards.rules.body, engine.hasAnswerCheck())
       cards.rules.node.classList.toggle('is-line-alone', cards.rules.isBare)
     }
-    return { root, desk, corners, boardHead: { ...boardHead, tool }, view, sides, columns, columnBars, cards, zoom, rulesText, closeButtons }
+    return { root, desk, footer, corners, boardHead: { ...boardHead, tool }, view, sides, columns, columnBars, cards, zoom, rulesText, closeButtons }
+  }
+
+  function newFooter () {
+    const footer = el('button', { type: 'button', class: 'ui-footer' }, [
+      el('span', {}, ['chinstrap45 Penpa']),
+      el('span', { class: 'ui-footer-dot' }, [' · ']),
+      el('span', {}, ['built on Penpa+ © 2020-2026'])])
+    addTooltip(footer, Identity.appOwner)
+    footer.addEventListener('click', () => window.uiSettings.open({ section: 'About' }))
+    return footer
   }
 
   const copyOrder = (order) => ({ left: [...order.left], right: [...order.right] })
@@ -239,7 +252,7 @@
     })
   }
 
-  function createLayout ({ root, desk, corners, sides, columns, columnBars, cards }, emptyCards) {
+  function createLayout ({ root, desk, footer, corners, sides, columns, columnBars, cards }, emptyCards) {
     let { widths, board, lastBar, order, savedOrder, heights, folded, deskWidth, byHand, isStored } = readLayout()
     // Each set by whoever knows the card's content: `pinsCardWidthUncut()` gives the Pinned card's width that wraps no pin's name (0 with
     // nothing pinned or the card closed); `mouseCardHeight(width)` and `modeCardHeight(width)` the card's whole height at that width.
@@ -349,6 +362,18 @@
     const boardBeside = (drawn) => Math.max(BOARD_CARD_MIN_WIDTH_PX, Math.floor(SIDES
       .reduce((room, side) => room - (hasShownCard(side) ? drawn[side] : widthOf(side)), roomBeside(2))))
 
+    // The footer takes its room from the left column alone: one line, two, or none where the column is narrower than both.
+    function showFooter () {
+      const room = sides.left.clientWidth
+      footer.hidden = false
+      footer.classList.remove('is-two-lines')
+      if (footer.offsetWidth > room) {
+        footer.classList.add('is-two-lines')
+      }
+      footer.hidden = footer.offsetWidth > room
+      sides.left.style.paddingBottom = footer.hidden ? '' : `${footer.offsetHeight + FOOTER_GAP_PX}px`
+    }
+
     let drawnWidths = {}
     function showWidths () {
       drawnWidths = widthsToDraw()
@@ -356,6 +381,7 @@
         sides[side].style.width = `${width}px`
         sides[side].style.minWidth = `${hasNoOpenCard(side) ? width : sideMinPx(side)}px`
       })
+      showFooter()
       // Finding the grid's width fits the board in another card, which a card left at its size would not undo.
       if (fit.mouseCardHeight && boardView.zoomedCellPx() === null) {
         boardView.fitBoard()
