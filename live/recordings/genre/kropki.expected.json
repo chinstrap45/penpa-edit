@@ -316,7 +316,7 @@
    ]
   },
   {
-   "step": 22,
+   "step": 20,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -370,73 +370,13 @@
     "mode.submode = \"1\"",
     "mode.style = 2",
     "mode.orientation = \"R\"",
-    "selection = [46,47,42]",
+    "selection = [46,47]",
     "conflict_cells = []",
     "sol_flag = 0"
    ]
   },
   {
-   "step": 27,
-   "state": [
-    "pu_a.arrows = []",
-    "pu_a.cage = {}",
-    "pu_a.command_redo.length = 0",
-    "pu_a.command_replay.0 = [\"number\",12,[\"1\",2,\"1\"],\"pu_a\",3,\"[timestamp]\"]",
-    "pu_a.command_replay.1 = [\"number\",32,[\"2\",2,\"1\"],\"pu_a\",6,\"[timestamp]\"]",
-    "pu_a.command_replay.2 = [\"number\",27,[\"2\",2,\"1\"],\"pu_a\",6,\"[timestamp]\"]",
-    "pu_a.command_replay.3 = [\"number\",22,[\"2\",2,\"1\"],\"pu_a\",6,\"[timestamp]\"]",
-    "pu_a.command_undo.length = 4",
-    "pu_a.deletelineE = {}",
-    "pu_a.direction = []",
-    "pu_a.killercages = []",
-    "pu_a.line = {}",
-    "pu_a.lineE = {}",
-    "pu_a.nobulbthermo = []",
-    "pu_a.number.12 = [\"1\",2,\"1\"]",
-    "pu_a.number.22 = [\"2\",2,\"1\"]",
-    "pu_a.number.27 = [\"2\",2,\"1\"]",
-    "pu_a.number.32 = [\"2\",2,\"1\"]",
-    "pu_a.numberS = {}",
-    "pu_a.polygon = []",
-    "pu_a.squareframe = []",
-    "pu_a.surface = {}",
-    "pu_a.symbol = {}",
-    "pu_a.thermo = []",
-    "pu_a.wall = {}",
-    "pu_a_col.arrows = []",
-    "pu_a_col.cage = {}",
-    "pu_a_col.command_redo.length = 0",
-    "pu_a_col.command_replay.0 = [\"number\",12,[\"1\",2,\"1\"],\"pu_a_col\",3]",
-    "pu_a_col.command_replay.1 = [\"number\",32,[\"2\",2,\"1\"],\"pu_a_col\",6]",
-    "pu_a_col.command_replay.2 = [\"number\",27,[\"2\",2,\"1\"],\"pu_a_col\",6]",
-    "pu_a_col.command_replay.3 = [\"number\",22,[\"2\",2,\"1\"],\"pu_a_col\",6]",
-    "pu_a_col.command_undo.length = 4",
-    "pu_a_col.deletelineE = {}",
-    "pu_a_col.direction = []",
-    "pu_a_col.killercages = []",
-    "pu_a_col.line = {}",
-    "pu_a_col.lineE = {}",
-    "pu_a_col.nobulbthermo = []",
-    "pu_a_col.number = {}",
-    "pu_a_col.numberS = {}",
-    "pu_a_col.polygon = []",
-    "pu_a_col.squareframe = []",
-    "pu_a_col.surface = {}",
-    "pu_a_col.symbol = {}",
-    "pu_a_col.thermo = []",
-    "pu_a_col.wall = {}",
-    "mode.qa = \"pu_a\"",
-    "mode.edit_mode = \"number\"",
-    "mode.submode = \"1\"",
-    "mode.style = 2",
-    "mode.orientation = \"R\"",
-    "selection = [21,22]",
-    "conflict_cells = []",
-    "sol_flag = 0"
-   ]
-  },
-  {
-   "step": 30,
+   "step": 25,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -496,7 +436,67 @@
    ]
   },
   {
-   "step": 33,
+   "step": 28,
+   "state": [
+    "pu_a.arrows = []",
+    "pu_a.cage = {}",
+    "pu_a.command_redo.length = 0",
+    "pu_a.command_replay.0 = [\"number\",12,[\"1\",2,\"1\"],\"pu_a\",3,\"[timestamp]\"]",
+    "pu_a.command_replay.1 = [\"number\",32,[\"2\",2,\"1\"],\"pu_a\",6,\"[timestamp]\"]",
+    "pu_a.command_replay.2 = [\"number\",27,[\"2\",2,\"1\"],\"pu_a\",6,\"[timestamp]\"]",
+    "pu_a.command_replay.3 = [\"number\",22,[\"2\",2,\"1\"],\"pu_a\",6,\"[timestamp]\"]",
+    "pu_a.command_undo.length = 4",
+    "pu_a.deletelineE = {}",
+    "pu_a.direction = []",
+    "pu_a.killercages = []",
+    "pu_a.line = {}",
+    "pu_a.lineE = {}",
+    "pu_a.nobulbthermo = []",
+    "pu_a.number.12 = [\"1\",2,\"1\"]",
+    "pu_a.number.22 = [\"2\",2,\"1\"]",
+    "pu_a.number.27 = [\"2\",2,\"1\"]",
+    "pu_a.number.32 = [\"2\",2,\"1\"]",
+    "pu_a.numberS = {}",
+    "pu_a.polygon = []",
+    "pu_a.squareframe = []",
+    "pu_a.surface = {}",
+    "pu_a.symbol = {}",
+    "pu_a.thermo = []",
+    "pu_a.wall = {}",
+    "pu_a_col.arrows = []",
+    "pu_a_col.cage = {}",
+    "pu_a_col.command_redo.length = 0",
+    "pu_a_col.command_replay.0 = [\"number\",12,[\"1\",2,\"1\"],\"pu_a_col\",3]",
+    "pu_a_col.command_replay.1 = [\"number\",32,[\"2\",2,\"1\"],\"pu_a_col\",6]",
+    "pu_a_col.command_replay.2 = [\"number\",27,[\"2\",2,\"1\"],\"pu_a_col\",6]",
+    "pu_a_col.command_replay.3 = [\"number\",22,[\"2\",2,\"1\"],\"pu_a_col\",6]",
+    "pu_a_col.command_undo.length = 4",
+    "pu_a_col.deletelineE = {}",
+    "pu_a_col.direction = []",
+    "pu_a_col.killercages = []",
+    "pu_a_col.line = {}",
+    "pu_a_col.lineE = {}",
+    "pu_a_col.nobulbthermo = []",
+    "pu_a_col.number = {}",
+    "pu_a_col.numberS = {}",
+    "pu_a_col.polygon = []",
+    "pu_a_col.squareframe = []",
+    "pu_a_col.surface = {}",
+    "pu_a_col.symbol = {}",
+    "pu_a_col.thermo = []",
+    "pu_a_col.wall = {}",
+    "mode.qa = \"pu_a\"",
+    "mode.edit_mode = \"number\"",
+    "mode.submode = \"1\"",
+    "mode.style = 2",
+    "mode.orientation = \"R\"",
+    "selection = [21,22]",
+    "conflict_cells = []",
+    "sol_flag = 0"
+   ]
+  },
+  {
+   "step": 31,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -556,7 +556,7 @@
    ]
   },
   {
-   "step": 34,
+   "step": 32,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -623,7 +623,7 @@
    ]
   },
   {
-   "step": 35,
+   "step": 33,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -690,7 +690,7 @@
    ]
   },
   {
-   "step": 36,
+   "step": 34,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -783,7 +783,7 @@
    ]
   },
   {
-   "step": 37,
+   "step": 35,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -876,7 +876,7 @@
    ]
   },
   {
-   "step": 38,
+   "step": 36,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -986,7 +986,7 @@
    ]
   },
   {
-   "step": 39,
+   "step": 37,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -1101,7 +1101,7 @@
    ]
   },
   {
-   "step": 40,
+   "step": 38,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",
@@ -1223,7 +1223,7 @@
    ]
   },
   {
-   "step": 41,
+   "step": 39,
    "state": [
     "pu_a.arrows = []",
     "pu_a.cage = {}",

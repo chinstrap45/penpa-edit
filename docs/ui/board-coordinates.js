@@ -45,6 +45,8 @@
   // Read now, since the Setter page takes the link out of its address once it has loaded it.
   const linkOrigin = window.penpaLink.originOf(location.search + location.hash)
   const LABEL_MATCH_PX = 1
+  // Left of the board outside the middle of its thick frame's line: the rest of the line, and a light rim that shows it in dark.
+  const FRAME_RIM_PX = 4
 
   let body = null
   let pickLine = null
@@ -168,25 +170,28 @@
     return { columns: count(axes.columns, pick.col), rows: count(axes.rows, pick.row) }
   }
 
-  // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off, or
-  // where the strip would straddle the canvas's edge. Otherwise the layer, and so the labels, move in against what the grid draws.
+  // Labels that number the blank ring the crop keeps (an outside-clue margin) stay at the edge, as do all of them with the crop off.
+  // Otherwise the layer, and so the labels, move in against what the grid draws. Over blank cells, which can be pressed, they lie on
+  // the canvas, unless the strip would straddle its edge. Penpa+'s own margin of half a cell is `covered` by the gutter instead.
   function placeLayer (axes) {
     const gutter = coordinatesGutter()
     const frameGap = axes && !shownPick() && isWanted('innerGridOnly') && isWanted('crop') ? engine.getFrameGap() : 0
-    const gap = frameGap >= gutter ? frameGap : 0
+    const isOverCells = frameGap > board.cellPx() / 2 + 1
+    const covered = isOverCells ? 0 : Math.max(0, Math.floor(frameGap - FRAME_RIM_PX))
+    const gap = isOverCells && frameGap >= gutter ? frameGap : covered
     coordinatesLayer.style.inset = gap ? `${gap}px` : ''
-    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0)
-    return { gutter, box: coordinatesLayer.getBoundingClientRect() }
+    coordinatesLayer.classList.toggle('ui-grid-on-canvas', gap > 0 && !covered)
+    return { gutter, covered, box: coordinatesLayer.getBoundingClientRect() }
   }
 
   // Everything a label, divider or gutter band depends on; the selection is not part of it.
-  function stampOf ({ axes, rows, labels, drawn }, { gutter, box }) {
+  function stampOf ({ axes, rows, labels, drawn }, { gutter, covered, box }) {
     // Positions are kept from the layer's corner to 1/16 px, so a scrolled board is the same drawing.
     const from = (list, origin) => list.map(({ at, text, band }) => [Math.round((at - origin) * 16), text, band])
     const look = getComputedStyle(coordinatesLayer)
     return JSON.stringify([
       Boolean(axes), Boolean(rows), labels.columns.length, labels.rows.length, from(drawn.columns, box.left), from(drawn.rows, box.top),
-      box.width, box.height, gutter, isWanted('farLabels'), isWanted('cornerName'),
+      box.width, box.height, gutter, covered, isWanted('farLabels'), isWanted('cornerName'),
       // Size, weight and colours are inline custom properties on the body; the text scale is inherited from the desk's root.
       body.style.cssText, look.getPropertyValue('--ui-text-scale'), look.fontFamily, engine.getShownTheme()
     ])
@@ -247,7 +252,7 @@
     const isNumbered = Boolean(axes || rows)
     hasSquareLabels = Boolean(axes)
     const placed = placeLayer(axes)
-    const { gutter, box } = placed
+    const { gutter, covered, box } = placed
     const label = (axis, side, { text, band }, left, top) => {
       const node = el('span', {
         class: band ? 'ui-grid-coordinate ui-grid-band' : 'ui-grid-coordinate', 'data-axis': axis, 'data-side': side, style: `left:${left}px;top:${top}px`
@@ -264,6 +269,10 @@
       edges.push(...(labels.columns.length ? ['bottom'] : []), ...(labels.rows.length ? ['right'] : []))
     }
     gutterBands = edges.map((edge) => el('div', { class: 'ui-gutter-band', 'data-edge': edge }))
+    if (covered) {
+      const [start, end] = [covered + gutter, covered + (sides.length > 1 ? gutter : 0)]
+      coordinatesLayer.append(el('div', { class: 'ui-margin-cover', style: `inset:-${covered}px;border-width:${start}px ${end}px ${end}px ${start}px` }))
+    }
     // The bands first, so the labels and their selection bands paint over them.
     coordinatesLayer.append(
       ...gutterBands,

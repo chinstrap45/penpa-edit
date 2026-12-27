@@ -30,8 +30,8 @@ jobs:
         part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v6
-      # The live tests that open Penpa+ as upstream ships it read the upstream/master ref.
-      - run: git fetch --no-tags --depth=1 https://github.com/swaroopg92/penpa-edit.git master:refs/remotes/upstream/master
+      # The live tests that open upstream's own Penpa+ read the upstream/master ref, at the commit we last merged.
+      - run: bash .github/scripts/fetch-upstream.sh
       - uses: ./.github/actions/setup-tests
         with:
           browser: firefox

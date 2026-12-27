@@ -16,7 +16,7 @@ with no self-promotion (Chris, 2026-11-22). Penpa+'s MIT copyright lines stay.
   `git -c merge.ours.driver=true merge upstream/master` so a file we own (`merge=ours` in `.gitattributes`) keeps our side
   where both sides changed it; never write the driver to a config. Upstream's change to an owned file only they changed, or a
   file they add, still comes in: restore or drop it before committing. Every other upstream file follows `CODING_STANDARDS.md`
-  § Upstream files. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
+  § Upstream files. The merge also moves the commit in `.github/scripts/fetch-upstream.sh`, which CI compares against. Nothing ever goes back to upstream: no commit, push or PR (Chris, 2026-11-13), and the remote's push URL
   stays disabled. `gh repo set-default` names `chinstrap45/penpa-edit`, so `gh pr create` targets the fork.
 - **Share links point at the fork** (Chris, 2026-11-09). `maketext_baseurl()` in `docs/js/class_p.js` already builds links from
   `location.href`; its localhost / `file://` branch names the fork's address too.
@@ -119,7 +119,8 @@ Before you write or review code: read `CODING_STANDARDS.md`.
   closes listed before the fix started (the earliest author date of the PR's commits), passes a new recording, and posts
   each change in plain words as a PR comment. For a PR into another branch than `dev` (a slice), "closes" is a closing line in the PR body; on a
   spec's integration PR each slice's squash commit is judged by that slice's own PR, its tickets and its start (#1109). A ticket edit starts no run: re-run the job after one. A new recording is written by
-  `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. Workers in
+  `node live/generate-recordings.mjs` or `node live/generate-tier-c.mjs`, never by hand. The first names a recording whose steps it would change and leaves it,
+  unless given `--overwrite`. Workers in
   `.claude/worktrees/` are denied writes to `live/recordings/**` and the approve command
   (`.claude/hooks/deny-recording-writes.mjs`), and `npm ci` where `node_modules` is the shared symlink (`.claude/hooks/deny-npm-ci-symlink.mjs`).
 - **Blind to**: phones and tablets, and anything `TESTING.md`'s links exercise that no test opens. `npm run soak` (`live/soak.mjs`, #979: slowdown and save growth over a long session) runs only nightly or by hand. Not part of the seam, run by

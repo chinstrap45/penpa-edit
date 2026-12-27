@@ -5,7 +5,7 @@ import { describe, it, afterEach } from 'node:test'
 import { useBrowser, solveLinkOfImport, labelsInPage, waitForDesk, COORDINATE_KEYS, openSolvePage, openSettings, showSection, flipSwitch, closeSettings, flipSettingsSwitch, cellSize, afterChange, useTool, savedSetting, typedDigits, pressInView, openView } from './page.mjs'
 import { settle, settleTo } from './settle.mjs'
 import { IMPORTS } from './tier-c-puzzles.mjs'
-import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheBoard, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes } from './board-coordinates.mjs'
+import { framedGridLink, SWITCH, SLACK_PX, readCells, bodyViewInPage, GUTTER_PX, bandsInPage, showTheme, assertLabelsReadable, zoomIn, scrollThird, boardLinkOf, scrollBoard, assertBandsMatch, acrossTopBand, boardState, scrollPlace, afterFollow, assertCursorClear, assertAligned, switchChecked, assertRowNumbers, setSize, own, assertNumbersPenpasLines, boardBoxesInPage, isCropped, assertLabelsOffTheCells, CROP_SWITCH, isCropSwitchChecked, openInsetBoard, cellOf, pressOf, textsOf, range, SELECT_TOOL, bandedInPage, labelNames, cellPoint, bandedAs, named, readLook, isOpen, pressed, sidesOf, settingsSwitch, openMenuByArrow, press, button, SURFACE, openNineByNine, selectCell, startPick, startRange, openNumberedInsetBoard, openCornerNamed, selectCells, nameIn, keepNodes, keptNodes } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 const boardLink = (options) => boardLinkOf(browser(), options)
@@ -192,7 +192,7 @@ describe('"Crop a blank border" (#502, #508)', () => {
     assert.equal(whole, false, 'the ring is shown with the switch off, with no reload')
     const boxes = await page.evaluate(boardBoxesInPage)
     assert.ok(boxes.cellPx < cropped.cellPx, `the board is refitted: cells are ${boxes.cellPx} px, they were ${cropped.cellPx}`)
-    await assertLabelsOffTheBoard(page, 'switch off')
+    await assertLabelsOffTheCells(page, 'switch off')
     await context.close()
   })
 })

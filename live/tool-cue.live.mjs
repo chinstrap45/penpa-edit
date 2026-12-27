@@ -131,8 +131,8 @@ const WAYS = {
 
 // Whether the white margin above the grid is too short for the floor, which only the dark theme's Arukone is.
 const CASES = [
-  { name: 'sudoku-9x9', recording: 'solve/sudoku-9x9', short: { light: false, dark: false }, underLabels: true },
-  { name: 'the Arukone', recording: 'genre/arukone', short: { light: false, dark: true }, underLabels: false }
+  { name: 'sudoku-9x9', recording: 'solve/sudoku-9x9', short: { light: false, dark: false } },
+  { name: 'the Arukone', recording: 'genre/arukone', short: { light: false, dark: true } }
 ]
 
 for (const { name, recording, short } of CASES) {
@@ -294,7 +294,7 @@ describe('the tool cue', () => {
   })
 })
 
-for (const { name, recording, underLabels } of CASES) {
+for (const { name, recording } of CASES) {
   describe(`the tool cue on ${name} with coordinates on`, () => {
     let opened
     before(async () => {
@@ -310,8 +310,7 @@ for (const { name, recording, underLabels } of CASES) {
         const cue = await cueOf(page, LINE, CORNER, (p) => p.keyboard.press('z'))
         assert.ok(cue.labelCount > 0, 'the columns are labelled')
         assert.equal(cue.overLabels, 0)
-        // Between the labels and the grid where the canvas's margin holds it, else above the labels.
-        assert.equal(cue.top >= cue.labelsBottom, underLabels, `cue ${cue.top}-${cue.bottom}, labels to ${cue.labelsBottom}`)
+        assert.ok(cue.bottom <= cue.labelsBottom, `above the labels, which stand against the grid: cue ${cue.top}-${cue.bottom}, labels to ${cue.labelsBottom}`)
         assert.ok(cue.bottom <= cue.inkTop - GAP_PX, `${cue.inkTop - cue.bottom}px clear of the border ink`)
         assert.ok(cue.top >= cue.headBottom, 'under the title bar')
       })

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { moveCard } from './desk-layout.mjs'
 import { AKARI_SOLVE, openSolvePage, PENPA_ORIGIN, refuseStorageInPage, SETTINGS_KEY, savedSetting, takePageErrors, useBrowser, waitForDesk } from './page.mjs'
+import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
 
@@ -141,10 +142,10 @@ describe('the settings store (#826)', () => {
     })
   }
 
-  it('leaves a store from a newer version, and a Penpa+ cookie, as they are on both pages (#1004)', async () => {
+  it('leaves a store from a newer version, an old key and a Penpa+ cookie as they are on both pages (#1004)', async () => {
     const newer = '{"version":2,"settings":{"theme":"dark"}}'
     const { context, page, errors } = await openSolvePage(browser(), AKARI_SOLVE, {
-      served: true, look: 'new', storage: { [SETTINGS_KEY]: newer }, cookies: [{ name: 'secondcolor', value: '3', url: PENPA_ORIGIN }]
+      served: true, look: 'new', storage: { [SETTINGS_KEY]: newer, 'chinstrap-solve-theme-v1': 'dark' }, cookies: [{ name: 'secondcolor', value: '3', url: PENPA_ORIGIN }]
     })
     const warnings = []
     page.on('console', (message) => { if (message.type() === 'warning' && message.text().startsWith(SETTINGS_KEY)) warnings.push(message.text()) })
@@ -160,6 +161,7 @@ describe('the settings store (#826)', () => {
       assert.equal(await isDark(page), true, `${address}: the choice holds on the page`)
       assert.notEqual(await savedSetting(page, 'layout'), null, `${address}: the moved card is held`)
       assert.equal((await entries(page))[SETTINGS_KEY], newer, address)
+      assert.equal((await entries(page))['chinstrap-solve-theme-v1'], 'dark', `${address}: the old key is left`)
       assert.equal(warnings.length, 1, `${address}: ${warnings.join('\n')}`)
     }
     assert.deepEqual((await context.cookies()).map(({ name, value }) => [name, value]), [['secondcolor', '3']])
@@ -173,7 +175,10 @@ describe('the settings store (#826)', () => {
     await second.goto(first.url())
     await waitForDesk(second)
     await first.evaluate(() => engine.setTheme('dark'))
+    // Chromium hands one tab's localStorage write to the other a moment later, so each tab sets only once it reads the last change.
+    await settleTo(() => savedSetting(second, 'theme'), 'dark', 'the second tab reads the theme')
     await second.evaluate(() => window.boardView.setWanted('coordinates', true))
+    await settleTo(() => savedSetting(first, 'coordinates'), true, 'the first tab reads the coordinates')
     await first.evaluate(() => window.boardView.setWanted('crop', false))
     const { theme, coordinates, crop } = (await store(first)).settings
     assert.deepEqual({ theme, coordinates, crop }, { theme: 'dark', coordinates: true, crop: false })
@@ -181,12 +186,12 @@ describe('the settings store (#826)', () => {
   })
 
   const REFUSALS = [
-    ['the storage is full on the first', 'reload', {}],
-    // The desk's next, smaller write makes the store without the old settings, and the move from them never runs again.
-    ['the storage refuses only the first write', 'once', { todo: '#1185' }]
+    ['the storage is full on the first', 'reload'],
+    // The desk's next, smaller write makes the store without the old settings.
+    ['the storage refuses only the first write', 'once']
   ]
-  for (const [when, until, options] of REFUSALS) {
-    it(`carries the old settings over on the next visit when ${when}`, options, async () => {
+  for (const [when, until] of REFUSALS) {
+    it(`carries the old settings over on the next visit when ${when}`, async () => {
       const { context, page } = await openSolvePage(browser(), AKARI_SOLVE, {
         served: true,
         look: 'new',

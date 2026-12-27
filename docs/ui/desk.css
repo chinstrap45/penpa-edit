@@ -305,6 +305,7 @@ wa-tooltip kbd { margin-left: 4px; }
 .ui-grid-corner-name { position: absolute; left: 0; top: 0; display: grid; place-content: center; justify-items: center; box-sizing: border-box; transform: translate(var(--ui-stick-x, 0px), var(--ui-stick-y, 0px)); white-space: nowrap; font-size: calc(var(--ui-coord-size) * var(--ui-text-scale) * .62); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-coord-ink-light); user-select: none; }
 .ui-grid-corner-unit { font-size: .7em; height: 1em; }
 .ui-dark .ui-grid-corner-name { color: var(--ui-coord-ink-dark); }
+.ui-margin-cover { position: absolute; border-style: solid; border-color: var(--ui-gutter-ground); }
 .ui-gutter-band { position: absolute; background-color: var(--ui-gutter-ground); pointer-events: auto; }
 .ui-board-held .ui-gutter-band { pointer-events: none; }
 .ui-gutter-band[data-edge="top"], .ui-gutter-band[data-edge="bottom"] { left: var(--ui-stick-x); right: calc(0px - var(--ui-stick-end-x)); height: var(--ui-coordinates-gutter); }
