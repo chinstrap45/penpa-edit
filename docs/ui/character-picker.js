@@ -29,7 +29,7 @@
   function create (card) {
     const { el } = window.uiKit
     const toggle = toggleButton()
-    const panel = el('div', { role: 'group', 'aria-label': 'Characters', class: 'ui-list ui-characters', hidden: '' })
+    const panel = el('div', { role: 'group', 'aria-label': 'Characters', class: 'ui-characters', hidden: '' })
     const node = el('div', { class: 'ui-characters-row', hidden: '' }, [toggle, panel])
     window.floatList(toggle, panel, () => card)
 
@@ -53,7 +53,7 @@
     }
 
     function characterButton (text) {
-      const button = el('button', { type: 'button', class: 'ui-stylebtn ui-charbtn', 'aria-label': text, title: text }, [text])
+      const button = el('button', { type: 'button', class: 'ui-charbtn', 'aria-label': text, title: text }, [text])
       button.addEventListener('click', (e) => {
         handBack(e)
         enter(text)
