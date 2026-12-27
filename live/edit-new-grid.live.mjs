@@ -5,7 +5,7 @@ import { puzzleInPage } from './edit-load.mjs'
 import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
 import { GRID_TYPES, gridInPage, newGridInPage } from './edit-new-grid.mjs'
 import { settleTo } from './settle.mjs'
-import { SWITCH, startPick } from './board-coordinates.mjs'
+import { SWITCH } from './board-coordinates.mjs'
 
 const browser = useBrowser()
 
