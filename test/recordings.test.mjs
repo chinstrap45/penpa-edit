@@ -7,7 +7,7 @@ import { describe, it } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { importChain, importsOf } from '../live/import-chain.mjs'
 import {
-  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, diffLine, entries, expectedFile, isSetterRecording, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording, selectIds, writeRegenerated
+  EXPECTED_SUFFIX, RECORDINGS_DIR, STEPS_SUFFIX, changedExpectedFiles, chooseRun, diffLine, entries, expectedFile, isSetterRecording, readExpected, recordingText, withoutDuplicateDrops, withoutEditLinkDrops, writeExpected, writeRecording, writeRegenerated
 } from '../live/recordings.mjs'
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url))
@@ -165,19 +165,29 @@ describe('a setter\'s recording', () => {
   })
 })
 
-describe('the ids a generator run makes', () => {
+describe('what a generator run makes', () => {
   const ids = ['genre-tool/combi-edgex', 'genre-tool/combi-edgexoi', 'genre-tool/combi-star', 'genre/box']
+  const chosen = (...args) => chooseRun(ids, args).chosen
 
   it('takes a whole id alone, not the longer ids it starts', () => {
-    assert.deepEqual(selectIds(ids, ['genre-tool/combi-edgex']), ['genre-tool/combi-edgex'])
+    assert.deepEqual(chosen('genre-tool/combi-edgex'), ['genre-tool/combi-edgex'])
   })
 
   it('takes every id a prefix starts, for an argument that is no id', () => {
-    assert.deepEqual(selectIds(ids, ['genre-tool/combi-edge', 'genre/']), ['genre-tool/combi-edgex', 'genre-tool/combi-edgexoi', 'genre/box'])
+    assert.deepEqual(chosen('genre-tool/combi-edge', 'genre/'), ['genre-tool/combi-edgex', 'genre-tool/combi-edgexoi', 'genre/box'])
   })
 
   it('takes every id when none is given', () => {
-    assert.deepEqual(selectIds(ids, []), ids)
+    assert.deepEqual(chosen(), ids)
+  })
+
+  it('refuses an argument that picks none, a mistyped flag too', () => {
+    assert.throws(() => chosen('genre/box', 'genre/bxo', '--overwite'), { message: "no recording's id is or starts with: genre/bxo, --overwite" })
+  })
+
+  it('overwrites only when told to, in any place among the ids', () => {
+    assert.deepEqual(chooseRun(ids, ['genre/box', '--overwrite']), { overwrite: true, chosen: ['genre/box'] })
+    assert.equal(chooseRun(ids, ['genre/box']).overwrite, false)
   })
 })
 
@@ -195,7 +205,23 @@ describe('regenerating a recording', () => {
 
   it('names a recording that lost a step and leaves it as it was', async (t) => {
     const { root, read } = await committed(t)
-    assert.equal(await writeRegenerated('genre/box', lost, { root }), 'genre/box: the steps differ (2 before, 1 now, first at step 2); not written, pass --overwrite to write them')
+    assert.equal(await writeRegenerated('genre/box', lost, { root }), 'genre/box: the steps differ (2 before, 1 now, first at step 2); not written, pass --overwrite to write it')
+    assert.equal(read(), recordingText(made))
+  })
+
+  it('names one whose steps changed without changing in number', async (t) => {
+    const { root, read } = await committed(t)
+    const moved = { ...made, steps: [{ kind: 'undo' }, { kind: 'undo' }] }
+    assert.equal(await writeRegenerated('genre/box', moved, { root }), 'genre/box: the steps differ (2 before, 2 now, first at step 2); not written, pass --overwrite to write it')
+    assert.equal(read(), recordingText(made))
+  })
+
+  it('names one whose file cannot be read and leaves it, or writes over it when told to', async (t) => {
+    const { root, read } = await committed(t)
+    writeFileSync(new URL('genre/box' + STEPS_SUFFIX, root), '<<<<<<< HEAD')
+    assert.match(await writeRegenerated('genre/box', made, { root }), /^genre\/box: its steps file could not be read \(.+\); not written/)
+    assert.equal(read(), '<<<<<<< HEAD')
+    assert.equal(await writeRegenerated('genre/box', made, { root, overwrite: true }), null)
     assert.equal(read(), recordingText(made))
   })
 

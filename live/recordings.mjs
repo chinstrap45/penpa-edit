@@ -54,23 +54,32 @@ export async function readRecording (id, root = RECORDINGS) {
   return JSON.parse(await readFile(new URL(id + STEPS_SUFFIX, root), 'utf8'))
 }
 
-// An argument that is a whole id picks that recording alone; any other picks every id it starts.
-export function selectIds (ids, args) {
-  return ids.filter((id) => !args.length || args.some((a) => ids.includes(a) ? id === a : id.startsWith(a)))
+// What a generator run makes, from its arguments. A whole id picks one recording, since it can start a longer id.
+export function chooseRun (ids, args) {
+  const wanted = args.filter((a) => a !== '--overwrite')
+  const picks = (arg, id) => ids.includes(arg) ? id === arg : id.startsWith(arg)
+  const unknown = wanted.filter((arg) => !ids.some((id) => picks(arg, id)))
+  if (unknown.length) throw new Error(`no recording's id is or starts with: ${unknown.join(', ')}`)
+  return { overwrite: args.includes('--overwrite'), chosen: ids.filter((id) => !wanted.length || wanted.some((arg) => picks(arg, id))) }
 }
 
-// Writes a regenerated recording and returns null, or, where its steps differ from the file's and `overwrite` is not set, writes nothing and
-// returns the report: a run must not swap a recording's steps for weaker ones with every test green.
+function stepsDifference (before, now) {
+  const [old, made] = [before, now].map((steps) => steps.map((s) => JSON.stringify(s)))
+  const longer = old.length > made.length ? old : made
+  const at = longer.findIndex((_, i) => old[i] !== made[i])
+  return at === -1 ? null : `the steps differ (${old.length} before, ${made.length} now, first at step ${at + 1})`
+}
+
+// Returns a report where it wrote nothing: without `overwrite` a run must not swap a recording's steps for weaker ones with every test green.
 export async function writeRegenerated (id, recording, { overwrite = false, root = RECORDINGS } = {}) {
-  const before = await readRecording(id, root).catch((e) => {
-    if (e.code !== 'ENOENT') throw e
-    return null
-  })
-  if (before && !overwrite) {
-    const old = before.steps.map((s) => JSON.stringify(s))
-    const now = recording.steps.map((s) => JSON.stringify(s))
-    const at = Array.from({ length: Math.max(old.length, now.length) }, (_, i) => i).find((i) => old[i] !== now[i])
-    if (at !== undefined) return `${id}: the steps differ (${old.length} before, ${now.length} now, first at step ${at + 1}); not written, pass --overwrite to write them`
+  if (!overwrite) {
+    let difference = null
+    try {
+      difference = stepsDifference((await readRecording(id, root)).steps, recording.steps)
+    } catch (e) {
+      if (e.code !== 'ENOENT') difference = `its steps file could not be read (${e.message})`
+    }
+    if (difference) return `${id}: ${difference}; not written, pass --overwrite to write it`
   }
   await writeRecording(id, recording, root)
   return null

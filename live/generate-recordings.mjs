@@ -1,6 +1,7 @@
 // Generates the corpus of recordings (GLOSSARY.md) with the recorder, by real mouse and keyboard on a `?record=1` page, and writes each one's
 // expected file from a replay: `node live/generate-recordings.mjs [--overwrite] [<id or id prefix> ...]`, the recording named by each whole id, every one
-// whose id starts with any other argument, or all of them. A recording whose steps would change is named and left as it is, unless `--overwrite`.
+// whose id starts with any other argument, or all of them; an argument that picks none is an error. A recording whose steps would change is named and left
+// as it is, unless `--overwrite`.
 // A recording whose replay is refused is written with no expected file, any earlier one removed, and named at the end, so it fails the seam until it
 // is ruled on. Not a check itself, so `live/**/*.live.mjs` skips it. Tiers A and B are in `research/agentic-legacy-migration.md` § Corpus; a tier B
 // genre whose smallest import does not record (its solve link does not boot) takes its next smallest, and the header's `import` names the one taken.
@@ -11,7 +12,7 @@ import { canonicalState, readEngineState } from './canonical-state.mjs'
 import { GRID_TYPES } from './edit-new-grid.mjs'
 import { openPenpa, withPage } from './page.mjs'
 import { cases, readSnapshot } from './puzzlink-cases.mjs'
-import { selectIds, writeRegenerated } from './recordings.mjs'
+import { chooseRun, writeRegenerated } from './recordings.mjs'
 import { ANSWER_CELLS, downloadRecording, engineCommit, linkHash, makeSurfaceSolveLink, offeredModesInPage, pickModeInPage, pointPixel, settleExpected } from './replay.mjs'
 import { stable } from './settle.mjs'
 
@@ -61,7 +62,8 @@ const SETTER_NUMBER_SUBS = ['2', '4', '11']
 const OFF_BOARD = { x: 1, y: 1 }
 // On that page's square grids, picking Number added a row above the board, so a pixel found before the pick landed this far above its point.
 const ROW_ABOVE_BOARD = 33
-// Where that page's centred canvas began off a whole pixel, these recordings' pointer pixels are `pointPixel`'s moved by as much.
+// These recordings' pointer pixels are `pointPixel`'s moved by this much. Found by trial against the committed files; why only these need it is
+// not known, though that page centred its canvas, which can begin off a whole pixel.
 const CANVAS_OFFSETS = {
   'grid/uniform-cage': { x: -0.5, y: 0 },
   'grid/uniform-multicolor': { x: -0.5, y: 0 },
@@ -166,7 +168,7 @@ async function record (browser, query, act, header) {
   try {
     await stable(() => page.evaluate(readEngineState).then(canonicalState))
     // The recorder wraps `pu` on the first input event, so the first mode change must come after one.
-    await page.mouse.move(1, 1)
+    await leaveBoard(page)
     await act(page)
     const { recording } = await downloadRecording(page)
     recording.header = { ...recording.header, commit: COMMIT, ...header }
@@ -246,7 +248,7 @@ async function inMode (page, pair) {
   await chooseMode(page, pair)
   // Number's orientation buttons show only on square grids.
   const turn = async () => {
-    if (!await page.evaluate(() => ['square', 'sudoku', 'kakuro'].includes(pu.gridtype))) return
+    if (!await page.evaluate(() => pu.grid_is_square())) return
     await leaveBoard(page)
     await page.evaluate(() => pu.set_orientation('D'))
   }
@@ -277,7 +279,7 @@ function newEditLinkInPage ({ gridtype, side }) {
   return pu.maketext()
 }
 
-async function setterTools (page) {
+async function startSetting (page) {
   const offered = await page.evaluate(offeredModesInPage)
   // The committed setter recordings begin with this pick.
   await page.evaluate(() => pu.mode_set('number'))
@@ -330,7 +332,7 @@ async function tierS (browser) {
       const link = await withPage(browser, '', (page) => page.evaluate(newEditLinkInPage, { gridtype, side: SETTER_SIDE }))
       return { query: linkHash(link) }
     }],
-    act: async (page) => setting(page, await setterTools(page))
+    act: async (page) => setting(page, await startSetting(page))
   }))
 }
 
@@ -378,9 +380,6 @@ async function recordOnFirst (browser, { id, tier, boards, act }) {
   throw new Error(`${id}: no board it could be recorded on booted`)
 }
 
-const args = process.argv.slice(2)
-const overwrite = args.includes('--overwrite')
-const wanted = args.filter((a) => a !== '--overwrite')
 const browser = await chromium.launch()
 const refused = []
 try {
@@ -388,7 +387,7 @@ try {
   const ids = all.map(({ id }) => id)
   const twice = ids.filter((id, i) => ids.indexOf(id) !== i)
   if (twice.length) throw new Error(`two recordings would share the id ${twice.join(', ')}`)
-  const chosen = selectIds(ids, wanted)
+  const { overwrite, chosen } = chooseRun(ids, process.argv.slice(2))
   const plan = all.filter(({ id }) => chosen.includes(id))
   for (const item of plan) {
     const { id } = item
@@ -405,7 +404,7 @@ try {
     const changed = await writeRegenerated(id, recording, { overwrite })
     if (changed) {
       refused.push(changed)
-      console.log(`${id}: STEPS DIFFER, NOT WRITTEN`)
+      console.log(`${id}: NOT WRITTEN`)
       continue
     }
     const { checkpoints, report } = await settleExpected(browser, id, recording, { dropStale: true })
