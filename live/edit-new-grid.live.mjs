@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { flipSettingsSwitch, openPenpa, useBrowser, waitForDesk, withPage, DESK_SIZE, waInput, chooseSetterItem } from './page.mjs'
 import { puzzleInPage } from './edit-load.mjs'
-import { editLinkOfNewBoard, savedIndexOf as indexOf } from './setter-page.mjs'
+import { editLinkOfNewBoard, refuseWritesInPage, savedIndexOf as indexOf } from './setter-page.mjs'
 import { GRID_TYPES, gridInPage, newGridInPage } from './edit-new-grid.mjs'
 import { settleTo } from './settle.mjs'
 import { SWITCH } from './board-coordinates.mjs'
@@ -194,6 +194,16 @@ describe('the Setter page\'s New grid dialog', () => {
     assert.equal(await picking(), true)
     await pressEnter()
     assert.equal(await picking(), false)
+  })
+
+  it('stays on the page and says so when the new grid cannot be saved', async () => {
+    await page.evaluate(() => engine.savedPuzzles.whenWritten())
+    await page.evaluate(refuseWritesInPage)
+    await page.evaluate(() => { window.notReloaded = true })
+    await press(page)
+    await createRefused(page)
+    await settleTo(() => dialog(page).getByRole('alert').textContent(), 'The grid was made, but could not be kept in Saved puzzles.')
+    assert.equal(await page.evaluate(() => window.notReloaded), true)
   })
 
   it('runs the create again after a refusal', async () => {

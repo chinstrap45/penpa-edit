@@ -3,7 +3,7 @@
 (function () {
   'use strict'
 
-  const { toolTree, looseText, searchWords, looseWords, matchesSearch, toolKey } = window.toolGuide
+  const { toolTree, leavesOf, searchTools, toolKey } = window.toolGuide
   const { el } = window.uiKit
 
   const TREE_ID = 'tool-tree'
@@ -27,10 +27,11 @@
 
   function createModeTree (tools, onPick, onHighlight) {
     const roots = toolTree(tools)
+    const leaves = roots.flatMap(leavesOf)
     const all = []
     const open = new Set()
-    let words = []
-    let loose = false
+    // What `searchTools` found, null outside a search.
+    let found = null
     let selectedKey = null
     let focusable = null
     let highlighted = null
@@ -84,36 +85,16 @@
     const nodeOf = (row) => all.find((n) => n.row === row)
     tree.addEventListener('focusin', (e) => {
       const node = nodeOf(e.target)
-      if (words.length && node?.tool) {
+      if (found && node?.tool) {
         highlight(node)
       }
     })
 
-    // The hint shows only when the row's own label does not hold the whole search, so a match on a Penpa+ name is never unexplained.
-    function showOldName (node, matched) {
+    function showOldName (node) {
+      const name = found?.get(node)?.oldName
       const hint = node.row.querySelector('.ui-tmatch')
-      const holds = (name) => matchesSearch(loose ? looseText([name]) : name.toLowerCase(), words)
-      const name = matched && !holds(node.label) ? node.oldNames.find(holds) : undefined
       hint.textContent = name ? `Penpa+: ${name}` : ''
       hint.hidden = !name
-    }
-
-    // Lowest first. A name the row shows beats one it hides, so "cage" picks Cage Killer before Frame lines (Penpa+'s "Cage Lines").
-    function score (leaf) {
-      const text = (names) => (loose ? looseText(names) : names.join(' ').toLowerCase())
-      const typed = words.join(loose ? '' : ' ')
-      const starts = (names) => names.some((name) => text([name]).startsWith(typed))
-      const own = [...leaf.shownNames, ...leaf.hiddenNames]
-      const tiers = [
-        () => starts(leaf.shownNames),
-        () => starts(leaf.hiddenNames),
-        () => matchesSearch(text(leaf.shownNames), words),
-        () => matchesSearch(text(own), words),
-        () => matchesSearch(text([...own, ...leaf.subgroupNames]), words),
-        () => matchesSearch(text([...own, ...leaf.subgroupNames, leaf.groupName]), words)
-      ]
-      const tier = tiers.findIndex((holds) => holds())
-      return tier < 0 ? tiers.length : tier
     }
 
     // Only when the order changes, so a refresh outside a search leaves every row where it is.
@@ -122,17 +103,17 @@
         container.append(...nodes.map((node) => node.wrap))
       }
     }
-    const byScore = (nodes) => (words.length ? [...nodes].sort((a, b) => a.score - b.score) : nodes)
+    const byScore = (nodes) => (found ? [...nodes].sort((a, b) => a.score - b.score) : nodes)
 
     function refresh () {
-      const searching = words.length > 0
+      const searching = found !== null
       const matches = []
       const count = (node) => {
-        const matching = node.tool ? [node].filter((leaf) => !searching || matchesSearch(searched(leaf), words)) : node.children.flatMap(count)
+        const matching = node.tool ? [node].filter((leaf) => !searching || found.has(leaf)) : node.children.flatMap(count)
         if (node.tool) {
-          showOldName(node, matching.length > 0 && searching)
+          showOldName(node)
           matches.push(...matching)
-          node.score = searching && matching.length ? score(node) : Infinity
+          node.score = found?.get(node)?.score ?? Infinity
         } else {
           node.score = Math.min(...node.children.map((child) => child.score))
           node.ordered = byScore(node.children)
@@ -172,8 +153,6 @@
       onHighlight(node?.row.id ?? null)
     }
 
-    const searched = (leaf) => (loose ? leaf.looseText : leaf.text)
-
     const rowsOf = (nodes) => nodes.flatMap((node) => [node, ...rowsOf(node.ordered ?? [])])
     const visibleRows = () => rowsOf(orderedRoots).filter((node) => !node.row.closest('[hidden]'))
     const visibleLeaves = () => visibleRows().filter((node) => node.tool)
@@ -185,7 +164,7 @@
     }
 
     function toggle (node) {
-      if (words.length) {
+      if (found) {
         return
       }
       if (!open.delete(node.key)) {
@@ -217,7 +196,7 @@
       if (!node) {
         return
       }
-      const rows = words.length ? visibleLeaves() : visibleRows()
+      const rows = found ? visibleLeaves() : visibleRows()
       const at = rows.indexOf(node)
       const isOpen = !node.tool && node.row.getAttribute('aria-expanded') === 'true'
       if (e.key === 'ArrowDown') {
@@ -228,7 +207,7 @@
         focusNode(rows[0])
       } else if (e.key === 'End') {
         focusNode(rows[rows.length - 1])
-      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && words.length) {
+      } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && found) {
         // Nothing to fold and no heading to go to.
       } else if (e.key === 'ArrowRight' && !node.tool) {
         if (!isOpen) {
@@ -275,14 +254,7 @@
       tree,
       levels,
       search (text) {
-        loose = false
-        words = searchWords(text)
-        const shown = refresh()
-        if (shown > 0 || !words.length) {
-          return shown
-        }
-        loose = true
-        words = looseWords(text)
+        found = searchTools(leaves, text)
         return refresh()
       },
       openBranchOf (tool) {
@@ -300,7 +272,7 @@
         return highlighted?.tool ?? null
       },
       searching () {
-        return words.length > 0
+        return found !== null
       },
       moveHighlight (by) {
         const leaves = visibleLeaves()

@@ -99,3 +99,58 @@ describe('a finger\'s press taken back', () => {
     assert.deepEqual([fresh.pu_a.polygon, fresh.drawing], [[], false])
   })
 })
+
+// Runs in the engine: `steps` with Sudoku's digits, each the cells one finger passes through (`hold` where it was held first, `takenBack`
+// in place of its release), a digit to `type`, or `stop`. Returns after each the selected cells, whether it still picks, and how many digits.
+function pickCells ({ steps }) {
+  pu.mode.qa = 'pu_a'
+  pu.mode_set('sudoku')
+  pu.mode.pu_a.sudoku = ['1', 1]
+  pu.type = pu.type_set()
+  const id = ([x, y]) => pu.conflicts.xy_to_index(x, y)
+  const send = (action, num) => pu.fingerevent(action, pu.point[num].x, pu.point[num].y, num)
+  const names = new Map(Array.from({ length: 81 }, (_, i) => [i % 9, Math.floor(i / 9)]).map((cell) => [id(cell), cell.join('')]))
+  return steps.map(({ hold, drag = hold, type, stop, takenBack }) => {
+    if (stop) pu.stop_picking()
+    else if (type) pu.key_number(type)
+    else {
+      const [first, ...rest] = drag.map(id)
+      pu.start_finger()
+      send(hold ? 'hold' : 'down_left', first)
+      rest.forEach((num) => send('move', num))
+      if (takenBack) pu.take_back_finger()
+      else send('up', rest.at(-1) ?? first)
+    }
+    return JSON.stringify([pu.selection.map((num) => names.get(num)).sort().join(' '), pu.picks_cells, Object.keys(pu.pu_a.number).length])
+  })
+}
+const pickSteps = (steps) => inEngine(loadEngine(), pickCells, { steps }).map((state) => JSON.parse(state))
+const through = (...cells) => ({ drag: cells })
+
+describe('picking cells one by one', () => {
+  it('starts with a held cell, and then each tap adds a cell or takes it out, until it is stopped', () => {
+    const steps = [through([0, 0]), { hold: [[2, 2]] }, through([4, 4]), through([2, 2]), { type: '7' }, { stop: true }, through([5, 5])]
+    assert.deepEqual(pickSteps(steps), [
+      ['00', false, 0], ['00 22', true, 0], ['00 22 44', true, 0], ['00 44', true, 0], ['00 44', true, 2], ['00 44', false, 2], ['55', false, 2]
+    ])
+  })
+
+  it('keeps a held cell that was already selected', () => {
+    assert.deepEqual(pickSteps([through([2, 2]), { hold: [[2, 2]] }]), [['22', false, 0], ['22', true, 0]])
+  })
+
+  it('adds every cell of a drag that began on a cell not selected, or takes every one out, and no rectangle', () => {
+    assert.deepEqual(pickSteps([{ hold: [[1, 1], [2, 1], [2, 2]] }, through([4, 2], [3, 2], [2, 2]), through([2, 1], [2, 2], [5, 5], [3, 2])]), [
+      ['11 21 22', true, 0], ['11 21 22 32 42', true, 0], ['11 42', true, 0]
+    ])
+  })
+
+  it('ends when the last cell is taken out, on the release', () => {
+    assert.deepEqual(pickSteps([{ hold: [[1, 1], [2, 1]] }, through([1, 1], [2, 1], [3, 1]), through([4, 4])]), [['11 21', true, 0], ['', false, 0], ['44', false, 0]])
+  })
+
+  it('is taken back with the touch that started it, or goes on when a later touch is', () => {
+    const steps = [through([0, 0]), { hold: [[2, 2], [3, 2]], takenBack: true }, { hold: [[2, 2]] }, { ...through([2, 2], [0, 0]), takenBack: true }]
+    assert.deepEqual(pickSteps(steps), [['00', false, 0], ['00', false, 0], ['00 22', true, 0], ['00 22', true, 0]])
+  })
+})

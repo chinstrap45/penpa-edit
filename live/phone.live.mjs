@@ -5,7 +5,7 @@ import {
   addContrastHelpers, afterChange, borderClueLinkInPage, linkFromNewBoard, openPenpa, PENPA_ORIGIN, PHONE_HEIGHTS, PHONE_SCREEN, readSolverDigits,
   shadedCellIndices, shadeFirstCellInPage, takePageErrors, textRatio, useBrowser, waitForDesk, WCAG_AA_TEXT
 } from './page.mjs'
-import { BOARDS, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
+import { BOARDS, boardLink, centreOfCell, openPhone, openPhoneOnBoard, phoneLink, place, RULES, shade, sheet, sheetCount, tapCell } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 const browser = useBrowser()
@@ -40,9 +40,11 @@ function watchFramesInPage () {
   window.foreign = []
   const FOREIGN = '.ui-root, .ui-desk, .ui-card, .boot, .boot-card, .ui-paste-page, .ui-welcome, .swal2-popup, #puzzle-container > *'
   const look = () => {
-    if (document.querySelector('.ph-bar')) {
+    const bar = document.querySelector('.ph-bar')
+    if (bar) {
       window.frames++
-      window.firstBoxes ??= boxesInPage()
+      // The browser may draw a frame between two 32 KB pieces of the page, with the bar half read: something after it says it is whole.
+      if (bar.nextSibling) window.firstBoxes ??= boxesInPage()
       for (const node of document.querySelectorAll(FOREIGN)) {
         if (node.checkVisibility({ visibilityProperty: true })) window.foreign.push(node.className || node.id)
       }
@@ -101,9 +103,9 @@ function fitInPage () {
 }
 
 describe('the board on the phone page', () => {
-  for (const [name, { link, ...fields }] of BOARDS) {
+  for (const [name, fields] of BOARDS) {
     it(`fits ${name} at 412 px wide with nothing overlapping, in both themes`, async (t) => {
-      const page = link ? await open(t, await link(browser())) : await openOnBoard(t, await linkOf(fields))
+      const page = await open(t, await boardLink(browser(), fields))
       const grounds = []
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
@@ -143,14 +145,14 @@ describe('the board on the phone page', () => {
   it('marks a tapped cell, and Undo and Redo take it back and forth', async (t) => {
     const page = await openOnBoard(t, await madeUp())
     const enabled = () => Promise.all(PLACES.map((name) => place(page, name).isEnabled()))
-    assert.deepEqual(await enabled(), [false, false, false, false, true])
+    assert.deepEqual(await enabled(), [false, false, true, true, true])
     await shade(page)
     await tapCell(page, 1, 2)
     await settleTo(() => shadedCellIndices(page), [8])
-    assert.deepEqual(await enabled(), [true, false, false, false, true])
+    assert.deepEqual(await enabled(), [true, false, true, true, true])
     await place(page, 'Undo').tap()
     await settleTo(() => shadedCellIndices(page), [])
-    await settleTo(enabled, [false, true, false, false, true])
+    await settleTo(enabled, [false, true, true, true, true])
     await place(page, 'Redo').tap()
     await settleTo(() => shadedCellIndices(page), [8])
   })
@@ -240,7 +242,7 @@ describe('the phone page\'s menu', () => {
       await choice(name).tap()
       await settleTo(() => page.evaluate(() => [engine.getShownTheme() === 'dark', document.documentElement.classList.contains('boot-dark')]), [dark, dark])
       const found = await ratios()
-      assert.equal(found.length, 8)
+      assert.equal(found.length, 12)
       assert.ok(Math.min(...found) >= WCAG_AA_TEXT, `${name}: ${found}`)
     }
     await choice('Dark').tap()

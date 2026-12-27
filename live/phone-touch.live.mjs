@@ -264,18 +264,3 @@ describe('a touch on the phone page that is cut off', () => {
     }
   }
 })
-
-describe('the phone page\'s tool buttons', () => {
-  it('choose Digits, Shade and Line, and show which is on', async (t) => {
-    const { page } = await open(t)
-    const on = () => page.getByRole('group', { name: 'Tool' }).getByRole('button', { pressed: true }).allInnerTexts()
-    for (const [name, mode] of [['Line', 'combi'], ['Digits', 'sudoku'], ['Shade', 'surface']]) {
-      await place(page, name).tap()
-      await settleTo(on, [name])
-      assert.equal(await page.evaluate(() => engine.getTool().mode), mode)
-    }
-    await place(page, 'Digits').tap()
-    await tapCell(page, 2, 3)
-    assert.equal((await page.evaluate(readEngineState)).selection.length, 1)
-  })
-})

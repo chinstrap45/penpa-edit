@@ -68,6 +68,13 @@
   // Both hide events: a dialog announces its close before its animation and hands the focus back after it.
   ;['wa-show', 'wa-hide', 'wa-after-hide'].forEach((type) => document.addEventListener(type, noteFocusMove))
 
+  // Firefox makes the `<dialog>` inside a Web Awesome dialog or popover a Tab stop of its own; Chromium does not.
+  document.addEventListener('wa-show', (e) => {
+    if (e.target.matches('wa-dialog, wa-popover')) {
+      e.target.dialog.tabIndex = -1
+    }
+  })
+
   // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
   function addTooltip (node, text) {
     node.id ||= `ui-tooltip-target-${++tooltipCount}`
@@ -272,6 +279,20 @@
   // The one stack floating notices share, so none covers another.
   const noticeStack = (root) => root.querySelector(':scope > .ui-notices') ?? root.appendChild(el('div', { class: 'ui-notices' }))
 
+  const SECONDS_PER_MINUTE = 60
+  const SECONDS_PER_HOUR = 3600
+  const twoDigits = (n) => String(n).padStart(2, '0')
+
+  function clockText (seconds) {
+    const whole = Math.floor(seconds)
+    const hours = Math.floor(whole / SECONDS_PER_HOUR)
+    const minutes = twoDigits(Math.floor(whole / SECONDS_PER_MINUTE) % SECONDS_PER_MINUTE)
+    const rest = twoDigits(whole % SECONDS_PER_MINUTE)
+    return hours ? `${hours}:${minutes}:${rest}` : `${minutes}:${rest}`
+  }
+
+  const solvedText = (seconds) => `Solved in ${clockText(seconds).replace(/^0(?=\d)/, '')}`
+
   const dateText = (changed) => new Date(changed).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
   const MINUTE_MS = 60 * 1000
@@ -458,5 +479,5 @@
     return value === undefined ? fallback : accept(value, isValid, fallback, `The setting ${name}`, what)
   }
 
-  window.uiKit = { BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
+  window.uiKit = { clockText, solvedText, BOX_SLACK_PX, isCut, NOTICE_VISIBLE_MS, PAUSE_KEY, CHANGE_SIZE_TITLE, SAVE_IMAGE_TITLE, SUDOKU_TEXT_TITLE, copyLink, copyByHand, floatingNotice, noticeStack, DIALOG, dialogAsked, openAfterReload, askToLoseUnsaved, clamp, el, addTooltip, iconButton, textButton, actionMenu, showPressed, stepFocus, managePopover, dialog, formDialog, onDeskReady, confirmDialog, changedText, puzzleRow, undoBar, setDark, luminance, visibleBox, readStored, readSetting, toolNameNodes, fitToolName, chipStrip }
 })()

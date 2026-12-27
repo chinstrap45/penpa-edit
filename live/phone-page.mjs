@@ -1,4 +1,5 @@
 // Opening the phone page (docs/phone.html) with a made-up puzzle and reaching its parts by touch.
+import assert from 'node:assert/strict'
 import { afterChange, insetFrameBoardInPage, linkFromNewBoard, openPhonePage, puzzleSolveLinkInPage } from './page.mjs'
 import { settleTo } from './settle.mjs'
 
@@ -14,6 +15,22 @@ export function phoneLink (browser, fields = {}) {
   }
   return links.get(key)
 }
+
+// A 9x9 grid with a clue above every column and left of every row.
+const CLUES = [12, 7, 15, 9, 21, 6, 11, 18, 8].flatMap((clue, i) => [[0, i + 1, String(clue)], [i + 1, 0, String(clue)]])
+// The boards a phone's layout is measured on: `size` columns, and `rows` where there are not as many.
+export const BOARDS = [
+  ['6x6', { size: 6 }],
+  ['9x9', { size: 9 }],
+  ['10x14', { size: 10, rows: 14 }],
+  ['15x15', { size: 15 }],
+  ['10x20', { size: 10, rows: 20 }],
+  ['9x9 with clues outside', { size: 10, clues: CLUES }]
+]
+// A link of one of them, with no rules, so no sheet opens.
+export const boardLink = (browser, { clues, ...fields }) => clues
+  ? linkFromNewBoard(browser, insetFrameBoardInPage, { columns: 10, rows: 10, ring: { top: 1, left: 1, bottom: 0, right: 0 }, clues })
+  : phoneLink(browser, { ...fields, rules: '' })
 
 export const place = (page, name) => page.getByRole('button', { name, exact: true })
 export const sheet = (page, name) => page.getByRole('dialog', { name })
@@ -46,27 +63,101 @@ export async function tapCell (page, row, column) {
   await afterChange(page)
 }
 
-// A 9x9 grid with a clue above every column and left of every row.
-const CLUES = [12, 7, 15, 9, 21, 6, 11, 18, 8].flatMap((clue, i) => [[0, i + 1, String(clue)], [i + 1, 0, String(clue)]])
-const outsideCluesLink = (browser) => linkFromNewBoard(browser, insetFrameBoardInPage, { columns: 10, rows: 10, ring: { top: 1, left: 1, bottom: 0, right: 0 }, clues: CLUES })
-// The board sizes the phone page is measured on.
-export const BOARDS = [
-  ['6x6', { size: 6 }],
-  ['9x9', { size: 9 }],
-  ['10x14', { size: 10, rows: 14 }],
-  ['15x15', { size: 15 }],
-  ['10x20', { size: 10, rows: 20 }],
-  ['9x9 with clues outside', { size: 10, link: outsideCluesLink }]
-]
+export const MODES = {
+  Digits: 'sudoku/1',
+  'Corner marks': 'sudoku/2',
+  'Shade cells': 'surface/',
+  'Line + edge ×': 'combi/linex',
+  Number: 'number/1',
+  Stars: 'symbol/star',
+  Thermometer: 'special/thermo',
+  Wall: 'wall/',
+  'Colour selected cells': 'multicolor/'
+}
+export const toolOf = (name) => {
+  const [mode, submode] = MODES[name].split('/')
+  return { mode, submode: submode || null, style: null }
+}
+export const useTool = (page, name) => page.evaluate((tool) => engine.setTool(window.toolGuide.toolCall(tool)), toolOf(name))
+const LAST_PINS_KEY = 'chinstrap.pins-last'
+
+// The page on a 9x9 board unless told, with the modes named as its pins and the first in use.
+export async function openModes (t, browser, names, { board = { size: 9 }, ...options } = {}) {
+  const stored = JSON.stringify({ pins: names.map(toolOf), colours: {} })
+  const page = await openPhone(t, browser, await boardLink(browser, board), {
+    setup: (context) => context.addInitScript(([key, value]) => { localStorage.getItem(key) ?? localStorage.setItem(key, value) }, [LAST_PINS_KEY, stored]),
+    ...options
+  })
+  await useTool(page, names[0])
+  await settleTo(() => modeNames(page), names.slice(0, 8))
+  return page
+}
+
+export const keypad = (page) => page.getByRole('group', { name: 'Keypad' })
+export const key = (page, name) => keypad(page).getByRole('button', { name, exact: true })
+export const modes = (page) => page.getByRole('group', { name: 'Pinned modes' })
+// A mode's button is named by the mode, and what a tap on it opens after a comma.
+export const mode = (page, name) => modes(page).locator('.ph-mode').filter({ has: page.getByText(name, { exact: true }) })
+export const modeNames = (page) => modes(page).locator('.ph-mode-name').allInnerTexts()
+
+export async function pick (page, name) {
+  if (await mode(page, name).getAttribute('aria-pressed') === 'false') {
+    await mode(page, name).tap()
+  }
+  await settleTo(() => mode(page, name).getAttribute('aria-pressed'), 'true')
+}
+
+// Every key and mode, for `checkLayout`.
+export function layoutInPage () {
+  const boxes = (selector) => [...document.querySelectorAll(selector)].map((node) => {
+    const { left, top, right, bottom } = node.getBoundingClientRect()
+    return { left, top, right, bottom }
+  })
+  return {
+    keys: boxes('.ph-key'),
+    modes: boxes('.ph-mode'),
+    top: document.querySelector('.ph-board').getBoundingClientRect().bottom,
+    bar: document.querySelector('.ph-bar').getBoundingClientRect().top,
+    scrolls: [...document.querySelectorAll('.ph-keys, .ph-play, .ph-pad, .ph-modes')].filter((node) => node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth).map((node) => node.className)
+  }
+}
+
+export const LEAST_KEY_PX = 45
+const LEAST_GAP_PX = 6
+const OVER_BAR_PX = 10
+export const columnsOf = (boxes) => new Set(boxes.map(({ left }) => left)).size
+
+export function checkLayout ({ keys, modes, top, bar, scrolls }, where) {
+  const all = [...keys, ...modes]
+  const side = keys[0].right - keys[0].left
+  assert.ok(side >= LEAST_KEY_PX, `${where}: a key is ${side} px`)
+  assert.deepEqual(all.filter((box) => Math.abs(box.right - box.left - side) > 0.1 || Math.abs(box.bottom - box.top - side) > 0.1), [], `${where}: every key and mode is a ${side} px square`)
+  assert.ok(Math.min(...all.map((box) => box.top)) >= top, `${where}: none is over the board`)
+  assert.ok(Math.max(...all.map((box) => box.bottom)) <= bar - OVER_BAR_PX, `${where}: the lowest is ${bar - Math.max(...all.map((box) => box.bottom))} px over the bar`)
+  assert.ok(all.every((box) => box.left >= 0 && box.right <= 412), `${where}: all are on the screen`)
+  const tooNear = all.flatMap((a, i) => all.slice(i + 1).filter((b) =>
+    Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom) < LEAST_GAP_PX - 0.1))
+  assert.deepEqual(tooNear, [], `${where}: no two are nearer than ${LEAST_GAP_PX} px`)
+  assert.deepEqual(scrolls, [], `${where}: nothing scrolls`)
+  // One px more would not fit: the squares are held by the height or by the width.
+  const across = columnsOf(all)
+  const tallest = 4 * (side + 1) + 3 * LEAST_GAP_PX + 8 + OVER_BAR_PX > bar - top
+  const widest = across * (side + 1) + (across - 1) * LEAST_GAP_PX + 2 * 8 + LEAST_GAP_PX > 412
+  assert.ok(tallest || widest, `${where}: ${side} px keys leave room for larger ones`)
+}
 
 export const cellSize = (page) => page.evaluate(() => engine.getState().cellSize)
 
-// The page on a board, and `touch(type, ...places)`, which sends where every finger down now is. `link` is a board's own link.
-export async function openPhoneToTouch (t, browser, { link, ...fields }) {
-  const page = link ? await openPhone(t, browser, await link(browser)) : await openPhoneOnBoard(t, browser, await phoneLink(browser, fields))
+// `touch(type, ...places)` sends where every finger down now is.
+export async function touchOf (page) {
   const cdp = await page.context().newCDPSession(page)
-  const touch = (type, ...places) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: places.map(({ x, y }, id) => ({ x, y, id })) })
-  return { page, touch }
+  return (type, ...places) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: places.map(({ x, y }, id) => ({ x, y, id })) })
+}
+
+// The page on a board, and its `touchOf`.
+export async function openPhoneToTouch (t, browser, fields) {
+  const page = await openPhoneOnBoard(t, browser, await phoneLink(browser, fields))
+  return { page, touch: await touchOf(page) }
 }
 
 // Two fingers land `spread` px each side of `at`, part to `times` as far and move by `by`.

@@ -17,7 +17,7 @@
   // `board` scrolls its one child, the engine's box, which is blank for `margin` px round the grid. `room` is what the board is fitted to.
   // Returns `show(labels)`, null for none, and `shownCells()`, the part of the screen where cells show.
   function mount (board, room, margin) {
-    const strips = Object.fromEntries(['column', 'row'].map((axis) => [axis, el('div', { class: 'ph-strip', 'data-axis': axis })]))
+    const strips = Object.fromEntries(['column', 'row'].map((axis) => [axis, el('div', { class: 'ph-number-strip', 'data-axis': axis })]))
     const layer = el('div', { class: 'ph-numbers', 'aria-hidden': 'true', hidden: '' }, Object.values(strips))
     board.after(layer)
     board.style.setProperty('--ph-numbers-cut', `${MARGIN_CUT_PX}px`)
@@ -103,7 +103,10 @@
         strips.row.style.width = `${depth.left}px`
       } else {
         depth = { top: 0, left: 0 }
-        const down = clamp(room.clientHeight - box.offsetHeight + MARGIN_CUT_PX, 0, WANTED_ABOVE_PX - margin)
+        const spare = room.clientHeight - box.offsetHeight
+        const down = clamp(spare + MARGIN_CUT_PX, 0, WANTED_ABOVE_PX - margin)
+        // The blank edge under the grid is then used up.
+        board.classList.toggle('is-tight', down > spare)
         const beside = (room.clientWidth - box.offsetWidth) / 2
         // A board as wide as the screen leaves two digits too little room at their full size.
         shrink = Math.min(1, (2 * beside + margin + MARGIN_CUT_PX - TO_GRID_PX - 1) / wide)

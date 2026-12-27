@@ -6,7 +6,7 @@
   "live/ui-fuzz.live.mjs": 367,
   "live/edit-new-grid.live.mjs": 86,
   "live/board-coordinates-selection.live.mjs": 171,
-  "live/mouse-card.live.mjs": 156,
+  "live/mouse-card.live.mjs": 95,
   "live/board-coordinates-bands.live.mjs": 126,
   "live/settings-dialog.live.mjs": 125,
   "live/board-coordinates-inner.live.mjs": 112,
@@ -172,7 +172,11 @@
   "live/stale-selection.live.mjs": 0,
   "live/use-browser.live.mjs": 0,
   "live/footer.live.mjs": 30,
-  "live/phone-numbers.live.mjs": 33,
+  "live/phone-numbers.live.mjs": 40,
+  "live/phone-keys.live.mjs": 25,
+  "live/phone-tools.live.mjs": 10,
+  "live/phone-try.live.mjs": 20,
+  "live/phone-picking.live.mjs": 20,
   "live/phone-touch.live.mjs": 15,
   "live/phone.live.mjs": 12
 }

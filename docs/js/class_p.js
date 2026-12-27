@@ -118,6 +118,7 @@ const LINEDIR_EDGE_PRESSED = 57 // caneff: drawing_mode while a right press on a
 const SELECTION_COLOUR = 'oklch(0.55 0.13 255)'
 const HAIRLINE_COLOUR = 'oklch(1 0 0)'
 const HAIRLINE_WIDTH_PER_SELECTION_WIDTH = 1.37
+const PICKING_WIDTH_PER_SELECTION_WIDTH = 1.9
 // caneff: a selected cell's fill: a hueless grey, so it never reads like the conflict pink; the board is white in both themes
 const SELECTION_FILL = 'oklch(0.538 0 0 / 0.05)'
 
@@ -206,6 +207,7 @@ class Puzzle {
     this.rect_select_base = null
     this.rect_surface_draw = false
     this.select_remove = false
+    this.picks_cells = false // caneff: a finger adds cells to the selection or takes them out, and the outline is thicker
     this.surface_remove = false
     this.corner_table = [] // Table for quick lookup for cage drawing. First coordinate is cell, second is vertex
     this.types = [[0], [1], [2, 3, 4], [6], [5]] // In order: cells, vertices, edges, corners, compass
@@ -3760,26 +3762,50 @@ class Puzzle {
       const { command_undo, command_redo, command_replay } = this[layer]
       return { layer, undo: command_undo.size(), redo: command_redo, replay: command_replay.size() }
     })
-    const { cursol, cursolS, last_press, drawing } = this
+    const { cursol, cursolS, last_press, drawing, picks_cells } = this
     // An open polygon takes a tap's corner with no undo entry.
     const polygon = drawing && this[this.mode.qa].polygon.at(-1)?.slice()
-    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing }, at: null }
+    this.before_finger = { stacks, polygon, fields: { selection: this.selection.slice(), cursol, cursolS, last_press, drawing, picks_cells }, at: null }
   }
 
   // caneff: a finger's `down_left`, `move` or `up`, whatever device the page took itself to be on. Repeated taps go through a
-  // tool's marks, as Penpa+ does on touch, but Surface has the chosen colour alone.
+  // tool's marks, as Penpa+ does on touch, but Surface has the chosen colour alone. A `hold` is a press that turns `picks_cells` on
+  // and keeps the cell it is on selected.
   fingerevent (mouse_mode, x, y, num) {
+    const is_hold = mouse_mode === 'hold'
+    if (is_hold) {
+      this.picks_cells = true
+      mouse_mode = 'down_left'
+    }
     this.ondown_key = 'touchstart'
-    this.select_remove = false
+    if (mouse_mode === 'down_left') { this.select_remove = false }
     this.mouse_mode = mouse_mode
     this.mouse_click = 0
     this.mouse_click_last = 1
     this.before_finger.at = [x, y, num]
     this.finger_one_colour = true
     try {
-      this.mouseevent(x, y, num)
+      this.mouseevent(x, y, num, this.picks_cells)
     } finally {
       this.finger_one_colour = false
+    }
+    if (this.picks_cells && mouse_mode === 'down_left') {
+      if (is_hold && !this.selection.includes(this.cursol)) {
+        this.selection.push(this.cursol)
+        this.redraw()
+      }
+      // A drag goes on as its press began: it takes cells out, or adds them.
+      this.select_remove = !this.selection.includes(this.cursol)
+    } else if (this.picks_cells && mouse_mode === 'up' && !this.selection.length) {
+      this.stop_picking()
+    }
+  }
+
+  // caneff: the selection stays, and the next press starts a new one
+  stop_picking () {
+    if (this.picks_cells) {
+      this.picks_cells = false
+      this.redraw()
     }
   }
 
@@ -7721,12 +7747,12 @@ class Puzzle {
     }
   }
 
-  // caneff: every stroke `draw` makes on the board comes out as the selection outline
-  outline_strokes (draw) {
+  // caneff: every stroke `draw` makes on the board comes out as the selection outline, `times` as thick
+  outline_strokes (draw, times = 1) {
     const ctx = this.ctx
     const stroke = ctx.stroke
     ctx.stroke = function (...path) {
-      for (const [strokeStyle, lineWidth] of [[HAIRLINE_COLOUR, this.lineWidth * HAIRLINE_WIDTH_PER_SELECTION_WIDTH], [SELECTION_COLOUR, this.lineWidth]]) {
+      for (const [strokeStyle, lineWidth] of [[HAIRLINE_COLOUR, this.lineWidth * times * HAIRLINE_WIDTH_PER_SELECTION_WIDTH], [SELECTION_COLOUR, this.lineWidth * times]]) {
         const before = { strokeStyle: this.strokeStyle, lineWidth: this.lineWidth }
         Object.assign(this, { strokeStyle, lineWidth })
         try {
@@ -7744,7 +7770,7 @@ class Puzzle {
   }
 
   draw_selection () {
-    this.outline_strokes(() => this.stroke_selection())
+    this.outline_strokes(() => this.stroke_selection(), this.picks_cells ? PICKING_WIDTH_PER_SELECTION_WIDTH : 1)
   }
 
   stroke_selection () {

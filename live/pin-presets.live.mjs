@@ -166,9 +166,10 @@ describe('typing in the preset field', () => {
     await choosePreset(page, PATHS)
     await pinnedCard(page).locator('.ui-undo-bar').getByText(`Loaded “${PATHS}”.`).waitFor()
     await openList(page)
+    // The top pixel: a line over the list would reach the first row from above.
     const covered = await presetList(page).getByRole('option').first().evaluate((row) => {
-      const { left, top, width, height } = row.getBoundingClientRect()
-      const at = document.elementFromPoint(left + width / 2, top + height / 2)
+      const { left, top, width } = row.getBoundingClientRect()
+      const at = document.elementFromPoint(left + width / 2, top + 1)
       return row.contains(at) ? null : at.className
     })
     assert.equal(covered, null)
@@ -522,6 +523,20 @@ describe('saving a preset', () => {
     await choosePreset(page, 'My pair')
     await settleTo(() => chipCount(page), 2)
     assert.deepEqual(await walkPins(page, 2), ['line/1', 'sudoku/2'])
+  })
+})
+
+describe('saving a preset in each of two tabs', () => {
+  it('lists both', async (t) => {
+    const { context, page: first } = await openSolvePage(browser(), await link(PIN_TAB_SET), { served: true })
+    t.after(() => context.close())
+    const second = await context.newPage()
+    await second.goto(first.url())
+    await waitForDesk(second)
+    await savePreset(first, 'From the first tab')
+    await savePreset(second, 'From the second tab')
+    await openList(second)
+    assert.deepEqual(await optionsOfGroup(second, 'Your presets'), ['From the first tab', 'From the second tab'])
   })
 })
 

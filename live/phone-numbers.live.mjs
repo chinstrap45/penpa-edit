@@ -2,13 +2,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addContrastHelpers, afterChange, PHONE_HEIGHTS, shadedCellIndices, textRatio, useBrowser, WCAG_AA_TEXT } from './page.mjs'
-import { BOARDS, cellSize, centreOfCell, openPhoneToTouch, pinch, place, shade, sheet, sheetCount } from './phone-page.mjs'
+import { BOARDS, boardLink, cellSize, centreOfCell, openPhone, pinch, place, shade, sheet, sheetCount, touchOf, useTool } from './phone-page.mjs'
 import { settleTo } from './settle.mjs'
 
 /* global engine */
 
 const browser = useBrowser()
-const open = (t, fields) => openPhoneToTouch(t, browser(), fields)
+async function open (t, fields) {
+  const page = await openPhone(t, browser(), await boardLink(browser(), fields))
+  return { page, touch: await touchOf(page) }
+}
 
 const LEAST_ZOOMED_PX = 12
 // A number is centred on its cell but for what whole pixels take.
@@ -170,7 +173,7 @@ describe('the numbers on a zoomed board', () => {
     const { board } = await page.evaluate(numbersInPage)
     await pinch(touch, middle(board), { times: 2.2 })
     const { numbers } = await page.evaluate(numbersInPage)
-    const strips = await page.evaluate(() => [...document.querySelectorAll('.ph-strip')].map((node) => {
+    const strips = await page.evaluate(() => [...document.querySelectorAll('.ph-number-strip')].map((node) => {
       const { left, top, right, bottom } = node.getBoundingClientRect()
       return { axis: node.dataset.axis, left, top, right, bottom, ground: getComputedStyle(node).backgroundColor, page: getComputedStyle(document.querySelector('.ph-board')).backgroundColor }
     }))
@@ -217,7 +220,7 @@ describe('the numbers on a zoomed board', () => {
     assert.deepEqual(await shadedCellIndices(page), [])
 
     const { all, cell } = await page.evaluate(numbersInPage)
-    const strip = await page.evaluate(() => document.querySelector('.ph-strip[data-axis="row"]').getBoundingClientRect().right)
+    const strip = await page.evaluate(() => document.querySelector('.ph-number-strip[data-axis="row"]').getBoundingClientRect().right)
     const row = all.rows.findIndex((y) => y > middle(board).y)
     const y = all.rows[row]
     await touch('touchStart', { x: middle(board).x, y })
@@ -226,6 +229,13 @@ describe('the numbers on a zoomed board', () => {
     const shaded = await shadedCellIndices(page)
     assert.ok(shaded.length > 2, `it shaded ${shaded}`)
     assert.deepEqual(shaded.filter((index) => all.columns[index % 10] + cell / 2 < strip), [])
+
+    await useTool(page, 'Digits')
+    await touch('touchStart', { x: board.left + 5, y })
+    await page.waitForTimeout(2 * await page.evaluate(() => window.boardTouch.HOLD_MS)) // no hold starts in this time
+    assert.equal(await page.evaluate(() => engine.isPicking()), false)
+    await touch('touchEnd')
+    assert.equal(await page.evaluate(() => engine.getMarkedAxes().cells.length), 0)
   })
 })
 
@@ -257,5 +267,48 @@ describe('the numbers\' switch in the phone page\'s menu', () => {
     assert.ok(shown.numbers.length > 4)
     assertNoneCovered(shown, 'switched on while zoomed')
     assertOnTheirCells(shown, 'switched on while zoomed')
+  })
+})
+
+describe('the numbers beside the rest of the phone page', () => {
+  it('are gone while the Tools page is open, and back after it', async (t) => {
+    const { page } = await open(t, { size: 10, rows: 20 })
+    await switchNumbers(page)
+    const before = await page.evaluate(numbersInPage)
+    await place(page, 'Tools').tap()
+    await afterChange(page)
+    assert.deepEqual((await page.evaluate(numbersInPage)).numbers, [])
+    await place(page, 'Board').tap()
+    await afterChange(page)
+    assert.deepEqual(await page.evaluate(numbersInPage), before)
+  })
+
+  for (const [name, fields, hasStrip] of [['strip', { size: 9 }, true], ['colour in the bar', { size: 10, rows: 20 }, false]]) {
+    it(`stay where they are when a Try puts up its ${name}, at rest and zoomed`, async (t) => {
+      const { page, touch } = await open(t, fields)
+      await switchNumbers(page)
+      const rest = await page.evaluate(numbersInPage)
+      await place(page, 'Try').tap()
+      await settleTo(() => page.getByRole('group', { name: 'Trial' }).isVisible(), hasStrip)
+      await afterChange(page)
+      assert.deepEqual(await page.evaluate(numbersInPage), rest)
+      await pinch(touch, middle(rest.board), { times: 2.2 })
+      const zoomed = await page.evaluate(numbersInPage)
+      assert.deepEqual(zoomed.board, rest.board)
+      assertNoneCovered(zoomed, name)
+      assertOnTheirCells(zoomed, name)
+    })
+  }
+
+  it('leave the hint on holding a cell clear of the grid and the keys under a board as high as its room', async (t) => {
+    const { page } = await open(t, { size: 10, rows: 20 })
+    await useTool(page, 'Digits')
+    await switchNumbers(page)
+    const hint = await page.getByText('Hold a cell to pick more than one').boundingBox()
+    const { all, cell } = await page.evaluate(numbersInPage)
+    const keys = await page.evaluate(() => Math.min(...[...document.querySelectorAll('.ph-key')].map((node) => node.getBoundingClientRect().top)))
+    // The grid's frame reaches 1.5 px past its cells.
+    assert.ok(hint.y >= all.rows.at(-1) + cell / 2 + 1.5, `the hint starts at ${hint.y}, the last row ends at ${all.rows.at(-1) + cell / 2}`)
+    assert.ok(hint.y + hint.height <= keys, `the hint ends at ${hint.y + hint.height}, the keys start at ${keys}`)
   })
 })
