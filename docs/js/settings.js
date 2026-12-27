@@ -1,15 +1,5 @@
 /* global infoMsg, tinycolor, Color, PenpaText, CELL_SIZE_MAX */
 
-// No page has Penpa+'s controls (#923, #1076). Only upstream's files
-// still ask, through setControlDisplay().
-// eslint-disable-next-line no-unused-vars -- read by upstream's files
-function setControlDisplay (id, display) {
-  const control = document.getElementById(id)
-  if (control) {
-    control.style.display = display
-  }
-}
-
 /* eslint-disable no-unused-vars */
 const THEME_LIGHT = 1
 const THEME_DARK = 2

@@ -282,13 +282,7 @@ onload = async function() {
     };
 
     const targetIDs = {
-        "savetextarea_pp": 1,
-        "custom_message": 1,
-        "iostring": 1,
-        "inputtext": 1,
-        "select2_search": 1,
-        "saveinforules": 1,
-        "urlstring": 1
+        "saveinforules": 1
     };
 
     function onKeyDown(e) {
@@ -932,7 +926,6 @@ onload = async function() {
         }
 
         if (e.target.id === "canvas") {
-            document.getElementById("inputtext")?.blur(); // Remove focus from text box
             onDown(e);
             e.preventDefault();
         }
@@ -943,7 +936,6 @@ onload = async function() {
 
     function window_dblclick(e) {
         if (e.target.id === "canvas") {
-            document.getElementById("inputtext")?.blur(); // Remove focus from text box
             onDown(e);
             e.preventDefault();
         }

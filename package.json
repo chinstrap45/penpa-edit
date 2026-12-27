@@ -47,7 +47,6 @@
       "publish_share_text",
       "releaseSudokuHold",
       "startSolveTimer",
-      "setControlDisplay",
       "axe",
       "create_newboard",
       "decrypt_data",

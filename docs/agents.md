@@ -42,7 +42,6 @@ The core logic resides here.
 *   **Core Puzzle Engine:**
     *   `class_p.js`: Defines fundamental data structures (`Point`, `Stack`) and potentially the base `Puzzle` class, which handles history, state, and generic grid operations.
     *   `modes.js`: Defines the mappings for tools to actual modes and submodes for different geometries.
-    *   `interface.js`: `PenpaUI`, which the grid classes call; it does nothing. <!-- caneff: Penpa+'s page is deleted (#1074) -->
     *   `timer.js`: Handles logic for the solving timer.
 
 *   **Grid Geometries (Subclasses):**
@@ -78,5 +77,5 @@ Third-party dependencies:
 ## Entry Point & Execution Flow
 1.  `solve.html` loads. <!-- caneff: was index.html (#1076) --> It defines the meta tags, loads styles, and synchronously loads scripts (this might be a performance bottleneck, though `async=false` guarantees execution order).
 2.  `main.js` executes on `onload`. It initializes UI elements.
-3.  The `boot()` function (likely defined in `general.js` or `interface.js`) is called to initialize the specific puzzle instance (e.g., `Puzzle_square`).
+3.  The `boot()` function (likely defined in `general.js`) is called to initialize the specific puzzle instance (e.g., `Puzzle_square`).
 4.  Event listeners for `mousedown`, `mousemove`, `mouseup` etc., are bound to the canvas. When triggered, they interact with the active puzzle instance (`pu` or similar variable) to modify state and trigger redraws.

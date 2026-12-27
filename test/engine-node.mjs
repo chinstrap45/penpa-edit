@@ -35,14 +35,12 @@ const PAGE = `
   var window = globalThis
   var location = { href: 'https://penpa.test/', hash: '' }
   var getSelection = () => ''
-  var setControlDisplay = () => {}
   var Image = class { addEventListener () {} }
   var PenpaProgress = { tryLoad: async () => null, getHash: () => 'a-hash' }
   // What \`load\` writes a link's header to: every element is there and keeps what it is given.
   var element = () => ({ style: {}, classList: { add () {}, remove () {} }, setAttribute () {}, removeAttribute () {} })
   var elements = {}
   var document = { getElementById: (id) => elements[id] || (elements[id] = element()), title: '' }
-  var PenpaUI = new Proxy({}, { get: () => () => {} })
   var PenpaText = { get: (key) => key }
   var puzzleHost = null
   var pauseCover = {}

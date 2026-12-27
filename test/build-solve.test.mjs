@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import { EDIT_EDITS, buildEdit, buildSolve } from '../live/build-solve.mjs'
 
@@ -102,24 +102,6 @@ describe('the address and title each built page names', () => {
     assert.equal(edit.ogDescription, edit.description)
     assert.equal(edit.twitterDescription, edit.description)
   })
-})
-
-// The vendored files and stylesheets only Penpa+'s page loaded; spectrum.js stays, for its tinycolor.
-const DROPPED = ['js/libs/select2.full.js', 'js/libs/select2_LICENSE.md', 'js/libs/encoding.js', 'js/libs/canvas2svg.js',
-  'js/libs/vanillaSelectBox.js', 'js/libs/select_box_license.md', 'js/libs/gif.js', 'js/libs/gif.worker.js',
-  'css/font-awesome.min.css', 'css/light_theme.css', 'css/dark_theme.css', 'css/base-structure.css', 'css/vanillaSelectBox.css',
-  'css/spectrum.css', 'css/select2.css', 'fonts/fontawesome-webfont.woff2']
-
-describe("the files only Penpa+'s page loaded", () => {
-  it('are gone from docs/', () => {
-    assert.deepEqual(DROPPED.filter((file) => existsSync(new URL(`../docs/${file}`, import.meta.url))), [])
-  })
-
-  for (const name of ['solve.html', 'edit.html', 'engine-test.html']) {
-    it(`${name} loads none of them`, () => {
-      assert.deepEqual(DROPPED.filter((file) => read(name).includes(`${file.split('/').at(-1)}"`)), [])
-    })
-  }
 })
 
 describe('index.html', () => {

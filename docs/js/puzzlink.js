@@ -997,7 +997,6 @@ function decode_puzzlink(url) {
     function setupProblem(puzzle, mode) {
         puzzle.reset_frame(); // Draw the board
         // caneff: the key panel is deleted (#1072)
-        setControlDisplay('modal', 'none'); // caneff: #923
         puzzle.mode_set(mode); //include redraw
     }
 
