@@ -232,8 +232,6 @@ describe('a solve\'s thumbnail', () => {
   async function openHeld (t) {
     const page = await openTitled(t)
     await saveNow(page)
-    // A thumbnail already waiting runs on the real clock, so it is made now.
-    await page.evaluate(() => keepThumbnailNow())
     await holdClock(page)
     await page.evaluate(countThumbnailsInPage)
     return page

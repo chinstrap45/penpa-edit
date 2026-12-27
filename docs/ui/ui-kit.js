@@ -68,6 +68,13 @@
   // Both hide events: a dialog announces its close before its animation and hands the focus back after it.
   ;['wa-show', 'wa-hide', 'wa-after-hide'].forEach((type) => document.addEventListener(type, noteFocusMove))
 
+  // Firefox makes the `<dialog>` inside a Web Awesome dialog or popover a Tab stop of its own; Chromium does not.
+  document.addEventListener('wa-show', (e) => {
+    if (e.target.matches('wa-dialog, wa-popover')) {
+      e.target.dialog.tabIndex = -1
+    }
+  })
+
   // Web Awesome finds the node by id, so the tooltip lives in the body and the node stays the one element its callers append.
   function addTooltip (node, text) {
     node.id ||= `ui-tooltip-target-${++tooltipCount}`
