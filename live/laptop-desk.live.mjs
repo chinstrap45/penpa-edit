@@ -183,7 +183,7 @@ describe('the desk on a laptop screen', () => {
 
   it('names each zoom button and each button of the Rules card\'s header on hover', async () => {
     const page = await open(LAPTOPS[1])
-    const want = { Board: { 'Zoom out': 'Zoom out', 'Zoom in': 'Zoom in', Fit: 'Fit board' }, Rules: { 'Smaller rules text': 'Smaller rules text', 'Bigger rules text': 'Bigger rules text' } }
+    const want = { Board: { 'Zoom out': 'Zoom out', 'Zoom in': 'Zoom in', Fit: 'Fit board', 'Board coordinates': 'Board coordinates' }, Rules: { 'Smaller rules text': 'Smaller rules text', 'Bigger rules text': 'Bigger rules text' } }
     for (const [card, labels] of Object.entries(want)) {
       if (card === 'Board') await openView(page)
       for (const [name, label] of Object.entries(labels)) {
